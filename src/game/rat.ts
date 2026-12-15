@@ -276,14 +276,14 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   body.add(tankBand);
   // Small type label on the front face of the tank
   const labelY = 0.38;
-  const labelText = type; // passed from outside, defaults to "ABC"
+  const labelText = "ABC"; // initial label on the front face of the tank
   const canvas = document.createElement("canvas");
   canvas.width = 48;
   canvas.height = 24;
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#2b2119";
   ctx.fillRect(0, 0, 48, 24);
-  ctx.fillStyle = visual.body;
+  ctx.fillStyle = EXTINGUISHER_VISUALS.ABC.body;
   ctx.font = "bold 18px 'Trebuchet MS', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -294,8 +294,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), mat);
   label.position.set(0, labelY, -0.15);
   label.rotation.y = -Math.PI / 6; // angled for readability
-  tank.add(label);
-  this.levelDisposables.push(texture, mat);
+  body.add(label);
+  disposables.push(texture, mat);
 
   // --- tail (animated)
   const tail = new THREE.Group();
@@ -451,15 +451,15 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     ctx.font = "bold 18px 'Trebuchet MS', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(type, 24, 12);
+    ctx.fillText("ABC", 24, 12);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
     const label = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), mat);
     label.position.set(0, labelY, -0.15);
     label.rotation.y = -Math.PI / 6; // angled for readability
-    tank.add(label);
-    this.levelDisposables.push(texture, mat);
+    body.add(label);
+    disposables.push(texture, mat);
   };
 
   return {
