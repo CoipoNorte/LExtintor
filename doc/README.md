@@ -1,0 +1,76 @@
+# Raton-Bombero: Sistema de Extintores
+
+## Tipos de fuego y extintores
+
+| Clase | Fuego | Extintor | Colores |
+|------|-------|----------|---------|
+| **A** | Madera, papel, tela | `A` | Rojo cuerpo (`#c1272d`), banda blanca |
+| **B** | Líquidos inflamables (gasolina, solventes) | `B` | Rojo cuerpo espuma (`#c1272d`), banda espuma rosa (`#ffe0b2`) |
+| **ABC** | Madera, líquidos, electricidad | `ABC` | Rojo cuerpo, banda azul (`#2456a6`) |
+| **BC** | Líquidos, electricidad | `BC` | Rojo oscuro (`#a51f26`), banda negra (`#1b1b1d`) |
+| **D** | Metales combustibles | `D` | Verde oliva (`#8a9a2b`), banda gris oscuro metalico (`#3b3832`, polvo metalico oscuro) |
+| **K** | Aceites y grasas vegetales | `K` | Negro mate (`#232326`), banda negro mate profundo (`#17171a`) |
+
+## Coberturas (`canExtinguish`)
+
+- `A` apaga solo **A**.
+- `B` (espuma) apaga **B** (fuegos de líquidos).
+- `ABC` apaga **A, B, C**.
+- `BC` apaga **B, C** (no A).
+- `D` apaga solo **D**.
+- `K` apaga solo **K**.
+
+> `idealExtinguisherForFireType`: A→A, **B→B**, C→BC, D→D, K→K. ABC es válido pero **no ideal** (deja polvo blanco, sin bonus). En cada habitación el generador coloca el extintor ideal por clase de fuego presente.
+
+> **Advertencia de extintor equivocado**: Si se usa extintor **A** (agua) sobre fuego **B** (líquidos/espuma), **no apaga el fuego y esparce el combustible**, aumentando el riesgo (panic, spreadRemaining) y dejando residuo. El sistema evita reducir HP, pero muestra aviso throttled y el fuego se propaga. Otros extintores incorrectos solo no apagan y muestran aviso, sin propagación adicional.
+
+## Generación por habitación
+
+Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
+
+| Mueble | Variante | Fuego |
+|--------|----------|-------|
+| desk / table / sofa / shelf | cualquier | **A** |
+| printer / rack | - | **C** |
+| counter / fridge | - | **K** |
+| cabinet | 3 (polvo metálico) | **D** |
+| cabinet | resto | **A** |
+| cart | < 2 | **B** |
+| cart | ≥ 2 | **D** |
+
+- `GENERATOR_VERSION` subido a `7` (guardados antiguos invalidados automáticamente).
+- Por cada habitación, se generan estaciones decorativas (`extinguisherStations`) con el extintor ideal por clase de fuego presente. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
+
+## Tecla secundaria `B`
+
+- Cambia el extintor en orden: `A → B → ABC → BC → D → K → A`.
+- Es remapeable en el menú de controles (`switchExtinguisher`, default `KeyB`).
+- El botón táctil secundario junto a rociar también cambia el tipo.
+- En mandos, `LB` cumple la misma función.
+- Si el extintor es incorrecto **no se reduce el HP**, solo aparece aviso con límite de tiempo.
+- El color del tanque de Momo cambia al tipo actual (`setExtinguisher` en `src/game/rat.ts`).
+
+## Visuales
+
+- Letra sobre cada fuego (`FIRE_VISUALS`): fondo y color de texto por clase.
+- Estaciones 3D con cuerpo y banda fieles (`EXTINGUISHER_VISUALS`).
+- Chip HUD con el tipo actual y nombre del extintor.
+- Botón táctil circular para cambiar extintor.
+
+## Archivos nuevos / modificados
+
+- `src/game/extinguishers.ts` — tipos, coberturas, colores, utilidades (`idealExtinguisherForFireType`, `nextExtinguisher`, `canExtinguish`, `fireTypeForFurnitureKind`).
+- `src/game/level.ts` — `fireType` en `SpawnPoint`, generación `extinguisherStations`, `GENERATOR_VERSION = 7`, `fireTypeForFurnitureKind`.
+- `src/game/controls.ts` — `switchExtinguisher: "KeyB"` en `ControlBindings` y `DEFAULT_CONTROLS`.
+- `src/game/engine.ts` — combate con `canExtinguish(target.fireType, extinguisher)`, no baja HP si es incorrecto, aviso throttled, badges de clase sobre fuego, estaciones 3D `buildExtinguisherStations()`, `cycleExtinguisher()`/public API.
+- `src/game/rat.ts` — `setExtinguisher(type)` que recolorea cuerpo y banda del tanque según `EXTINGUISHER_VISUALS`.
+- `src/components/GameHud.tsx` — chip de extintor, letras sobre fuego en minimapa y overlay, hint de aviso erróneo.
+- `src/components/TouchControls.tsx` — botón secundario para cambiar extintor.
+- `src/components/ControlsMenu.tsx` — entrada remapeable para `switchExtinguisher`.
+- `doc/README.md` — esta documentación.
+- `PENDIENTES.md` — pendientes actualizados.
+- `tests/extinguishers.test.ts` — 300 seeded floors garantizan estación ideal por habitación y cobertura correcta.
+
+## Sin barra de cargas ni recarga
+
+El sistema **no usa** barra de cargas ni sistema de recarga. Lo que decide si un foco se apaga es el tipo de extintor elegido. En cada habitación el extintor adecuado está garantizado por generación.

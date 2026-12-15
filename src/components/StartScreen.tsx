@@ -1,0 +1,372 @@
+import { cn } from "@/utils/cn";
+import type { ScoreEntry, MusicSettings } from "@/game/storage";
+import type { RunSave } from "@/game/progress";
+import type { SaveStatus } from "@/hooks/useProgress";
+import type { MouseColor } from "@/game/storage";
+import type { InstallOptions } from "@/pwa";
+import MusicControl from "./MusicControl";
+import SaveIndicator from "./SaveIndicator";
+import MousePicker from "./MousePicker";
+import InstallButton from "./InstallButton";
+import { useRatPortraits } from "@/hooks/useRatPortraits";
+import { formatScore } from "@/game/storage";
+import {
+  ArrowRightIcon,
+  ExtinguisherIcon,
+  FlameIcon,
+  JoystickIcon,
+  MomoMark,
+  SoundOffIcon,
+  SoundOnIcon,
+  StairsIcon,
+  TiltIcon,
+  TrophyIcon,
+} from "./Icons";
+
+interface StartScreenProps {
+  best: number | null;
+  scores: ScoreEntry[];
+  muted: boolean;
+  tiltOn: boolean;
+  canTilt: boolean;
+  onStart: () => void;
+  onRecords: () => void;
+  onToggleMute: () => void;
+  onToggleTilt: () => void;
+  savedRun: RunSave | null;
+  saveStatus: SaveStatus;
+  saveError: string | null;
+  ready: boolean;
+  music: MusicSettings;
+  onToggleMusic: () => void;
+  onContinue: () => void;
+  mouseColor: MouseColor;
+  onMouseColor: (value: MouseColor) => void;
+  install: InstallOptions;
+  onControls: () => void;
+}
+
+const guideItems = [
+  {
+    title: "Muévete",
+    body: "WASD, joystick o inclinando el móvil.",
+    icon: JoystickIcon,
+    tone: "bg-sage/25",
+  },
+  {
+    title: "Rocía",
+    body: "Alcance corto: acércate y mantén el botón.",
+    icon: ExtinguisherIcon,
+    tone: "bg-fire/15",
+  },
+  {
+    title: "Mantén distancia",
+    body: "Si el fuego te toca, el extintor se bloquea.",
+    icon: FlameIcon,
+    tone: "bg-ember/30",
+  },
+  {
+    title: "Rescata",
+    body: "Junto a un conejito aparece CALMAR. El agua no lo calma.",
+    icon: StairsIcon,
+    tone: "bg-clay/40",
+  },
+];
+
+export default function StartScreen({
+  best,
+  scores,
+  muted,
+  tiltOn,
+  canTilt,
+  onStart,
+  onRecords,
+  onToggleMute,
+  onToggleTilt,
+  savedRun,
+  saveStatus,
+  saveError,
+  ready,
+  music,
+  onToggleMusic,
+  onContinue,
+  mouseColor,
+  onMouseColor,
+  install,
+  onControls,
+}: StartScreenProps) {
+  const portraits = useRatPortraits();
+  const heroSrc = portraits?.[mouseColor];
+  const skinName = mouseColor === "gray" ? "gris" : mouseColor === "cocoa" ? "cacao" : "crema";
+  return (
+    <section className="absolute inset-0 z-30 overflow-y-auto scroll-thin bg-cream/95 md:bg-transparent">
+      <div className="relative flex min-h-full flex-col md:flex-row">
+        {/* Briefing sheet */}
+        <div className="paper relative z-10 flex min-h-[100dvh] w-full flex-col justify-between gap-4 md:min-h-0 border-b-2 border-ink/15 px-4 py-4 md:m-4 md:w-[496px] md:shrink-0 md:gap-6 md:rounded-[26px] md:border-2 md:px-8 md:py-6 lg:m-5 lg:w-[540px] lg:px-10">
+          <div className="pointer-events-none absolute -right-3 -top-3 h-20 w-20 rounded-full bg-ember/25 blur-2xl" />
+
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink bg-ember shadow-[2px_2px_0_#241b14]">
+                <MomoMark className="h-8 w-8" />
+              </span>
+              <div className="leading-none">
+                <p className="font-display text-[15px] font-extrabold tracking-tight">
+                  RATÓN BOMBERO
+                </p>
+                <p className="eyebrow mt-1 !opacity-55">Edificio X · Turno nocturno</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="icon-btn h-9 w-9"
+              onClick={onToggleMute}
+              aria-label={muted ? "Activar sonido" : "Silenciar"}
+            >
+              {muted ? <SoundOffIcon className="h-4 w-4" /> : <SoundOnIcon className="h-4 w-4" />}
+            </button>
+          </header>
+
+          <div className="relative">
+            {heroSrc && (
+              <img
+                key={`m-${mouseColor}`}
+                src={heroSrc}
+                alt=""
+                aria-hidden="true"
+                className="hero-portrait portrait-in pointer-events-none absolute -right-1 -top-2 h-[108px] w-[108px] rounded-[20px] border-2 border-ink object-contain shadow-[4px_5px_0_rgba(36,27,20,0.8)] min-[400px]:h-[124px] min-[400px]:w-[124px] max-[359px]:hidden md:hidden"
+                draggable={false}
+              />
+            )}
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-ink/20 bg-cream-deep/75 px-2.5 py-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-fire pulse-dot" />
+              <span className="eyebrow !opacity-75">Rescate arcade · pisos infinitos</span>
+            </div>
+            <h1 className="font-display text-[clamp(2.65rem,9vw,4.7rem)] font-extrabold leading-[0.84] tracking-[-0.055em]">
+              RATÓN
+              <br />
+              <span className="relative inline-block text-fire">
+                BOMBERO
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 300 14"
+                  className="absolute -bottom-2 left-0 w-full text-ink/75"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M3 9c58-6 113-6 173-3 24 1 61 2 121-2"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <span className="ml-1 inline-block -translate-y-2 align-top font-editorial text-[0.72em] font-normal italic text-fire">
+                !
+              </span>
+            </h1>
+            <p className="mt-4 max-w-[380px] text-[12.5px] leading-[1.5] text-ink-soft md:text-sm">
+              Circuitos con vueltas, atajos y conejitos en pánico.
+              Apaga los focos de cerca, calma al equipo y encuentra la escalera.{" "}
+              <span className="font-semibold text-ink">Tu próximo rescate empieza aquí.</span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 md:hidden">
+            {guideItems.map((item) => (
+              <div
+                key={item.title}
+                className="flex flex-1 flex-col items-center gap-1 rounded-lg border border-ink/12 bg-white/35 px-1 py-1.5 text-center"
+              >
+                <item.icon className="h-3.5 w-3.5 text-ink-soft" />
+                <span className="text-[8.5px] font-bold leading-tight text-ink-soft">{item.title}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            {savedRun && (
+              <div className="resume-summary">
+                <span className="eyebrow !opacity-65">Tu turno te espera</span>
+                <span className="tabular font-display text-sm font-extrabold">
+                  Piso {String(savedRun.floor).padStart(2, "0")} <span className="font-body text-[11px] font-medium text-ink-soft/60">/ {formatScore(savedRun.score)} pts</span>
+                </span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={savedRun ? onContinue : onStart}
+              disabled={!ready}
+              className="btn-chunky w-full bg-fire px-5 py-3.5 text-[15px] uppercase tracking-[0.05em] text-cream"
+            >
+              {!ready ? "Cargando progreso..." : savedRun ? "Continuar turno" : "Iniciar turno"}
+              <ArrowRightIcon className="h-5 w-5" />
+            </button>
+            {savedRun && (
+              <button type="button" onClick={onStart}
+                className="py-1 text-[11px] font-semibold text-ink-soft underline decoration-ink/30 underline-offset-4">
+                Empezar un turno nuevo
+              </button>
+            )}
+            <SaveIndicator status={saveStatus} error={saveError} />
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onRecords}
+                className="btn-chunky flex-1 bg-cream px-4 py-2.5 text-[12px] uppercase tracking-[0.06em] text-ink"
+              >
+                <TrophyIcon className="h-4 w-4 text-fire-deep" />
+                Récords
+                {best != null && (
+                  <span className="tabular rounded-md bg-ink/8 px-1.5 py-0.5 text-[10px] font-bold text-ink-soft">
+                    {formatScore(best)}
+                  </span>
+                )}
+              </button>
+              {canTilt && (
+                <button
+                  type="button"
+                  onClick={onToggleTilt}
+                  className={cn(
+                    "btn-chunky flex items-center gap-2 px-3 py-2.5 text-[11px] uppercase tracking-[0.05em]",
+                    tiltOn ? "bg-moss text-cream" : "bg-cream text-ink"
+                  )}
+                  aria-pressed={tiltOn}
+                  title="Mover inclinando el teléfono"
+                >
+                  <TiltIcon className="h-4 w-4" />
+                  Inclinar
+                  <span className={cn("toggle scale-[0.82]", tiltOn && "on")} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <p className="text-center text-[10px] font-medium text-ink-soft/65 md:text-left">
+              {canTilt
+                ? "Dos dedos, un rescate: muévete y rocía al mismo tiempo."
+                : "WASD para moverte. Espacio para rociar. Tab abre el mapa."}
+            </p>
+            <MusicControl settings={music} muted={muted} onToggle={onToggleMusic} />
+            <MousePicker value={mouseColor} onChange={onMouseColor} portraits={portraits} />
+            <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />
+            <button type="button" onClick={onControls}
+              className="btn-chunky w-full bg-cream px-4 py-2.5 text-[12px] uppercase tracking-[0.06em] text-ink">
+              Controles y mando
+            </button>
+          </div>
+
+          <div className="hidden grid-cols-2 gap-2 md:grid">
+            {guideItems.map((item) => (
+              <div
+                key={item.title}
+                className="flex items-start gap-2 rounded-xl border border-ink/12 bg-white/30 p-2.5"
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border border-ink/15",
+                    item.tone
+                  )}
+                >
+                  <item.icon className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-[11.5px] font-bold leading-tight">{item.title}</p>
+                  <p className="mt-0.5 text-[10px] leading-[1.3] text-ink-soft/80">{item.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <footer className="hidden items-center justify-between gap-2 border-t border-ink/12 pt-3 md:flex">
+            <span className="eyebrow !opacity-50">CoipoNorte · Arcade 1.2</span>
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-ink-soft/75">
+              <kbd className="rounded border border-ink/25 bg-cream px-1 py-0.5 font-mono text-[9px]">
+                Enter
+              </kbd>
+              para empezar
+            </span>
+          </footer>
+        </div>
+
+        {/* Live scene side (desktop) */}
+        <div className="relative hidden flex-1 flex-col items-end justify-between gap-6 p-6 md:flex lg:p-8">
+          <div className="flex items-center gap-2 rounded-full border border-cream/20 bg-ink/55 px-3 py-1.5 text-cream backdrop-blur-md">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em]">
+              Planta 03 · vista en directo
+            </span>
+          </div>
+
+          <div className="flex w-full max-w-[390px] flex-col items-end gap-4">
+            <div className="animate-float w-[270px] rotate-2 rounded-[24px] border-2 border-ink bg-paper p-2.5 text-ink shadow-[8px_10px_0_rgba(24,16,10,0.45)] lg:w-[300px]">
+              <div className="relative overflow-hidden rounded-[17px] border border-ink/15 bg-cream-deep">
+                <div className="hero-portrait aspect-square w-full">
+                  {heroSrc ? (
+                    <img
+                      key={mouseColor}
+                      src={heroSrc}
+                      alt={`Momo, el ratón bombero, pelaje ${skinName}`}
+                      data-testid="hero-portrait"
+                      className="portrait-in h-full w-full object-contain"
+                      draggable={false}
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-[11px] font-semibold text-ink-soft/60">Preparando a Momo…</div>
+                  )}
+                </div>
+                <span className="absolute left-2.5 top-2.5 rounded-full border border-ink/25 bg-cream/90 px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em]">
+                  Tu compañero
+                </span>
+                <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full border border-ink/20 bg-ember/90">
+                  <FlameIcon className="h-4 w-4 text-ink" />
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-1.5 pb-0.5 pt-2">
+                <div>
+                  <p className="font-display text-base font-extrabold leading-none">Momo</p>
+                  <p className="mt-1 text-[10px] font-medium text-ink-soft/80">
+                    Pelaje {skinName} · así se ve en el juego
+                  </p>
+                </div>
+                <span className="stamp px-2 py-1 font-display text-[10px] font-extrabold uppercase text-fire-deep">
+                  En activo
+                </span>
+              </div>
+            </div>
+
+            {scores.length > 0 ? (
+              <div className="w-[250px] rounded-2xl border border-cream/15 bg-ink/60 p-3 text-cream backdrop-blur-md">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="eyebrow !text-cream/60 !opacity-100">Mejores turnos</span>
+                  <TrophyIcon className="h-3.5 w-3.5 text-ember" />
+                </div>
+                <div className="space-y-1.5">
+                  {scores.slice(0, 3).map((s, i) => (
+                    <div key={s.id} className="flex items-center justify-between text-[11px]">
+                      <span className="flex items-center gap-2">
+                        <span className="grid h-4 w-4 place-items-center rounded-sm bg-cream/12 text-[9px] font-bold text-ember">
+                          {i + 1}
+                        </span>
+                        Piso {String(s.floor).padStart(2, "0")}
+                      </span>
+                      <span className="tabular font-display font-bold text-cream">
+                        {formatScore(s.score)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="w-[250px] rounded-2xl border border-dashed border-cream/25 bg-ink/45 p-3 text-cream backdrop-blur-md">
+                <p className="eyebrow !text-cream/60 !opacity-100">Aún no hay récords</p>
+                <p className="mt-1.5 text-[11px] leading-4 text-cream/75">
+                  Tu primer turno empieza con tres focos. Hazlos desaparecer.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

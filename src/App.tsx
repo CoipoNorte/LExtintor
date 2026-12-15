@@ -1,0 +1,652 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  GameEngine,
+  type FloorClearInfo,
+  type GameOverInfo,
+  type HudState,
+  type LevelInfo,
+  type PopupInfo,
+} from "@/game/engine";
+import { audio } from "@/game/audio";
+import { useProgress } from "@/hooks/useProgress";
+import { applyControls, loadControls, saveControls, type ControlBindings } from "@/game/controls";
+import { useInstall } from "@/pwa";
+import {
+  clearScores,
+  loadMouseColor,
+  saveMouseColor,
+  type MouseColor,
+  loadMuted,
+  loadMusicSettings,
+  loadScores,
+  loadTilt,
+  saveMuted,
+  saveMusicSettings,
+  saveScore,
+  saveTilt,
+  type ScoreEntry,
+} from "@/game/storage";
+import StartScreen from "@/components/StartScreen";
+import GameHud, { type ToastItem } from "@/components/GameHud";
+import TouchControls from "@/components/TouchControls";
+import ControlsMenu from "@/components/ControlsMenu";
+import {
+  FloorClearOverlay,
+  GameOverOverlay,
+  PauseOverlay,
+  RecordsModal,
+  ConfirmNewRun,
+  RouteMapOverlay,
+} from "@/components/Overlays";
+
+type Screen = "menu" | "playing" | "paused" | "floorclear" | "gameover";
+
+const DEFAULT_HUD: HudState = {
+  floor: 1,
+  score: 0,
+  activeFires: 3,
+  initialFires: 3,
+  npcTotal: 0,
+  npcRescued: 0,
+  panic: 0,
+  spreadRemaining: 100,
+  spreadTotal: 100,
+  playerX: -1.2,
+  playerZ: 0.35,
+  fires: [],
+  npcs: [],
+  cleared: false,
+  nearHeat: false,
+  promptKind: null,
+  promptAt: null,
+  spraying: false,
+  targetLocked: false,
+  streak: 1,
+  hint: "APAGA LOS FOCOS",
+  stairs: { x: 11.55, z: 0 },
+  elapsed: 0,
+  extinguisher: "ABC",
+  targetType: null,
+};
+
+export default function App() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
+
+  const [screen, setScreen] = useState<Screen>("menu");
+  const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
+  const [level, setLevel] = useState<LevelInfo | null>(null);
+  const [popups, setPopups] = useState<PopupInfo[]>([]);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
+  const [muted, setMuted] = useState(() => loadMuted());
+  const [music, setMusic] = useState(loadMusicSettings);
+  const [mouseColor, setMouseColor] = useState<MouseColor>(() => loadMouseColor());
+  const [controls, setControls] = useState<ControlBindings>(() => loadControls());
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const install = useInstall();
+  const [tiltOn, setTiltOn] = useState(false);
+  const [canTilt, setCanTilt] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
+  const [portrait, setPortrait] = useState(window.matchMedia("(orientation: portrait)").matches);
+  useEffect(() => {
+    const m = window.matchMedia("(orientation: portrait)");
+    setPortrait(m.matches);
+    const listener = () => setPortrait(m.matches);
+    m.addEventListener ? m.addEventListener("change", listener) : null;
+    return () => m.removeEventListener("change", listener);
+  }, []);
+  const [recordsOpen, setRecordsOpen] = useState(false);
+  const [clearInfo, setClearInfo] = useState<FloorClearInfo | null>(null);
+  const [result, setResult] = useState<GameOverInfo | null>(null);
+  const [isRecord, setIsRecord] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [newRunOpen, setNewRunOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+
+  const addToast = useCallback((message: string, kind: ToastItem["kind"] = "info") => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev.slice(-2), { id, message, kind }]);
+    const timer = window.setTimeout(() => {
+      setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    }, 3600);
+    timersRef.current.push(timer);
+  }, []);
+
+  // create the engine once
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const engine = new GameEngine(el, {
+      onCheckpoint: (snapshot) => { void persist(snapshot); },
+      onAutoPause: () => { setScreen("paused"); },
+      onHud: setHud,
+      onLevel: setLevel,
+      onPopup: (popup) => {
+        setPopups((prev) => [...prev.slice(-4), popup]);
+        const timer = window.setTimeout(() => {
+          setPopups((prev) => prev.filter((item) => item.id !== popup.id));
+        }, 1200);
+        timersRef.current.push(timer);
+      },
+      onToast: (message, kind) => addToast(message, kind),
+      onFloorClear: (info) => {
+        setClearInfo(info);
+        setResult(null);
+        setScreen("floorclear");
+      },
+      onGameOver: (info) => {
+        const previous = loadScores();
+        const previousBest = previous[0]?.score ?? 0;
+        const saved = saveScore({
+          score: info.score,
+          floor: info.floor,
+          extinguished: info.extinguished,
+        });
+        setScores(saved);
+        setIsRecord(info.score > previousBest && info.score > 0);
+        setResult(info);
+        setScreen("gameover");
+        setRecordsOpen(false);
+      },
+    });
+    engineRef.current = engine;
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, [addToast, persist]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
+
+  useEffect(() => {
+    audio.setMuted(muted);
+    engineRef.current?.setMutedState(muted);
+    saveMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    applyControls(controls);
+    saveControls(controls);
+  }, [controls]);
+
+  useEffect(() => {
+    saveMouseColor(mouseColor);
+    engineRef.current?.setSkin(mouseColor);
+  }, [mouseColor]);
+
+  useEffect(() => {
+    audio.setMusic(music.enabled, music.volume);
+    saveMusicSettings(music);
+  }, [music]);
+
+  useEffect(() => { audio.setScene(screen); }, [screen]);
+
+  useEffect(() => {
+    const visibility = () => audio.setForeground(!document.hidden);
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      audio.setForeground(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const detect = () => {
+      const touchLike =
+        window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+      setIsTouch(touchLike);
+      setCanTilt(touchLike && "DeviceOrientationEvent" in window);
+    };
+    detect();
+    window.addEventListener("resize", detect);
+    return () => window.removeEventListener("resize", detect);
+  }, []);
+
+  useEffect(() => {
+    if (!loadTilt()) return;
+    const orientationCtor = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceOrientationEvent;
+    if (orientationCtor && typeof orientationCtor.requestPermission === "function") return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.enableTilt();
+    setTiltOn(true);
+  }, []);
+
+  useEffect(() => {
+    const small = window.innerWidth < 380 || window.innerHeight < 520;
+    const portrait = window.matchMedia("(orientation: portrait)").matches;
+    const insetTop = portrait ? (small ? 80 : 100) : (isTouch ? (small ? 112 : 132) : 128);
+    const insetBottom = portrait ? (small ? 60 : 80) : (isTouch ? (small ? 168 : 218) : 218);
+    const insetSide = portrait ? 8 : (isTouch ? 18 : 18);
+    engineRef.current?.setInsets(insetTop, insetBottom, insetSide);
+  }, [isTouch, portrait]);
+
+  useEffect(() => {
+    if (screen !== "playing") {
+      engineRef.current?.setVirtualInput(0, 0);
+      engineRef.current?.setSprayButton(false);
+      engineRef.current?.setRescueButton(false);
+    }
+  }, [screen]);
+
+  const startGame = useCallback(() => {
+    if (!ready) return;
+    audio.init();
+    engineRef.current?.setMutedState(muted);
+    engineRef.current?.startRun();
+    setPopups([]);
+    setToasts([]);
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setNewRunOpen(false);
+    setMapOpen(false);
+    setRestoreError(null);
+    setScreen("playing");
+    addToast("PISO 01 · TRES FOCOS. ¡A ROCIAR!", "info");
+  }, [muted, addToast, ready]);
+
+  const requestNewGame = useCallback(() => {
+    if (savedRun) setNewRunOpen(true);
+    else startGame();
+  }, [savedRun, startGame]);
+
+  const continueSavedGame = useCallback(() => {
+    if (!ready || !savedRun) return;
+    audio.init();
+    try {
+      if (!engineRef.current?.restoreRun(savedRun)) {
+        setRestoreError("No se pudo recuperar este turno. Tus récords están a salvo; inicia uno nuevo.");
+        return;
+      }
+      setClearInfo(savedRun.floorClear);
+      setResult(null);
+      setRecordsOpen(false);
+      setMapOpen(false);
+      setPopups([]);
+      setToasts([]);
+      setRestoreError(null);
+      setScreen(savedRun.phase);
+      addToast(`TURNO RECUPERADO · PISO ${String(savedRun.floor).padStart(2, "0")}`, "good");
+    } catch {
+      setRestoreError("La partida no se pudo recuperar. Puedes iniciar un turno nuevo.");
+    }
+  }, [ready, savedRun, addToast]);
+
+  useEffect(() => {
+    if (!ready || !savedRun || !new URLSearchParams(window.location.search).has("action")) return;
+    if (new URLSearchParams(window.location.search).get("action") === "continue" && screen === "menu") {
+      continueSavedGame();
+    }
+  }, [ready, savedRun, screen, continueSavedGame]);
+
+
+  const restartGame = useCallback(() => {
+    audio.init();
+    engineRef.current?.startRun();
+    setPopups([]);
+    setToasts([]);
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setMapOpen(false);
+    setNewRunOpen(false);
+    setScreen("playing");
+    addToast("TURNO NUEVO · PISO 01. ¡A POR TODAS!", "good");
+  }, [addToast]);
+
+  const pauseGame = useCallback(() => {
+    if (screen !== "playing") return;
+    engineRef.current?.pause();
+    setScreen("paused");
+    setRecordsOpen(false);
+  }, [screen]);
+
+  const resumeGame = useCallback(() => {
+    if (screen !== "paused") return;
+    setRecordsOpen(false);
+    setMapOpen(false);
+    engineRef.current?.resume();
+    setScreen("playing");
+  }, [screen]);
+
+  const continueFloor = useCallback(() => {
+    engineRef.current?.nextFloor();
+    setScreen("playing");
+    const next = clearInfo?.nextFloor;
+    setClearInfo(null);
+    setRecordsOpen(false);
+    if (next) {
+      const fires = Math.min(5, 3 + Math.floor((next - 1) / 2));
+      addToast(`PISO ${String(next).padStart(2, "0")} · ${fires} FOCOS. MÁS RÁPIDO.`, "info");
+    }
+  }, [clearInfo, addToast]);
+
+  const returnToMenu = useCallback(() => {
+    engineRef.current?.toMenu();
+    setScreen("menu");
+    setRecordsOpen(false);
+    setMapOpen(false);
+    setResult(null);
+    setClearInfo(null);
+    setPopups([]);
+    setToasts([]);
+    setLeaving(false);
+  }, []);
+
+  const goMenu = useCallback(async () => {
+    if (leaving) return;
+    const snapshot = engineRef.current?.getSnapshot();
+    setLeaving(true);
+    if (snapshot && !await persist(snapshot, true)) {
+      setLeaving(false);
+      return;
+    }
+    returnToMenu();
+  }, [leaving, persist, returnToMenu]);
+
+  const retrySave = useCallback(() => {
+    const snapshot = engineRef.current?.getSnapshot();
+    if (snapshot) void persist(snapshot, true);
+  }, [persist]);
+
+  const openMap = useCallback(() => {
+    if (screen !== "playing") return;
+    engineRef.current?.pause();
+    setScreen("paused");
+    setMapOpen(true);
+  }, [screen]);
+
+  const closeMap = useCallback(() => {
+    setMapOpen(false);
+    engineRef.current?.resume();
+    setScreen("playing");
+  }, []);
+
+  const handleMove = useCallback((x: number, y: number) => engineRef.current?.setVirtualInput(x, y), []);
+  const handleSpray = useCallback((down: boolean) => engineRef.current?.setSprayButton(down), []);
+  const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
+
+  const toggleMute = useCallback(() => {
+    audio.init();
+    setMuted((prev) => !prev);
+  }, []);
+
+  const toggleMusic = useCallback(() => {
+    audio.init();
+    setMusic((prev) => ({ ...prev, enabled: !prev.enabled }));
+  }, []);
+
+  const changeMusicVolume = useCallback((volume: number) => {
+    setMusic((prev) => ({ ...prev, volume }));
+  }, []);
+
+  const toggleTilt = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (tiltOn) {
+      engine.disableTilt();
+      setTiltOn(false);
+      saveTilt(false);
+      addToast("Inclinación desactivada. Usa el joystick.", "info");
+      return;
+    }
+    const orientationCtor = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceOrientationEvent;
+    if (orientationCtor && typeof orientationCtor.requestPermission === "function") {
+      try {
+        const permission = await orientationCtor.requestPermission();
+        if (permission !== "granted") {
+          addToast("Permiso denegado. El joystick sigue disponible.", "fire");
+          return;
+        }
+      } catch {
+        addToast("No se pudo activar la inclinación. Usa el joystick.", "fire");
+        return;
+      }
+    }
+    engine.enableTilt();
+    setTiltOn(true);
+    saveTilt(true);
+    addToast("Inclinación activada. Mantén esta postura para calibrar.", "good");
+  }, [tiltOn, addToast]);
+
+  const toggleTiltSafe = useCallback(() => {
+    void toggleTilt();
+  }, [toggleTilt]);
+
+  const openRecords = useCallback(() => setRecordsOpen(true), []);
+  const closeRecords = useCallback(() => setRecordsOpen(false), []);
+  const handleClearScores = useCallback(() => {
+    setScores(clearScores());
+    setIsRecord(false);
+  }, []);
+
+  // global menu / state keyboard shortcuts
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || leaving) return;
+      if (event.target instanceof HTMLInputElement) return;
+      if (newRunOpen) {
+        if (event.code === "Escape") setNewRunOpen(false);
+        return;
+      }
+      if (mapOpen && (event.code === "Escape" || event.code === "Tab")) {
+        event.preventDefault();
+        closeMap();
+        return;
+      }
+      if (event.code === "Tab" && screen === "playing") {
+        event.preventDefault();
+        openMap();
+        return;
+      }
+      if (event.code === "Escape") {
+        event.preventDefault();
+        if (recordsOpen) {
+          setRecordsOpen(false);
+          return;
+        }
+        if (screen === "playing") pauseGame();
+        else if (screen === "paused") resumeGame();
+        return;
+      }
+      if (event.code === "KeyM") {
+        toggleMute();
+        return;
+      }
+      if (event.code === "Enter") {
+        if (event.target instanceof HTMLElement && event.target.closest("button")) return;
+        event.preventDefault();
+        if (recordsOpen) {
+          setRecordsOpen(false);
+          return;
+        }
+        if (screen === "menu") savedRun ? continueSavedGame() : startGame();
+        else if (screen === "paused") resumeGame();
+        else if (screen === "floorclear") continueFloor();
+        else if (screen === "gameover") restartGame();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    screen,
+    recordsOpen,
+    pauseGame,
+    resumeGame,
+    startGame,
+    continueFloor,
+    restartGame,
+    toggleMute,
+    newRunOpen,
+    mapOpen,
+    closeMap,
+    openMap,
+    savedRun,
+    continueSavedGame,
+    leaving,
+  ]);
+
+  return (
+    <div className="scene-bg relative h-[100dvh] w-full overflow-hidden p-0 text-cream md:p-3">
+      <div className="pointer-events-none absolute -left-24 top-1/4 h-[340px] w-[340px] rounded-full bg-fire/8 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-16 bottom-0 h-[280px] w-[280px] rounded-full bg-sage/8 blur-[100px]" />
+
+      <main className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col">
+        <div className="grain relative flex-1 overflow-hidden border-ink/35 bg-[#14100c] md:rounded-[26px] md:border-2 md:shadow-[0_24px_70px_rgba(0,0,0,0.55),0_2px_0_rgba(255,240,215,0.12)_inset]">
+          <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
+
+          {/* atmosphere so the HUD stays legible over the diorama */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] h-36 bg-gradient-to-b from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[6] h-40 bg-gradient-to-t from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
+
+          {screen !== "menu" && (
+            <GameHud
+              hud={hud}
+              level={level}
+              muted={muted}
+              tiltOn={tiltOn}
+              canTilt={canTilt}
+              isTouch={isTouch}
+              portrait={portrait}
+              popups={popups}
+              toasts={toasts}
+              onPause={pauseGame}
+              onToggleSound={toggleMute}
+              onToggleTilt={toggleTiltSafe}
+              onOpenMap={openMap}
+            />
+          )}
+
+          {screen === "playing" && isTouch && (
+            <TouchControls
+              onMove={handleMove}
+              onSpray={handleSpray}
+              onRescue={handleRescue}
+              onCycleExtinguisher={() => engineRef.current?.cycleExtinguisher()}
+              extinguisher={hud.extinguisher}
+              nearHeat={hud.nearHeat}
+              promptKind={hud.promptKind}
+              joystickEnabled={controls.joystick}
+              joystickSide={controls.joystickSide}
+            />
+          )}
+
+          {screen === "playing" && saveStatus === "error" && (
+            <button type="button" onClick={pauseGame} className="absolute left-1/2 top-[112px] z-40 w-max max-w-[90%] -translate-x-1/2 rounded-lg border border-fire-deep bg-paper px-3 py-2 text-[10px] font-bold text-fire-deep">
+              Guardado no disponible. Toca para reintentar.
+            </button>
+          )}
+
+          {screen === "menu" && (
+            <StartScreen
+              best={scores[0]?.score ?? null}
+              scores={scores}
+              muted={muted}
+              tiltOn={tiltOn}
+              canTilt={canTilt}
+              onStart={requestNewGame}
+              onRecords={openRecords}
+              onToggleMute={toggleMute}
+              onToggleTilt={toggleTiltSafe}
+              savedRun={savedRun}
+              saveStatus={restoreError ? "error" : saveStatus}
+              saveError={restoreError ?? saveError}
+              ready={ready}
+              music={music}
+              onToggleMusic={toggleMusic}
+              onContinue={continueSavedGame}
+              mouseColor={mouseColor}
+              onMouseColor={setMouseColor}
+              install={install}
+              onControls={() => setControlsOpen(true)}
+            />
+          )}
+
+          {screen === "paused" && !recordsOpen && !mapOpen && (
+            <PauseOverlay
+              hud={hud}
+              muted={muted}
+              tiltOn={tiltOn}
+              canTilt={canTilt}
+              onResume={resumeGame}
+              onRestart={restartGame}
+              onMenu={goMenu}
+              onRecords={openRecords}
+              onToggleSound={toggleMute}
+              onToggleTilt={toggleTiltSafe}
+              music={music}
+              onToggleMusic={toggleMusic}
+              onMusicVolume={changeMusicVolume}
+              saveStatus={saveStatus}
+              saveError={saveError}
+              onRetrySave={retrySave}
+              onExitWithoutSaving={returnToMenu}
+              leaving={leaving}
+              onControls={() => setControlsOpen(true)}
+            />
+          )}
+
+          {screen === "floorclear" && clearInfo && !recordsOpen && (
+            <FloorClearOverlay info={clearInfo} onContinue={continueFloor} onMenu={goMenu}
+              saveStatus={saveStatus} saveError={saveError} leaving={leaving}
+              onExitWithoutSaving={returnToMenu} />
+          )}
+
+          {screen === "gameover" && result && !recordsOpen && (
+            <GameOverOverlay
+              result={result}
+              scores={scores}
+              isRecord={isRecord}
+              onRestart={restartGame}
+              onMenu={goMenu}
+              onRecords={openRecords}
+            />
+          )}
+
+          {recordsOpen && (
+            <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
+          )}
+
+          {mapOpen && <RouteMapOverlay hud={hud} level={level} onClose={closeMap} />}
+          {controlsOpen && (
+            <ControlsMenu
+              controls={controls}
+              muted={muted}
+              onChange={setControls}
+              onToggleMute={toggleMute}
+              onClose={() => setControlsOpen(false)}
+            />
+          )}
+          {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
+
+          {/* tiny corner credit while playing */}
+          {screen === "playing" && (
+            <div className="pointer-events-none absolute bottom-1 right-3 z-[9] hidden text-[7px] font-bold uppercase tracking-[0.16em] text-cream/25 md:block">
+              CoipoNorte · Edificio X
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

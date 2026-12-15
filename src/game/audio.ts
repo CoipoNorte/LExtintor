@@ -1,0 +1,259 @@
+import { MusicTransport, type MusicScene } from "./music";
+
+// Synthesised sound effects and original music, with no external audio assets.
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud";
+
+class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private sprayGain: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  /** Soft water bed + a little droplet sequencer (the "cute" spray voice). */
+  private dropTimer: number | null = null;
+  private dropNext = 0;
+  private dropStep = 0;
+  private dropActive = false;
+  private music: MusicTransport | null = null;
+  private musicEnabled = true;
+  private musicVolume = 0.45;
+  private scene: MusicScene = "menu";
+  private foreground = true;
+  muted = false;
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+      return;
+    }
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    this.ctx = ctx;
+    const master = ctx.createGain();
+    master.gain.value = this.muted ? 0 : 0.55;
+    master.connect(ctx.destination);
+    this.master = master;
+
+    const length = ctx.sampleRate * 1.2;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    this.noise = buffer;
+
+    // Water bus: NO noise source. The spray voice is made only of soft
+    // bubble chirps, rounded by a lowpass and a short, warm echo.
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const soften = ctx.createBiquadFilter();
+    soften.type = "lowpass";
+    soften.frequency.value = 2200;
+    soften.Q.value = 0.5;
+    const echo = ctx.createDelay(0.3);
+    echo.delayTime.value = 0.11;
+    const echoGain = ctx.createGain();
+    echoGain.gain.value = 0.22;
+    gain.connect(soften).connect(master);
+    soften.connect(echo).connect(echoGain).connect(master);
+    this.sprayGain = gain;
+    this.music = new MusicTransport(ctx, master);
+    this.music.setScene(this.scene);
+    this.music.setForeground(this.foreground);
+    this.music.configure(this.musicEnabled && !this.muted, this.musicVolume);
+    if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    this.music?.configure(this.musicEnabled && !muted, this.musicVolume);
+    if (this.ctx && this.master) {
+      this.master.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  setMusic(enabled: boolean, volume: number) {
+    this.musicEnabled = enabled;
+    this.musicVolume = volume;
+    this.music?.configure(enabled && !this.muted, volume);
+  }
+
+  setScene(scene: MusicScene) {
+    this.scene = scene;
+    this.music?.setScene(scene);
+  }
+
+  setForeground(visible: boolean) {
+    this.foreground = visible;
+    this.music?.setForeground(visible);
+    if (!visible) this.spray(false);
+  }
+
+  setIntensity(value: number) {
+    this.music?.setIntensity(value);
+  }
+
+  spray(on: boolean) {
+    if (!this.ctx || !this.sprayGain) return;
+    const now = this.ctx.currentTime;
+    this.sprayGain.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.04 : 0.18);
+    if (on && this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+    if (on) this.startDroplets();
+    else this.stopDroplets();
+  }
+
+  /**
+   * Bubble voice. A real bubble is a short sine whose pitch rises quickly as
+   * it closes (Minnaert resonance), so that is exactly what we synthesise:
+   * gentle "blup" chirps, a few per second, never a hiss.
+   */
+  private startDroplets() {
+    if (this.dropActive || !this.ctx) return;
+    this.dropActive = true;
+    this.dropNext = this.ctx.currentTime + 0.03;
+    this.dropStep = 0;
+    this.scheduleDroplets();
+    this.dropTimer = window.setInterval(this.scheduleDroplets, 40);
+  }
+
+  private stopDroplets() {
+    this.dropActive = false;
+    if (this.dropTimer !== null) window.clearInterval(this.dropTimer);
+    this.dropTimer = null;
+  }
+
+  private scheduleDroplets = () => {
+    if (!this.ctx || !this.dropActive) return;
+    if (this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    if (this.dropNext < now - 0.12) this.dropNext = now + 0.02;
+    while (this.dropNext < now + 0.12) {
+      this.playDroplets(this.dropNext, this.dropStep);
+      this.dropStep += 1;
+      this.dropNext += 0.11 + Math.random() * 0.17;
+    }
+  };
+
+  private playDroplets(time: number, step: number) {
+    const roots = [392, 440, 523.25, 587.33, 659.25];
+    const base = roots[(step + Math.floor(Math.random() * 3)) % roots.length];
+    this.droplet(time, base * (0.94 + Math.random() * 0.12), 0.09 + Math.random() * 0.03, (Math.random() - 0.5) * 0.9);
+    if (Math.random() > 0.72) {
+      this.droplet(time + 0.045 + Math.random() * 0.03, base * 1.5, 0.04, (Math.random() - 0.5) * 1.1);
+    }
+  }
+
+  private droplet(time: number, freq: number, vol: number, pan: number) {
+    if (!this.ctx || !this.sprayGain) return;
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const stereo = ctx.createStereoPanner();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, time);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.7, time + 0.06);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(vol, time + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+    stereo.pan.value = pan;
+    osc.connect(gain).connect(stereo).connect(this.sprayGain);
+    osc.start(time);
+    osc.stop(time + 0.15);
+    osc.onended = () => { osc.disconnect(); gain.disconnect(); stereo.disconnect(); };
+  }
+
+  private tone(freq: number, start: number, dur: number, type: OscillatorType, vol: number) {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime + start;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(this.master);
+    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  private burst(dur: number, frequency: number, type: BiquadFilterType, vol: number, sweep = 0) {
+    if (!this.ctx || !this.master || !this.noise) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.setValueAtTime(frequency, t);
+    if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(80, frequency + sweep), t + dur);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter).connect(gain).connect(this.master);
+    src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
+    src.start(t);
+    src.stop(t + dur + 0.05);
+  }
+
+  sfx(name: Sfx) {
+    if (!this.ctx) return;
+    switch (name) {
+      case "click":
+        this.tone(620, 0, 0.06, "triangle", 0.12);
+        break;
+      case "sizzle": {
+        this.tone(196, 0, 0.26, "sine", 0.1);
+        this.tone(130.8, 0.04, 0.3, "sine", 0.08);
+        if (this.ctx && this.sprayGain) {
+          const t = this.ctx.currentTime;
+          const bus = this.sprayGain.gain;
+          bus.cancelScheduledValues(t);
+          bus.setValueAtTime(Math.max(bus.value, 0.0001), t);
+          bus.linearRampToValueAtTime(1, t + 0.02);
+          bus.setTargetAtTime(this.dropActive ? 1 : 0, t + 0.5, 0.2);
+          [523.25, 659.25, 783.99].forEach((f, i) => this.droplet(t + 0.06 + i * 0.09, f, 0.08, (i - 1) * 0.5));
+        }
+        break;
+      }
+      case "spread":
+        this.burst(0.5, 500, "lowpass", 0.4, 1800);
+        this.tone(110, 0, 0.35, "sawtooth", 0.14);
+        this.tone(146, 0.12, 0.35, "sawtooth", 0.1);
+        break;
+      case "clear":
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, i * 0.09, 0.32, "triangle", 0.15));
+        break;
+      case "gameover":
+        [392, 330, 262, 196].forEach((f, i) => this.tone(f, i * 0.16, 0.5, "sine", 0.17));
+        this.burst(0.7, 700, "lowpass", 0.22, -400);
+        break;
+      case "pow":
+        this.tone(880, 0, 0.08, "square", 0.08);
+        this.tone(1180, 0.05, 0.1, "triangle", 0.07);
+        break;
+      case "step":
+        this.tone(150 + Math.random() * 40, 0, 0.045, "triangle", 0.03);
+        break;
+      case "rubble":
+        this.burst(0.3, 420, "lowpass", 0.3, -200);
+        this.tone(95, 0, 0.22, "sine", 0.18);
+        this.tone(150, 0.04, 0.18, "triangle", 0.08);
+        break;
+      case "thud":
+        this.tone(85 + Math.random() * 20, 0, 0.09, "sine", 0.1);
+        break;
+      case "rescue":
+        this.tone(660, 0, 0.09, "sine", 0.13);
+        this.tone(880, 0.07, 0.14, "triangle", 0.11);
+        this.tone(1320, 0.16, 0.16, "sine", 0.08);
+        break;
+      case "pickup":
+        this.tone(740, 0, 0.12, "triangle", 0.12);
+        this.tone(988, 0.08, 0.18, "triangle", 0.1);
+        break;
+    }
+  }
+}
+
+export const audio = new AudioEngine();

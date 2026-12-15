@@ -1,0 +1,2604 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { audio } from "./audio";
+import { Builder } from "./builder";
+import { buildFurniture } from "./furniture";
+import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
+import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
+import { blocksPoint, clearLine, type Rect } from "./geometry";
+import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
+import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_ORDER, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
+
+import { bindings } from "./controls";
+import { validSave, type RunSave } from "./progress";
+import { ParticlePool } from "./particles";
+import { animateRat, createRat, type RatRig, type MouseColorId } from "./rat";
+import { animateRabbit, createRabbit, type RabbitRig } from "./npc";
+import { findPath } from "./level";
+
+export type EnginePhase = "menu" | "playing" | "floorclear" | "gameover";
+
+export interface FireHud {
+  x: number;
+  z: number;
+  hp: number;
+  fireType: FireType;
+}
+
+export interface HudState {
+  floor: number;
+  score: number;
+  activeFires: number;
+  initialFires: number;
+  npcTotal: number;
+  npcRescued: number;
+  panic: number;
+  spreadRemaining: number;
+  spreadTotal: number;
+  playerX: number;
+  playerZ: number;
+  fires: FireHud[];
+  npcs: Array<{ x: number; z: number; state: "panic" | "walk" | "safe" }>;
+  cleared: boolean;
+  nearHeat: boolean;
+  spraying: boolean;
+  targetLocked: boolean;
+  promptKind: "rescue" | "debris" | "stairs" | null;
+  promptAt: { x: number; z: number } | null;
+  streak: number;
+  hint: string;
+  stairs: { x: number; z: number };
+  elapsed: number;
+  extinguisher: ExtinguisherType;
+  targetType: FireType | null;
+}
+
+export interface LevelInfo {
+  floor: number;
+  rooms: Array<{ id: number; name: string; x0: number; x1: number; z0: number; z1: number; rug: string }>;
+  walls: WallDef[];
+  portals: PortalDef[];
+  obstacles: Rect[];
+  debris: Rect[];
+  stations: Array<{ x: number; z: number; room: number; extinguisher: ExtinguisherType }>;
+  layoutName: string;
+  npcSpots: Array<{ id: string; roomId: number; x: number; z: number }>;
+  stairs: { x: number; z: number };
+  width: number;
+  depth: number;
+}
+
+export interface PopupInfo {
+  id: number;
+  text: string;
+  sub?: string;
+  x: number;
+  y: number;
+  kind: "score" | "danger" | "info" | "clear";
+}
+
+export interface FloorClearInfo {
+  floor: number;
+  nextFloor: number;
+  score: number;
+  bonus: number;
+  time: number;
+  extinguished: number;
+}
+
+export interface GameOverInfo {
+  score: number;
+  floor: number;
+  extinguished: number;
+  cause: string;
+}
+
+export interface EngineCallbacks {
+  onHud: (hud: HudState) => void;
+  onLevel: (level: LevelInfo) => void;
+  onPopup: (popup: PopupInfo) => void;
+  onToast: (message: string, kind: "fire" | "good" | "info") => void;
+  onFloorClear: (info: FloorClearInfo) => void;
+  onGameOver: (info: GameOverInfo) => void;
+  onCheckpoint: (save: RunSave | null) => void;
+  onAutoPause: () => void;
+}
+
+type NpcState = "panic" | "walk" | "safe";
+interface GameNpc {
+  id: string;
+  spot: SpawnPoint;
+  rig: RabbitRig;
+  x: number;
+  z: number;
+  facing: number;
+  vx: number;
+  vz: number;
+  state: NpcState;
+  path: Array<{ x: number; z: number }>;
+  pathCursor: number;
+  button: number;
+  blink: number;
+  panicSign: THREE.Sprite;
+  seed: number;
+  stuckTimer: number;
+  lastX: number;
+  lastZ: number;
+}
+
+interface DebrisEntity {
+  id: string;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  progress: number;
+  cleared: boolean;
+  group: THREE.Group;
+  thud: number;
+}
+
+interface Collider {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}
+
+interface ActiveFire {
+  id: string;
+  spawn: SpawnPoint;
+  fireType: FireType;
+  hp: number;
+  maxHp: number;
+  age: number;
+  dying: number;
+  hit: number;
+  seed: number;
+  smokeAcc: number;
+  emberAcc: number;
+}
+
+interface Puddle {
+  x: number;
+  z: number;
+  r: number;
+  target: number;
+  life: number;
+  seed: number;
+}
+
+interface Ripple {
+  x: number;
+  z: number;
+  age: number;
+  size: number;
+}
+
+interface Scorch {
+  x: number;
+  z: number;
+  r: number;
+  seed: number;
+  type: "water" | "powder" | "co2" | "foam" | "dust" | "wetChemical" | "steam";
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+const MAX_FIRES = 8;
+const WALL_H = 1.0;
+const GRAVITY = -9.5;
+
+const FLAME_SVG =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.4 2.8c.9 4-2 5.3-2 7.5 0 1.4 1 2.4 2.3 2.4 1.7 0 2.6-1.5 2.5-3.2 2.1 1.7 3.3 4.3 3.3 6.6A6.5 6.5 0 0 1 12 22.5a6.5 6.5 0 0 1-6.5-6.4c0-4.9 4.6-7.4 6.9-13.3Z"/></svg>';
+const STAIRS_SVG =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h5v-4h4.5v-4H17v-4h4"/><path d="M19 3.5v5h-5"/></svg>';
+
+const dampSimple = (value: number, target: number, dt: number) => value + (target - value) * Math.min(1, dt * 3);
+
+const easeOutBack = (x: number) => {
+  const c1 = 1.9;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+
+export class GameEngine {
+  private container: HTMLElement;
+  private callbacks: EngineCallbacks;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera: THREE.OrthographicCamera;
+  private dirLight: THREE.DirectionalLight;
+  private builder: Builder;
+  private mobile: boolean;
+  private raf = 0;
+  private clockLast = performance.now();
+  private resizeObserver: ResizeObserver | null = null;
+  private disposed = false;
+
+  private levelGroup = new THREE.Group();
+  private actorsGroup = new THREE.Group();
+  private levelDisposables: Array<{ dispose: () => void }> = [];
+  private stairsArrow: THREE.Mesh | null = null;
+  private stairsRing: THREE.Mesh | null = null;
+  private stairsBeam: THREE.Mesh | null = null;
+  private stairsMats: THREE.MeshBasicMaterial[] = [];
+
+  private fx = new FxLayer();
+  private water: ParticlePool;
+  private puffs: ParticlePool;
+  private embers: ParticlePool;
+  private confetti: ParticlePool;
+
+  private overlay: HTMLDivElement;
+  private indicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
+  private stairsIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
+  private hpBar: HTMLDivElement;
+  private hpFill: HTMLElement;
+  private fireBadges: HTMLDivElement[] = [];
+  private debrisBar: HTMLDivElement;
+  private debrisFill: HTMLElement;
+  private insets = { top: 120, bottom: 80, side: 18 };
+  private getPortraitInsets() {
+    // En retrato móvil damos más aire vertical: expandimos top/bottom
+    return { top: 140, bottom: 120, side: this.mobile ? 24 : 18 };
+  }
+  private level!: LevelDef;
+  private colliders: Collider[] = [];
+  private fires: ActiveFire[] = [];
+  private dyingFires: ActiveFire[] = [];
+  private puddles: Puddle[] = [];
+  private ripples: Ripple[] = [];
+  private scorches: Scorch[] = [];
+  private npcs: GameNpc[] = [];
+  private debris: DebrisEntity[] = [];
+  private promptKind: "rescue" | "debris" | "stairs" | null = null;
+  private promptTarget: { x: number; z: number } | null = null;
+  private promptDebris: DebrisEntity | null = null;
+  private interactHeld = false;
+  private interactQueued = false;
+  private padInput = { x: 0, y: 0 };
+  private padSpray = false;
+  private padInteract = false;
+  private padInteractPrev = false;
+  private padSwitchPrev = false;
+  private rescuedCount = 0;
+  private promptNpc: GameNpc | null = null;
+  private actionCooldown = 0;
+
+  private rig: RatRig;
+  private player = { x: 0, z: 0, vx: 0, vz: 0, facing: 0 };
+
+  private pressedKeys = new Set<string>();
+  private sprayHeld = false;
+  private sprayButton = false;
+  private virtualInput = { x: 0, y: 0 };
+  private input = { x: 0, y: 0 };
+  private tiltEnabled = false;
+  private tilt = { x: 0, y: 0 };
+  private tiltBase: { beta: number; gamma: number } | null = null;
+  private tiltHandler: ((e: DeviceOrientationEvent) => void) | null = null;
+
+  private phase: EnginePhase = "menu";
+  private paused = false;
+  private runId = "";
+  private floorClearInfo: FloorClearInfo | null = null;
+  private lastCheckpoint = 0;
+  private demo = true;
+  private floor = 1;
+  private score = 0;
+  private panic = 0;
+  private streak = 1;
+  private lastExtinguish = -100;
+  private extinguished = 0;
+  private elapsed = 0;
+  private simTime = 0;
+  private spreadTotal = 19;
+  private spreadRemaining = 19;
+  private cleared = false;
+  private nearHeat = false;
+  private spraying = false;
+  private targetFire: ActiveFire | null = null;
+  private targetInRange = false;
+  private extinguisherType: ExtinguisherType = "ABC";
+  private lastWrongExtinguisherAt = -100;
+  private initialFires = 3;
+  private lastStairNudge = -100;
+  private gameOverSent = false;
+  private cheer = 0;
+
+  private cameraTarget = new THREE.Vector3(0, 0, 0.2);
+  private cameraDir = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
+  private cameraRight = new THREE.Vector3();
+  private cameraUp = new THREE.Vector3();
+  private lightOffset = new THREE.Vector3(9, 18, 7);
+  private viewW = 1200;
+  private viewH = 700;
+  private shake = 0;
+  private zoomPunch = 0;
+  private pixelRatio = 1;
+  private maxPixelRatio = 1;
+  private popupId = 1;
+
+  private hudAccum = 0;
+  private frameAccum = 0;
+  private frameCount = 0;
+  private sprayAccum = 0;
+  private splashAccum = 0;
+  private rippleAccum = 0;
+  private stepAccum = 0;
+
+  private tmpV = new THREE.Vector3();
+  private tmpV2 = new THREE.Vector3();
+
+  constructor(container: HTMLElement, callbacks: EngineCallbacks) {
+    this.container = container;
+    this.callbacks = callbacks;
+    this.mobile = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    this.builder = new Builder(this.mobile);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.mobile,
+      alpha: true,
+      powerPreference: "high-performance",
+      stencil: false,
+    });
+    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this.mobile ? 2 : 2);
+    this.pixelRatio = Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = !this.mobile;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    const canvas = this.renderer.domElement;
+    canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.touchAction = "none";
+    container.appendChild(canvas);
+
+    this.camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 120);
+    this.cameraRight.set(this.cameraDir.z, 0, -this.cameraDir.x).normalize();
+    this.cameraUp.set(-this.cameraDir.x, 0, -this.cameraDir.z).normalize();
+    this.camera.position.copy(this.cameraDir).multiplyScalar(40);
+    this.camera.lookAt(0, 0, 0);
+    this.fx.setBillboard(this.camera.quaternion);
+
+    this.scene.add(new THREE.HemisphereLight(0xfff4df, 0x4a3527, 1.6));
+    this.scene.add(new THREE.AmbientLight(0xffe9cd, 0.45));
+    this.dirLight = new THREE.DirectionalLight(0xffe4bd, 2.3);
+    this.dirLight.position.copy(this.lightOffset);
+    this.dirLight.castShadow = !this.mobile;
+    if (this.dirLight.castShadow) {
+      const cam = this.dirLight.shadow.camera;
+      this.dirLight.shadow.mapSize.set(1024, 1024);
+      cam.left = -11;
+      cam.right = 11;
+      cam.top = 11;
+      cam.bottom = -11;
+      cam.near = 1;
+      cam.far = 50;
+      this.dirLight.shadow.bias = -0.0008;
+      this.dirLight.shadow.normalBias = 0.02;
+    }
+    this.scene.add(this.dirLight, this.dirLight.target);
+
+    this.scene.add(this.levelGroup, this.actorsGroup);
+    this.fx.addTo(this.scene);
+
+    this.water = new ParticlePool({ max: this.mobile ? 320 : 460, gravity: GRAVITY, drag: 0.15, soft: 0, floorY: 0.03, renderOrder: 6 });
+    this.puffs = new ParticlePool({ max: 260, gravity: 0.35, drag: 0.9, soft: 1, fadeIn: true, renderOrder: 7 });
+    this.embers = new ParticlePool({ max: 220, gravity: 1.1, drag: 0.6, soft: 0.35, additive: true, renderOrder: 8 });
+    this.confetti = new ParticlePool({ max: 160, gravity: -6, drag: 1.1, soft: 0, renderOrder: 9 });
+    this.scene.add(this.water.points, this.puffs.points, this.embers.points, this.confetti.points);
+
+    this.rig = createRat(this.mobile, "cream");
+    this.actorsGroup.add(this.rig.root);
+
+    // DOM overlay for off-screen indicators and the target HP bar.
+    this.overlay = document.createElement("div");
+    this.overlay.className = "engine-overlay";
+    for (let i = 0; i < MAX_FIRES + 2; i++) this.indicators.push(this.makeIndicator("fire"));
+    this.stairsIndicator = this.makeIndicator("stairs");
+    this.hpBar = document.createElement("div");
+    this.hpBar.className = "fire-hp";
+    this.hpBar.innerHTML = "<i></i>";
+    this.hpFill = this.hpBar.firstElementChild as HTMLElement;
+    this.overlay.appendChild(this.hpBar);
+    this.debrisBar = document.createElement("div");
+    this.debrisBar.className = "debris-hp";
+    this.debrisBar.innerHTML = "<i></i>";
+    this.debrisFill = this.debrisBar.firstElementChild as HTMLElement;
+    this.overlay.appendChild(this.debrisBar);
+    for (let i = 0; i < MAX_FIRES; i++) {
+      const badge = document.createElement("div");
+      badge.className = "fire-badge";
+      badge.style.display = "none";
+      this.overlay.appendChild(badge);
+      this.fireBadges.push(badge);
+    }
+    container.appendChild(this.overlay);
+
+    this.buildLevel(3, true);
+
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(container);
+    this.resize();
+
+    if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
+      (window as unknown as { __engine: GameEngine }).__engine = this;
+    }
+    window.addEventListener("keydown", this.onKeyDown);
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.onBlur);
+    document.addEventListener("visibilitychange", this.onVisibility);
+    window.addEventListener("pagehide", this.onPageHide);
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
+  private makeIndicator(kind: "fire" | "stairs") {
+    const el = document.createElement("div");
+    el.className = `edge-indicator ${kind}`;
+    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : STAIRS_SVG}</span>`;
+    el.style.display = "none";
+    this.overlay.appendChild(el);
+    return { el, arrow: el.firstElementChild as HTMLSpanElement };
+  }
+
+  // ===================================================================== level
+  private clearLevel() {
+    for (const child of [...this.levelGroup.children]) this.levelGroup.remove(child);
+    for (const d of this.levelDisposables) d.dispose();
+    this.levelDisposables = [];
+    this.stairsArrow = null;
+    this.stairsRing = null;
+    this.stairsBeam = null;
+    this.stairsMats = [];
+    this.fires = [];
+    this.dyingFires = [];
+    this.puddles = [];
+    this.ripples = [];
+    this.scorches = [];
+    for (const npc of this.npcs) {
+      this.actorsGroup.remove(npc.rig.root);
+      npc.rig.dispose();
+    }
+    this.npcs = [];
+    for (const d of this.debris) {
+      this.levelGroup.remove(d.group);
+      d.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    }
+    this.debrisMaterial?.dispose();
+    this.debrisMaterial = null;
+    this.debris = [];
+    this.promptKind = null;
+    this.promptTarget = null;
+    this.promptDebris = null;
+    this.promptNpc = null;
+    this.rescuedCount = 0;
+    this.colliders = [];
+    this.nearHeat = false;
+    this.spraying = false;
+    this.targetFire = null;
+    this.targetInRange = false;
+    this.water.clear();
+    this.puffs.clear();
+    this.embers.clear();
+  }
+
+  private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef) {
+    this.clearLevel();
+    this.demo = demo;
+    this.floor = floor;
+    const level = restoredLevel ?? generateLevel(floor, demo ? 90210 + floor : undefined);
+    this.level = level;
+    this.cleared = false;
+    this.floorClearInfo = null;
+    this.gameOverSent = false;
+    this.player.x = level.playerStart.x;
+    this.player.z = level.playerStart.z;
+    this.player.vx = 0;
+    this.player.vz = 0;
+    this.player.facing = Math.PI * 0.25;
+    this.rig.root.position.set(this.player.x, 0, this.player.z);
+    this.rig.root.rotation.set(0, this.player.facing, 0);
+
+    const b = this.builder;
+    const g = this.levelGroup;
+    // floor plate
+    b.box(g, 0, -0.28, 0, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
+    b.box(g, 0, -0.6, 0, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
+    b.flat(g, 0, 0.012, 0, level.width, level.depth, level.palette.floor);
+    for (const room of level.rooms) this.buildRoom(room);
+    for (const wall of level.walls) {
+      b.box(g, wall.x, WALL_H / 2, wall.z, wall.w, WALL_H, wall.d, level.palette.wall);
+      b.box(g, wall.x, WALL_H + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
+    }
+    for (const item of level.furniture) {
+      buildFurniture(b, g, item);
+    }
+    this.colliders = levelColliders(level);
+    this.buildPortalMarkings();
+    this.buildWallArt();
+    this.buildStairs();
+    this.buildSigns();
+    this.buildExtinguisherStations();
+    this.mergeStaticLevel();
+    this.spawnNpcs();
+    this.spawnDebris();
+
+    const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
+    this.initialFires = fireCount;
+    this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
+    this.spreadTotal = Math.max(60, 100 - (floor - 1) * 3);
+    this.spreadRemaining = this.spreadTotal;
+    this.elapsed = 0;
+    this.cheer = 0;
+    this.lastStairNudge = -100;
+    this.updateStairState();
+
+    this.callbacks.onLevel({
+      floor,
+      rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })),
+      walls: level.walls,
+      portals: level.portals,
+      obstacles: level.furniture.filter((f) => !["plant", "chair", "cart"].includes(f.kind)).map(furnitureBounds),
+      debris: level.debris.map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
+      stations: level.extinguisherStations.map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
+      layoutName: level.layoutName,
+      npcSpots: level.npcSpots,
+      stairs: level.stairs,
+      width: level.width,
+      depth: level.depth,
+    });
+    this.updateCamera(0, true);
+    this.emitHud();
+  }
+
+  /** Framed pictures, hung only on wall segments the generator validated. */
+  private buildWallArt() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    for (const art of this.level.wallArt) {
+      b.box(g, art.x, 0.66, art.z + 0.015, art.w, 0.5, 0.03, "#6b4a2f", false);
+      b.box(g, art.x, 0.66, art.z + 0.034, art.w - 0.12, 0.38, 0.012, art.color, false);
+      b.box(g, art.x - art.w * 0.12, 0.62, art.z + 0.043, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
+    }
+  }
+
+  private buildRoom(room: RoomDef) {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const palette = this.level.palette;
+    const w = room.x1 - room.x0;
+    const d = room.z1 - room.z0;
+    const cx = (room.x0 + room.x1) / 2;
+    const cz = (room.z0 + room.z1) / 2;
+    b.flat(g, cx, 0.012, cz, w - 0.25, d - 0.25, palette.floor);
+    b.flat(g, cx, 0.019, cz, w - 1.0, d - 1.0, room.rug);
+    // A perimeter track makes both sides of each furniture island readable.
+    for (const side of [-1, 1]) {
+      b.flat(g, cx, 0.024, cz + side * (d / 2 - 1.0), w - 1.9, 0.045, "#efe6d6");
+      b.flat(g, cx + side * (w / 2 - 1.0), 0.024, cz, 0.045, d - 1.9, "#efe6d6");
+    }
+  }
+
+  private buildPortalMarkings() {
+    const b = this.builder;
+    for (const portal of this.level.portals) {
+      const color = portal.shortcut ? "#53b6a4" : "#e3b468";
+      const alongX = portal.w < portal.d;
+      b.flat(this.levelGroup, portal.x, 0.031, portal.z, portal.w, portal.d, color);
+      for (const side of [-1, 1]) {
+        const x = portal.x + (alongX ? side * 0.65 : 0);
+        const z = portal.z + (alongX ? 0 : side * 0.65);
+        for (const half of [-1, 1]) {
+          const chevron = b.box(this.levelGroup,
+            x + (alongX ? 0 : half * 0.12), 0.038,
+            z + (alongX ? half * 0.12 : 0), 0.36, 0.015, 0.055,
+            portal.shortcut ? "#3e8776" : "#a88756", false);
+          chevron.rotation.y = (alongX ? Math.PI / 2 : 0) + side * half * Math.PI / 4;
+        }
+      }
+    }
+  }
+
+  /** All room name plates live in one canvas atlas and one merged mesh. */
+  private buildSigns() {
+    const rooms = this.level.rooms;
+    const cols = 2;
+    const rows = Math.ceil(rooms.length / cols);
+    const slotW = 512;
+    const slotH = 112;
+    const canvas = document.createElement("canvas");
+    canvas.width = slotW * cols;
+    canvas.height = slotH * rows;
+    const ctx = canvas.getContext("2d")!;
+    const geometries: THREE.BufferGeometry[] = [];
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 4));
+    rooms.forEach((room, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = col * slotW;
+      const y = row * slotH;
+      ctx.fillStyle = "#2b2119";
+      ctx.beginPath();
+      ctx.roundRect(x + 6, y + 6, slotW - 12, slotH - 12, 26);
+      ctx.fill();
+      ctx.fillStyle = room.accent;
+      ctx.beginPath();
+      ctx.arc(x + 52, y + slotH / 2, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fbf1de";
+      ctx.font = "800 22px 'Trebuchet MS', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(room.id + 1).padStart(2, "0"), x + 52, y + slotH / 2 + 1);
+      ctx.textAlign = "left";
+      ctx.font = "800 36px 'Trebuchet MS', sans-serif";
+      const name = room.name.length > 17 ? `${room.name.slice(0, 16)}…` : room.name;
+      ctx.fillText(name.toUpperCase(), x + 92, y + slotH / 2 + 2);
+
+      const plane = new THREE.PlaneGeometry(1.9, 0.42);
+      const uv = plane.attributes.uv as THREE.BufferAttribute;
+      for (let k = 0; k < uv.count; k++) {
+        const u = uv.getX(k);
+        const v = uv.getY(k);
+        uv.setXY(k, (x + u * slotW) / canvas.width, 1 - (y + (1 - v) * slotH) / canvas.height);
+      }
+      m.compose(new THREE.Vector3((room.x0 + room.x1) / 2, 0.036, room.z0 + 0.85), q, new THREE.Vector3(1, 1, 1));
+      plane.applyMatrix4(m);
+      geometries.push(plane);
+    });
+    const merged = mergeGeometries(geometries, false);
+    geometries.forEach((geo) => geo.dispose());
+    if (!merged) return;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.renderOrder = 1;
+    mesh.userData.dynamic = true;
+    this.levelGroup.add(mesh);
+    this.levelDisposables.push(merged, texture, material);
+  }
+
+  /** Estaciones decorativas: cuerpo y banda con los colores reales de cada tipo. Se hornean en el batch estático. */
+  private buildExtinguisherStations() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    for (const st of this.level.extinguisherStations) {
+      const v = EXTINGUISHER_VISUALS[st.extinguisher];
+      b.cylinder(g, st.x, 0.03, st.z, 0.19, 0.06, "#3a3a36", false); // base
+      b.cylinder(g, st.x, 0.26, st.z, 0.155, 0.42, v.body, false); // cuerpo
+      b.cylinder(g, st.x, 0.30, st.z, 0.162, 0.13, v.band, false); // banda de clase
+      b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
+      b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
+      b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
+      // Small type label on the front face of the station
+      const labelY = 0.68;
+      const labelText = st.extinguisher;
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 32;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#2b2119";
+      ctx.fillRect(0, 0, 64, 32);
+      ctx.fillStyle = v.body;
+      ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(labelText, 32, 16);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), mat);
+      label.position.set(st.x, labelY, st.z + 0.12);
+      label.rotation.y = -Math.PI / 4; // angled for readability
+      label.userData.dynamic = true;
+      g.add(label);
+      this.levelDisposables.push(texture, mat);
+    }
+  }
+
+  private buildStairs() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const s = this.level.stairs;
+    for (let i = 0; i < 5; i++) {
+      b.box(g, s.x - 1.0 + i * 0.38, 0.1 + i * 0.12, s.z, 0.44, 0.2 + i * 0.24, 2.35, i % 2 === 0 ? "#d7c6a8" : "#cab897");
+      b.box(g, s.x - 1.0 + i * 0.38, 0.21 + i * 0.24, s.z, 0.44, 0.04, 2.35, "#b09a78");
+    }
+    b.box(g, s.x - 1.35, 0.6, s.z - 1.35, 0.14, 1.2, 0.14, "#6e5a44");
+    b.box(g, s.x - 1.35, 0.6, s.z + 1.35, 0.14, 1.2, 0.14, "#6e5a44");
+    b.box(g, s.x - 1.35, 1.2, s.z, 0.12, 0.09, 2.9, "#6e5a44");
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#2c241c";
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = "#f0b458";
+    ctx.font = "800 50px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SALIDA", 128, 60);
+    ctx.fillStyle = "#eadfc9";
+    ctx.font = "700 26px monospace";
+    ctx.fillText(`PISO ${String(this.floor + 1).padStart(2, "0")} ↑`, 128, 100);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const signMat = new THREE.MeshBasicMaterial({ map: texture });
+    const sign = new THREE.Mesh(this.builder.unitPlane, signMat);
+    const signX = s.x - 0.2;
+    const signZ = s.z - 1.6;
+    sign.position.set(signX, 1.42, signZ + 0.045);
+    sign.scale.set(1.6, 0.8, 1);
+    sign.userData.dynamic = true;
+    g.add(sign);
+    // Proper stand: two posts from the floor and a frame, so it never floats.
+    b.box(g, signX, 1.42, signZ, 1.72, 0.92, 0.06, "#4a3a2b");
+    for (const side of [-1, 1]) {
+      b.box(g, signX + side * 0.83, 0.93, signZ, 0.08, 1.86, 0.08, "#6e5a44");
+      b.box(g, signX + side * 0.83, 0.03, signZ, 0.3, 0.06, 0.3, "#5a4636");
+      this.colliders.push({ x: signX + side * 0.83, z: signZ, w: 0.32, d: 0.32 });
+    }
+    this.levelDisposables.push(texture, signMat);
+
+    const ringGeo = new THREE.RingGeometry(0.62, 0.8, 40);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x9b978c, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+    this.stairsRing = new THREE.Mesh(ringGeo, ringMat);
+    this.stairsRing.rotation.x = -Math.PI / 2;
+    this.stairsRing.position.set(s.x - 0.25, 0.06, s.z);
+    this.stairsRing.userData.dynamic = true;
+    g.add(this.stairsRing);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xa5a196 });
+    this.stairsArrow = new THREE.Mesh(this.builder.unitCone, arrowMat);
+    this.stairsArrow.position.set(s.x - 0.25, 1.5, s.z);
+    this.stairsArrow.rotation.x = Math.PI;
+    this.stairsArrow.scale.set(0.36, 0.55, 0.36);
+    this.stairsArrow.userData.dynamic = true;
+    g.add(this.stairsArrow);
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xf4c56a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.stairsBeam = new THREE.Mesh(this.builder.unitCylinder, beamMat);
+    this.stairsBeam.position.set(s.x - 0.25, 1.6, s.z);
+    this.stairsBeam.scale.set(1.1, 3.2, 1.1);
+    this.stairsBeam.userData.dynamic = true;
+    g.add(this.stairsBeam);
+    this.stairsMats = [ringMat, arrowMat, beamMat];
+    this.levelDisposables.push(ringGeo, ringMat, arrowMat, beamMat);
+  }
+
+  private updateStairState() {
+    const [ringMat, arrowMat] = this.stairsMats;
+    if (!ringMat || !arrowMat) return;
+    ringMat.color.set(this.cleared ? 0xffce6b : 0x9b978c);
+    arrowMat.color.set(this.cleared ? 0xf8c15e : 0xa5a196);
+  }
+
+  /** Bake every static office mesh into one vertex-coloured batch. */
+  private mergeStaticLevel() {
+    this.levelGroup.updateMatrixWorld(true);
+    const originals: THREE.Mesh[] = [];
+    const lambert: THREE.BufferGeometry[] = [];
+    const translucent = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    this.levelGroup.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || object.userData.dynamic) return;
+      const material = object.material as THREE.Material;
+      const geometry = object.geometry.clone();
+      geometry.applyMatrix4(object.matrixWorld);
+      geometry.deleteAttribute("uv");
+      if (material instanceof THREE.MeshLambertMaterial) {
+        const count = geometry.attributes.position.count;
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          colors[i * 3] = material.color.r;
+          colors[i * 3 + 1] = material.color.g;
+          colors[i * 3 + 2] = material.color.b;
+        }
+        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        lambert.push(geometry);
+      } else {
+        const list = translucent.get(material) ?? [];
+        list.push(geometry);
+        translucent.set(material, list);
+      }
+      originals.push(object);
+    });
+    for (const mesh of originals) mesh.parent?.remove(mesh);
+    const merged = mergeGeometries(lambert, false);
+    lambert.forEach((geo) => geo.dispose());
+    if (merged) {
+      merged.computeBoundingSphere();
+      const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = !this.mobile;
+      mesh.receiveShadow = !this.mobile;
+      this.levelGroup.add(mesh);
+      this.levelDisposables.push(merged, material);
+    }
+    for (const [material, list] of translucent) {
+      const geo = mergeGeometries(list, false);
+      list.forEach((x) => x.dispose());
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.renderOrder = 0;
+      this.levelGroup.add(mesh);
+      this.levelDisposables.push(geo);
+    }
+  }
+
+  private pickInitialSpawns(count: number): SpawnPoint[] {
+    const byId = new Map(this.level.spawns.map((s) => [s.furnitureId, s]));
+    const chosen: SpawnPoint[] = [];
+    const first = byId.get(this.level.firstSpawnId);
+    if (first) chosen.push(first);
+    const candidates = this.level.spawns.filter((s) => s.furnitureId !== this.level.firstSpawnId);
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    const usedRooms = new Set(chosen.map((s) => s.room));
+    candidates.sort((a, b) => {
+      const pa = (a.room >= 0 ? 0 : 1) + (usedRooms.has(a.room) ? 1 : 0);
+      const pb = (b.room >= 0 ? 0 : 1) + (usedRooms.has(b.room) ? 1 : 0);
+      return pa - pb;
+    });
+    for (const spawn of candidates) {
+      if (chosen.length >= count) break;
+      if (usedRooms.has(spawn.room)) continue;
+      chosen.push(spawn);
+      usedRooms.add(spawn.room);
+    }
+    for (const spawn of candidates) {
+      if (chosen.length >= count) break;
+      if (!chosen.includes(spawn)) chosen.push(spawn);
+    }
+    return chosen;
+  }
+
+  private debrisMaterial: THREE.MeshLambertMaterial | null = null;
+
+  /** Bake a group of primitive meshes into ONE vertex-coloured mesh. */
+  private bakeGroup(group: THREE.Group): THREE.Mesh | null {
+    group.updateMatrixWorld(true);
+    const parts: THREE.BufferGeometry[] = [];
+    group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const material = object.material as THREE.MeshLambertMaterial;
+      const geometry = object.geometry.clone();
+      geometry.applyMatrix4(object.matrix.clone().premultiply(new THREE.Matrix4()));
+      geometry.deleteAttribute("uv");
+      const count = geometry.attributes.position.count;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        colors[i * 3] = material.color.r;
+        colors[i * 3 + 1] = material.color.g;
+        colors[i * 3 + 2] = material.color.b;
+      }
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      parts.push(geometry);
+    });
+    const merged = parts.length ? mergeGeometries(parts, false) : null;
+    parts.forEach((part) => part.dispose());
+    if (!merged) return null;
+    merged.computeBoundingSphere();
+    this.debrisMaterial ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mesh = new THREE.Mesh(merged, this.debrisMaterial);
+    mesh.castShadow = !this.mobile;
+    mesh.receiveShadow = !this.mobile;
+    return mesh;
+  }
+
+  private spawnDebris() {
+    for (const def of this.level.debris) {
+      const scratch = new THREE.Group();
+      const rng = (seed: number) => {
+        let a = seed >>> 0;
+        return () => {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      };
+      const rand = rng(def.id.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7));
+      const colors = ["#8a7a68", "#6f6255", "#a08b6f", "#5d5348", "#97836a"];
+      const pieces = 5 + Math.floor(rand() * 2);
+      for (let i = 0; i < pieces; i++) {
+        const w = 0.3 + rand() * 0.55;
+        const h = 0.18 + rand() * 0.3;
+        const d = 0.3 + rand() * 0.5;
+        const px = (rand() - 0.5) * Math.max(0.2, def.w - 0.4);
+        const pz = (rand() - 0.5) * Math.max(0.2, def.d - 0.4);
+        const box = this.builder.box(scratch, px, h / 2 + i * 0.05, pz, w, h, d, colors[i % colors.length], true);
+        box.rotation.y = rand() * Math.PI;
+      }
+      const plank = this.builder.box(scratch, 0, 0.42, 0, Math.max(def.w, def.d) * 0.9, 0.07, 0.16, "#b98f61", true);
+      plank.rotation.y = rand() * Math.PI;
+      const group = new THREE.Group();
+      group.position.set(def.x, 0, def.z);
+      const baked = this.bakeGroup(scratch);
+      if (baked) group.add(baked);
+      this.levelGroup.add(group);
+      this.debris.push({ id: def.id, x: def.x, z: def.z, w: def.w, d: def.d, progress: 0, cleared: false, group, thud: 0 });
+    }
+  }
+
+  private clearDebris(entity: DebrisEntity) {
+    entity.cleared = true;
+    entity.progress = 1;
+    this.levelGroup.remove(entity.group);
+    const points = 30 + this.floor * 5;
+    this.score += points;
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rand(0.6, 2.4);
+      this.puffs.spawn(entity.x, rand(0.1, 0.5), entity.z, Math.cos(a) * sp, rand(0.6, 1.8), Math.sin(a) * sp, rand(0.7, 1.3), i % 2 ? 0xcbb89e : 0xa08b6f, rand(0.3, 0.45), rand(0.9, 1.4), 0.7);
+    }
+    this.emitPopup(`+${points}`, entity.x, 1.2, entity.z, "¡PASO LIBRE!", "score");
+    this.callbacks.onToast("ESCOMBROS APARTADOS: CAMINO ABIERTO", "good");
+    audio.sfx("rubble");
+    navigator.vibrate?.(30);
+    this.shake = Math.max(this.shake, 0.12);
+    this.checkpoint();
+  }
+
+  private spawnNpcs() {
+    for (const spot of this.level.npcSpots) {
+      const rig = createRabbit(this.mobile);
+      rig.root.position.set(spot.x, 0, spot.z);
+      rig.root.rotation.y = Math.random() * Math.PI * 2;
+      const npc: GameNpc = {
+        id: spot.id,
+        spot: { x: spot.x, y: 0, z: spot.z, room: spot.roomId, roomName: "", objectName: "", furnitureId: "", fireType: "A" },
+        rig,
+        x: spot.x,
+        z: spot.z,
+        facing: Math.random() * Math.PI * 2,
+        vx: 0,
+        vz: 0,
+        state: "panic",
+        path: [],
+        pathCursor: 0,
+        button: Math.random() * 2,
+        blink: Math.random() * 4 + 1.5,
+        panicSign: this.makePanicSign(),
+        seed: Math.random(),
+        stuckTimer: 0,
+        lastX: spot.x,
+        lastZ: spot.z,
+      };
+      npc.panicSign.position.set(0, 1.25, 0);
+      npc.rig.root.add(npc.panicSign);
+      this.actorsGroup.add(rig.root);
+      this.npcs.push(npc);
+    }
+  }
+
+  private makePanicSign() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#d74d39";
+    ctx.beginPath();
+    ctx.arc(32, 32, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff5e2";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.font = "800 38px system-ui";
+    ctx.fillStyle = "#fff5e2";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", 32, 35);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+    sprite.scale.setScalar(0.34);
+    return sprite;
+  }
+
+  // ===================================================================== fires
+  private addFire(spawn: SpawnPoint, age = 0) {
+    if (this.fires.some((f) => f.id === spawn.furnitureId)) return;
+    const maxHp = 100 + (this.floor - 1) * 10;
+    this.fires.push({
+      id: spawn.furnitureId,
+      spawn,
+      fireType: spawn.fireType ?? "A",
+      hp: maxHp,
+      maxHp,
+      age,
+      dying: 0,
+      hit: 0,
+      seed: Math.random(),
+      smokeAcc: Math.random() * 0.2,
+      emberAcc: 0,
+    });
+  }
+
+  
+
+  private extinguishFire(fire: ActiveFire) {
+    // Verify if extinguisher can put out this fire type; if not, spread fire instead
+    const canPutOut = canExtinguish(fire.fireType, this.extinguisherType);
+    if (!canPutOut) {
+      // Wrong extinguisher: spread the fire and add penalty (no HP decrease)
+      this.spreadFire();
+      this.panic = Math.min(100, this.panic + 15);
+      this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 3);
+      this.shake = Math.max(this.shake, 0.4);
+      this.zoomPunch = 1.5;
+      this.emitPopup("¡ERROR! EXTINTOR EQUIVOCADO: EL FUEGO SE EXTENDE", fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "¡FUEGO MÁS GRANDE!", "danger");
+      if (this.extinguisherType === "A" && fire.fireType === "B") {
+        // El agua sobre combustible B solo lo esparce: riesgo mayor.
+        this.addPuddle(fire.spawn.x, fire.spawn.z, 1.2);
+        this.panic = Math.min(100, this.panic + 10);
+        this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 4);
+      }
+      this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! EL FUEGO SE EXTENDE RÁPIDO", "danger");
+      this.checkpoint();
+      return;
+    }
+    this.fires = this.fires.filter((f) => f !== fire);
+    fire.dying = 0.5;
+    this.dyingFires.push(fire);
+    if (this.elapsed - this.lastExtinguish < 5.5) this.streak = Math.min(this.streak + 1, 5);
+    else this.streak = 1;
+    this.lastExtinguish = this.elapsed;
+    // Bonus: +50% points if using ideal extinguisher for this fire type
+    const isIdeal = canExtinguish(fire.fireType, this.extinguisherType) && this.extinguisherType === idealExtinguisherForFireType(fire.fireType);
+    const basePoints = Math.round((120 + this.floor * 22) * this.streak);
+    const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
+    this.score += points;
+    this.extinguished += 1;
+    this.panic = Math.max(0, this.panic - 7);
+    this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 1.5);
+    this.shake = Math.max(this.shake, 0.22);
+    this.zoomPunch = 1;
+    const { x, y, z } = fire.spawn;
+    this.emitPopup(`+${points}`, x, y + 1.1, z, this.streak > 1 ? `COMBO x${this.streak}` : "¡APAGADO!", "score");
+    if (isIdeal) {
+      this.callbacks.onToast("¡EXCELENTE! USARON EXTINTOR IDEAL +50% PUNTOS", "good");
+    }
+    // Efectos de rociado y residuo según el tipo de extintor usado
+    switch (this.extinguisherType) {
+      case "A": {
+        // Agua: gotas, vapor, charco
+        for (let i = 0; i < 26; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.4, 1.4);
+          this.puffs.spawn(x, y + rand(0.2, 0.7), z, Math.cos(a) * r, rand(1, 2.6), Math.sin(a) * r, rand(0.9, 1.6), 0x9fd6e6, rand(0.35, 0.5), rand(1.1, 1.7), 0.75);
+        }
+        for (let i = 0; i < 22; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(1.2, 3.4);
+          this.water.spawn(x, y + 0.3, z, Math.cos(a) * sp, rand(2, 4.5), Math.sin(a) * sp, 1.2, 0xbfe8f2, 0.13, 0.07, 0.95);
+        }
+        this.addPuddle(x, z, 1.0);
+        this.scorches.push({ x, z, r: rand(1.2, 1.6), seed: Math.random(), type: "water" });
+        break;
+      }
+      case "B": {
+        // Espuma AFFF: capa jabonosa
+        for (let i = 0; i < 22; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.3, 1.0);
+          this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.6, 1.6), Math.sin(a) * r, rand(0.6, 1.1), 0xe8f4f8, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
+        }
+        this.scorches.push({ x, z, r: rand(1.0, 1.5), seed: Math.random(), type: "foam" });
+        break;
+      }
+      case "ABC": {
+        // Polvo quimico seco blanco
+        for (let i = 0; i < 26; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.3, 1.2);
+          this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.5, 1.8), Math.sin(a) * r, rand(0.7, 1.3), 0xf5f5f5, rand(0.25, 0.45), rand(0.9, 1.3), 0.7);
+        }
+        for (let i = 0; i < 18; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(0.8, 2.5);
+          this.puffs.spawn(x, y + 0.2, z, Math.cos(a) * sp, rand(1, 3), Math.sin(a) * sp, rand(0.5, 1.1), 0xdddddd, rand(0.15, 0.3), rand(0.7, 1.1), 0.6);
+        }
+        this.scorches.push({ x, z, r: rand(1.0, 1.4), seed: Math.random(), type: "powder" });
+        break;
+      }
+      case "BC": {
+        // CO2/gas: nube que desplaza oxígeno, sin residuo húmedo, apenas niebla
+        for (let i = 0; i < 20; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.5, 1.6);
+          this.puffs.spawn(x, y + rand(0.1, 0.4), z, Math.cos(a) * r, rand(0.8, 2), Math.sin(a) * r, rand(0.3, 0.9), 0xa0a0a0, rand(0.1, 0.25), rand(0.5, 0.8), 0.5);
+        }
+        // Sin puddle, sin scorch húmedo: decal ligero de polvo fino
+        this.scorches.push({ x, z, r: rand(0.8, 1.2), seed: Math.random(), type: "co2" });
+        break;
+      }
+      case "D": {
+        // Polvo metálico fino: particulas grises oscuras, residuo polvoriento oscuro
+        for (let i = 0; i < 22; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.3, 0.9);
+          this.puffs.spawn(x, y + rand(0.1, 0.4), z, Math.cos(a) * r, rand(0.5, 1.4), Math.sin(a) * r, rand(0.5, 1.1), 0x3b3832, rand(0.15, 0.35), rand(0.7, 1.0), 0.6);
+        }
+        // Decal polvo metálico oscuro
+        this.scorches.push({ x, z, r: rand(1.0, 1.4), seed: Math.random(), type: "dust" });
+        break;
+      }
+      case "K": {
+        // Químico húmedo: espuma jabonosa blanca, residuo espumoso húmedo
+        for (let i = 0; i < 24; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.3, 0.9);
+          this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.5, 1.5), Math.sin(a) * r, rand(0.5, 1.2), 0xffe0b2, rand(0.2, 0.45), rand(0.8, 1.1), 0.65);
+        }
+        // Decal espuma jabonosa (modo puddle con color cálido)
+        this.addPuddle(x, z, 0.8);
+        this.scorches.push({ x, z, r: rand(1.2, 1.7), seed: Math.random(), type: "wetChemical" });
+        break;
+      }
+    }
+    // Efectos residuales según el agente usado (sin duplicar steam genérico)
+    if (this.extinguisherType === "A") {
+      // Gotas finas de vapor residual por agua
+      for (let i = 0; i < 12; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.3, 0.6);
+        this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.3, 0.6), Math.sin(a) * r, rand(0.3, 0.6), 0xd9d6cf, rand(0.1, 0.2), rand(0.5, 0.8), 0.5);
+      }
+    } else if (this.extinguisherType === "BC") {
+      // Ningún residuo húmedo: partículas finas de polvo/aire para CO2
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.3, 0.6);
+        this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.2, 0.5), Math.sin(a) * r, rand(0.2, 0.4), 0xa0a0a0, rand(0.05, 0.15), rand(0.4, 0.6), 0.3);
+      }
+    } else if (this.extinguisherType === "D") {
+      // Partículas grises finas de polvo metálico residual
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.2, 0.5);
+        this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.2, 0.5), Math.sin(a) * r, rand(0.2, 0.4), 0x3b3832, rand(0.08, 0.2), rand(0.5, 0.7), 0.4);
+      }
+    } else if (this.extinguisherType === "K") {
+      // Gotas suaves cálidas para químico húmedo
+      for (let i = 0; i < 12; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.3, 0.6);
+        this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.3, 0.6), Math.sin(a) * r, rand(0.3, 0.6), 0xffd1a8, rand(0.1, 0.2), rand(0.5, 0.8), 0.5);
+      }
+    } else if (this.extinguisherType === "ABC") {
+      // Polvo blanco muy fino residual
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.2, 0.5);
+        this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.2, 0.5), Math.sin(a) * r, rand(0.2, 0.4), 0xf5f5f5, rand(0.05, 0.15), rand(0.4, 0.6), 0.3);
+      }
+    }
+    this.checkpoint();
+  }
+
+  private spreadFire() {
+    const active = new Set(this.fires.map((f) => f.id));
+    const activeRooms = new Set(this.fires.map((f) => f.spawn.room));
+    let candidates = this.level.spawns.filter((s) => !active.has(s.furnitureId));
+    if (candidates.length === 0) {
+      this.panic = Math.min(100, this.panic + 10);
+      this.spreadRemaining = 5;
+      return;
+    }
+    const crossRoom = candidates.filter((s) => !activeRooms.has(s.room));
+    if (crossRoom.length > 2) candidates = crossRoom;
+    const spawn = candidates[Math.floor(Math.random() * candidates.length)];
+    // fly a trail of embers from the closest burning spot
+    let source: ActiveFire | null = null;
+    let best = Infinity;
+    for (const f of this.fires) {
+      const d = Math.hypot(f.spawn.x - spawn.x, f.spawn.z - spawn.z);
+      if (d < best) {
+        best = d;
+        source = f;
+      }
+    }
+    if (source) {
+      const sx = source.spawn.x;
+      const sy = source.spawn.y + 1;
+      const sz = source.spawn.z;
+      const peak = 2.2 + best * 0.12;
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26;
+        const px = sx + (spawn.x - sx) * t;
+        const pz = sz + (spawn.z - sz) * t;
+        const py = sy + (spawn.y + 0.4 - sy) * t + Math.sin(t * Math.PI) * peak;
+        this.embers.spawn(px, py, pz, rand(-0.3, 0.3), rand(0.1, 0.8), rand(-0.3, 0.3), 0.5 + t * 0.6, t > 0.5 ? 0xffd27a : 0xff7a3c, 0.16, 0.04, 1);
+      }
+    }
+    this.addFire(spawn, -0.45);
+    this.panic = Math.min(100, this.panic + 9);
+    this.shake = Math.max(this.shake, 0.55);
+    this.zoomPunch = 0.8;
+    audio.sfx("spread");
+    navigator.vibrate?.([40, 30, 60]);
+    this.callbacks.onToast(
+      `¡PROPAGACIÓN! ARDE ${spawn.room >= 0 ? spawn.roomName.toUpperCase() : "EL PASILLO"}`,
+      "fire"
+    );
+    this.spreadRemaining = this.spreadTotal;
+    this.checkpoint();
+  }
+
+  private addPuddle(x: number, z: number, target: number) {
+    for (const p of this.puddles) {
+      if (Math.hypot(p.x - x, p.z - z) < p.r * 0.6) {
+        p.target = Math.min(1.5, Math.max(p.target, target) + 0.02);
+        p.life = 12;
+        return;
+      }
+    }
+    this.puddles.push({ x, z, r: 0.1, target, life: 12, seed: Math.random() });
+    if (this.puddles.length > 22) this.puddles.shift();
+  }
+
+  private burstConfetti(x: number, y: number, z: number, count: number) {
+    const colors = [0xffce6b, 0xf2703b, 0xa8c3a0, 0xf5e9d3, 0x8da9c4, 0xe86a8a];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rand(1.4, 4);
+      this.confetti.spawn(x, y + 0.4, z, Math.cos(a) * sp, rand(4, 8), Math.sin(a) * sp, rand(1.3, 2.1), colors[i % colors.length], 0.12, 0.1, 1);
+    }
+  }
+
+  private emitPopup(text: string, x: number, y: number, z: number, sub: string | undefined, kind: PopupInfo["kind"]) {
+    const p = this.project(x, y, z);
+    this.callbacks.onPopup({ id: this.popupId++, text, sub, x: p.x, y: p.y, kind });
+  }
+
+  private project(x: number, y: number, z: number) {
+    this.tmpV.set(x, y, z).project(this.camera);
+    return { x: ((this.tmpV.x + 1) / 2) * this.viewW, y: ((1 - this.tmpV.y) / 2) * this.viewH };
+  }
+
+  // ===================================================================== input
+  private onKeyDown = (event: KeyboardEvent) => {
+    if (this.phase !== "playing" || this.paused) return;
+    const key = event.code;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(key)) event.preventDefault();
+    this.pressedKeys.add(key);
+    if (key === bindings.spray) this.sprayHeld = true;
+    if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
+    if (key === bindings.interact) {
+      this.interactHeld = true;
+      this.interactQueued = true;
+    }
+  };
+
+  private onKeyUp = (event: KeyboardEvent) => {
+    this.pressedKeys.delete(event.code);
+    if (event.code === bindings.spray) this.sprayHeld = false;
+    if (event.code === bindings.interact) this.interactHeld = false;
+  };
+
+  private onBlur = () => {
+    this.resetInput();
+    if (this.phase === "playing" && !this.paused) {
+      this.pause();
+      this.callbacks.onAutoPause();
+    }
+  };
+
+  private onVisibility = () => {
+    if (document.hidden) this.onPageHide();
+    else this.clockLast = performance.now();
+  };
+
+  private onPageHide = () => {
+    this.onBlur();
+    this.checkpoint();
+  };
+
+  private resetInput() {
+    this.pressedKeys.clear();
+    this.sprayHeld = false;
+    this.sprayButton = false;
+    this.interactHeld = false;
+    this.interactQueued = false;
+    this.virtualInput.x = 0;
+    this.virtualInput.y = 0;
+    this.input.x = this.input.y = 0;
+    this.player.vx = this.player.vz = 0;
+    this.spraying = false;
+    audio.spray(false);
+  }
+
+  setVirtualInput(x: number, y: number) {
+    this.virtualInput.x = clamp(x, -1, 1);
+    this.virtualInput.y = clamp(y, -1, 1);
+  }
+
+  /** Cambia de extintor (tecla secundaria B por defecto, botón táctil o mando). */
+  cycleExtinguisher() {
+    if (this.phase !== "playing" || this.paused) return;
+    this.extinguisherType = nextExtinguisher(this.extinguisherType);
+    this.rig.setExtinguisher(this.extinguisherType);
+    this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, EXTINGUISHER_ORDER.join(" · "), "info");
+    this.emitHud();
+  }
+
+  setExtinguisher(type: ExtinguisherType) {
+    this.extinguisherType = type;
+    this.rig.setExtinguisher(type);
+    this.emitHud();
+  }
+
+  setSprayButton(down: boolean) {
+    this.sprayButton = down;
+    if (down) audio.init();
+  }
+
+  /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
+  setRescueButton(down: boolean) {
+    if (down && !this.interactHeld) this.interactQueued = true;
+    this.interactHeld = down;
+    if (down) audio.init();
+  }
+
+  setSkin(skin: MouseColorId) {
+    this.rig.applySkin(skin);
+  }
+
+  setMutedState(muted: boolean) {
+    audio.setMuted(muted);
+  }
+
+  setInsets(top: number, bottom: number, side = 18) {
+    this.insets.top = top;
+    this.insets.bottom = bottom;
+    this.insets.side = side;
+  }
+
+  enableTilt() {
+    if (this.tiltEnabled) return;
+    this.tiltEnabled = true;
+    this.tiltBase = null;
+    this.tiltHandler = (event: DeviceOrientationEvent) => {
+      if (event.beta == null || event.gamma == null) return;
+      if (!this.tiltBase) this.tiltBase = { beta: event.beta, gamma: event.gamma };
+      const beta = clamp((event.beta - this.tiltBase.beta) / 20, -1, 1);
+      const gamma = clamp((event.gamma - this.tiltBase.gamma) / 20, -1, 1);
+      this.tilt.x = Math.abs(gamma) < 0.1 ? 0 : gamma;
+      this.tilt.y = Math.abs(beta) < 0.1 ? 0 : -beta;
+    };
+    window.addEventListener("deviceorientation", this.tiltHandler, true);
+  }
+
+  disableTilt() {
+    this.tiltEnabled = false;
+    this.tilt.x = 0;
+    this.tilt.y = 0;
+    if (this.tiltHandler) window.removeEventListener("deviceorientation", this.tiltHandler, true);
+    this.tiltHandler = null;
+  }
+
+  // ===================================================================== flow
+  startRun() {
+    audio.init();
+    this.resetInput();
+    this.runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    this.score = 0;
+    this.panic = 0;
+    this.streak = 1;
+    this.extinguished = 0;
+    this.lastExtinguish = -100;
+    this.setExtinguisher("ABC");
+    this.phase = "playing";
+    this.paused = false;
+    this.buildLevel(1, false);
+    this.checkpoint();
+  }
+
+  pause() {
+    if (this.phase !== "playing") return;
+    this.paused = true;
+    this.resetInput();
+    this.checkpoint();
+  }
+
+  resume() {
+    audio.init();
+    this.paused = false;
+    this.clockLast = performance.now();
+  }
+
+  toMenu() {
+    this.phase = "menu";
+    this.paused = false;
+    this.resetInput();
+    this.score = 0;
+    this.panic = 0;
+    this.buildLevel(3, true);
+  }
+
+  nextFloor() {
+    audio.init();
+    this.resetInput();
+    this.panic = Math.max(0, this.panic - 30);
+    this.streak = 1;
+    this.lastExtinguish = -100;
+    this.phase = "playing";
+    this.paused = false;
+    this.buildLevel(this.floor + 1, false);
+    this.checkpoint();
+  }
+
+  getSnapshot(): RunSave | null {
+    if (this.demo || this.gameOverSent || (this.phase !== "playing" && this.phase !== "floorclear")) return null;
+    return {
+      version: 1, generatorVersion: GENERATOR_VERSION, runId: this.runId,
+      savedAt: Date.now(), phase: this.phase, floor: this.floor, seed: this.level.seed,
+      score: this.score, panic: this.panic, elapsed: this.elapsed,
+      extinguished: this.extinguished, streak: this.streak, lastExtinguish: this.lastExtinguish,
+      initialFires: this.initialFires, spreadTotal: this.spreadTotal,
+      spreadRemaining: Math.max(0, this.spreadRemaining),
+      player: { x: this.player.x, z: this.player.z, facing: this.player.facing },
+      fires: this.fires.map((f) => ({ id: f.id, hp: f.hp, maxHp: f.maxHp, age: f.age, seed: f.seed })),
+      npcs: this.npcs.map((n) => ({ id: n.id, x: n.x, z: n.z, state: n.state })),
+      debris: this.debris.map((d) => ({ id: d.id, cleared: d.cleared, progress: d.progress })),
+      extinguisher: this.extinguisherType,
+      cleared: this.cleared, floorClear: this.floorClearInfo ? { ...this.floorClearInfo } : null,
+    };
+  }
+
+  checkpoint() {
+    const snapshot = this.getSnapshot();
+    if (!snapshot) return;
+    this.lastCheckpoint = performance.now();
+    this.callbacks.onCheckpoint(snapshot);
+  }
+
+  restoreRun(save: RunSave): boolean {
+    if (!validSave(save)) return false;
+    const level = generateLevel(save.floor, save.seed);
+    if (save.fires.some((f) => !level.spawns.some((s) => s.furnitureId === f.id))) return false;
+    // Never throw away a whole run over a position: if the saved spot is now
+    // occupied, drop Momo back at the floor entrance and keep everything else.
+    const spotBlocked = blocksPoint(levelColliders(level), save.player.x, save.player.z);
+    if (spotBlocked) save = { ...save, player: { ...level.playerStart, facing: save.player.facing } };
+    this.resetInput();
+    this.buildLevel(save.floor, false, level);
+    this.runId = save.runId;
+    this.phase = save.phase;
+    this.paused = false;
+    this.score = save.score;
+    this.panic = save.panic;
+    this.elapsed = save.elapsed;
+    this.extinguished = save.extinguished;
+    this.streak = save.streak;
+    this.lastExtinguish = save.lastExtinguish;
+    this.initialFires = save.initialFires;
+    this.spreadTotal = save.spreadTotal;
+    this.spreadRemaining = save.spreadRemaining;
+    this.player = { ...save.player, vx: 0, vz: 0 };
+    this.fires = [];
+    for (const f of save.fires) {
+      const spawn = level.spawns.find((s) => s.furnitureId === f.id)!;
+      this.addFire(spawn, f.age);
+      Object.assign(this.fires[this.fires.length - 1], f);
+    }
+    if (save.npcs && save.npcs.length === this.npcs.length) {
+      const byId = new Map(this.npcs.map((n) => [n.id, n]));
+      for (const saved of save.npcs) {
+        const npc = byId.get(saved.id);
+        if (!npc) continue;
+        npc.x = saved.x; npc.z = saved.z; npc.state = saved.state;
+        npc.rig.root.position.set(saved.x, 0, saved.z);
+        npc.panicSign.visible = saved.state === "panic";
+        if (saved.state === "walk") {
+          const path = findPath(level, { x: saved.x, z: saved.z }, level.stairs, this.getActiveColliders());
+          if (path) { npc.path = path; npc.pathCursor = 1; }
+        }
+        npc.stuckTimer = 0;
+        npc.lastX = saved.x;
+        npc.lastZ = saved.z;
+      }
+      this.rescuedCount = save.npcs.filter((n) => n.state !== "panic").length;
+    }
+    if (save.debris) {
+      const byId = new Map(this.debris.map((d) => [d.id, d]));
+      for (const saved of save.debris) {
+        const entity = byId.get(saved.id);
+        if (!entity) continue;
+        entity.progress = saved.progress;
+        if (saved.cleared) {
+          entity.cleared = true;
+          this.levelGroup.remove(entity.group);
+        }
+      }
+    }
+    if (save.extinguisher) this.setExtinguisher(parseExtinguisherType(save.extinguisher));
+    this.cleared = save.cleared;
+    this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
+    this.updateStairState();
+    this.updateCamera(0, true);
+    this.clockLast = performance.now();
+    this.emitHud();
+    this.checkpoint();
+    return true;
+  }
+
+  private endGame(cause: string) {
+    if (this.gameOverSent) return;
+    this.gameOverSent = true;
+    this.phase = "gameover";
+    this.callbacks.onCheckpoint(null);
+    this.resetInput();
+    this.spraying = false;
+    audio.sfx("gameover");
+    navigator.vibrate?.([80, 40, 120]);
+    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause });
+    this.emitHud();
+  }
+
+  // ===================================================================== camera
+  private resize() {
+    const rect = this.container.getBoundingClientRect();
+    this.viewW = Math.max(200, rect.width);
+    this.viewH = Math.max(200, rect.height);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(this.viewW, this.viewH, false);
+    this.updateCamera(0, true);
+  }
+
+  private overviewHalfH(aspect: number) {
+    this.camera.position.copy(this.cameraDir).multiplyScalar(40);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateMatrixWorld();
+    const inv = this.camera.matrixWorldInverse;
+    let maxX = 0;
+    let maxY = 0;
+    for (const sx of [-1, 1])
+      for (const sy of [0, 1])
+        for (const sz of [-1, 1]) {
+          this.tmpV2.set(sx * (this.level.width / 2 + 1), sy * 2.6 - 0.4, sz * (this.level.depth / 2 + 1)).applyMatrix4(inv);
+          maxX = Math.max(maxX, Math.abs(this.tmpV2.x));
+          maxY = Math.max(maxY, Math.abs(this.tmpV2.y));
+        }
+    return Math.max(maxY * 1.12, (maxX * 1.12) / aspect);
+  }
+
+  private updateCamera(dt: number, snap = false) {
+    const aspect = this.viewW / this.viewH;
+    let halfH: number;
+    let shiftX = 0;
+    if (this.demo) {
+      halfH = this.overviewHalfH(aspect);
+      this.cameraTarget.set(0, 0, 0.2);
+      if (aspect > 1.18) shiftX = -halfH * aspect * 0.2;
+    } else {
+      const portrait = aspect < 1;
+      const landscapeMobile = this.mobile && aspect >= 1;
+      // Anchura visible de mundo; en retrato móvil no encoger ni
+      // reutilizar el insets del escritorio, sino dar aire vertical.
+      let span: number;
+      if (portrait) span = this.mobile ? 9.2 : 8.8;
+      else if (landscapeMobile) span = 8.4;
+      else span = aspect > 1 ? 8.8 : 8.0;
+      halfH = portrait ? span / 2 / aspect : span / 2;
+      if (portrait && this.mobile) halfH = Math.max(halfH, span / 2 * 1.15);
+      const lead = 0.42;
+      const tx = clamp(this.player.x + this.player.vx * lead, -this.level.width / 2 + 1.6, this.level.width / 2 - 1.6);
+      const tz = clamp(this.player.z + this.player.vz * lead, -this.level.depth / 2 + 1.6, this.level.depth / 2 - 1.6);
+      const k = snap ? 1 : 1 - Math.exp(-5.5 * dt);
+      this.cameraTarget.x += (tx - this.cameraTarget.x) * k;
+      this.cameraTarget.z += (tz - this.cameraTarget.z) * k;
+    }
+    halfH *= 1 - this.zoomPunch * 0.045;
+    this.camera.position.copy(this.cameraTarget).addScaledVector(this.cameraDir, 40);
+    this.camera.lookAt(this.cameraTarget);
+    const halfW = halfH * aspect;
+    const sx = (Math.random() - 0.5) * this.shake * 0.3;
+    const sy = (Math.random() - 0.5) * this.shake * 0.24;
+    this.camera.left = -halfW + shiftX + sx;
+    this.camera.right = halfW + shiftX + sx;
+    this.camera.top = halfH + sy;
+    this.camera.bottom = -halfH + sy;
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+
+    const pxPerUnit = (this.viewH * this.pixelRatio) / (2 * halfH);
+    this.water.setScale(pxPerUnit);
+    this.puffs.setScale(pxPerUnit);
+    this.embers.setScale(pxPerUnit);
+    this.confetti.setScale(pxPerUnit);
+
+    if (this.dirLight.castShadow) {
+      const focus = this.demo ? this.tmpV2.set(0, 0, 0) : this.cameraTarget;
+      this.dirLight.position.copy(focus).add(this.lightOffset);
+      this.dirLight.target.position.copy(focus);
+      const size = this.demo ? 17 : 11;
+      const cam = this.dirLight.shadow.camera;
+      if (cam.right !== size) {
+        cam.left = -size;
+        cam.right = size;
+        cam.top = size;
+        cam.bottom = -size;
+        cam.updateProjectionMatrix();
+      }
+    }
+  }
+
+  // ===================================================================== loop
+  private tick = (now: number) => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.tick);
+    const dt = Math.min(0.05, (now - this.clockLast) / 1000);
+    this.clockLast = now;
+    this.simTime += dt;
+    this.shake = Math.max(0, this.shake - dt * 2.4);
+    this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
+
+    const running = this.phase === "playing" && !this.paused;
+    if (running) {
+      this.elapsed += dt;
+      this.simulate(dt);
+      if (now - this.lastCheckpoint > 2000) this.checkpoint();
+    }
+    this.animate(dt, running);
+    this.updateCamera(dt);
+    this.renderer.render(this.scene, this.camera);
+    this.updateOverlay(running);
+
+    this.hudAccum += dt;
+    if (running && this.hudAccum > 0.1) {
+      this.hudAccum = 0;
+      this.emitHud();
+    }
+    this.adaptQuality(dt, running);
+  };
+
+  private adaptQuality(dt: number, running: boolean) {
+    if (!running) return;
+    this.frameAccum += dt;
+    this.frameCount++;
+    if (this.frameCount < 90) return;
+    const avg = this.frameAccum / this.frameCount;
+    this.frameAccum = 0;
+    this.frameCount = 0;
+    if (avg > 1 / 48 && this.pixelRatio > 1) {
+      this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
+      this.resize();
+    } else if (avg < 1 / 58 && this.pixelRatio < Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75)) {
+      this.pixelRatio = Math.min(this.maxPixelRatio, this.pixelRatio + 0.1);
+      this.resize();
+    }
+  }
+
+  private simulate(dt: number) {
+    this.pollGamepad();
+    this.updateMovement(dt);
+    const wasNearHeat = this.nearHeat;
+    this.updateCombat(dt);
+    this.updateNpcs(dt);
+    this.updateInteractables(dt);
+
+    if (!this.cleared && this.fires.length > 0) {
+      this.spreadRemaining -= dt;
+      if (this.spreadRemaining <= 0) {
+        if (this.fires.length >= MAX_FIRES) {
+          this.panic = Math.min(100, this.panic + 16);
+          this.spreadRemaining = 5.5;
+          this.shake = Math.max(this.shake, 0.5);
+          this.callbacks.onToast("¡EL FUEGO ESTÁ FUERA DE CONTROL!", "fire");
+          audio.sfx("spread");
+        } else {
+          this.spreadFire();
+        }
+      }
+    }
+
+    let heat = false;
+    let nearest = Infinity;
+    for (const fire of this.fires) {
+      if (fire.age < 0) continue;
+      const d = Math.hypot(this.player.x - fire.spawn.x, this.player.z - fire.spawn.z);
+      if (!clearLine(this.level.walls, this.player.x, this.player.z, fire.spawn.x, fire.spawn.z)) continue;
+      nearest = Math.min(nearest, d);
+      if (d < DANGER_RADIUS) heat = true;
+      if (d < 3.8) this.panic += (1 - d / 3.8) * (5 + this.floor * 0.55) * dt;
+    }
+    if (heat && !wasNearHeat) {
+      this.shake = Math.max(this.shake, 0.15);
+      navigator.vibrate?.(15);
+    }
+    this.nearHeat = heat;
+    if (nearest > 3.8) this.panic -= 3.2 * dt;
+    if (this.fires.length === 0) this.panic -= 4.5 * dt;
+    this.panic = clamp(this.panic, 0, 100);
+    if (this.panic >= 100) {
+      this.endGame("El humo de la planta te obligó a evacuar.");
+      return;
+    }
+
+    const s = this.level.stairs;
+    const ds = Math.hypot(this.player.x - s.x, this.player.z - s.z);
+    if (!this.cleared && ds < 1.6 && this.elapsed - this.lastStairNudge > 3) {
+      this.lastStairNudge = this.elapsed;
+      this.callbacks.onToast(`ESCALERA CERRADA: QUEDAN ${this.fires.length} FOCOS`, "info");
+    }
+  }
+
+  private pollGamepad() {
+    this.padInput.x = 0;
+    this.padInput.y = 0;
+    this.padSpray = false;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const pad of pads) {
+      if (!pad || !pad.connected) continue;
+      const dz = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
+      this.padInput.x += dz(pad.axes[0] ?? 0);
+      this.padInput.y += dz(pad.axes[1] ?? 0);
+      const pressed = (i: number) => pad.buttons[i]?.pressed ?? false;
+      if (pressed(7) || pressed(0)) this.padSpray = true;
+      this.padInteract = pressed(2) || pressed(3) || pressed(1);
+      const padSwitch = pressed(4);
+      if (padSwitch && !this.padSwitchPrev) this.cycleExtinguisher();
+      this.padSwitchPrev = padSwitch;
+      if (this.padInteract && !this.padInteractPrev) this.interactQueued = true;
+      this.padInteractPrev = this.padInteract;
+    }
+  }
+
+  private updateMovement(dt: number) {
+    const k = this.pressedKeys;
+    let x = 0;
+    let y = 0;
+    if (k.has("KeyA") || k.has("ArrowLeft")) x -= 1;
+    if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
+    if (k.has("KeyW") || k.has("ArrowUp")) y += 1;
+    if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
+    x += this.virtualInput.x + this.padInput.x;
+    y += this.virtualInput.y + this.padInput.y;
+    if (this.tiltEnabled) {
+      x += this.tilt.x;
+      y += this.tilt.y;
+    }
+    const mag = Math.hypot(x, y);
+    if (mag > 1) {
+      x /= mag;
+      y /= mag;
+    }
+    const ki = 1 - Math.exp(-18 * dt);
+    this.input.x += (x - this.input.x) * ki;
+    this.input.y += (y - this.input.y) * ki;
+    const speed = 3.9;
+    const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
+    const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
+    const kv = 1 - Math.exp(-20 * dt);
+    this.player.vx += (dx - this.player.vx) * kv;
+    this.player.vz += (dz - this.player.vz) * kv;
+    this.tryMove(this.player.vx * dt, this.player.vz * dt);
+    const moving = Math.hypot(this.player.vx, this.player.vz);
+    if (moving > 0.25) {
+      if (!this.spraying || !this.targetInRange) this.player.facing = Math.atan2(this.player.vx, this.player.vz);
+      this.stepAccum += dt * moving;
+      if (this.stepAccum > 1.15) {
+        this.stepAccum = 0;
+        audio.sfx("step");
+        this.puffs.spawn(this.player.x, 0.06, this.player.z, rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 0.5, 0xe8dcc6, 0.18, 0.4, 0.45);
+      }
+    }
+  }
+
+  private tryMove(dx: number, dz: number) {
+    const r = 0.3;
+    const nx = this.player.x + dx;
+    if (!this.blocked(nx, this.player.z, r)) this.player.x = nx;
+    else this.player.vx *= 0.3;
+    const nz = this.player.z + dz;
+    if (!this.blocked(this.player.x, nz, r)) this.player.z = nz;
+    else this.player.vz *= 0.3;
+    this.player.x = clamp(this.player.x, -this.level.width / 2 + 0.5, this.level.width / 2 - 0.5);
+    this.player.z = clamp(this.player.z, -this.level.depth / 2 + 0.5, this.level.depth / 2 - 0.5);
+  }
+
+  private blocked(x: number, z: number, r: number) {
+    for (const c of this.colliders) {
+      if (x > c.x - c.w / 2 - r && x < c.x + c.w / 2 + r && z > c.z - c.d / 2 - r && z < c.z + c.d / 2 + r) return true;
+    }
+    for (const d of this.debris) {
+      if (d.cleared) continue;
+      if (x > d.x - d.w / 2 - r && x < d.x + d.w / 2 + r && z > d.z - d.d / 2 - r && z < d.z + d.d / 2 + r) return true;
+    }
+    return false;
+  }
+
+  private angleLerp(a: number, b: number, t: number) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return a + d * clamp(t, 0, 1);
+  }
+
+  /** Test hook: exercise the targeting rules without running a full frame. */
+  updateCombatForTest(dt: number) {
+    this.updateCombat(dt);
+  }
+
+  private updateCombat(dt: number) {
+    let target: ActiveFire | null = null;
+    let best = Infinity;
+    for (const fire of this.fires) {
+      if (fire.age < 0) continue;
+      const d = Math.hypot(this.player.x - fire.spawn.x, this.player.z - fire.spawn.z);
+      if (!clearLine(this.level.walls, this.player.x, this.player.z, fire.spawn.x, fire.spawn.z)) continue;
+      if (d < best) {
+        best = d;
+        target = fire;
+      }
+    }
+    this.targetFire = target;
+    this.targetInRange = !!target && best <= SPRAY_RANGE;
+    this.nearHeat = best < DANGER_RADIUS;
+    const wants = this.sprayHeld || this.sprayButton || this.padSpray;
+    if (!wants || this.nearHeat) {
+      this.spraying = false;
+      audio.spray(false);
+      return;
+    }
+    this.spraying = true;
+    audio.spray(true);
+    if (target && this.targetInRange) {
+      const fireType = target.fireType;
+      const canPutOut = canExtinguish(fireType, this.extinguisherType);
+      const face = Math.atan2(target.spawn.x - this.player.x, target.spawn.z - this.player.z);
+      this.player.facing = this.angleLerp(this.player.facing, face, dt * 12);
+      if (canPutOut) {
+        target.hp -= (56 + this.floor * 4.5) * dt;
+        target.hit = 1;
+        if (target.hp <= 0) this.extinguishFire(target);
+      } else if (this.simTime - this.lastWrongExtinguisherAt > 1.6) {
+        // Extintor equivocado: el HP no baja. Aviso con límite de frecuencia.
+        this.lastWrongExtinguisherAt = this.simTime;
+        this.emitPopup(`¡${this.extinguisherType} no vale!`, target.spawn.x, target.spawn.y + 1.35, target.spawn.z, `Fuego ${fireType}: usa ${idealExtinguisherForFireType(fireType)} (tecla B)`, "danger");
+        navigator.vibrate?.(20);
+      }
+    }
+  }
+
+  // ===================================================================== visuals
+  private animate(dt: number, running: boolean) {
+    const t = this.simTime;
+    const fx = this.fx;
+    fx.begin(t);
+
+    // --- rat
+    const speed = Math.hypot(this.player.vx, this.player.vz) / 3.9;
+    this.rig.root.position.set(this.player.x, 0, this.player.z);
+    this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
+    if (this.cheer > 0) this.cheer -= dt;
+    animateRat(
+      this.rig,
+      {
+        speed: running ? speed : 0,
+        spraying: running && this.spraying,
+        heat: running && this.nearHeat,
+        cheer: this.cheer > 0 || this.phase === "floorclear",
+        blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
+      },
+      t,
+      dt
+    );
+
+    // --- decals (scorch → puddles → ripples → rings) in draw order
+    for (const s of this.scorches) {
+    let color = 0x2a1a10;
+    if (s.type === "water") color = 0x9fd6e6;
+    else if (s.type === "powder") color = 0xf5f5f5;
+    else if (s.type === "co2") color = 0xa0a0a0;
+    else if (s.type === "dust") color = 0x3b3832;
+    else if (s.type === "wetChemical") color = 0xffe0b2;
+    else if (s.type === "foam") color = 0xe8f4f8;
+    fx.decal(DECAL_SCORCH, s.x, 0.04, s.z, s.r, 1, color, s.seed);
+  }
+    for (let i = this.puddles.length - 1; i >= 0; i--) {
+      const p = this.puddles[i];
+      p.r += (p.target - p.r) * Math.min(1, dt * 3);
+      if (running) p.life -= dt;
+      if (p.life <= 0) {
+        this.puddles.splice(i, 1);
+        continue;
+      }
+      fx.decal(DECAL_PUDDLE, p.x, 0.042, p.z, p.r * 2, Math.min(1, p.life / 3), 0x9fd6e6, p.seed);
+    }
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const r = this.ripples[i];
+      r.age += dt;
+      if (r.age > 0.7) {
+        this.ripples.splice(i, 1);
+        continue;
+      }
+      const k = r.age / 0.7;
+      fx.decal(DECAL_RIPPLE, r.x, 0.046, r.z, r.size * (0.3 + k), (1 - k) * 0.85, 0xeefcff, 0);
+    }
+
+    // --- interact ring around whatever Momo can act on right now
+    if (this.promptKind === "debris" && this.promptDebris) {
+      const d = this.promptDebris;
+      const holding = this.interactHeld || this.padInteract;
+      fx.decal(DECAL_RING, d.x, 0.048, d.z, Math.max(d.w, d.d) * 1.15, holding ? 0.75 : 0.4, 0xd8a24a, 0.4);
+    }
+    if (this.promptKind === "stairs") {
+      const s = this.level.stairs;
+      fx.decal(DECAL_RING, s.x, 0.048, s.z, 2.2, 0.6 + Math.sin(t * 5) * 0.2, 0xf3b04a, 0.4);
+    }
+    if (this.promptNpc) {
+      const pulse = 0.5 + Math.sin(t * 7) * 0.5;
+      fx.decal(
+        DECAL_RING,
+        this.promptNpc.x,
+        0.048,
+        this.promptNpc.z,
+        RESCUE_RANGE * 1.35,
+        0.55 + pulse * 0.35,
+        0x6fce8f,
+        0.4
+      );
+      fx.glow(this.promptNpc.x, 0.55, this.promptNpc.z, 1.5, 0.16 + pulse * 0.1, false);
+    }
+
+    // --- fires
+    const all = this.fires.concat(this.dyingFires);
+    for (const fire of all) {
+      fire.age += dt;
+      if (fire.age < 0) continue;
+      const { x, y, z } = fire.spawn;
+      const pop = fire.age < 0.5 ? Math.max(0, easeOutBack(fire.age / 0.5)) : 1;
+      const hpr = clamp(fire.hp / fire.maxHp, 0, 1);
+      fire.hit = Math.max(0, fire.hit - dt * 4);
+      let s = (0.5 + 0.5 * hpr) * pop;
+      if (fire.dying > 0) {
+        fire.dying -= dt;
+        s *= Math.max(0, fire.dying / 0.5);
+      }
+      s *= 1 - fire.hit * (0.06 + Math.sin(t * 38 + fire.seed * 9) * 0.06);
+      const breath = 1 + Math.sin(t * 5 + fire.seed * 20) * 0.05;
+      const heat = clamp(0.35 + hpr * 0.65 - fire.hit * 0.25, 0, 1);
+      const ox = this.cameraRight.x;
+      const oz = this.cameraRight.z;
+      fx.flame(x - ox * 0.24 * s, y + 0.02, z - oz * 0.24 * s, 0.62 * s, 1.0 * s * breath, fire.seed + 0.37, heat * 0.85);
+      fx.flame(x + ox * 0.26 * s, y + 0.02, z + oz * 0.26 * s, 0.58 * s, 0.92 * s * breath, fire.seed + 0.71, heat * 0.85);
+      fx.flame(x, y + 0.03, z, 1.0 * s, 1.65 * s * breath, fire.seed, heat);
+      const flicker = 0.75 + Math.sin(t * 11 + fire.seed * 30) * 0.12 + Math.sin(t * 23 + fire.seed * 7) * 0.08;
+      fx.glow(x, 0.06, z, 3.6 * s, 0.42 * flicker, true);
+      fx.glow(x, y + 0.65 * s, z, 2.5 * s, 0.38 * flicker);
+      if (fire.dying <= 0) {
+        const d = Math.hypot(this.player.x - x, this.player.z - z);
+        const inside = d < DANGER_RADIUS && this.phase === "playing";
+        const ringAlpha = (inside ? 0.85 + Math.sin(t * 14) * 0.15 : 0.42) * pop;
+        fx.decal(DECAL_RING, x, 0.05, z, DANGER_RADIUS * 2, ringAlpha, inside ? 0xff3b1f : 0xe2582c, 0);
+      }
+
+      // particles: smoke, embers, steam when hit
+      if (fire.dying <= 0) {
+        fire.smokeAcc += dt;
+        if (fire.smokeAcc > (this.mobile ? 0.24 : 0.17)) {
+          fire.smokeAcc = 0;
+          this.puffs.spawn(x + rand(-0.15, 0.15), y + 1.2 * s, z + rand(-0.15, 0.15), rand(-0.15, 0.15), rand(0.7, 1.1), rand(-0.15, 0.15), rand(1.6, 2.4), Math.random() > 0.5 ? 0x5b4d43 : 0x6e6159, 0.35 * s, 1.3 * s, 0.32);
+        }
+        fire.emberAcc += dt;
+        if (fire.emberAcc > 0.08) {
+          fire.emberAcc = 0;
+          this.embers.spawn(x + rand(-0.3, 0.3) * s, y + rand(0.3, 0.9) * s, z + rand(-0.3, 0.3) * s, rand(-0.5, 0.5), rand(0.8, 2.0), rand(-0.5, 0.5), rand(0.6, 1.2), Math.random() > 0.5 ? 0xffb347 : 0xff7a3c, rand(0.06, 0.1), 0.02, 1);
+        }
+        if (fire.hit > 0.5 && Math.random() < dt * 22) {
+          this.puffs.spawn(x + rand(-0.3, 0.3), y + rand(0.3, 0.9) * s, z + rand(-0.3, 0.3), rand(-0.3, 0.3), rand(1, 1.8), rand(-0.3, 0.3), rand(0.7, 1.1), 0xf6f4ee, 0.3, 0.95, 0.6);
+        }
+      }
+    }
+    this.dyingFires = this.dyingFires.filter((f) => f.dying > 0);
+
+    // --- NPC rabbits
+    for (const npc of this.npcs) {
+      npc.rig.root.position.set(npc.x, 0, npc.z);
+      const speed = Math.hypot(npc.vx, npc.vz);
+      if (speed > 0.1) npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
+      npc.rig.root.rotation.y = npc.facing;
+      const mood = npc.state === "safe" ? "safe" : npc.state === "walk" ? "walk" : "panic";
+      npc.button = Math.max(0, npc.button - dt);
+      npc.blink -= dt;
+      if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
+      if (npc.state === "panic" && Math.random() < dt * 0.8) {
+        this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
+      }
+      animateRabbit(npc.rig, mood, npc.state === "panic", speed, t, dt);
+      npc.panicSign.visible = npc.state === "panic";
+      npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
+    }
+
+    // --- water stream
+    if (running && this.spraying) this.emitWater(dt);
+    else if (running && this.nearHeat && (this.sprayHeld || this.sprayButton) && Math.random() < dt * 10) {
+      const tip = this.rig.nozzleTip.getWorldPosition(this.tmpV);
+      this.water.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, 0x9fd6e6, 0.08, 0.06, 0.8);
+    }
+
+    this.water.update(dt);
+    this.puffs.update(dt);
+    this.embers.update(dt);
+    this.confetti.update(dt);
+
+    // droplets reaching the floor create ripples + puddles
+    if (this.water.hits.length) {
+      this.rippleAccum += dt;
+      for (let i = 0; i < this.water.hits.length; i++) {
+        const h = this.water.hits[i];
+        if (i === 0 && this.rippleAccum > 0.07) {
+          this.rippleAccum = 0;
+          this.ripples.push({ x: h.x, z: h.z, age: 0, size: rand(0.45, 0.8) });
+          if (this.ripples.length > 22) this.ripples.shift();
+        }
+        if (running && Math.random() < 0.08) this.addPuddle(h.x, h.z, rand(0.45, 0.75));
+      }
+    }
+
+    // --- stairs beacon
+    if (this.stairsArrow && this.stairsRing && this.stairsBeam) {
+      this.stairsArrow.position.y = 1.45 + Math.sin(t * 3) * 0.12;
+      this.stairsArrow.rotation.y += dt * (this.cleared ? 2.4 : 0.3);
+      const [ringMat, , beamMat] = this.stairsMats;
+      ringMat.opacity = this.cleared ? 0.65 + Math.sin(t * 4) * 0.3 : 0.45;
+      beamMat.opacity = this.cleared ? 0.14 + Math.sin(t * 2.4) * 0.05 : 0;
+      this.stairsRing.scale.setScalar(this.cleared ? 1 + Math.sin(t * 4) * 0.08 : 1);
+    }
+
+    fx.end();
+  }
+
+  private emitWater(dt: number) {
+    const tip = this.rig.nozzleTip.getWorldPosition(this.tmpV);
+    const target = this.tmpV2;
+    const locked = this.targetFire && this.targetInRange;
+    if (locked && this.targetFire) {
+      target.set(this.targetFire.spawn.x, this.targetFire.spawn.y + 0.35, this.targetFire.spawn.z);
+    } else {
+      target.set(
+        this.player.x + Math.sin(this.player.facing) * (SPRAY_RANGE * 0.8),
+        0.02,
+        this.player.z + Math.cos(this.player.facing) * (SPRAY_RANGE * 0.8)
+      );
+      if (!clearLine(this.level.walls, tip.x, tip.z, target.x, target.z)) {
+        let clearDistance = 0;
+        let blockedDistance = 1;
+        const dx = target.x - tip.x;
+        const dz = target.z - tip.z;
+        for (let i = 0; i < 7; i++) {
+          const middle = (clearDistance + blockedDistance) / 2;
+          if (clearLine(this.level.walls, tip.x, tip.z, tip.x + dx * middle, tip.z + dz * middle)) clearDistance = middle;
+          else blockedDistance = middle;
+        }
+        target.set(tip.x + dx * clearDistance, 0.5, tip.z + dz * clearDistance);
+      }
+    }
+    const dx = target.x - tip.x;
+    const dy = target.y - tip.y;
+    const dz = target.z - tip.z;
+    const dist = Math.hypot(dx, dz);
+    const T = clamp(dist / 7.2, 0.16, 0.7);
+    // Tasa de partículas por agente: A=agua ABC=espuma BC=CO2 D=polvo K=químico
+    const rate = this.mobile ? 150 : 210;
+    this.sprayAccum += dt * rate;
+    while (this.sprayAccum >= 1) {
+      this.sprayAccum -= 1;
+      const j = 1 + rand(-0.05, 0.05);
+      const tt = T * j;
+      const vx = dx / tt + rand(-0.25, 0.25);
+      const vz = dz / tt + rand(-0.25, 0.25);
+      const vy = dy / tt - 0.5 * GRAVITY * tt + rand(-0.2, 0.2);
+      const c = Math.random();
+      // Color y tipo de partícula por extintor
+      let color: number;
+      let pool: typeof this.water;
+      switch (this.extinguisherType) {
+        case "A": { // Agua azul clara
+          color = c > 0.66 ? 0xe9fbff : 0xbfe8f2;
+          pool = this.water;
+          break;
+        }
+        case "ABC": { // Polvo blanco
+          color = 0xf5f5f5;
+          pool = this.puffs;
+          break;
+        }
+        case "BC": { // CO2 gris
+          color = 0xa0a0a0;
+          pool = this.puffs;
+          break;
+        }
+        case "D": { // Polvo metálico oscuro
+          color = 0x3b3832;
+          pool = this.puffs;
+          break;
+        }
+        case "K": { // Químico húmedo/espuma cálida
+          color = 0xffd1a8;
+          pool = this.puffs;
+          break;
+        }
+        case "B": { // Espuma AFFF
+          color = 0xe8f4f8;
+          pool = this.puffs;
+          break;
+        }
+        default: {
+          color = c > 0.66 ? 0xe9fbff : c > 0.33 ? 0xbfe8f2 : 0x8fd3ea;
+          pool = this.water;
+      }
+      }
+      const spawnPool = pool === this.water ? this.water : this.puffs;
+      spawnPool.spawn(
+        tip.x + rand(-0.02, 0.02),
+        tip.y + rand(-0.02, 0.02),
+        tip.z + rand(-0.02, 0.02),
+        vx,
+        vy,
+        vz,
+        locked ? T + 0.03 : T + 0.04,
+        color,
+        rand(0.08, 0.11),
+        rand(0.16, 0.22),
+        0.92
+      );
+    }
+    // splash at impact + nozzle mist
+    this.splashAccum += dt;
+    if (this.splashAccum > 0.03) {
+      this.splashAccum = 0;
+      if (locked) {
+        for (let i = 0; i < 2; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(0.8, 2.2);
+          // Color de salpicadura por agente
+          let splashColor: number;
+          switch (this.extinguisherType) {
+            case "A": splashColor = 0xd8f4fa; break;
+            case "ABC": splashColor = 0xe0e0e0; break;
+            case "BC": splashColor = 0xa8a8a8; break;
+            case "D": splashColor = 0x303030; break;
+            case "K": splashColor = 0xffd1a8; break;
+            case "B": splashColor = 0xe8f4f8; break; // espuma AFFF
+            default: splashColor = 0xd8f4fa; break;
+          }
+          this.water.spawn(target.x, target.y, target.z, Math.cos(a) * sp, rand(1.5, 3.2), Math.sin(a) * sp, 1, splashColor, 0.07, 0.04, 0.9);
+        }
+      }
+      // Partículas de pulverización por agente
+      let mistColor: number;
+      let mistPool: typeof this.puffs;
+      switch (this.extinguisherType) {
+        case "A": mistColor = 0xbfe8f2; mistPool = this.water; break;
+        case "ABC": mistColor = 0xf5f5f5; mistPool = this.puffs; break;
+        case "BC": mistColor = 0xa0a0a0; mistPool = this.puffs; break;
+        case "D": mistColor = 0x3b3832; mistPool = this.puffs; break;
+        case "K": mistColor = 0xffd1a8; mistPool = this.puffs; break;
+        case "B": mistColor = 0xe8f4f8; mistPool = this.puffs; break; // espuma AFFF
+        default: mistColor = 0xbfe8f2; mistPool = this.water; break;
+      }
+      this.puffs.spawn(tip.x, tip.y, tip.z, dx * 0.15, 0.25, dz * 0.15, 0.45, mistColor, 0.08, 0.32, 0.35);
+    }
+  }
+
+  // ===================================================================== overlay
+  private updateOverlay(running: boolean) {
+    const W = this.viewW;
+    const H = this.viewH;
+    const top = this.insets.top;
+    const bottom = H - this.insets.bottom;
+    const left = this.insets.side;
+    const right = W - this.insets.side;
+    const cx = W / 2;
+    const cy = (top + bottom) / 2;
+
+    const place = (ind: { el: HTMLDivElement; arrow: HTMLSpanElement }, x: number, y: number, z: number) => {
+      const p = this.project(x, y, z);
+      const onScreen = p.x > left && p.x < right && p.y > top && p.y < bottom;
+      if (onScreen) {
+        ind.el.style.display = "none";
+        return;
+      }
+      const vx = p.x - cx;
+      const vy = p.y - cy;
+      const sx = vx > 0 ? (right - 6 - cx) / vx : (left + 6 - cx) / vx;
+      const sy = vy > 0 ? (bottom - 6 - cy) / vy : (top + 6 - cy) / vy;
+      const k = Math.min(Math.abs(sx), Math.abs(sy));
+      ind.el.style.display = "block";
+      ind.el.style.transform = `translate3d(${cx + vx * k}px, ${cy + vy * k}px, 0)`;
+      ind.arrow.style.transform = `rotate(${Math.atan2(vy, vx)}rad) translateX(23px)`;
+    };
+
+    let used = 0;
+    if (running) {
+      for (const fire of this.fires) {
+        if (used >= this.indicators.length || fire.age < 0) continue;
+        place(this.indicators[used++], fire.spawn.x, fire.spawn.y + 0.5, fire.spawn.z);
+      }
+    }
+    for (let i = used; i < this.indicators.length; i++) {
+      if (this.indicators[i].el.style.display !== "none") this.indicators[i].el.style.display = "none";
+    }
+    if (running && this.cleared) {
+      place(this.stairsIndicator, this.level.stairs.x, 0.8, this.level.stairs.z);
+    } else if (this.stairsIndicator.el.style.display !== "none") {
+      this.stairsIndicator.el.style.display = "none";
+    }
+
+    // debris clearing bar
+    const clearing = this.promptKind === "debris" && this.promptDebris && this.promptDebris.progress > 0 && !this.promptDebris.cleared;
+    if (clearing && this.promptDebris) {
+      const p = this.project(this.promptDebris.x, 1.15, this.promptDebris.z);
+      this.debrisBar.style.display = "block";
+      this.debrisBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      this.debrisFill.style.transform = `scaleX(${clamp(this.promptDebris.progress, 0, 1)})`;
+    } else if (this.debrisBar.style.display !== "none") {
+      this.debrisBar.style.display = "none";
+    }
+
+    // Letra de la clase sobre cada fuego activo.
+    let badgeUsed = 0;
+    if (running) {
+      for (const fire of this.fires) {
+        if (badgeUsed >= this.fireBadges.length) break;
+        const badge = this.fireBadges[badgeUsed++];
+        const fv = FIRE_VISUALS[fire.fireType];
+        if (badge.textContent !== fire.fireType) badge.textContent = fire.fireType;
+        badge.style.background = fv.background;
+        badge.style.color = fv.text;
+        badge.style.display = "grid";
+        const p = this.project(fire.spawn.x, fire.spawn.y + 1.45, fire.spawn.z);
+        badge.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      }
+    }
+    for (let i = badgeUsed; i < this.fireBadges.length; i++) {
+      if (this.fireBadges[i].style.display !== "none") this.fireBadges[i].style.display = "none";
+    }
+
+    const tf = this.targetFire;
+    if (running && tf && this.targetInRange && tf.dying <= 0) {
+      const okExt = canExtinguish(tf.fireType, this.extinguisherType);
+      this.hpBar.classList.toggle("extinguisher-correct", okExt);
+      this.hpBar.classList.toggle("extinguisher-wrong", !okExt);
+      const p = this.project(tf.spawn.x, tf.spawn.y + 1.9, tf.spawn.z);
+      this.hpBar.style.display = "block";
+      this.hpBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      this.hpBar.classList.toggle("active", this.spraying);
+      this.hpFill.style.transform = `scaleX(${clamp(tf.hp / tf.maxHp, 0, 1)})`;
+    } else if (this.hpBar.style.display !== "none") {
+      this.hpBar.style.display = "none";
+    }
+  }
+
+  private getActiveColliders(): Rect[] {
+    const list: Rect[] = [...this.colliders];
+    for (const d of this.debris) {
+      if (!d.cleared) list.push({ x: d.x, z: d.z, w: d.w, d: d.d });
+    }
+    return list;
+  }
+
+  private isClearPath(ax: number, az: number, bx: number, bz: number, radius = 0.30) {
+    const dist = Math.hypot(bx - ax, bz - az);
+    const steps = Math.ceil(dist / 0.25);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, radius)) return false;
+    }
+    return true;
+  }
+
+  private reachStairs(npc: GameNpc) {
+    if (npc.state === "safe") return;
+    npc.state = "safe";
+    npc.vx = 0;
+    npc.vz = 0;
+    npc.facing = Math.PI * 0.25;
+    audio.sfx("pickup");
+    navigator.vibrate?.([15, 30, 20]);
+    this.emitPopup("+100", npc.x, 1.6, npc.z, "¡A SALVO!", "score");
+    this.score += 100;
+    this.callbacks.onToast("¡Conejito a salvo en la escalera!", "good");
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rand(0.8, 2.5);
+      this.puffs.spawn(npc.x, 0.4, npc.z, Math.cos(a) * sp, rand(1.2, 2.8), Math.sin(a) * sp, rand(0.8, 1.4), 0xa9e6b8, 0.2, 0.6, 0.7);
+    }
+    this.checkpoint();
+  }
+
+  private rescue(npc: GameNpc) {
+    npc.state = "walk";
+    npc.panicSign.visible = false;
+    npc.stuckTimer = 0;
+    npc.lastX = npc.x;
+    npc.lastZ = npc.z;
+    const savedPoints = 80 + this.floor * 8 + (this.npcs.filter((n) => n.state !== "panic").length - 1) * 15;
+    this.score += savedPoints;
+    this.rescuedCount = this.npcs.filter((n) => n.state !== "panic").length;
+    const path = findPath(this.level, { x: npc.x, z: npc.z }, this.level.stairs, this.getActiveColliders());
+    npc.path = path ?? [{ x: npc.x, z: npc.z }, { x: this.level.stairs.x, z: this.level.stairs.z }];
+    npc.pathCursor = 1;
+    npc.path[0] = { x: npc.x, z: npc.z };
+    this.emitPopup(`+${savedPoints}`, npc.x, 1.5, npc.z, "¡GRACIAS!", "score");
+    this.callbacks.onToast("Conejito en marcha hacia la escalera", "good");
+    audio.sfx("rescue");
+    navigator.vibrate?.([12, 18, 12]);
+    this.checkpoint();
+  }
+
+  private updateNpcs(dt: number) {
+    this.actionCooldown = Math.max(0, this.actionCooldown - dt);
+    let closest: GameNpc | null = null;
+    let closestDist = Infinity;
+    const speedPanic = 0.55;
+    const speedWalk = 3.05;
+    const colliders = this.getActiveColliders();
+
+    for (const npc of this.npcs) {
+      if (npc.state === "safe") continue;
+      if (npc.state === "walk") {
+        // Check if within stairs arrival range (1.45 units)
+        const distToStairs = Math.hypot(npc.x - this.level.stairs.x, npc.z - this.level.stairs.z);
+        if (distToStairs < 1.45) {
+          this.reachStairs(npc);
+          continue;
+        }
+
+        let waypoint = npc.path[npc.pathCursor];
+        if (!waypoint) {
+          if (distToStairs < 2.5) {
+            this.reachStairs(npc);
+          } else {
+            const repathed = findPath(this.level, { x: npc.x, z: npc.z }, this.level.stairs, colliders);
+            if (repathed && repathed.length >= 2) {
+              npc.path = repathed;
+              npc.pathCursor = 1;
+              waypoint = npc.path[1];
+            } else {
+              this.reachStairs(npc);
+            }
+          }
+          if (!waypoint) continue;
+        }
+
+        // Shortcut: check if next waypoint is visible and clear, advance if so
+        if (npc.pathCursor < npc.path.length - 1) {
+          const nextWp = npc.path[npc.pathCursor + 1];
+          if (Math.hypot(npc.x - waypoint.x, npc.z - waypoint.z) < 1.2 &&
+              this.isClearPath(npc.x, npc.z, nextWp.x, nextWp.z, 0.30)) {
+            npc.pathCursor++;
+            waypoint = nextWp;
+          }
+        }
+
+        const dx = waypoint.x - npc.x;
+        const dz = waypoint.z - npc.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.45) {
+          npc.pathCursor++;
+          waypoint = npc.path[npc.pathCursor];
+          if (!waypoint) {
+            this.reachStairs(npc);
+            continue;
+          }
+        }
+
+        const blend = 1 - Math.exp(-12 * dt);
+        npc.vx += (dx / Math.max(0.001, d) * speedWalk - npc.vx) * blend;
+        npc.vz += (dz / Math.max(0.001, d) * speedWalk - npc.vz) * blend;
+
+        // Stuck detection and recovery
+        const distMoved = Math.hypot(npc.x - npc.lastX, npc.z - npc.lastZ);
+        npc.lastX = npc.x;
+        npc.lastZ = npc.z;
+        if (distMoved < 0.01) {
+          npc.stuckTimer += dt;
+          if (npc.stuckTimer > 0.5) {
+            // Repath from current position
+            const repathed = findPath(this.level, { x: npc.x, z: npc.z }, this.level.stairs, colliders);
+            if (repathed && repathed.length >= 2) {
+              npc.path = repathed;
+              npc.pathCursor = 1;
+              npc.stuckTimer = 0;
+            } else if (distToStairs < 3.0) {
+              this.reachStairs(npc);
+              continue;
+            }
+          }
+        } else {
+          npc.stuckTimer = Math.max(0, npc.stuckTimer - dt * 2);
+        }
+      } else {
+        // panic in place, tiny scared shuffles with clear floor contact
+        const t = this.simTime + npc.seed * 100;
+        const steer = Math.sin(t * 0.7 + npc.seed) * 0.6;
+        npc.vx = dampSimple(npc.vx, steer * speedPanic, dt);
+        npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55, dt);
+      }
+      this.moveNpc(npc, dt);
+      const distance = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
+      if (npc.state === "panic" && distance < closestDist) {
+        closest = npc;
+        closestDist = distance;
+      }
+    }
+    this.promptNpc = closestDist < RESCUE_RANGE && this.actionCooldown === 0 ? closest : null;
+    if (this.promptNpc && this.interactQueued) {
+      this.rescue(this.promptNpc);
+      this.actionCooldown = 0.55;
+      this.promptNpc = null;
+    }
+  }
+
+  private updateInteractables(dt: number) {
+    const s = this.level.stairs;
+    const stairsDist = Math.hypot(this.player.x - s.x, this.player.z - s.z);
+    if (this.phase === "floorclear") {
+      this.promptKind = null;
+      this.promptTarget = null;
+      this.promptDebris = null;
+      this.interactQueued = false;
+      return;
+    }
+    let kind: "rescue" | "debris" | "stairs" | null = null;
+    let target: { x: number; z: number } | null = null;
+    let debris: DebrisEntity | null = null;
+
+    if (this.cleared && stairsDist < STAIRS_RANGE) {
+      kind = "stairs";
+      target = { x: s.x, z: s.z };
+      if (this.interactQueued) this.enterStairs();
+    } else {
+      let bestDebris = Infinity;
+      for (const d of this.debris) {
+        if (d.cleared) continue;
+        const dist = Math.hypot(this.player.x - d.x, this.player.z - d.z);
+        if (dist < INTERACT_RANGE && dist < bestDebris) {
+          bestDebris = dist;
+          debris = d;
+        }
+      }
+      if (this.promptNpc) {
+        kind = "rescue";
+        target = { x: this.promptNpc.x, z: this.promptNpc.z };
+      } else if (debris) {
+        kind = "debris";
+        target = { x: debris.x, z: debris.z };
+      }
+    }
+
+    this.promptKind = kind;
+    this.promptTarget = target;
+    this.promptDebris = debris;
+
+    if (kind === "debris" && debris && (this.interactHeld || this.padInteract)) {
+      debris.progress = Math.min(1, debris.progress + dt / DEBRIS_CLEAR_TIME);
+      debris.thud -= dt;
+      if (debris.thud <= 0) {
+        debris.thud = 0.28;
+        audio.sfx("thud");
+        for (let i = 0; i < 3; i++) {
+          this.puffs.spawn(debris.x + rand(-0.4, 0.4), rand(0.1, 0.4), debris.z + rand(-0.4, 0.4), rand(-0.4, 0.4), rand(0.5, 1.1), rand(-0.4, 0.4), 0.6, 0xcbb89e, 0.25, 0.7, 0.6);
+        }
+      }
+      if (debris.progress >= 1) this.clearDebris(debris);
+    }
+    this.interactQueued = false;
+  }
+
+  private enterStairs() {
+    const s = this.level.stairs;
+    const bonus = Math.max(40, 260 - Math.floor(this.elapsed) * 3) + this.floor * 130;
+    this.score += bonus;
+    this.shake = 0.35;
+    this.burstConfetti(s.x, 1.4, s.z, 50);
+    this.phase = "floorclear";
+    this.resetInput();
+    this.spraying = false;
+    audio.sfx("clear");
+    this.floorClearInfo = {
+      floor: this.floor,
+      nextFloor: this.floor + 1,
+      score: this.score,
+      bonus,
+      time: this.elapsed,
+      extinguished: this.extinguished,
+    };
+    this.checkpoint();
+    this.callbacks.onFloorClear(this.floorClearInfo);
+    this.emitHud();
+  }
+
+  private moveNpc(npc: GameNpc, dt: number) {
+    const r = 0.28;
+    const nx = npc.x + npc.vx * dt;
+    if (!this.blocked(nx, npc.z, r)) {
+      npc.x = nx;
+    } else {
+      npc.vx = 0;
+    }
+    const nz = npc.z + npc.vz * dt;
+    if (!this.blocked(npc.x, nz, r)) {
+      npc.z = nz;
+    } else {
+      npc.vz = 0;
+    }
+  }
+
+  private emitHud() {
+    audio.setIntensity(Math.max(this.panic / 100, (this.fires.length - 3) / 5));
+    const wrongTarget = this.targetFire && this.targetInRange && !canExtinguish(this.targetFire.fireType, this.extinguisherType) ? this.targetFire : null;
+    const hint = this.nearHeat
+      ? "¡FUEGO DEMASIADO CERCA!"
+      : this.cleared
+        ? "ESCALERA ABIERTA →"
+        : wrongTarget
+          ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
+          : this.spraying
+            ? "ROCIANDO"
+            : "APAGA LOS FOCOS";
+    this.callbacks.onHud({
+      floor: this.floor,
+      score: this.score,
+      activeFires: this.fires.length,
+      initialFires: this.initialFires,
+      npcTotal: this.npcs.length,
+      npcRescued: this.rescuedCount,
+      panic: this.panic,
+      spreadRemaining: Math.max(0, this.spreadRemaining),
+      spreadTotal: this.spreadTotal,
+      playerX: this.player.x,
+      playerZ: this.player.z,
+      fires: this.fires.map((f) => ({ x: f.spawn.x, z: f.spawn.z, hp: clamp(f.hp / f.maxHp, 0, 1), fireType: f.fireType })),
+      npcs: this.npcs.map((n) => ({ x: n.x, z: n.z, state: n.state })),
+      cleared: this.cleared,
+      nearHeat: this.nearHeat,
+      spraying: this.spraying,
+      targetLocked: this.targetInRange,
+      promptKind: this.promptKind,
+      promptAt: this.promptTarget,
+      streak: this.streak,
+      hint,
+      stairs: this.level.stairs,
+      elapsed: this.elapsed,
+      extinguisher: this.extinguisherType,
+      targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
+    });
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener("keydown", this.onKeyDown);
+    window.removeEventListener("keyup", this.onKeyUp);
+    window.removeEventListener("blur", this.onBlur);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    window.removeEventListener("pagehide", this.onPageHide);
+    this.disableTilt();
+    this.resizeObserver?.disconnect();
+    this.clearLevel();
+    this.fx.dispose();
+    this.water.dispose();
+    this.puffs.dispose();
+    this.embers.dispose();
+    this.confetti.dispose();
+    this.rig.dispose();
+    this.builder.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+    this.overlay.remove();
+  }
+}

@@ -1,0 +1,203 @@
+import * as THREE from "three";
+import type { Builder } from "./builder";
+import type { FurnitureDef } from "./level";
+
+export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef) {
+  const g = new THREE.Group();
+  g.position.set(f.x, 0, f.z);
+  g.rotation.y = f.rot;
+  parent.add(g);
+  const detail = true;
+  const wood = f.variant % 2 === 0 ? "#b98f61" : "#a88157";
+  const darkWood = "#6d5138";
+  switch (f.kind) {
+    case "desk": {
+      b.box(g, 0, f.h - 0.05, 0, f.w, 0.1, f.d, wood);
+      if (detail) {
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            b.box(g, sx * (f.w / 2 - 0.1), (f.h - 0.1) / 2, sz * (f.d / 2 - 0.08), 0.06, f.h - 0.1, 0.06, darkWood);
+          }
+        }
+        b.box(g, 0.12, f.h + 0.18, -0.1, 0.5, 0.36, 0.06, "#2d2a26");
+        b.box(g, 0.12, f.h + 0.05, -0.1, 0.16, 0.16, 0.1, "#3c3833");
+        const screen = b.box(g, 0.12, f.h + 0.19, -0.066, 0.42, 0.27, 0.012, "#79b4a6");
+        screen.receiveShadow = false;
+        b.box(g, -0.62, f.h + 0.015, 0.16, 0.3, 0.026, 0.16, "#e8dfcf");
+        b.cylinder(g, f.w * 0.29, f.h + 0.08, 0.12, 0.045, 0.12, "#e5d3bb");
+        b.box(g, -1.06, f.h + 0.065, 0.02, 0.24, 0.12, 0.02, f.variant % 2 ? "#d67a54" : "#7d8f6b");
+        b.box(g, 0.9, f.h + 0.1, 0.1, 0.03, 0.22, 0.03, "#34302a");
+        b.sphere(g, 0.9, f.h + 0.24, 0.1, 0.06, "#f1d28b");
+      }
+      break;
+    }
+    case "chair": {
+      b.box(g, 0, f.h - 0.09, 0, 0.5, 0.09, 0.5, "#435a58");
+      b.box(g, 0, f.h + 0.2, -0.22, 0.48, 0.42, 0.08, "#516c69");
+      b.cylinder(g, 0, 0.22, 0, 0.05, 0.44, "#5b5b55");
+      if (detail) {
+        b.cylinder(g, 0, 0.04, 0, 0.26, 0.05, "#3c3c37");
+      }
+      break;
+    }
+    case "table": {
+      b.cylinder(g, 0, f.h - 0.04, 0, Math.min(f.w, f.d) / 2, 0.1, wood);
+      b.cylinder(g, 0, f.h / 2, 0, 0.09, f.h, darkWood);
+      b.cylinder(g, 0, 0.04, 0, 0.35, 0.06, darkWood);
+      b.box(g, 0.2, f.h + 0.05, 0, 0.22, 0.12, 0.16, "#e7ddca");
+      b.cylinder(g, -0.2, f.h + 0.1, 0.06, 0.045, 0.14, "#d8e4dd");
+      break;
+    }
+    case "sofa": {
+      b.box(g, 0, 0.34, 0, f.w, 0.42, f.d, "#8da39a");
+      b.box(g, 0, 0.68, -f.d / 2 + 0.12, f.w, 0.5, 0.24, "#7c948b");
+      for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.1), 0.58, 0, 0.22, 0.32, f.d, "#71887f");
+      if (detail) {
+        b.box(g, -f.w / 4, 0.6, 0.06, 0.5, 0.12, 0.5, "#d5a878");
+        b.box(g, f.w / 4, 0.6, 0.06, 0.45, 0.1, 0.45, "#d8c59f");
+      }
+      break;
+    }
+    case "shelf": {
+      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#8b7050");
+      b.box(g, 0, f.h / 2, f.d / 2 - 0.01, f.w - 0.1, f.h - 0.16, 0.02, "#6e5940");
+      for (let i = 0; i < 3; i++) {
+        b.box(g, 0, 0.22 + i * (f.h / 3.4), f.d / 2 + 0.02, f.w - 0.12, 0.045, f.d * 0.6, "#cbb18b");
+        if (detail) {
+          const colors = ["#cf7650", "#6f9184", "#d9b666", "#7b7f9c"];
+          for (let k = 0; k < 4; k++) {
+            b.box(
+              g,
+              -f.w / 2 + 0.18 + k * ((f.w - 0.3) / 4),
+              0.35 + i * (f.h / 3.4),
+              f.d / 2 + 0.02,
+              0.11,
+              0.24 + ((k + i) % 3) * 0.04,
+              0.2,
+              colors[(k + i) % colors.length]
+            );
+          }
+        }
+      }
+      break;
+    }
+    case "cabinet": {
+      // Variante 3 = metal plateado D (polvo especial); resto, mueble A metálico claro.
+      const metalColor = f.variant === 3 ? "#c9ced3" : "#9a9c92";
+      const doorColor = f.variant === 3 ? "#d7dce0" : "#aaaca2";
+      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, metalColor);
+      for (let i = 0; i < 3; i++) {
+        b.box(g, 0, 0.22 + i * (f.h / 3.3), f.d / 2 + 0.012, f.w - 0.1, f.h / 3.8, 0.03, doorColor);
+        b.box(g, 0, 0.3 + i * (f.h / 3.3), f.d / 2 + 0.04, f.w * 0.3, 0.035, 0.03, f.variant === 3 ? "#8f979e" : "#5f625d");
+      }
+      if (detail) b.box(g, -f.w * 0.25, f.h + 0.06, 0, 0.22, 0.1, 0.16, "#d07a51");
+      if (f.variant === 3) {
+        // Pieza metálica plateada D: brillo plateado + remaches oscuros.
+        b.cylinder(g, f.w * 0.32, f.h + 0.16, 0.1, 0.09, 0.3, "#e2e7ea");
+        b.sphere(g, -f.w * 0.34, f.h + 0.1, 0.18, 0.08, "#b9c1c7");
+      }
+      break;
+    }
+    case "lamp": {
+      b.cylinder(g, 0, 0.03, 0, 0.17, 0.06, "#4b4139");
+      b.cylinder(g, 0, 0.6, 0, 0.022, 1.12, "#5a4e44");
+      const shade = b.cylinder(g, 0, 1.13, 0, 0.19, 0.22, "#f2c66e");
+      shade.scale.x = shade.scale.z = 0.36;
+      b.sphere(g, 0, 1.08, 0, 0.07, "#fff1c2");
+      b.flat(g, 0, 0.034, 0, 1.9, 1.9, "#ffd985", 0.13);
+      break;
+    }
+    case "plant": {
+      b.cylinder(g, 0, 0.2, 0, f.w * 0.36, 0.4, "#b96f50");
+      b.cylinder(g, 0, 0.38, 0, f.w * 0.3, 0.05, "#6b5139");
+      b.sphere(g, 0, 0.75, 0, f.w * 0.46, "#5f7f52", 0.8);
+      b.sphere(g, 0.14, 1.0, 0.05, f.w * 0.3, "#729360", 1.1);
+      b.sphere(g, -0.16, 0.88, -0.05, f.w * 0.24, "#587a4d", 1);
+      break;
+    }
+    case "cooler": {
+      b.box(g, 0, 0.4, 0, f.w * 0.9, 0.8, f.d * 0.8, "#d8d4c5");
+      b.cylinder(g, 0, 1.04, 0, f.w * 0.3, 0.45, "#a9d4d6");
+      b.cylinder(g, 0, f.h - 0.05, 0, f.w * 0.18, 0.18, "#7bb6bd");
+      b.box(g, 0, 0.62, f.d * 0.41, 0.22, 0.08, 0.03, "#677f80");
+      break;
+    }
+    case "printer": {
+      b.box(g, 0, 0.44, 0, f.w, 0.7, f.d, "#d0cabb");
+      b.box(g, 0, 0.82, -0.03, f.w * 0.82, 0.1, f.d * 0.75, "#e6dfd1");
+      b.box(g, 0, 0.87, 0.24, f.w * 0.6, 0.05, 0.25, "#f4eee0");
+      b.box(g, -f.w * 0.25, 0.65, f.d / 2 + 0.01, f.w * 0.28, 0.16, 0.02, "#4b5551");
+      // Señal eléctrica C: cable oscuro + enchufe amarillo.
+      b.box(g, f.w * 0.42, 0.55, f.d / 2 + 0.06, 0.05, 0.5, 0.05, "#2a2a2a");
+      b.box(g, f.w * 0.42, 0.28, f.d / 2 + 0.08, 0.14, 0.1, 0.07, "#e3c84a");
+      break;
+    }
+    case "rack": {
+      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#3d4347");
+      for (let i = 0; i < 5; i++) {
+        b.box(g, 0, 0.22 + i * (f.h / 5.4), f.d / 2 + 0.01, f.w - 0.14, 0.16, 0.02, "#4c5357");
+        b.box(g, -f.w * 0.28, 0.22 + i * (f.h / 5.4), f.d / 2 + 0.025, 0.06, 0.05, 0.02, i % 2 ? "#d1864d" : "#7ea99a");
+      }
+      // Señal eléctrica C: cables laterales + luces de servidor.
+      b.box(g, f.w / 2 + 0.03, f.h * 0.55, 0, 0.05, f.h * 0.7, 0.08, "#222222");
+      b.box(g, -f.w / 2 - 0.03, f.h * 0.5, 0, 0.05, f.h * 0.6, 0.08, "#2f3a3a");
+      for (let i = 0; i < 3; i++) {
+        b.sphere(g, f.w * 0.28, 0.32 + i * (f.h / 4.5), f.d / 2 + 0.05, 0.045, i % 2 ? "#ffd34d" : "#79e0a5");
+      }
+      break;
+    }
+    case "counter": {
+      b.box(g, 0, 0.45, 0, f.w, 0.86, f.d, "#9aa592");
+      b.box(g, 0, f.h - 0.02, 0, f.w + 0.06, 0.1, f.d + 0.08, "#e2d6c1");
+      for (let i = 0; i < 3; i++) {
+        b.box(g, -f.w / 3 + i * (f.w / 3), 0.45, f.d / 2 + 0.01, f.w / 3 - 0.08, 0.7, 0.02, "#adb8a5");
+        b.box(g, -f.w / 3 + i * (f.w / 3), 0.62, f.d / 2 + 0.03, 0.18, 0.03, 0.03, "#66705f");
+      }
+      if (detail) {
+        b.cylinder(g, f.w * 0.28, f.h + 0.13, 0, 0.09, 0.24, "#c4cbbd");
+        b.cylinder(g, -f.w * 0.2, f.h + 0.07, 0, 0.12, 0.08, "#d0d7c9");
+      }
+      // Señal K cocina: olla y sartén con aceite oscuro sobre el mostrador.
+      b.cylinder(g, -f.w * 0.28, f.h + 0.14, 0.08, 0.16, 0.14, "#8a8f8c");
+      b.cylinder(g, -f.w * 0.28, f.h + 0.22, 0.08, 0.13, 0.02, "#5a4631");
+      b.cylinder(g, f.w * 0.22, f.h + 0.1, -0.08, 0.18, 0.05, "#4a4a4a");
+      b.box(g, f.w * 0.22 + 0.22, f.h + 0.1, -0.08, 0.22, 0.04, 0.05, "#2b2b2b");
+      break;
+    }
+    case "fridge": {
+      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#dedbd0");
+      b.box(g, 0, f.h * 0.62, f.d / 2 + 0.02, f.w - 0.12, 0.03, 0.02, "#a8a69c");
+      b.box(g, -f.w * 0.28, f.h * 0.75, f.d / 2 + 0.05, 0.04, 0.3, 0.04, "#7b7d75");
+      // Sartén/olla K junto a la nevera para leer «grasa de cocina».
+      b.cylinder(g, f.w * 0.55, 0.08, f.d * 0.25, 0.16, 0.08, "#555555");
+      b.flat(g, f.w * 0.55, 0.13, f.d * 0.25, 0.26, 0.26, "#6e5132", 0.92);
+      break;
+    }
+    case "cart": {
+      b.box(g, 0, f.h, 0, f.w, 0.07, f.d, "#c7bfa9");
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          b.box(g, sx * (f.w / 2 - 0.08), f.h / 2, sz * (f.d / 2 - 0.08), 0.05, f.h, 0.05, "#8b8f88");
+        }
+      }
+      b.box(g, 0, f.h + 0.04, 0, f.w * 0.7, 0.06, f.d * 0.6, "#f0e9d8");
+      // Variante <2 = B líquido: bidones rojos + charco gasolina irisado al pie.
+      // Variante >=2 = D metálico: bidón plateado sin charco.
+      if (f.variant < 2) {
+        b.cylinder(g, -f.w * 0.22, f.h + 0.2, 0.05, 0.09, 0.3, "#c1272d");
+        b.cylinder(g, f.w * 0.18, f.h + 0.18, -0.04, 0.08, 0.26, "#a51f26");
+        b.flat(g, 0, 0.03, f.d * 0.62, f.w * 0.82, 0.5, "#7a5ea8", 0.82);
+        b.flat(g, -f.w * 0.2, 0.035, f.d * 0.62, f.w * 0.3, 0.3, "#3f7f9a", 0.7);
+      } else {
+        b.cylinder(g, 0, f.h + 0.18, 0, 0.1, 0.28, "#c9ced3");
+        b.box(g, 0, f.h + 0.34, 0, 0.1, 0.04, 0.1, "#8f979e");
+      }
+      break;
+    }
+    case "partition": {
+      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#7e9a90");
+      b.box(g, 0, f.h - 0.05, 0, f.w + 0.05, 0.08, f.d + 0.06, "#5e746c");
+      break;
+    }
+  }
+}
