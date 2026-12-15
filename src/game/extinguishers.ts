@@ -83,6 +83,7 @@ export function parseExtinguisherType(value: string | null | undefined): Extingu
 
 export const EXTINGUISHER_NAMES: Record<ExtinguisherType, string> = {
   A: "Extintor clase A",
+  B: "Extintor clase B",
   ABC: "Extintor ABC",
   BC: "Extintor BC",
   D: "Extintor clase D",
@@ -110,6 +111,8 @@ export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> 
   ABC: { body: "#c1272d", band: "#2456a6", bandText: "#ffffff" },
   // Rojo con banda negra: BC, sin clase A.
   BC: { body: "#a51f26", band: "#1b1b1d", bandText: "#ffffff" },
+  // Espuma para líquidos inflamables (clase B).
+  B: { body: "#a51f26", band: "#1b1b1d", bandText: "#ffffff" },
   // Polvo metalico oscuro (clase D): cuerpo oliva amarillento, banda gris oscuro metalico.
   D: { body: "#8a9a2b", band: "#3b3832", bandText: "#f2ede0" },
   // Negro mate (clase K): cuerpo negro mate, banda negro mate mas profunda.
