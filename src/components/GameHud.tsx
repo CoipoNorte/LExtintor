@@ -5,13 +5,8 @@ import {
   BuildingIcon,
   ClockIcon,
   FlameIcon,
-  MapIcon,
-  PauseIcon,
   SmokeIcon,
-  SoundOffIcon,
-  SoundOnIcon,
   StairsIcon,
-  TiltIcon,
   WaterDropIcon,
 } from "./Icons";
 
@@ -182,7 +177,7 @@ export default function GameHud({
                 <BuildingIcon className="hidden h-4 w-4 text-fire sm:block" />
                 <div>
                   <p className="eyebrow !text-[8px] !opacity-55">Edificio X</p>
-                  <p className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
+                  <p className="text-[11px] font-medium leading-none md:text-[13px]">
                     PISO {pad(hud.floor)}
                   </p>
                 </div>
@@ -190,7 +185,7 @@ export default function GameHud({
               <div className="flex items-center gap-1.5 px-2 py-1.5 md:px-3">
                 <div>
                   <p className="eyebrow !text-[8px] !opacity-55">Puntos</p>
-                  <p className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
+                  <p className="text-[11px] font-medium leading-none md:text-[13px]">
                     {formatScore(hud.score)}
                   </p>
                 </div>
@@ -202,35 +197,7 @@ export default function GameHud({
               </div>
             </div>
 
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              {canTilt && (
-                <button
-                  type="button"
-                  className={cn("icon-btn h-8 w-8 md:h-9 md:w-9", tiltOn && "active")}
-                  onClick={onToggleTilt}
-                  aria-label={tiltOn ? "Desactivar inclinación" : "Activar inclinación"}
-                  aria-pressed={tiltOn}
-                >
-                  <TiltIcon className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                className="icon-btn h-8 w-8 md:h-9 md:w-9"
-                onClick={onToggleSound}
-                aria-label={muted ? "Activar sonido" : "Silenciar"}
-              >
-                {muted ? <SoundOffIcon className="h-4 w-4" /> : <SoundOnIcon className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                className="icon-btn h-8 w-8 md:h-9 md:w-9"
-                onClick={onPause}
-                aria-label="Pausa"
-              >
-                <PauseIcon className="h-4 w-4" />
-              </button>
-            </div>
+            
           </div>
 
           <div className="mx-auto w-full max-w-[470px] md:max-w-[540px]">
@@ -310,7 +277,7 @@ export default function GameHud({
         {/* minimap */}
         <div
           className={cn(
-            "absolute", isTouch ? "right-2 top-[calc(84px+env(safe-area-inset-top))] w-[92px]" : "left-3 top-[92px] w-[150px] md:w-[168px]"
+            "absolute bottom-3 left-1/2 -translate-x-1/2 w-full max-w-xs md:max-w-sm"
           )}
         >
           <button type="button" onClick={onOpenMap} aria-label="Abrir mapa de rutas"
