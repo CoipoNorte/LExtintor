@@ -105,18 +105,18 @@ export interface ExtinguisherVisual {
   bandText: string;
 }
 export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> = {
-  // Rojo clásico con banda blanca de clase A.
-  A: { body: "#c1272d", band: "#f5f0e6", bandText: "#8f1d22" },
-  // Rojo con banda azul: el multipropósito ABC más reconocible.
+  // Tipo A: cuerpo plateado (acero inoxidable).
+  A: { body: "#b8bfc6", band: "#f5f0e6", bandText: "#2a2119" },
+  // Tipo ABC: cuerpo rojo con banda azul.
   ABC: { body: "#c1272d", band: "#2456a6", bandText: "#ffffff" },
-  // Rojo con banda negra: BC, sin clase A.
-  BC: { body: "#a51f26", band: "#1b1b1d", bandText: "#ffffff" },
-  // Espuma para líquidos inflamables (clase B).
-  B: { body: "#a51f26", band: "#1b1b1d", bandText: "#ffffff" },
-  // Polvo metalico oscuro (clase D): cuerpo oliva amarillento, banda gris oscuro metalico.
-  D: { body: "#8a9a2b", band: "#3b3832", bandText: "#f2ede0" },
-  // Negro mate (clase K): cuerpo negro mate, banda negro mate mas profunda.
-  K: { body: "#232326", band: "#17171a", bandText: "#f5f0e6" },
+  // Tipo BC: cuerpo rojo con banda negra.
+  BC: { body: "#c1272d", band: "#1b1b1d", bandText: "#ffffff" },
+  // Tipo B: cuerpo rojo con banda negra.
+  B: { body: "#c1272d", band: "#1b1b1d", bandText: "#ffffff" },
+  // Tipo D: cuerpo amarillo.
+  D: { body: "#e3a008", band: "#3b3832", bandText: "#2a2119" },
+  // Tipo K: cuerpo blanco.
+  K: { body: "#f5f0e6", band: "#17171a", bandText: "#2a2119" },
 };
 
 /** Insignia que se muestra sobre cada fuego: fondo por clase, letra del fuego. */

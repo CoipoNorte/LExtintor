@@ -2,7 +2,7 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
 
-export const GENERATOR_VERSION = 7;
+export const GENERATOR_VERSION = 8;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
 
 export interface FurnitureDef {
@@ -327,40 +327,32 @@ function createLayout(floor: number, seed: number): LevelDef {
     add("plant", 2.65, -2.65, 0.6, 0.6, 1, false);
   }
 
-  // Estaciones de extintor: por cada sala, un extintor ideal por cada clase
-  // de fuego presente en sus muebles quemables. Así, en cada habitación está
-  // siempre el tipo adecuado. Son decorativas (sin collider ni pickup): Momo
-  // porta todos los tipos y cambia entre ellos con la tecla secundaria.
-  // Además, se colocan extintores junto a los focos para que el jugador
-  // pueda ver fácilmente qué extintor usar en cada fuego.
+  // Estación decorativa única por sala: extintor ideal para esa habitación.
+  // Se coloca en una esquina de la pared (fuera de camino, sin colisionar).
+  // Momo porta todos los tipos y cambia entre ellos con la tecla secundaria.
   {
     const furnitureRectsAll = level.furniture.map(furnitureBounds);
-    // Colocar extintores por clase de fuego en la sala (ubicación clásica)
+    // Estación decorativa por sala (una sola por habitación)
     for (const room of rooms) {
       const classes = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
-      const ideals = [...new Set(classes.map(idealExtinguisherForFireType))];
-      const candidates = [
-        { x: room.x0 + 0.55, z: room.z0 + 0.55 },
-        { x: room.x1 - 0.55, z: room.z0 + 0.55 },
-        { x: room.x0 + 0.55, z: room.z1 - 0.55 },
-        { x: room.x1 - 0.55, z: room.z1 - 0.55 },
-        { x: (room.x0 + room.x1) / 2, z: room.z0 + 0.55 },
-        { x: (room.x0 + room.x1) / 2, z: room.z1 - 0.55 },
+      const ideal = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
+      // Colocar una sola estación en una esquina libre
+      const cornerPositions = [
+        { x: room.x0 + 0.6, z: room.z0 + 0.6 },
+        { x: room.x1 - 0.6, z: room.z0 + 0.6 },
+        { x: room.x0 + 0.6, z: room.z1 - 0.6 },
+        { x: room.x1 - 0.6, z: room.z1 - 0.6 },
       ];
-      let ci = 0;
-      for (const extinguisher of ideals) {
-        let spot = candidates[ci % candidates.length];
-        while (ci < candidates.length * 2 && blocksPoint(furnitureRectsAll, spot.x, spot.z, 0.32)) {
-          ci++;
-          spot = candidates[ci % candidates.length];
+      for (const corner of cornerPositions) {
+        if (!blocksPoint(furnitureRectsAll, corner.x, corner.z, 0.32)) {
+          level.extinguisherStations.push({
+            id: `station-${room.id}-corner`, x: corner.x, z: corner.z, room: room.id, extinguisher: ideal,
+          });
+          break;
         }
-        ci++;
-        level.extinguisherStations.push({
-          id: `station-${room.id}-${extinguisher}`, x: spot.x, z: spot.z, room: room.id, extinguisher,
-        });
       }
     }
-    // Colocar extintores junto a cada punto de fuego para acceso directo
+    // Estación junto a cada fuego: un extintor con la clase adecuada
     const firePositions = level.spawns.map((s) => ({ x: s.x, z: s.z }));
     const fireExtinguishers = IDEAL_EXTINGUISHER;
     firePositions.forEach((fp, fi) => {
@@ -368,8 +360,8 @@ function createLayout(floor: number, seed: number): LevelDef {
       const attempts = 10;
       let spot = fp;
       for (let j = 0; j < attempts; j++) {
-        const offset = (j + fi * 7) * 0.3;
-        const angle = (j * Math.PI / 4) + Math.random() * 0.5;
+        const offset = (j + 1) * 0.35;
+        const angle = j * (Math.PI / 2);
         spot = { x: fp.x + Math.cos(angle) * offset, z: fp.z + Math.sin(angle) * offset };
         if (!blocksPoint(furnitureRectsAll, spot.x, spot.z, 0.32)) break;
       }

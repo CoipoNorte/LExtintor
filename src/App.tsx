@@ -524,16 +524,11 @@ export default function App() {
             <GameHud
               hud={hud}
               level={level}
-              muted={muted}
-              tiltOn={tiltOn}
-              canTilt={canTilt}
               isTouch={isTouch}
               portrait={portrait}
               popups={popups}
               toasts={toasts}
               onPause={pauseGame}
-              onToggleSound={toggleMute}
-              onToggleTilt={toggleTiltSafe}
               onOpenMap={openMap}
             />
           )}

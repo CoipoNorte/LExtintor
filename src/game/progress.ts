@@ -135,8 +135,18 @@ export async function readProgress(): Promise<RunSave | null> {
   });
   if (value === undefined) return null;
   if (!validSave(value)) {
-    const detail = record(value) ? `gen=${String(value.generatorVersion)} phase=${String(value.phase)} fires=${Array.isArray(value.fires) ? value.fires.length : "?"} cleared=${String(value.cleared)}` : typeof value;
-    throw new Error(`La partida guardada es incompatible o está dañada (${detail}). Puedes iniciar un turno nuevo.`);
+    // Old or incompatible save: delete it and start fresh instead of blocking the game.
+    try {
+      const db2 = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db2.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(SLOT);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } catch { /* ignore cleanup errors */ }
+    return null;
   }
   return value;
 }

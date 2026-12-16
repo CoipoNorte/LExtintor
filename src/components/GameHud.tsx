@@ -6,10 +6,7 @@ import {
   FlameIcon,
   MapIcon,
   PauseIcon,
-  SoundOffIcon,
-  SoundOnIcon,
   StairsIcon,
-  TiltIcon,
 } from "./Icons";
 
 export interface ToastItem {
@@ -21,16 +18,11 @@ export interface ToastItem {
 interface GameHudProps {
   hud: HudState;
   level: LevelInfo | null;
-  muted: boolean;
-  tiltOn: boolean;
-  canTilt: boolean;
   isTouch: boolean;
   portrait: boolean;
   popups: PopupInfo[];
   toasts: ToastItem[];
   onPause: () => void;
-  onToggleSound: () => void;
-  onToggleTilt: () => void;
   onOpenMap: () => void;
 }
 
@@ -201,14 +193,9 @@ export function Minimap({
 export default function GameHud({
   hud,
   level,
-  muted,
-  tiltOn,
-  canTilt,
   popups,
   toasts,
   onPause,
-  onToggleSound,
-  onToggleTilt,
   onOpenMap,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
@@ -254,25 +241,6 @@ export default function GameHud({
             </div>
 
             <div className="pointer-events-auto flex flex-col items-end gap-1.5">
-              {canTilt && (
-                <button
-                  type="button"
-                  className={cn("icon-btn h-8 w-8 md:h-9 md:w-9", tiltOn && "active")}
-                  onClick={onToggleTilt}
-                  aria-label={tiltOn ? "Desactivar inclinación" : "Activar inclinación"}
-                  aria-pressed={tiltOn}
-                >
-                  <TiltIcon className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                className="icon-btn h-8 w-8 md:h-9 md:w-9"
-                onClick={onToggleSound}
-                aria-label={muted ? "Activar sonido" : "Silenciar"}
-              >
-                {muted ? <SoundOffIcon className="h-4 w-4" /> : <SoundOnIcon className="h-4 w-4" />}
-              </button>
               <button
                 type="button"
                 className="icon-btn h-8 w-8 md:h-9 md:w-9"

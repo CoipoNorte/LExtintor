@@ -1085,6 +1085,7 @@ export class GameEngine {
       return;
     }
     this.fires = this.fires.filter((f) => f !== fire);
+    if (this.fires.length === 0) this.cleared = true;
     fire.dying = 0.5;
     this.dyingFires.push(fire);
     if (this.elapsed - this.lastExtinguish < 5.5) this.streak = Math.min(this.streak + 1, 5);
