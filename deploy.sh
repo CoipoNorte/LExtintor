@@ -32,8 +32,15 @@ if [ ! -d ".git" ]; then
   git remote add origin "$REPO" 2>/dev/null || true
 else
   echo "  Repositorio ya inicializado."
-  git remote get-url origin >/dev/null 2>&1 || git remote add origin "$REPO"
+  if git remote get-url origin >/dev/null 2>&1; then
+    git remote set-url origin "$REPO"
+  else
+    git remote add origin "$REPO"
+  fi
 fi
+
+echo "[1.5/5] Limpiando .git de dist/ para evitar repo duplicado..."
+rm -rf dist/.git
 
 echo "[2/5] Instalando dependencias..."
 if [ -f "package-lock.json" ]; then
