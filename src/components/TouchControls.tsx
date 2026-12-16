@@ -24,7 +24,6 @@ interface TouchControlsProps {
   promptKind: PromptKind | null;
   joystickEnabled?: boolean;
   joystickSide?: "left" | "right";
-  joystickSticky?: boolean;
   disabled?: boolean;
 }
 
@@ -54,10 +53,8 @@ function TouchControls({
   promptKind,
   joystickEnabled = true,
   joystickSide = "left",
-  joystickSticky = false,
   disabled = false,
 }: TouchControlsProps) {
-  const isSticky = joystickSticky;
   const baseRef = useRef<HTMLDivElement>(null);
   const stickId = useRef<number | null>(null);
   const sprayId = useRef<number | null>(null);
@@ -86,18 +83,8 @@ function TouchControls({
     callbacks.current.onMove(nx, ny);
   };
 
-  // Detect touch area: joystick position
-  const touchArea = useRef<{ x: number; y: number } | null>(null);
+  // No longer needed - joystick always visible when enabled
 
-  useEffect(() => {
-    const handleTouchMove = (event: TouchEvent) => {
-      if (event.touches.length > 0) {
-        touchArea.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-      }
-    };
-    window.addEventListener("touchmove", handleTouchMove, { passive: false });
-    return () => window.removeEventListener("touchmove", handleTouchMove);
-  }, []);
 
   const releaseStick = useCallback(() => {
     stickId.current = null;
@@ -177,7 +164,7 @@ function TouchControls({
     <RabbitGlyph />
   );
 
-  const joystickVisible = joystickEnabled && (isSticky || touchArea.current);
+  const joystickVisible = joystickEnabled;
 
   return (
     <div className={cn("safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex touch-none select-none items-end justify-between px-3", joystickSide === "right" && "flex-row-reverse")}>
@@ -220,7 +207,7 @@ function TouchControls({
       )}
 
       <div className="flex flex-col items-center gap-1.5">
-        {!(joystickEnabled && (isSticky || touchArea.current)) && (
+        {!joystickEnabled && (
           <span className="text-[8px] text-cream/60 uppercase tracking-[0.16em] font-bold">Arrastra para moverte</span>
         )}
       </div>
