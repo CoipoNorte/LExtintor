@@ -9,6 +9,7 @@ export interface ControlBindings {
   switchExtinguisher: string;
   joystick: boolean;
   joystickSide: "left" | "right";
+  joystickSticky?: boolean;
   /** Target frame rate cap (60, 40, 30, 24). Lower values save battery. */
   fps: number;
 }
@@ -19,6 +20,7 @@ export const DEFAULT_CONTROLS: ControlBindings = {
   switchExtinguisher: "KeyB",
   joystick: true,
   joystickSide: "left",
+  joystickSticky: false,
   fps: 60,
 };
 
@@ -37,6 +39,7 @@ export function loadControls(): ControlBindings {
         switchExtinguisher: typeof raw.switchExtinguisher === "string" ? raw.switchExtinguisher : DEFAULT_CONTROLS.switchExtinguisher,
         joystick: raw.joystick !== false,
         joystickSide: raw.joystickSide === "right" ? "right" : "left",
+        joystickSticky: raw.joystickSticky === true,
         fps: [60, 40, 30, 24].includes(raw.fps) ? raw.fps : DEFAULT_CONTROLS.fps,
       };
     }
