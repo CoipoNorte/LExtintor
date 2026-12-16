@@ -251,7 +251,7 @@ export default function StartScreen({
             <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />
             <button type="button" onClick={onControls}
               className="btn-chunky w-full bg-cream px-4 py-2.5 text-[12px] uppercase tracking-[0.06em] text-ink">
-              Controles y mando
+              Configuración
             </button>
           </div>
 

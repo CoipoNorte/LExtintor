@@ -220,6 +220,7 @@ export class GameEngine {
   private raf = 0;
   private clockLast = performance.now();
   private resizeObserver: ResizeObserver | null = null;
+  private resizePending = false;
   private disposed = false;
 
   private levelGroup = new THREE.Group();
@@ -459,7 +460,14 @@ export class GameEngine {
 
     this.buildLevel(3, true);
 
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.resizePending) return;
+      this.resizePending = true;
+      requestAnimationFrame(() => {
+        this.resizePending = false;
+        this.resize();
+      });
+    });
     this.resizeObserver.observe(container);
     this.resize();
 
@@ -1724,7 +1732,9 @@ export class GameEngine {
     // Cap frame rate to save battery and keep steady performance.
     const elapsed = now - this.clockLast;
     if (elapsed < this.frameInterval) return;
-    const dt = Math.min(0.05, elapsed / 1000);
+    // Fixed dt based on target fps so simulation speed stays constant
+    // regardless of frame timing (prevents speed-up/slow-down).
+    const dt = Math.min(0.05, this.frameInterval / 1000);
     this.clockLast = now - (elapsed % this.frameInterval);
     this.simTime += dt;
     this.shake = Math.max(0, this.shake - dt * 2.4);

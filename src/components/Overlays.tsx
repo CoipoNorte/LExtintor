@@ -355,7 +355,7 @@ export function PauseOverlay({
             onClick={onControls}
             className="btn-chunky col-span-2 bg-cream px-3 py-2 text-[10.5px] uppercase tracking-[0.04em]"
           >
-            <KeyboardIcon className="h-3.5 w-3.5" /> Controles y mando
+            <KeyboardIcon className="h-3.5 w-3.5" /> Configuración
           </button>
         </div>
       </div>

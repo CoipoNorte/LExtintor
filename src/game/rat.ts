@@ -527,8 +527,10 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.earL.rotation.z = 0.55 + twitch + w * 0.2 * sw + (shock ? 0.35 : 0);
   rig.earR.rotation.z = -0.55 - twitch + w * 0.2 * sw - (shock ? 0.35 : 0);
 
-  rig.tail.rotation.y = Math.sin(t * 3 + rig.walkPhase * 0.5) * 0.5;
-  rig.tail.rotation.x = Math.sin(t * 2.2) * 0.12 + (pose.cheer ? -0.3 : 0);
+  // Cola: animación sutil de balanceo
+  rig.tail.rotation.y = Math.sin(t * 2.0 + rig.walkPhase * 0.4) * 0.18;
+  rig.tail.rotation.x = Math.sin(t * 1.6) * 0.06 + (pose.cheer ? -0.3 : 0);
+  rig.tail.rotation.z = Math.sin(t * 1.3) * 0.04;
 
   rig.arm.rotation.x = pose.spraying
     ? -0.22 + Math.sin(t * 46) * 0.045

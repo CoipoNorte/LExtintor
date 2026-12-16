@@ -1,8 +1,8 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
-import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
+import { fireTypeForFurnitureKind, idealExtinguisherForFireType, type ExtinguisherType, type FireType } from "./extinguishers";
 
-export const GENERATOR_VERSION = 9;
+export const GENERATOR_VERSION = 10;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
 
 export interface FurnitureDef {
@@ -130,7 +130,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 };
 const COLS = 4;
 const ROWS = 3;
-const CELL = 6.5;
+const CELL = 5.5;
 const WIDTH = COLS * CELL;
 const DEPTH = ROWS * CELL;
 
@@ -352,23 +352,6 @@ function createLayout(floor: number, seed: number): LevelDef {
         }
       }
     }
-    // Estación junto a cada fuego: un extintor con la clase adecuada
-    const firePositions = level.spawns.map((s) => ({ x: s.x, z: s.z }));
-    const fireExtinguishers = IDEAL_EXTINGUISHER;
-    firePositions.forEach((fp, fi) => {
-      const idealType = fireExtinguishers[level.spawns[fi].fireType];
-      const attempts = 10;
-      let spot = fp;
-      for (let j = 0; j < attempts; j++) {
-        const offset = (j + 1) * 0.35;
-        const angle = j * (Math.PI / 2);
-        spot = { x: fp.x + Math.cos(angle) * offset, z: fp.z + Math.sin(angle) * offset };
-        if (!blocksPoint(furnitureRectsAll, spot.x, spot.z, 0.32)) break;
-      }
-      level.extinguisherStations.push({
-        id: `fire-station-${fi}`, x: spot.x, z: spot.z, room: -1, extinguisher: idealType,
-      });
-    });
   }
 
   // ---- Ambience, anchored to the real geometry -------------------------
