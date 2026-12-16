@@ -486,6 +486,12 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   const breathe = 1 + Math.sin(t * 2.6) * 0.022 * (1 - w);
   const squash = 1 + Math.sin(rig.walkPhase * 2) * 0.035 * w;
 
+  // Reset rotations that are only modified by the switchAnim overlay (in engine.ts)
+  // so they do not accumulate frame after frame and twist the rat.
+  rig.body.rotation.y = 0;
+  rig.arm.rotation.y = 0;
+  rig.arm.rotation.z = 0;
+
   rig.body.position.set(
     pose.heat ? Math.sin(t * 70) * 0.018 : 0,
     Math.abs(sw) * 0.055 * w + cheerHop,
