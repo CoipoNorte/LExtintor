@@ -245,10 +245,6 @@ export class GameEngine {
   private debrisBar: HTMLDivElement;
   private debrisFill: HTMLElement;
   private insets = { top: 120, bottom: 80, side: 18 };
-  private getPortraitInsets() {
-    // En retrato móvil damos más aire vertical: expandimos top/bottom
-    return { top: 140, bottom: 120, side: this.mobile ? 24 : 18 };
-  }
   private level!: LevelDef;
   private colliders: Collider[] = [];
   private fires: ActiveFire[] = [];
@@ -338,7 +334,6 @@ export class GameEngine {
   private rippleAccum = 0;
   private stepAccum = 0;
   private switchAnim = 0;
-  private targetFps = 60;
   private frameInterval = 1000 / 60;
 
   private tmpV = new THREE.Vector3();
@@ -1083,7 +1078,7 @@ export class GameEngine {
         this.panic = Math.min(100, this.panic + 10);
         this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 4);
       }
-      this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! EL FUEGO SE EXTENDE RÁPIDO", "danger");
+      this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! EL FUEGO SE EXTENDE RÁPIDO", "fire");
       this.checkpoint();
       return;
     }
@@ -1441,7 +1436,6 @@ export class GameEngine {
   }
 
   setFps(fps: number) {
-    this.targetFps = fps;
     this.frameInterval = 1000 / fps;
     this.clockLast = performance.now();
   }
@@ -2280,15 +2274,14 @@ export class GameEngine {
       }
       // Partículas de pulverización por agente
       let mistColor: number;
-      let mistPool: typeof this.puffs;
       switch (this.extinguisherType) {
-        case "A": mistColor = 0xbfe8f2; mistPool = this.water; break;
-        case "ABC": mistColor = 0xf5f5f5; mistPool = this.puffs; break;
-        case "BC": mistColor = 0xa0a0a0; mistPool = this.puffs; break;
-        case "D": mistColor = 0x3b3832; mistPool = this.puffs; break;
-        case "K": mistColor = 0xffd1a8; mistPool = this.puffs; break;
-        case "B": mistColor = 0xe8f4f8; mistPool = this.puffs; break; // espuma AFFF
-        default: mistColor = 0xbfe8f2; mistPool = this.water; break;
+        case "A": mistColor = 0xbfe8f2; break;
+        case "ABC": mistColor = 0xf5f5f5; break;
+        case "BC": mistColor = 0xa0a0a0; break;
+        case "D": mistColor = 0x3b3832; break;
+        case "K": mistColor = 0xffd1a8; break;
+        case "B": mistColor = 0xe8f4f8; break; // espuma AFFF
+        default: mistColor = 0xbfe8f2; break;
       }
       this.puffs.spawn(tip.x, tip.y, tip.z, dx * 0.15, 0.25, dz * 0.15, 0.45, mistColor, 0.08, 0.32, 0.35);
     }
