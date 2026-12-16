@@ -1,4 +1,4 @@
-const VERSION = "raton-bombero-v1.4.0";
+const VERSION = "raton-bombero-v1.5.0";
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/maskable-512.png", "./images/momo-hero.png"];
