@@ -74,3 +74,16 @@ Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
 ## Sin barra de cargas ni recarga
 
 El sistema **no usa** barra de cargas ni sistema de recarga. Lo que decide si un foco se apaga es el tipo de extintor elegido. En cada habitación el extintor adecuado está garantizado por generación.
+
+## Despliegue en GitHub Pages (subpath `/LExtintor/`)
+
+**Problema:** Al desplegar en `https://coiponorte.github.io/LExtintor/`, el sitio se visualizaba como fondo negro en vez del juego.
+
+**Causa:** Vite no tenía configurado `base` para el subpath, y el script tag usaba ruta absoluta `/src/main.tsx` en lugar de relativa.
+
+**Solución:**
+1. Agregado `base: "/LExtintor/"` a `vite.config.ts`.
+2. Cambiado script src en `index.html` de `/src/main.tsx` a `src/main.tsx` (ruta relativa).
+3. `npm run build` y `bash deploy.sh` generan la build correcta.
+
+Ahora el juego carga correctamente en la URL de publicación.
