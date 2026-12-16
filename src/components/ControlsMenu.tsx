@@ -161,6 +161,12 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
             Listo
           </button>
         </div>
+
+        {/* Indicador visual de estabilidad FPS */}
+        <p className="mt-2 text-[9px] font-mono text-ink-soft/60">
+          FPS estable: <span className={cn("text-fire", controls.fps === 60 && "animate-flicker", controls.fps === 40 && "" , controls.fps === 30 && "" , controls.fps === 24 && "")}>{controls.fps}</span> fps
+          (dt={Math.round(1000 / controls.fps)}ms por frame)
+        </p>
       </div>
     </div>
   );
