@@ -24,6 +24,7 @@ interface TouchControlsProps {
   promptKind: PromptKind | null;
   joystickEnabled?: boolean;
   joystickSide?: "left" | "right";
+  joystickSticky?: boolean;
   disabled?: boolean;
 }
 
@@ -53,8 +54,10 @@ function TouchControls({
   promptKind,
   joystickEnabled = true,
   joystickSide = "left",
+  joystickSticky = false,
   disabled = false,
 }: TouchControlsProps) {
+  const isSticky = joystickSticky;
   const baseRef = useRef<HTMLDivElement>(null);
   const stickId = useRef<number | null>(null);
   const sprayId = useRef<number | null>(null);
@@ -83,7 +86,18 @@ function TouchControls({
     callbacks.current.onMove(nx, ny);
   };
 
-  // No longer needed - joystick always visible when enabled
+  // Detect touch area: joystick position
+  const touchArea = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length > 0) {
+        touchArea.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }
+    };
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    return () => window.removeEventListener("touchmove", handleTouchMove);
+  }, []);
 
 
   const releaseStick = useCallback(() => {
@@ -164,7 +178,7 @@ function TouchControls({
     <RabbitGlyph />
   );
 
-  const joystickVisible = joystickEnabled;
+  const joystickVisible = joystickEnabled && (isSticky || touchArea.current);
 
   return (
     <div className={cn("safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex touch-none select-none items-end justify-between px-3", joystickSide === "right" && "flex-row-reverse")}>
