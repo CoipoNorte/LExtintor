@@ -130,7 +130,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 };
 const COLS = 4;
 const ROWS = 3;
-const CELL = 5.0;
+const CELL = 6.5;
 const WIDTH = COLS * CELL;
 const DEPTH = ROWS * CELL;
 
