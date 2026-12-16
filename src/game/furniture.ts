@@ -32,11 +32,12 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "chair": {
-      b.box(g, 0, f.h - 0.09, 0, 0.5, 0.09, 0.5, "#435a58");
-      b.box(g, 0, f.h + 0.2, -0.22, 0.48, 0.42, 0.08, "#516c69");
-      b.cylinder(g, 0, 0.22, 0, 0.05, 0.44, "#5b5b55");
+      // Assembled from flat pieces to avoid z-flicker in perspective projection
+      b.box(g, 0, f.h - 0.09, 0.01, 0.5, 0.09, 0.5, "#435a58");
+      b.box(g, 0, f.h + 0.2, -0.11, 0.48, 0.42, 0.08, "#516c69");
+      b.cylinder(g, 0, 0.22, 0.01, 0.05, 0.44, "#5b5b55");
       if (detail) {
-        b.cylinder(g, 0, 0.04, 0, 0.26, 0.05, "#3c3c37");
+        b.cylinder(g, 0, 0.04, 0.01, 0.26, 0.05, "#3c3c37");
       }
       break;
     }

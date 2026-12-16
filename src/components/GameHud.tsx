@@ -46,12 +46,12 @@ export function Minimap({
   const toX = (x: number) => ((x + width / 2) / width) * 184 + 8;
   const toY = (z: number) => ((z + depth / 2) / depth) * 136 + 8;
   return (
-    <div className={cn("overflow-hidden p-1.5", className)}>
+    <div className={cn("overflow-hidden p-1", className)}>
       <div className="mb-1 flex items-center justify-between px-0.5">
-        <span className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-[0.14em] text-cream/70">
+        <span className="flex items-center gap-0.5 text-[7px] font-bold uppercase tracking-[0.14em] text-cream/70">
           <MapIcon className="h-2.5 w-2.5" /> {expanded ? "Plano de rescate" : "Mapa +"}
         </span>
-        <span className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-ember">
+        <span className="flex items-center gap-0.5 text-[7px] font-bold uppercase tracking-[0.12em] text-ember">
           <FlameIcon className="h-2.5 w-2.5" /> {hud.activeFires}
         </span>
       </div>
@@ -109,19 +109,7 @@ export function Minimap({
             fill={portal.shortcut ? "#65d9c3" : "#ebc78b"}
           />
         ))}
-        {expanded && level?.rooms.map((room) => (
-          <text
-            key={`n-${room.id}`}
-            x={toX(room.x0 + 0.7)}
-            y={toY(room.z0 + 1.2)}
-            fontSize="4.6"
-            fontFamily="monospace"
-            fill="#2b2119"
-            fontWeight="bold"
-          >
-            {String(room.id + 1).padStart(2, "0")}
-          </text>
-        ))}
+
         <rect
           x={toX(hud.stairs.x) - 5}
           y={toY(hud.stairs.z) - 5}
@@ -212,27 +200,27 @@ export default function GameHud({
       )}
 
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between">
-        <div className="safe-top flex flex-col gap-1.5 px-2 pb-2 md:p-3">
+        <div className="safe-top flex flex-col gap-0.5 px-1 pb-0 md:p-1">
           <div className="flex items-center justify-between gap-2">
             <div className="hud-card flex items-stretch overflow-hidden">
-              <div className="flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-2.5">
+              <div className="flex items-center gap-0.5 px-1 py-1 md:gap-0.5 md:px-1.5">
                 <p className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
                   PISO {pad(hud.floor)}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
+              <div className="flex items-center gap-0.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
                 <p className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
                   {formatScore(hud.score)} Pts
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
+              <div className="flex items-center gap-0.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
                 <FlameIcon className="h-3.5 w-3.5 text-fire-deep animate-flicker md:h-4 md:w-4" />
                 <span className="tabular font-display text-[15px] font-extrabold leading-none text-fire-deep md:text-lg">
                   {hud.activeFires}
                 </span>
                 <span className="eyebrow !text-[8px] !text-fire-deep !opacity-75">focos</span>
               </div>
-              <div className="flex items-center gap-1.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
+              <div className="flex items-center gap-0.5 border-l border-ink/12 px-2 py-1.5 md:px-3">
                 <ClockIcon className="h-3.5 w-3.5 text-fire-deep md:h-4 md:w-4" />
                 <span className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
                   {pad(Math.floor(seconds / 60))}:{pad(seconds % 60)}
@@ -240,7 +228,7 @@ export default function GameHud({
               </div>
             </div>
 
-            <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+            <div className="pointer-events-auto flex flex-col items-end gap-0.5">
               <button
                 type="button"
                 className="icon-btn h-8 w-8 md:h-9 md:w-9"
@@ -254,7 +242,7 @@ export default function GameHud({
         </div>
 
         {/* minimap - center bottom, no frame */}
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-3 w-[168px] md:w-[200px]">
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-3 w-[130px] md:w-[150px]">
           <button type="button" onClick={onOpenMap} aria-label="Abrir mapa de rutas">
             <Minimap hud={hud} level={level} />
           </button>
@@ -267,7 +255,7 @@ export default function GameHud({
           <div
             key={popup.id}
             className="popup-score absolute whitespace-nowrap text-center"
-            style={{ left: popup.x, top: popup.y }}
+            style={{ left: popup.x, top: popup.y - 40 }}
           >
             <p
               className={cn(
@@ -279,7 +267,7 @@ export default function GameHud({
               {popup.text}
             </p>
             {popup.sub && (
-              <p className="mt-0.5 rounded-full bg-ink/70 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-cream">
+              <p className="mt-0.5 rounded-full bg-ink/70 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-cream">
                 {popup.sub}
               </p>
             )}
@@ -288,7 +276,7 @@ export default function GameHud({
       </div>
 
       {/* toasts */}
-      <div className="pointer-events-none absolute inset-x-0 top-[142px] z-40 flex flex-col items-center gap-1.5 px-3 md:top-[124px]">
+      <div className="pointer-events-none absolute inset-x-0 top-[120px] z-40 flex flex-col items-center gap-0.5 px-3 md:top-[108px]">
         {toasts.slice(-1).map((toast) => (
           <div
             key={toast.id}

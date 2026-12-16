@@ -82,6 +82,26 @@ function TouchControls({
     callbacks.current.onMove(nx, ny);
   };
 
+  // Detect touch area: lower-left = joystick, upper = other controls
+  const touchArea = useRef<{ x: number; y: number } | null>(null);
+  const isLowerLeftTouch = (x: number, y: number) => {
+    const pad = baseRef.current;
+    if (!pad) return false;
+    const rect = pad.getBoundingClientRect();
+    // Lower-left quadrant: x < 50% and y > 50% of container
+    return x < rect.width / 2 && y > rect.height / 2;
+  };
+
+  useEffect(() => {
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length > 0) {
+        touchArea.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }
+    };
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    return () => window.removeEventListener("touchmove", handleTouchMove);
+  }, []);
+
   const releaseStick = useCallback(() => {
     stickId.current = null;
     setKnob({ x: 0, y: 0 });
@@ -149,52 +169,64 @@ function TouchControls({
   const padIcon = nearExtinguisher && !promptKind ? (
     <ExtinguisherIcon className="h-9 w-9" />
   ) : promptKind === "stairs" ? (
-    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 10l6-5 6 5" /></svg>
+    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 19V5M6 10l6-5 6 5" />
+    </svg>
   ) : promptKind === "debris" ? (
-    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h16M6 20l2.5-6.5L11 17l2-7 2.5 5.5L18 11l2 9" /></svg>
+    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h16M6 20l2.5-6.5L11 17l2-7 2.5 5.5L18 11l2 9" />
+    </svg>
   ) : (
     <RabbitGlyph />
   );
 
+  const joystickVisible = joystickEnabled && touchArea.current && isLowerLeftTouch(touchArea.current.x, touchArea.current.y);
+
   return (
     <div className={cn("safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex touch-none select-none items-end justify-between px-3", joystickSide === "right" && "flex-row-reverse")}>
-      {joystickEnabled && (
-      <div className="flex flex-col items-center gap-1">
-        <div
-          ref={baseRef}
-          aria-label="Joystick de movimiento"
-          data-testid="joystick"
-          className="joystick-base pointer-events-auto relative h-[112px] w-[112px] rounded-full"
-          onPointerDown={(event) => {
-            if (disabled || stickId.current !== null || event.button !== 0) return;
-            event.preventDefault();
-            stickId.current = event.pointerId;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            updateStick(event.clientX, event.clientY);
-            navigator.vibrate?.(6);
-          }}
-          onPointerMove={(event) => {
-            if (stickId.current !== event.pointerId || disabled) return;
-            updateStick(event.clientX, event.clientY);
-          }}
-          onPointerUp={releasePointer}
-          onPointerCancel={releasePointer}
-          onLostPointerCapture={releasePointer}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          <div className="pointer-events-none absolute inset-0 grid place-items-center opacity-45">
-            <JoystickIcon className="h-12 w-12 text-cream" />
-          </div>
+      {joystickVisible && (
+        <div className="flex flex-col items-center gap-1">
           <div
-            className="joystick-knob pointer-events-none absolute left-1/2 top-1/2 h-[64px] w-[64px] rounded-full"
-            style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
-          />
+            ref={baseRef}
+            aria-label="Joystick de movimiento"
+            data-testid="joystick"
+            className="joystick-base pointer-events-auto relative h-[112px] w-[112px] rounded-full"
+            onPointerDown={(event) => {
+              if (disabled || stickId.current !== null || event.button !== 0) return;
+              event.preventDefault();
+              stickId.current = event.pointerId;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              updateStick(event.clientX, event.clientY);
+              navigator.vibrate?.(6);
+            }}
+            onPointerMove={(event) => {
+              if (stickId.current !== event.pointerId || disabled) return;
+              updateStick(event.clientX, event.clientY);
+            }}
+            onPointerUp={releasePointer}
+            onPointerCancel={releasePointer}
+            onLostPointerCapture={releasePointer}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <div className="pointer-events-none absolute inset-0 grid place-items-center opacity-45">
+              <JoystickIcon className="h-12 w-12 text-cream" />
+            </div>
+            <div
+              className="joystick-knob pointer-events-none absolute left-1/2 top-1/2 h-[64px] w-[64px] rounded-full"
+              style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
+            />
+          </div>
+          <span className="rounded-full bg-ink/45 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-cream/80 backdrop-blur-sm">
+            Mover
+          </span>
         </div>
-        <span className="rounded-full bg-ink/45 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-cream/80 backdrop-blur-sm">
-          Mover
-        </span>
-      </div>
       )}
+
+      <div className="flex flex-col items-center gap-1.5">
+        {!(joystickEnabled && touchArea.current && isLowerLeftTouch(touchArea.current.x, touchArea.current.y)) && (
+          <span className="text-[8px] text-cream/60 uppercase tracking-[0.16em] font-bold">Arrastra para moverte</span>
+        )}
+      </div>
 
       <div className="flex flex-col items-center gap-2.5">
         {(promptKind || nearExtinguisher) && (
@@ -269,7 +301,7 @@ function TouchControls({
               <>
                 <ExtinguisherIcon className="h-9 w-9" />
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-ink">
-                  {extinguisherNames[extinguisher]}
+                  {extinguisher}
                 </span>
               </>
             )}

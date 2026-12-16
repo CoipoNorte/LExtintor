@@ -7,7 +7,7 @@ import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from ".
 import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
-import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, FIRE_NAMES, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
@@ -310,6 +310,8 @@ export class GameEngine {
   private gameOverSent = false;
   private cheer = 0;
   private idleTimer = 0;
+  private fireAmbientTimer = 0;
+  private rabbitChatterTimer = 0;
 
   private cameraTarget = new THREE.Vector3(0, 0, 0.2);
   private cameraDir = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
@@ -335,6 +337,7 @@ export class GameEngine {
   private splashAccum = 0;
   private rippleAccum = 0;
   private stepAccum = 0;
+  private npcStepAccum: Record<string, number> = {};
   private switchAnim = 0;
   private frameInterval = 1000 / 60;
 
@@ -577,7 +580,7 @@ export class GameEngine {
     const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
     this.initialFires = fireCount;
     this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
-    this.spreadTotal = Math.max(60, 100 - (floor - 1) * 3);
+    this.spreadTotal = 75;  // 1 minuto 15 segundos = 75 segundos
     this.spreadRemaining = this.spreadTotal;
     this.elapsed = 0;
     this.cheer = 0;
@@ -650,57 +653,9 @@ export class GameEngine {
     }
   }
 
-  /** All room name plates live in one canvas atlas and one merged mesh. */
+  // Room name labels removed - no 3D signs to avoid black stripes
   private buildSigns() {
-    const rooms = this.level.rooms;
-    const cols = 2;
-    const rows = Math.ceil(rooms.length / cols);
-    const slotW = 512;
-    const slotH = 112;
-    const canvas = document.createElement("canvas");
-    canvas.width = slotW * cols;
-    canvas.height = slotH * rows;
-    const ctx = canvas.getContext("2d")!;
-    const geometries: THREE.BufferGeometry[] = [];
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 4));
-    rooms.forEach((room, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = col * slotW;
-      const y = row * slotH;
-      ctx.fillStyle = "#2b2119";
-      ctx.beginPath();
-      ctx.roundRect(x + 6, y + 6, slotW - 12, slotH - 12, 26);
-      ctx.fill();
-      ctx.fillStyle = room.accent;
-      ctx.beginPath();
-      ctx.arc(x + 52, y + slotH / 2, 22, 0, Math.PI * 2);
-      ctx.fill();
-
-      const plane = new THREE.PlaneGeometry(1.9, 0.42);
-      const uv = plane.attributes.uv as THREE.BufferAttribute;
-      for (let k = 0; k < uv.count; k++) {
-        const u = uv.getX(k);
-        const v = uv.getY(k);
-        uv.setXY(k, (x + u * slotW) / canvas.width, 1 - (y + (1 - v) * slotH) / canvas.height);
-      }
-      m.compose(new THREE.Vector3((room.x0 + room.x1) / 2, 0.036, room.z0 + 0.85), q, new THREE.Vector3(1, 1, 1));
-      plane.applyMatrix4(m);
-      geometries.push(plane);
-    });
-    const merged = mergeGeometries(geometries, false);
-    geometries.forEach((geo) => geo.dispose());
-    if (!merged) return;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.renderOrder = 1;
-    mesh.userData.dynamic = true;
-    this.levelGroup.add(mesh);
-    this.levelDisposables.push(merged, texture, material);
+    // Intentionally left empty to remove room name plates
   }
 
   /** Estaciones decorativas: cuerpo y banda con los colores reales de cada tipo. Se hornean en el batch estático. */
@@ -715,28 +670,34 @@ export class GameEngine {
       b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
       b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
       b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
-      // Small type label on the front face of the station
-      const labelY = 0.68;
-      const labelText = st.extinguisher;
+      // Large usage sign with extinguisher type and fire type info
+      const signY = 0.85;
+      // Use extinguisher type to look up fire name - cast since both use same string keys
+      const fireTypeForSign = st.extinguisher as unknown as FireType;
       const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 32;
+      canvas.width = 128;
+      canvas.height = 64;
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "#2b2119";
-      ctx.fillRect(0, 0, 64, 32);
+      ctx.fillRect(0, 0, 128, 64);
       ctx.fillStyle = v.body;
-      ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
+      ctx.font = "bold 32px 'Trebuchet MS', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(labelText, 32, 16);
+      // Draw extinguisher type letter (larger)
+      ctx.fillText(EXTINGUISHER_NAMES[st.extinguisher], 64, 28);
+      // Draw fire type name below (smaller)
+      ctx.fillStyle = "#6e8f5f";
+      ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+      ctx.fillText(FIRE_NAMES[fireTypeForSign], 64, 50);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), mat);
-      label.position.set(st.x, labelY, st.z + 0.12);
-      label.rotation.y = -Math.PI / 4; // angled for readability
-      label.userData.dynamic = true;
-      g.add(label);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), mat);
+      sign.position.set(st.x, signY, st.z + 0.15);
+      sign.rotation.y = -Math.PI / 4; // angled for readability
+      sign.userData.dynamic = true;
+      g.add(sign);
       this.levelDisposables.push(texture, mat);
     }
   }
@@ -1814,6 +1775,26 @@ export class GameEngine {
       return;
     }
 
+    // Fire ambient sound based on proximity
+    if (this.fires.length > 0) {
+      let nearest = Infinity;
+      for (const fire of this.fires) {
+        if (fire.age < 0) continue;
+        const d = Math.hypot(this.player.x - fire.spawn.x, this.player.z - fire.spawn.z);
+        if (!clearLine(this.level.walls, this.player.x, this.player.z, fire.spawn.x, fire.spawn.z)) continue;
+        nearest = Math.min(nearest, d);
+      }
+      if (nearest < 8 && nearest > 0) {
+        this.fireAmbientTimer -= dt;
+        if (this.fireAmbientTimer <= 0) {
+          audio.sfx("fire-ambient");
+          this.fireAmbientTimer = 1.5 + Math.random() * 1.5;
+        }
+      } else {
+        this.fireAmbientTimer = 0;
+      }
+    }
+
     const s = this.level.stairs;
     const ds = Math.hypot(this.player.x - s.x, this.player.z - s.z);
     if (!this.cleared && ds < 1.6 && this.elapsed - this.lastStairNudge > 3) {
@@ -2119,6 +2100,16 @@ export class GameEngine {
       if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
       if (npc.state === "panic" && Math.random() < dt * 0.8) {
         this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
+      }
+      // Rabbit footstep sounds based on proximity and movement
+      if (npc.state === "walk" && speed > 0.1) {
+        this.npcStepAccum[npc.id] = (this.npcStepAccum[npc.id] || 0) + dt;
+        if (this.npcStepAccum[npc.id] > 0.5) {
+          this.npcStepAccum[npc.id] = 0;
+          audio.sfx("step");
+        }
+      } else if (npc.state === "panic") {
+        this.npcStepAccum[npc.id] = 0;
       }
       animateRabbit(npc.rig, mood, npc.state === "panic", speed, t, dt);
       npc.panicSign.visible = npc.state === "panic";
@@ -2544,6 +2535,24 @@ export class GameEngine {
       this.rescue(this.promptNpc);
       this.actionCooldown = 0.55;
       this.promptNpc = null;
+    }
+
+    // Rabbit chatter based on proximity
+    let nearestRabbit = Infinity;
+    for (const npc of this.npcs) {
+      if (npc.state === "panic") {
+        const d = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
+        if (d < nearestRabbit) nearestRabbit = d;
+      }
+    }
+    if (nearestRabbit < 5) {
+      this.rabbitChatterTimer -= dt;
+      if (this.rabbitChatterTimer <= 0) {
+        audio.sfx("rabbit-chatter");
+        this.rabbitChatterTimer = 2 + Math.random() * 3;
+      }
+    } else {
+      this.rabbitChatterTimer = 0;
     }
   }
 

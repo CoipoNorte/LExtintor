@@ -291,6 +291,12 @@ button:disabled {
 }
 
 .popup-score {
+  background: rgba(251, 245, 232, 0.95);
+  border: 1px solid rgba(35, 26, 19, 0.3);
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 120px;
+  text-align: center;
   animation: popupFloat 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
   text-shadow: 0 2px 0 rgba(35, 26, 19, 0.5);
 }

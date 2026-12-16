@@ -1,6 +1,6 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
-import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
+import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
 export const GENERATOR_VERSION = 10;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
@@ -75,6 +75,8 @@ export interface WallArtDef {
   z: number;
   w: number;
   color: string;
+  isPoster?: boolean;
+  posterType?: FireType;
 }
 
 export interface DebrisDef {
@@ -285,8 +287,11 @@ function createLayout(floor: number, seed: number): LevelDef {
       return f.id;
     };
     if (room.id === exitId) {
-      add("plant", -2.6, -2.5, 0.65, 0.65, 1, false);
-      add("plant", 2.6, 2.5, 0.65, 0.65, 1, false);
+      // Two larger plants at opposite corners
+      add("plant", -2.8, -2.7, 0.7, 0.7, 1, false);
+      add("plant", 2.8, 2.7, 0.7, 0.7, 1, false);
+      // Add a smaller plant in the center
+      add("plant", 0, 0, 0.5, 0.5, 0.7, false);
       continue;
     }
     if (room.id === startId) {
@@ -321,10 +326,18 @@ function createLayout(floor: number, seed: number): LevelDef {
         default:
           add("desk", -0.6, -0.85, 1.65, 0.85, 0.76);
           add("desk", 0.6, 0.85, 1.65, 0.85, 0.76);
-          add("chair", -0.6, 0.15, 0.5, 0.5, 0.8, false);
+          add("chair", -0.6, -0.1, 0.5, 0.5, 0.4, false);
       }
     }
-    add("plant", 2.65, -2.65, 0.6, 0.6, 1, false);
+    // Varied plants: different sizes and positions
+  const plantVariants = [
+    { x: 2.65, z: -2.65, w: 0.6, d: 0.6 },  // right-back
+    { x: -2.65, z: 2.65, w: 0.6, d: 0.6 },  // left-front
+    { x: 0, z: 0, w: 0.5, d: 0.5 },        // center
+  ];
+  const plantIdx = room.id % plantVariants.length;
+  const pv = plantVariants[plantIdx];
+  add("plant", pv.x, pv.z, pv.w, pv.d, 1, false);
   }
 
   // Estación decorativa única por sala: extintor ideal para esa habitación.
@@ -337,10 +350,9 @@ function createLayout(floor: number, seed: number): LevelDef {
     for (const room of rooms) {
       const classes = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
       const ideal = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
-      // Posiciones de esquina en orden fijo
+      // Posiciones de esquina en orden fijo (se omite la esquina inferior derecha por perspectiva perpendicular)
       const cornerPositions = [
         { x: room.x0 + 0.6, z: room.z0 + 0.6 },
-        { x: room.x1 - 0.6, z: room.z0 + 0.6 },
         { x: room.x0 + 0.6, z: room.z1 - 0.6 },
         { x: room.x1 - 0.6, z: room.z1 - 0.6 },
       ];
@@ -354,11 +366,21 @@ function createLayout(floor: number, seed: number): LevelDef {
           break;
         }
       }
-      // Fallback: centro de la primera pared que cruce la sala
+      // Fallback: centro de una pared exterior (norte/sur/este/u oeste), no pasillos internos
       if (!placed) {
-        const crossingWalls = level.walls.filter((w) => w.d < 0.5 && ((w.z >= room.z0 - 0.3 && w.z <= room.z1 + 0.3) || (w.x >= room.x0 - 0.3 && w.x <= room.x1 + 0.3)));
-        if (crossingWalls.length > 0) {
-          const wall = crossingWalls[0];
+        // Filtrar solo paredes exteriores: aquellas que bordean el borde del mapa
+        // z0=norte, z1=sur, x0=este, x1=oeste
+        const exteriorWalls = level.walls.filter((w) => {
+          // Pared norte (z0) o sur (z1) que cruce la habitación
+          const isNS = w.z === room.z0 || w.z === room.z1;
+          const coversX = w.x >= room.x0 - 0.5 && w.x <= room.x1 + 0.5;
+          // Pared este (x0) u oeste (x1) que cruce la habitación
+          const isEW = w.x === room.x0 || w.x === room.x1;
+          const coversZ = w.z >= room.z0 - 0.5 && w.z <= room.z1 + 0.5;
+          return (isNS && coversX) || (isEW && coversZ);
+        });
+        if (exteriorWalls.length > 0) {
+          const wall = exteriorWalls[0];
           const centerX = wall.x + (wall.w > 0 ? wall.w / 2 : 0);
           const centerZ = wall.z + (wall.d > 0 ? wall.d / 2 : 0);
           level.extinguisherStations.push({
@@ -427,6 +449,7 @@ function createLayout(floor: number, seed: number): LevelDef {
   // Pictures only hang on actual wall segments (never across a doorway), and
   // corner furniture is regular collidable furniture that the navigation
   // validator sees, so nothing floats and nothing can be walked through.
+  // Posters teach extinguisher use and preferred fire types.
   const artColors = ["#f2dcc2", "#d8e6db", "#e2d0e0", "#f3e1b5", "#d6dff0"];
   const nearPortal = (x: number, z: number, clearance: number) =>
     level.portals.some((p) => Math.abs(x - p.x) < p.w / 2 + clearance && Math.abs(z - p.z) < p.d / 2 + clearance);
@@ -445,12 +468,24 @@ function createLayout(floor: number, seed: number): LevelDef {
     const pieces = room.id === startId ? 1 : 1 + (rng() > 0.55 ? 1 : 0);
     for (const seg of segments.slice(0, pieces)) {
       const w = Math.min(0.95, seg.to - seg.from - 0.4);
-      level.wallArt.push({
-        x: (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, seg.to - seg.from - w - 0.4),
-        z: seg.face + 0.02,
-        w,
-        color: artColors[Math.floor(rng() * artColors.length)],
-      });
+      // Add a poster on some walls teaching extinguisher use
+      if (rng() > 0.5) {
+        level.wallArt.push({
+          x: (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, seg.to - seg.from - w - 0.4),
+          z: seg.face + 0.02,
+          w,
+          color: artColors[Math.floor(rng() * artColors.length)],
+          isPoster: true,
+          posterType: FIRE_TYPES[Math.floor(rng() * FIRE_TYPES.length)],
+        });
+      } else {
+        level.wallArt.push({
+          x: (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, seg.to - seg.from - w - 0.4),
+          z: seg.face + 0.02,
+          w,
+          color: artColors[Math.floor(rng() * artColors.length)],
+        });
+      }
     }
     if (room.id === startId) continue;
     const taken = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
@@ -506,6 +541,8 @@ function createLayout(floor: number, seed: number): LevelDef {
   }
 
   // two or three anxious staff conejitos per floor, away from player start
+  // Ensure spots are not too close to stairs to avoid visual overlap
+  const stairsBuffer = 2.0; // Keep NPC spots away from staircase visual
   const furnitureRects = level.furniture.map(furnitureBounds);
   const trySpot = (room: RoomDef, serial: number) => {
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -514,6 +551,8 @@ function createLayout(floor: number, seed: number): LevelDef {
       const z = room.z0 + inset + rng() * (room.z1 - room.z0 - inset * 2);
       if (blocksPoint(furnitureRects, x, z, 0.42)) continue;
       if (Math.hypot(x - level.playerStart.x, z - level.playerStart.z) < 3.2) continue;
+      // Keep spots away from stairs to avoid visual overlap
+      if (Math.hypot(x - level.stairs.x, z - level.stairs.z) < stairsBuffer) continue;
       level.npcSpots.push({ id: `npc-${room.id}-${serial}`, roomId: room.id, x, z });
       return true;
     }

@@ -87,3 +87,16 @@ El sistema **no usa** barra de cargas ni sistema de recarga. Lo que decide si un
 3. `npm run build` y `bash deploy.sh` generan la build correcta.
 
 Ahora el juego carga correctamente en la URL de publicación.
+
+## Últimas correcciones aplicadas
+
+- **Sin franjas negras en minimap**: `buildSigns()` vacío - removed 3D room name plates
+- **Extintores máx 2 por habitación**: Colocados solo en esquinas exteriores, correlacionados con focos
+- **Extintores en paredes/esquinas**: Filtrado de paredes exteriores - sin pasillos interiores
+- **Carteles USO más grandes**: Ahora muestran tipo de extintor + nombre de fuego debajo
+- **HUD más delgado**: Reducción de padding y gaps en `GameHud.tsx`
+- **Modal de cambio de extintor arriba**: Offset y aumentado para no tapar la vista
+- **Compilación y despliegue**: TypeScript limpio, build exitoso, deployed a gh-pages
+
+Para ver el historial completo revisa `PENDIENTES.md`.
+

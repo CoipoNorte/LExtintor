@@ -1,7 +1,7 @@
 import { MusicTransport, type MusicScene } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
-type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud";
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
 export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vol: number }> = {
@@ -11,6 +11,14 @@ export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vo
   co2: { freq: 262, vol: 0.0001 },    // lowest, airy for CO2
   "metal-dust": { freq: 440, vol: 0.0001 }, // metallic click
   "wet-chemical": { freq: 330, vol: 0.0001 }, // warm for wet chemical
+};
+
+export const FIRE_SOUND_OPTS = {
+  freqLow: 80,
+  freqHigh: 200,
+  vol: 0.03,
+  intervalMin: 0.5,
+  intervalMax: 1.5,
 };
 
 class AudioEngine {
@@ -309,6 +317,18 @@ class AudioEngine {
       case "pickup":
         this.tone(740, 0, 0.12, "triangle", 0.12);
         this.tone(988, 0.08, 0.18, "triangle", 0.1);
+        break;
+      case "fire-ambient":
+        // Low rumbling sizzle with occasional crackling
+        this.tone(80 + Math.random() * 40, 0, 0.3, "sawtooth", 0.08);
+        this.tone(120 + Math.random() * 60, 0.05, 0.25, "sine", 0.06);
+        this.burst(0.2, 300 + Math.random() * 200, "lowpass", 0.1, 500);
+        break;
+      case "rabbit-chatter":
+        // Cute chirp sounds like Animal Crossing rabbits
+        this.tone(440 + Math.random() * 80, 0, 0.06, "triangle", 0.1);
+        this.tone(660 + Math.random() * 60, 0.04, 0.08, "sine", 0.08);
+        this.tone(880 + Math.random() * 40, 0.08, 0.06, "triangle", 0.06);
         break;
     }
   }
