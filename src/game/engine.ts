@@ -366,6 +366,7 @@ export class GameEngine {
     canvas.style.width = "100%";
     canvas.style.height = "100%";
     canvas.style.touchAction = "none";
+    container.appendChild(canvas);
     canvas.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch") return;
       this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
