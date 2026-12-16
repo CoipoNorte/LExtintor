@@ -196,7 +196,7 @@ function TouchControls({
       </div>
       )}
 
-      <div className="flex items-end gap-2.5">
+      <div className="flex flex-col items-center gap-2.5">
         {(promptKind || nearExtinguisher) && (
           <div className="rescue-wrap flex flex-col items-center gap-1">
             <button
@@ -260,7 +260,7 @@ function TouchControls({
             onLostPointerCapture={releasePointer}
             onContextMenu={(event) => event.preventDefault()}
           >
-                        {nearHeat ? (
+            {nearHeat ? (
               <>
                 <FlameIcon className="h-9 w-9 text-cream" />
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-ink">Calor</span>
