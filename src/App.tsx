@@ -547,6 +547,7 @@ export default function App() {
               promptKind={hud.promptKind}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
+              joystickSticky={controls.joystickSticky}
             />
           )}
 
