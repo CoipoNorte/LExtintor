@@ -1788,7 +1788,7 @@ export class GameEngine {
         this.fireAmbientTimer -= dt;
         if (this.fireAmbientTimer <= 0) {
           audio.sfx("fire-ambient");
-          this.fireAmbientTimer = 1.5 + Math.random() * 1.5;
+          this.fireAmbientTimer = 3 + Math.random() * 2;
         }
       } else {
         this.fireAmbientTimer = 0;
