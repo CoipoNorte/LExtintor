@@ -57,25 +57,9 @@ export function Minimap({
   const toX = (x: number) => ((x + width / 2) / width) * 184 + 8;
   const toY = (z: number) => ((z + depth / 2) / depth) * 136 + 8;
   return (
-    <div className={cn("hud-card-dark overflow-hidden p-1.5", className)}>
-      <div className="mb-1 flex items-center justify-between px-0.5">
-        <span className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-[0.14em] text-cream/70">
-          <MapIcon className="h-2.5 w-2.5" /> {expanded ? "Plano de rescate" : "Mapa +"}
-        </span>
-        <span className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-ember">
-          <FlameIcon className="h-2.5 w-2.5" /> {hud.activeFires}
-          {hud.npcTotal > 0 && (
-            <span className="flex items-center gap-0.5 text-[8px] text-[#a9e6b8]">
-              <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <ellipse cx="12" cy="15" rx="6" ry="5.4" /><path d="M9.4 9.6C8.8 7.6 8 4.6 9.2 4.2c1-.4 1.8 1.8 2.2 4M14.6 9.6c.6-2 1.4-5 .2-5.4-1-.4-1.8 1.8-2.2 4" />
-              </svg>
-              {hud.npcRescued}/{hud.npcTotal}
-            </span>
-          )}
-        </span>
-      </div>
+    <div className={cn("overflow-hidden p-1.5", className)}>
       <svg viewBox="0 0 200 152" className="block h-auto w-full" role="img" aria-label="Plano de la planta">
-        <rect x="2" y="2" width="196" height="148" rx="5" fill="#2b2119" stroke="rgba(245,236,218,0.18)" />
+        <rect x="2" y="2" width="196" height="148" rx="5" fill="#2b2119" />
         {level?.rooms.map((room) => (
           <rect
             key={room.id}
@@ -259,6 +243,12 @@ export default function GameHud({
                   </span>
                   <span className="eyebrow !text-[8px] !text-fire-deep !opacity-75">focos</span>
                 </div>
+                {hud.npcTotal > 0 && (
+                  <div className="flex items-center gap-1 rounded-md border border-moss/25 bg-moss/10 px-1.5 py-1 md:px-2" aria-label="Conejos rescatados">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-moss md:h-4 md:w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><ellipse cx="12" cy="15" rx="6" ry="5.4" /><path d="M9.4 9.6C8.8 7.6 8 4.6 9.2 4.2c1-.4 1.8 1.8 2.2 4M14.6 9.6c.6-2 1.4-5 .2-5.4-1-.4-1.8 1.8-2.2 4" /></svg>
+                    <span className="tabular font-display text-[13px] font-extrabold leading-none text-moss md:text-base">{hud.npcRescued}/{hud.npcTotal}</span>
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="eyebrow !text-[7.5px] !opacity-60 md:!text-[8px]">
@@ -320,14 +310,11 @@ export default function GameHud({
         {/* minimap */}
         <div
           className={cn(
-            "absolute bottom-2.5",
-            isTouch
-              ? "left-1/2 bottom-[calc(14px+env(safe-area-inset-bottom))] w-[96px] -translate-x-1/2"
-              : "left-3 w-[166px] md:w-[186px]"
+            "absolute", isTouch ? "right-2 top-[calc(84px+env(safe-area-inset-top))] w-[92px]" : "left-3 top-[92px] w-[150px] md:w-[168px]"
           )}
         >
           <button type="button" onClick={onOpenMap} aria-label="Abrir mapa de rutas"
-            className="pointer-events-auto block w-full rounded-xl text-left transition-transform hover:scale-[1.025] focus-visible:outline-2 focus-visible:outline-amber-300">
+            className="pointer-events-auto block w-full text-left transition-transform hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-amber-300">
             <Minimap hud={hud} level={level} />
           </button>
         </div>
@@ -367,6 +354,12 @@ export default function GameHud({
               ) : (
                 <kbd className="rounded border border-current/40 px-1 font-mono text-[8px]">E</kbd>
               )}
+            </div>
+          )}
+          {hud.nearExtinguisher && (
+            <div className="hint-pill dark !py-1 text-[9px] uppercase tracking-[0.08em]">
+              <FlameIcon className="h-3 w-3 text-ember" />
+              <span>Cambiar extintor: E</span>
             </div>
           )}
           <div

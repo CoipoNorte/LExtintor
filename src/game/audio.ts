@@ -2,6 +2,16 @@ import { MusicTransport, type MusicScene } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
 type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud";
+export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
+
+export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vol: number }> = {
+  water: { freq: 392, vol: 0.0001 },  // base note for water droplets
+  foam: { freq: 294, vol: 0.0001 },   // softer, lower for foam
+  powder: { freq: 523, vol: 0.0001 }, // higher pitch for powder/chemico
+  co2: { freq: 262, vol: 0.0001 },    // lowest, airy for CO2
+  "metal-dust": { freq: 440, vol: 0.0001 }, // metallic click
+  "wet-chemical": { freq: 330, vol: 0.0001 }, // warm for wet chemical
+};
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -19,6 +29,7 @@ class AudioEngine {
   private scene: MusicScene = "menu";
   private foreground = true;
   muted = false;
+  private currentSfx: ExtinguisherSfx = "water";
 
   init() {
     if (this.ctx) {
@@ -102,8 +113,11 @@ class AudioEngine {
     else this.stopDroplets();
   }
 
-  /**
-   * Bubble voice. A real bubble is a short sine whose pitch rises quickly as
+  setExtinguisherSfx(sfx: ExtinguisherSfx) {
+    this.currentSfx = sfx;
+  }
+
+  /** Bubble voice. A real bubble is a short sine whose pitch rises quickly as
    * it closes (Minnaert resonance), so that is exactly what we synthesise:
    * gentle "blup" chirps, a few per second, never a hiss.
    */
@@ -130,17 +144,61 @@ class AudioEngine {
     while (this.dropNext < now + 0.12) {
       this.playDroplets(this.dropNext, this.dropStep);
       this.dropStep += 1;
-      this.dropNext += 0.11 + Math.random() * 0.17;
+      const gap = this.currentSfx === "powder" ? 0.06 : this.currentSfx === "co2" ? 0.14 : this.currentSfx === "foam" ? 0.18 : 0.11;
+      this.dropNext += gap + Math.random() * 0.12;
     }
   };
 
   private playDroplets(time: number, step: number) {
-    const roots = [392, 440, 523.25, 587.33, 659.25];
-    const base = roots[(step + Math.floor(Math.random() * 3)) % roots.length];
-    this.droplet(time, base * (0.94 + Math.random() * 0.12), 0.09 + Math.random() * 0.03, (Math.random() - 0.5) * 0.9);
-    if (Math.random() > 0.72) {
+    const opts = EXTINGUISHER_SOUND_OPTS[this.currentSfx];
+    // Different characters per agent:
+    // water = bubbly chirps, foam = soft low blups, powder = hissy puffs,
+    // co2 = airy low whoosh chirps, metal dust = dry ticks, wet chemical = warm thick blups.
+    const ratios: Record<ExtinguisherSfx, number[]> = {
+      water: [1, 1.12, 1.33, 1.5, 1.68],
+      foam: [1, 1.12, 1.26],
+      powder: [1, 1.5, 2],
+      co2: [1, 1.19, 1.5],
+      "metal-dust": [1, 1.5],
+      "wet-chemical": [1, 1.12, 1.33],
+    };
+    const seq = ratios[this.currentSfx];
+    const base = opts.freq * seq[(step + Math.floor(Math.random() * seq.length)) % seq.length];
+    const vol = this.currentSfx === "powder" || this.currentSfx === "co2" ? 0.06 : 0.09;
+    this.droplet(time, base * (0.94 + Math.random() * 0.12), vol, (Math.random() - 0.5) * 0.9);
+    if (this.currentSfx === "metal-dust") {
+      // dry tick
+      this.droplet(time + 0.02, base * 2.2, 0.03, (Math.random() - 0.5) * 1.2);
+    } else if (Math.random() > 0.72) {
       this.droplet(time + 0.045 + Math.random() * 0.03, base * 1.5, 0.04, (Math.random() - 0.5) * 1.1);
     }
+    if (this.currentSfx === "powder" || this.currentSfx === "co2") {
+      this.burstAt(time, 0.06, this.currentSfx === "powder" ? 2600 : 1200, this.currentSfx === "powder" ? 0.05 : 0.04);
+    }
+  }
+
+  private burstAt(time: number, dur: number, frequency: number, vol: number) {
+    if (!this.ctx || !this.sprayGain || !this.noise) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = frequency;
+    filter.Q.value = 0.8;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(filter).connect(gain).connect(this.sprayGain);
+    src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
+    src.start(time);
+    src.stop(time + dur + 0.02);
+  }
+
+  /** Short metallic click for extinguisher change. */
+  playSwitch() {
+    if (!this.ctx || !this.master) return;
+    this.tone(740, 0, 0.07, "triangle", 0.14);
+    this.tone(1100, 0.06, 0.09, "square", 0.06);
   }
 
   private droplet(time: number, freq: number, vol: number, pan: number) {

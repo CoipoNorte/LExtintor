@@ -114,12 +114,6 @@ export function RouteMapOverlay({ hud, level, onClose }: { hud: HudState; level:
         </div>
       </div>
       <Minimap hud={hud} level={level} expanded className="route-map" />
-      <div className="map-legend">
-        <span><i style={{ background: "#f5ecda" }} /> Momo</span>
-        <span><i style={{ background: "#ed6a36" }} /> Fuego</span>
-        <span><i style={{ background: "#65d9c3" }} /> Atajo</span>
-        <span><i style={{ background: "#f3b04a" }} /> Escalera</span>
-      </div>
       <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
         {level?.layoutName}. Cada sector tiene al menos dos entradas. Los pasos turquesa acortan el recorrido; las paredes bloquean el agua.
       </p>

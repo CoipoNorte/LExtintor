@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { audio } from "./audio";
+import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
 import { buildFurniture } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
@@ -51,6 +51,7 @@ export interface HudState {
   elapsed: number;
   extinguisher: ExtinguisherType;
   targetType: FireType | null;
+  nearExtinguisher: boolean;
 }
 
 export interface LevelInfo {
@@ -184,6 +185,9 @@ interface Scorch {
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
+  A: "water", B: "foam", ABC: "powder", BC: "co2", D: "metal-dust", K: "wet-chemical",
+};
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 const MAX_FIRES = 8;
@@ -317,6 +321,10 @@ export class GameEngine {
   private viewH = 700;
   private shake = 0;
   private zoomPunch = 0;
+  private pinchScale = 1;
+  private pinchPointers = new Map<number, { x: number; y: number }>();
+  private pinchDistance = 0;
+  private pinchAbort = new AbortController();
   private pixelRatio = 1;
   private maxPixelRatio = 1;
   private popupId = 1;
@@ -328,6 +336,7 @@ export class GameEngine {
   private splashAccum = 0;
   private rippleAccum = 0;
   private stepAccum = 0;
+  private switchAnim = 0;
 
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
@@ -357,7 +366,35 @@ export class GameEngine {
     canvas.style.width = "100%";
     canvas.style.height = "100%";
     canvas.style.touchAction = "none";
-    container.appendChild(canvas);
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinchPointers.size === 2) {
+        const [a, b] = Array.from(this.pinchPointers.values());
+        this.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    }, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!this.pinchPointers.has(e.pointerId)) return;
+      this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinchPointers.size === 2 && this.pinchDistance > 0) {
+        const [a, b] = Array.from(this.pinchPointers.values());
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const ratio = d / this.pinchDistance;
+        const zoomIn = ratio > 1.02;
+        const zoomOut = ratio < 0.98;
+        if (zoomIn) this.pinchScale = Math.max(0.4, this.pinchScale / 1.06);
+        else if (zoomOut) this.pinchScale = Math.min(2.2, this.pinchScale * 1.06);
+        this.pinchDistance = d;
+      }
+    }, { signal: this.pinchAbort.signal });
+    const pinchEnd = (e: PointerEvent) => { this.pinchPointers.delete(e.pointerId); if (this.pinchPointers.size < 2) this.pinchDistance = 0; };
+    canvas.addEventListener("pointerup", pinchEnd, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointercancel", pinchEnd, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("wheel", (e) => {
+      if (e.deltaY < 0) this.pinchScale = Math.max(0.4, this.pinchScale * 0.92);
+      else if (e.deltaY > 0) this.pinchScale = Math.min(2.2, this.pinchScale * 1.08);
+    }, { passive: true, signal: this.pinchAbort.signal });
 
     this.camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 120);
     this.cameraRight.set(this.cameraDir.z, 0, -this.cameraDir.x).normalize();
@@ -1273,9 +1310,16 @@ export class GameEngine {
     this.pressedKeys.add(key);
     if (key === bindings.spray) this.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
+    // Unificado: si estamos cerca de un extintor, interact (E) cambia de extintor;
+    // si no, hace la acción normal (calmar, limpiar escombros, subir escaleras).
+    const nearExt = this.isNearExtinguisher();
     if (key === bindings.interact) {
-      this.interactHeld = true;
-      this.interactQueued = true;
+      if (nearExt) {
+        this.cycleExtinguisher();
+      } else {
+        this.interactHeld = true;
+        this.interactQueued = true;
+      }
     }
   };
 
@@ -1327,6 +1371,8 @@ export class GameEngine {
     if (this.phase !== "playing" || this.paused) return;
     this.extinguisherType = nextExtinguisher(this.extinguisherType);
     this.rig.setExtinguisher(this.extinguisherType);
+    audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
+    this.switchAnim = 1;
     this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, EXTINGUISHER_ORDER.join(" · "), "info");
     this.emitHud();
   }
@@ -1334,12 +1380,24 @@ export class GameEngine {
   setExtinguisher(type: ExtinguisherType) {
     this.extinguisherType = type;
     this.rig.setExtinguisher(type);
+    audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); audio.playSwitch();
+    this.switchAnim = 1;
     this.emitHud();
   }
 
   setSprayButton(down: boolean) {
     this.sprayButton = down;
     if (down) audio.init();
+  }
+
+  /** Check if Momo is near an extinguisher station. */
+  private isNearExtinguisher(): boolean {
+    const px = this.player.x;
+    const pz = this.player.z;
+    for (const st of this.level.extinguisherStations) {
+      if (Math.hypot(st.x - px, st.z - pz) < 2.0) return true;
+    }
+    return false;
   }
 
   /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
@@ -1599,6 +1657,7 @@ export class GameEngine {
       this.cameraTarget.z += (tz - this.cameraTarget.z) * k;
     }
     halfH *= 1 - this.zoomPunch * 0.045;
+    halfH *= this.pinchScale;
     this.camera.position.copy(this.cameraTarget).addScaledVector(this.cameraDir, 40);
     this.camera.lookAt(this.cameraTarget);
     const halfW = halfH * aspect;
@@ -1882,6 +1941,7 @@ export class GameEngine {
     this.rig.root.position.set(this.player.x, 0, this.player.z);
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     if (this.cheer > 0) this.cheer -= dt;
+    if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     animateRat(
       this.rig,
       {
@@ -1894,6 +1954,13 @@ export class GameEngine {
       t,
       dt
     );
+    if (this.switchAnim > 0) {
+      const s = Math.sin(this.switchAnim * Math.PI); // 0->1->0
+      this.rig.arm.rotation.x -= s * 0.9;
+      this.rig.arm.rotation.z += s * 0.5;
+      this.rig.body.rotation.y += s * 0.35;
+      this.rig.root.position.y += s * 0.06;
+    }
 
     // --- decals (scorch → puddles → ripples → rings) in draw order
     for (const s of this.scorches) {
@@ -2575,11 +2642,13 @@ export class GameEngine {
       stairs: this.level.stairs,
       elapsed: this.elapsed,
       extinguisher: this.extinguisherType,
+      nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
     });
   }
 
   dispose() {
+    this.pinchAbort.abort();
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("keydown", this.onKeyDown);

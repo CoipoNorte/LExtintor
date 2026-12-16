@@ -3,9 +3,9 @@
 export interface ControlBindings {
   /** Action 2 — spray water (default Space). */
   spray: string;
-  /** Action 1 — interact: calm conejitos, clear rubble, take the stairs (default E). */
+  /** Action 1 — interact: calm conejitos, clear rubble; cycle extinguisher if near extinguisher (default E/B unified). */
   interact: string;
-  /** Secondary action — cycle extinguisher type (default B). */
+  /** Cycle extinguisher type when near an extinguisher (default B). Press interact next to extinguisher to change. */
   switchExtinguisher: string;
   joystick: boolean;
   joystickSide: "left" | "right";

@@ -296,6 +296,9 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   label.rotation.y = -Math.PI / 6; // angled for readability
   body.add(label);
   disposables.push(texture, mat);
+  const labelGeo = label.geometry;
+  disposables.push(labelGeo);
+  let labelCanvas = canvas; let labelCtx = ctx; let labelTexture = texture; let labelMat = mat; let tankLabel = label;
 
   // --- tail (animated)
   const tail = new THREE.Group();
@@ -439,27 +442,16 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     const bc = new THREE.Color(visual.band);
     for (let i = 0; i < bandColors.count; i++) bandColors.setXYZ(i, bc.r, bc.g, bc.b);
     bandColors.needsUpdate = true;
-    // Small type label on the front face of the tank
-    const labelY = 0.38;
-    const canvas = document.createElement("canvas");
-    canvas.width = 48;
-    canvas.height = 24;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#2b2119";
-    ctx.fillRect(0, 0, 48, 24);
-    ctx.fillStyle = visual.body;
-    ctx.font = "bold 18px 'Trebuchet MS', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("ABC", 24, 12);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), mat);
-    label.position.set(0, labelY, -0.15);
-    label.rotation.y = -Math.PI / 6; // angled for readability
-    body.add(label);
-    disposables.push(texture, mat);
+    // Reuse the single label canvas/texture (no leak, correct type text)
+    labelCtx.fillStyle = "#2b2119";
+    labelCtx.fillRect(0, 0, 48, 24);
+    labelCtx.fillStyle = visual.body;
+    labelCtx.font = "bold 18px 'Trebuchet MS', sans-serif";
+    labelCtx.textAlign = "center";
+    labelCtx.textBaseline = "middle";
+    labelCtx.fillText(type, 24, 12);
+    labelTexture.needsUpdate = true;
+    void labelCanvas; void labelMat; void tankLabel;
   };
 
   return {

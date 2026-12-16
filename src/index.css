@@ -107,9 +107,6 @@ button:disabled {
 .route-map { box-shadow: none; border-radius: 12px; padding: 9px; }
 .route-map > div { display: none; }
 .route-map svg { max-height: 46dvh; }
-.map-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; }
-.map-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; }
-.map-legend i { width: 9px; height: 9px; border: 1px solid #5b4e40; border-radius: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   .music-equalizer.is-playing i { animation: none; height: 10px; }
@@ -801,12 +798,6 @@ button:disabled {
   position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px;
   border-radius: 999px; border: 2px solid rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.45);
   display: none; place-items: center; font: 800 13px/1 ui-monospace, monospace; will-change: transform; pointer-events: none;
-}
-.touch-extinguisher {
-  position: absolute; right: 16px; bottom: calc(150px + env(safe-area-inset-bottom));
-  width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; gap: 0;
-  background: rgba(36,27,20,.82); color: #f5ecda; border: 2px solid rgba(245,236,218,.5); z-index: 30;
-  font: 800 10px/1 ui-monospace, monospace; touch-action: none;
 }
 @media (orientation: portrait) and (max-height: 600px) {
   .joystick-base { width: 108px; height: 108px; }

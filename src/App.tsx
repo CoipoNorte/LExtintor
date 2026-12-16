@@ -58,6 +58,7 @@ const DEFAULT_HUD: HudState = {
   cleared: false,
   nearHeat: false,
   promptKind: null,
+  nearExtinguisher: false,
   promptAt: null,
   spraying: false,
   targetLocked: false,
@@ -543,6 +544,7 @@ export default function App() {
               onSpray={handleSpray}
               onRescue={handleRescue}
               onCycleExtinguisher={() => engineRef.current?.cycleExtinguisher()}
+              nearExtinguisher={hud.nearExtinguisher}
               extinguisher={hud.extinguisher}
               nearHeat={hud.nearHeat}
               promptKind={hud.promptKind}

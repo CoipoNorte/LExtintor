@@ -58,12 +58,12 @@ export function validSave(v: unknown): v is RunSave {
   if (v.extinguisher !== undefined && parseExtinguisherType(String(v.extinguisher)) !== v.extinguisher) return fail("extinguisher");
   if (v.cleared !== (v.fires.length === 0)) return fail("cleared");
   if (v.debris != null) {
-    if (!Array.isArray(v.debris) || v.debris.length > 6) return fail("debris");
+    if (!Array.isArray(v.debris) || v.debris.length > 12) return fail("debris");
     if (!v.debris.every((d: unknown) => record(d) && typeof d.id === "string" && typeof d.cleared === "boolean" && number(d.progress, 0, 1))) return fail("debris fields");
     if (new Set(v.debris.map((d) => d.id)).size !== v.debris.length) return fail("debris dupes");
   }
   if (v.npcs != null) {
-    if (!Array.isArray(v.npcs) || v.npcs.length > 6) return fail("npcs");
+    if (!Array.isArray(v.npcs) || v.npcs.length > 12) return fail("npcs");
     if (!v.npcs.every((n: unknown) => record(n) && typeof n.id === "string" && number(n.x, -14, 14) && number(n.z, -10.5, 10.5) && (n.state === "panic" || n.state === "walk" || n.state === "safe"))) return fail("npc fields");
     if (new Set(v.npcs.map((n) => n.id)).size !== v.npcs.length) return fail("npc dupes");
   }
@@ -87,7 +87,7 @@ function openDatabase() {
     const timeout = setTimeout(() => {
       expired = true;
       reject(new Error("El guardado no responde. Cierra otras pestañas del juego y reintenta."));
-    }, 4000);
+    }, 8000);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
     };

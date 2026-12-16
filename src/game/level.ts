@@ -1,6 +1,6 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
-import { fireTypeForFurnitureKind, idealExtinguisherForFireType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
 
 export const GENERATOR_VERSION = 7;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
@@ -331,8 +331,11 @@ function createLayout(floor: number, seed: number): LevelDef {
   // de fuego presente en sus muebles quemables. Así, en cada habitación está
   // siempre el tipo adecuado. Son decorativas (sin collider ni pickup): Momo
   // porta todos los tipos y cambia entre ellos con la tecla secundaria.
+  // Además, se colocan extintores junto a los focos para que el jugador
+  // pueda ver fácilmente qué extintor usar en cada fuego.
   {
     const furnitureRectsAll = level.furniture.map(furnitureBounds);
+    // Colocar extintores por clase de fuego en la sala (ubicación clásica)
     for (const room of rooms) {
       const classes = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
       const ideals = [...new Set(classes.map(idealExtinguisherForFireType))];
@@ -357,6 +360,23 @@ function createLayout(floor: number, seed: number): LevelDef {
         });
       }
     }
+    // Colocar extintores junto a cada punto de fuego para acceso directo
+    const firePositions = level.spawns.map((s) => ({ x: s.x, z: s.z }));
+    const fireExtinguishers = IDEAL_EXTINGUISHER;
+    firePositions.forEach((fp, fi) => {
+      const idealType = fireExtinguishers[level.spawns[fi].fireType];
+      const attempts = 10;
+      let spot = fp;
+      for (let j = 0; j < attempts; j++) {
+        const offset = (j + fi * 7) * 0.3;
+        const angle = (j * Math.PI / 4) + Math.random() * 0.5;
+        spot = { x: fp.x + Math.cos(angle) * offset, z: fp.z + Math.sin(angle) * offset };
+        if (!blocksPoint(furnitureRectsAll, spot.x, spot.z, 0.32)) break;
+      }
+      level.extinguisherStations.push({
+        id: `fire-station-${fi}`, x: spot.x, z: spot.z, room: -1, extinguisher: idealType,
+      });
+    });
   }
 
   // ---- Ambience, anchored to the real geometry -------------------------

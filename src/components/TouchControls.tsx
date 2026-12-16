@@ -4,11 +4,21 @@ import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
 
 export type PromptKind = "rescue" | "debris" | "stairs";
 
+const extinguisherNames: Record<string, string> = {
+  A: "Agua",
+  B: "Espuma",
+  ABC: "Polvo",
+  BC: "Gas",
+  D: "Polvo seco",
+  K: "Químico",
+};
+
 interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
   onSpray: (down: boolean) => void;
   onRescue: (down: boolean) => void;
   onCycleExtinguisher?: () => void;
+  nearExtinguisher?: boolean;
   extinguisher?: string;
   nearHeat: boolean;
   promptKind: PromptKind | null;
@@ -36,6 +46,7 @@ function TouchControls({
   onSpray,
   onRescue,
   onCycleExtinguisher,
+  nearExtinguisher = false,
   extinguisher = "ABC",
   nearHeat,
   promptKind,
@@ -134,8 +145,10 @@ function TouchControls({
     if (!promptKind && rescueId.current !== null) stopRescue();
   }, [promptKind, stopRescue]);
 
-  const padLabel = promptKind === "stairs" ? "Subir" : promptKind === "debris" ? "Limpiar" : "Calmar";
-  const padIcon = promptKind === "stairs" ? (
+  const padLabel = nearExtinguisher && !promptKind ? "Extintor" : promptKind === "stairs" ? "Subir" : promptKind === "debris" ? "Limpiar" : "Calmar";
+  const padIcon = nearExtinguisher && !promptKind ? (
+    <ExtinguisherIcon className="h-9 w-9" />
+  ) : promptKind === "stairs" ? (
     <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 10l6-5 6 5" /></svg>
   ) : promptKind === "debris" ? (
     <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h16M6 20l2.5-6.5L11 17l2-7 2.5 5.5L18 11l2 9" /></svg>
@@ -184,11 +197,11 @@ function TouchControls({
       )}
 
       <div className="flex items-end gap-2.5">
-        {promptKind && (
+        {(promptKind || nearExtinguisher) && (
           <div className="rescue-wrap flex flex-col items-center gap-1">
             <button
               type="button"
-              aria-label={promptKind === "stairs" ? "Subir al siguiente piso" : promptKind === "debris" ? "Apartar escombros" : "Calmar al conejito"}
+              aria-label={nearExtinguisher && !promptKind ? "Cambiar extintor" : promptKind === "stairs" ? "Subir al siguiente piso" : promptKind === "debris" ? "Apartar escombros" : "Calmar al conejito"}
               aria-pressed={calming}
               data-testid="rescue"
               disabled={disabled}
@@ -204,7 +217,8 @@ function TouchControls({
                 event.currentTarget.setPointerCapture(event.pointerId);
                 rescueId.current = event.pointerId;
                 setCalming(true);
-                callbacks.current.onRescue(true);
+                if (nearExtinguisher && !promptKind) { onCycleExtinguisher?.(); }
+                else callbacks.current.onRescue(true);
                 navigator.vibrate?.(10);
               }}
               onPointerUp={releasePointer}
@@ -221,20 +235,9 @@ function TouchControls({
         )}
 
         <div className="flex flex-col items-center gap-1">
-          {onCycleExtinguisher && (
-            <button
-              type="button"
-              aria-label="Cambiar extintor"
-              className="touch-extinguisher"
-              onPointerDown={(e) => { e.preventDefault(); onCycleExtinguisher(); }}
-            >
-              <ExtinguisherIcon className="h-[22px] w-[22px]" />
-              <span>{extinguisher}</span>
-            </button>
-          )}
           <button
             type="button"
-            aria-label="Rociar agua"
+            aria-label={"Rociar " + (nearHeat ? "calor" : extinguisherNames[extinguisher] ?? "agua")}
             aria-pressed={spraying}
             data-testid="spray"
             disabled={disabled}
@@ -257,10 +260,19 @@ function TouchControls({
             onLostPointerCapture={releasePointer}
             onContextMenu={(event) => event.preventDefault()}
           >
-            {nearHeat ? <FlameIcon className="h-9 w-9 text-cream" /> : <ExtinguisherIcon className="h-9 w-9" />}
-            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-ink">
-              {nearHeat ? "Calor" : spraying ? "Rociando" : "Rociar"}
-            </span>
+                        {nearHeat ? (
+              <>
+                <FlameIcon className="h-9 w-9 text-cream" />
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-ink">Calor</span>
+              </>
+            ) : (
+              <>
+                <ExtinguisherIcon className="h-9 w-9" />
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-ink">
+                  {extinguisherNames[extinguisher]}
+                </span>
+              </>
+            )}
           </button>
         </div>
       </div>

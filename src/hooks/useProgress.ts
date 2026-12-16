@@ -44,7 +44,7 @@ export function useProgress() {
       }
       return true;
     } catch (reason: unknown) {
-      retryAfter.current = Date.now() + 15000;
+      retryAfter.current = Date.now() + 3000;
       if (mounted.current && rev === revision.current) {
         setStatus("error");
         setError(reason instanceof Error ? reason.message : "No se pudo guardar. Comprueba el espacio del navegador.");
