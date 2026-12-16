@@ -2,7 +2,7 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
 
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 9;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
 
 export interface FurnitureDef {
@@ -130,7 +130,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 };
 const COLS = 4;
 const ROWS = 3;
-const CELL = 7;
+const CELL = 6.5;
 const WIDTH = COLS * CELL;
 const DEPTH = ROWS * CELL;
 

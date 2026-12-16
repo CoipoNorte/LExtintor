@@ -155,6 +155,7 @@ export default function App() {
       },
     });
     engineRef.current = engine;
+    engine.setFps(controls.fps ?? 60);
     return () => {
       engine.dispose();
       engineRef.current = null;
@@ -176,6 +177,7 @@ export default function App() {
   useEffect(() => {
     applyControls(controls);
     saveControls(controls);
+    engineRef.current?.setFps(controls.fps ?? 60);
   }, [controls]);
 
   useEffect(() => {

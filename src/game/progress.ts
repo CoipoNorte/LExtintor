@@ -151,6 +151,26 @@ export async function readProgress(): Promise<RunSave | null> {
   return value;
 }
 
+export async function clearProgress(): Promise<void> {
+  await enqueue(async () => {
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(SLOT);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } catch { /* ignore */ }
+  });
+}
+
+export async function forceWriteProgress(save: RunSave): Promise<void> {
+  await clearProgress();
+  await writeProgress(save);
+}
+
 export function writeProgress(save: RunSave | null) {
   if (save && !validSave(save)) return Promise.reject(new Error("La partida no pudo validarse para guardar."));
   return enqueue(async () => {

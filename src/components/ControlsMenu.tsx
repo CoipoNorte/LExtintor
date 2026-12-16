@@ -11,6 +11,8 @@ interface Props {
   onClose: () => void;
 }
 
+const FPS_OPTIONS = [60, 40, 30, 24];
+
 type Capture = "spray" | "interact" | "switchExtinguisher" | null;
 
 function gamepadName(): string | null {
@@ -52,7 +54,7 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
   }, [capture, controls, onChange]);
 
   const reset = useCallback(() => {
-    onChange({ spray: "Space", interact: "KeyE", switchExtinguisher: "KeyB", joystick: true, joystickSide: "left" });
+    onChange({ spray: "Space", interact: "KeyE", switchExtinguisher: "KeyB", joystick: true, joystickSide: "left", fps: 60 });
     setResetFlash(true);
     window.setTimeout(() => setResetFlash(false), 1200);
   }, [onChange]);
@@ -133,6 +135,23 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
         <p className="mt-3 rounded-lg border border-ink/12 bg-ink/5 px-2.5 py-2 text-[10px] leading-relaxed text-ink-soft/75">
           Mando: stick izquierdo para moverte · RT o A para rociar · X, Y o B para interactuar · LB para cambiar de extintor.
         </p>
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
+          {FPS_OPTIONS.map((fps) => (
+            <button
+              key={fps}
+              type="button"
+              onClick={() => onChange({ ...controls, fps })}
+              className={cn(
+                "btn-chunky shrink-0 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.06em]",
+                controls.fps === fps ? "bg-fire text-cream" : "bg-cream text-ink"
+              )}
+              aria-pressed={controls.fps === fps}
+            >
+              {fps} fps
+            </button>
+          ))}
+        </div>
 
         <div className="mt-4 flex items-center justify-between gap-2">
           <button type="button" onClick={reset} className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft/55 underline decoration-dotted underline-offset-2 hover:text-fire-deep">

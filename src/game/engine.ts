@@ -167,6 +167,7 @@ interface Puddle {
   target: number;
   life: number;
   seed: number;
+  color: number;
 }
 
 interface Ripple {
@@ -337,6 +338,8 @@ export class GameEngine {
   private rippleAccum = 0;
   private stepAccum = 0;
   private switchAnim = 0;
+  private targetFps = 60;
+  private frameInterval = 1000 / 60;
 
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
@@ -1132,6 +1135,7 @@ export class GameEngine {
           this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.6, 1.6), Math.sin(a) * r, rand(0.6, 1.1), 0xe8f4f8, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
         }
         this.scorches.push({ x, z, r: rand(1.0, 1.5), seed: Math.random(), type: "foam" });
+        this.addPuddle(x, z, 0.7, 0xe8f4f8);
         break;
       }
       case "ABC": {
@@ -1179,7 +1183,7 @@ export class GameEngine {
           this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.5, 1.5), Math.sin(a) * r, rand(0.5, 1.2), 0xffe0b2, rand(0.2, 0.45), rand(0.8, 1.1), 0.65);
         }
         // Decal espuma jabonosa (modo puddle con color cálido)
-        this.addPuddle(x, z, 0.8);
+        this.addPuddle(x, z, 0.8, 0xffe0b2);
         this.scorches.push({ x, z, r: rand(1.2, 1.7), seed: Math.random(), type: "wetChemical" });
         break;
       }
@@ -1273,15 +1277,16 @@ export class GameEngine {
     this.checkpoint();
   }
 
-  private addPuddle(x: number, z: number, target: number) {
+  private addPuddle(x: number, z: number, target: number, color = 0x9fd6e6) {
     for (const p of this.puddles) {
       if (Math.hypot(p.x - x, p.z - z) < p.r * 0.6) {
         p.target = Math.min(1.5, Math.max(p.target, target) + 0.02);
         p.life = 12;
+        p.color = color;
         return;
       }
     }
-    this.puddles.push({ x, z, r: 0.1, target, life: 12, seed: Math.random() });
+    this.puddles.push({ x, z, r: 0.1, target, life: 12, seed: Math.random(), color });
     if (this.puddles.length > 22) this.puddles.shift();
   }
 
@@ -1371,7 +1376,13 @@ export class GameEngine {
   /** Cambia de extintor (tecla secundaria B por defecto, botón táctil o mando). */
   cycleExtinguisher() {
     if (this.phase !== "playing" || this.paused) return;
-    this.extinguisherType = nextExtinguisher(this.extinguisherType);
+    const stType = this.nearbyStationType();
+    // Near a wall station: first press picks up that station's type; further presses cycle.
+    if (stType && this.extinguisherType !== stType) {
+      this.extinguisherType = stType;
+    } else {
+      this.extinguisherType = nextExtinguisher(this.extinguisherType);
+    }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;
@@ -1402,6 +1413,18 @@ export class GameEngine {
     return false;
   }
 
+  /** Returns the extinguisher type of the nearest station within range, or null. */
+  private nearbyStationType(): ExtinguisherType | null {
+    const px = this.player.x;
+    const pz = this.player.z;
+    let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
+    for (const st of this.level.extinguisherStations) {
+      const d = Math.hypot(st.x - px, st.z - pz);
+      if (d < 2.0 && (!best || d < best.dist)) best = { st: st as { extinguisher: ExtinguisherType }, dist: d };
+    }
+    return best ? best.st.extinguisher : null;
+  }
+
   /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
   setRescueButton(down: boolean) {
     if (down && !this.interactHeld) this.interactQueued = true;
@@ -1415,6 +1438,12 @@ export class GameEngine {
 
   setMutedState(muted: boolean) {
     audio.setMuted(muted);
+  }
+
+  setFps(fps: number) {
+    this.targetFps = fps;
+    this.frameInterval = 1000 / fps;
+    this.clockLast = performance.now();
   }
 
   setInsets(top: number, bottom: number, side = 18) {
@@ -1698,8 +1727,11 @@ export class GameEngine {
   private tick = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.tick);
-    const dt = Math.min(0.05, (now - this.clockLast) / 1000);
-    this.clockLast = now;
+    // Cap frame rate to save battery and keep steady performance.
+    const elapsed = now - this.clockLast;
+    if (elapsed < this.frameInterval) return;
+    const dt = Math.min(0.05, elapsed / 1000);
+    this.clockLast = now - (elapsed % this.frameInterval);
     this.simTime += dt;
     this.shake = Math.max(0, this.shake - dt * 2.4);
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
@@ -1983,7 +2015,7 @@ export class GameEngine {
         this.puddles.splice(i, 1);
         continue;
       }
-      fx.decal(DECAL_PUDDLE, p.x, 0.042, p.z, p.r * 2, Math.min(1, p.life / 3), 0x9fd6e6, p.seed);
+      fx.decal(DECAL_PUDDLE, p.x, 0.042, p.z, p.r * 2, Math.min(1, p.life / 3), p.color, p.seed);
     }
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];

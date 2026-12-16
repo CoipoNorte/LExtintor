@@ -5,7 +5,7 @@
 - Carpeta `doc/` con `README.md` completo (tipos, coberturas, colores, generación por habitación, teclas, sin barra de cargas).
 - `PENDIENTES.md` actualizado con estado real.
 - `src/game/extinguishers.ts` — tipos `ExtinguisherType | FireType`, coberturas `EXTINGUISHER_COVERS`, `FIRE_COVERS`, `FIRE_VISUALS`, `EXTINGUISHER_VISUALS`, utilidades: `idealExtinguisherForFireType`, `nextExtinguisher`, `canExtinguish`, `fireTypeForFurnitureKind`, `parseFireType`, `parseExtinguisherType`.
-- `src/game/level.ts` — `SpawnPoint.fireType`, asignación por mueble/variant (`fireTypeForFurnitureKind`), generación `extinguisherStations` por habitación con clase ideal, `GENERATOR_VERSION = 7` para invalidar guardados incompatibles.
+- `src/game/level.ts` — `SpawnPoint.fireType`, asignación por mueble/variant (`fireTypeForFurnitureKind`), generación `extinguisherStations` por habitación con clase ideal, `GENERATOR_VERSION = 9` para invalidar guardados incompatibles.
 - `src/game/controls.ts` — `switchExtinguisher: "KeyB"` en `ControlBindings` / `DEFAULT_CONTROLS` con fallback al cargar storage.
 - `src/game/engine.ts` — combate con `canExtinguish(target.fireType, this.extinguisher)`; HP no baja si el extintor es incorrecto; aviso throttled (`lastWrongExtinguisherAt`); badges de clase sobre fuego en overlay; estaciones 3D `buildExtinguisherStations()` con colores reales; `cycleExtinguisher()`/public API; `setExtinguisher(type)`; guardado/restaurado de `extinguisher`; gamepad `LB` cambio.
 - `src/game/rat.ts` — `setExtinguisher(type)` que recolorea cuerpo y banda del tanque usando `EXTINGUISHER_VISUALS` (colores exactos por tipo).
