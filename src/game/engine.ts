@@ -7,7 +7,7 @@ import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from ".
 import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
-import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_ORDER, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
@@ -309,6 +309,7 @@ export class GameEngine {
   private lastStairNudge = -100;
   private gameOverSent = false;
   private cheer = 0;
+  private idleTimer = 0;
 
   private cameraTarget = new THREE.Vector3(0, 0, 0.2);
   private cameraDir = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
@@ -676,15 +677,6 @@ export class GameEngine {
       ctx.beginPath();
       ctx.arc(x + 52, y + slotH / 2, 22, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#fbf1de";
-      ctx.font = "800 22px 'Trebuchet MS', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(room.id + 1).padStart(2, "0"), x + 52, y + slotH / 2 + 1);
-      ctx.textAlign = "left";
-      ctx.font = "800 36px 'Trebuchet MS', sans-serif";
-      const name = room.name.length > 17 ? `${room.name.slice(0, 16)}…` : room.name;
-      ctx.fillText(name.toUpperCase(), x + 92, y + slotH / 2 + 2);
 
       const plane = new THREE.PlaneGeometry(1.9, 0.42);
       const uv = plane.attributes.uv as THREE.BufferAttribute;
@@ -1389,7 +1381,7 @@ export class GameEngine {
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;
-    this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, EXTINGUISHER_ORDER.join(" · "), "info");
+    this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
     this.emitHud();
   }
 
@@ -1976,6 +1968,12 @@ export class GameEngine {
 
     // --- rat
     const speed = Math.hypot(this.player.vx, this.player.vz) / 3.9;
+    // Timer para danzaIdle: si el jugador se queda quieto demasiado tiempo
+    if (speed < 0.1) {
+      this.idleTimer += dt;
+    } else {
+      this.idleTimer = 0;
+    }
     this.rig.root.position.set(this.player.x, 0, this.player.z);
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     if (this.cheer > 0) this.cheer -= dt;
@@ -1988,6 +1986,7 @@ export class GameEngine {
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear",
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
+        dancing: this.idleTimer > 8,
       },
       t,
       dt
@@ -2148,7 +2147,8 @@ export class GameEngine {
           this.ripples.push({ x: h.x, z: h.z, age: 0, size: rand(0.45, 0.8) });
           if (this.ripples.length > 22) this.ripples.shift();
         }
-        if (running && Math.random() < 0.08) this.addPuddle(h.x, h.z, rand(0.45, 0.75));
+        // Solo agregar puddle de agua cuando se usa extintor A; los otros tipos ya añaden el suyo en extinguishFire
+    if (this.extinguisherType === "A" && Math.random() < 0.08) this.addPuddle(h.x, h.z, rand(0.45, 0.75));
       }
     }
 

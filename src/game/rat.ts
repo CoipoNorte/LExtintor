@@ -35,6 +35,7 @@ export interface RatPose {
   heat: boolean;
   cheer: boolean;
   blocked: boolean;
+  dancing: boolean;
 }
 
 const OUTLINE_VERT = /* glsl */ `
@@ -532,11 +533,33 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.tail.rotation.x = Math.sin(t * 1.6) * 0.06 + (pose.cheer ? -0.3 : 0);
   rig.tail.rotation.z = Math.sin(t * 1.3) * 0.04;
 
+  // Brazos: animación más natural y tierna.
+  const armSway = Math.sin(rig.walkPhase * 2) * 0.3 * w;
+  const armIdle = Math.sin(t * 1.8) * 0.05 * (1 - w);
   rig.arm.rotation.x = pose.spraying
     ? -0.22 + Math.sin(t * 46) * 0.045
     : pose.cheer
       ? -1.4 + Math.sin(t * 9) * 0.2
-      : 0.12 + sw * 0.25 * w;
+      : 0.12 + armSway + armIdle;
+  rig.arm.rotation.z = (pose.spraying ? 0 : Math.sin(t * 2.3) * 0.04) * (1 - w * 0.5);
+
+  // Animación de baile cuando el jugador se queda quieto demasiado tiempo
+  if (pose.dancing) {
+    const dancePhase = t * 2;
+    const armSwing = Math.sin(dancePhase) * 0.3;
+    const bodyLean = Math.cos(dancePhase * 0.7) * 0.1;
+    const headBob = Math.sin(dancePhase * 1.5) * 0.08;
+    // Brazos moviéndose en patrones opuestos
+    rig.arm.rotation.x = -0.5 + armSwing;
+    rig.arm.rotation.z = armSwing * 0.5;
+    // Cuerpo se inclina levemente
+    rig.body.rotation.y = bodyLean;
+    // Cabeza balanceándose
+    rig.head.rotation.y = headBob;
+    // Cola feliz
+    rig.tail.rotation.y = Math.sin(dancePhase) * 0.3;
+    rig.tail.rotation.x = Math.sin(dancePhase * 0.5) * 0.1;
+  }
 
   const markerMat = rig.marker.material as THREE.MeshBasicMaterial;
   markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;

@@ -1,6 +1,6 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
-import { fireTypeForFurnitureKind, idealExtinguisherForFireType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { fireTypeForFurnitureKind, idealExtinguisherForFireType, IDEAL_EXTINGUISHER, type ExtinguisherType, type FireType } from "./extinguishers";
 
 export const GENERATOR_VERSION = 10;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
@@ -130,7 +130,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 };
 const COLS = 4;
 const ROWS = 3;
-const CELL = 5.5;
+const CELL = 5.0;
 const WIDTH = COLS * CELL;
 const DEPTH = ROWS * CELL;
 
@@ -353,6 +353,53 @@ function createLayout(floor: number, seed: number): LevelDef {
       }
     }
   }
+
+  // Estación junto a cada fuego: un extintor en la pared más cercana
+  const firePositions = level.spawns.map((s) => ({ x: s.x, z: s.z }));
+  firePositions.forEach((fp, fi) => {
+    // Buscar la pared más cercana en la misma habitación
+    const room = level.rooms.find((r) => r.id === level.spawns[fi].room);
+    let spot = fp;
+    let bestDist = Infinity;
+    if (room) {
+      const wallSegments = level.walls
+        .filter((w) => w.d < 0.5 && Math.abs(w.z - room.z0) < 0.3)
+        .map((w) => ({
+          from: Math.max(w.x - w.w / 2, room.x0 + 0.3),
+          to: Math.min(w.x + w.w / 2, room.x1 - 0.3),
+          face: w.z + w.d / 2,
+        }));
+      for (const seg of wallSegments) {
+        const nearest = Math.min(Math.abs(fp.x - seg.from), Math.abs(fp.x - seg.to));
+        if (nearest < bestDist) {
+          bestDist = nearest;
+          spot = { x: seg.from + (seg.to - seg.from) / 2, z: seg.face };
+        }
+      }
+    }
+    // Asegurar que no esté dentro de muebles
+    const furnitureRects = level.furniture.filter((f) => f.room === level.spawns[fi].room).map(furnitureBounds);
+    const blocked = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.4) / 2 + 0.3 && Math.abs(r.z - spot.z) < (r.d + 0.4) / 2 + 0.3);
+    if (blocked) {
+      // Fallback a una esquina libre
+      const corners = room ? [
+        { x: room.x0 + 0.6, z: room.z0 + 0.6 },
+        { x: room.x1 - 0.6, z: room.z0 + 0.6 },
+        { x: room.x0 + 0.6, z: room.z1 - 0.6 },
+        { x: room.x1 - 0.6, z: room.z1 - 0.6 },
+      ] : [];
+      for (const c of corners) {
+        if (!furnitureRects.some((r) => Math.abs(r.x - c.x) < (r.w + 0.4) / 2 + 0.3 && Math.abs(r.z - c.z) < (r.d + 0.4) / 2 + 0.3)) {
+          spot = c;
+          break;
+        }
+      }
+    }
+    const idealType = IDEAL_EXTINGUISHER[level.spawns[fi].fireType];
+    level.extinguisherStations.push({
+      id: `fire-station-${fi}`, x: spot.x, z: spot.z, room: level.spawns[fi].room, extinguisher: idealType,
+    });
+  });
 
   // ---- Ambience, anchored to the real geometry -------------------------
   // Pictures only hang on actual wall segments (never across a doorway), and

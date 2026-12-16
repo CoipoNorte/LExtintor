@@ -35,7 +35,7 @@ export function renderRatPortraits(skins: MouseColorId[], size = 384): Record<Mo
       const rig = createRat(false, skin);
       rig.marker.visible = false;
       rig.root.rotation.y = 0.42;
-      animateRat(rig, { speed: 0, spraying: false, heat: false, cheer: false, blocked: false }, 0.8, 0.016);
+      animateRat(rig, { speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false }, 0.8, 0.016);
       scene.add(rig.root);
       renderer.render(scene, camera);
       out[skin] = renderer.domElement.toDataURL("image/png");

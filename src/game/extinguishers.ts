@@ -82,13 +82,14 @@ export function parseExtinguisherType(value: string | null | undefined): Extingu
 }
 
 export const EXTINGUISHER_NAMES: Record<ExtinguisherType, string> = {
-  A: "Extintor clase A",
-  B: "Extintor clase B",
-  ABC: "Extintor ABC",
-  BC: "Extintor BC",
-  D: "Extintor clase D",
-  K: "Extintor clase K",
+  A: "A",
+  B: "B",
+  ABC: "ABC",
+  BC: "BC",
+  D: "D",
+  K: "K",
 };
+  /** Solo la letra para mensajes rápidos de cambio de extintor. */
 
 export const FIRE_NAMES: Record<FireType, string> = {
   A: "Fuego de madera y tela",

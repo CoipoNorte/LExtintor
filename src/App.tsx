@@ -113,7 +113,7 @@ export default function App() {
     setToasts((prev) => [...prev.slice(-2), { id, message, kind }]);
     const timer = window.setTimeout(() => {
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    }, 3600);
+    }, 4100);
     timersRef.current.push(timer);
   }, []);
 
