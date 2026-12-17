@@ -254,7 +254,7 @@ interface PauseProps {
   onToggleMusic: () => void;
   onMusicVolume: (value: number) => void;
   audioSettings: AudioSettings;
-  onAudioSettingsChange: () => void;
+  onAudioSettingsChange: (s: AudioSettings) => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   onRetrySave: () => void;
@@ -400,7 +400,7 @@ export function PauseOverlay({
           <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.fireVolume * 100)}
             onChange={(e) => {
               const vol = Number(e.target.value) / 100;
-              onAudioSettingsChange?.();
+              onAudioSettingsChange({ ...audioSettings, fireVolume: vol });
               audio.setFireVolume(vol);
             }}
             className="w-24 accent-[#4f6554]" />
@@ -413,7 +413,7 @@ export function PauseOverlay({
         <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.stepVolume * 100)}
           onChange={(e) => {
             const vol = Number(e.target.value) / 100;
-            onAudioSettingsChange?.();
+            onAudioSettingsChange({ ...audioSettings, stepVolume: vol });
             audio.setStepVolume(vol);
           }}
           className="w-24 accent-[#4f6554]" />

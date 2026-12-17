@@ -557,6 +557,7 @@ export default function App() {
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
               joystickSticky={controls.joystickSticky}
+              joystickMode={controls.joystickMode}
             />
           )}
 
@@ -607,7 +608,7 @@ export default function App() {
               onToggleMusic={toggleMusic}
               onMusicVolume={changeMusicVolume}
               audioSettings={audioSettings}
-              onAudioSettingsChange={() => setAudioSettings(audioSettings)}
+              onAudioSettingsChange={(s) => setAudioSettings(s)}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}

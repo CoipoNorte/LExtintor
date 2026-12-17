@@ -117,6 +117,13 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
               {controls.joystickSide === "left" ? "Izq." : "Der."}
             </span>
           </button>
+          <button type="button" onClick={() => onChange({ ...controls, joystickMode: controls.joystickMode === "fixed" ? "free" : "fixed" })}
+            className="flex items-center justify-between gap-2 rounded-xl border border-ink/15 bg-white/35 px-3 py-2 text-left" aria-pressed={controls.joystickMode === "free"}>
+            <span className="text-[11px] font-semibold">Modo joystick</span>
+            <span className="rounded-md bg-ink/8 px-1.5 py-0.5 font-mono text-[10px] font-bold">
+              {controls.joystickMode === "fixed" ? "Fijo" : "Libre"}
+            </span>
+          </button>
           <button type="button" onClick={() => onChange({ ...controls, joystickSticky: !controls.joystickSticky })}
             className="flex items-center justify-between gap-2 rounded-xl border border-ink/15 bg-white/35 px-3 py-2 text-left" aria-pressed={controls.joystickSticky}>
             <span className="text-[11px] font-semibold">Joystick pegajoso</span>
