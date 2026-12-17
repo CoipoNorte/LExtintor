@@ -228,7 +228,7 @@ export default function GameHud({
               </div>
             </div>
 
-            <div className="pointer-events-auto flex flex-col items-end gap-0.5">
+            <div className="pointer-events-auto flex items-end gap-0.5">
               <button
                 type="button"
                 className="icon-btn h-8 w-8 md:h-9 md:w-9"

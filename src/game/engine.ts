@@ -1807,14 +1807,17 @@ export class GameEngine {
         nearest = Math.min(nearest, d);
       }
       if (nearest < 8 && nearest > 0) {
-        this.fireAmbientTimer -= dt;
-        // Volume: louder when closer (1.0 when very close, 0.3 when far)
-        const ambientVol = Math.max(0.3, 1.0 - nearest / 8);
+      this.fireAmbientTimer -= dt;
+      // Volume: louder when closer (1.0 when very close, 0.3 when far)
+      const ambientVol = Math.max(0.3, 1.0 - nearest / 8);
+      // Only play when timer expires (every ~3-5 seconds)
+      if (this.fireAmbientTimer <= 0) {
         audio.sfx("fire-ambient", ambientVol);
         this.fireAmbientTimer = 3 + Math.random() * 2;
-      } else {
-        this.fireAmbientTimer = 0;
       }
+    } else {
+      this.fireAmbientTimer = 0;
+    }
     }
 
     const s = this.level.stairs;
