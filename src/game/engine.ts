@@ -670,16 +670,16 @@ export class GameEngine {
       b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
       b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
       b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
-      // Large usage sign with extinguisher type and fire type info
+      // Large usage sign with extinguisher type, fire type, and real-life usage instructions
       const signY = 0.85;
       // Use extinguisher type to look up fire name - cast since both use same string keys
       const fireTypeForSign = st.extinguisher as unknown as FireType;
       const canvas = document.createElement("canvas");
       canvas.width = 128;
-      canvas.height = 64;
+      canvas.height = 80;
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "#2b2119";
-      ctx.fillRect(0, 0, 128, 64);
+      ctx.fillRect(0, 0, 128, 80);
       ctx.fillStyle = v.body;
       ctx.font = "bold 32px 'Trebuchet MS', sans-serif";
       ctx.textAlign = "center";
@@ -690,6 +690,22 @@ export class GameEngine {
       ctx.fillStyle = "#6e8f5f";
       ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
       ctx.fillText(FIRE_NAMES[fireTypeForSign], 64, 50);
+      // Add real-life usage instructions
+      ctx.fillStyle = "#c9d5a5";
+      ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      // Instructions based on extinguisher type
+      const instructions: Record<string, string> = {
+        A: "APUNTA a la base del fuego",
+        B: "APUNTA a las llamas",
+        ABC: "APUNTA a la base del fuego",
+        BC: "APUNTA a las llamas",
+        D: "APUNTA a la base del fuego",
+        K: "APUNTA a la base del fuego",
+      };
+      const instr = instructions[st.extinguisher] || "USO ESTÁNDAR";
+      ctx.fillText(instr, 64, 55);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
@@ -1792,10 +1808,10 @@ export class GameEngine {
       }
       if (nearest < 8 && nearest > 0) {
         this.fireAmbientTimer -= dt;
-        if (this.fireAmbientTimer <= 0) {
-          audio.sfx("fire-ambient");
-          this.fireAmbientTimer = 3 + Math.random() * 2;
-        }
+        // Volume: louder when closer (1.0 when very close, 0.3 when far)
+        const ambientVol = Math.max(0.3, 1.0 - nearest / 8);
+        audio.sfx("fire-ambient", ambientVol);
+        this.fireAmbientTimer = 3 + Math.random() * 2;
       } else {
         this.fireAmbientTimer = 0;
       }
@@ -1865,8 +1881,8 @@ export class GameEngine {
       this.stepAccum += dt * moving;
       if (this.stepAccum > 1.15) {
         this.stepAccum = 0;
-        // Volume based on moving speed: louder when faster (0.03 when stopped, 0.1 when moving fast)
-        const stepVol = 0.03 + 0.07 * (moving / 2);
+        // Volume based on moving speed: louder when faster (0.05 when stopped, 0.14 when moving fast)
+        const stepVol = 0.05 + 0.1 * moving;
         audio.sfx("step", stepVol);
         this.puffs.spawn(this.player.x, 0.06, this.player.z, rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 0.5, 0xe8dcc6, 0.18, 0.4, 0.45);
       }
@@ -2559,7 +2575,9 @@ export class GameEngine {
     if (nearestRabbit < 5) {
       this.rabbitChatterTimer -= dt;
       if (this.rabbitChatterTimer <= 0) {
-        audio.sfx("rabbit-chatter");
+        // Volume: louder when closer (1.0 when very close, 0.5 when at 5+ units)
+        const rabbitVol = Math.max(0.5, 1.0 - nearestRabbit / 5);
+        audio.sfx("rabbit-chatter", rabbitVol);
         this.rabbitChatterTimer = 2 + Math.random() * 3;
       }
     } else {

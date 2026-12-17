@@ -340,34 +340,37 @@ function createLayout(floor: number, seed: number): LevelDef {
   add("plant", pv.x, pv.z, pv.w, pv.d, 1, false);
   }
 
-  // Estación decorativa única por sala: extintor ideal para esa habitación.
-  // Se coloca en una esquina de la pared (fuera de camino, sin colisionar).
-  // Una estación por habitación, posición determinística: la primera esquina válida en orden fijo.
-  // Momo porta todos los tipos y cambia entre ellos con la tecla secundaria.
+  // Estaciones decorativas por sala: máximo 2 extintores por habitación.
+  // Se colocan en esquinas de la pared (fuera de camino, sin colisionar).
+  // Los tipos coinciden con los focos principales de la habitación.
   {
     const furnitureRectsAll = level.furniture.map(furnitureBounds);
-    // Estación decorativa por sala (una sola por habitación)
+    // Estaciones decorativas por sala (máximo 2 por habitación)
     for (const room of rooms) {
-      const classes = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
-      const ideal = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
+      const roomSpawns = level.spawns.filter((sp) => sp.room === room.id);
+      const classes = [...new Set(roomSpawns.map((sp) => sp.fireType))];
+      const ideal1 = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
+      const ideal2 = classes.length > 1 ? idealExtinguisherForFireType(classes[1]) : "A";
       // Posiciones de esquina en orden fijo (se omite la esquina inferior derecha por perspectiva perpendicular)
       const cornerPositions = [
         { x: room.x0 + 0.6, z: room.z0 + 0.6 },
         { x: room.x0 + 0.6, z: room.z1 - 0.6 },
         { x: room.x1 - 0.6, z: room.z1 - 0.6 },
+        { x: room.x1 + 0.6, z: room.z0 + 0.6 },
       ];
-      let placed = false;
+      let placedCount = 0;
       for (const corner of cornerPositions) {
+        if (placedCount >= 2) break;
         if (!blocksPoint(furnitureRectsAll, corner.x, corner.z, 0.32)) {
+          const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
           level.extinguisherStations.push({
-            id: `station-${room.id}-corner`, x: corner.x, z: corner.z, room: room.id, extinguisher: ideal,
+            id: `station-${room.id}-corner-${placedCount}`, x: corner.x, z: corner.z, room: room.id, extinguisher: extinguisherType,
           });
-          placed = true;
-          break;
+          placedCount++;
         }
       }
       // Fallback: centro de una pared exterior (norte/sur/este/u oeste), no pasillos internos
-      if (!placed) {
+      while (placedCount < 2) {
         // Filtrar solo paredes exteriores: aquellas que bordean el borde del mapa
         // z0=norte, z1=sur, x0=este, x1=oeste
         const exteriorWalls = level.walls.filter((w) => {
@@ -379,13 +382,17 @@ function createLayout(floor: number, seed: number): LevelDef {
           const coversZ = w.z >= room.z0 - 0.5 && w.z <= room.z1 + 0.5;
           return (isNS && coversX) || (isEW && coversZ);
         });
-        if (exteriorWalls.length > 0) {
-          const wall = exteriorWalls[0];
+        if (exteriorWalls.length > 0 && placedCount < exteriorWalls.length) {
+          const wall = exteriorWalls[placedCount];
           const centerX = wall.x + (wall.w > 0 ? wall.w / 2 : 0);
           const centerZ = wall.z + (wall.d > 0 ? wall.d / 2 : 0);
+          const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
           level.extinguisherStations.push({
-            id: `station-${room.id}-wall-center`, x: centerX, z: centerZ, room: room.id, extinguisher: ideal,
+            id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
           });
+          placedCount++;
+        } else {
+          break;
         }
       }
     }
