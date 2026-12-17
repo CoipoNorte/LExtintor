@@ -358,13 +358,20 @@ function createLayout(floor: number, seed: number): LevelDef {
         { x: room.x1 + 0.6, z: room.z0 + 0.6 },
       ];
       let placedCount = 0;
-      // Solo muebles de esta habitación para colisión
+      // Solo muebles de esta habitación para colisión - margen amplio para visibilidad
       const furnitureRects = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
+      // Tracking de posiciones ya usadas para evitar duplicados en la misma habitación
+      const usedPositions = new Set<string>();
       for (const corner of cornerPositions) {
         if (placedCount >= 2) break;
-        // Verificar colisión solo con muebles de esta habitación, con margen mayor
-        const blocked = furnitureRects.some((r) => Math.abs(r.x - corner.x) < (r.w + 0.4) / 2 + 0.5 && Math.abs(r.z - corner.z) < (r.d + 0.4) / 2 + 0.5);
+        // Evitar posición idéntica a ya usada
+        const posKey = `${Math.round(corner.x * 10)}-${Math.round(corner.z * 10)}`;
+        if (usedPositions.has(posKey)) continue;
+        usedPositions.add(posKey);
+        // Verificar colisión solo con muebles de esta habitación - margen amplio para visibilidad
+        const blocked = furnitureRects.some((r) => Math.abs(r.x - corner.x) < (r.w + 0.6) && Math.abs(r.z - corner.z) < (r.d + 0.6));
         if (!blocked) {
+          // Alternar tipo de extintor si ambos serían iguales
           const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
           level.extinguisherStations.push({
             id: `station-${room.id}-corner-${placedCount}`, x: corner.x, z: corner.z, room: room.id, extinguisher: extinguisherType,
@@ -373,6 +380,8 @@ function createLayout(floor: number, seed: number): LevelDef {
         }
       }
       // Fallback: centro de una pared exterior (norte/sur/este/u oeste), no pasillos internos
+      // Verificar que la posición de esquina no sea idéntica a la de pared
+      const cornerPosKeys = usedPositions;
       while (placedCount < 2) {
         // Filtrar solo paredes exteriores: aquellas que bordean el borde del mapa
         // z0=norte, z1=sur, x0=este, x1=oeste
@@ -389,14 +398,19 @@ function createLayout(floor: number, seed: number): LevelDef {
           const wall = exteriorWalls[placedCount];
           const centerX = wall.x + (wall.w > 0 ? wall.w / 2 : 0);
           const centerZ = wall.z + (wall.d > 0 ? wall.d / 2 : 0);
-          // Verificar que no haya muebles cerca de la pared
-          const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 0.3) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 0.3));
-          if (wallFurniture.length === 0) {
-            const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
-            level.extinguisherStations.push({
-              id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
-            });
-            placedCount++;
+          // Verificar que no sea la misma posición que una esquina ya usada
+          const wallPosKey = `${Math.round(centerX * 10)}-${Math.round(centerZ * 10)}`;
+          if (!cornerPosKeys.has(wallPosKey)) {
+            // Verificar que no haya muebles cerca de la pared - margen amplio
+            const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 0.5) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 0.5));
+            if (wallFurniture.length === 0) {
+              // Alternar tipo de extintor
+              const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
+              level.extinguisherStations.push({
+                id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
+              });
+              placedCount++;
+            }
           }
         } else {
           break;
@@ -448,7 +462,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     // Asegurar que no esté dentro de muebles - mover si es necesario
     const furnitureRects = level.furniture.filter((f) => f.room === level.spawns[fi].room).map(furnitureBounds);
     // Verificar colisión en ambas dimensiones con margen amplio
-    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.6) / 2 + 0.6);
+    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.8) / 2 + 0.8);;
     const blockedZ = furnitureRects.some((r) => Math.abs(r.z - spot.z) < (r.d + 0.6) / 2 + 0.6);
     const marginX = blockedX ? 0.8 : 0;
     const marginZ = blockedZ ? 0.8 : 0;
