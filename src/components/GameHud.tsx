@@ -200,8 +200,8 @@ export default function GameHud({
       )}
 
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between">
-        <div className="safe-top flex flex-col gap-0.5 px-1 pb-0 md:p-1">
-          <div className="flex items-center justify-between gap-2">
+        <div className="safe-top flex flex-col gap-1 px-2 pb-0 md:p-1">
+          <div className="flex items-center justify-between gap-3">
             <div className="hud-card flex items-stretch overflow-hidden">
               <div className="flex items-center gap-0.5 px-1 py-1 md:gap-0.5 md:px-1.5">
                 <p className="tabular font-display text-[15px] font-extrabold leading-none md:text-lg">
