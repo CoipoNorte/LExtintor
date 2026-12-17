@@ -401,10 +401,6 @@ function createLayout(floor: number, seed: number): LevelDef {
           level.extinguisherStations.push({
             id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
           });
-          placedCount++;
-              });
-              placedCount++;
-            }
           }
         } else {
           break;
