@@ -77,6 +77,8 @@ export interface WallArtDef {
   color: string;
   isPoster?: boolean;
   posterType?: FireType;
+  /** Poster orientation: 0=north, 1=east, 2=south, 3=west (matches wall face) */
+  orientation?: number;
 }
 
 export interface DebrisDef {
@@ -524,6 +526,10 @@ function createLayout(floor: number, seed: number): LevelDef {
     const pieces = room.id === startId ? 1 : 1 + (rng() > 0.55 ? 1 : 0);
     for (const seg of segments.slice(0, pieces)) {
       const w = Math.min(0.95, seg.to - seg.from - 0.4);
+      // Determine poster orientation from wall face: 0=north, 1=east, 2=south, 3=west
+      let orientation = 0; // default: north-facing
+      if (seg.face === 1) orientation = 1; // east wall -> poster faces east
+      else if (seg.face === -1) orientation = 3; // west wall -> poster faces west
       // Add a poster on some walls teaching extinguisher use
       if (rng() > 0.5) {
         level.wallArt.push({
@@ -533,6 +539,7 @@ function createLayout(floor: number, seed: number): LevelDef {
           color: artColors[Math.floor(rng() * artColors.length)],
           isPoster: true,
           posterType: FIRE_TYPES[Math.floor(rng() * FIRE_TYPES.length)],
+          orientation: orientation,
         });
       } else {
         level.wallArt.push({
@@ -540,6 +547,7 @@ function createLayout(floor: number, seed: number): LevelDef {
           z: seg.face + 0.02,
           w,
           color: artColors[Math.floor(rng() * artColors.length)],
+          orientation: orientation,
         });
       }
     }

@@ -610,9 +610,14 @@ export class GameEngine {
     const b = this.builder;
     const g = this.levelGroup;
     for (const art of this.level.wallArt) {
-      b.box(g, art.x, 0.66, art.z + 0.015, art.w, 0.5, 0.03, "#6b4a2f", false);
-      b.box(g, art.x, 0.66, art.z + 0.034, art.w - 0.12, 0.38, 0.012, art.color, false);
-      b.box(g, art.x - art.w * 0.12, 0.62, art.z + 0.043, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
+      const rotY = (art.orientation ?? 0) * (Math.PI / 2);
+      // Build poster boxes relative to origin, then rotate
+      const frame = b.box(g, art.x, 0.66, art.z + 0.015, art.w, 0.5, 0.03, "#6b4a2f", false);
+      const picture = b.box(g, art.x, 0.66, art.z + 0.034, art.w - 0.12, 0.38, 0.012, art.color, false);
+      const accent = b.box(g, art.x - art.w * 0.12, 0.62, art.z + 0.043, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
+      frame.rotation.y = rotY;
+      picture.rotation.y = rotY;
+      accent.rotation.y = rotY;
     }
   }
 
