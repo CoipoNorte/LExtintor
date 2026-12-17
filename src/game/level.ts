@@ -402,14 +402,6 @@ function createLayout(floor: number, seed: number): LevelDef {
             id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
           });
           placedCount++;
-        }
-      }
-            const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 0.5) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 0.5));
-            if (wallFurniture.length === 0) {
-              // Alternar tipo de extintor
-              const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
-              level.extinguisherStations.push({
-                id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
               });
               placedCount++;
             }
