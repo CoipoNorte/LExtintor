@@ -270,13 +270,13 @@ function createLayout(floor: number, seed: number): LevelDef {
     const c = center(room.id);
     let serial = 0;
     const rotation = room.id === startId ? 0 : Math.floor(rng() * 4) * Math.PI / 2;
-    const add = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, burnable = true) => {
+    const add = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, burnable = true, rotOffset = 0) => {
       const variant = Math.floor(rng() * 4);
       const f: FurnitureDef = {
         id: `sector-${room.id}-${serial++}-${kind}`, kind,
         x: c.x + x * Math.cos(rotation) + z * Math.sin(rotation),
         z: c.z - x * Math.sin(rotation) + z * Math.cos(rotation),
-        w, d, h, rot: rotation, room: room.id, burnable, variant,
+        w, d, h, rot: rotation + rotOffset, room: room.id, burnable, variant,
       };
       level.furniture.push(f);
       if (burnable) level.spawns.push({
