@@ -33,12 +33,14 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     }
     case "chair": {
       // Assembled from flat pieces to avoid z-flicker in perspective projection
-      b.box(g, 0, f.h - 0.09, 0.01, 0.5, 0.09, 0.5, "#435a58");
-      b.box(g, 0, f.h + 0.2, -0.11, 0.48, 0.42, 0.08, "#516c69");
-      b.cylinder(g, 0, 0.22, 0.01, 0.05, 0.44, "#5b5b55");
+      // Fixed: leg now properly supports seat to avoid floating
+      const seatY = f.h - 0.09;
+      b.cylinder(g, 0, seatY / 2, 0.01, 0.05, seatY, "#5b5b55");  // leg from floor to seat
       if (detail) {
-        b.cylinder(g, 0, 0.04, 0.01, 0.26, 0.05, "#3c3c37");
+        b.cylinder(g, 0, 0.04, 0.01, 0.26, 0.05, "#3c3c37");  // base
       }
+      b.box(g, 0, seatY, 0.01, 0.5, 0.09, 0.5, "#435a58");  // seat on top of leg
+      b.box(g, 0, f.h + 0.2, -0.11, 0.48, 0.42, 0.08, "#516c69");  // back above seat
       break;
     }
     case "table": {

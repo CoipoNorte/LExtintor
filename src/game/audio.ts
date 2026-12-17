@@ -300,7 +300,24 @@ class AudioEngine {
         this.tone(1180, 0.05, 0.1, "triangle", 0.07);
         break;
       case "step":
-        this.tone(150 + Math.random() * 40, 0, 0.045, "triangle", 0.03);
+        // Footstep sound: soft thud with impact and slight noise
+        this.tone(120 + Math.random() * 30, 0, 0.06, "triangle", 0.04 * vol);
+        this.tone(80 + Math.random() * 20, 0, 0.08, "sine", 0.03 * vol);
+        if (this.ctx && this.master && this.noise) {
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noise;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 400;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.05 * vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+          src.connect(filter).connect(gain).connect(this.master);
+          src.start(t);
+          src.stop(t + 0.05);
+          src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
+        }
         break;
       case "rubble":
         this.burst(0.3, 420, "lowpass", 0.3, -200);
@@ -320,11 +337,11 @@ class AudioEngine {
         this.tone(988, 0.08, 0.18, "triangle", 0.1);
         break;
       case "fire-ambient":
-        // Low rumbling sizzle with occasional crackling, volume by distance
-        this.tone(80 + Math.random() * 40, 0, 0.3 * (volume ?? 0.5), "sawtooth", 0.08);
-        this.tone(120 + Math.random() * 60, 0.05, 0.25 * (volume ?? 0.5), "sine", 0.06);
-        this.burst(0.2, 300 + Math.random() * 200, "lowpass", 0.1, 500);
-        break;
+  // Pleasant ambient fire sound: gentle crackling with warm tones
+  this.tone(100 + Math.random() * 30, 0, 0.08, "sine", 0.03);
+  this.tone(180 + Math.random() * 50, 0.05, 0.04, "triangle", 0.02);
+  this.burst(0.1, 200 + Math.random() * 100, "lowpass", 0.03, 300);
+  break;
       case "rabbit-chatter":
         // Cute chirp sounds like Animal Crossing rabbits
         this.tone(440 + Math.random() * 80, 0, 0.06, "triangle", 0.1);

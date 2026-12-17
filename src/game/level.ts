@@ -297,7 +297,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     if (room.id === startId) {
       level.firstSpawnId = add("printer", 0.6, 0.7, 1.1, 0.8, 0.9);
       add("desk", 0.15, -0.65, 2.5, 0.85, 0.76);
-      add("chair", 0.1, -1.5, 0.5, 0.5, 0.8, false);
+      add("chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
     } else {
       switch (Math.floor(rng() * 6)) {
         case 0:
@@ -326,7 +326,7 @@ function createLayout(floor: number, seed: number): LevelDef {
         default:
           add("desk", -0.6, -0.85, 1.65, 0.85, 0.76);
           add("desk", 0.6, 0.85, 1.65, 0.85, 0.76);
-          add("chair", -0.6, -0.1, 0.5, 0.5, 0.4, false);
+          add("chair", -0.6, -0.1, 0.5, 0.5, 0.35, false);
       }
     }
     // Varied plants: different sizes and positions
@@ -519,6 +519,28 @@ function createLayout(floor: number, seed: number): LevelDef {
           z: seg.face + 0.02,
           w,
           color: artColors[Math.floor(rng() * artColors.length)],
+        });
+      }
+    }
+    // Add posters above extinguishers for this room
+    for (const station of level.extinguisherStations) {
+      if (station.room !== room.id) continue;
+      // Position above the extinguisher, slightly offset from the wall
+      const posterX = station.x;
+      const posterZ = station.z + 1.2;  // Above the station
+      // Check it's not too close to portals
+      const tooCloseToPortal = level.portals.some((p) =>
+        Math.abs(posterX - p.x) < p.w / 2 + 0.5 && Math.abs(posterZ - p.z) < p.d / 2 + 0.5
+      );
+      if (!tooCloseToPortal) {
+        level.wallArt.push({
+          x: posterX,
+          z: posterZ,
+          w: 0.8,
+
+          color: artColors[Math.floor(Math.random() * artColors.length)],
+          isPoster: true,
+          posterType: station.extinguisher as FireType,
         });
       }
     }
