@@ -348,17 +348,34 @@ class AudioEngine {
         this.tone(988, 0.08, 0.18, "triangle", 0.1);
         break;
       case "fire-ambient":
-  // Pleasant ambient fire sound: gentle crackling with warm tones
-  const fireVol = 0.03 * this.fireVolume;
-  this.tone(100 + Math.random() * 30, 0, 0.08, "sine", fireVol);
-  this.tone(180 + Math.random() * 50, 0.05, 0.04, "triangle", fireVol * 0.67);
-  this.burst(0.1, 200 + Math.random() * 100, "lowpass", fireVol, 300);
-  break;
+        // Fire ambient: only occasional sparks, like a campfire
+        // Only play a spark occasionally (1 in 3 chance)
+        if (Math.random() < 0.33) {
+          const sparkVol = 0.08 * this.fireVolume;
+          // High-frequency spark/crack sound
+          this.tone(800 + Math.random() * 400, 0, 0.04, "triangle", sparkVol);
+          this.tone(1200 + Math.random() * 300, 0.02, 0.03, "square", sparkVol * 0.5);
+          // A tiny burst of noise for the "pop"
+          if (this.ctx && this.master && this.noise) {
+            const t = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noise;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "highpass";
+            filter.frequency.value = 2000;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.04 * this.fireVolume, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+            src.connect(filter).connect(gain).connect(this.master);
+            src.start(t);
+            src.stop(t + 0.04);
+            src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
+          }
+        }
+        break;
       case "rabbit-chatter":
-        // Cute chirp sounds like Animal Crossing rabbits
-        this.tone(440 + Math.random() * 80, 0, 0.06, "triangle", 0.1);
-        this.tone(660 + Math.random() * 60, 0.04, 0.08, "sine", 0.08);
-        this.tone(880 + Math.random() * 40, 0.08, 0.06, "triangle", 0.06);
+        // Rabbits only make soft footstep sounds like the main character
+        // (no chatter sound, just steps)
         break;
     }
   }
