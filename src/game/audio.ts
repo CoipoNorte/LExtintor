@@ -34,6 +34,8 @@ class AudioEngine {
   private music: MusicTransport | null = null;
   private musicEnabled = true;
   private musicVolume = 0.45;
+  private stepVolume = 0.5;
+  private fireVolume = 0.3;
   private scene: MusicScene = "menu";
   private foreground = true;
   muted = false;
@@ -95,6 +97,14 @@ class AudioEngine {
     this.musicEnabled = enabled;
     this.musicVolume = volume;
     this.music?.configure(enabled && !this.muted, volume);
+  }
+
+  setStepVolume(volume: number) {
+    this.stepVolume = Math.max(0, Math.min(1, volume));
+  }
+
+  setFireVolume(volume: number) {
+    this.fireVolume = Math.max(0, Math.min(1, volume));
   }
 
   setScene(scene: MusicScene) {
@@ -301,8 +311,9 @@ class AudioEngine {
         break;
       case "step":
         // Footstep sound: soft thud with impact and slight noise
-        this.tone(120 + Math.random() * 30, 0, 0.06, "triangle", 0.04 * vol);
-        this.tone(80 + Math.random() * 20, 0, 0.08, "sine", 0.03 * vol);
+        const stepVol = 0.04 * this.stepVolume;
+        this.tone(120 + Math.random() * 30, 0, 0.06, "triangle", stepVol);
+        this.tone(80 + Math.random() * 20, 0, 0.08, "sine", stepVol * 0.75);
         if (this.ctx && this.master && this.noise) {
           const t = this.ctx.currentTime;
           const src = this.ctx.createBufferSource();
@@ -311,7 +322,7 @@ class AudioEngine {
           filter.type = "lowpass";
           filter.frequency.value = 400;
           const gain = this.ctx.createGain();
-          gain.gain.setValueAtTime(0.05 * vol, t);
+          gain.gain.setValueAtTime(0.05 * this.stepVolume, t);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
           src.connect(filter).connect(gain).connect(this.master);
           src.start(t);
@@ -338,9 +349,10 @@ class AudioEngine {
         break;
       case "fire-ambient":
   // Pleasant ambient fire sound: gentle crackling with warm tones
-  this.tone(100 + Math.random() * 30, 0, 0.08, "sine", 0.03);
-  this.tone(180 + Math.random() * 50, 0.05, 0.04, "triangle", 0.02);
-  this.burst(0.1, 200 + Math.random() * 100, "lowpass", 0.03, 300);
+  const fireVol = 0.03 * this.fireVolume;
+  this.tone(100 + Math.random() * 30, 0, 0.08, "sine", fireVol);
+  this.tone(180 + Math.random() * 50, 0.05, 0.04, "triangle", fireVol * 0.67);
+  this.burst(0.1, 200 + Math.random() * 100, "lowpass", fireVol, 300);
   break;
       case "rabbit-chatter":
         // Cute chirp sounds like Animal Crossing rabbits

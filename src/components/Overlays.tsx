@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import type { FloorClearInfo, GameOverInfo, HudState, LevelInfo } from "@/game/engine";
-import type { ScoreEntry, MusicSettings } from "@/game/storage";
+import type { ScoreEntry, MusicSettings, AudioSettings } from "@/game/storage";
+import { audio } from "@/game/audio";
 import type { SaveStatus } from "@/hooks/useProgress";
 import MusicControl from "./MusicControl";
 import SaveIndicator from "./SaveIndicator";
@@ -252,6 +253,8 @@ interface PauseProps {
   music: MusicSettings;
   onToggleMusic: () => void;
   onMusicVolume: (value: number) => void;
+  audioSettings: AudioSettings;
+  onAudioSettingsChange: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   onRetrySave: () => void;
@@ -274,6 +277,8 @@ export function PauseOverlay({
   music,
   onToggleMusic,
   onMusicVolume,
+  audioSettings,
+  onAudioSettingsChange,
   saveStatus,
   saveError,
   onRetrySave,
@@ -357,6 +362,49 @@ export function PauseOverlay({
           >
             <KeyboardIcon className="h-3.5 w-3.5" /> Configuración
           </button>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={onToggleSound}
+          className="flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left"
+        >
+          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+            {muted ? <SoundOffIcon className="h-3.5 w-3.5" /> : <SoundOnIcon className="h-3.5 w-3.5" />}
+            Sonido
+          </span>
+          <span className={cn("toggle scale-[0.85]", !muted && "on")} />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleTilt}
+          className={cn(
+            "flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left",
+            !canTilt && "opacity-45"
+          )}
+          disabled={!canTilt}
+        >
+          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+            <TiltIcon className="h-3.5 w-3.5" /> Inclinar
+          </span>
+          <span className={cn("toggle scale-[0.85]", tiltOn && "on")} />
+        </button>
+      </div>
+
+      <div className="mt-2">
+        <MusicControl settings={music} muted={muted} onToggle={onToggleMusic} onVolume={onMusicVolume} />
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] font-medium text-ink-soft/60">Fuego</span>
+          <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.fireVolume * 100)}
+            onChange={(e) => {
+              const vol = Number(e.target.value) / 100;
+              onAudioSettingsChange?.();
+              audio.setFireVolume(vol);
+            }}
+            className="w-24 accent-[#4f6554]" />
+          <span className="tabular w-7 text-right">{Math.round(audioSettings.fireVolume * 100)}%</span>
         </div>
       </div>
 

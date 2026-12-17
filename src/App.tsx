@@ -17,14 +17,16 @@ import {
   saveMouseColor,
   type MouseColor,
   loadMuted,
-  loadMusicSettings,
+  loadAudioSettings,
+  saveAudioSettings,
+  type AudioSettings,
+  type MusicSettings,
+  type ScoreEntry,
   loadScores,
   loadTilt,
   saveMuted,
-  saveMusicSettings,
   saveScore,
   saveTilt,
-  type ScoreEntry,
 } from "@/game/storage";
 import StartScreen from "@/components/StartScreen";
 import GameHud, { type ToastItem } from "@/components/GameHud";
@@ -83,7 +85,8 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
   const [muted, setMuted] = useState(() => loadMuted());
-  const [music, setMusic] = useState(loadMusicSettings);
+  const [music, setMusic] = useState<MusicSettings>(() => loadAudioSettings().music);
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
   const [mouseColor, setMouseColor] = useState<MouseColor>(() => loadMouseColor());
   const [controls, setControls] = useState<ControlBindings>(() => loadControls());
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -187,8 +190,14 @@ export default function App() {
 
   useEffect(() => {
     audio.setMusic(music.enabled, music.volume);
-    saveMusicSettings(music);
-  }, [music]);
+    saveAudioSettings(audioSettings);
+  }, [music, audioSettings]);
+
+  useEffect(() => {
+    audio.setStepVolume(audioSettings.stepVolume);
+    audio.setFireVolume(audioSettings.fireVolume);
+    saveAudioSettings(audioSettings);
+  }, [audioSettings]);
 
   useEffect(() => { audio.setScene(screen); }, [screen]);
 
@@ -597,6 +606,8 @@ export default function App() {
               music={music}
               onToggleMusic={toggleMusic}
               onMusicVolume={changeMusicVolume}
+              audioSettings={audioSettings}
+              onAudioSettingsChange={() => setAudioSettings(audioSettings)}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}

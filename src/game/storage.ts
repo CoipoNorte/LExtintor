@@ -101,17 +101,27 @@ export function saveMouseColor(value: MouseColor) {
 
 export interface MusicSettings { enabled: boolean; volume: number }
 
-export function loadMusicSettings(): MusicSettings {
-  try {
-    const raw = JSON.parse(localStorage.getItem("raton-bombero:music:v1") ?? "null");
-    if (typeof raw?.enabled === "boolean" && Number.isFinite(raw?.volume)) {
-      return { enabled: raw.enabled, volume: Math.max(0, Math.min(1, raw.volume)) };
-    }
-  } catch { /* unavailable or invalid preferences */ }
-  return { enabled: true, volume: 0.45 };
+export interface AudioSettings {
+  music: MusicSettings;
+  stepVolume: number;
+  fireVolume: number;
 }
 
-export function saveMusicSettings(settings: MusicSettings) {
-  try { localStorage.setItem("raton-bombero:music:v1", JSON.stringify(settings)); }
+export function loadAudioSettings(): AudioSettings {
+  try {
+    const raw = JSON.parse(localStorage.getItem("raton-bombero:audio:v1") ?? "null");
+    if (typeof raw?.music?.enabled === "boolean" && Number.isFinite(raw?.music?.volume) && Number.isFinite(raw?.stepVolume) && Number.isFinite(raw?.fireVolume)) {
+      return {
+        music: { enabled: raw.music.enabled, volume: Math.max(0, Math.min(1, raw.music.volume)) },
+        stepVolume: Math.max(0, Math.min(1, raw.stepVolume)),
+        fireVolume: Math.max(0, Math.min(1, raw.fireVolume)),
+      };
+    }
+  } catch { /* unavailable or invalid preferences */ }
+  return { music: { enabled: true, volume: 0.45 }, stepVolume: 0.5, fireVolume: 0.3 };
+}
+
+export function saveAudioSettings(settings: AudioSettings) {
+  try { localStorage.setItem("raton-bombero:audio:v1", JSON.stringify(settings)); }
   catch { /* Preferences are optional; progress uses IndexedDB. */ }
 }
