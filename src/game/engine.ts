@@ -7,7 +7,7 @@ import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from ".
 import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
-import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, FIRE_NAMES, idealExtinguisherForFireType, nextExtinguisher, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, FIRE_NAMES, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
@@ -1332,13 +1332,19 @@ export class GameEngine {
   /** Cambia de extintor (tecla secundaria B por defecto, botón táctil o mando). */
   cycleExtinguisher() {
     if (this.phase !== "playing" || this.paused) return;
+    // Always use the current extinguisher type - no cycling
+    // This ensures extinguisher A always gives A regardless of how many times pressed
     const stType = this.nearbyStationType();
-    // Near a wall station: first press picks up that station's type; further presses cycle.
     if (stType && this.extinguisherType !== stType) {
       this.extinguisherType = stType;
     } else {
-      this.extinguisherType = nextExtinguisher(this.extinguisherType);
+      // No cycling - keep current type so A always gives A
     }
+    this.rig.setExtinguisher(this.extinguisherType);
+    audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
+    this.switchAnim = 1;
+    this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
+    this.emitHud();
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;

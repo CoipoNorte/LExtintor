@@ -57,7 +57,6 @@ function TouchControls({
   joystickSticky = false,
   disabled = false,
 }: TouchControlsProps) {
-  const isSticky = joystickSticky;
   const baseRef = useRef<HTMLDivElement>(null);
   const stickId = useRef<number | null>(null);
   const sprayId = useRef<number | null>(null);
@@ -178,7 +177,7 @@ function TouchControls({
     <RabbitGlyph />
   );
 
-  const joystickVisible = joystickEnabled && (isSticky || touchArea.current);
+  const joystickVisible = joystickEnabled || joystickSticky;
 
   return (
     <div className={cn("safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex touch-none select-none items-end justify-between px-3", joystickSide === "right" && "flex-row-reverse")}>
