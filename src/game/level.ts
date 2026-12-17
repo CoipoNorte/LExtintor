@@ -326,19 +326,21 @@ function createLayout(floor: number, seed: number): LevelDef {
         default:
           add("desk", -0.6, -0.85, 1.65, 0.85, 0.76);
           add("desk", 0.6, 0.85, 1.65, 0.85, 0.76);
-          add("chair", -0.6, -0.1, 0.5, 0.5, 0.35, false);
+          add("chair", -0.6, -0.1, 0.5, 0.5, 0.35, false, Math.PI);
       }
     }
     // Varied plants: different sizes and positions
+  // Plants only in corners (no center placement)
   const plantVariants = [
     { x: 2.65, z: -2.65, w: 0.6, d: 0.6 },  // right-back
     { x: -2.65, z: 2.65, w: 0.6, d: 0.6 },  // left-front
-    { x: 0, z: 0, w: 0.5, d: 0.5 },        // center
   ];
   const plantIdx = room.id % plantVariants.length;
   const pv = plantVariants[plantIdx];
   add("plant", pv.x, pv.z, pv.w, pv.d, 1, false);
   }
+
+  // Center plant removed - only corner plants
 
   // Estaciones decorativas por sala: máximo 2 extintores por habitación.
     // Se colocan en esquinas o mitad de pared (fuera de camino, sin colisionar).
@@ -541,39 +543,8 @@ function createLayout(floor: number, seed: number): LevelDef {
         });
       }
     }
-    // Add posters above extinguishers for this room (only if no wall poster exists nearby)
-    // First check if any wall poster is near an extinguisher station
-    // Wall art has no 'room' property, so check position proximity instead
-    const hasNearWallPoster = level.wallArt.some((wa) =>
-      wa.isPoster && 
-      level.extinguisherStations.some((station) =>
-        Math.abs(wa.x - station.x) < 1 && Math.abs(wa.z - (station.z + 1.2)) < 1
-      )
-    );
-    if (!hasNearWallPoster) {
-      // Add posters above each extinguisher station
-      for (const station of level.extinguisherStations) {
-        if (station.room !== room.id) continue;
-        // Position above the extinguisher, slightly offset from the wall
-        const posterX = station.x;
-        const posterZ = station.z + 1.2;  // Above the station
-        // Check it's not too close to portals
-        const tooCloseToPortal = level.portals.some((p) =>
-          Math.abs(posterX - p.x) < p.w / 2 + 0.5 && Math.abs(posterZ - p.z) < p.d / 2 + 0.5
-        );
-        if (!tooCloseToPortal) {
-          level.wallArt.push({
-            x: posterX,
-            z: posterZ,
-            w: 0.8,
-
-            color: artColors[Math.floor(Math.random() * artColors.length)],
-            isPoster: true,
-            posterType: station.extinguisher as FireType,
-          });
-        }
-      }
-    }
+    // Posters only on walls - no floating posters above extinguishers
+    // (removed poster-above-extinguisher logic to ensure posters are always on walls)
     if (room.id === startId) continue;
     const taken = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
     const free = (x: number, z: number, w: number, d: number) =>
