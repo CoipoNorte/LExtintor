@@ -341,10 +341,9 @@ function createLayout(floor: number, seed: number): LevelDef {
   }
 
   // Estaciones decorativas por sala: máximo 2 extintores por habitación.
-  // Se colocan en esquinas de la pared (fuera de camino, sin colisionar).
-  // Los tipos coinciden con los focos principales de la habitación.
-  {
-    const furnitureRectsAll = level.furniture.map(furnitureBounds);
+    // Se colocan en esquinas de la pared (fuera de camino, sin colisionar).
+    // Los tipos coinciden con los focos principales de la habitación.
+    {
     // Estaciones decorativas por sala (máximo 2 por habitación)
     for (const room of rooms) {
       const roomSpawns = level.spawns.filter((sp) => sp.room === room.id);
@@ -359,9 +358,13 @@ function createLayout(floor: number, seed: number): LevelDef {
         { x: room.x1 + 0.6, z: room.z0 + 0.6 },
       ];
       let placedCount = 0;
+      // Solo muebles de esta habitación para colisión
+      const furnitureRects = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
       for (const corner of cornerPositions) {
         if (placedCount >= 2) break;
-        if (!blocksPoint(furnitureRectsAll, corner.x, corner.z, 0.32)) {
+        // Verificar colisión solo con muebles de esta habitación, con margen mayor
+        const blocked = furnitureRects.some((r) => Math.abs(r.x - corner.x) < (r.w + 0.4) / 2 + 0.5 && Math.abs(r.z - corner.z) < (r.d + 0.4) / 2 + 0.5);
+        if (!blocked) {
           const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
           level.extinguisherStations.push({
             id: `station-${room.id}-corner-${placedCount}`, x: corner.x, z: corner.z, room: room.id, extinguisher: extinguisherType,
@@ -386,11 +389,15 @@ function createLayout(floor: number, seed: number): LevelDef {
           const wall = exteriorWalls[placedCount];
           const centerX = wall.x + (wall.w > 0 ? wall.w / 2 : 0);
           const centerZ = wall.z + (wall.d > 0 ? wall.d / 2 : 0);
-          const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
-          level.extinguisherStations.push({
-            id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
-          });
-          placedCount++;
+          // Verificar que no haya muebles cerca de la pared
+          const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 0.3) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 0.3));
+          if (wallFurniture.length === 0) {
+            const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
+            level.extinguisherStations.push({
+              id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
+            });
+            placedCount++;
+          }
         } else {
           break;
         }
@@ -440,12 +447,19 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
     // Asegurar que no esté dentro de muebles - mover si es necesario
     const furnitureRects = level.furniture.filter((f) => f.room === level.spawns[fi].room).map(furnitureBounds);
-    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.4) / 2 + 0.3);
-    const blockedZ = furnitureRects.some((r) => Math.abs(r.z - spot.z) < (r.d + 0.4) / 2 + 0.3);
-    const marginX = blockedX ? 0.5 : 0;
-    const marginZ = blockedZ ? 0.5 : 0;
-    if (room) {
-      spot = { x: Math.max(room.x0 + 0.3, Math.min(room.x1 - 0.3, spot.x + marginX)), z: Math.max(room.z0 + 0.3, Math.min(room.z1 - 0.3, spot.z + marginZ)) };
+    // Verificar colisión en ambas dimensiones con margen amplio
+    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.6) / 2 + 0.6);
+    const blockedZ = furnitureRects.some((r) => Math.abs(r.z - spot.z) < (r.d + 0.6) / 2 + 0.6);
+    const marginX = blockedX ? 0.8 : 0;
+    const marginZ = blockedZ ? 0.8 : 0;
+    // room is defined earlier as const room = level.rooms.find((r) => r.id === level.spawns[fi].room)
+    // Asegurar que el extintor esté dentro de los límites de la habitación con margen
+    spot = { x: Math.max(room!.x0 + 0.5, Math.min(room!.x1 - 0.5, spot.x + marginX)), z: Math.max(room!.z0 + 0.5, Math.min(room!.z1 - 0.5, spot.z + marginZ)) };
+    // Verificar finalmente que no esté dentro de muebles después del movimiento
+    const finalBlocked = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.5) && Math.abs(r.z - spot.z) < (r.d + 0.5));
+    if (finalBlocked) {
+      // Mover a posición central de la habitación si está bloqueado
+      spot = { x: (room!.x0 + room!.x1) / 2, z: (room!.z0 + room!.z1) / 2 };
     }
     level.extinguisherStations.push({
       id: `fire-station-${fi}`, x: spot.x, z: spot.z, room: level.spawns[fi].room, extinguisher: idealType,
