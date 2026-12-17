@@ -610,14 +610,18 @@ export class GameEngine {
     const b = this.builder;
     const g = this.levelGroup;
     for (const art of this.level.wallArt) {
-      const rotY = (art.orientation ?? 0) * (Math.PI / 2);
-      // Build poster boxes relative to origin, then rotate
-      const frame = b.box(g, art.x, 0.66, art.z + 0.015, art.w, 0.5, 0.03, "#6b4a2f", false);
-      const picture = b.box(g, art.x, 0.66, art.z + 0.034, art.w - 0.12, 0.38, 0.012, art.color, false);
-      const accent = b.box(g, art.x - art.w * 0.12, 0.62, art.z + 0.043, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
-      frame.rotation.y = rotY;
-      picture.rotation.y = rotY;
-      accent.rotation.y = rotY;
+      const orientation = art.orientation ?? 0;
+      // Rotate so the poster's front (local +Z) points into the room:
+      // 0=north wall -> +Z (south), 1=east wall -> -X (west),
+      // 2=south wall -> -Z (north), 3=west wall -> +X (east).
+      const rotY = ((4 - orientation) % 4) * (Math.PI / 2);
+      const group = new THREE.Group();
+      group.position.set(art.x, 0, art.z);
+      group.rotation.y = rotY;
+      b.box(group, 0, 0.66, 0, art.w, 0.5, 0.03, "#6b4a2f", false);
+      b.box(group, 0, 0.66, 0.019, art.w - 0.12, 0.38, 0.012, art.color, false);
+      b.box(group, -art.w * 0.12, 0.62, 0.028, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
+      g.add(group);
     }
   }
 

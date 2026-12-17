@@ -513,42 +513,88 @@ function createLayout(floor: number, seed: number): LevelDef {
     level.portals.some((p) => Math.abs(x - p.x) < p.w / 2 + clearance && Math.abs(z - p.z) < p.d / 2 + clearance);
   for (const room of rooms) {
     if (room.id === exitId) continue;
-    // Back (north) wall segments that belong to this room, trimmed to it.
-    const segments = level.walls
-      .filter((w) => w.d < 0.5 && Math.abs(w.z - room.z0) < 0.2)
-      .map((w) => ({
-        from: Math.max(w.x - w.w / 2, room.x0 + 0.35),
-        to: Math.min(w.x + w.w / 2, room.x1 - 0.35),
-        face: w.z + w.d / 2,
-      }))
-      .filter((seg) => seg.to - seg.from >= 1.25)
-      .sort((a, b) => (b.to - b.from) - (a.to - a.from));
     const pieces = room.id === startId ? 1 : 1 + (rng() > 0.55 ? 1 : 0);
-    for (const seg of segments.slice(0, pieces)) {
-      const w = Math.min(0.95, seg.to - seg.from - 0.4);
-      // Determine poster orientation from wall face: 0=north, 1=east, 2=south, 3=west
-      let orientation = 0; // default: north-facing
-      if (seg.face === 1) orientation = 1; // east wall -> poster faces east
-      else if (seg.face === -1) orientation = 3; // west wall -> poster faces west
-      // Add a poster on some walls teaching extinguisher use
-      if (rng() > 0.5) {
-        level.wallArt.push({
-          x: (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, seg.to - seg.from - w - 0.4),
-          z: seg.face + 0.02,
-          w,
-          color: artColors[Math.floor(rng() * artColors.length)],
-          isPoster: true,
-          posterType: FIRE_TYPES[Math.floor(rng() * FIRE_TYPES.length)],
-          orientation: orientation,
-        });
+    type Seg = { from: number; to: number; face: number; orientation: number; horizontal: boolean };
+    const allSegs: Seg[] = [];
+    // North walls: thin in z (d < 0.5), near room.z0
+    level.walls
+      .filter((w) => w.d < 0.5 && Math.abs(w.z - room.z0) < 0.2)
+      .forEach((w) => {
+        const from = Math.max(w.x - w.w / 2, room.x0 + 0.35);
+        const to = Math.min(w.x + w.w / 2, room.x1 - 0.35);
+        if (to - from >= 1.25) allSegs.push({ from, to, face: w.z + w.d / 2, orientation: 0, horizontal: true });
+      });
+    // South walls: thin in z, near room.z1
+    level.walls
+      .filter((w) => w.d < 0.5 && Math.abs(w.z - room.z1) < 0.2)
+      .forEach((w) => {
+        const from = Math.max(w.x - w.w / 2, room.x0 + 0.35);
+        const to = Math.min(w.x + w.w / 2, room.x1 - 0.35);
+        if (to - from >= 1.25) allSegs.push({ from, to, face: w.z - w.d / 2, orientation: 2, horizontal: true });
+      });
+    // East walls: thin in x (w < 0.5), near room.x1
+    level.walls
+      .filter((w) => w.w < 0.5 && Math.abs(w.x - room.x1) < 0.2)
+      .forEach((w) => {
+        const from = Math.max(w.z - w.d / 2, room.z0 + 0.35);
+        const to = Math.min(w.z + w.d / 2, room.z1 - 0.35);
+        if (to - from >= 1.25) allSegs.push({ from, to, face: w.x - w.w / 2, orientation: 1, horizontal: false });
+      });
+    // West walls: thin in x, near room.x0
+    level.walls
+      .filter((w) => w.w < 0.5 && Math.abs(w.x - room.x0) < 0.2)
+      .forEach((w) => {
+        const from = Math.max(w.z - w.d / 2, room.z0 + 0.35);
+        const to = Math.min(w.z + w.d / 2, room.z1 - 0.35);
+        if (to - from >= 1.25) allSegs.push({ from, to, face: w.x + w.w / 2, orientation: 3, horizontal: false });
+      });
+    allSegs.sort((a, b) => (b.to - b.from) - (a.to - a.from));
+    for (const seg of allSegs.slice(0, pieces)) {
+      const len = seg.to - seg.from;
+      const w = Math.min(0.95, len - 0.4);
+      const center = (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, len - w - 0.4);
+      if (seg.horizontal) {
+        const zOffset = seg.orientation === 0 ? 0.02 : -0.02;
+        if (rng() > 0.5) {
+          level.wallArt.push({
+            x: center,
+            z: seg.face + zOffset,
+            w,
+            color: artColors[Math.floor(rng() * artColors.length)],
+            isPoster: true,
+            posterType: FIRE_TYPES[Math.floor(rng() * FIRE_TYPES.length)],
+            orientation: seg.orientation,
+          });
+        } else {
+          level.wallArt.push({
+            x: center,
+            z: seg.face + zOffset,
+            w,
+            color: artColors[Math.floor(rng() * artColors.length)],
+            orientation: seg.orientation,
+          });
+        }
       } else {
-        level.wallArt.push({
-          x: (seg.from + seg.to) / 2 + (rng() - 0.5) * Math.max(0, seg.to - seg.from - w - 0.4),
-          z: seg.face + 0.02,
-          w,
-          color: artColors[Math.floor(rng() * artColors.length)],
-          orientation: orientation,
-        });
+        const xOffset = seg.orientation === 1 ? -0.02 : 0.02;
+        if (rng() > 0.5) {
+          level.wallArt.push({
+            x: seg.face + xOffset,
+            z: center,
+            w,
+            color: artColors[Math.floor(rng() * artColors.length)],
+            isPoster: true,
+            posterType: FIRE_TYPES[Math.floor(rng() * FIRE_TYPES.length)],
+            orientation: seg.orientation,
+          });
+        } else {
+          level.wallArt.push({
+            x: seg.face + xOffset,
+            z: center,
+            w,
+            color: artColors[Math.floor(rng() * artColors.length)],
+            orientation: seg.orientation,
+          });
+        }
       }
     }
     // Posters only on walls - no floating posters above extinguishers

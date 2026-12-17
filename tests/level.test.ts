@@ -68,11 +68,25 @@ test("decor never floats: pictures hang on real walls, corner pieces stay out of
   for (let seed = 0; seed < 200; seed++) {
     const level = generateLevel(seed % 25 + 1, seed * 13 + 5);
     for (const art of level.wallArt) {
-      const wall = level.walls.find((w) =>
-        w.d < 0.5 &&
-        Math.abs(w.z + w.d / 2 + 0.02 - art.z) < 0.01 &&
-        art.x - art.w / 2 >= w.x - w.w / 2 - 0.001 &&
-        art.x + art.w / 2 <= w.x + w.w / 2 + 0.001);
+      let wall;
+      const orientation = art.orientation ?? 0;
+      if (orientation === 0 || orientation === 2) {
+        // horizontal wall: north (orientation 0) or south (orientation 2)
+        const isNorth = orientation === 0;
+        wall = level.walls.find((w) =>
+          w.d < 0.5 &&
+          Math.abs((isNorth ? w.z + w.d / 2 : w.z - w.d / 2) + (isNorth ? 0.02 : -0.02) - art.z) < 0.01 &&
+          art.x - art.w / 2 >= w.x - w.w / 2 - 0.001 &&
+          art.x + art.w / 2 <= w.x + w.w / 2 + 0.001);
+      } else {
+        // vertical wall: east (orientation 1) or west (orientation 3)
+        const isEast = orientation === 1;
+        wall = level.walls.find((w) =>
+          w.w < 0.5 &&
+          Math.abs((isEast ? w.x - w.w / 2 : w.x + w.w / 2) + (isEast ? -0.02 : 0.02) - art.x) < 0.01 &&
+          art.z - art.w / 2 >= w.z - w.d / 2 - 0.001 &&
+          art.z + art.w / 2 <= w.z + w.d / 2 + 0.001);
+      }
       assert.ok(wall, `seed ${seed}: picture at ${art.x.toFixed(2)},${art.z.toFixed(2)} has no wall behind it`);
       for (const p of level.portals) {
         const overlapX = Math.abs(art.x - p.x) < art.w / 2 + p.w / 2;
