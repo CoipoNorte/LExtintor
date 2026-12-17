@@ -345,66 +345,42 @@ function createLayout(floor: number, seed: number): LevelDef {
   // Center plant removed - only corner plants
 
   // Estaciones decorativas por sala: máximo 2 extintores por habitación.
-    // Se colocan en esquinas o mitad de pared (fuera de camino, sin colisionar).
-    // Los tipos coinciden con los focos principales de la habitación.
-    // Se cuenta el total por habitación para no exceder el límite de 2.
-    {
-    // Estaciones decorativas por sala (máximo 2 por habitación)
-    for (const room of rooms) {
-      const roomSpawns = level.spawns.filter((sp) => sp.room === room.id);
-      const classes = [...new Set(roomSpawns.map((sp) => sp.fireType))];
-      const ideal1 = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
-      const ideal2 = classes.length > 1 ? idealExtinguisherForFireType(classes[1]) : "A";
-      // Posiciones de esquina en orden fijo (se omite la esquina inferior derecha por perspectiva perpendicular)
-      const cornerPositions = [
-        { x: room.x0 + 0.6, z: room.z0 + 0.6 },
-        { x: room.x0 + 0.6, z: room.z1 - 0.6 },
-        { x: room.x1 - 0.6, z: room.z1 - 0.6 },
-        { x: room.x1 + 0.6, z: room.z0 + 0.6 },
-      ];
-      let placedCount = 0;
-      // Solo muebles de esta habitación para colisión - margen amplio para visibilidad
-      const furnitureRects = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
-      // Tracking de posiciones ya usadas para evitar duplicados en la misma habitación
-      const usedPositions = new Set<string>();
-      // Colocar extinguishers en centros de paredes exteriores (no en esquinas)
-      // Priorizar paredes que no sean del pasillo central
-      const hallwayWallPriority = [2, 3]; // este, oeste - evitar norte/sur que podrían ser pasillos
-      const wallPriorities = [0, 1, 2, 3];
-      // Reordenar prioridades: evitar pasillos, preferir paredes laterales
-      const orderedWalls = [...wallPriorities].sort((a, b) => {
-        // Dar preferencia a paredes este/oeste sobre norte/sur
-        const hallwayPenalty = (w) => {
-          // Norte y sur son más likely pasillos
-          if (w === 0 || w === 1) return 2; // norte/sur penalty
-          return 0; // este/oeste mejor
-        };
-        return hallwayPenalty(a) - hallwayPenalty(b);
-      });
+  // Se colocan en centros de paredes exteriores (no en esquinas), priorizando paredes laterales
+  // sobre pasillos para mejor visibilidad desde la perspectiva isométrica.
+  // Los tipos coinciden con los focos principales de la habitación.
+  // Se cuenta el total por habitación para no exceder el límite de 2.
+  for (const room of rooms) {
+    const roomSpawns = level.spawns.filter((sp) => sp.room === room.id);
+    const classes = [...new Set(roomSpawns.map((sp) => sp.fireType))];
+    const ideal1 = classes.length > 0 ? idealExtinguisherForFireType(classes[0]) : "A";
+    const ideal2 = classes.length > 1 ? idealExtinguisherForFireType(classes[1]) : "A";
+    // Priorizar paredes este/oeste (laterales) sobre norte/sur (posible pasillo)
+    const wallPriorities = [2, 3, 0, 1]; // este, oeste, norte, sur
+    let placedCount = 0;
 
-      // Intentar colocar en paredes en orden de prioridad
-      for (const pw of orderedWalls) {
-        let wallX = 0, wallZ = 0, wallW = 0, wallD = 0;
-        if (pw === 0) { wallZ = room.z0; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // norte
-        else if (pw === 1) { wallZ = room.z1; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // sur
-        else if (pw === 2) { wallX = room.x0; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // este
-        else if (pw === 3) { wallX = room.x1; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // oeste
+    // Tracking de posiciones ya usadas para evitar duplicados en la misma habitación
+    const usedPositions = new Set<string>();
 
-        const centerX = wallX + wallW / 2;
-        const centerZ = wallZ + wallD / 2;
+    // Intentar colocar en paredes en orden de prioridad
+    for (const pw of wallPriorities) {
+      let wallX = 0, wallZ = 0, wallW = 0, wallD = 0;
+      if (pw === 0) { wallZ = room.z0; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // norte
+      else if (pw === 1) { wallZ = room.z1; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // sur
+      else if (pw === 2) { wallX = room.x0; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // este
+      else if (pw === 3) { wallX = room.x1; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // oeste
 
-        // Verificar que no haya muebles cerca de la pared - margen amplio para visibilidad
-        const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 1.0) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 1.0));
-        if (wallFurniture.length === 0 && placedCount < 2) {
-          // Alternar tipo de extintor
-          const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
-          level.extinguisherStations.push({
-            id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
-          });
-          }
-        } else {
-          break;
-        }
+      const centerX = wallX + wallW / 2;
+      const centerZ = wallZ + wallD / 2;
+
+      // Verificar que no haya muebles cerca de la pared - margen amplio para visibilidad
+      const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 1.0) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 1.0));
+      if (wallFurniture.length === 0 && placedCount < 2) {
+        // Alternar tipo de extintor
+        const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
+        level.extinguisherStations.push({
+          id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
+        });
+        placedCount++;
       }
     }
   }
@@ -423,6 +399,14 @@ function createLayout(floor: number, seed: number): LevelDef {
     let spot: { x: number; z: number } = { x: fp.x, z: fp.z };
     if (room && (existingStationsPerRoom.get(room.id) ?? 0) >= 2) {
       // Still need to set the spot for collision checks below, but won't add to stations
+      // We'll use a central position as placeholder
+      spot = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 };
+    }
+    const idealType = IDEAL_EXTINGUISHER[level.spawns[fi].fireType];
+    if (room) {
+      // Las paredes se identifican por su posición: z0=norte, z1=sur, x0=este, x1=oeste
+      const wallPriorities = [0, 1, 2, 3]; // z0, z1, x0, x1
+      let selectedWallIdx = 0;
       let bestDist = Infinity;
       // Revisar todas las direcciones y elegir la pared opuesta al fuego
       for (let wi = 0; wi < wallPriorities.length; wi++) {
@@ -455,7 +439,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     // Asegurar que no esté dentro de muebles - mover si es necesario
     const furnitureRects = level.furniture.filter((f) => f.room === level.spawns[fi].room).map(furnitureBounds);
     // Verificar colisión en ambas dimensiones con margen amplio
-    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.8) / 2 + 0.8);;
+    const blockedX = furnitureRects.some((r) => Math.abs(r.x - spot.x) < (r.w + 0.8) / 2 + 0.8);
     const blockedZ = furnitureRects.some((r) => Math.abs(r.z - spot.z) < (r.d + 0.6) / 2 + 0.6);
     const marginX = blockedX ? 0.8 : 0;
     const marginZ = blockedZ ? 0.8 : 0;
@@ -678,7 +662,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
-    ...level.furniture.filter((f) => !["chair", "plant", "cart"].includes(f.kind)).map(furnitureBounds),
+    ...level.furniture.filter((f) => ![ "chair", "plant", "cart" ].includes(f.kind)).map(furnitureBounds),
   ];
 }
 
