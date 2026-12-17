@@ -9,9 +9,6 @@ export interface ControlBindings {
   switchExtinguisher: string;
   joystick: boolean;
   joystickSide: "left" | "right";
-  joystickSticky?: boolean;
-  /** Joystick mode: "fixed" keeps joystick in joystickSide position. "free" lets you tap anywhere on left side to move; joystick appears where you touch and disappears when you lift. */
-  joystickMode: "fixed" | "free";
   /** Target frame rate cap (60, 40, 30, 24). Lower values save battery. */
   fps: number;
 }
@@ -22,8 +19,6 @@ export const DEFAULT_CONTROLS: ControlBindings = {
   switchExtinguisher: "KeyB",
   joystick: true,
   joystickSide: "left",
-  joystickSticky: false,
-  joystickMode: "fixed" as const,
   fps: 60,
 };
 
@@ -42,8 +37,6 @@ export function loadControls(): ControlBindings {
         switchExtinguisher: typeof raw.switchExtinguisher === "string" ? raw.switchExtinguisher : DEFAULT_CONTROLS.switchExtinguisher,
         joystick: raw.joystick !== false,
         joystickSide: raw.joystickSide === "right" ? "right" : "left",
-        joystickSticky: raw.joystickSticky === true,
-        joystickMode: raw.joystickMode ?? "fixed",
         fps: [60, 40, 30, 24].includes(raw.fps) ? raw.fps : DEFAULT_CONTROLS.fps,
       };
     }
@@ -55,7 +48,9 @@ export function loadControls(): ControlBindings {
 
 export function saveControls(controls: ControlBindings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(controls));
+    // Remove joystickMode and joystickSticky for compatibility
+    const { joystickMode, joystickSticky, ...rest } = controls;
+    localStorage.setItem(KEY, JSON.stringify(rest));
   } catch {
     /* preferences are optional */
   }

@@ -1392,9 +1392,16 @@ export class GameEngine {
 
   /** Check if Momo is near an extinguisher station. */
   private isNearExtinguisher(): boolean {
+    // Determine player room based on position
+    const playerRoom = this.level.rooms.find((r) => {
+      return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
+    });
+    const stations = playerRoom
+      ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
+      : this.level.extinguisherStations;
     const px = this.player.x;
     const pz = this.player.z;
-    for (const st of this.level.extinguisherStations) {
+    for (const st of stations) {
       if (Math.hypot(st.x - px, st.z - pz) < 2.0) return true;
     }
     return false;
@@ -1402,10 +1409,17 @@ export class GameEngine {
 
   /** Returns the extinguisher type of the nearest station within range, or null. */
   private nearbyStationType(): ExtinguisherType | null {
+    // Determine player room based on position
+    const playerRoom = this.level.rooms.find((r) => {
+      return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
+    });
+    const stations = playerRoom
+      ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
+      : this.level.extinguisherStations;
     const px = this.player.x;
     const pz = this.player.z;
     let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
-    for (const st of this.level.extinguisherStations) {
+    for (const st of stations) {
       const d = Math.hypot(st.x - px, st.z - pz);
       if (d < 2.0 && (!best || d < best.dist)) best = { st: st as { extinguisher: ExtinguisherType }, dist: d };
     }

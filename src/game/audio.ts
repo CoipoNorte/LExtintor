@@ -101,6 +101,8 @@ class AudioEngine {
 
   setStepVolume(volume: number) {
     this.stepVolume = Math.max(0, Math.min(1, volume));
+    // Ensure audible minimum when at max
+    if (this.stepVolume > 0.5) this.stepVolume = Math.min(1, this.stepVolume * 2);
   }
 
   setFireVolume(volume: number) {
@@ -311,7 +313,7 @@ class AudioEngine {
         break;
       case "step":
         // Footstep sound: soft thud with impact and slight noise
-        const stepVol = 0.04 * this.stepVolume;
+        const stepVol = 0.1 * this.stepVolume;
         this.tone(120 + Math.random() * 30, 0, 0.06, "triangle", stepVol);
         this.tone(80 + Math.random() * 20, 0, 0.08, "sine", stepVol * 0.75);
         if (this.ctx && this.master && this.noise) {
@@ -351,7 +353,7 @@ class AudioEngine {
         // Fire ambient: only occasional sparks, like a campfire
         // Only play a spark occasionally (1 in 3 chance)
         if (Math.random() < 0.33) {
-          const sparkVol = 0.08 * this.fireVolume;
+          const sparkVol = 0.2 * this.fireVolume;
           // High-frequency spark/crack sound
           this.tone(800 + Math.random() * 400, 0, 0.04, "triangle", sparkVol);
           this.tone(1200 + Math.random() * 300, 0.02, 0.03, "square", sparkVol * 0.5);
