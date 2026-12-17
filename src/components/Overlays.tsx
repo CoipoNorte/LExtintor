@@ -408,6 +408,18 @@ export function PauseOverlay({
         </div>
       </div>
 
+      <div className="mt-2">
+        <span className="text-[9px] font-medium text-ink-soft/60">Pasos</span>
+        <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.stepVolume * 100)}
+          onChange={(e) => {
+            const vol = Number(e.target.value) / 100;
+            onAudioSettingsChange?.();
+            audio.setStepVolume(vol);
+          }}
+          className="w-24 accent-[#4f6554]" />
+        <span className="tabular w-7 text-right">{Math.round(audioSettings.stepVolume * 100)}%</span>
+      </div>
+
       <div className="mt-3 grid grid-cols-2 gap-1.5">
         <button
           type="button"
