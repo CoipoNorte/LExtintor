@@ -54,7 +54,7 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
   }, [capture, controls, onChange]);
 
   const reset = useCallback(() => {
-    onChange({ spray: "Space", interact: "KeyE", switchExtinguisher: "KeyB", joystick: true, joystickSide: "left", joystickSticky: false, fps: 60 });
+    onChange({ spray: "Space", interact: "KeyE", switchExtinguisher: "KeyB", joystick: true, joystickSide: "left", joystickSticky: false, joystickMode: "fixed", fps: 60 });
     setResetFlash(true);
     window.setTimeout(() => setResetFlash(false), 1200);
   }, [onChange]);
