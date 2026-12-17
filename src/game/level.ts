@@ -367,46 +367,43 @@ function createLayout(floor: number, seed: number): LevelDef {
       const furnitureRects = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
       // Tracking de posiciones ya usadas para evitar duplicados en la misma habitación
       const usedPositions = new Set<string>();
-      // Primero colocar en esquinas
-      for (const corner of cornerPositions) {
-        if (placedCount >= 2) break;
-        // Evitar posición idéntica a ya usada
-        const posKey = `${Math.round(corner.x * 10)}-${Math.round(corner.z * 10)}`;
-        if (usedPositions.has(posKey)) continue;
-        usedPositions.add(posKey);
-        // Verificar colisión solo con muebles de esta habitación - margen amplio para visibilidad
-        const blocked = furnitureRects.some((r) => Math.abs(r.x - corner.x) < (r.w + 0.6) && Math.abs(r.z - corner.z) < (r.d + 0.6));
-        if (!blocked) {
-          // Alternar tipo de extintor si ambos serían iguales
+      // Colocar extinguishers en centros de paredes exteriores (no en esquinas)
+      // Priorizar paredes que no sean del pasillo central
+      const hallwayWallPriority = [2, 3]; // este, oeste - evitar norte/sur que podrían ser pasillos
+      const wallPriorities = [0, 1, 2, 3];
+      // Reordenar prioridades: evitar pasillos, preferir paredes laterales
+      const orderedWalls = [...wallPriorities].sort((a, b) => {
+        // Dar preferencia a paredes este/oeste sobre norte/sur
+        const hallwayPenalty = (w) => {
+          // Norte y sur son más likely pasillos
+          if (w === 0 || w === 1) return 2; // norte/sur penalty
+          return 0; // este/oeste mejor
+        };
+        return hallwayPenalty(a) - hallwayPenalty(b);
+      });
+
+      // Intentar colocar en paredes en orden de prioridad
+      for (const pw of orderedWalls) {
+        let wallX = 0, wallZ = 0, wallW = 0, wallD = 0;
+        if (pw === 0) { wallZ = room.z0; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // norte
+        else if (pw === 1) { wallZ = room.z1; wallW = level.width; wallD = 0.3; wallX = -level.width / 2; } // sur
+        else if (pw === 2) { wallX = room.x0; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // este
+        else if (pw === 3) { wallX = room.x1; wallW = 0.3; wallD = level.depth; wallZ = -level.depth / 2; } // oeste
+
+        const centerX = wallX + wallW / 2;
+        const centerZ = wallZ + wallD / 2;
+
+        // Verificar que no haya muebles cerca de la pared - margen amplio para visibilidad
+        const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 1.0) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 1.0));
+        if (wallFurniture.length === 0 && placedCount < 2) {
+          // Alternar tipo de extintor
           const extinguisherType = placedCount === 0 ? ideal1 : ideal2;
           level.extinguisherStations.push({
-            id: `station-${room.id}-corner-${placedCount}`, x: corner.x, z: corner.z, room: room.id, extinguisher: extinguisherType,
+            id: `station-${room.id}-wall-${placedCount}`, x: centerX, z: centerZ, room: room.id, extinguisher: extinguisherType,
           });
           placedCount++;
         }
       }
-      // Fallback: centro de una pared exterior (norte/sur/este/u oeste), no pasillos internos
-      // Solo si aún no hemos colocado 2 extintores
-      while (placedCount < 2) {
-        // Filtrar solo paredes exteriores: aquellas que bordean el borde del mapa
-        // z0=norte, z1=sur, x0=este, x1=oeste
-        const exteriorWalls = level.walls.filter((w) => {
-          // Pared norte (z0) o sur (z1) que cruce la habitación
-          const isNS = w.z === room.z0 || w.z === room.z1;
-          const coversX = w.x >= room.x0 - 0.5 && w.x <= room.x1 + 0.5;
-          // Pared este (x0) u oeste (x1) que cruce la habitación
-          const isEW = w.x === room.x0 || w.x === room.x1;
-          const coversZ = w.z >= room.z0 - 0.5 && w.z <= room.z1 + 0.5;
-          return (isNS && coversX) || (isEW && coversZ);
-        });
-        if (exteriorWalls.length > 0 && placedCount < exteriorWalls.length && placedCount < 2) {
-          const wall = exteriorWalls[placedCount];
-          const centerX = wall.x + (wall.w > 0 ? wall.w / 2 : 0);
-          const centerZ = wall.z + (wall.d > 0 ? wall.d / 2 : 0);
-          // Verificar que no sea la misma posición que una esquina ya usada
-          const wallPosKey = `${Math.round(centerX * 10)}-${Math.round(centerZ * 10)}`;
-          if (!usedPositions.has(wallPosKey)) {
-            // Verificar que no haya muebles cerca de la pared - margen amplio
             const wallFurniture = level.furniture.filter((f) => f.room === room.id && Math.abs(furnitureBounds(f).x - centerX) < (furnitureBounds(f).w + 0.5) && Math.abs(furnitureBounds(f).z - centerZ) < (furnitureBounds(f).d + 0.5));
             if (wallFurniture.length === 0) {
               // Alternar tipo de extintor
@@ -438,14 +435,6 @@ function createLayout(floor: number, seed: number): LevelDef {
     let spot: { x: number; z: number } = { x: fp.x, z: fp.z };
     if (room && (existingStationsPerRoom.get(room.id) ?? 0) >= 2) {
       // Still need to set the spot for collision checks below, but won't add to stations
-      // We'll use a central position as placeholder
-      spot = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 };
-    }
-    const idealType = IDEAL_EXTINGUISHER[level.spawns[fi].fireType];
-    if (room) {
-      // Las paredes se identifican por su posición: z0=norte, z1=sur, x0=este, x1=oeste
-      const wallPriorities = [0, 1, 2, 3]; // z0, z1, x0, x1
-      let selectedWallIdx = 0;
       let bestDist = Infinity;
       // Revisar todas las direcciones y elegir la pared opuesta al fuego
       for (let wi = 0; wi < wallPriorities.length; wi++) {
