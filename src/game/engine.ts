@@ -1865,7 +1865,9 @@ export class GameEngine {
       this.stepAccum += dt * moving;
       if (this.stepAccum > 1.15) {
         this.stepAccum = 0;
-        audio.sfx("step");
+        // Volume based on moving speed: louder when faster (0.03 when stopped, 0.1 when moving fast)
+        const stepVol = 0.03 + 0.07 * (moving / 2);
+        audio.sfx("step", stepVol);
         this.puffs.spawn(this.player.x, 0.06, this.player.z, rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 0.5, 0xe8dcc6, 0.18, 0.4, 0.45);
       }
     }
@@ -2112,7 +2114,10 @@ export class GameEngine {
         this.npcStepAccum[npc.id] = (this.npcStepAccum[npc.id] || 0) + dt;
         if (this.npcStepAccum[npc.id] > 0.5) {
           this.npcStepAccum[npc.id] = 0;
-          audio.sfx("step");
+          // Volume based on distance to player: louder when closer (0.5 when at 0, 0.2 when at 5+ units)
+          const distToPlayer = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
+          const stepVol = Math.max(0.2, 1 - distToPlayer / 5);
+          audio.sfx("step", stepVol);
         }
       } else if (npc.state === "panic") {
         this.npcStepAccum[npc.id] = 0;

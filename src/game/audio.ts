@@ -262,11 +262,12 @@ class AudioEngine {
     src.stop(t + dur + 0.05);
   }
 
-  sfx(name: Sfx) {
+  sfx(name: Sfx, volume?: number) {
     if (!this.ctx) return;
+    const vol = volume ?? 0.5;
     switch (name) {
       case "click":
-        this.tone(620, 0, 0.06, "triangle", 0.12);
+        this.tone(620, 0, 0.06, "triangle", 0.12 * vol);
         break;
       case "sizzle": {
         this.tone(196, 0, 0.26, "sine", 0.1);
@@ -319,9 +320,9 @@ class AudioEngine {
         this.tone(988, 0.08, 0.18, "triangle", 0.1);
         break;
       case "fire-ambient":
-        // Low rumbling sizzle with occasional crackling
-        this.tone(80 + Math.random() * 40, 0, 0.3, "sawtooth", 0.08);
-        this.tone(120 + Math.random() * 60, 0.05, 0.25, "sine", 0.06);
+        // Low rumbling sizzle with occasional crackling, volume by distance
+        this.tone(80 + Math.random() * 40, 0, 0.3 * (volume ?? 0.5), "sawtooth", 0.08);
+        this.tone(120 + Math.random() * 60, 0.05, 0.25 * (volume ?? 0.5), "sine", 0.06);
         this.burst(0.2, 300 + Math.random() * 200, "lowpass", 0.1, 500);
         break;
       case "rabbit-chatter":
