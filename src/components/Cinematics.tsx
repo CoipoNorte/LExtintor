@@ -14,50 +14,50 @@ function MomoPicture({ src, className }: { src?: string; className?: string }) {
   );
 }
 
-const TOWER_ROWS = 12;
-const TOWER_COLS = 2;
-/** Focos: [fila desde arriba, columna]. */
-const BURNING_WINDOWS = new Set(["1-1", "3-0", "5-1", "7-0", "9-1", "11-0"]);
+const TOWER_ROWS = 13;
+const TOWER_COLS = 3;
+
+/** Humo que sale desde atrás del edificio. */
+function Smoke() {
+  const puffs = [
+    "roof-a", "roof-b", "roof-c", "roof-d",
+    "left-1", "left-2", "left-3", "left-4", "left-5",
+    "right-1", "right-2", "right-3", "right-4", "right-5",
+  ];
+  return (
+    <div className="cine-smoke" aria-hidden="true">
+      {puffs.map((name) => (
+        <i key={name} className={`cine-smoke-puff cine-sp--${name}`} />
+      ))}
+    </div>
+  );
+}
 
 function IntroTower() {
   const windows = [];
   for (let row = 0; row < TOWER_ROWS; row++) {
     for (let col = 0; col < TOWER_COLS; col++) {
-      const key = `${row}-${col}`;
-      const burning = BURNING_WINDOWS.has(key);
-      const lit = !burning && (row + col * 3) % 5 === 0;
-      windows.push(
-        <span
-          key={key}
-          className={`cine-win${burning ? " burning" : lit ? " lit" : ""}`}
-        >
-          {burning && (
-            <>
-              <i className="cine-flame" />
-              <i className="cine-wisp" />
-            </>
-          )}
-        </span>,
-      );
+      const alt = (row * TOWER_COLS + col) % 4 === 0;
+      windows.push(<span key={`${row}-${col}`} className={`cine-win${alt ? " alt" : ""}`} />);
     }
   }
   return (
     <div className="cine-tower">
-      <div className="cine-chimney">
-        <i className="cine-puff" />
-        <i className="cine-puff" />
-        <i className="cine-puff" />
+      <div className="cine-roofgear" aria-hidden="true">
+        <span className="cine-tank" />
+        <span className="cine-antenna" />
       </div>
       <div className="cine-windows" aria-hidden="true">{windows}</div>
       <div className="cine-door" aria-hidden="true">
         <span className="cine-door-tag">ENTRADA</span>
+        <span className="cine-door-awning" />
         <span className="cine-door-hole" />
       </div>
     </div>
   );
 }
 
-/** Intro: torre gris con focos y Momo entrando por la puerta de la planta baja. */
+/** Intro: torre de oficinas gris, humo detrás y Momo entrando por la puerta de abajo. */
 export function IntroCinematic({
   portraitSrc,
   onDone,
@@ -86,6 +86,7 @@ export function IntroCinematic({
         <span className="cine-cloud cine-cloud--c" />
       </div>
       <div className="cine-world" aria-hidden="true">
+        <Smoke />
         <div className="cine-ground" />
         <IntroTower />
         <div className="cine-momo">
@@ -126,6 +127,14 @@ function Cheese({ className }: { className?: string }) {
         strokeWidth="9"
         strokeLinejoin="round"
       />
+      <path
+        d="M70 112 L132 84"
+        fill="none"
+        stroke="#ffe3a1"
+        strokeWidth="10"
+        strokeLinecap="round"
+        opacity=".8"
+      />
       <ellipse cx="112" cy="106" rx="19" ry="13" fill="#e8a13a" transform="rotate(-23 112 106)" />
       <ellipse cx="164" cy="82" rx="11" ry="8" fill="#e8a13a" transform="rotate(-23 164 82)" />
       <ellipse cx="64" cy="140" rx="10" ry="7" fill="#cc7f24" transform="rotate(-23 64 140)" />
@@ -158,11 +167,20 @@ export function RoofFinale({
         <span className="cine-cloud cine-cloud--a" />
         <span className="cine-cloud cine-cloud--d" />
         <span className="cine-cloud cine-cloud--e" />
+        <div className="cine-skyline">
+          <span className="cine-bldg cine-bldg--1" />
+          <span className="cine-bldg cine-bldg--2" />
+          <span className="cine-bldg cine-bldg--3" />
+          <span className="cine-bldg cine-bldg--4" />
+          <span className="cine-bldg cine-bldg--5" />
+          <span className="cine-bldg cine-bldg--6" />
+        </div>
       </div>
       <div className="cine-roof-wall" aria-hidden="true" />
       <div className="cine-roof-floor" aria-hidden="true" />
       <span className="cine-bush cine-bush--l" aria-hidden="true" />
       <span className="cine-bush cine-bush--r" aria-hidden="true" />
+      <span className="cine-vent" aria-hidden="true" />
       <div className="cine-sparkles" aria-hidden="true">
         {SPARKLES.map((sparkle, i) => (
           <span key={i} style={{ left: sparkle.left, top: sparkle.top, animationDelay: sparkle.delay }}>
