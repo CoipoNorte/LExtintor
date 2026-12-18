@@ -226,16 +226,6 @@ export default function GameHud({
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
-  // Calculate dynamic vertical position based on player Z position
-  // In isometric view, Z depth maps to vertical screen position
-  const levelDepth = level?.depth ?? 19.5;
-  const screenHeight = 600; // estimated screen height in pixels
-  // Estimate player's screen Y position (0 at top, higher = lower on screen)
-  const playerScreenY = ((hud.playerZ + levelDepth / 2) / levelDepth) * screenHeight;
-  // Distance from player to top of screen
-  const distToTop = playerScreenY;
-  // Base position: halfway from player to top of screen
-  const basePopupTop = distToTop / 2;
   return (
     <>
       {danger && <div className="heat-flash pointer-events-none absolute inset-0 z-[8]" />}
@@ -357,8 +347,7 @@ export default function GameHud({
           const maxX = 90;
           const offset = index * (popupWidth + spacing);
           const popupLeft = Math.min(startX + offset, maxX - popupWidth - 10);
-          // Position at half distance from player to top of screen, with vertical spacing
-          const top = basePopupTop - index * 25;
+          const top = 20 + index * 30;
 
           return (
             <div
@@ -380,6 +369,67 @@ export default function GameHud({
                   {popup.sub}
                 </p>
               )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+        {hud.fires.map((fire) => {
+          const dx = fire.x - hud.playerX;
+          const dz = fire.z - hud.playerZ;
+          const dist = Math.hypot(dx, dz);
+          const roomThreshold = 5; // ~1 room away
+
+          // Determine primary axis from player to focus
+          const primaryAxis = Math.abs(dx) > Math.abs(dz) ? "x" : "z";
+          const isPositive = primaryAxis === "x" ? dx > 0 : dz > 0;
+
+          // Determine edge position based on direction
+          let edge = "left";
+          let centerOffset = 50;
+
+          if (primaryAxis === "x") {
+            edge = isPositive ? "right" : "left";
+            const distRatio = Math.max(
+              0,
+              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
+            );
+            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
+          } else {
+            edge = isPositive ? "bottom" : "top";
+            const distRatio = Math.max(
+              0,
+              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
+            );
+            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
+          }
+
+          // Calculate icon position: on edge when far, move to center when close
+          const iconX =
+            edge === "right"
+              ? centerOffset
+              : edge === "left"
+                ? 100 - centerOffset
+                : 50;
+          const iconY =
+            edge === "bottom"
+              ? centerOffset
+              : edge === "top"
+                ? 100 - centerOffset
+                : 50;
+
+          // Fade out when very close (within half room)
+          const iconOpacity = dist < roomThreshold * 0.5 ? 0 : 1;
+
+          return (
+            <div
+              key={fire.x + "-" + fire.z}
+              className="floating-icon absolute pointer-events-none"
+              style={{ left: iconX + "%", top: iconY + "%", opacity: iconOpacity }}
+              aria-label={`Foco ${edge}`}
+            >
+              <FlameIcon className="h-4 w-4 text-fire" />
             </div>
           );
         })}
