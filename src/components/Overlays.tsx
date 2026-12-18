@@ -419,6 +419,7 @@ export function FloorClearOverlay({
   leaving: boolean;
   onExitWithoutSaving: () => void;
 }) {
+  const roof = info.floor === 99;
   return (
     <Modal label="Piso superado">
       <div className="relative overflow-hidden rounded-2xl border border-moss/30 bg-moss/10 px-3 py-3 text-center">
@@ -426,10 +427,12 @@ export function FloorClearOverlay({
           Planta {String(info.floor).padStart(2, "0")} despejada
         </p>
         <h2 className="mt-1.5 font-display text-[30px] font-extrabold leading-[0.9] tracking-tight">
-          ¡Piso superado!
+          {roof ? "¡Cima despejada!" : "¡Piso superado!"}
         </h2>
         <p className="mx-auto mt-1.5 max-w-[300px] text-[11.5px] leading-relaxed text-ink-soft/80">
-          La escalera ya está abierta. El piso {String(info.nextFloor).padStart(2, "0")} te espera con más focos.
+          {roof
+            ? "El piso 99 está a salvo. La azotea te espera con una sorpresa."
+            : `La escalera ya está abierta. El piso ${String(info.nextFloor).padStart(2, "0")} te espera con más focos.`}
         </p>
       </div>
 
@@ -453,7 +456,7 @@ export function FloorClearOverlay({
         <MenuAction
           variant="primary"
           icon={ArrowUpIcon}
-          title={`Subir al piso ${String(info.nextFloor).padStart(2, "0")}`}
+          title={roof ? "Subir a la azotea" : `Subir al piso ${String(info.nextFloor).padStart(2, "0")}`}
           onClick={onContinue}
           disabled={leaving}
         />

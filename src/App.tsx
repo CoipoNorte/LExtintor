@@ -29,6 +29,8 @@ import {
   saveTilt,
 } from "@/game/storage";
 import StartScreen from "@/components/StartScreen";
+import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
+import { useRatPortraits } from "@/hooks/useRatPortraits";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import ControlsMenu from "@/components/ControlsMenu";
@@ -41,7 +43,7 @@ import {
   RouteMapOverlay,
 } from "@/components/Overlays";
 
-type Screen = "menu" | "playing" | "paused" | "floorclear" | "gameover";
+type Screen = "menu" | "intro" | "victory" | "playing" | "paused" | "floorclear" | "gameover";
 
 const DEFAULT_HUD: HudState = {
   floor: 1,
@@ -78,8 +80,10 @@ export default function App() {
   const timersRef = useRef<number[]>([]);
 
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
+  const portraits = useRatPortraits();
 
   const [screen, setScreen] = useState<Screen>("menu");
+  const [introNext, setIntroNext] = useState<"new" | "restart">("new");
   const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
   const [level, setLevel] = useState<LevelInfo | null>(null);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
@@ -194,7 +198,11 @@ export default function App() {
     saveAudioSettings(audioSettings);
   }, [audioSettings]);
 
-  useEffect(() => { audio.setScene(screen); }, [screen]);
+  useEffect(() => {
+    audio.setScene(
+      screen === "intro" ? "playing" : screen === "victory" ? "floorclear" : screen,
+    );
+  }, [screen]);
 
   useEffect(() => {
     const visibility = () => audio.setForeground(!document.hidden);
@@ -249,11 +257,8 @@ export default function App() {
     }
   }, [screen]);
 
-  const startGame = useCallback(() => {
-    if (!ready) return;
-    audio.init();
-    engineRef.current?.setMutedState(muted);
-    engineRef.current?.startRun();
+  const launchIntro = useCallback((next: "new" | "restart") => {
+    setIntroNext(next);
     setToasts([]);
     setClearInfo(null);
     setResult(null);
@@ -262,9 +267,24 @@ export default function App() {
     setNewRunOpen(false);
     setMapOpen(false);
     setRestoreError(null);
+    setScreen("intro");
+  }, []);
+
+  const startGame = useCallback(() => {
+    if (!ready) return;
+    audio.init();
+    engineRef.current?.setMutedState(muted);
+    launchIntro("new");
+  }, [muted, ready, launchIntro]);
+
+  const finishIntro = useCallback(() => {
+    engineRef.current?.startRun();
     setScreen("playing");
-    addToast("PISO 01 · TRES FOCOS. ¡A ROCIAR!", "info");
-  }, [muted, addToast, ready]);
+    addToast(
+      introNext === "new" ? "PISO 01 · TRES FOCOS. ¡A ROCIAR!" : "TURNO NUEVO · PISO 01. ¡A POR TODAS!",
+      introNext === "new" ? "info" : "good",
+    );
+  }, [introNext, addToast]);
 
   const requestNewGame = useCallback(() => {
     if (savedRun) setNewRunOpen(true);
@@ -301,17 +321,8 @@ export default function App() {
 
   const restartGame = useCallback(() => {
     audio.init();
-    engineRef.current?.startRun();
-    setToasts([]);
-    setClearInfo(null);
-    setResult(null);
-    setIsRecord(false);
-    setRecordsOpen(false);
-    setMapOpen(false);
-    setNewRunOpen(false);
-    setScreen("playing");
-    addToast("TURNO NUEVO · PISO 01. ¡A POR TODAS!", "good");
-  }, [addToast]);
+    launchIntro("restart");
+  }, [launchIntro]);
 
   const pauseGame = useCallback(() => {
     if (screen !== "playing") return;
@@ -329,6 +340,16 @@ export default function App() {
   }, [screen]);
 
   const continueFloor = useCallback(() => {
+    if (clearInfo?.floor === 99) {
+      engineRef.current?.toMenu();
+      void persist(null, true);
+      setClearInfo(null);
+      setToasts([]);
+      setRecordsOpen(false);
+      setMapOpen(false);
+      setScreen("victory");
+      return;
+    }
     engineRef.current?.nextFloor();
     setScreen("playing");
     const next = clearInfo?.nextFloor;
@@ -338,7 +359,7 @@ export default function App() {
       const fires = Math.min(5, 3 + Math.floor((next - 1) / 2));
       addToast(`PISO ${String(next).padStart(2, "0")} · ${fires} FOCOS. MÁS RÁPIDO.`, "info");
     }
-  }, [clearInfo, addToast]);
+  }, [clearInfo, addToast, persist]);
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
@@ -529,7 +550,7 @@ export default function App() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] h-36 bg-gradient-to-b from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[6] h-40 bg-gradient-to-t from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
 
-          {screen !== "menu" && (
+          {screen !== "menu" && screen !== "intro" && screen !== "victory" && (
             <GameHud
               hud={hud}
               level={level}
@@ -594,6 +615,21 @@ export default function App() {
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
               onExit={exitGame}
+            />
+          )}
+
+          {screen === "intro" && (
+            <IntroCinematic
+              portraitSrc={portraits?.[mouseColor]}
+              onDone={finishIntro}
+            />
+          )}
+
+          {screen === "victory" && (
+            <RoofFinale
+              portraitSrc={portraits?.[mouseColor]}
+              onRestart={restartGame}
+              onMenu={returnToMenu}
             />
           )}
 

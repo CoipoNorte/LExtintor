@@ -901,3 +901,414 @@ button:disabled {
   .hint-pill { font-size: 11px; padding: 0.4rem 0.75rem; }
   .icon-btn { width: 36px; height: 36px; }
 }
+
+/* ============================================================
+   Cinemáticas: intro del edificio y final en la azotea
+   ============================================================ */
+.cine {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  font-family: var(--font-body);
+  user-select: none;
+}
+
+/* ---------- Intro: torre gris en llamas ---------- */
+.cine-intro { background: #100c0a; }
+.cine-sky {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 12%, #3b2a25 0%, #1d1512 52%, #0c0907 100%);
+}
+.cine-stars {
+  position: absolute; inset: 0; opacity: .75;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 12%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 22% 28%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 35% 8%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 68% 18%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 82% 9%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 90% 32%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 14% 44%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 76% 42%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 56% 6%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 44% 20%, #ffe9c7 50%, transparent 51%);
+  background-repeat: no-repeat;
+  animation: cineTwinkle 2.2s ease-in-out infinite alternate;
+}
+.cine-moon {
+  position: absolute; top: 8%; right: 11%; width: clamp(38px, 8vw, 70px); aspect-ratio: 1;
+  border-radius: 50%; background: #ffe9c0; z-index: 2;
+  box-shadow: 0 0 26px 8px rgba(255, 223, 165, .35), inset -8px -6px 0 rgba(196, 166, 124, .45);
+}
+.cine-world {
+  position: absolute; left: 0; top: 0; width: 100%; height: 300%;
+  animation: cinePan 6.4s cubic-bezier(.45, .05, .25, 1) both;
+  will-change: transform;
+}
+@keyframes cinePan {
+  0%, 9% { transform: translateY(0); }
+  68%, 100% { transform: translateY(-66.6667%); }
+}
+.cine-ground {
+  position: absolute; left: 0; right: 0; top: 244vh; height: 56vh;
+  background: linear-gradient(#1f1713, #110d0a);
+}
+.cine-sidewalk {
+  position: absolute; left: 0; right: 0; top: 0; height: 6vh;
+  background: repeating-linear-gradient(90deg, #5e5248 0 9%, #4c423a 9% 9.4%);
+  border-bottom: 3px solid #2c2420;
+}
+.cine-road {
+  position: absolute; left: 0; right: 0; top: 22vh; height: 3px;
+  background: repeating-linear-gradient(90deg, #f3b04a 0 4%, transparent 4% 9%);
+  opacity: .4;
+}
+.cine-tower {
+  position: absolute; left: 50%; top: 10vh; transform: translateX(-50%);
+  width: min(58vw, 340px); height: 234vh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(90deg, #474a4f 0%, #6c7076 16%, #7f8389 46%, #686c72 80%, #43464b 100%);
+  border: 2px solid #23252a; border-bottom: 0;
+  box-shadow: inset 22px 0 30px rgba(0, 0, 0, .22), inset -22px 0 30px rgba(0, 0, 0, .28), 22px 0 44px rgba(0, 0, 0, .4);
+}
+.cine-roof-cap {
+  position: absolute; left: -4%; right: -4%; top: -4vh; height: 4vh;
+  background: linear-gradient(#4b4e53, #3a3d41); border: 2px solid #23252a; border-radius: 4px 4px 0 0;
+}
+.cine-roof-tank {
+  position: absolute; left: 12%; bottom: 100%; width: 24%; height: 4vh;
+  background: repeating-linear-gradient(90deg, #5c6066 0 18%, #4a4d52 18% 22%);
+  border: 2px solid #23252a; border-radius: 5px 5px 0 0;
+}
+.cine-roof-fire {
+  position: absolute; left: 62%; bottom: 100%; width: 11vw; max-width: 44px; height: 5.5vh;
+  background: radial-gradient(circle at 50% 82%, #fff3b0 0 16%, #ffb52e 34%, #ed6a36 62%, transparent 70%);
+  clip-path: polygon(50% 0%, 64% 28%, 84% 42%, 72% 100%, 28% 100%, 16% 44%, 36% 28%);
+  transform-origin: 50% 100%;
+  animation: cineRoofFlame .42s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 10px rgba(255, 150, 50, .85));
+}
+.cine-roof-smoke { position: absolute; left: 66%; bottom: 100%; width: 0; height: 0; }
+.cine-roof-smoke i {
+  position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; border-radius: 999px;
+  background: rgba(74, 68, 64, .88); animation: cineSmoke 3.4s linear infinite;
+}
+.cine-roof-smoke i:nth-child(2) { animation-delay: .7s; }
+.cine-roof-smoke i:nth-child(3) { animation-delay: 1.4s; }
+.cine-roof-smoke i:nth-child(4) { animation-delay: 2.1s; }
+.cine-roof-smoke i:nth-child(5) { animation-delay: 2.8s; }
+.cine-tower-sign {
+  margin: 1.2vh auto 0; padding: .3vh 1.6vw; z-index: 1;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(9px, 2.3vw, 14px);
+  letter-spacing: .14em; color: #f5ecda; background: #23252a;
+  border: 1px solid rgba(245, 236, 218, .28); border-radius: 3px;
+}
+.cine-windows {
+  flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(15, 1fr);
+  gap: 1.1vh 1.8vw; padding: 1.4vh 2vw 2vh;
+}
+.cine-win {
+  position: relative; border-radius: 2px; background: #25292d;
+  border: 1.5px solid #35393e; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4);
+}
+.cine-win.lit {
+  background: linear-gradient(#ffe1a2, #e8a34e); border-color: #6a4b25;
+  box-shadow: 0 0 9px rgba(243, 176, 74, .5);
+}
+.cine-win.burning {
+  background: linear-gradient(#ffcf6a, #ed6a36 55%, #8f2f14); border-color: #7a2c12;
+  box-shadow: 0 0 14px rgba(237, 106, 54, .85);
+  animation: cineFireGlow .55s ease-in-out infinite alternate;
+}
+.cine-win.burning::before {
+  content: ""; position: absolute; left: 50%; bottom: 10%; width: 58%; height: 72%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 50% 82%, #fff3b0 0 16%, #ffb52e 34%, #ed6a36 62%, transparent 70%);
+  clip-path: polygon(50% 0%, 64% 28%, 82% 42%, 72% 100%, 28% 100%, 18% 44%, 36% 28%);
+  animation: cineFlame .45s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 6px rgba(255, 160, 50, .9));
+}
+.cine-win-smoke { position: absolute; left: 50%; bottom: 62%; width: 0; height: 0; z-index: 2; }
+.cine-win-smoke i {
+  position: absolute; left: 0; bottom: 0; width: 8px; height: 8px; border-radius: 999px;
+  background: rgba(64, 59, 56, .9); animation: cineWinSmoke 2.4s ease-out infinite;
+}
+.cine-win-smoke i:nth-child(2) { animation-delay: .8s; }
+.cine-win-smoke i:nth-child(3) { animation-delay: 1.6s; }
+.cine-entrance {
+  position: relative; height: 24vh; flex: none;
+  background: linear-gradient(#585c61, #42454a); border-top: 2px solid #2d3034;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.cine-entrance-sign {
+  position: absolute; top: 1.8vh; left: 50%; transform: translateX(-50%);
+  font-size: clamp(7px, 2vw, 10px); font-weight: 800; letter-spacing: .18em;
+  color: #f3b04a; background: #241b14; border: 1px solid rgba(243, 176, 74, .45);
+  padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+}
+.cine-mouse-door {
+  position: relative; width: clamp(64px, 24vw, 124px); height: 17vh; margin-bottom: 0;
+  background: #120b08; border: 3px solid #c98a3a; border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 62% 62% 0 0;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .85), 0 0 16px rgba(243, 176, 74, .25);
+}
+.cine-door-arch {
+  position: absolute; inset: 16% 14% 0;
+  border-radius: 50% 50% 0 0 / 62% 62% 0 0;
+  background: radial-gradient(ellipse at 50% 100%, #ffcf7a 0%, #7a4318 40%, #0d0806 100%);
+  opacity: .92;
+}
+.cine-door-glow {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  width: 9px; height: 9px; border-radius: 50%; background: #ffd77a;
+  box-shadow: 0 0 14px 4px rgba(255, 190, 80, .65);
+}
+.cine-momo-run {
+  position: absolute; bottom: 56vh; left: 10%; z-index: 5;
+  width: clamp(64px, 15vw, 110px); aspect-ratio: 1;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .5));
+  animation: cineMomoRun 1.8s cubic-bezier(.4, 0, .6, 1) 3.35s both;
+}
+.cine-momo-img {
+  width: 100%; height: 100%; display: grid; place-items: center; object-fit: contain;
+  animation: cineMomoBob .26s linear infinite alternate;
+}
+.cine-intro-head { position: absolute; top: 12px; left: 12px; z-index: 12; }
+.cine-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(245, 236, 218, .28);
+  background: rgba(20, 14, 11, .55); color: #f5ecda;
+  font-size: clamp(8px, 2.2vw, 10px); font-weight: 800; letter-spacing: .14em;
+}
+.cine-chip i { width: 6px; height: 6px; border-radius: 50%; background: #ed6a36; box-shadow: 0 0 8px #ed6a36; animation: pulseDot 1s ease-in-out infinite; }
+.cine-intro-caption {
+  position: absolute; left: 50%; bottom: 7%; z-index: 12; transform: translateX(-50%);
+  width: max-content; max-width: 86%; text-align: center;
+  padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(245, 236, 218, .2);
+  background: rgba(20, 14, 11, .72); color: #f5ecda;
+  font-size: clamp(10px, 2.8vw, 13px); font-weight: 700;
+  opacity: 0; animation: cineCaption 6.4s ease both;
+}
+.cine-flash {
+  position: absolute; inset: 0; z-index: 20; background: #f5ecda; opacity: 0; pointer-events: none;
+  animation: cineFlash 6.4s ease-in-out both;
+}
+.cine-skip {
+  position: absolute; top: 12px; right: 12px; z-index: 30;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(245, 236, 218, .32); background: rgba(20, 14, 11, .55);
+  color: #f5ecda; font-size: 11px; font-weight: 700;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+
+@keyframes cineTwinkle { from { opacity: .45; } to { opacity: .9; } }
+@keyframes cineFireGlow {
+  from { box-shadow: 0 0 9px rgba(237, 106, 54, .65); filter: brightness(.94); }
+  to { box-shadow: 0 0 18px rgba(255, 150, 60, .95); filter: brightness(1.12); }
+}
+@keyframes cineFlame {
+  from { transform: translateX(-50%) scaleY(.84) scaleX(1.06) rotate(-3deg); opacity: .9; }
+  to { transform: translateX(-50%) scaleY(1.1) scaleX(.92) rotate(3deg); opacity: 1; }
+}
+@keyframes cineRoofFlame {
+  from { transform: scaleY(.84) scaleX(1.06) rotate(-3deg); opacity: .9; }
+  to { transform: scaleY(1.12) scaleX(.9) rotate(3deg); opacity: 1; }
+}
+@keyframes cineWinSmoke {
+  0% { transform: translate(-50%, 0) scale(.5); opacity: 0; }
+  22% { opacity: .85; }
+  100% { transform: translate(calc(-50% + 12px), -96px) scale(2.5); opacity: 0; }
+}
+@keyframes cineSmoke {
+  0% { transform: translate(-50%, 0) scale(.6); opacity: 0; }
+  18% { opacity: .85; }
+  100% { transform: translate(calc(-50% + 28px), -24vh) scale(3.4); opacity: 0; }
+}
+@keyframes cineMomoRun {
+  0% { left: 10%; opacity: 0; transform: translateX(-50%) scale(1); }
+  8% { opacity: 1; }
+  68% { left: 44%; opacity: 1; transform: translateX(-50%) scale(.94); }
+  82% { left: 48%; opacity: 1; transform: translateX(-50%) scale(.75); }
+  94%, 100% { left: 49.5%; opacity: 0; transform: translateX(-50%) scale(.15); }
+}
+@keyframes cineMomoBob {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(-4px) rotate(3deg); }
+}
+@keyframes cineCaption {
+  0%, 46% { opacity: 0; transform: translate(-50%, 8px); }
+  55%, 86% { opacity: 1; transform: translate(-50%, 0); }
+  95%, 100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@keyframes cineFlash {
+  0%, 80% { opacity: 0; }
+  90%, 100% { opacity: 1; }
+}
+
+/* ---------- Final: azotea y queso gigante ---------- */
+.cine-roof { background: #241b33; }
+.cine-roof-sky {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(180deg, #241b33 0%, #4b2c3a 36%, #a8563c 66%, #f0a24b 100%);
+}
+.cine-roof-stars {
+  position: absolute; inset: 0; z-index: 1; opacity: .7;
+  background-image:
+    radial-gradient(1.6px 1.6px at 10% 12%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 24% 7%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.7px 1.7px at 41% 16%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 58% 6%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 72% 13%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 86% 8%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 93% 20%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 15% 24%, #ffe9c7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 64% 22%, #ffe9c7 50%, transparent 51%);
+  background-repeat: no-repeat;
+}
+.cine-skyline { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.cine-skyline span {
+  position: absolute; bottom: 26%; width: 11%;
+  background-color: #1b1422;
+  background-image: radial-gradient(circle, rgba(243, 176, 74, .55) 1.2px, transparent 1.6px);
+  background-size: 9px 13px; background-position: 3px 5px;
+  border-radius: 3px 3px 0 0; opacity: .85;
+}
+.cine-roof-floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 26%; z-index: 2;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .1) 0 2px, transparent 2px 12.5%),
+    linear-gradient(#9a7560, #5e4034);
+  border-top: 3px solid #3a271f;
+  box-shadow: inset 0 14px 24px rgba(0, 0, 0, .22);
+}
+.cine-roof-wall {
+  position: absolute; left: 0; right: 0; bottom: 26%; height: 5.5%; z-index: 3;
+  background: repeating-linear-gradient(90deg, #9d7862 0 8.4%, #6f4e3e 8.4% 8.7%), linear-gradient(#a68069, #6f4e3e);
+  border-top: 3px solid #e0b183; border-bottom: 3px solid #3a271f;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, .2);
+}
+.cine-roof-lights {
+  position: absolute; left: 0; right: 0; bottom: 31%; height: 14px; z-index: 4;
+  background-image: radial-gradient(circle, #ffe7a8 0 3px, rgba(255, 200, 90, .35) 4px, transparent 6px);
+  background-size: 44px 14px; background-repeat: repeat-x;
+  filter: drop-shadow(0 0 6px rgba(255, 200, 90, .6)); opacity: .9;
+}
+.cine-confetti { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+.cine-confetti i {
+  position: absolute; top: -6%; width: 8px; height: 12px; opacity: 0;
+  animation: cineFall 3s linear infinite;
+}
+.cine-roof-title {
+  position: absolute; top: 5%; left: 50%; z-index: 12; transform: translateX(-50%);
+  width: min(92%, 640px); text-align: center; color: #f5ecda;
+  opacity: 0; animation: cineRise .8s ease-out 1.4s both;
+}
+.cine-roof-eyebrow {
+  margin: 0; font-size: clamp(8px, 2.4vw, 11px); font-weight: 800;
+  letter-spacing: .2em; color: #ffe07a; text-transform: uppercase;
+}
+.cine-roof-title h2 {
+  margin: .35rem 0 0; font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(1.7rem, 6.2vw, 3.4rem); line-height: .9; letter-spacing: -.03em;
+  color: #ffe07a; text-shadow: 0 4px 0 rgba(36, 27, 20, .75);
+}
+.cine-roof-title p:last-child {
+  margin: .5rem auto 0; max-width: 420px;
+  font-size: clamp(10px, 2.7vw, 13px); line-height: 1.4; color: rgba(245, 236, 218, .92);
+  text-shadow: 0 1px 2px rgba(20, 12, 10, .5);
+}
+.cine-cheese-wrap {
+  position: absolute; left: 50%; bottom: 26%; z-index: 5;
+  width: clamp(130px, min(32vw, 30vh), 300px); transform: translateX(-50%);
+  opacity: 0; animation: cineCheesePop .7s cubic-bezier(.2, 1.5, .4, 1) 1.7s both;
+}
+.cine-cheese-glow {
+  position: absolute; left: 50%; top: 50%; z-index: -1; width: 135%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 110, .5), transparent 65%);
+  filter: blur(4px); animation: cineGlowPulse 1.8s ease-in-out infinite alternate;
+}
+.cine-cheese {
+  display: block; width: 100%; height: auto;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .35));
+  transform-origin: 50% 90%; animation: cineCheeseFloat 2.2s ease-in-out 2.4s infinite;
+}
+.cine-roof-momo { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.cine-roof-momo-move {
+  position: absolute; bottom: 26%; left: 6%; width: clamp(84px, 20vw, 150px); aspect-ratio: 1;
+  opacity: 0; animation: cineRoofWalk 1.5s ease-out .4s both;
+}
+.cine-roof-momo-img {
+  width: 100%; height: 100%; display: grid; place-items: center; object-fit: contain;
+  transform-origin: 50% 92%;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .35));
+  animation: cineRoofDance .62s ease-in-out 1.95s infinite;
+}
+.cine-roof-shadow {
+  position: absolute; bottom: 26.2%; left: 26%; transform: translateX(-50%);
+  width: clamp(62px, 15vw, 112px); height: 13px; border-radius: 50%;
+  background: rgba(20, 10, 8, .35); filter: blur(3px);
+  opacity: 0; animation: cineRise .4s ease 1.6s both, cineShadowDance .62s ease-in-out 1.95s infinite;
+}
+.cine-note {
+  position: absolute; z-index: 7; font-size: clamp(14px, 3vw, 22px); font-weight: 800;
+  color: #ffe7a8; text-shadow: 0 2px 0 rgba(36, 27, 20, .5); opacity: 0;
+  animation: cineNote 1.7s ease-out infinite;
+}
+.cine-roof-actions {
+  position: absolute; left: 50%; bottom: 4%; z-index: 12; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  width: max-content; max-width: 94%;
+  opacity: 0; animation: cineRise .6s ease-out 3.6s both;
+}
+.cine-btn {
+  padding: 9px 16px; border-radius: 12px; border: 2px solid #241b14; cursor: pointer;
+  background: #f5ecda; color: #241b14; box-shadow: 3px 3px 0 #241b14;
+  font-family: var(--font-display); font-size: 11px; font-weight: 800;
+  letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.cine-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #241b14; }
+.cine-btn--primary { background: #f3b04a; }
+
+@keyframes cineRise {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes cineCheesePop {
+  0% { opacity: 0; transform: translateX(-50%) scale(.2) rotate(-12deg); }
+  65% { opacity: 1; transform: translateX(-50%) scale(1.08) rotate(3deg); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1) rotate(0deg); }
+}
+@keyframes cineCheeseFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.02); }
+}
+@keyframes cineGlowPulse { from { opacity: .55; } to { opacity: 1; } }
+@keyframes cineRoofWalk {
+  0% { left: 4%; opacity: 0; }
+  14% { opacity: 1; }
+  100% { left: 25%; opacity: 1; }
+}
+@keyframes cineRoofDance {
+  0%, 100% { transform: translateY(0) rotate(-7deg) scale(1); }
+  25% { transform: translateY(-14px) rotate(9deg) scale(1.04, .98); }
+  50% { transform: translateY(0) rotate(-9deg) scale(1.06, .94); }
+  75% { transform: translateY(-11px) rotate(7deg) scale(1.02, 1); }
+}
+@keyframes cineShadowDance {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: .38; }
+  25%, 75% { transform: translateX(-50%) scale(.78); opacity: .24; }
+  50% { transform: translateX(-50%) scale(1.08); opacity: .42; }
+}
+@keyframes cineNote {
+  0% { transform: translateY(0) scale(.7) rotate(-8deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-64px) scale(1.15) rotate(10deg); opacity: 0; }
+}
+@keyframes cineFall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(112vh) rotate(560deg); opacity: .9; }
+}
+
