@@ -17,6 +17,8 @@ import {
   saveMouseColor,
   type MouseColor,
   loadMuted,
+  loadDebugMode,
+  saveDebugMode,
   loadAudioSettings,
   saveAudioSettings,
   type AudioSettings,
@@ -33,6 +35,7 @@ import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import ControlsMenu from "@/components/ControlsMenu";
+import DebugMenu from "@/components/DebugMenu";
 import {
   FloorClearOverlay,
   GameOverOverlay,
@@ -111,6 +114,8 @@ export default function App() {
   const [isRecord, setIsRecord] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [newRunOpen, setNewRunOpen] = useState(false);
+  const [debugMode, setDebugMode] = useState(() => loadDebugMode());
+  const [debugOpen, setDebugOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -167,6 +172,10 @@ export default function App() {
       timersRef.current.forEach((timer) => clearTimeout(timer));
     };
   }, []);
+
+  useEffect(() => {
+    saveDebugMode(debugMode);
+  }, [debugMode]);
 
   useEffect(() => {
     audio.setMuted(muted);
@@ -257,6 +266,7 @@ export default function App() {
 
   const launchIntro = useCallback((next: "new" | "restart") => {
     setIntroNext(next);
+    setDebugOpen(false);
     setToasts([]);
     setClearInfo(null);
     setResult(null);
@@ -361,6 +371,7 @@ export default function App() {
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
+    setDebugOpen(false);
     setScreen("menu");
     setRecordsOpen(false);
     setMapOpen(false);
@@ -392,6 +403,23 @@ export default function App() {
     setScreen("paused");
     setMapOpen(true);
   }, [screen]);
+
+  const openDebug = useCallback(() => {
+    if (screen !== "playing") return;
+    engineRef.current?.pause();
+    setScreen("paused");
+    setDebugOpen(true);
+  }, [screen]);
+
+  const closeDebug = useCallback(() => {
+    setDebugOpen(false);
+    if (screen === "paused") {
+      engineRef.current?.resume();
+      setScreen("playing");
+    }
+  }, [screen]);
+
+  const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
 
   const closeMap = useCallback(() => {
     setMapOpen(false);
@@ -478,6 +506,13 @@ export default function App() {
         if (event.code === "Escape") setNewRunOpen(false);
         return;
       }
+      if (debugOpen) {
+        if (event.code === "Escape") {
+          event.preventDefault();
+          closeDebug();
+        }
+        return;
+      }
       if (mapOpen && (event.code === "Escape" || event.code === "Tab")) {
         event.preventDefault();
         closeMap();
@@ -533,6 +568,8 @@ export default function App() {
     savedRun,
     continueSavedGame,
     leaving,
+    debugOpen,
+    closeDebug,
   ]);
 
   return (
@@ -561,6 +598,8 @@ export default function App() {
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
+              debugMode={debugMode}
+              onOpenDebug={openDebug}
             />
           )}
 
@@ -624,7 +663,7 @@ export default function App() {
             <RoofFinale skin={mouseColor} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
-          {screen === "paused" && !recordsOpen && !mapOpen && (
+          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && (
             <PauseOverlay
               hud={hud}
               muted={muted}
@@ -647,6 +686,8 @@ export default function App() {
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
+              debugMode={debugMode}
+              onToggleDebug={toggleDebugMode}
             />
           )}
 
@@ -672,6 +713,21 @@ export default function App() {
           )}
 
           {mapOpen && <RouteMapOverlay hud={hud} level={level} onClose={closeMap} />}
+
+          {debugOpen && (
+            <DebugMenu
+              hud={hud}
+              level={level}
+              onClose={closeDebug}
+              onFloor={(floor) => {
+                engineRef.current?.debugJumpToFloor(floor);
+                addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
+              }}
+              onTime={(seconds) => engineRef.current?.debugSetSpreadTime(seconds)}
+              onExtinguisher={(type) => engineRef.current?.setExtinguisher(type)}
+              onSpawnFire={(type) => engineRef.current?.debugSpawnFireInCurrentRoom(type) ?? false}
+            />
+          )}
 
           {controlsOpen && (
             <ControlsMenu

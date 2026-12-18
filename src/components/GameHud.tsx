@@ -8,6 +8,7 @@ import {
   EXTINGUISHER_VISUALS,
 } from "@/game/extinguishers";
 import {
+  BugIcon,
   ClockIcon,
   ExitFullscreenIcon,
   FlameIcon,
@@ -35,6 +36,8 @@ interface GameHudProps {
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  debugMode: boolean;
+  onOpenDebug: () => void;
 }
 
 function pad(value: number) {
@@ -220,6 +223,8 @@ export default function GameHud({
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
+  debugMode,
+  onOpenDebug,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
@@ -332,6 +337,18 @@ export default function GameHud({
               <PauseIcon className="h-3.5 w-3.5" />
             </button>
           </div>
+          {debugMode && (
+            <button
+              type="button"
+              className="hud-mini-btn"
+              style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
+              onClick={onOpenDebug}
+              aria-label="Abrir menú debug"
+              title="Debug"
+            >
+              <BugIcon className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

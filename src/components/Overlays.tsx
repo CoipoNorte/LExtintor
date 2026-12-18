@@ -15,9 +15,11 @@ import {
   MenuSection,
   Modal,
   StatGrid,
+  ToggleRow,
 } from "./Menu";
 import {
   ArrowUpIcon,
+  BugIcon,
   ExitFullscreenIcon,
   FlameIcon,
   FullscreenIcon,
@@ -275,6 +277,8 @@ interface PauseProps {
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  debugMode: boolean;
+  onToggleDebug: () => void;
 }
 
 export function PauseOverlay({
@@ -299,6 +303,8 @@ export function PauseOverlay({
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
+  debugMode,
+  onToggleDebug,
 }: PauseProps) {
   return (
     <Modal label="Pausa">
@@ -391,6 +397,22 @@ export function PauseOverlay({
               disabled={leaving}
             />
           </div>
+        </MenuSection>
+      </div>
+
+      <div className="mt-2.5">
+        <MenuSection title="Debug" icon={BugIcon}>
+          <ToggleRow
+            title="Modo debug"
+            subtitle={
+              debugMode
+                ? "Botón de chinche visible en el HUD, debajo de pausa."
+                : "Muestra un botón extra en el HUD para probar el juego."
+            }
+            icon={BugIcon}
+            checked={debugMode}
+            onChange={onToggleDebug}
+          />
         </MenuSection>
       </div>
 

@@ -72,6 +72,19 @@ export function PauseIcon(props: IconProps) {
   );
 }
 
+export function BugIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Chinche / mariquita de debug */}
+      <path d="M8.2 9.4a3.8 3.8 0 0 1 7.6 0" />
+      <path d="M12 9.4v9.4" />
+      <path d="M12 9.4c-2.6 0-4.4 1.6-4.4 4.4 0 3 1.7 5 4.4 5s4.4-2 4.4-5c0-2.8-1.8-4.4-4.4-4.4Z" />
+      <path d="M9.6 6.4 8.2 4.6M14.4 6.4l1.4-1.8" />
+      <path d="M7.6 11.4 4.8 10.4M7.5 14.2H4.6M7.9 17 5.4 18.4M16.4 11.4l2.8-1M16.5 14.2h2.9M16.1 17l2.5 1.4" />
+    </svg>
+  );
+}
+
 export function PlayIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

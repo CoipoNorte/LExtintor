@@ -9,6 +9,7 @@ export interface ScoreEntry {
 const SCORES_KEY = "raton-bombero:scores:v1";
 const MUTE_KEY = "raton-bombero:muted:v1";
 const TILT_KEY = "raton-bombero:tilt:v1";
+const DEBUG_KEY = "raton-bombero:debug:v1";
 
 export function loadScores(): ScoreEntry[] {
   try {
@@ -77,6 +78,22 @@ export function loadTilt(): boolean {
 export function saveTilt(on: boolean) {
   try {
     localStorage.setItem(TILT_KEY, on ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadDebugMode(): boolean {
+  try {
+    return localStorage.getItem(DEBUG_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveDebugMode(on: boolean) {
+  try {
+    localStorage.setItem(DEBUG_KEY, on ? "1" : "0");
   } catch {
     /* ignore */
   }

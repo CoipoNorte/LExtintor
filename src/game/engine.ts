@@ -1495,6 +1495,45 @@ export class GameEngine {
     this.emitHud();
   }
 
+  // ===================================================================== debug
+  /** Debug: salta al piso indicado (1-99) dentro del turno actual. */
+  debugJumpToFloor(floor: number): boolean {
+    if (this.demo) return false;
+    const target = clamp(Math.round(floor), 1, 99);
+    const wasPaused = this.paused;
+    this.buildLevel(target, false);
+    this.paused = wasPaused;
+    this.emitHud();
+    this.checkpoint();
+    return true;
+  }
+
+  /** Debug: fija el tiempo restante de propagación en segundos. */
+  debugSetSpreadTime(seconds: number): void {
+    if (this.demo) return;
+    this.spreadRemaining = clamp(seconds, 0, this.spreadTotal);
+    this.emitHud();
+  }
+
+  /** Debug: genera un foco del tipo pedido en un mueble libre de la sala actual. */
+  debugSpawnFireInCurrentRoom(fireType: FireType): boolean {
+    if (this.demo || this.fires.length >= MAX_FIRES) return false;
+    const room = this.level.rooms.find((r) =>
+      this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1);
+    if (!room) return false;
+    const free = this.level.spawns.filter(
+      (s) => s.room === room.id && !this.fires.some((f) => f.id === s.furnitureId));
+    if (!free.length) return false;
+    const spawn = free[Math.floor(Math.random() * free.length)];
+    this.addFire({ ...spawn, fireType }, 0.5);
+    this.cleared = false;
+    this.floorClearInfo = null;
+    this.updateStairState();
+    this.emitHud();
+    this.checkpoint();
+    return true;
+  }
+
   setSprayButton(down: boolean) {
     this.sprayButton = down;
     if (down) audio.init();
