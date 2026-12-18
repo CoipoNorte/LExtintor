@@ -30,7 +30,6 @@ import {
 } from "@/game/storage";
 import StartScreen from "@/components/StartScreen";
 import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
-import { useRatPortraits } from "@/hooks/useRatPortraits";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import ControlsMenu from "@/components/ControlsMenu";
@@ -80,7 +79,6 @@ export default function App() {
   const timersRef = useRef<number[]>([]);
 
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
-  const portraits = useRatPortraits();
 
   const [screen, setScreen] = useState<Screen>("menu");
   const [introNext, setIntroNext] = useState<"new" | "restart">("new");
@@ -619,18 +617,11 @@ export default function App() {
           )}
 
           {screen === "intro" && (
-            <IntroCinematic
-              portraitSrc={portraits?.[mouseColor]}
-              onDone={finishIntro}
-            />
+            <IntroCinematic skin={mouseColor} onDone={finishIntro} />
           )}
 
           {screen === "victory" && (
-            <RoofFinale
-              portraitSrc={portraits?.[mouseColor]}
-              onRestart={restartGame}
-              onMenu={returnToMenu}
-            />
+            <RoofFinale skin={mouseColor} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
           {screen === "paused" && !recordsOpen && !mapOpen && (
