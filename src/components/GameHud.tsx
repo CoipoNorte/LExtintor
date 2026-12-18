@@ -226,6 +226,16 @@ export default function GameHud({
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
+  // Calculate dynamic vertical position based on player Z position
+  // In isometric view, Z depth maps to vertical screen position
+  const levelDepth = level?.depth ?? 19.5;
+  const screenHeight = 600; // estimated screen height in pixels
+  // Estimate player's screen Y position (0 at top, higher = lower on screen)
+  const playerScreenY = ((hud.playerZ + levelDepth / 2) / levelDepth) * screenHeight;
+  // Distance from player to top of screen
+  const distToTop = playerScreenY;
+  // Base position: halfway from player to top of screen
+  const basePopupTop = distToTop / 2;
   return (
     <>
       {danger && <div className="heat-flash pointer-events-none absolute inset-0 z-[8]" />}
@@ -347,7 +357,8 @@ export default function GameHud({
           const maxX = 90;
           const offset = index * (popupWidth + spacing);
           const popupLeft = Math.min(startX + offset, maxX - popupWidth - 10);
-          const top = 20 + index * 30;
+          // Position at half distance from player to top of screen, with vertical spacing
+          const top = basePopupTop - index * 25;
 
           return (
             <div
