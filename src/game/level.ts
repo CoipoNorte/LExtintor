@@ -1,8 +1,8 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
-import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
+import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
-export const GENERATOR_VERSION = 14;
+export const GENERATOR_VERSION = 15;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
 
 export interface FurnitureDef {
@@ -96,6 +96,27 @@ export interface NpcSpot {
   roomId: number;
   x: number;
   z: number;
+}
+
+/**
+ * Geometría compartida de la escalera de salida. La escalera sube en línea
+ * recta hacia -X y su huella (con pasamanos) se usa como colisión real.
+ */
+export const STAIRS_LAYOUT = {
+  offsetX: -0.31,
+  halfW: 1.45,
+  halfD: 0.86,
+  orbitOffsetX: -0.31,
+  orbitRadius: 1.98,
+} as const;
+
+export function stairsBounds(level: LevelDef): Rect {
+  return {
+    x: level.stairs.x + STAIRS_LAYOUT.offsetX,
+    z: level.stairs.z,
+    w: STAIRS_LAYOUT.halfW * 2,
+    d: STAIRS_LAYOUT.halfD * 2,
+  };
 }
 
 export interface LevelDef {
@@ -289,11 +310,8 @@ function createLayout(floor: number, seed: number): LevelDef {
       return f.id;
     };
     if (room.id === exitId) {
-      // Two larger plants at opposite corners
-      add("plant", -2.8, -2.7, 0.7, 0.7, 1, false);
-      add("plant", 2.8, 2.7, 0.7, 0.7, 1, false);
-      // Add a smaller plant in the center
-      add("plant", 0, 0, 0.5, 0.5, 0.7, false);
+      // Sala de escalera: despejada a propósito. Sin plantas ni muebles que
+      // tapen la subida; la escalera y su huella son la única pieza central.
       continue;
     }
     if (room.id === startId) {
@@ -427,8 +445,7 @@ function createLayout(floor: number, seed: number): LevelDef {
   const nearPortal = (x: number, z: number, clearance: number) =>
     level.portals.some((p) => Math.abs(x - p.x) < p.w / 2 + clearance && Math.abs(z - p.z) < p.d / 2 + clearance);
   for (const room of rooms) {
-    if (room.id === exitId) continue;
-    const pieces = room.id === startId ? 1 : 1 + (rng() > 0.55 ? 1 : 0);
+    const pieces = room.id === exitId || room.id === startId ? 1 : 1 + (rng() > 0.55 ? 1 : 0);
     type Seg = { from: number; to: number; face: number; orientation: number; horizontal: boolean };
     const allSegs: Seg[] = [];
     // North walls: thin in z (d < 0.5), near room.z0
@@ -514,7 +531,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
     // Posters only on walls - no floating posters above extinguishers
     // (removed poster-above-extinguisher logic to ensure posters are always on walls)
-    if (room.id === startId) continue;
+    if (room.id === startId || room.id === exitId) continue;
     const taken = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
     const free = (x: number, z: number, w: number, d: number) =>
       !nearPortal(x, z, 0.9) &&
@@ -622,6 +639,7 @@ export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.filter((f) => ![ "chair", "plant", "cart" ].includes(f.kind)).map(furnitureBounds),
+    stairsBounds(level),
   ];
 }
 
@@ -659,6 +677,12 @@ export function inspectNavigation(level: LevelDef) {
     }
   }
   const reachable = (x: number, z: number) => cells[indexAt(x, z)] === 2;
+  // La escalera tiene colisión propia: basta con que exista un punto
+  // alcanzable dentro del rango de interacción, no el centro exacto.
+  const stairsReachable = queue.some((id) => {
+    const p = pos(id);
+    return Math.hypot(p.x - level.stairs.x, p.z - level.stairs.z) <= STAIRS_RANGE;
+  });
   const unsafeFires = level.spawns.filter((fire) => !queue.some((id) => {
     const p = pos(id);
     const d = Math.hypot(p.x - fire.x, p.z - fire.z);
@@ -677,7 +701,7 @@ export function inspectNavigation(level: LevelDef) {
   }).map((d) => d.id);
   return {
     playerClear,
-    stairsReachable: reachable(level.stairs.x, level.stairs.z),
+    stairsReachable,
     unreachableDoors,
     unreachableDebris,
     unsafeFires,
@@ -710,8 +734,8 @@ export function findPath(
     let bestIdx = -1;
     const col = Math.floor((x + level.width / 2) / step);
     const row = Math.floor((z + level.depth / 2) / step);
-    for (let dr = -2; dr <= 2; dr++) {
-      for (let dc = -2; dc <= 2; dc++) {
+    for (let dr = -5; dr <= 5; dr++) {
+      for (let dc = -5; dc <= 5; dc++) {
         const c = col + dc;
         const r = row + dr;
         if (c >= 0 && c < cols && r >= 0 && r < rows) {

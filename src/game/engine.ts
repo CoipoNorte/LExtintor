@@ -4,7 +4,7 @@ import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
 import { buildFurniture } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
-import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
+import { generateLevel, levelColliders, furnitureBounds, stairsBounds, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
@@ -125,6 +125,13 @@ interface GameNpc {
   stuckTimer: number;
   lastX: number;
   lastZ: number;
+  /** Órbita de baile alrededor de la escalera cuando ya está a salvo. */
+  safeAngle: number;
+  safeRadius: number;
+  safeSpeed: number;
+  safeDir: number;
+  safePause: number;
+  safeMove: number;
 }
 
 interface DebrisEntity {
@@ -592,7 +599,10 @@ export class GameEngine {
       rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })),
       walls: level.walls,
       portals: level.portals,
-      obstacles: level.furniture.filter((f) => !["plant", "chair", "cart"].includes(f.kind)).map(furnitureBounds),
+      obstacles: [
+        ...level.furniture.filter((f) => !["plant", "chair", "cart"].includes(f.kind)).map(furnitureBounds),
+        stairsBounds(level),
+      ],
       debris: level.debris.map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
       stations: level.extinguisherStations.map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
       layoutName: level.layoutName,
@@ -633,8 +643,36 @@ export class GameEngine {
     const d = room.z1 - room.z0;
     const cx = (room.x0 + room.x1) / 2;
     const cz = (room.z0 + room.z1) / 2;
+    const s = this.level.stairs;
+    const isStairsRoom = s.x >= room.x0 && s.x <= room.x1 && s.z >= room.z0 && s.z <= room.z1;
     b.flat(g, cx, 0.012, cz, w - 0.25, d - 0.25, palette.floor);
     b.flat(g, cx, 0.019, cz, w - 1.0, d - 1.0, room.rug);
+    if (isStairsRoom) {
+      // Vestíbulo de la escalera: suelo ajedrezado cálido y una alfombra
+      // de seguridad con la huella exacta de la escalera.
+      const tile = 0.62;
+      const cols = Math.floor((w - 0.9) / tile);
+      const rows = Math.floor((d - 0.9) / tile);
+      const startX = room.x0 + (w - cols * tile) / 2 + tile / 2;
+      const startZ = room.z0 + (d - rows * tile) / 2 + tile / 2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const shade = (r + c) % 2 === 0 ? "#e3d3b5" : "#d3c09d";
+          b.flat(g, startX + c * tile, 0.023, startZ + r * tile, tile - 0.03, tile - 0.03, shade);
+        }
+      }
+      const matX = s.x + STAIRS_LAYOUT.offsetX;
+      b.flat(g, matX, 0.027, s.z, 3.5, 2.2, palette.stair);
+      b.flat(g, matX, 0.031, s.z, 3.24, 1.94, "#4f4336");
+      // Flechas en el suelo señalando la subida.
+      for (const offset of [1.92, 2.2]) {
+        for (const side of [-1, 1]) {
+          const chevron = b.box(g, s.x + offset, 0.035, s.z + side * 0.11, 0.36, 0.015, 0.075, "#e0a54c", false);
+          chevron.rotation.y = side * Math.PI / 4;
+        }
+      }
+      return;
+    }
     // A perimeter track makes both sides of each furniture island readable.
     for (const side of [-1, 1]) {
       b.flat(g, cx, 0.024, cz + side * (d / 2 - 1.0), w - 1.9, 0.045, "#efe6d6");
@@ -711,64 +749,150 @@ export class GameEngine {
     const b = this.builder;
     const g = this.levelGroup;
     const s = this.level.stairs;
-    for (let i = 0; i < 5; i++) {
-      b.box(g, s.x - 1.0 + i * 0.38, 0.1 + i * 0.12, s.z, 0.44, 0.2 + i * 0.24, 2.35, i % 2 === 0 ? "#d7c6a8" : "#cab897");
-      b.box(g, s.x - 1.0 + i * 0.38, 0.21 + i * 0.24, s.z, 0.44, 0.04, 2.35, "#b09a78");
-    }
-    b.box(g, s.x - 1.35, 0.6, s.z - 1.35, 0.14, 1.2, 0.14, "#6e5a44");
-    b.box(g, s.x - 1.35, 0.6, s.z + 1.35, 0.14, 1.2, 0.14, "#6e5a44");
-    b.box(g, s.x - 1.35, 1.2, s.z, 0.12, 0.09, 2.9, "#6e5a44");
+    const palette = this.level.palette;
+    const steps = 8;
+    const rise = 0.24;
+    const run = 0.27;
+    const width = 1.5;
+    const baseX = 1.08;
+    const topY = steps * rise;
+    const spanX = steps * run;
 
+    // Escalera continua: 8 escalones macizos que suben en línea recta hacia -X.
+    for (let i = 0; i < steps; i++) {
+      const top = (i + 1) * rise;
+      const cx = s.x + baseX - (i + 0.5) * run;
+      b.box(g, cx, top / 2, s.z, run, top, width, i % 2 === 0 ? "#d9c7a5" : "#cdb992", false);
+      b.box(g, cx - run / 2 + 0.03, top + 0.012, s.z, 0.06, 0.028, width + 0.05, "#a98f68", false);
+      b.box(g, cx + 0.01, top + 0.008, s.z, run - 0.04, 0.02, width - 0.1, "#e6d6b6", false);
+    }
+    // Desembarco superior.
+    const landingDepth = 0.62;
+    const landingFront = s.x + baseX - spanX;
+    const landingBack = landingFront - landingDepth;
+    const landingCX = (landingFront + landingBack) / 2;
+    b.box(g, landingCX, topY / 2, s.z, landingDepth, topY, width, "#bfa77f", false);
+    b.box(g, landingCX, topY + 0.012, s.z, landingDepth - 0.03, 0.03, width + 0.04, "#e6d6b6", false);
+
+    // Zancas, pasamanos y barrotes a ambos lados.
+    const diag = Math.hypot(spanX, topY);
+    const slope = -Math.atan2(topY, spanX);
+    const midX = s.x + baseX - spanX / 2;
+    for (const side of [-1, 1]) {
+      const z = s.z + side * 0.82;
+      const stringer = b.box(g, midX, topY / 2 - 0.08, z, diag, 0.16, 0.1, "#8a6f4d", false);
+      stringer.rotation.z = slope;
+      const rail = b.box(g, midX, topY / 2 + 0.78, z, diag, 0.08, 0.08, "#6e5a44");
+      rail.rotation.z = slope;
+      for (let i = 0; i < steps; i++) {
+        const top = (i + 1) * rise;
+        const cx = s.x + baseX - (i + 0.5) * run;
+        b.box(g, cx, top + 0.37, z, 0.05, 0.74, 0.05, "#6e5a44", false);
+      }
+      // Postes: arranque bajo, esquina del desembarco alto.
+      b.box(g, s.x + baseX + 0.06, 0.58, z, 0.12, 1.16, 0.12, "#6e5a44", false);
+      b.sphere(g, s.x + baseX + 0.06, 1.2, z, 0.095, "#d8a24a");
+      b.box(g, landingBack, 1.42, z, 0.13, 2.84, 0.13, "#6e5a44", false);
+      b.sphere(g, landingBack, 2.9, z, 0.1, "#d8a24a");
+      b.box(g, landingCX, topY + 0.78, z, landingDepth, 0.08, 0.08, "#6e5a44", false);
+      b.box(g, landingCX, topY + 0.38, z, 0.05, 0.72, 0.05, "#6e5a44", false);
+    }
+
+    // Marco del portal en el desembarco.
+    const doorX = landingBack - 0.02;
+    const doorW = 1.06;
+    const doorH = 0.96;
+    for (const side of [-1, 1]) {
+      b.box(g, doorX, topY + doorH / 2 + 0.04, s.z + side * (doorW / 2 + 0.05), 0.14, doorH + 0.08, 0.12, "#4a3a2b", false);
+    }
+    b.box(g, doorX, topY + doorH + 0.04, s.z, 0.14, 0.12, doorW + 0.22, "#4a3a2b", false);
+    // Umbral iluminado.
+    b.box(g, doorX + 0.1, topY + 0.04, s.z, 0.24, 0.08, doorW, "#f0b458", false);
+
+    // Panel luminoso del portal: sube hacia el siguiente piso.
+    const doorCanvas = document.createElement("canvas");
+    doorCanvas.width = 128;
+    doorCanvas.height = 128;
+    const dctx = doorCanvas.getContext("2d")!;
+    const grad = dctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, "#ffe3a1");
+    grad.addColorStop(0.45, "#e8a34f");
+    grad.addColorStop(1, "#3a2a1c");
+    dctx.fillStyle = grad;
+    dctx.fillRect(0, 0, 128, 128);
+    dctx.fillStyle = "rgba(44,36,28,0.55)";
+    for (let i = 0; i < 4; i++) dctx.fillRect(20 + i * 8, 118 - i * 22, 88 - i * 16, 20);
+    dctx.strokeStyle = "#fff3d2";
+    dctx.lineWidth = 10;
+    dctx.lineCap = "round";
+    dctx.lineJoin = "round";
+    dctx.beginPath();
+    dctx.moveTo(64, 88);
+    dctx.lineTo(64, 36);
+    dctx.moveTo(44, 56);
+    dctx.lineTo(64, 34);
+    dctx.lineTo(84, 56);
+    dctx.stroke();
+    const doorTex = new THREE.CanvasTexture(doorCanvas);
+    doorTex.colorSpace = THREE.SRGBColorSpace;
+    const doorMat = new THREE.MeshBasicMaterial({ map: doorTex });
+    const door = new THREE.Mesh(this.builder.unitPlane, doorMat);
+    door.position.set(doorX + 0.085, topY + doorH / 2 + 0.02, s.z);
+    door.rotation.y = Math.PI / 2;
+    door.scale.set(doorW, doorH, 1);
+    door.userData.dynamic = true;
+    g.add(door);
+    this.levelDisposables.push(doorTex, doorMat);
+
+    // Cartel SALIDA / PISO sobre el arco, de frente a la cámara isométrica.
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 128;
+    canvas.width = 512;
+    canvas.height = 192;
     const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "#2c241c";
-    ctx.fillRect(0, 0, 256, 128);
-    ctx.fillStyle = "#f0b458";
-    ctx.font = "800 50px 'Trebuchet MS', sans-serif";
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = palette.stair;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(10, 10, 492, 172);
+    ctx.fillStyle = palette.stair;
+    ctx.font = "800 86px 'Trebuchet MS', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("SALIDA", 128, 60);
+    ctx.textBaseline = "middle";
+    ctx.fillText("SALIDA", 256, 78);
     ctx.fillStyle = "#eadfc9";
-    ctx.font = "700 26px monospace";
-    ctx.fillText(`PISO ${String(this.floor + 1).padStart(2, "0")} ↑`, 128, 100);
+    ctx.font = "700 42px monospace";
+    ctx.fillText(`PISO ${String(this.floor + 1).padStart(2, "0")} ↑`, 256, 148);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const signMat = new THREE.MeshBasicMaterial({ map: texture });
+    const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
     const sign = new THREE.Mesh(this.builder.unitPlane, signMat);
-    const signX = s.x - 0.2;
-    const signZ = s.z - 1.6;
-    sign.position.set(signX, 1.42, signZ + 0.045);
-    sign.scale.set(1.6, 0.8, 1);
+    sign.position.set(landingBack + 0.32, topY + doorH + 0.48, s.z);
+    sign.rotation.y = Math.PI / 4;
+    sign.scale.set(1.5, 0.56, 1);
     sign.userData.dynamic = true;
     g.add(sign);
-    // Proper stand: two posts from the floor and a frame, so it never floats.
-    b.box(g, signX, 1.42, signZ, 1.72, 0.92, 0.06, "#4a3a2b");
-    for (const side of [-1, 1]) {
-      b.box(g, signX + side * 0.83, 0.93, signZ, 0.08, 1.86, 0.08, "#6e5a44");
-      b.box(g, signX + side * 0.83, 0.03, signZ, 0.3, 0.06, 0.3, "#5a4636");
-      this.colliders.push({ x: signX + side * 0.83, z: signZ, w: 0.32, d: 0.32 });
-    }
     this.levelDisposables.push(texture, signMat);
 
+    // Baliza de interacción en la entrada de la escalera.
+    const beaconX = s.x + baseX - 0.15;
     const ringGeo = new THREE.RingGeometry(0.62, 0.8, 40);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0x9b978c, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
     this.stairsRing = new THREE.Mesh(ringGeo, ringMat);
     this.stairsRing.rotation.x = -Math.PI / 2;
-    this.stairsRing.position.set(s.x - 0.25, 0.06, s.z);
+    this.stairsRing.position.set(beaconX, 0.065, s.z);
     this.stairsRing.userData.dynamic = true;
     g.add(this.stairsRing);
     const arrowMat = new THREE.MeshBasicMaterial({ color: 0xa5a196 });
     this.stairsArrow = new THREE.Mesh(this.builder.unitCone, arrowMat);
-    this.stairsArrow.position.set(s.x - 0.25, 1.5, s.z);
+    this.stairsArrow.position.set(beaconX, 1.4, s.z);
     this.stairsArrow.rotation.x = Math.PI;
     this.stairsArrow.scale.set(0.36, 0.55, 0.36);
     this.stairsArrow.userData.dynamic = true;
     g.add(this.stairsArrow);
     const beamMat = new THREE.MeshBasicMaterial({ color: 0xf4c56a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     this.stairsBeam = new THREE.Mesh(this.builder.unitCylinder, beamMat);
-    this.stairsBeam.position.set(s.x - 0.25, 1.6, s.z);
-    this.stairsBeam.scale.set(1.1, 3.2, 1.1);
+    this.stairsBeam.position.set(beaconX, 1.6, s.z);
+    this.stairsBeam.scale.set(1.0, 3.2, 1.0);
     this.stairsBeam.userData.dynamic = true;
     g.add(this.stairsBeam);
     this.stairsMats = [ringMat, arrowMat, beamMat];
@@ -974,6 +1098,12 @@ export class GameEngine {
         stuckTimer: 0,
         lastX: spot.x,
         lastZ: spot.z,
+        safeAngle: 0,
+        safeRadius: STAIRS_LAYOUT.orbitRadius,
+        safeSpeed: 0.6,
+        safeDir: 1,
+        safePause: 0,
+        safeMove: 0,
       };
       npc.panicSign.position.set(0, 1.25, 0);
       npc.rig.root.add(npc.panicSign);
@@ -1575,6 +1705,7 @@ export class GameEngine {
         npc.stuckTimer = 0;
         npc.lastX = saved.x;
         npc.lastZ = saved.z;
+        if (saved.state === "safe") this.initSafeOrbit(npc);
       }
       this.rescuedCount = save.npcs.filter((n) => n.state !== "panic").length;
     }
@@ -1634,7 +1765,7 @@ export class GameEngine {
     for (const sx of [-1, 1])
       for (const sy of [0, 1])
         for (const sz of [-1, 1]) {
-          this.tmpV2.set(sx * (this.level.width / 2 + 1), sy * 2.6 - 0.4, sz * (this.level.depth / 2 + 1)).applyMatrix4(inv);
+          this.tmpV2.set(sx * (this.level.width / 2 + 1), sy * 3.8 - 0.4, sz * (this.level.depth / 2 + 1)).applyMatrix4(inv);
           maxX = Math.max(maxX, Math.abs(this.tmpV2.x));
           maxY = Math.max(maxY, Math.abs(this.tmpV2.y));
         }
@@ -2050,7 +2181,7 @@ export class GameEngine {
     }
     if (this.promptKind === "stairs") {
       const s = this.level.stairs;
-      fx.decal(DECAL_RING, s.x, 0.048, s.z, 2.2, 0.6 + Math.sin(t * 5) * 0.2, 0xf3b04a, 0.4);
+      fx.decal(DECAL_RING, s.x + STAIRS_LAYOUT.offsetX, 0.048, s.z, 3.9, 0.6 + Math.sin(t * 5) * 0.2, 0xf3b04a, 0.4);
     }
     if (this.promptNpc) {
       const pulse = 0.5 + Math.sin(t * 7) * 0.5;
@@ -2178,7 +2309,7 @@ export class GameEngine {
 
     // --- stairs beacon
     if (this.stairsArrow && this.stairsRing && this.stairsBeam) {
-      this.stairsArrow.position.y = 1.45 + Math.sin(t * 3) * 0.12;
+      this.stairsArrow.position.y = 1.35 + Math.sin(t * 3) * 0.12;
       this.stairsArrow.rotation.y += dt * (this.cleared ? 2.4 : 0.3);
       const [ringMat, , beamMat] = this.stairsMats;
       ringMat.opacity = this.cleared ? 0.65 + Math.sin(t * 4) * 0.3 : 0.45;
@@ -2456,12 +2587,57 @@ export class GameEngine {
     return true;
   }
 
+  private initSafeOrbit(npc: GameNpc) {
+    const s = this.level.stairs;
+    const cx = s.x + STAIRS_LAYOUT.orbitOffsetX;
+    const idx = Math.max(0, this.npcs.indexOf(npc));
+    npc.safeAngle = Math.atan2(npc.z - s.z, npc.x - cx);
+    npc.safeRadius = STAIRS_LAYOUT.orbitRadius + (idx % 2) * 0.16;
+    npc.safeSpeed = 0.6 + (idx % 3) * 0.12;
+    npc.safeDir = idx % 2 === 0 ? 1 : -1;
+    npc.safePause = 0;
+    npc.safeMove = 1.4 + npc.seed * 1.8;
+  }
+
+  /** Los conejitos a salvo bailan dando vueltas alrededor de la escalera, sin pegarse a ella. */
+  private updateSafeNpc(npc: GameNpc, dt: number) {
+    const s = this.level.stairs;
+    const cx = s.x + STAIRS_LAYOUT.orbitOffsetX;
+    const cz = s.z;
+    if (npc.safePause > 0) {
+      npc.safePause -= dt;
+      npc.vx = dampSimple(npc.vx, 0, dt);
+      npc.vz = dampSimple(npc.vz, 0, dt);
+      this.moveNpc(npc, dt);
+      if (npc.safePause <= 0) npc.safeMove = 1.8 + npc.seed * 2.0;
+      return;
+    }
+    npc.safeMove -= dt;
+    if (npc.safeMove <= 0) {
+      npc.safePause = 0.8 + npc.seed * 0.5;
+      return;
+    }
+    npc.safeAngle += npc.safeDir * npc.safeSpeed * dt;
+    const tx = cx + Math.cos(npc.safeAngle) * npc.safeRadius;
+    const tz = cz + Math.sin(npc.safeAngle) * npc.safeRadius;
+    const dx = tx - npc.x;
+    const dz = tz - npc.z;
+    const dist = Math.hypot(dx, dz);
+    const wantVx = dist > 0.01 ? Math.min(1.45, dist * 3.2) * (dx / dist) : 0;
+    const wantVz = dist > 0.01 ? Math.min(1.45, dist * 3.2) * (dz / dist) : 0;
+    const k = 1 - Math.exp(-9 * dt);
+    npc.vx += (wantVx - npc.vx) * k;
+    npc.vz += (wantVz - npc.vz) * k;
+    this.moveNpc(npc, dt);
+  }
+
   private reachStairs(npc: GameNpc) {
     if (npc.state === "safe") return;
     npc.state = "safe";
     npc.vx = 0;
     npc.vz = 0;
     npc.facing = Math.PI * 0.25;
+    this.initSafeOrbit(npc);
     audio.sfx("pickup");
     navigator.vibrate?.([15, 30, 20]);
     this.emitPopup("+100", npc.x, 1.6, npc.z, "¡A SALVO!", "score");
@@ -2504,7 +2680,10 @@ export class GameEngine {
     const colliders = this.getActiveColliders();
 
     for (const npc of this.npcs) {
-      if (npc.state === "safe") continue;
+      if (npc.state === "safe") {
+        this.updateSafeNpc(npc, dt);
+        continue;
+      }
       if (npc.state === "walk") {
         // Check if within stairs arrival range (1.45 units)
         const distToStairs = Math.hypot(npc.x - this.level.stairs.x, npc.z - this.level.stairs.z);

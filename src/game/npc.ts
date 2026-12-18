@@ -156,12 +156,13 @@ export function createRabbit(mobile: boolean): RabbitRig {
 export type RabbitMood = "panic" | "walk" | "safe";
 
 export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolean, walk: number, t: number, dt: number) {
-  const cheerHop = mood === "safe" ? Math.abs(Math.sin(t * 6.5)) * 0.16 : 0;
-  const hop = walk > 0 ? Math.abs(Math.sin(t * 9)) * 0.1 : cheerHop;
+  const dance = mood === "safe";
+  const cheerHop = dance ? Math.abs(Math.sin(t * 7.5)) * 0.2 : 0;
+  const hop = walk > 0 ? (dance ? Math.max(Math.abs(Math.sin(t * 9)) * 0.1, cheerHop) : Math.abs(Math.sin(t * 9)) * 0.1) : cheerHop;
   const breathe = 1 + Math.sin(t * 5.2) * 0.04;
   const tremble = panicked ? Math.sin(t * 24) * 0.025 : 0;
   rig.body.position.set(tremble, hop, 0);
-  rig.body.rotation.z = tremble * 0.5 + (walk > 0 ? Math.sin(t * 9) * 0.07 : (mood === "safe" ? Math.sin(t * 6.5) * 0.12 : 0));
+  rig.body.rotation.z = tremble * 0.5 + (dance ? Math.sin(t * 7.5) * 0.16 : walk > 0 ? Math.sin(t * 9) * 0.07 : 0);
   rig.body.rotation.x = mood === "safe" ? -0.08 + Math.sin(t * 3) * 0.06 : walk > 0 ? 0.12 : 0;
   rig.body.scale.set(1 / breathe, breathe, 1 / breathe);
   rig.earL.rotation.z = 0.12 + Math.sin(t * 2.8) * 0.08 + (panicked ? Math.sin(t * 15) * 0.14 : 0) + (walk > 0 ? 0.3 : (mood === "safe" ? 0.24 : 0));
