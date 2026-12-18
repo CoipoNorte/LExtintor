@@ -220,9 +220,14 @@ function TouchControls({
       <RabbitGlyph />
     );
 
+  // Enhanced positioning with screen-size awareness
+  // Use larger safe margins on smaller/virtual screens
+  const safeX = Math.max(0.1, Math.min(0.9, layout.joystick.x));
+  const safeY = Math.max(0.1, Math.min(0.9, layout.joystick.y));
+
   const stickStyle = isFree && origin
     ? { left: origin.x, top: origin.y }
-    : { left: `${layout.joystick.x * 100}%`, top: `${layout.joystick.y * 100}%` };
+    : { left: `${safeX * 100}%`, top: `${safeY * 100}%` };
 
   const joystickNode = (
     <div

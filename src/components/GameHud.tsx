@@ -339,44 +339,59 @@ export default function GameHud({
 
       {/* floating score popups */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-        {popups.map((popup) => (
-          <div
-            key={popup.id}
-            className="popup-score absolute whitespace-nowrap text-center"
-            style={{ left: popup.x, top: popup.y - 40 }}
-          >
-            <p
-              className={cn(
-                "font-display text-xl font-extrabold leading-none md:text-2xl",
-                popup.kind === "score" ? "text-ember" : "text-fire"
-              )}
-              style={{ WebkitTextStroke: "0.5px rgba(35,26,19,0.5)" }}
+        {popups.map((popup, index) => {
+          // Staggered positioning to avoid overlap
+          const popupWidth = 200;
+          const spacing = 24;
+          const startX = 50;
+          const maxX = 90;
+          const offset = index * (popupWidth + spacing);
+          const popupLeft = Math.min(startX + offset, maxX - popupWidth - 10);
+          const top = 20 + index * 30;
+
+          return (
+            <div
+              key={popup.id}
+              className="popup-score absolute whitespace-nowrap text-center"
+              style={{ left: popupLeft + "%", top: top + "px" }}
             >
-              {popup.text}
-            </p>
-            {popup.sub && (
-              <p className="mt-0.5 rounded-full bg-ink/70 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-cream">
-                {popup.sub}
+              <p
+                className={cn(
+                  "font-display text-xl font-extrabold leading-none md:text-2xl",
+                  popup.kind === "score" ? "text-ember" : "text-fire"
+                )}
+                style={{ WebkitTextStroke: "0.5px rgba(35,26,19,0.5)" }}
+              >
+                {popup.text}
               </p>
-            )}
-          </div>
-        ))}
+              {popup.sub && (
+                <p className="mt-0.5 rounded-full bg-ink/70 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-cream">
+                  {popup.sub}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* toasts */}
       <div className="hud-toast-wrap pointer-events-none absolute inset-x-0 z-40 flex flex-col items-center gap-0.5 px-3">
-        {toasts.slice(-1).map((toast) => (
-          <div
-            key={toast.id}
-            className={cn(
-              "toast-in flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.05em] shadow-xl backdrop-blur-md",
-              toast.kind === "fire"
-                ? "border-fire-deep/80 bg-[#2a1812]/90 text-[#ffd9b0]"
-                : toast.kind === "good"
-                  ? "border-moss/80 bg-[#233027]/90 text-[#dcefd9]"
-                  : "border-cream/20 bg-[#211913]/85 text-cream"
-            )}
-          >
+        {toasts.slice(-1).map((toast, index) => {
+          // Staggered positioning to avoid overlap on vertical/horizontal screens
+
+          return (
+            <div
+              key={toast.id}
+              style={{ left: `${40 + index * 24}%` }}
+              className={cn(
+                "toast-in flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.05em] shadow-xl backdrop-blur-md",
+                toast.kind === "fire"
+                  ? "border-fire-deep/80 bg-[#2a1812]/90 text-[#ffd9b0]"
+                  : toast.kind === "good"
+                    ? "border-moss/80 bg-[#233027]/90 text-[#dcefd9]"
+                    : "border-cream/20 bg-[#211913]/85 text-cream"
+              )}
+            >
             {toast.kind === "fire" ? (
               <FlameIcon className="h-3.5 w-3.5 shrink-0 text-fire" />
             ) : toast.kind === "good" ? (
@@ -386,7 +401,8 @@ export default function GameHud({
             )}
             <span className="truncate">{toast.message}</span>
           </div>
-        ))}
+        );
+        })}
       </div>
     </>
   );
