@@ -73,16 +73,45 @@ describe("fire class by furniture", () => {
 })
 
 describe("guarantee per room", () => {
-  it("each room with fires has the ideal extinguisher for each present class", () => {
-    // Test with a few seeds to avoid timeout
+  it("max 1 extinguisher per room, nearest fire within 1 room, top corner placement, clear surroundings", () => {
     for (let floor = 1; floor <= 2; floor++) {
       for (let seed = 1; seed <= 3; seed++) {
         const level = generateLevel(floor, seed * 7919 + floor)
+        const roomCenter = (r: (typeof level.rooms)[number]) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 })
         for (const room of level.rooms) {
-          const classes = new Set(level.spawns.filter((s) => s.room === room.id).map((s) => s.fireType))
-          const ideals = new Set([...classes].map(idealExtinguisherForFireType))
-          const present = new Set(level.extinguisherStations.filter((st) => st.room === room.id).map((st) => st.extinguisher))
-          for (const ideal of ideals) expect(present.has(ideal)).toBe(true)
+          const stations = level.extinguisherStations.filter((st) => st.room === room.id)
+          expect(stations.length).toBeLessThanOrEqual(1)
+          const rc = roomCenter(room)
+          let nearest = null as null | (typeof level.spawns)[number]
+          let best = Infinity
+          for (const sp of level.spawns) {
+            const fr = level.rooms[sp.room]
+            const frc = roomCenter(fr)
+            if (Math.hypot(frc.x - rc.x, frc.z - rc.z) > 6.51) continue
+            const d = Math.hypot(sp.x - rc.x, sp.z - rc.z)
+            if (d < best) { best = d; nearest = sp }
+          }
+          if (!nearest) {
+            expect(stations.length).toBe(0)
+            continue
+          }
+          expect(stations.length).toBe(1)
+          const st = stations[0]
+          expect(st.extinguisher).toBe(idealExtinguisherForFireType(nearest.fireType))
+          // Visible top corner region and never inside a wall.
+          expect(st.x).toBeGreaterThanOrEqual(room.x0 + 0.4)
+          expect(st.z).toBeGreaterThanOrEqual(room.z0 + 0.4)
+          expect(st.x).toBeLessThanOrEqual(room.x0 + 1.15)
+          expect(st.z).toBeLessThanOrEqual(room.z0 + 1.15)
+          // No furniture or wall art next to the extinguisher.
+          for (const f of level.furniture) {
+            if (f.room !== room.id) continue
+            const dist = Math.hypot(Math.max(Math.abs(st.x - f.x) - f.w / 2, 0), Math.max(Math.abs(st.z - f.z) - f.d / 2, 0))
+            expect(dist).toBeGreaterThanOrEqual(0.9)
+          }
+          for (const art of level.wallArt) {
+            expect(Math.hypot(art.x - st.x, art.z - st.z)).toBeGreaterThan(1.0)
+          }
         }
       }
     }

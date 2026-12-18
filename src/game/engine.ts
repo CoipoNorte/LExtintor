@@ -7,7 +7,7 @@ import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from ".
 import { generateLevel, levelColliders, furnitureBounds, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
-import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, FIRE_NAMES, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
+import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
@@ -679,48 +679,28 @@ export class GameEngine {
       b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
       b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
       b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
-      // Large usage sign with extinguisher type, fire type, and real-life usage instructions
-      const signY = 0.85;
-      // Use extinguisher type to look up fire name - cast since both use same string keys
-      const fireTypeForSign = st.extinguisher as unknown as FireType;
+      // Cartel sobre el extintor: la LETRA de su tipo con sus colores característicos
+      // (fondo del cuerpo, marco de la banda y letra en contraste). Mira hacia la cámara.
+      const signY = 1.05;
       const canvas = document.createElement("canvas");
-      canvas.width = 128;
-      canvas.height = 80;
+      canvas.width = 160;
+      canvas.height = 160;
       const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "#2b2119";
-      ctx.fillRect(0, 0, 128, 80);
+      ctx.fillStyle = v.band;
+      ctx.fillRect(0, 0, 160, 160);
       ctx.fillStyle = v.body;
-      ctx.font = "bold 32px 'Trebuchet MS', sans-serif";
+      ctx.fillRect(10, 10, 140, 140);
+      ctx.fillStyle = v.bandText;
+      ctx.font = "bold 92px 'Trebuchet MS', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      // Draw extinguisher type letter (larger)
-      ctx.fillText(EXTINGUISHER_NAMES[st.extinguisher], 64, 28);
-      // Draw fire type name below (smaller)
-      ctx.fillStyle = "#6e8f5f";
-      ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
-      ctx.fillText(FIRE_NAMES[fireTypeForSign], 64, 50);
-      // Add real-life usage instructions
-      ctx.fillStyle = "#c9d5a5";
-      ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      // Instructions based on extinguisher type
-      const instructions: Record<string, string> = {
-        A: "APUNTA a la base del fuego",
-        B: "APUNTA a las llamas",
-        ABC: "APUNTA a la base del fuego",
-        BC: "APUNTA a las llamas",
-        D: "APUNTA a la base del fuego",
-        K: "APUNTA a la base del fuego",
-      };
-      const instr = instructions[st.extinguisher] || "USO ESTÁNDAR";
-      ctx.fillText(instr, 64, 55);
+      ctx.fillText(EXTINGUISHER_NAMES[st.extinguisher], 80, 84);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), mat);
-      sign.position.set(st.x, signY, st.z + 0.15);
-      sign.rotation.y = -Math.PI / 4; // angled for readability
+      const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), mat);
+      sign.position.set(st.x, signY, st.z);
+      sign.rotation.y = Math.PI / 4; // de frente a la cámara isométrica
       sign.userData.dynamic = true;
       g.add(sign);
       this.levelDisposables.push(texture, mat);

@@ -39,7 +39,7 @@ Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
 | cart | ≥ 2 | **D** |
 
 - `GENERATOR_VERSION` subido a `7` (guardados antiguos invalidados automáticamente).
-- Por cada habitación, se generan estaciones decorativas (`extinguisherStations`) con el extintor ideal por clase de fuego presente. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
+- Por cada habitación hay como máximo 1 estación decorativa (`extinguisherStations`). Su tipo es el extintor ideal del fuego más cercano dentro de un radio de 1 habitación. Se ubica solo en la esquina superior visible desde la cámara isométrica o en la pared izquierda/derecha junto a esa esquina, fuera del muro, con un cartel de su letra y colores característicos. No se coloca mobiliario, adorno ni cuadro cerca. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
 
 ## Tecla secundaria `B`
 
