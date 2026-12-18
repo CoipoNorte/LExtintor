@@ -263,6 +263,14 @@ export function ExitFullscreenIcon(props: IconProps) {
   );
 }
 
+export function ExitIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />
+    </svg>
+  );
+}
+
 /** Brand mark: a tiny rat firefighter head. */
 export function MomoMark({ className = "" }: { className?: string }) {
   return (

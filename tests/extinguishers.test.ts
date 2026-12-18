@@ -78,6 +78,7 @@ describe("extinguisher showcase", () => {
     for (let floor = 1; floor <= 2; floor++) {
       for (let seed = 1; seed <= 4; seed++) {
         const level = generateLevel(floor, seed * 7919 + floor)
+        expect(level.rooms.length).toBe(12)
         const stations = level.extinguisherStations
         expect(stations.length).toBe(EXTINGUISHER_ORDER.length)
         for (const type of EXTINGUISHER_ORDER) {

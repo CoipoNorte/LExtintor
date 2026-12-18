@@ -12,6 +12,7 @@ import { MenuAction, MenuSection } from "./Menu";
 import {
   ArrowRightIcon,
   ExitFullscreenIcon,
+  ExitIcon,
   ExtinguisherIcon,
   FlameIcon,
   FullscreenIcon,
@@ -47,6 +48,7 @@ interface StartScreenProps {
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  onExit: () => void;
 }
 
 const guideItems = [
@@ -80,6 +82,7 @@ export default function StartScreen({
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
+  onExit,
 }: StartScreenProps) {
   const portraits = useRatPortraits();
   const heroSrc = portraits?.[mouseColor];
@@ -234,6 +237,12 @@ export default function StartScreen({
                 icon={isFullscreen ? ExitFullscreenIcon : FullscreenIcon}
                 onClick={onToggleFullscreen}
                 disabled={!fullscreenSupported}
+              />
+              <MenuAction
+                icon={ExitIcon}
+                title="Salir del juego"
+                subtitle="Cierra o abandona la partida en este dispositivo."
+                onClick={onExit}
               />
               <div className="pt-1">
                 <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />

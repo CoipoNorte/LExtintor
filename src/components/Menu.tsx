@@ -7,12 +7,10 @@ type IconComponent = ComponentType<{ className?: string }>;
 export function Modal({
   children,
   wide = false,
-  onClose,
   label,
 }: {
   children: ReactNode;
   wide?: boolean;
-  onClose?: () => void;
   label?: string;
 }) {
   return (
@@ -26,16 +24,6 @@ export function Modal({
           wide ? "max-w-[560px]" : "max-w-[460px]"
         )}
       >
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="icon-btn absolute -right-1.5 -top-1.5 h-8 w-8 !rounded-full"
-            aria-label="Cerrar"
-          >
-            <CloseIcon className="h-4 w-4" />
-          </button>
-        )}
         {children}
       </div>
     </div>

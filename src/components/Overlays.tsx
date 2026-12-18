@@ -4,6 +4,7 @@ import type { FloorClearInfo, GameOverInfo, HudState, LevelInfo } from "@/game/e
 import type { ScoreEntry, MusicSettings, AudioSettings } from "@/game/storage";
 import type { SaveStatus } from "@/hooks/useProgress";
 import { formatScore } from "@/game/storage";
+import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_ORDER } from "@/game/extinguishers";
 import AudioSection from "./AudioSection";
 import SaveIndicator from "./SaveIndicator";
 import { Minimap } from "./GameHud";
@@ -33,7 +34,7 @@ import {
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
   return (
-    <Modal onClose={onClose} label="Confirmar turno nuevo">
+    <Modal label="Confirmar turno nuevo">
       <MenuHeader
         icon={RestartIcon}
         tone="bg-ember"
@@ -60,7 +61,7 @@ export function RouteMapOverlay({
   onClose: () => void;
 }) {
   return (
-    <Modal wide label="Mapa del piso" onClose={onClose}>
+    <Modal wide label="Mapa del piso">
       <MenuHeader
         icon={MapIcon}
         tone="bg-sage/70"
@@ -85,6 +86,18 @@ export function RouteMapOverlay({
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#ed6a36]" /> Foco de fuego
         </span>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[9px] font-semibold text-ink-soft/75">
+        <span className="uppercase tracking-[0.08em] text-ink-soft/55">Extintores:</span>
+        {EXTINGUISHER_ORDER.map((type) => (
+          <span key={type} className="flex items-center gap-1">
+            <span
+              className="h-2.5 w-2.5 rounded-full border border-ink/35"
+              style={{ background: EXTINGUISHER_MAP_COLORS[type] }}
+            />
+            {type}
+          </span>
+        ))}
       </div>
       <p className="mt-2 px-1 text-[10px] leading-relaxed text-ink-soft/65">
         Los pasos turquesa acortan el recorrido. Las paredes bloquean el agua.
@@ -184,7 +197,7 @@ export function RecordsModal({
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
   return (
-    <Modal onClose={onClose} label="Récords">
+    <Modal label="Récords">
       <MenuHeader
         icon={TrophyIcon}
         tone="bg-ember"

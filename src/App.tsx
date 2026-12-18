@@ -410,6 +410,14 @@ export default function App() {
     setMusic((prev) => ({ ...prev, volume }));
   }, []);
 
+  const exitGame = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    window.close();
+    window.setTimeout(() => {
+      if (!window.closed) window.location.replace("about:blank");
+    }, 200);
+  }, []);
+
   const toggleTilt = useCallback(async () => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -595,6 +603,7 @@ export default function App() {
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
+              onExit={exitGame}
             />
           )}
 

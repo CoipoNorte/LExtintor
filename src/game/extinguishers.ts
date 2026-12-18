@@ -106,6 +106,15 @@ export interface ExtinguisherVisual {
   band: string;
   bandText: string;
 }
+export const EXTINGUISHER_MAP_COLORS: Record<ExtinguisherType, string> = {
+  A: "#d8dee6",
+  B: "#ff8a3d",
+  ABC: "#ff4d4d",
+  BC: "#b088ff",
+  D: "#f5c542",
+  K: "#4fd1e8",
+};
+
 export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> = {
   // Tipo A: cuerpo plateado (acero inoxidable).
   A: { body: "#b8bfc6", band: "#f5f0e6", bandText: "#2a2119" },

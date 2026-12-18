@@ -99,7 +99,7 @@ export default function ControlsMenu({
   );
 
   return (
-    <Modal label="Controles" onClose={onClose}>
+    <Modal label="Controles">
       <MenuHeader
         icon={KeyboardIcon}
         tone="bg-sage/70"

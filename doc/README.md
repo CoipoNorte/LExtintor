@@ -38,8 +38,8 @@ Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
 | cart | < 2 | **B** |
 | cart | ≥ 2 | **D** |
 
-- `GENERATOR_VERSION` subido a `12` (guardados antiguos invalidados automáticamente).
-- Cada piso coloca 6 estaciones decorativas (`extinguisherStations`): una de cada tipo (A, B, ABC, BC, D, K), siempre en 6 habitaciones distintas elegidas de forma semialeatoria. Nunca hay más de 1 estación por habitación. Se ubica solo en la esquina superior visible desde la cámara isométrica o en la pared izquierda/derecha junto a esa esquina, fuera del muro, con un cartel de su letra y colores característicos. No se coloca mobiliario, adorno ni cuadro cerca. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
+- `GENERATOR_VERSION` subido a `14` (guardados antiguos invalidados automáticamente).
+- Cada piso tiene 12 habitaciones (mapa 4x3) y coloca 6 estaciones decorativas (`extinguisherStations`): una de cada tipo (A, B, ABC, BC, D, K), siempre en 6 habitaciones distintas elegidas de forma semialeatoria. Nunca hay más de 1 estación por habitación. Se ubica solo en la esquina superior visible desde la cámara isométrica o en la pared izquierda/derecha junto a esa esquina, fuera del muro, con un cartel de su letra y colores característicos. No se coloca mobiliario, adorno ni cuadro cerca. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
 
 ## Tecla secundaria `B`
 
