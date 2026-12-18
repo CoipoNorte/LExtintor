@@ -1,0 +1,315 @@
+import type { ComponentType, ReactNode } from "react";
+import { cn } from "@/utils/cn";
+import { CloseIcon } from "./Icons";
+
+type IconComponent = ComponentType<{ className?: string }>;
+
+export function Modal({
+  children,
+  wide = false,
+  onClose,
+  label,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  onClose?: () => void;
+  label?: string;
+}) {
+  return (
+    <div className="overlay-in absolute inset-0 z-50 flex items-start justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px] md:items-center md:py-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={cn(
+          "card-rise paper relative my-auto w-full rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-5",
+          wide ? "max-w-[560px]" : "max-w-[460px]"
+        )}
+      >
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="icon-btn absolute -right-1.5 -top-1.5 h-8 w-8 !rounded-full"
+            aria-label="Cerrar"
+          >
+            <CloseIcon className="h-4 w-4" />
+          </button>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function MenuHeader({
+  eyebrow,
+  title,
+  subtitle,
+  icon: Icon,
+  tone = "bg-ember",
+  onClose,
+  className,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  icon?: IconComponent;
+  tone?: string;
+  onClose?: () => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-start justify-between gap-3", className)}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        {Icon && (
+          <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink shadow-[2px_2px_0_#241b14]", tone)}>
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="eyebrow !text-fire-deep !opacity-85">{eyebrow}</p>
+          <h2 className="mt-0.5 font-display text-[26px] font-extrabold leading-[0.95] tracking-tight md:text-[30px]">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-1.5 max-w-[360px] text-[11.5px] leading-relaxed text-ink-soft/80">
+              {subtitle}
+            </p>
+          )}
+        </div>
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="icon-btn -mr-0.5 -mt-0.5 h-8 w-8 shrink-0 !rounded-full"
+          aria-label="Cerrar"
+        >
+          <CloseIcon className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function MenuSection({
+  title,
+  icon: Icon,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  icon?: IconComponent;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("rounded-2xl border border-ink/12 bg-white/45 p-2.5", className)}>
+      <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+        <h3 className="flex items-center gap-1.5 font-display text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-soft/70">
+          {Icon && <Icon className="h-3.5 w-3.5" />}
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function MenuAction({
+  title,
+  subtitle,
+  icon: Icon,
+  right,
+  variant = "secondary",
+  onClick,
+  disabled,
+  className,
+  ariaPressed,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: IconComponent;
+  right?: ReactNode;
+  variant?: "primary" | "secondary" | "ghost" | "danger";
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+  ariaPressed?: boolean;
+}) {
+  const styles =
+    variant === "primary"
+      ? "bg-fire text-cream"
+      : variant === "danger"
+        ? "bg-cream text-fire-deep"
+        : "bg-cream text-ink";
+  if (variant === "ghost") {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-pressed={ariaPressed}
+        className={cn(
+          "flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-[10.5px] font-bold text-ink-soft/70 transition-colors hover:bg-ink/5 hover:text-fire-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fire/50 disabled:opacity-55",
+          className
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+          <span className="min-w-0">
+            <span className="block">{title}</span>
+            {subtitle && <span className="block text-[9.5px] font-medium opacity-75">{subtitle}</span>}
+          </span>
+        </span>
+        {right}
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={ariaPressed}
+      className={cn(
+        "btn-chunky flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[12px]",
+        styles,
+        className
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {Icon && <Icon className="h-4 w-4 shrink-0" />}
+        <span className="min-w-0">
+          <span className="block font-display font-bold leading-tight">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-[9.5px] font-medium leading-snug opacity-75">{subtitle}</span>}
+        </span>
+      </span>
+      {right}
+    </button>
+  );
+}
+
+export function ToggleRow({
+  title,
+  subtitle,
+  icon: Icon,
+  checked,
+  onChange,
+  disabled,
+  extra,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: IconComponent;
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  extra?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-pressed={checked}
+      onClick={onChange}
+      disabled={disabled}
+      className={cn(
+        "flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fire/50 disabled:cursor-not-allowed disabled:opacity-50",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-ink-soft" />}
+        <span className="min-w-0">
+          <span className="block font-display text-[11.5px] font-bold leading-tight">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-[9.5px] leading-snug text-ink-soft/65">{subtitle}</span>}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {extra}
+        <span className={cn("toggle scale-[0.8]", checked && "on")} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
+export function SliderRow({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  disabled?: boolean;
+}) {
+  const percent = Math.round(value * 100);
+  return (
+    <label
+      className={cn(
+        "flex items-center gap-2.5 px-1.5 py-1.5 text-[10px]",
+        disabled && "opacity-50"
+      )}
+    >
+      <span className="w-16 shrink-0 font-semibold text-ink-soft/80">{label}</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        value={percent}
+        disabled={disabled}
+        aria-label={label}
+        onChange={(event) => onChange(Number(event.target.value) / 100)}
+        className="min-w-0 flex-1 cursor-pointer accent-[#4f6554] disabled:cursor-not-allowed"
+      />
+      <span className="tabular w-9 text-right font-semibold">{percent}%</span>
+    </label>
+  );
+}
+
+export function StatGrid({
+  items,
+}: {
+  items: Array<{ label: string; value: string; tone?: string }>;
+}) {
+  return (
+    <div
+      className="grid gap-1.5 rounded-2xl border border-ink/15 bg-white/45 p-1.5"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
+      {items.map((item) => (
+        <div key={item.label} className="rounded-xl bg-cream/55 px-2 py-2 text-center">
+          <p className="eyebrow !text-[8px] !opacity-55">{item.label}</p>
+          <p
+            className={cn(
+              "tabular mt-1 font-display text-base font-extrabold leading-none md:text-lg",
+              item.tone
+            )}
+          >
+            {item.value}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function KeyHint({ keys, children }: { keys: string[]; children: ReactNode }) {
+  return (
+    <span className="flex items-center justify-end gap-1.5 text-[9px] font-medium text-ink-soft/55">
+      {keys.map((key) => (
+        <kbd key={key} className="rounded border border-ink/20 bg-cream px-1 py-0.5 font-mono text-[8px]">
+          {key}
+        </kbd>
+      ))}
+      {children}
+    </span>
+  );
+}

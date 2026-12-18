@@ -1,6 +1,6 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
-import { fireTypeForFurnitureKind, idealExtinguisherForFireType, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
+import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
 export const GENERATOR_VERSION = 12;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
@@ -342,11 +342,12 @@ function createLayout(floor: number, seed: number): LevelDef {
   add("plant", pv.x, pv.z, pv.w, pv.d, 1, false);
   }
 
-  // Extintores: como máximo 1 por habitación. El tipo corresponde al fuego más
-  // cercano dentro de un radio de 1 habitación (la propia o una vecina). Se
-  // colocan solo en la esquina superior visible desde la cámara isométrica o
-  // en la pared izquierda/derecha junto a esa esquina, siempre dentro de la sala
-  // y nunca dentro de un muro. Se deja libre el espacio alrededor del extintor.
+  // Extintores: muestra completa con 6 estaciones, una de cada tipo
+  // (A, B, ABC, BC, D, K), repartidas en 6 salas distintas elegidas de forma
+  // semialeatoria. Nunca hay más de 1 estación por habitación. Se colocan solo
+  // en la esquina superior visible desde la cámara isométrica o en la pared
+  // izquierda/derecha junto a esa esquina, siempre dentro de la sala y nunca
+  // dentro de un muro. Se deja libre el espacio alrededor del extintor.
   const STATION_WALL_OFFSET = 0.42; // fuera del muro (0.15) y del radio del extintor (0.19)
   const STATION_CORNER_OFFSET = 0.55;
   const STATION_CLEARANCE = 0.95;
@@ -356,34 +357,16 @@ function createLayout(floor: number, seed: number): LevelDef {
     const dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
     return Math.hypot(dx, dz);
   };
-  const roomCenter = (room: RoomDef) => ({ x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 });
+  const hasWallAlongZ = (xWall: number, z: number) => level.walls.some((w) =>
+    w.w < 0.5 && Math.abs(w.x - xWall) < 0.2 &&
+    z >= w.z - w.d / 2 + 0.25 && z <= w.z + w.d / 2 - 0.25);
+  const hasWallAlongX = (zWall: number, x: number) => level.walls.some((w) =>
+    w.d < 0.5 && Math.abs(w.z - zWall) < 0.2 &&
+    x >= w.x - w.w / 2 + 0.25 && x <= w.x + w.w / 2 - 0.25);
 
+  type RoomSpot = { room: RoomDef; x: number; z: number };
+  const availableSpots: RoomSpot[] = [];
   for (const room of rooms) {
-    // 1) Fuego más cercano dentro de un radio de 1 habitación.
-    const rc = roomCenter(room);
-    let nearest: SpawnPoint | null = null;
-    let nearestDist = Infinity;
-    for (const sp of level.spawns) {
-      const fireRoom = rooms[sp.room];
-      if (!fireRoom) continue;
-      const frc = roomCenter(fireRoom);
-      if (Math.hypot(frc.x - rc.x, frc.z - rc.z) > CELL + 0.01) continue;
-      const d = Math.hypot(sp.x - rc.x, sp.z - rc.z);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearest = sp;
-      }
-    }
-    if (!nearest) continue;
-    const extinguisher = idealExtinguisherForFireType(nearest.fireType);
-
-    const hasWallAlongZ = (xWall: number, z: number) => level.walls.some((w) =>
-      w.w < 0.5 && Math.abs(w.x - xWall) < 0.2 &&
-      z >= w.z - w.d / 2 + 0.25 && z <= w.z + w.d / 2 - 0.25);
-    const hasWallAlongX = (zWall: number, x: number) => level.walls.some((w) =>
-      w.d < 0.5 && Math.abs(w.z - zWall) < 0.2 &&
-      x >= w.x - w.w / 2 + 0.25 && x <= w.x + w.w / 2 - 0.25);
-
     const candidates = [
       {
         key: "corner",
@@ -409,16 +392,23 @@ function createLayout(floor: number, seed: number): LevelDef {
       c.wallOk &&
       roomFurniture.every((f) => !f.burnable || distanceToFurniture(f, c.x, c.z) >= STATION_CLEARANCE)
     );
-    if (!spot) continue;
+    if (spot) availableSpots.push({ room, x: spot.x, z: spot.z });
+  }
 
-    // 2) Ningún elemento decorativo puede tapar el extintor: se retiran los
+  // RNG propio para no alterar la secuencia del resto del nivel.
+  const stationRng = random((seed ^ 0x9e3779b9 ^ Math.imul(floor, 0x85ebca6b)) >>> 0);
+  const chosenRooms = shuffle(availableSpots, stationRng).slice(0, EXTINGUISHER_ORDER.length);
+  const chosenTypes = shuffle(EXTINGUISHER_ORDER, stationRng);
+  chosenRooms.forEach((entry, index) => {
+    // Ningún elemento decorativo puede tapar el extintor: se retiran los
     // adornos no quemables (plantas, lámparas, etc.) que queden cerca.
     level.furniture = level.furniture.filter((f) =>
-      f.room !== room.id || f.burnable || distanceToFurniture(f, spot.x, spot.z) >= STATION_CLEARANCE);
+      f.room !== entry.room.id || f.burnable || distanceToFurniture(f, entry.x, entry.z) >= STATION_CLEARANCE);
     level.extinguisherStations.push({
-      id: `station-${room.id}`, x: spot.x, z: spot.z, room: room.id, extinguisher,
+      id: `station-${entry.room.id}`, x: entry.x, z: entry.z, room: entry.room.id,
+      extinguisher: chosenTypes[index],
     });
-  }
+  });
 
   // Cuadros y carteles no pueden colgarse junto a un extintor.
   const artNearStation = (x: number, z: number, halfW: number, horizontal: boolean) =>
@@ -826,83 +816,7 @@ export function generateLevel(floor: number, seed = Math.floor(Math.random() * 2
     level.spawns = level.spawns.filter((f) => !unsafe.has(f.furnitureId));
     if (unsafe.has(level.firstSpawnId)) level.firstSpawnId = level.spawns[0].furnitureId;
   }
-  // Reparto definitivo de tipos con los fuegos ya filtrados. Cada estación
-  // toma por defecto el tipo del fuego más cercano en un radio de 1 habitación.
-  // Luego se corrige el reparto para que CADA foco del piso tenga su extintor
-  // ideal en su misma habitación o en una vecina ortogonal (radio de 1
-  // habitación). Nunca se crea más de una estación por habitación.
-  const roomCenter = (r: RoomDef) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
-  const roomsNear = (a: RoomDef, b: RoomDef) => {
-    const ca = roomCenter(a);
-    const cb = roomCenter(b);
-    return Math.hypot(ca.x - cb.x, ca.z - cb.z) <= CELL + 0.01;
-  };
-  const stationData = level.extinguisherStations.map((st) => {
-    const rc = roomCenter(level.rooms[st.room]);
-    let nearest: SpawnPoint | null = null;
-    let nearestDist = Infinity;
-    const eligible = new Map<FireType, number>();
-    for (const sp of level.spawns) {
-      const frc = roomCenter(level.rooms[sp.room]);
-      if (Math.hypot(frc.x - rc.x, frc.z - rc.z) > CELL + 0.01) continue;
-      const d = Math.hypot(sp.x - rc.x, sp.z - rc.z);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearest = sp;
-      }
-      const prev = eligible.get(sp.fireType);
-      if (prev === undefined || d < prev) eligible.set(sp.fireType, d);
-    }
-    return { st, nearest, eligible };
-  }).filter((info) => info.nearest !== null);
-  level.extinguisherStations = stationData.map((info) => info.st);
-
-  const defaultTypes = stationData.map((info) => info.nearest!.fireType);
-  const assigned: Array<FireType | null> = Array(stationData.length).fill(null);
-  const requirements: Array<{ type: FireType; near: number[] }> = [];
-  for (const room of level.rooms) {
-    const types = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
-    for (const type of types) {
-      const near = stationData
-        .map((info, index) => (roomsNear(room, level.rooms[info.st.room]) ? index : -1))
-        .filter((index) => index >= 0);
-      requirements.push({ type, near });
-    }
-  }
-  const candidateStations = (req: { type: FireType; near: number[] }) =>
-    req.near
-      .filter((index) => assigned[index] === null && stationData[index].eligible.has(req.type))
-      .sort((a, b) => {
-        const aDefault = defaultTypes[a] === req.type ? 0 : 1;
-        const bDefault = defaultTypes[b] === req.type ? 0 : 1;
-        if (aDefault !== bDefault) return aDefault - bDefault;
-        return (stationData[a].eligible.get(req.type) ?? Infinity) - (stationData[b].eligible.get(req.type) ?? Infinity);
-      });
-  const solveCoverage = (): boolean => {
-    let bestReq: { type: FireType; near: number[] } | null = null;
-    let bestCandidates: number[] | null = null;
-    for (const req of requirements) {
-      const satisfied = req.near.some((index) => assigned[index] === req.type);
-      if (satisfied) continue;
-      const candidates = candidateStations(req);
-      if (candidates.length === 0) return false;
-      if (!bestCandidates || candidates.length < bestCandidates.length) {
-        bestReq = req;
-        bestCandidates = candidates;
-      }
-    }
-    if (!bestReq) return true;
-    for (const index of bestCandidates) {
-      assigned[index] = bestReq.type;
-      if (solveCoverage()) return true;
-      assigned[index] = null;
-    }
-    return false;
-  };
-  solveCoverage();
-  for (let i = 0; i < stationData.length; i++) {
-    const type = assigned[i] ?? defaultTypes[i];
-    stationData[i].st.extinguisher = idealExtinguisherForFireType(type);
-  }
+  // Los tipos de extintor y sus salas quedan fijados en createLayout mediante
+  // el reparto semialeatorio; no se recolocan según los fuegos.
   return level;
 }

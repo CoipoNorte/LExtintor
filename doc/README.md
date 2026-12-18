@@ -20,7 +20,7 @@
 - `D` apaga solo **D**.
 - `K` apaga solo **K**.
 
-> `idealExtinguisherForFireType`: A→A, **B→B**, C→BC, D→D, K→K. ABC es válido pero **no ideal** (deja polvo blanco, sin bonus). En cada habitación el generador coloca el extintor ideal por clase de fuego presente.
+> `idealExtinguisherForFireType`: A→A, **B→B**, C→BC, D→D, K→K. ABC es válido pero **no ideal** (deja polvo blanco, sin bonus). Cada piso reparte los 6 tipos de extintor (A, B, ABC, BC, D, K) en 6 salas distintas elegidas de forma semialeatoria.
 
 > **Advertencia de extintor equivocado**: Si se usa extintor **A** (agua) sobre fuego **B** (líquidos/espuma), **no apaga el fuego y esparce el combustible**, aumentando el riesgo (panic, spreadRemaining) y dejando residuo. El sistema evita reducir HP, pero muestra aviso throttled y el fuego se propaga. Otros extintores incorrectos solo no apagan y muestran aviso, sin propagación adicional.
 
@@ -38,8 +38,8 @@ Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
 | cart | < 2 | **B** |
 | cart | ≥ 2 | **D** |
 
-- `GENERATOR_VERSION` subido a `7` (guardados antiguos invalidados automáticamente).
-- Por cada habitación hay como máximo 1 estación decorativa (`extinguisherStations`). Su tipo es el extintor ideal del fuego más cercano dentro de un radio de 1 habitación. Se ubica solo en la esquina superior visible desde la cámara isométrica o en la pared izquierda/derecha junto a esa esquina, fuera del muro, con un cartel de su letra y colores característicos. No se coloca mobiliario, adorno ni cuadro cerca. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
+- `GENERATOR_VERSION` subido a `12` (guardados antiguos invalidados automáticamente).
+- Cada piso coloca 6 estaciones decorativas (`extinguisherStations`): una de cada tipo (A, B, ABC, BC, D, K), siempre en 6 habitaciones distintas elegidas de forma semialeatoria. Nunca hay más de 1 estación por habitación. Se ubica solo en la esquina superior visible desde la cámara isométrica o en la pared izquierda/derecha junto a esa esquina, fuera del muro, con un cartel de su letra y colores característicos. No se coloca mobiliario, adorno ni cuadro cerca. No tienen collider ni pickup: Momo porta todos los tipos y cambia con la tecla secundaria `B`.
 
 ## Tecla secundaria `B`
 
@@ -69,11 +69,11 @@ Cada sala tiene `SpawnPoint` con `fireType` asignado según el mueble:
 - `src/components/ControlsMenu.tsx` — entrada remapeable para `switchExtinguisher`.
 - `doc/README.md` — esta documentación.
 - `PENDIENTES.md` — pendientes actualizados.
-- `tests/extinguishers.test.ts` — 300 seeded floors garantizan estación ideal por habitación y cobertura correcta.
+- `tests/extinguishers.test.ts` — seeded floors garantizan los 6 tipos en 6 salas distintas, máximo 1 estación por habitación, reparto semialeatorio y posición correcta.
 
 ## Sin barra de cargas ni recarga
 
-El sistema **no usa** barra de cargas ni sistema de recarga. Lo que decide si un foco se apaga es el tipo de extintor elegido. En cada habitación el extintor adecuado está garantizado por generación.
+El sistema **no usa** barra de cargas ni sistema de recarga. Lo que decide si un foco se apaga es el tipo de extintor elegido. Cada piso muestra los 6 tipos de extintor en 6 salas distintas; el jugador debe buscar el adecuado.
 
 ## Despliegue en GitHub Pages (subpath `/LExtintor/`)
 

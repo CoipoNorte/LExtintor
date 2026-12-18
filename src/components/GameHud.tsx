@@ -3,7 +3,9 @@ import type { HudState, LevelInfo, PopupInfo } from "@/game/engine";
 import { formatScore } from "@/game/storage";
 import {
   ClockIcon,
+  ExitFullscreenIcon,
   FlameIcon,
+  FullscreenIcon,
   MapIcon,
   PauseIcon,
   StairsIcon,
@@ -24,6 +26,9 @@ interface GameHudProps {
   toasts: ToastItem[];
   onPause: () => void;
   onOpenMap: () => void;
+  fullscreenSupported: boolean;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 function pad(value: number) {
@@ -185,6 +190,9 @@ export default function GameHud({
   toasts,
   onPause,
   onOpenMap,
+  fullscreenSupported,
+  isFullscreen,
+  onToggleFullscreen,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
@@ -229,6 +237,17 @@ export default function GameHud({
             </div>
 
             <div className="pointer-events-auto flex items-end gap-0.5">
+              {fullscreenSupported && (
+                <button
+                  type="button"
+                  className="icon-btn h-8 w-8 md:h-9 md:w-9"
+                  onClick={onToggleFullscreen}
+                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                  title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                >
+                  {isFullscreen ? <ExitFullscreenIcon className="h-4 w-4" /> : <FullscreenIcon className="h-4 w-4" />}
+                </button>
+              )}
               <button
                 type="button"
                 className="icon-btn h-8 w-8 md:h-9 md:w-9"

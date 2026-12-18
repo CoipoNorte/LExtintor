@@ -9,6 +9,7 @@ import {
 } from "@/game/engine";
 import { audio } from "@/game/audio";
 import { useProgress } from "@/hooks/useProgress";
+import { useFullscreen } from "@/hooks/useFullscreen";
 import { applyControls, loadControls, saveControls, type ControlBindings } from "@/game/controls";
 import { useInstall } from "@/pwa";
 import {
@@ -91,6 +92,7 @@ export default function App() {
   const [controls, setControls] = useState<ControlBindings>(() => loadControls());
   const [controlsOpen, setControlsOpen] = useState(false);
   const install = useInstall();
+  const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
   const [tiltOn, setTiltOn] = useState(false);
   const [canTilt, setCanTilt] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
@@ -541,6 +543,9 @@ export default function App() {
               toasts={toasts}
               onPause={pauseGame}
               onOpenMap={openMap}
+              fullscreenSupported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => void toggleFullscreen()}
             />
           )}
 
@@ -570,23 +575,26 @@ export default function App() {
               best={scores[0]?.score ?? null}
               scores={scores}
               muted={muted}
-              tiltOn={tiltOn}
-              canTilt={canTilt}
               onStart={requestNewGame}
               onRecords={openRecords}
               onToggleMute={toggleMute}
-              onToggleTilt={toggleTiltSafe}
               savedRun={savedRun}
               saveStatus={restoreError ? "error" : saveStatus}
               saveError={restoreError ?? saveError}
               ready={ready}
               music={music}
               onToggleMusic={toggleMusic}
+              onMusicVolume={changeMusicVolume}
+              audioSettings={audioSettings}
+              onAudioSettingsChange={setAudioSettings}
               onContinue={continueSavedGame}
               mouseColor={mouseColor}
               onMouseColor={setMouseColor}
               install={install}
               onControls={() => setControlsOpen(true)}
+              fullscreenSupported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => void toggleFullscreen()}
             />
           )}
 
@@ -594,14 +602,11 @@ export default function App() {
             <PauseOverlay
               hud={hud}
               muted={muted}
-              tiltOn={tiltOn}
-              canTilt={canTilt}
               onResume={resumeGame}
               onRestart={restartGame}
               onMenu={goMenu}
               onRecords={openRecords}
               onToggleSound={toggleMute}
-              onToggleTilt={toggleTiltSafe}
               music={music}
               onToggleMusic={toggleMusic}
               onMusicVolume={changeMusicVolume}
@@ -613,6 +618,9 @@ export default function App() {
               onExitWithoutSaving={returnToMenu}
               leaving={leaving}
               onControls={() => setControlsOpen(true)}
+              fullscreenSupported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => void toggleFullscreen()}
             />
           )}
 
@@ -641,9 +649,10 @@ export default function App() {
           {controlsOpen && (
             <ControlsMenu
               controls={controls}
-              muted={muted}
+              tiltOn={tiltOn}
+              canTilt={canTilt}
               onChange={setControls}
-              onToggleMute={toggleMute}
+              onToggleTilt={toggleTiltSafe}
               onClose={() => setControlsOpen(false)}
             />
           )}
