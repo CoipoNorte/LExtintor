@@ -168,7 +168,7 @@ export function Minimap({
 
         {/* Puntos de colores: extintores repartidos por el piso. */}
         {level?.stations.map((station, index) => (
-          <g key={`station-${station.room}-${index}`}>
+          <g key={`station-${station.room}-${index}`} >
             <title>{`Extintor ${EXTINGUISHER_NAMES[station.extinguisher]}`}</title>
             <circle
               cx={toX(station.x)}
@@ -372,6 +372,66 @@ export default function GameHud({
             </div>
           );
         })}
+
+        {/* Floating focus direction icons */}
+        {hud.fires.map((fire) => {
+          const dx = fire.x - hud.playerX;
+          const dz = fire.z - hud.playerZ;
+          const dist = Math.hypot(dx, dz);
+          const roomThreshold = 5; // ~1 room away
+
+          // Determine primary axis from player to focus
+          const primaryAxis = Math.abs(dx) > Math.abs(dz) ? "x" : "z";
+          const isPositive = primaryAxis === "x" ? dx > 0 : dz > 0;
+
+          // Determine edge position based on direction
+          let edge = "left";
+          let centerOffset = 50;
+
+          if (primaryAxis === "x") {
+            edge = isPositive ? "right" : "left";
+            const distRatio = Math.max(
+              0,
+              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
+            );
+            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
+          } else {
+            edge = isPositive ? "bottom" : "top";
+            const distRatio = Math.max(
+              0,
+              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
+            );
+            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
+          }
+
+          // Calculate icon position: on edge when far, move to center when close
+          const iconX =
+            edge === "right"
+              ? centerOffset
+              : edge === "left"
+                ? 100 - centerOffset
+                : 50;
+          const iconY =
+            edge === "bottom"
+              ? centerOffset
+              : edge === "top"
+                ? 100 - centerOffset
+                : 50;
+
+          // Fade out when very close (within half room)
+          const iconOpacity = dist < roomThreshold * 0.5 ? 0 : 1;
+
+          return (
+            <div
+              key={fire.x + "-" + fire.z}
+              className="floating-icon absolute pointer-events-none"
+              style={{ left: iconX + "%", top: iconY + "%", opacity: iconOpacity }}
+              aria-label={`Foco ${edge}`}
+            >
+              <FlameIcon className="h-4 w-4 text-fire" />
+            </div>
+          );
+        })}
       </div>
 
       {/* toasts */}
@@ -392,16 +452,16 @@ export default function GameHud({
                     : "border-cream/20 bg-[#211913]/85 text-cream"
               )}
             >
-            {toast.kind === "fire" ? (
-              <FlameIcon className="h-3.5 w-3.5 shrink-0 text-fire" />
-            ) : toast.kind === "good" ? (
-              <StairsIcon className="h-3.5 w-3.5 shrink-0 text-ember" />
-            ) : (
-              <ClockIcon className="h-3.5 w-3.5 shrink-0 text-ember" />
-            )}
-            <span className="truncate">{toast.message}</span>
-          </div>
-        );
+              {toast.kind === "fire" ? (
+                <FlameIcon className="h-3.5 w-3.5 shrink-0 text-fire" />
+              ) : toast.kind === "good" ? (
+                <StairsIcon className="h-3.5 w-3.5 shrink-0 text-ember" />
+              ) : (
+                <ClockIcon className="h-3.5 w-3.5 shrink-0 text-ember" />
+              )}
+              <span className="truncate">{toast.message}</span>
+            </div>
+          );
         })}
       </div>
     </>
