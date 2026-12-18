@@ -2325,58 +2325,70 @@ export class GameEngine {
   private updateOverlay(running: boolean) {
     const W = Math.max(1, this.viewW);
     const H = Math.max(1, this.viewH);
-    // En horizontal la altura útil puede ser menor que los insets: evita que el
-    // área de los indicadores se invierta o quede fuera del escenario.
-    const pad = 24;
-    const minTop = pad;
-    const maxBottom = Math.max(minTop + 24, H - pad);
-    const minLeft = pad;
-    const maxRight = Math.max(minLeft + 24, W - pad);
-    const top = Math.min(Math.max(this.insets.top, minTop), Math.max(minTop, maxBottom - 40));
-    const bottom = Math.max(Math.min(H - this.insets.bottom, maxBottom), top + 24);
-    const left = Math.min(Math.max(this.insets.side, minLeft), Math.max(minLeft, maxRight - 40));
-    const right = Math.max(Math.min(W - this.insets.side, maxRight), left + 24);
-    const cx = (left + right) / 2;
-    const cy = (top + bottom) / 2;
+    // Los indicadores viven en el borde real de la pantalla. El margen evita
+    // que el círculo o la flecha queden cortados por el borde.
+    const pad = 36;
+    const halfW = Math.max(1, W / 2 - pad);
+    const halfH = Math.max(1, H / 2 - pad);
+    const cx = W / 2;
+    const cy = H / 2;
+    const playerP = this.project(this.player.x, 0, this.player.z);
+    // Solo se muestra sobre el foco cuando la proximidad es mínima.
+    const nearDistance = 2.4;
 
-    const place = (ind: { el: HTMLDivElement; arrow: HTMLSpanElement }, x: number, y: number, z: number) => {
+    const place = (
+      ind: { el: HTMLDivElement; arrow: HTMLSpanElement },
+      x: number,
+      y: number,
+      z: number,
+      distance: number
+    ) => {
       const p = this.project(x, y, z);
-      const onScreen = p.x > left && p.x < right && p.y > top && p.y < bottom;
-      if (onScreen) {
-        ind.el.style.display = "none";
-        return;
+      const dx = p.x - playerP.x;
+      const dy = p.y - playerP.y;
+      const onScreen = p.x >= pad && p.x <= W - pad && p.y >= pad && p.y <= H - pad;
+      const atTarget = onScreen && distance <= nearDistance;
+      let px: number;
+      let py: number;
+      let ux = dx;
+      let uy = dy;
+      if (!Number.isFinite(ux) || !Number.isFinite(uy) || (Math.abs(ux) < 0.001 && Math.abs(uy) < 0.001)) {
+        ux = 0;
+        uy = 1;
       }
-      const vx = p.x - cx;
-      const vy = p.y - cy;
-      // Si el punto proyectado es inválido o coincide con el centro, usa una dirección por defecto.
-      if (!Number.isFinite(vx) || !Number.isFinite(vy) || (Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001)) {
-        ind.el.style.display = "block";
-        ind.el.style.transform = `translate3d(${cx}px, ${bottom - 6}px, 0)`;
-        ind.arrow.style.transform = "rotate(90deg) translateX(23px)";
-        return;
+      if (atTarget) {
+        px = clamp(p.x, cx - halfW, cx + halfW);
+        py = clamp(p.y, cy - halfH, cy + halfH);
+      } else {
+        // Rayo desde el jugador hasta el objetivo, cortado con el borde de la pantalla.
+        const ox = clamp(playerP.x, cx - halfW, cx + halfW);
+        const oy = clamp(playerP.y, cy - halfH, cy + halfH);
+        const tx = ux > 0.001 ? (cx + halfW - ox) / ux : ux < -0.001 ? (cx - halfW - ox) / ux : Infinity;
+        const ty = uy > 0.001 ? (cy + halfH - oy) / uy : uy < -0.001 ? (cy - halfH - oy) / uy : Infinity;
+        const k = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
+        px = clamp(ox + ux * k, cx - halfW, cx + halfW);
+        py = clamp(oy + uy * k, cy - halfH, cy + halfH);
       }
-      const tx = vx > 0 ? (right - 6 - cx) / vx : (left + 6 - cx) / vx;
-      const ty = vy > 0 ? (bottom - 6 - cy) / vy : (top + 6 - cy) / vy;
-      const k = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
-      const px = Math.min(right - 6, Math.max(left + 6, cx + vx * k));
-      const py = Math.min(bottom - 6, Math.max(top + 6, cy + vy * k));
       ind.el.style.display = "block";
       ind.el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
-      ind.arrow.style.transform = `rotate(${Math.atan2(vy, vx)}rad) translateX(23px)`;
+      ind.arrow.style.opacity = atTarget ? "0" : "1";
+      ind.arrow.style.transform = `rotate(${Math.atan2(uy, ux)}rad) translateX(23px)`;
     };
 
     let used = 0;
     if (running) {
       for (const fire of this.fires) {
         if (used >= this.indicators.length || fire.age < 0) continue;
-        place(this.indicators[used++], fire.spawn.x, fire.spawn.y + 0.5, fire.spawn.z);
+        const dist = Math.hypot(fire.spawn.x - this.player.x, fire.spawn.z - this.player.z);
+        place(this.indicators[used++], fire.spawn.x, fire.spawn.y + 0.5, fire.spawn.z, dist);
       }
     }
     for (let i = used; i < this.indicators.length; i++) {
       if (this.indicators[i].el.style.display !== "none") this.indicators[i].el.style.display = "none";
     }
     if (running && this.cleared) {
-      place(this.stairsIndicator, this.level.stairs.x, 0.8, this.level.stairs.z);
+      const stairsDist = Math.hypot(this.level.stairs.x - this.player.x, this.level.stairs.z - this.player.z);
+      place(this.stairsIndicator, this.level.stairs.x, 0.8, this.level.stairs.z, stairsDist);
     } else if (this.stairsIndicator.el.style.display !== "none") {
       this.stairsIndicator.el.style.display = "none";
     }

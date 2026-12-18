@@ -337,13 +337,10 @@ export default function GameHud({
 
       {/* toasts */}
       <div className="hud-toast-wrap pointer-events-none absolute inset-x-0 z-40 flex flex-col items-center gap-0.5 px-3">
-        {toasts.slice(-1).map((toast, index) => {
-          // Staggered positioning to avoid overlap on vertical/horizontal screens
-
+        {toasts.slice(-1).map((toast) => {
           return (
             <div
               key={toast.id}
-              style={{ left: `${40 + index * 24}%` }}
               className={cn(
                 "toast-in flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.05em] shadow-xl backdrop-blur-md",
                 toast.kind === "fire"
