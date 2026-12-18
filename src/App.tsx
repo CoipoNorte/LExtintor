@@ -5,7 +5,6 @@ import {
   type GameOverInfo,
   type HudState,
   type LevelInfo,
-  type PopupInfo,
 } from "@/game/engine";
 import { audio } from "@/game/audio";
 import { useProgress } from "@/hooks/useProgress";
@@ -77,13 +76,12 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const timersRef = useRef<number[]>([]);
+
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
 
   const [screen, setScreen] = useState<Screen>("menu");
   const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
   const [level, setLevel] = useState<LevelInfo | null>(null);
-  const [popups, setPopups] = useState<PopupInfo[]>([]);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
   const [muted, setMuted] = useState(() => loadMuted());
   const [music, setMusic] = useState<MusicSettings>(() => loadAudioSettings().music);
@@ -106,6 +104,7 @@ export default function App() {
   }, []);
   const [recordsOpen, setRecordsOpen] = useState(false);
   const [clearInfo, setClearInfo] = useState<FloorClearInfo | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -131,14 +130,8 @@ export default function App() {
       onAutoPause: () => { setScreen("paused"); },
       onHud: setHud,
       onLevel: setLevel,
-      onPopup: (popup) => {
-        setPopups((prev) => [...prev.slice(-4), popup]);
-        const timer = window.setTimeout(() => {
-          setPopups((prev) => prev.filter((item) => item.id !== popup.id));
-        }, 1200);
-        timersRef.current.push(timer);
-      },
       onToast: (message, kind) => addToast(message, kind),
+      onPopup: () => {},
       onFloorClear: (info) => {
         setClearInfo(info);
         setResult(null);
@@ -261,7 +254,6 @@ export default function App() {
     audio.init();
     engineRef.current?.setMutedState(muted);
     engineRef.current?.startRun();
-    setPopups([]);
     setToasts([]);
     setClearInfo(null);
     setResult(null);
@@ -291,7 +283,6 @@ export default function App() {
       setResult(null);
       setRecordsOpen(false);
       setMapOpen(false);
-      setPopups([]);
       setToasts([]);
       setRestoreError(null);
       setScreen(savedRun.phase);
@@ -308,11 +299,9 @@ export default function App() {
     }
   }, [ready, savedRun, screen, continueSavedGame]);
 
-
   const restartGame = useCallback(() => {
     audio.init();
     engineRef.current?.startRun();
-    setPopups([]);
     setToasts([]);
     setClearInfo(null);
     setResult(null);
@@ -358,7 +347,6 @@ export default function App() {
     setMapOpen(false);
     setResult(null);
     setClearInfo(null);
-    setPopups([]);
     setToasts([]);
     setLeaving(false);
   }, []);
@@ -547,7 +535,6 @@ export default function App() {
               level={level}
               isTouch={isTouch}
               portrait={portrait}
-              popups={popups}
               toasts={toasts}
               layout={controls.layout[portrait ? "portrait" : "landscape"]}
               onPause={pauseGame}
@@ -590,7 +577,7 @@ export default function App() {
               onRecords={openRecords}
               onToggleMute={toggleMute}
               savedRun={savedRun}
-              saveStatus={restoreError ? "error" : saveStatus}
+              saveStatus={saveStatus === "error" ? "error" : saveStatus}
               saveError={restoreError ?? saveError}
               ready={ready}
               music={music}
@@ -658,6 +645,7 @@ export default function App() {
           )}
 
           {mapOpen && <RouteMapOverlay hud={hud} level={level} onClose={closeMap} />}
+
           {controlsOpen && (
             <ControlsMenu
               controls={controls}
@@ -669,6 +657,7 @@ export default function App() {
               onClose={() => setControlsOpen(false)}
             />
           )}
+
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 
           {/* tiny corner credit while playing */}

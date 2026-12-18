@@ -1,6 +1,6 @@
 import { cn } from "@/utils/cn";
 import type { LayoutProfile } from "@/game/controls";
-import type { HudState, LevelInfo, PopupInfo } from "@/game/engine";
+import type { HudState, LevelInfo } from "@/game/engine";
 import { formatScore } from "@/game/storage";
 import {
   EXTINGUISHER_MAP_COLORS,
@@ -28,7 +28,6 @@ interface GameHudProps {
   level: LevelInfo | null;
   isTouch: boolean;
   portrait: boolean;
-  popups: PopupInfo[];
   toasts: ToastItem[];
   layout: LayoutProfile;
   onPause: () => void;
@@ -214,7 +213,6 @@ export function Minimap({
 export default function GameHud({
   hud,
   level,
-  popups,
   toasts,
   layout,
   onPause,
@@ -226,16 +224,6 @@ export default function GameHud({
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
-  // Calculate dynamic vertical position based on player Z position
-  // In isometric view, Z depth maps to vertical screen position
-  const levelDepth = level?.depth ?? 19.5;
-  const screenHeight = 600; // estimated screen height in pixels
-  // Estimate player's screen Y position (0 at top, higher = lower on screen)
-  const playerScreenY = ((hud.playerZ + levelDepth / 2) / levelDepth) * screenHeight;
-  // Distance from player to top of screen
-  const distToTop = playerScreenY;
-  // Base position: halfway from player to top of screen
-  const basePopupTop = distToTop / 2;
   return (
     <>
       {danger && <div className="heat-flash pointer-events-none absolute inset-0 z-[8]" />}
@@ -345,105 +333,6 @@ export default function GameHud({
             </button>
           </div>
         </div>
-      </div>
-
-      {/* floating score popups */}
-      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-        {popups.map((popup, index) => {
-          // Staggered positioning to avoid overlap
-          const popupWidth = 200;
-          const spacing = 24;
-          const startX = 50;
-          const maxX = 90;
-          const offset = index * (popupWidth + spacing);
-          const popupLeft = Math.min(startX + offset, maxX - popupWidth - 10);
-          // Position at half distance from player to top of screen, with vertical spacing
-          const top = basePopupTop - index * 25;
-
-          return (
-            <div
-              key={popup.id}
-              className="popup-score absolute whitespace-nowrap text-center"
-              style={{ left: popupLeft + "%", top: top + "px" }}
-            >
-              <p
-                className={cn(
-                  "font-display text-xl font-extrabold leading-none md:text-2xl",
-                  popup.kind === "score" ? "text-ember" : "text-fire"
-                )}
-                style={{ WebkitTextStroke: "0.5px rgba(35,26,19,0.5)" }}
-              >
-                {popup.text}
-              </p>
-              {popup.sub && (
-                <p className="mt-0.5 rounded-full bg-ink/70 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-cream">
-                  {popup.sub}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-        {hud.fires.map((fire) => {
-          const dx = fire.x - hud.playerX;
-          const dz = fire.z - hud.playerZ;
-          const dist = Math.hypot(dx, dz);
-          const roomThreshold = 5; // ~1 room away
-
-          // Determine primary axis from player to focus
-          const primaryAxis = Math.abs(dx) > Math.abs(dz) ? "x" : "z";
-          const isPositive = primaryAxis === "x" ? dx > 0 : dz > 0;
-
-          // Determine edge position based on direction
-          let edge = "left";
-          let centerOffset = 50;
-
-          if (primaryAxis === "x") {
-            edge = isPositive ? "right" : "left";
-            const distRatio = Math.max(
-              0,
-              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
-            );
-            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
-          } else {
-            edge = isPositive ? "bottom" : "top";
-            const distRatio = Math.max(
-              0,
-              Math.min(1, (dist - roomThreshold * 0.5) / (roomThreshold * 1.5))
-            );
-            centerOffset = isPositive ? 90 - distRatio * 70 : 10 + distRatio * 70;
-          }
-
-          // Calculate icon position: on edge when far, move to center when close
-          const iconX =
-            edge === "right"
-              ? centerOffset
-              : edge === "left"
-                ? 100 - centerOffset
-                : 50;
-          const iconY =
-            edge === "bottom"
-              ? centerOffset
-              : edge === "top"
-                ? 100 - centerOffset
-                : 50;
-
-          // Fade out when very close (within half room)
-          const iconOpacity = dist < roomThreshold * 0.5 ? 0 : 1;
-
-          return (
-            <div
-              key={fire.x + "-" + fire.z}
-              className="floating-icon absolute pointer-events-none"
-              style={{ left: iconX + "%", top: iconY + "%", opacity: iconOpacity }}
-              aria-label={`Foco ${edge}`}
-            >
-              <FlameIcon className="h-4 w-4 text-fire" />
-            </div>
-          );
-        })}
       </div>
 
       {/* toasts */}
