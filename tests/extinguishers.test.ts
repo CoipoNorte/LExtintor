@@ -73,7 +73,7 @@ describe("fire class by furniture", () => {
 })
 
 describe("guarantee per room", () => {
-  it("max 1 extinguisher per room, nearest fire within 1 room, top corner placement, clear surroundings", () => {
+  it("max 1 extinguisher per room, every fire has its ideal within 1 room, top corner placement, clear surroundings", () => {
     for (let floor = 1; floor <= 2; floor++) {
       for (let seed = 1; seed <= 3; seed++) {
         const level = generateLevel(floor, seed * 7919 + floor)
@@ -82,22 +82,18 @@ describe("guarantee per room", () => {
           const stations = level.extinguisherStations.filter((st) => st.room === room.id)
           expect(stations.length).toBeLessThanOrEqual(1)
           const rc = roomCenter(room)
-          let nearest = null as null | (typeof level.spawns)[number]
-          let best = Infinity
-          for (const sp of level.spawns) {
-            const fr = level.rooms[sp.room]
-            const frc = roomCenter(fr)
-            if (Math.hypot(frc.x - rc.x, frc.z - rc.z) > 6.51) continue
-            const d = Math.hypot(sp.x - rc.x, sp.z - rc.z)
-            if (d < best) { best = d; nearest = sp }
-          }
-          if (!nearest) {
+          const firesNear = level.spawns.filter((sp) => {
+            const frc = roomCenter(level.rooms[sp.room])
+            return Math.hypot(frc.x - rc.x, frc.z - rc.z) <= 6.51
+          })
+          if (!firesNear.length) {
             expect(stations.length).toBe(0)
             continue
           }
           expect(stations.length).toBe(1)
           const st = stations[0]
-          expect(st.extinguisher).toBe(idealExtinguisherForFireType(nearest.fireType))
+          // El tipo debe corresponder al ideal de algún fuego dentro de 1 habitación.
+          expect(firesNear.some((sp) => idealExtinguisherForFireType(sp.fireType) === st.extinguisher)).toBe(true)
           // Visible top corner region and never inside a wall.
           expect(st.x).toBeGreaterThanOrEqual(room.x0 + 0.4)
           expect(st.z).toBeGreaterThanOrEqual(room.z0 + 0.4)
@@ -112,6 +108,17 @@ describe("guarantee per room", () => {
           for (const art of level.wallArt) {
             expect(Math.hypot(art.x - st.x, art.z - st.z)).toBeGreaterThan(1.0)
           }
+        }
+        // Cada foco del piso debe tener su extintor ideal en su sala o en una vecina.
+        for (const sp of level.spawns) {
+          const ideal = idealExtinguisherForFireType(sp.fireType)
+          const frc = roomCenter(level.rooms[sp.room])
+          const reachable = level.extinguisherStations.some((st) => {
+            if (st.extinguisher !== ideal) return false
+            const rc = roomCenter(level.rooms[st.room])
+            return Math.hypot(rc.x - frc.x, rc.z - frc.z) <= 6.51
+          })
+          expect(reachable, `floor ${floor} seed ${seed}: falta extintor ${ideal} cerca del foco ${sp.fireType}`).toBe(true)
         }
       }
     }

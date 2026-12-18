@@ -81,7 +81,7 @@ export default function ControlsMenu({ controls, muted, onChange, onToggleMute, 
 
   return (
     <div className="overlay-in absolute inset-0 z-[60] flex items-start justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px] md:items-center md:py-6">
-      <div className="card-rise paper relative my-auto w-full max-w-[460px] rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-6" role="dialog" aria-modal="true" aria-label="Configurar controles">
+      <div className="card-rise paper relative my-auto w-full max-w-[460px] rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-6" role="dialog" aria-modal="true" aria-label="Controles">
         <button type="button" onClick={onClose} className="icon-btn absolute -right-1.5 -top-1.5 h-8 w-8 !rounded-full" aria-label="Cerrar controles">
           <CloseIcon className="h-4 w-4" />
         </button>

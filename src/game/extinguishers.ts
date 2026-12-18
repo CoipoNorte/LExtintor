@@ -17,9 +17,10 @@
  *   K   Solo aceites y grasas vegetales.
  *
  * No hay cargas ni recarga: lo que decide si un foco se apaga es el tipo
- * elegido. En cada habitación el generador coloca una estación decorativa
- * por tipo ideal (`idealExtinguisherForFireType`) de los fuegos de esa sala.
- * El ideal da +50% de puntos. ABC es válido pero no ideal: deja polvo blanco.
+ * elegido. El generador coloca como máximo una estación decorativa por
+ * habitación y garantiza que cada tipo de fuego presente en el piso tenga su
+ * extintor ideal (`idealExtinguisherForFireType`) dentro de un radio de una
+ * habitación. El ideal da +50% de puntos. ABC es válido pero no ideal.
  */
 
 export type ExtinguisherType = "A" | "B" | "ABC" | "BC" | "D" | "K";

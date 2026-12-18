@@ -358,98 +358,69 @@ export function PauseOverlay({
           <button
             type="button"
             onClick={onControls}
-            className="btn-chunky col-span-2 bg-cream px-3 py-2 text-[10.5px] uppercase tracking-[0.04em]"
+            className="btn-chunky col-span-2 bg-cream px-3 py-2 text-[10.5px] tracking-[0.04em]"
           >
-            <KeyboardIcon className="h-3.5 w-3.5" /> Configuración
+            <KeyboardIcon className="h-3.5 w-3.5" /> Controles
           </button>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={onToggleSound}
-          className="flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left"
-        >
-          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
-            {muted ? <SoundOffIcon className="h-3.5 w-3.5" /> : <SoundOnIcon className="h-3.5 w-3.5" />}
-            Sonido
-          </span>
-          <span className={cn("toggle scale-[0.85]", !muted && "on")} />
-        </button>
-        <button
-          type="button"
-          onClick={onToggleTilt}
-          className={cn(
-            "flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left",
-            !canTilt && "opacity-45"
-          )}
-          disabled={!canTilt}
-        >
-          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
-            <TiltIcon className="h-3.5 w-3.5" /> Inclinar
-          </span>
-          <span className={cn("toggle scale-[0.85]", tiltOn && "on")} />
-        </button>
-      </div>
-
-      <div className="mt-2">
+      <div className="mt-3 space-y-2 rounded-xl border border-ink/15 bg-white/35 p-2.5">
+        <p className="eyebrow !text-[8px] !opacity-55">Audio y ajustes</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/50 px-2.5 py-2 text-left"
+            aria-pressed={!muted}
+          >
+            <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+              {muted ? <SoundOffIcon className="h-3.5 w-3.5" /> : <SoundOnIcon className="h-3.5 w-3.5" />}
+              Sonido
+            </span>
+            <span className={cn("toggle scale-[0.85]", !muted && "on")} />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleTilt}
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/50 px-2.5 py-2 text-left",
+              !canTilt && "opacity-45"
+            )}
+            disabled={!canTilt}
+            aria-pressed={tiltOn}
+          >
+            <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+              <TiltIcon className="h-3.5 w-3.5" /> Inclinar
+            </span>
+            <span className={cn("toggle scale-[0.85]", tiltOn && "on")} />
+          </button>
+        </div>
         <MusicControl settings={music} muted={muted} onToggle={onToggleMusic} onVolume={onMusicVolume} />
         <div className="flex items-center gap-2">
-          <span className="text-[9px] font-medium text-ink-soft/60">Fuego</span>
+          <span className="w-12 shrink-0 text-[10px] font-medium text-ink-soft/70">Fuego</span>
           <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.fireVolume * 100)}
+            aria-label="Volumen del fuego"
             onChange={(e) => {
               const vol = Number(e.target.value) / 100;
               onAudioSettingsChange({ ...audioSettings, fireVolume: vol });
               audio.setFireVolume(vol);
             }}
-            className="w-24 accent-[#4f6554]" />
-          <span className="tabular w-7 text-right">{Math.round(audioSettings.fireVolume * 100)}%</span>
+            className="min-w-0 flex-1 accent-[#4f6554]" />
+          <span className="tabular w-8 text-right text-[10px]">{Math.round(audioSettings.fireVolume * 100)}%</span>
         </div>
-      </div>
-
-      <div className="mt-2">
-        <span className="text-[9px] font-medium text-ink-soft/60">Pasos</span>
-        <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.stepVolume * 100)}
-          onChange={(e) => {
-            const vol = Number(e.target.value) / 100;
-            onAudioSettingsChange({ ...audioSettings, stepVolume: vol });
-            audio.setStepVolume(vol);
-          }}
-          className="w-24 accent-[#4f6554]" />
-        <span className="tabular w-7 text-right">{Math.round(audioSettings.stepVolume * 100)}%</span>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={onToggleSound}
-          className="flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left"
-        >
-          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
-            {muted ? <SoundOffIcon className="h-3.5 w-3.5" /> : <SoundOnIcon className="h-3.5 w-3.5" />}
-            Sonido
-          </span>
-          <span className={cn("toggle scale-[0.85]", !muted && "on")} />
-        </button>
-        <button
-          type="button"
-          onClick={onToggleTilt}
-          className={cn(
-            "flex items-center justify-between gap-2 rounded-lg border border-ink/15 bg-white/35 px-2.5 py-2 text-left",
-            !canTilt && "opacity-45"
-          )}
-          disabled={!canTilt}
-        >
-          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold">
-            <TiltIcon className="h-3.5 w-3.5" /> Inclinar
-          </span>
-          <span className={cn("toggle scale-[0.85]", tiltOn && "on")} />
-        </button>
-      </div>
-
-      <div className="mt-2">
-        <MusicControl settings={music} muted={muted} onToggle={onToggleMusic} onVolume={onMusicVolume} />
+        <div className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-[10px] font-medium text-ink-soft/70">Pasos</span>
+          <input type="range" min="0" max="100" step="5" value={Math.round(audioSettings.stepVolume * 100)}
+            aria-label="Volumen de los pasos"
+            onChange={(e) => {
+              const vol = Number(e.target.value) / 100;
+              onAudioSettingsChange({ ...audioSettings, stepVolume: vol });
+              audio.setStepVolume(vol);
+            }}
+            className="min-w-0 flex-1 accent-[#4f6554]" />
+          <span className="tabular w-8 text-right text-[10px]">{Math.round(audioSettings.stepVolume * 100)}%</span>
+        </div>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/12 pt-2.5">

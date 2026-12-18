@@ -250,8 +250,8 @@ export default function StartScreen({
             <MousePicker value={mouseColor} onChange={onMouseColor} portraits={portraits} />
             <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />
             <button type="button" onClick={onControls}
-              className="btn-chunky w-full bg-cream px-4 py-2.5 text-[12px] uppercase tracking-[0.06em] text-ink">
-              Configuración
+              className="btn-chunky w-full bg-cream px-4 py-2.5 text-[12px] tracking-[0.06em] text-ink">
+              Controles
             </button>
           </div>
 

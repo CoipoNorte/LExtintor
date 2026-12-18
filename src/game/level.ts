@@ -2,7 +2,7 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import { fireTypeForFurnitureKind, idealExtinguisherForFireType, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
-export const GENERATOR_VERSION = 11;
+export const GENERATOR_VERSION = 12;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
 
 export interface FurnitureDef {
@@ -826,13 +826,22 @@ export function generateLevel(floor: number, seed = Math.floor(Math.random() * 2
     level.spawns = level.spawns.filter((f) => !unsafe.has(f.furnitureId));
     if (unsafe.has(level.firstSpawnId)) level.firstSpawnId = level.spawns[0].furnitureId;
   }
-  // Reasignar el tipo del extintor con los fuegos definitivos (ya filtrados):
-  // el tipo corresponde al fuego más cercano dentro de un radio de 1 habitación.
+  // Reparto definitivo de tipos con los fuegos ya filtrados. Cada estación
+  // toma por defecto el tipo del fuego más cercano en un radio de 1 habitación.
+  // Luego se corrige el reparto para que CADA foco del piso tenga su extintor
+  // ideal en su misma habitación o en una vecina ortogonal (radio de 1
+  // habitación). Nunca se crea más de una estación por habitación.
   const roomCenter = (r: RoomDef) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
-  level.extinguisherStations = level.extinguisherStations.filter((st) => {
+  const roomsNear = (a: RoomDef, b: RoomDef) => {
+    const ca = roomCenter(a);
+    const cb = roomCenter(b);
+    return Math.hypot(ca.x - cb.x, ca.z - cb.z) <= CELL + 0.01;
+  };
+  const stationData = level.extinguisherStations.map((st) => {
     const rc = roomCenter(level.rooms[st.room]);
     let nearest: SpawnPoint | null = null;
     let nearestDist = Infinity;
+    const eligible = new Map<FireType, number>();
     for (const sp of level.spawns) {
       const frc = roomCenter(level.rooms[sp.room]);
       if (Math.hypot(frc.x - rc.x, frc.z - rc.z) > CELL + 0.01) continue;
@@ -841,10 +850,59 @@ export function generateLevel(floor: number, seed = Math.floor(Math.random() * 2
         nearestDist = d;
         nearest = sp;
       }
+      const prev = eligible.get(sp.fireType);
+      if (prev === undefined || d < prev) eligible.set(sp.fireType, d);
     }
-    if (!nearest) return false;
-    st.extinguisher = idealExtinguisherForFireType(nearest.fireType);
-    return true;
-  });
+    return { st, nearest, eligible };
+  }).filter((info) => info.nearest !== null);
+  level.extinguisherStations = stationData.map((info) => info.st);
+
+  const defaultTypes = stationData.map((info) => info.nearest!.fireType);
+  const assigned: Array<FireType | null> = Array(stationData.length).fill(null);
+  const requirements: Array<{ type: FireType; near: number[] }> = [];
+  for (const room of level.rooms) {
+    const types = [...new Set(level.spawns.filter((sp) => sp.room === room.id).map((sp) => sp.fireType))];
+    for (const type of types) {
+      const near = stationData
+        .map((info, index) => (roomsNear(room, level.rooms[info.st.room]) ? index : -1))
+        .filter((index) => index >= 0);
+      requirements.push({ type, near });
+    }
+  }
+  const candidateStations = (req: { type: FireType; near: number[] }) =>
+    req.near
+      .filter((index) => assigned[index] === null && stationData[index].eligible.has(req.type))
+      .sort((a, b) => {
+        const aDefault = defaultTypes[a] === req.type ? 0 : 1;
+        const bDefault = defaultTypes[b] === req.type ? 0 : 1;
+        if (aDefault !== bDefault) return aDefault - bDefault;
+        return (stationData[a].eligible.get(req.type) ?? Infinity) - (stationData[b].eligible.get(req.type) ?? Infinity);
+      });
+  const solveCoverage = (): boolean => {
+    let bestReq: { type: FireType; near: number[] } | null = null;
+    let bestCandidates: number[] | null = null;
+    for (const req of requirements) {
+      const satisfied = req.near.some((index) => assigned[index] === req.type);
+      if (satisfied) continue;
+      const candidates = candidateStations(req);
+      if (candidates.length === 0) return false;
+      if (!bestCandidates || candidates.length < bestCandidates.length) {
+        bestReq = req;
+        bestCandidates = candidates;
+      }
+    }
+    if (!bestReq) return true;
+    for (const index of bestCandidates) {
+      assigned[index] = bestReq.type;
+      if (solveCoverage()) return true;
+      assigned[index] = null;
+    }
+    return false;
+  };
+  solveCoverage();
+  for (let i = 0; i < stationData.length; i++) {
+    const type = assigned[i] ?? defaultTypes[i];
+    stationData[i].st.extinguisher = idealExtinguisherForFireType(type);
+  }
   return level;
 }
