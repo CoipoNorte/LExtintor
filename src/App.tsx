@@ -549,6 +549,7 @@ export default function App() {
               portrait={portrait}
               popups={popups}
               toasts={toasts}
+              layout={controls.layout[portrait ? "portrait" : "landscape"]}
               onPause={pauseGame}
               onOpenMap={openMap}
               fullscreenSupported={fullscreenSupported}
@@ -569,6 +570,8 @@ export default function App() {
               promptKind={hud.promptKind}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
+              joystickMode={controls.joystickMode}
+              layout={controls.layout[portrait ? "portrait" : "landscape"]}
             />
           )}
 
@@ -658,6 +661,7 @@ export default function App() {
           {controlsOpen && (
             <ControlsMenu
               controls={controls}
+              currentOrientation={portrait ? "portrait" : "landscape"}
               tiltOn={tiltOn}
               canTilt={canTilt}
               onChange={setControls}

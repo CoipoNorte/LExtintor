@@ -2323,13 +2323,20 @@ export class GameEngine {
 
   // ===================================================================== overlay
   private updateOverlay(running: boolean) {
-    const W = this.viewW;
-    const H = this.viewH;
-    const top = this.insets.top;
-    const bottom = H - this.insets.bottom;
-    const left = this.insets.side;
-    const right = W - this.insets.side;
-    const cx = W / 2;
+    const W = Math.max(1, this.viewW);
+    const H = Math.max(1, this.viewH);
+    // En horizontal la altura útil puede ser menor que los insets: evita que el
+    // área de los indicadores se invierta o quede fuera del escenario.
+    const pad = 24;
+    const minTop = pad;
+    const maxBottom = Math.max(minTop + 24, H - pad);
+    const minLeft = pad;
+    const maxRight = Math.max(minLeft + 24, W - pad);
+    const top = Math.min(Math.max(this.insets.top, minTop), Math.max(minTop, maxBottom - 40));
+    const bottom = Math.max(Math.min(H - this.insets.bottom, maxBottom), top + 24);
+    const left = Math.min(Math.max(this.insets.side, minLeft), Math.max(minLeft, maxRight - 40));
+    const right = Math.max(Math.min(W - this.insets.side, maxRight), left + 24);
+    const cx = (left + right) / 2;
     const cy = (top + bottom) / 2;
 
     const place = (ind: { el: HTMLDivElement; arrow: HTMLSpanElement }, x: number, y: number, z: number) => {
@@ -2341,11 +2348,20 @@ export class GameEngine {
       }
       const vx = p.x - cx;
       const vy = p.y - cy;
-      const sx = vx > 0 ? (right - 6 - cx) / vx : (left + 6 - cx) / vx;
-      const sy = vy > 0 ? (bottom - 6 - cy) / vy : (top + 6 - cy) / vy;
-      const k = Math.min(Math.abs(sx), Math.abs(sy));
+      // Si el punto proyectado es inválido o coincide con el centro, usa una dirección por defecto.
+      if (!Number.isFinite(vx) || !Number.isFinite(vy) || (Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001)) {
+        ind.el.style.display = "block";
+        ind.el.style.transform = `translate3d(${cx}px, ${bottom - 6}px, 0)`;
+        ind.arrow.style.transform = "rotate(90deg) translateX(23px)";
+        return;
+      }
+      const tx = vx > 0 ? (right - 6 - cx) / vx : (left + 6 - cx) / vx;
+      const ty = vy > 0 ? (bottom - 6 - cy) / vy : (top + 6 - cy) / vy;
+      const k = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
+      const px = Math.min(right - 6, Math.max(left + 6, cx + vx * k));
+      const py = Math.min(bottom - 6, Math.max(top + 6, cy + vy * k));
       ind.el.style.display = "block";
-      ind.el.style.transform = `translate3d(${cx + vx * k}px, ${cy + vy * k}px, 0)`;
+      ind.el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
       ind.arrow.style.transform = `rotate(${Math.atan2(vy, vx)}rad) translateX(23px)`;
     };
 

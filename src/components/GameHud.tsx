@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import type { LayoutProfile } from "@/game/controls";
 import type { HudState, LevelInfo, PopupInfo } from "@/game/engine";
 import { formatScore } from "@/game/storage";
 import {
@@ -29,6 +30,7 @@ interface GameHudProps {
   portrait: boolean;
   popups: PopupInfo[];
   toasts: ToastItem[];
+  layout: LayoutProfile;
   onPause: () => void;
   onOpenMap: () => void;
   fullscreenSupported: boolean;
@@ -214,6 +216,7 @@ export default function GameHud({
   level,
   popups,
   toasts,
+  layout,
   onPause,
   onOpenMap,
   fullscreenSupported,
@@ -234,8 +237,8 @@ export default function GameHud({
         />
       )}
 
-      {/* HUD compacto: estado arriba a la izquierda, mapa y botones arriba a la derecha. */}
-      <div className="pointer-events-none absolute inset-0 z-20">
+      {/* HUD compacto: estado arriba a la izquierda, mapa y botones en su posición personalizada. */}
+      <div className="pointer-events-none absolute inset-0 z-30">
         <div className="hud-safe flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col items-start gap-1">
             <div className="hud-glass flex items-center gap-2 px-2.5 py-1.5">
@@ -283,43 +286,53 @@ export default function GameHud({
               </span>
             </div>
           </div>
+        </div>
 
-          <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-1">
-            <button
-              type="button"
-              onClick={onOpenMap}
-              aria-label="Abrir mapa"
-              title="Abrir mapa (Tab)"
-              className="hud-minimap-card"
-            >
-              <Minimap hud={hud} level={level} compact />
-            </button>
-            <div className="flex items-center justify-end gap-1">
-              {fullscreenSupported && (
-                <button
-                  type="button"
-                  className="hud-mini-btn"
-                  onClick={onToggleFullscreen}
-                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                  title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                >
-                  {isFullscreen ? (
-                    <ExitFullscreenIcon className="h-3.5 w-3.5" />
-                  ) : (
-                    <FullscreenIcon className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              )}
+        <div
+          className="pointer-events-auto absolute flex flex-col items-end gap-1"
+          style={{
+            left: `${layout.minimap.x * 100}%`,
+            top: `${layout.minimap.y * 100}%`,
+            transform: "translate(-50%, -50%)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={onOpenMap}
+            aria-label="Abrir mapa"
+            title="Abrir mapa (Tab)"
+            className="hud-minimap-card"
+            style={{
+              width: `min(45vw, calc(clamp(82px, 12vw, 112px) * ${layout.minimapScale}))`,
+            }}
+          >
+            <Minimap hud={hud} level={level} compact />
+          </button>
+          <div className="flex items-center justify-end gap-1">
+            {fullscreenSupported && (
               <button
                 type="button"
                 className="hud-mini-btn"
-                onClick={onPause}
-                aria-label="Pausa"
-                title="Pausa (Esc)"
+                onClick={onToggleFullscreen}
+                aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
               >
-                <PauseIcon className="h-3.5 w-3.5" />
+                {isFullscreen ? (
+                  <ExitFullscreenIcon className="h-3.5 w-3.5" />
+                ) : (
+                  <FullscreenIcon className="h-3.5 w-3.5" />
+                )}
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className="hud-mini-btn"
+              onClick={onPause}
+              aria-label="Pausa"
+              title="Pausa (Esc)"
+            >
+              <PauseIcon className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </div>

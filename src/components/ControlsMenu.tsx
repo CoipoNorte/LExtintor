@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
-import { keyLabel, type ControlBindings } from "@/game/controls";
+import {
+  DEFAULT_CONTROLS,
+  keyLabel,
+  type ControlBindings,
+  type LayoutMap,
+  type Orientation,
+} from "@/game/controls";
 import { MenuAction, MenuHeader, MenuSection, Modal, ToggleRow } from "./Menu";
+import LayoutEditor from "./LayoutEditor";
 import {
   JoystickIcon,
   KeyboardIcon,
+  MapIcon,
   RestartIcon,
   TiltIcon,
 } from "./Icons";
 
 interface Props {
   controls: ControlBindings;
+  currentOrientation: Orientation;
   tiltOn: boolean;
   canTilt: boolean;
   onChange: (controls: ControlBindings) => void;
@@ -37,6 +46,7 @@ function gamepadName(): string | null {
 
 export default function ControlsMenu({
   controls,
+  currentOrientation,
   tiltOn,
   canTilt,
   onChange,
@@ -44,6 +54,7 @@ export default function ControlsMenu({
   onClose,
 }: Props) {
   const [capture, setCapture] = useState<Capture>(null);
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const [pad, setPad] = useState<string | null>(() => gamepadName());
   const [resetFlash, setResetFlash] = useState(false);
   const captureRef = useRef<Capture>(null);
@@ -73,7 +84,7 @@ export default function ControlsMenu({
   }, [capture, controls, onChange]);
 
   const reset = useCallback(() => {
-    onChange({ spray: "Space", interact: "KeyE", switchExtinguisher: "KeyB", joystick: true, joystickSide: "left", fps: 60 });
+    onChange({ ...DEFAULT_CONTROLS, layout: JSON.parse(JSON.stringify(DEFAULT_CONTROLS.layout)) as LayoutMap });
     setResetFlash(true);
     window.setTimeout(() => setResetFlash(false), 1200);
   }, [onChange]);
@@ -130,14 +141,45 @@ export default function ControlsMenu({
               checked={controls.joystick}
               onChange={() => onChange({ ...controls, joystick: !controls.joystick })}
             />
+            <ToggleRow
+              icon={JoystickIcon}
+              title="Joystick libre"
+              subtitle={
+                controls.joystickMode === "free"
+                  ? "Toca cualquier punto del área y el joystick aparece ahí, siguiendo tu dedo."
+                  : "El joystick se queda fijo en su posición."
+              }
+              checked={controls.joystickMode === "free"}
+              onChange={() =>
+                onChange({
+                  ...controls,
+                  joystickMode: controls.joystickMode === "free" ? "fixed" : "free",
+                })
+              }
+            />
             <MenuAction
               icon={JoystickIcon}
               title="Lado del joystick"
-              subtitle="Elige en qué lado de la pantalla aparece."
+              subtitle={
+                controls.joystickMode === "free"
+                  ? "Elige en qué mitad de la pantalla se activa el joystick libre."
+                  : "Elige en qué lado se coloca el joystick fijo."
+              }
               onClick={() => onChange({ ...controls, joystickSide: controls.joystickSide === "left" ? "right" : "left" })}
               right={
                 <span className="rounded-md bg-ink/10 px-2 py-0.5 font-mono text-[10px] font-bold">
                   {controls.joystickSide === "left" ? "Izq." : "Der."}
+                </span>
+              }
+            />
+            <MenuAction
+              icon={MapIcon}
+              title="Personalizar botones y mapa"
+              subtitle="Recoloca joystick, rociar, acción y minimapa. Se guarda por separado en vertical y horizontal."
+              onClick={() => setLayoutOpen(true)}
+              right={
+                <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[9px] font-bold uppercase">
+                  {currentOrientation === "portrait" ? "Vertical" : "Horizontal"}
                 </span>
               }
             />
@@ -207,6 +249,15 @@ export default function ControlsMenu({
           Listo
         </button>
       </div>
+
+      {layoutOpen && (
+        <LayoutEditor
+          layout={controls.layout}
+          initialOrientation={currentOrientation}
+          onChange={(layout) => onChange({ ...controls, layout })}
+          onClose={() => setLayoutOpen(false)}
+        />
+      )}
     </Modal>
   );
 }
