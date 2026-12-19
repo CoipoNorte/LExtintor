@@ -482,35 +482,63 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
 export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   const w = Math.min(1, pose.speed);
   if (w > 0.05) rig.walkPhase += dt * (7 + 9 * w);
-  const sw = Math.sin(rig.walkPhase);
+  const ph = rig.walkPhase;
+  const sw = Math.sin(ph);
+  const cw = Math.cos(ph);
+  const bounce = Math.abs(Math.sin(ph));
+  const doubleStep = Math.sin(ph * 2);
   const cheerHop = pose.cheer ? Math.abs(Math.sin(t * 9)) * 0.22 : 0;
   const breathe = 1 + Math.sin(t * 2.6) * 0.022 * (1 - w);
-  const squash = 1 + Math.sin(rig.walkPhase * 2) * 0.035 * w;
+  const squash = 1 + Math.sin(ph * 2 - 0.6) * 0.045 * w;
 
-  // Reset rotations that are only modified by the switchAnim overlay (in engine.ts)
-  // so they do not accumulate frame after frame and twist the rat.
-  rig.body.rotation.y = 0;
-  rig.arm.rotation.y = 0;
-  rig.arm.rotation.z = 0;
+  // Reset everything the switchAnim overlay (engine.ts) may add on top of.
+  rig.body.position.set(0, 0, 0);
+  rig.body.rotation.set(0, 0, 0);
+  rig.arm.position.y = 0.42;
+  rig.arm.rotation.set(0, 0, 0);
+  rig.head.position.y = 0.67;
 
+  // Torso: leans into the run, twists opposite to the feet and bounces
+  // twice per stride. The twist is what makes the hose feel carried.
+  const torsoTwist = cw * 0.085 * w;
+  rig.body.rotation.y = torsoTwist;
+  rig.body.rotation.z = sw * 0.12 * w + (pose.cheer ? Math.sin(t * 9) * 0.06 : 0);
+  rig.body.rotation.x = w * 0.15 + (pose.spraying ? 0.05 : 0) + doubleStep * 0.025 * w;
   rig.body.position.set(
-    pose.heat ? Math.sin(t * 70) * 0.018 : 0,
-    Math.abs(sw) * 0.055 * w + cheerHop,
-    pose.spraying ? -0.025 : 0
+    pose.heat ? Math.sin(t * 70) * 0.018 : -sw * 0.012 * w,
+    (bounce * 0.075 + bounce * bounce * 0.025) * w + cheerHop,
+    pose.spraying ? -0.03 : 0
   );
-  rig.body.rotation.z = sw * 0.11 * w;
-  rig.body.rotation.x = w * 0.14 - (pose.spraying ? 0.07 : 0);
   const sy = breathe * squash;
   rig.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
 
-  rig.footL.position.set(-0.1, Math.max(0, sw) * 0.07 * w + cheerHop * 0.6, 0.02 + sw * 0.11 * w);
-  rig.footR.position.set(0.1, Math.max(0, -sw) * 0.07 * w + cheerHop * 0.6, 0.02 - sw * 0.11 * w);
-  rig.footL.rotation.x = -sw * 0.35 * w;
-  rig.footR.rotation.x = sw * 0.35 * w;
+  // Feet: lift only while swinging forward, with a toe roll and side splay.
+  const liftL = Math.max(0, sw);
+  const liftR = Math.max(0, -sw);
+  rig.footL.position.set(
+    -0.1 - sw * 0.012 * w,
+    (liftL * 0.085 + liftL * liftL * 0.02) * w + cheerHop * 0.6,
+    0.02 + sw * 0.13 * w
+  );
+  rig.footR.position.set(
+    0.1 - sw * 0.012 * w,
+    (liftR * 0.085 + liftR * liftR * 0.02) * w + cheerHop * 0.6,
+    0.02 - sw * 0.13 * w
+  );
+  rig.footL.rotation.x = -sw * 0.45 * w - liftL * 0.2 * w;
+  rig.footR.rotation.x = sw * 0.45 * w - liftR * 0.2 * w;
+  rig.footL.rotation.z = sw * 0.06 * w;
+  rig.footR.rotation.z = sw * 0.06 * w;
 
-  rig.head.rotation.y = pose.spraying ? Math.sin(t * 24) * 0.03 : Math.sin(t * 0.9) * 0.22 * (1 - w);
-  rig.head.rotation.z = -sw * 0.07 * w + (pose.cheer ? Math.sin(t * 9) * 0.12 : 0);
-  rig.head.rotation.x = -0.3 + (pose.heat ? -0.12 : pose.spraying ? 0.08 : 0);
+  // Head: counters the torso twist so the face keeps looking ahead, nods
+  // with each step and wanders while idle.
+  const idleLook = Math.sin(t * 0.9) * 0.26 * (1 - w);
+  rig.head.position.y = 0.67 + Math.abs(Math.sin(ph * 2 + 0.5)) * 0.012 * w;
+  rig.head.rotation.y = pose.spraying
+    ? Math.sin(t * 24) * 0.03
+    : idleLook - torsoTwist * 0.8;
+  rig.head.rotation.z = -sw * 0.08 * w + Math.sin(ph * 2 + 0.8) * 0.03 * w + (pose.cheer ? Math.sin(t * 9) * 0.12 : 0);
+  rig.head.rotation.x = -0.28 + Math.sin(ph * 2 + 0.4) * 0.045 * w + (pose.heat ? -0.12 : pose.spraying ? 0.1 : 0);
 
   // blink
   rig.blinkTimer -= dt;
@@ -524,41 +552,46 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.eyes.scale.y += (targetY - rig.eyes.scale.y) * Math.min(1, dt * 30);
   rig.eyes.scale.x = shock ? 1.15 : 1;
 
+  // Ears flop a beat behind the body bounce, as soft secondary motion.
+  const earFlop = Math.sin(ph * 2 - 0.7) * 0.12 * w;
   const twitch = Math.sin(t * 3.1) * 0.06 + (Math.sin(t * 13) > 0.97 ? 0.25 : 0);
-  rig.earL.rotation.z = 0.55 + twitch + w * 0.2 * sw + (shock ? 0.35 : 0);
-  rig.earR.rotation.z = -0.55 - twitch + w * 0.2 * sw - (shock ? 0.35 : 0);
+  rig.earL.rotation.z = 0.55 + twitch + earFlop + (shock ? 0.35 : 0);
+  rig.earR.rotation.z = -0.55 - twitch - earFlop - (shock ? 0.35 : 0);
 
-  // Cola: animación sutil de balanceo
-  rig.tail.rotation.y = Math.sin(t * 2.0 + rig.walkPhase * 0.4) * 0.18;
-  rig.tail.rotation.x = Math.sin(t * 1.6) * 0.06 + (pose.cheer ? -0.3 : 0);
-  rig.tail.rotation.z = Math.sin(t * 1.3) * 0.04;
+  // Cola: sigue el paso con retraso y se agita más al correr.
+  rig.tail.rotation.y = Math.sin(t * 2.2 + ph * 0.35) * (0.2 + 0.2 * w);
+  rig.tail.rotation.x = Math.sin(t * 1.6 - ph * 0.2) * 0.07 + w * 0.1 + (pose.cheer ? -0.3 : 0);
+  rig.tail.rotation.z = Math.sin(t * 3.0 + ph * 0.5) * (0.06 + 0.08 * w) + sw * 0.07 * w;
 
-  // Brazos: animación más natural y tierna.
-  const armSway = Math.sin(rig.walkPhase * 2) * 0.3 * w;
-  const armIdle = Math.sin(t * 1.8) * 0.05 * (1 - w);
+  // Brazo de la manguera: rebota con el paso, se adelanta con inercia y
+  // tiembla al rociar. Ya no va soldado al torso.
+  const armSway = Math.sin(ph * 2 + 0.6) * 0.16 * w;
+  const armIdle = Math.sin(t * 1.8) * 0.06 * (1 - w);
+  const shake = pose.heat ? Math.sin(t * 52) * 0.035 : 0;
+  rig.arm.position.y = 0.42 + Math.sin(ph * 2 + 0.9) * 0.012 * w;
   rig.arm.rotation.x = pose.spraying
-    ? -0.22 + Math.sin(t * 46) * 0.045
+    ? -0.22 + Math.sin(t * 46) * 0.05 + doubleStep * 0.03 * w
     : pose.cheer
       ? -1.4 + Math.sin(t * 9) * 0.2
-      : 0.12 + armSway + armIdle;
-  rig.arm.rotation.z = (pose.spraying ? 0 : Math.sin(t * 2.3) * 0.04) * (1 - w * 0.5);
+      : 0.14 + armSway + armIdle + shake;
+  rig.arm.rotation.y = Math.sin(ph + 0.4) * 0.1 * w + (pose.spraying ? Math.sin(t * 31) * 0.03 : Math.sin(t * 1.4) * 0.05 * (1 - w));
+  rig.arm.rotation.z = pose.spraying
+    ? Math.sin(t * 23) * 0.025
+    : Math.sin(t * 2.3) * 0.05 * (1 - w * 0.5) + cw * 0.06 * w;
 
   // Animación de baile cuando el jugador se queda quieto demasiado tiempo
   if (pose.dancing) {
     const dancePhase = t * 2;
-    const armSwing = Math.sin(dancePhase) * 0.3;
-    const bodyLean = Math.cos(dancePhase * 0.7) * 0.1;
-    const headBob = Math.sin(dancePhase * 1.5) * 0.08;
-    // Brazos moviéndose en patrones opuestos
-    rig.arm.rotation.x = -0.5 + armSwing;
-    rig.arm.rotation.z = armSwing * 0.5;
-    // Cuerpo se inclina levemente
-    rig.body.rotation.y = bodyLean;
-    // Cabeza balanceándose
-    rig.head.rotation.y = headBob;
-    // Cola feliz
-    rig.tail.rotation.y = Math.sin(dancePhase) * 0.3;
-    rig.tail.rotation.x = Math.sin(dancePhase * 0.5) * 0.1;
+    const armSwing = Math.sin(dancePhase) * 0.32;
+    rig.arm.rotation.x = -0.55 + armSwing;
+    rig.arm.rotation.z = Math.sin(dancePhase) * 0.18;
+    rig.arm.rotation.y = 0;
+    rig.body.rotation.y = Math.cos(dancePhase * 0.7) * 0.12;
+    rig.body.position.y += Math.abs(Math.sin(dancePhase)) * 0.035;
+    rig.head.rotation.y = Math.sin(dancePhase * 1.5) * 0.1;
+    rig.head.rotation.z = Math.sin(dancePhase) * 0.06;
+    rig.tail.rotation.y = Math.sin(dancePhase) * 0.35;
+    rig.tail.rotation.x = Math.sin(dancePhase * 0.5) * 0.12;
   }
 
   const markerMat = rig.marker.material as THREE.MeshBasicMaterial;

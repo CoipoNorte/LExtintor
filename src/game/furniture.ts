@@ -4,7 +4,7 @@ import type { FurnitureDef } from "./level";
 
 export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef) {
   const g = new THREE.Group();
-  g.position.set(f.x, 0, f.z);
+  g.position.set(f.x, f.elevation ?? 0, f.z);
   g.rotation.y = f.rot;
   parent.add(g);
   const detail = true;
@@ -111,11 +111,69 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "plant": {
-      b.cylinder(g, 0, 0.2, 0, f.w * 0.36, 0.4, "#b96f50");
-      b.cylinder(g, 0, 0.38, 0, f.w * 0.3, 0.05, "#6b5139");
-      b.sphere(g, 0, 0.75, 0, f.w * 0.46, "#5f7f52", 0.8);
-      b.sphere(g, 0.14, 1.0, 0.05, f.w * 0.3, "#729360", 1.1);
-      b.sphere(g, -0.16, 0.88, -0.05, f.w * 0.24, "#587a4d", 1);
+      // variant 0 = planta pequeña de escritorio, 1 = mediana, 2/3 = grande.
+      const size = f.variant % 4 < 2 ? f.variant % 4 : 2;
+      const potColor = f.variant % 2 ? "#c48a6a" : "#b96f50";
+      if (size === 0) {
+        b.cylinder(g, 0, 0.11, 0, 0.17, 0.22, potColor);
+        b.cylinder(g, 0, 0.21, 0, 0.14, 0.03, "#6b5139");
+        b.sphere(g, 0, 0.36, 0, 0.19, "#5f7f52", 0.8);
+        b.sphere(g, 0.09, 0.47, 0.03, 0.12, "#729360", 1.2);
+        b.sphere(g, -0.1, 0.43, -0.03, 0.1, "#587a4d", 1);
+        b.sphere(g, 0.02, 0.5, -0.08, 0.08, "#7da067", 1.3);
+      } else if (size === 1) {
+        b.cylinder(g, 0, 0.22, 0, f.w * 0.34, 0.44, potColor);
+        b.cylinder(g, 0, 0.42, 0, f.w * 0.29, 0.05, "#6b5139");
+        b.cylinder(g, 0, 0.72, 0, 0.035, 0.56, "#5c6b44");
+        b.sphere(g, 0, 0.88, 0, f.w * 0.46, "#5f7f52", 0.8);
+        b.sphere(g, 0.14, 1.12, 0.05, f.w * 0.3, "#729360", 1.1);
+        b.sphere(g, -0.16, 1.0, -0.05, f.w * 0.24, "#587a4d", 1);
+      } else {
+        b.cylinder(g, 0, 0.28, 0, 0.3, 0.56, potColor);
+        b.cylinder(g, 0, 0.53, 0, 0.26, 0.06, "#6b5139");
+        b.cylinder(g, 0, 1.05, 0, 0.055, 1.0, "#5c6b44");
+        b.sphere(g, 0, 1.55, 0, 0.46, "#587a4d", 0.85);
+        b.sphere(g, 0.3, 1.4, 0.12, 0.3, "#5f7f52", 1.05);
+        b.sphere(g, -0.3, 1.32, -0.08, 0.3, "#729360", 1);
+        b.sphere(g, 0.08, 1.92, -0.06, 0.28, "#7da067", 1.15);
+        b.sphere(g, -0.18, 1.76, 0.14, 0.24, "#4f7048", 0.95);
+        b.sphere(g, 0.22, 1.7, -0.16, 0.22, "#6a8c5b", 1);
+      }
+      break;
+    }
+    case "mug": {
+      // Taza de café con una zanahoria dentro (los conejitos son oficinistas).
+      const cupColor = f.variant % 2 ? "#e8dcc6" : "#7d9384";
+      b.cylinder(g, 0, 0.012, 0, 0.13, 0.024, "#d8cdb8");
+      b.cylinder(g, 0, 0.085, 0, 0.085, 0.13, cupColor);
+      b.cylinder(g, 0, 0.148, 0, 0.07, 0.012, "#5b3a24");
+      b.box(g, 0.105, 0.085, 0, 0.045, 0.075, 0.022, cupColor);
+      const carrot = b.cylinder(g, 0.015, 0.24, 0.01, 0.035, 0.2, "#e8822f");
+      carrot.rotation.z = 0.32;
+      carrot.rotation.x = -0.18;
+      b.sphere(g, -0.028, 0.35, -0.005, 0.04, "#e8822f", 1.15);
+      b.sphere(g, -0.055, 0.405, -0.01, 0.03, "#6f9c4e", 0.55);
+      b.sphere(g, -0.02, 0.41, 0.03, 0.026, "#82ad5a", 0.55);
+      break;
+    }
+    case "papers": {
+      // Pila de documentos y una nota adhesiva.
+      b.box(g, 0, 0.03, 0, 0.36, 0.05, 0.28, "#f1e8d6");
+      const top = b.box(g, 0.02, 0.07, 0.01, 0.34, 0.035, 0.26, "#fbf6ea");
+      top.rotation.y = 0.12;
+      b.box(g, -0.08, 0.095, -0.03, 0.12, 0.012, 0.12, "#f2d06b");
+      b.box(g, -0.17, 0.06, 0.06, 0.02, 0.1, 0.12, "#b98f61");
+      break;
+    }
+    case "box": {
+      // Caja de archivo de cartón con dos alturas.
+      const boxColor = f.variant % 2 ? "#c29b6c" : "#b08a5e";
+      b.box(g, 0, 0.2, 0, 0.52, 0.4, 0.42, boxColor);
+      b.box(g, 0, 0.41, 0, 0.55, 0.04, 0.45, "#8f6d47");
+      b.box(g, 0, 0.21, 0.215, 0.52, 0.06, 0.02, "#e3d3b5");
+      b.box(g, 0, 0.33, 0.215, 0.14, 0.11, 0.018, "#f6efe0");
+      b.box(g, 0.04, 0.58, -0.02, 0.44, 0.32, 0.36, "#c7a378");
+      b.box(g, 0.04, 0.58, 0.165, 0.12, 0.09, 0.018, "#f2e8d4");
       break;
     }
     case "cooler": {

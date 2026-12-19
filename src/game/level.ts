@@ -2,8 +2,8 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
-export const GENERATOR_VERSION = 15;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp";
+export const GENERATOR_VERSION = 16;
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp" | "mug" | "papers" | "box";
 
 export interface FurnitureDef {
   id: string;
@@ -17,6 +17,8 @@ export interface FurnitureDef {
   room: number;
   burnable: boolean;
   variant: number;
+  /** Altura sobre el suelo para adornos que se apoyan en un mueble. */
+  elevation?: number;
 }
 
 export type WallDef = Rect;
@@ -148,10 +150,19 @@ const PALETTES: Palette[] = [
   { wall: "#efdfdb", wallTrim: "#caa9a0", floor: "#ead9d1", corridor: "#96aab2", stair: "#f4a26f", ink: "#2a2119" },
   { wall: "#e7e6d5", wallTrim: "#b9bda4", floor: "#e5e4cf", corridor: "#b4a9c4", stair: "#f2c46b", ink: "#26241c" },
 ];
+/** Ambientación de la sala según su nombre, para repartir adornos con sentido. */
+function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
+  if (/Cafeter|Recep/.test(name)) return "cafe";
+  if (/Archivo|Almac|Taller|Imprenta/.test(name)) return "archive";
+  if (/CPU|Control|Laboratorio|Diseño/.test(name)) return "tech";
+  return "office";
+}
+
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
   rack: "servidor", counter: "encimera", fridge: "nevera", cart: "carrito", partition: "biombo", lamp: "lámpara",
+  mug: "taza", papers: "papeles", box: "caja",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -556,6 +567,71 @@ function createLayout(floor: number, seed: number): LevelDef {
         placedCabinet = true;
       }
     }
+
+    // Más plantas de distintos tamaños (pequeñas, medianas y grandes) y
+    // cajas de archivo según la ambientación de la sala.
+    const theme = roomTheme(room.name);
+    const extraSpots = shuffle([
+      ...corners,
+      { x: room.x0 + 0.65, z: (room.z0 + room.z1) / 2 },
+      { x: room.x1 - 0.65, z: (room.z0 + room.z1) / 2 },
+      { x: (room.x0 + room.x1) / 2, z: room.z0 + 0.65 },
+      { x: (room.x0 + room.x1) / 2, z: room.z1 - 0.65 },
+    ], rng);
+    let extraPlants = 0;
+    let extraBoxes = 0;
+    const plantTarget = theme === "cafe" ? 3 : 2;
+    for (const spot of extraSpots) {
+      if (extraPlants < plantTarget) {
+        const variant = extraPlants === 0 ? 2 : extraPlants === 1 ? 0 : 1;
+        const size = variant === 0 ? 0.42 : variant === 1 ? 0.56 : 0.62;
+        if (free(spot.x, spot.z, size, size)) {
+          level.furniture.push({ id: `decor-${room.id}-plant-${extraPlants}`, kind: "plant", x: spot.x, z: spot.z, w: size, d: size, h: 1, rot: 0, room: room.id, burnable: false, variant });
+          taken.push({ x: spot.x, z: spot.z, w: size, d: size });
+          extraPlants++;
+          continue;
+        }
+      }
+      if ((theme === "archive" || theme === "cafe") && extraBoxes < 1 && rng() > 0.35 && free(spot.x, spot.z, 0.58, 0.48)) {
+        level.furniture.push({ id: `decor-${room.id}-box-${extraBoxes}`, kind: "box", x: spot.x, z: spot.z, w: 0.58, d: 0.48, h: 0.72, rot: Math.floor(rng() * 4) * Math.PI / 2, room: room.id, burnable: false, variant: Math.floor(rng() * 4) });
+        taken.push({ x: spot.x, z: spot.z, w: 0.58, d: 0.48 });
+        extraBoxes++;
+      }
+    }
+  }
+
+  // Adornos de sobremesa: tazas de café con zanahoria y pilas de papeles.
+  const tableTops = level.furniture.filter((f) => f.kind === "desk" || f.kind === "table" || f.kind === "counter");
+  let tableSerial = 0;
+  for (const f of tableTops) {
+    const theme = roomTheme(rooms[f.room].name);
+    const cos = Math.cos(f.rot);
+    const sin = Math.sin(f.rot);
+    const elevation = f.h + (f.kind === "counter" ? 0.03 : f.kind === "table" ? 0.01 : 0);
+    const addTop = (kind: "mug" | "papers", lx: number, lz: number) => {
+      const x = f.x + lx * cos + lz * sin;
+      const z = f.z - lx * sin + lz * cos;
+      level.furniture.push({
+        id: `decor-${f.room}-${kind}-${tableSerial++}`, kind, x, z,
+        w: kind === "mug" ? 0.26 : 0.36, d: kind === "mug" ? 0.26 : 0.28,
+        h: f.h, rot: f.rot + (kind === "papers" ? (rng() - 0.5) * 0.5 : 0), room: f.room,
+        burnable: false, variant: Math.floor(rng() * 4), elevation,
+      });
+    };
+    if (f.kind === "counter") {
+      if (rng() < (theme === "cafe" ? 1 : 0.6)) addTop("mug", -f.w * 0.04, 0.22);
+      if (theme === "cafe" && rng() < 0.85) addTop("mug", f.w * 0.47, 0.16);
+      if (rng() < 0.5) addTop("papers", -f.w * 0.15, 0.24);
+      continue;
+    }
+    if (f.kind === "table") {
+      if (rng() < 0.9) addTop("mug", 0.3, -0.3);
+      if (rng() < (theme === "archive" ? 0.8 : 0.45)) addTop("papers", -0.3, -0.3);
+      continue;
+    }
+    const mugLeft = rng() < 0.5;
+    if (rng() < (theme === "cafe" ? 0.95 : 0.8)) addTop("mug", mugLeft ? -0.22 : 0.5, 0.24);
+    if (rng() < (theme === "archive" ? 0.85 : 0.5)) addTop("papers", mugLeft ? 0.5 : -0.22, 0.24);
   }
 
   // Rubble piles: 3-5 of them, each plugging a different portal. They never
@@ -638,7 +714,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
-    ...level.furniture.filter((f) => ![ "chair", "plant", "cart" ].includes(f.kind)).map(furnitureBounds),
+    ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box"].includes(f.kind)).map(furnitureBounds),
     stairsBounds(level),
   ];
 }

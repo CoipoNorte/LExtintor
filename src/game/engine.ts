@@ -600,7 +600,7 @@ export class GameEngine {
       walls: level.walls,
       portals: level.portals,
       obstacles: [
-        ...level.furniture.filter((f) => !["plant", "chair", "cart"].includes(f.kind)).map(furnitureBounds),
+        ...level.furniture.filter((f) => !["plant", "chair", "cart", "mug", "papers", "box"].includes(f.kind)).map(furnitureBounds),
         stairsBounds(level),
       ],
       debris: level.debris.map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
