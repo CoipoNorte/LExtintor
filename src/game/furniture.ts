@@ -62,26 +62,25 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "shelf": {
+      // Librero repleto: cuatro baldas con libros de varios colores y alturas.
       b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#8b7050");
-      b.box(g, 0, f.h / 2, f.d / 2 - 0.01, f.w - 0.1, f.h - 0.16, 0.02, "#6e5940");
-      for (let i = 0; i < 3; i++) {
-        b.box(g, 0, 0.22 + i * (f.h / 3.4), f.d / 2 + 0.02, f.w - 0.12, 0.045, f.d * 0.6, "#cbb18b");
+      b.box(g, 0, f.h / 2, -f.d / 2 + 0.03, f.w - 0.08, f.h - 0.12, 0.05, "#6e5940");
+      const rows = 4;
+      const colors = ["#cf7650", "#6f9184", "#d9b666", "#7b7f9c", "#a8654f", "#5f7f6b"];
+      for (let i = 0; i < rows; i++) {
+        const shelfY = 0.12 + i * ((f.h - 0.2) / rows);
+        b.box(g, 0, shelfY, 0.02, f.w - 0.12, 0.045, f.d - 0.06, "#cbb18b");
         if (detail) {
-          const colors = ["#cf7650", "#6f9184", "#d9b666", "#7b7f9c"];
-          for (let k = 0; k < 4; k++) {
-            b.box(
-              g,
-              -f.w / 2 + 0.18 + k * ((f.w - 0.3) / 4),
-              0.35 + i * (f.h / 3.4),
-              f.d / 2 + 0.02,
-              0.11,
-              0.24 + ((k + i) % 3) * 0.04,
-              0.2,
-              colors[(k + i) % colors.length]
-            );
+          const books = 7;
+          const bw = (f.w - 0.24) / books;
+          for (let k = 0; k < books; k++) {
+            const bx = -f.w / 2 + 0.14 + k * bw + bw / 2;
+            const bh = 0.2 + ((k * 3 + i) % 4) * 0.035;
+            b.box(g, bx, shelfY + 0.03 + bh / 2, 0.06, bw * 0.82, bh, f.d * 0.55, colors[(k + i * 2) % colors.length]);
           }
         }
       }
+      b.box(g, 0, f.h - 0.03, 0, f.w + 0.04, 0.06, f.d + 0.04, "#77603f");
       break;
     }
     case "cabinet": {
@@ -177,10 +176,16 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "cooler": {
-      b.box(g, 0, 0.4, 0, f.w * 0.9, 0.8, f.d * 0.8, "#d8d4c5");
-      b.cylinder(g, 0, 1.04, 0, f.w * 0.3, 0.45, "#a9d4d6");
-      b.cylinder(g, 0, f.h - 0.05, 0, f.w * 0.18, 0.18, "#7bb6bd");
-      b.box(g, 0, 0.62, f.d * 0.41, 0.22, 0.08, 0.03, "#677f80");
+      // Dispensador de agua potable con bidón azul, grifos y pila de vasos.
+      const bodyColor = f.variant % 2 ? "#dedacb" : "#cfd3cd";
+      b.box(g, 0, 0.42, 0, f.w * 0.82, 0.84, f.d * 0.72, bodyColor);
+      b.box(g, 0, 0.86, 0, f.w * 0.86, 0.07, f.d * 0.76, "#b9bdb4");
+      b.cylinder(g, 0, 0.98, 0, 0.07, 0.18, "#8fb9bd");
+      b.cylinder(g, 0, 1.3, 0, f.w * 0.3, 0.46, "#a9d4d6");
+      b.cylinder(g, 0, 1.56, 0, f.w * 0.12, 0.06, "#7bb6bd");
+      b.box(g, 0, 0.62, f.d * 0.37, 0.24, 0.1, 0.04, "#677f80");
+      for (const sx of [-0.06, 0.06]) b.cylinder(g, sx, 0.5, f.d * 0.4, 0.022, 0.06, "#4d6263");
+      b.cylinder(g, f.w * 0.32, 0.6, f.d * 0.3, 0.035, 0.28, "#e7e3d6");
       break;
     }
     case "printer": {
