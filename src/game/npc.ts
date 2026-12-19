@@ -56,7 +56,11 @@ function transform(geometry: THREE.BufferGeometry, pos: [number, number, number]
   return geometry;
 }
 
-export function createRabbit(mobile: boolean): RabbitRig {
+export function createRabbit(mobile: boolean, options?: { scientist?: boolean }): RabbitRig {
+  const scientist = options?.scientist === true;
+  const pal = scientist
+    ? { ...C, vest: "#eef2ee", vestTrim: "#7f97a8", fur: "#f6f0e6" }
+    : C;
   const disposables: THREE.Material[] = [];
   const toon = new THREE.MeshToonMaterial({ vertexColors: true });
   disposables.push(toon);
@@ -74,32 +78,44 @@ export function createRabbit(mobile: boolean): RabbitRig {
   root.add(body);
   const parts: THREE.BufferGeometry[] = [];
   const add = (geometry: THREE.BufferGeometry, color: string, pos: [number, number, number], scale: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => parts.push(transform(colorize(geometry, color), pos, scale, rot));
-  add(sphere, C.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
-  add(sphere, C.furLight, [0, 0.28, 0.14], [0.115, 0.13, 0.095]);
-  // worker vest
-  add(capsule, C.vest, [0.135, 0.32, -0.02], [0.075, 0.085, 0.115]);
-  add(capsule, C.vest, [-0.135, 0.32, -0.02], [0.075, 0.085, 0.115]);
-  add(box, C.vestTrim, [0, 0.32, 0.165], [0.16, 0.045, 0.015]);
-  add(box, C.vestTrim, [0, 0.24, 0.125], [0.03, 0.22, 0.015]);
+  add(sphere, pal.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
+  add(sphere, pal.furLight, [0, 0.28, 0.14], [0.115, 0.13, 0.095]);
+  // worker vest (el científico lleva bata clara)
+  add(capsule, pal.vest, [0.135, 0.32, -0.02], [0.075, 0.085, 0.115]);
+  add(capsule, pal.vest, [-0.135, 0.32, -0.02], [0.075, 0.085, 0.115]);
+  add(box, pal.vestTrim, [0, 0.32, 0.165], [0.16, 0.045, 0.015]);
+  add(box, pal.vestTrim, [0, 0.24, 0.125], [0.03, 0.22, 0.015]);
   // head
-  add(sphere, C.fur, [0, 0.65, 0.02], [0.235, 0.215, 0.205]);
-  add(sphere, C.furLight, [0, 0.56, 0.16], [0.13, 0.1, 0.09]);
-  add(sphere, C.nose, [0, 0.6, 0.24], [0.04, 0.03, 0.03]);
+  add(sphere, pal.fur, [0, 0.65, 0.02], [0.235, 0.215, 0.205]);
+  add(sphere, pal.furLight, [0, 0.56, 0.16], [0.13, 0.1, 0.09]);
+  add(sphere, pal.nose, [0, 0.6, 0.24], [0.04, 0.03, 0.03]);
   // cheeks & eyes
-  add(sphere, C.pink, [0.14, 0.55, 0.13], [0.048, 0.028, 0.028], [0, 0.5, 0]);
-  add(sphere, C.pink, [-0.14, 0.55, 0.13], [0.048, 0.028, 0.028], [0, -0.5, 0]);
+  add(sphere, pal.pink, [0.14, 0.55, 0.13], [0.048, 0.028, 0.028], [0, 0.5, 0]);
+  add(sphere, pal.pink, [-0.14, 0.55, 0.13], [0.048, 0.028, 0.028], [0, -0.5, 0]);
   for (const sx of [-1, 1]) {
-    add(sphere, C.eye, [sx * 0.085, 0.67, 0.18], [0.038, 0.048, 0.028]);
+    add(sphere, pal.eye, [sx * 0.085, 0.67, 0.18], [0.038, 0.048, 0.028]);
     add(sphere, "#ffffff", [sx * 0.085 - 0.012, 0.69, 0.206], [0.013, 0.013, 0.009]);
   }
+  if (scientist) {
+    // Lentes redondos de científico.
+    const rimGeo = new THREE.TorusGeometry(0.064, 0.013, 8, 18);
+    for (const sx of [-1, 1]) {
+      const rim = transform(colorize(rimGeo, "#1d1d22"), [sx * 0.085, 0.665, 0.208], [1, 1, 1]);
+      parts.push(rim);
+      const arm = transform(colorize(box, "#1d1d22"), [sx * 0.185, 0.675, 0.16], [0.1, 0.014, 0.014]);
+      parts.push(arm);
+    }
+    rimGeo.dispose();
+    add(box, "#1d1d22", [0, 0.675, 0.212], [0.05, 0.014, 0.014]);
+  }
   // arms
-  add(capsule, C.fur, [0.22, 0.35, 0.08], [0.048, 0.055, 0.048], [0.7, 0, 0.25]);
-  add(capsule, C.fur, [-0.22, 0.35, 0.08], [0.048, 0.055, 0.048], [0.7, 0, -0.25]);
+  add(capsule, pal.fur, [0.22, 0.35, 0.08], [0.048, 0.055, 0.048], [0.7, 0, 0.25]);
+  add(capsule, pal.fur, [-0.22, 0.35, 0.08], [0.048, 0.055, 0.048], [0.7, 0, -0.25]);
   // feet
-  add(sphere, C.fur, [0.09, 0.06, 0.09], [0.07, 0.045, 0.11]);
-  add(sphere, C.fur, [-0.09, 0.06, 0.09], [0.07, 0.045, 0.11]);
+  add(sphere, pal.fur, [0.09, 0.06, 0.09], [0.07, 0.045, 0.11]);
+  add(sphere, pal.fur, [-0.09, 0.06, 0.09], [0.07, 0.045, 0.11]);
   // satchel baked into the body: one draw call per conejito
-  add(box, C.bag, [-0.14, 0.34, -0.19], [0.16, 0.19, 0.08], [0, 0, 0.2]);
+  add(box, pal.bag, [-0.14, 0.34, -0.19], [0.16, 0.19, 0.08], [0, 0, 0.2]);
   add(box, "#5d4027", [-0.157, 0.448, -0.19], [0.14, 0.06, 0.09], [0, 0, 0.2]);
   const merged = mergeGeometries(parts, false)!;
   for (const part of parts) part.dispose();

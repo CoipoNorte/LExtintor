@@ -160,6 +160,10 @@ export function fireTypeForFurnitureKind(kind: string, variant: number): FireTyp
       return variant === 3 ? "D" : "A";
     case "cart":
       return variant < 2 ? "B" : "D";
+    case "tank":
+      return "B";
+    case "ingot":
+      return "D";
     default:
       // desk, table, sofa, shelf y cualquier otro combustible ordinario.
       return "A";

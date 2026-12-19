@@ -229,6 +229,7 @@ export default function GameHud({
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
+  const tutorial = hud.tutorial;
   return (
     <>
       {danger && <div className="heat-flash pointer-events-none absolute inset-0 z-[8]" />}
@@ -246,7 +247,7 @@ export default function GameHud({
           <div className="flex min-w-0 flex-col items-start gap-1">
             <div className="hud-glass flex items-center gap-2 px-2.5 py-1.5">
               <span className="font-display text-[11px] font-extrabold uppercase leading-none tracking-[0.08em] text-cream/90">
-                Piso {pad(hud.floor)}
+                {tutorial ? "Tutorial" : `Piso ${pad(hud.floor)}`}
               </span>
               <span className="h-3 w-px bg-cream/20" />
               <span className="tabular font-display text-[13px] font-extrabold leading-none text-ember">
@@ -264,17 +265,23 @@ export default function GameHud({
                 <span className="text-[8.5px] font-medium text-cream/55">focos</span>
               </span>
               <span className="h-3 w-px bg-cream/15" />
-              <span className="flex items-center gap-1">
-                <ClockIcon className="h-3 w-3 text-ember/90" />
-                <span
-                  className={cn(
-                    "tabular text-[10px] font-semibold leading-none",
-                    seconds <= 15 ? "text-fire" : "text-cream/90"
-                  )}
-                >
-                  {pad(Math.floor(seconds / 60))}:{pad(seconds % 60)}
+              {tutorial ? (
+                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
+                  Sala {tutorial.room}/{tutorial.total}
                 </span>
-              </span>
+              ) : (
+                <span className="flex items-center gap-1">
+                  <ClockIcon className="h-3 w-3 text-ember/90" />
+                  <span
+                    className={cn(
+                      "tabular text-[10px] font-semibold leading-none",
+                      seconds <= 15 ? "text-fire" : "text-cream/90"
+                    )}
+                  >
+                    {pad(Math.floor(seconds / 60))}:{pad(seconds % 60)}
+                  </span>
+                </span>
+              )}
               <span className="h-3 w-px bg-cream/15" />
               <span
                 className="rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_rgba(0,0,0,0.45)]"
@@ -379,6 +386,27 @@ export default function GameHud({
           );
         })}
       </div>
+
+      {/* Nube de diálogo del Conejo Científico en el tutorial. */}
+      {tutorial && (
+        <div className="pointer-events-none absolute left-2 top-[15dvh] z-30 w-[min(310px,calc(100vw-16px))] md:left-4">
+          <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
+                Conejo Científico
+              </span>
+              <span className="rounded-full border border-ink/20 bg-white/60 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+                {tutorial.done ? "¡Completo!" : `Fuego ${tutorial.fireType}`}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] font-semibold leading-snug">{tutorial.message}</p>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }

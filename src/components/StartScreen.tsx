@@ -8,7 +8,7 @@ import MousePicker from "./MousePicker";
 import InstallButton from "./InstallButton";
 import AudioSection from "./AudioSection";
 import SaveIndicator from "./SaveIndicator";
-import { MenuAction, MenuSection } from "./Menu";
+import { MenuAction, MenuHeader, MenuSection, Modal } from "./Menu";
 import {
   ArrowRightIcon,
   ExitFullscreenIcon,
@@ -29,6 +29,10 @@ interface StartScreenProps {
   scores: ScoreEntry[];
   muted: boolean;
   onStart: () => void;
+  onTutorial: () => void;
+  levelsOpen: boolean;
+  onOpenLevels: () => void;
+  onCloseLevels: () => void;
   onRecords: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
@@ -63,6 +67,10 @@ export default function StartScreen({
   scores,
   muted,
   onStart,
+  onTutorial,
+  levelsOpen,
+  onOpenLevels,
+  onCloseLevels,
   onRecords,
   onToggleMute,
   onToggleMusic,
@@ -155,22 +163,13 @@ export default function StartScreen({
               )}
               <button
                 type="button"
-                onClick={savedRun ? onContinue : onStart}
+                onClick={onOpenLevels}
                 disabled={!ready}
                 className="btn-chunky w-full bg-fire px-5 py-3 text-[14px] uppercase tracking-[0.05em] text-cream"
               >
                 {!ready ? "Cargando progreso..." : savedRun ? "Continuar turno" : "Iniciar turno"}
                 <ArrowRightIcon className="h-5 w-5" />
               </button>
-              {savedRun && (
-                <button
-                  type="button"
-                  onClick={onStart}
-                  className="w-full py-1 text-[11px] font-semibold text-ink-soft underline decoration-ink/30 underline-offset-4 hover:text-fire-deep"
-                >
-                  Empezar un turno nuevo
-                </button>
-              )}
               <SaveIndicator status={saveStatus} error={saveError} />
             </div>
           </MenuSection>
@@ -258,6 +257,63 @@ export default function StartScreen({
             </span>
           </footer>
         </div>
+
+        {levelsOpen && (
+          <Modal label="Elegir nivel" wide>
+            <MenuHeader
+              eyebrow="Empezar turno"
+              title="Niveles"
+              subtitle="Elige el turno normal o aprende con el nivel especial de extintores."
+              icon={PlayIcon}
+              onClose={onCloseLevels}
+            />
+            <div className="mt-4 space-y-2">
+              {savedRun ? (
+                <>
+                  <MenuAction
+                    variant="primary"
+                    title="Continuar turno"
+                    subtitle={`Piso ${String(savedRun.floor).padStart(2, "0")} · ${formatScore(savedRun.score)} pts`}
+                    icon={PlayIcon}
+                    onClick={() => {
+                      onCloseLevels();
+                      onContinue();
+                    }}
+                  />
+                  <MenuAction
+                    title="Turno nuevo"
+                    subtitle="Empieza desde el piso 01."
+                    icon={FlameIcon}
+                    onClick={() => {
+                      onCloseLevels();
+                      onStart();
+                    }}
+                  />
+                </>
+              ) : (
+                <MenuAction
+                  variant="primary"
+                  title="Turno normal"
+                  subtitle="Apaga los focos y rescata conejos piso a piso."
+                  icon={PlayIcon}
+                  onClick={() => {
+                    onCloseLevels();
+                    onStart();
+                  }}
+                />
+              )}
+              <MenuAction
+                title="Tipos de Extintores"
+                subtitle="Nivel especial: aprende cada clase de fuego con el Conejo Científico."
+                icon={ExtinguisherIcon}
+                onClick={() => {
+                  onCloseLevels();
+                  onTutorial();
+                }}
+              />
+            </div>
+          </Modal>
+        )}
 
         {/* Lado visual (escritorio) */}
         <div className="relative hidden flex-1 flex-col items-end justify-between gap-5 p-6 md:flex lg:p-8">

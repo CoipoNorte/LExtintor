@@ -260,6 +260,32 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       }
       break;
     }
+    case "tank": {
+      // Tanque de gasolina (fuego clase B): depósito rojo con franja de peligro.
+      b.box(g, 0, 0.08, 0, f.w * 0.92, 0.12, f.d * 0.7, "#5b5b55");
+      const body = b.cylinder(g, 0, f.h * 0.56, 0, f.w * 0.42, f.w * 0.86, "#c1272d");
+      body.rotation.z = Math.PI / 2;
+      b.box(g, -f.w * 0.18, f.h * 0.56, 0, 0.08, f.w * 0.84, f.d * 0.86, "#e3a008");
+      b.box(g, f.w * 0.18, f.h * 0.56, 0, 0.08, f.w * 0.84, f.d * 0.86, "#2b2b2b");
+      b.cylinder(g, f.w * 0.22, f.h * 0.92, 0, 0.07, 0.16, "#2c2b29");
+      b.cylinder(g, -f.w * 0.2, f.h * 0.9, 0, 0.05, 0.12, "#e3c84a");
+      b.flat(g, 0, 0.035, f.d * 0.55, f.w * 0.72, 0.42, "#7a5ea8", 0.8);
+      break;
+    }
+    case "ingot": {
+      // Lingote flamable metálico (fuego clase D): pilas de lingotes plateados.
+      const base = b.box(g, 0, 0.12, 0, f.w * 0.9, 0.24, f.d * 0.7, "#8f979e");
+      base.castShadow = true;
+      for (const sx of [-1, 0, 1]) {
+        b.box(g, sx * f.w * 0.28, 0.34, 0, f.w * 0.24, 0.2, f.d * 0.62, sx === 0 ? "#d7dce0" : "#c9ced3");
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * f.w * 0.14, 0.54, 0, f.w * 0.24, 0.2, f.d * 0.54, "#e2e7ea");
+      }
+      b.sphere(g, 0.06, 0.72, 0.04, 0.11, "#f2c14e", 0.7);
+      b.box(g, -f.w * 0.32, 0.3, f.d * 0.36, 0.16, 0.26, 0.02, "#e3a008");
+      break;
+    }
     case "partition": {
       b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#7e9a90");
       b.box(g, 0, f.h - 0.05, 0, f.w + 0.05, 0.08, f.d + 0.06, "#5e746c");

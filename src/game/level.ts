@@ -3,7 +3,7 @@ import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./ba
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
 export const GENERATOR_VERSION = 17;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "partition" | "lamp" | "mug" | "papers" | "box";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box";
 
 export interface FurnitureDef {
   id: string;
@@ -125,6 +125,8 @@ export interface LevelDef {
   floor: number;
   seed: number;
   layoutName: string;
+  /** Nivel especial "Tipos de Extintores" (sin escalera ni colisión de escalera). */
+  tutorial?: boolean;
   rooms: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
@@ -161,7 +163,7 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
-  rack: "servidor", counter: "encimera", fridge: "nevera", cart: "carrito", partition: "biombo", lamp: "lámpara",
+  rack: "servidor", counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
   mug: "taza", papers: "papeles", box: "caja",
 };
 const COLS = 4;
@@ -726,7 +728,7 @@ export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
-    stairsBounds(level),
+    ...(level.tutorial ? [] : [stairsBounds(level)]),
   ];
 }
 

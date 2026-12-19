@@ -15,6 +15,7 @@ import { ParticlePool } from "./particles";
 import { animateRat, createRat, type RatRig, type MouseColorId } from "./rat";
 import { animateRabbit, createRabbit, type RabbitRig } from "./npc";
 import { findPath } from "./level";
+import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
 
 export type EnginePhase = "menu" | "playing" | "floorclear" | "gameover";
 
@@ -23,6 +24,14 @@ export interface FireHud {
   z: number;
   hp: number;
   fireType: FireType;
+}
+
+export interface TutorialHud {
+  room: number;
+  total: number;
+  fireType: FireType;
+  message: string;
+  done: boolean;
 }
 
 export interface HudState {
@@ -52,6 +61,7 @@ export interface HudState {
   extinguisher: ExtinguisherType;
   targetType: FireType | null;
   nearExtinguisher: boolean;
+  tutorial: TutorialHud | null;
 }
 
 export interface LevelInfo {
@@ -101,6 +111,7 @@ export interface EngineCallbacks {
   onToast: (message: string, kind: "fire" | "good" | "info") => void;
   onFloorClear: (info: FloorClearInfo) => void;
   onGameOver: (info: GameOverInfo) => void;
+  onTutorialDone: () => void;
   onCheckpoint: (save: RunSave | null) => void;
   onAutoPause: () => void;
 }
@@ -295,6 +306,11 @@ export class GameEngine {
   private floorClearInfo: FloorClearInfo | null = null;
   private lastCheckpoint = 0;
   private demo = true;
+  private tutorial = false;
+  private tutorialRoom = 0;
+  private tutorialDone = false;
+  private tutorialActors: Array<{ rig: RabbitRig; x: number; z: number; seed: number }> = [];
+  private tutorialGate: { mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
   private floor = 1;
   private score = 0;
   private panic = 0;
@@ -521,6 +537,17 @@ export class GameEngine {
       npc.rig.dispose();
     }
     this.npcs = [];
+    for (const actor of this.tutorialActors) {
+      this.actorsGroup.remove(actor.rig.root);
+      actor.rig.dispose();
+    }
+    this.tutorialActors = [];
+    if (this.tutorialGate) {
+      this.levelGroup.remove(this.tutorialGate.mesh);
+      this.tutorialGate.geometry.dispose();
+      this.tutorialGate.material.dispose();
+      this.tutorialGate = null;
+    }
     for (const d of this.debris) {
       this.levelGroup.remove(d.group);
       d.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
@@ -543,11 +570,12 @@ export class GameEngine {
     this.embers.clear();
   }
 
-  private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef) {
+  private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef, tutorial = false) {
     this.clearLevel();
     this.demo = demo;
+    this.tutorial = tutorial;
     this.floor = floor;
-    const level = restoredLevel ?? generateLevel(floor, demo ? 90210 + floor : undefined);
+    const level = restoredLevel ?? (tutorial ? generateTutorialLevel() : generateLevel(floor, demo ? 90210 + floor : undefined));
     this.level = level;
     this.cleared = false;
     this.floorClearInfo = null;
@@ -577,18 +605,35 @@ export class GameEngine {
     this.colliders = levelColliders(level);
     this.buildPortalMarkings();
     this.buildWallArt();
-    this.buildStairs();
-    this.buildSigns();
+    if (tutorial) {
+      this.buildTutorialDecor();
+    } else {
+      this.buildStairs();
+      this.buildSigns();
+    }
     this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
     this.spawnDebris();
 
-    const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
-    this.initialFires = fireCount;
-    this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
-    this.spreadTotal = 75;  // 1 minuto 15 segundos = 75 segundos
-    this.spreadRemaining = this.spreadTotal;
+    if (tutorial) {
+      this.tutorialRoom = 0;
+      this.tutorialDone = false;
+      this.initialFires = TUTORIAL_STAGES.length;
+      this.spreadTotal = 999;
+      this.spreadRemaining = 999;
+      this.cleared = false;
+      const first = this.level.spawns.find((s) => s.room === 0);
+      if (first) this.addFire(first, 0);
+      this.lockTutorialGate(0);
+    } else {
+      const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
+      this.initialFires = fireCount;
+      this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
+      this.spreadTotal = 75;  // 1 minuto 15 segundos = 75 segundos
+      this.spreadRemaining = this.spreadTotal;
+    }
     this.elapsed = 0;
     this.cheer = 0;
     this.lastStairNudge = -100;
@@ -644,7 +689,7 @@ export class GameEngine {
     const cx = (room.x0 + room.x1) / 2;
     const cz = (room.z0 + room.z1) / 2;
     const s = this.level.stairs;
-    const isStairsRoom = s.x >= room.x0 && s.x <= room.x1 && s.z >= room.z0 && s.z <= room.z1;
+    const isStairsRoom = !this.level.tutorial && s.x >= room.x0 && s.x <= room.x1 && s.z >= room.z0 && s.z <= room.z1;
     b.flat(g, cx, 0.012, cz, w - 0.25, d - 0.25, palette.floor);
     b.flat(g, cx, 0.019, cz, w - 1.0, d - 1.0, room.rug);
     if (isStairsRoom) {
@@ -743,6 +788,111 @@ export class GameEngine {
       g.add(sign);
       this.levelDisposables.push(texture, mat);
     }
+  }
+
+  /** Puerta de ratón del tutorial, en la pared norte de la última sala. */
+  private buildTutorialDecor() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const exitRoom = this.level.rooms[this.level.rooms.length - 1];
+    const dx = (exitRoom.x0 + exitRoom.x1) / 2;
+    const dz = exitRoom.z0 + 0.24;
+    // Marco de madera con orejas de ratón.
+    b.box(g, dx - 0.52, 0.62, dz, 0.14, 1.24, 0.18, "#6d5138");
+    b.box(g, dx + 0.52, 0.62, dz, 0.14, 1.24, 0.18, "#6d5138");
+    b.box(g, dx, 1.3, dz, 1.18, 0.16, 0.2, "#6d5138");
+    const earL = b.cylinder(g, dx - 0.34, 1.42, dz, 0.19, 0.14, "#8a6844");
+    earL.rotation.x = Math.PI / 2;
+    const earR = b.cylinder(g, dx + 0.34, 1.42, dz, 0.19, 0.14, "#8a6844");
+    earR.rotation.x = Math.PI / 2;
+    // Hueco oscuro y hoja de puerta entreabierta.
+    b.box(g, dx, 0.52, dz + 0.02, 0.86, 1.04, 0.06, "#231a12");
+    b.box(g, dx - 0.1, 0.5, dz + 0.07, 0.62, 0.95, 0.06, "#b98f61");
+    for (const off of [-0.18, 0, 0.18]) {
+      b.box(g, dx - 0.1 + off, 0.5, dz + 0.105, 0.03, 0.88, 0.02, "#8a6844");
+    }
+    b.sphere(g, dx + 0.14, 0.55, dz + 0.11, 0.05, "#e0b24c");
+    // Cartel SALIDA / PUERTA DE RATÓN.
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 192;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#2c241c";
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = "#f2b968";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(10, 10, 492, 172);
+    ctx.fillStyle = "#f2b968";
+    ctx.font = "800 78px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("SALIDA", 256, 72);
+    ctx.fillStyle = "#eadfc9";
+    ctx.font = "700 34px monospace";
+    ctx.fillText("PUERTA DE RATÓN", 256, 140);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+    const sign = new THREE.Mesh(this.builder.unitPlane, signMat);
+    sign.position.set(dx, 2.1, dz + 0.12);
+    sign.scale.set(1.5, 0.56, 1);
+    sign.userData.dynamic = true;
+    g.add(sign);
+    this.levelDisposables.push(texture, signMat);
+  }
+
+  private spawnTutorialScientists() {
+    for (const [index, spot] of tutorialScientistSpots(this.level).entries()) {
+      const rig = createRabbit(this.mobile, { scientist: true });
+      rig.root.position.set(spot.x, 0, spot.z);
+      rig.root.rotation.y = Math.PI * 0.25;
+      this.actorsGroup.add(rig.root);
+      this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: index * 1.7 + 0.3 });
+    }
+  }
+
+  private lockTutorialGate(fromRoom: number) {
+    const portal = this.level.portals.find((p) => p.from === fromRoom);
+    if (!portal) return;
+    const geometry = new THREE.BoxGeometry(0.16, 2.2, portal.d);
+    const material = new THREE.MeshBasicMaterial({ color: 0xff7a3d, transparent: true, opacity: 0.5, depthWrite: false });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(portal.x, 1.1, portal.z);
+    mesh.userData.dynamic = true;
+    this.levelGroup.add(mesh);
+    this.tutorialGate = { mesh, geometry, material };
+    this.colliders.push({ x: portal.x, z: portal.z, w: 0.5, d: portal.d });
+  }
+
+  private unlockTutorialGate() {
+    if (this.tutorialGate) {
+      this.levelGroup.remove(this.tutorialGate.mesh);
+      this.tutorialGate.geometry.dispose();
+      this.tutorialGate.material.dispose();
+      this.tutorialGate = null;
+    }
+    this.colliders = levelColliders(this.level);
+  }
+
+  private handleTutorialFireOut() {
+    const finishedRoom = this.tutorialRoom;
+    this.unlockTutorialGate();
+    if (finishedRoom < TUTORIAL_STAGES.length - 1) {
+      this.tutorialRoom = finishedRoom + 1;
+      this.cleared = false;
+      const next = TUTORIAL_STAGES[this.tutorialRoom];
+      const spawn = this.level.spawns.find((s) => s.room === this.tutorialRoom);
+      if (spawn) this.addFire(spawn, -0.3);
+      this.lockTutorialGate(this.tutorialRoom);
+      this.callbacks.onToast(`¡BIEN! AHORA: FUEGO CLASE ${next.fireType}`, "good");
+    } else {
+      this.tutorialDone = true;
+      this.cleared = true;
+      this.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE RATÓN", "good");
+      audio.sfx("clear");
+      this.burstConfetti(this.level.stairs.x, 1.2, this.level.stairs.z, 40);
+    }
+    this.emitHud();
   }
 
   private buildStairs() {
@@ -1179,7 +1329,7 @@ export class GameEngine {
       return;
     }
     this.fires = this.fires.filter((f) => f !== fire);
-    if (this.fires.length === 0) this.cleared = true;
+    if (this.fires.length === 0) this.cleared = !this.tutorial || this.tutorialDone;
     fire.dying = 0.5;
     this.dyingFires.push(fire);
     if (this.elapsed - this.lastExtinguish < 5.5) this.streak = Math.min(this.streak + 1, 5);
@@ -1316,6 +1466,7 @@ export class GameEngine {
         this.puffs.spawn(x, y + rand(0.1, 0.3), z, Math.cos(a) * r, rand(0.2, 0.5), Math.sin(a) * r, rand(0.2, 0.4), 0xf5f5f5, rand(0.05, 0.15), rand(0.4, 0.6), 0.3);
       }
     }
+    if (this.tutorial) this.handleTutorialFireOut();
     this.checkpoint();
   }
 
@@ -1622,6 +1773,22 @@ export class GameEngine {
   }
 
   // ===================================================================== flow
+  /** Inicia el nivel especial "Tipos de Extintores" (no se guarda). */
+  startTutorial() {
+    audio.init();
+    this.resetInput();
+    this.runId = "";
+    this.score = 0;
+    this.panic = 0;
+    this.streak = 1;
+    this.extinguished = 0;
+    this.lastExtinguish = -100;
+    this.setExtinguisher("ABC");
+    this.phase = "playing";
+    this.paused = false;
+    this.buildLevel(0, false, generateTutorialLevel(), true);
+  }
+
   startRun() {
     audio.init();
     this.resetInput();
@@ -1673,7 +1840,7 @@ export class GameEngine {
   }
 
   getSnapshot(): RunSave | null {
-    if (this.demo || this.gameOverSent || (this.phase !== "playing" && this.phase !== "floorclear")) return null;
+    if (this.demo || this.tutorial || this.gameOverSent || (this.phase !== "playing" && this.phase !== "floorclear")) return null;
     return {
       version: 1, generatorVersion: GENERATOR_VERSION, runId: this.runId,
       savedAt: Date.now(), phase: this.phase, floor: this.floor, seed: this.level.seed,
@@ -1940,12 +2107,12 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.updateInteractables(dt);
 
-    if (!this.demo && this.allRoomsBurning()) {
+    if (!this.demo && !this.tutorial && this.allRoomsBurning()) {
       this.endGame("El fuego alcanzó todas las salas de la planta.");
       return;
     }
 
-    if (!this.cleared && this.fires.length > 0) {
+    if (!this.tutorial && !this.cleared && this.fires.length > 0) {
       this.spreadRemaining -= dt;
       if (this.spreadRemaining <= 0) {
         if (this.fires.length >= MAX_FIRES) {
@@ -2006,7 +2173,10 @@ export class GameEngine {
     const ds = Math.hypot(this.player.x - s.x, this.player.z - s.z);
     if (!this.cleared && ds < 1.6 && this.elapsed - this.lastStairNudge > 3) {
       this.lastStairNudge = this.elapsed;
-      this.callbacks.onToast(`ESCALERA CERRADA: QUEDAN ${this.fires.length} FOCOS`, "info");
+      this.callbacks.onToast(
+        this.tutorial ? "APAGA EL FUEGO PARA ABRIR LA PUERTA" : `ESCALERA CERRADA: QUEDAN ${this.fires.length} FOCOS`,
+        "info"
+      );
     }
   }
 
@@ -2296,6 +2466,13 @@ export class GameEngine {
       }
     }
     this.dyingFires = this.dyingFires.filter((f) => f.dying > 0);
+
+    // --- Conejo Científico del tutorial (mira a Momo)
+    for (const actor of this.tutorialActors) {
+      const targetAngle = Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
+      actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * 5);
+      animateRabbit(actor.rig, "panic", false, 0, t + actor.seed, dt);
+    }
 
     // --- NPC rabbits
     for (const npc of this.npcs) {
@@ -2904,6 +3081,14 @@ export class GameEngine {
 
   private enterStairs() {
     const s = this.level.stairs;
+    if (this.tutorial) {
+      this.resetInput();
+      this.spraying = false;
+      audio.sfx("clear");
+      this.burstConfetti(s.x, 1.2, s.z, 60);
+      this.callbacks.onTutorialDone();
+      return;
+    }
     const bonus = Math.max(40, 260 - Math.floor(this.elapsed) * 3) + this.floor * 130;
     this.score += bonus;
     this.shake = 0.35;
@@ -2946,13 +3131,38 @@ export class GameEngine {
     const wrongTarget = this.targetFire && this.targetInRange && !canExtinguish(this.targetFire.fireType, this.extinguisherType) ? this.targetFire : null;
     const hint = this.nearHeat
       ? "¡FUEGO DEMASIADO CERCA!"
-      : this.cleared
-        ? "ESCALERA ABIERTA →"
-        : wrongTarget
-          ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
-          : this.spraying
-            ? "ROCIANDO"
-            : "APAGA LOS FOCOS";
+      : this.tutorial
+        ? this.tutorialDone
+          ? "SAL POR LA PUERTA DE RATÓN →"
+          : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
+        : this.cleared
+          ? "ESCALERA ABIERTA →"
+          : wrongTarget
+            ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
+            : this.spraying
+              ? "ROCIANDO"
+              : "APAGA LOS FOCOS";
+    let tutorial: TutorialHud | null = null;
+    if (this.tutorial) {
+      if (this.tutorialDone) {
+        tutorial = {
+          room: TUTORIAL_STAGES.length,
+          total: TUTORIAL_STAGES.length,
+          fireType: "K",
+          message: TUTORIAL_COMPLETE_MESSAGE,
+          done: true,
+        };
+      } else {
+        const stage = TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)];
+        tutorial = {
+          room: this.tutorialRoom + 1,
+          total: TUTORIAL_STAGES.length,
+          fireType: stage.fireType,
+          message: stage.text,
+          done: false,
+        };
+      }
+    }
     this.callbacks.onHud({
       floor: this.floor,
       score: this.score,
@@ -2980,6 +3190,7 @@ export class GameEngine {
       extinguisher: this.extinguisherType,
       nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
+      tutorial,
     });
   }
 

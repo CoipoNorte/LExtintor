@@ -74,6 +74,7 @@ const DEFAULT_HUD: HudState = {
   elapsed: 0,
   extinguisher: "ABC",
   targetType: null,
+  tutorial: null,
 };
 
 export default function App() {
@@ -114,6 +115,7 @@ export default function App() {
   const [isRecord, setIsRecord] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [newRunOpen, setNewRunOpen] = useState(false);
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -143,6 +145,14 @@ export default function App() {
         setClearInfo(info);
         setResult(null);
         setScreen("floorclear");
+      },
+      onTutorialDone: () => {
+        engineRef.current?.toMenu();
+        setToasts([]);
+        setRecordsOpen(false);
+        setMapOpen(false);
+        setLevelsOpen(true);
+        setScreen("menu");
       },
       onGameOver: (info) => {
         const previous = loadScores();
@@ -298,6 +308,24 @@ export default function App() {
     if (savedRun) setNewRunOpen(true);
     else startGame();
   }, [savedRun, startGame]);
+
+  const startTutorial = useCallback(() => {
+    if (!ready) return;
+    audio.init();
+    engineRef.current?.setMutedState(muted);
+    setToasts([]);
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setNewRunOpen(false);
+    setMapOpen(false);
+    setLevelsOpen(false);
+    setDebugOpen(false);
+    engineRef.current?.startTutorial();
+    setScreen("playing");
+    addToast("TIPOS DE EXTINTORES · ESCUCHA AL CONEJO CIENTÍFICO", "info");
+  }, [ready, muted, addToast]);
 
   const continueSavedGame = useCallback(() => {
     if (!ready || !savedRun) return;
@@ -506,6 +534,10 @@ export default function App() {
         if (event.code === "Escape") setNewRunOpen(false);
         return;
       }
+      if (screen === "menu" && levelsOpen) {
+        if (event.code === "Escape") setLevelsOpen(false);
+        return;
+      }
       if (debugOpen) {
         if (event.code === "Escape") {
           event.preventDefault();
@@ -570,6 +602,7 @@ export default function App() {
     leaving,
     debugOpen,
     closeDebug,
+    levelsOpen,
   ]);
 
   return (
@@ -632,6 +665,10 @@ export default function App() {
               scores={scores}
               muted={muted}
               onStart={requestNewGame}
+              onTutorial={startTutorial}
+              levelsOpen={levelsOpen}
+              onOpenLevels={() => setLevelsOpen(true)}
+              onCloseLevels={() => setLevelsOpen(false)}
               onRecords={openRecords}
               onToggleMute={toggleMute}
               savedRun={savedRun}
