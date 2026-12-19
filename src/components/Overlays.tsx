@@ -529,7 +529,7 @@ export function GameOverOverlay({
           icon={SmokeIcon}
           tone="bg-fire/20"
           eyebrow="Fin del turno"
-          title="El humo ganó esta vez."
+          title="El fuego ganó esta vez."
           subtitle={result.cause}
         />
         <div className="relative shrink-0">

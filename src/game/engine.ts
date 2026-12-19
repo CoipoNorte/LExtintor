@@ -198,7 +198,7 @@ const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-const MAX_FIRES = 8;
+const MAX_FIRES = 12;
 const WALL_H = 1.0;
 const GRAVITY = -9.5;
 
@@ -1470,20 +1470,17 @@ export class GameEngine {
     // Always use the current extinguisher type - no cycling
     // This ensures extinguisher A always gives A regardless of how many times pressed
     const stType = this.nearbyStationType();
+    const prevType = this.extinguisherType;
     if (stType && this.extinguisherType !== stType) {
       this.extinguisherType = stType;
-    } else {
-      // No cycling - keep current type so A always gives A
     }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;
     this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
-    this.emitHud();
-    this.rig.setExtinguisher(this.extinguisherType);
-    audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
-    this.switchAnim = 1;
-    this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
+    if (this.extinguisherType !== prevType) {
+      this.callbacks.onToast(`EXTINTOR ${EXTINGUISHER_NAMES[this.extinguisherType]} SELECCIONADO`, "info");
+    }
     this.emitHud();
   }
 
@@ -1771,6 +1768,17 @@ export class GameEngine {
     return true;
   }
 
+  /** Regla de derrota: todas las salas con muebles quemables tienen un foco activo. */
+  private allRoomsBurning(): boolean {
+    if (!this.level.spawns.length) return false;
+    const burnable = new Set(this.level.spawns.map((s) => s.room));
+    const burning = new Set(this.fires.map((f) => f.spawn.room));
+    for (const room of burnable) {
+      if (!burning.has(room)) return false;
+    }
+    return true;
+  }
+
   private endGame(cause: string) {
     if (this.gameOverSent) return;
     this.gameOverSent = true;
@@ -1932,6 +1940,11 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.updateInteractables(dt);
 
+    if (!this.demo && this.allRoomsBurning()) {
+      this.endGame("El fuego alcanzó todas las salas de la planta.");
+      return;
+    }
+
     if (!this.cleared && this.fires.length > 0) {
       this.spreadRemaining -= dt;
       if (this.spreadRemaining <= 0) {
@@ -1965,10 +1978,6 @@ export class GameEngine {
     if (nearest > 3.8) this.panic -= 3.2 * dt;
     if (this.fires.length === 0) this.panic -= 4.5 * dt;
     this.panic = clamp(this.panic, 0, 100);
-    if (this.panic >= 100) {
-      this.endGame("El humo de la planta te obligó a evacuar.");
-      return;
-    }
 
     // Fire ambient sound based on proximity
     if (this.fires.length > 0) {
