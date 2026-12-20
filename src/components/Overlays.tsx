@@ -279,6 +279,9 @@ interface PauseProps {
   onToggleFullscreen: () => void;
   debugMode: boolean;
   onToggleDebug: () => void;
+  xUnlocked: boolean;
+  xEnabled: boolean;
+  onToggleXEnabled: () => void;
 }
 
 export function PauseOverlay({
@@ -305,6 +308,9 @@ export function PauseOverlay({
   onToggleFullscreen,
   debugMode,
   onToggleDebug,
+  xUnlocked,
+  xEnabled,
+  onToggleXEnabled,
 }: PauseProps) {
   return (
     <Modal label="Pausa">
@@ -399,6 +405,23 @@ export function PauseOverlay({
           </div>
         </MenuSection>
       </div>
+
+      {xUnlocked && (
+        <div className="mt-2.5">
+          <MenuSection title="Extintor Tipo X">
+            <ToggleRow
+              title="Extintor Tipo X"
+              subtitle={
+                xEnabled
+                  ? "Activado: puedes recogerlo en la sala de la escalera."
+                  : "Desactivado: no aparece en los pisos."
+              }
+              checked={xEnabled}
+              onChange={onToggleXEnabled}
+            />
+          </MenuSection>
+        </div>
+      )}
 
       <div className="mt-2.5">
         <MenuSection title="Debug" icon={BugIcon}>

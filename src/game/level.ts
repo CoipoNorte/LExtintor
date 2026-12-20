@@ -137,9 +137,9 @@ export function stairsBounds(level: LevelDef): Rect {
 }
 
 /**
- * Estación especial del extintor Tipo X. Se coloca en la sala de la escalera,
- * junto a la esquina derecha superior visible de la escalera. Solo se añade
- * al nivel cuando el jugador desbloquea el Tipo X (piso 99).
+ * Estación especial del extintor Tipo X. Se coloca en la esquina superior
+ * derecha visible de la sala de la escalera (x máxima, z mínima), para que
+ * Momo pueda recogerlo en cada piso.
  */
 export function xStationForLevel(level: LevelDef): ExtinguisherStation {
   const room = level.rooms.find((r) =>
@@ -147,8 +147,8 @@ export function xStationForLevel(level: LevelDef): ExtinguisherStation {
   ) ?? level.rooms[0];
   return {
     id: "station-X",
-    x: level.stairs.x + 1.55,
-    z: level.stairs.z - 1.15,
+    x: room.x1 - 0.6,
+    z: room.z0 + 0.6,
     room: room.id,
     extinguisher: "X",
   };

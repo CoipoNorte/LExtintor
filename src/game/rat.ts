@@ -36,6 +36,7 @@ export interface RatPose {
   cheer: boolean;
   blocked: boolean;
   dancing: boolean;
+  eating?: boolean;
 }
 
 const OUTLINE_VERT = /* glsl */ `
@@ -578,6 +579,22 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.arm.rotation.z = pose.spraying
     ? Math.sin(t * 23) * 0.025
     : Math.sin(t * 2.3) * 0.05 * (1 - w * 0.5) + cw * 0.06 * w;
+
+  // Comiendo queso: cabeza y patas cerca de la boca, mordisqueando rápido.
+  if (pose.eating) {
+    const nib = Math.sin(t * 19);
+    rig.head.rotation.x = 0.2 + nib * 0.06;
+    rig.head.rotation.z = nib * 0.05;
+    rig.head.position.y = 0.62 + Math.abs(nib) * 0.02;
+    rig.arm.position.y = 0.55;
+    rig.arm.rotation.x = -1.05 + nib * 0.14;
+    rig.arm.rotation.y = -0.2;
+    rig.arm.rotation.z = -0.35 + nib * 0.07;
+    rig.body.rotation.x = 0.12 + nib * 0.025;
+    rig.body.position.y += Math.abs(nib) * 0.018;
+    rig.earL.rotation.z += Math.sin(t * 9) * 0.08;
+    rig.earR.rotation.z -= Math.sin(t * 9) * 0.08;
+  }
 
   // Animación de baile cuando el jugador se queda quieto demasiado tiempo
   if (pose.dancing) {

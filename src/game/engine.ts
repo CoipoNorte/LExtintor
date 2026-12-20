@@ -59,7 +59,7 @@ export interface HudState {
   nearHeat: boolean;
   spraying: boolean;
   targetLocked: boolean;
-  promptKind: "rescue" | "debris" | "stairs" | null;
+  promptKind: "rescue" | "debris" | "stairs" | "cheese" | null;
   promptAt: { x: number; z: number } | null;
   streak: number;
   hint: string;
@@ -167,6 +167,21 @@ interface DebrisEntity {
   thud: number;
 }
 
+interface CheeseEntity {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  baseY: number;
+  eaten: boolean;
+  progress: number;
+  nibble: number;
+  bob: number;
+  group: THREE.Group;
+  glow: THREE.Mesh;
+  glowMat: THREE.MeshBasicMaterial;
+}
+
 interface Collider {
   x: number;
   z: number;
@@ -220,8 +235,18 @@ const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 const MAX_FIRES = 12;
+const MAX_CHEESES = 3;
+const CHEESE_RANGE = 2.0;
+const CHEESE_EAT_TIME = 1.8;
 const WALL_H = 1.0;
 const GRAVITY = -9.5;
+
+/** Tiempo para el siguiente foco según cuántos focos hay: 1 → 75 s, 10 o más → 10 s. */
+export function spreadDelayForFireCount(count: number): number {
+  if (count <= 1) return 75;
+  if (count >= 10) return 10;
+  return 75 - ((count - 1) * (75 - 10)) / 9;
+}
 
 /** Qué arroja cada extintor: líquido (gotas), polvo (nube) o gas (solo niebla). */
 function sprayAgent(type: ExtinguisherType): "liquid" | "powder" | "gas" {
@@ -297,9 +322,12 @@ export class GameEngine {
   private scorches: Scorch[] = [];
   private npcs: GameNpc[] = [];
   private debris: DebrisEntity[] = [];
-  private promptKind: "rescue" | "debris" | "stairs" | null = null;
+  private cheeses: CheeseEntity[] = [];
+  private eatingCheese: CheeseEntity | null = null;
+  private promptKind: "rescue" | "debris" | "stairs" | "cheese" | null = null;
   private promptTarget: { x: number; z: number } | null = null;
   private promptDebris: DebrisEntity | null = null;
+  private promptCheese: CheeseEntity | null = null;
   private interactHeld = false;
   private interactQueued = false;
   private padInput = { x: 0, y: 0 };
@@ -394,6 +422,7 @@ export class GameEngine {
   private lastStairNudge = -100;
   private gameOverSent = false;
   private xUnlocked = false;
+  private xEnabled = true;
   private cheer = 0;
   private idleTimer = 0;
   private fireAmbientTimer = 0;
@@ -647,9 +676,16 @@ export class GameEngine {
     this.debrisMaterial?.dispose();
     this.debrisMaterial = null;
     this.debris = [];
+    for (const cheese of this.cheeses) {
+      this.levelGroup.remove(cheese.group);
+      this.disposeCheese(cheese);
+    }
+    this.cheeses = [];
+    this.eatingCheese = null;
     this.promptKind = null;
     this.promptTarget = null;
     this.promptDebris = null;
+    this.promptCheese = null;
     this.promptNpc = null;
     this.rescuedCount = 0;
     this.colliders = [];
@@ -672,14 +708,11 @@ export class GameEngine {
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
-    // El extintor Tipo X se desbloquea al llegar al piso 99 y, desde entonces,
-    // su estación aparece en todos los pisos junto a la escalera.
-    if (!demo && !tutorial) {
-      if (this.floor >= 99 && !this.xUnlocked) {
-        this.xUnlocked = true;
-        this.callbacks.onXUnlocked?.();
-      }
-      if (this.xUnlocked && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
+    // El extintor Tipo X se recoge en la esquina superior derecha de la sala
+    // de la escalera. En el piso 99 aparece aunque no esté desbloqueado; al
+    // recogerlo se desbloquea y desde entonces está en todos los pisos.
+    if (!demo && !tutorial && this.xEnabled) {
+      if ((this.floor >= 99 || this.xUnlocked) && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
         level.extinguisherStations.push(xStationForLevel(level));
       }
     }
@@ -719,6 +752,7 @@ export class GameEngine {
     if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
     this.spawnDebris();
+    if (!tutorial && !demo) this.spawnCheeses();
 
     if (tutorial) {
       this.initialFires = TUTORIAL_STAGES.length;
@@ -731,16 +765,24 @@ export class GameEngine {
       const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
       this.initialFires = fireCount;
       this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
-      this.spreadTotal = 75;  // 1 minuto 15 segundos = 75 segundos
-      this.spreadRemaining = this.spreadTotal;
+      this.spreadTotal = 75; // máximo de referencia (1 foco)
+      this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
     }
     this.elapsed = 0;
     this.cheer = 0;
     this.lastStairNudge = -100;
     this.updateStairState();
+    this.emitLevelInfo();
+    this.updateCamera(0, true);
+    this.emitHud();
+  }
 
+  /** Envía al mapa el estado actual del escenario (escombros ya retirados, estaciones...). */
+  private emitLevelInfo() {
+    const level = this.level;
+    if (!level) return;
     this.callbacks.onLevel({
-      floor,
+      floor: this.floor,
       rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })),
       walls: level.walls,
       portals: level.portals,
@@ -748,16 +790,16 @@ export class GameEngine {
         ...level.furniture.filter((f) => !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
         stairsBounds(level),
       ],
-      debris: level.debris.map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
-      stations: level.extinguisherStations.map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
+      debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
+      stations: level.extinguisherStations
+        .filter((st) => st.extinguisher !== "X" || this.xEnabled)
+        .map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
       layoutName: level.layoutName,
       npcSpots: level.npcSpots,
       stairs: level.stairs,
       width: level.width,
       depth: level.depth,
     });
-    this.updateCamera(0, true);
-    this.emitHud();
   }
 
   /** Framed pictures, hung only on wall segments the generator validated. */
@@ -1970,7 +2012,112 @@ export class GameEngine {
     audio.sfx("rubble");
     navigator.vibrate?.(30);
     this.shake = Math.max(this.shake, 0.12);
+    this.emitLevelInfo();
     this.checkpoint();
+  }
+
+  /** Coloca 3 quesos escondidos sobre muebles de salas distintas. */
+  private spawnCheeses() {
+    const kinds = new Set(["table", "cabinet", "counter", "fridge", "box", "shelf", "desk"]);
+    const candidates = this.level.furniture.filter((f) => kinds.has(f.kind));
+    if (candidates.length === 0) return;
+    let seed = (this.level.seed ^ Math.imul(this.floor, 0x9e3779b1)) >>> 0;
+    const rng = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const shuffled = [...candidates].sort(() => rng() - 0.5);
+    const usedRooms = new Set<number>();
+    const chosen: typeof candidates = [];
+    for (const f of shuffled) {
+      if (chosen.length >= MAX_CHEESES) break;
+      if (usedRooms.has(f.room)) continue;
+      chosen.push(f);
+      usedRooms.add(f.room);
+    }
+    for (const f of shuffled) {
+      if (chosen.length >= MAX_CHEESES) break;
+      if (!chosen.includes(f)) chosen.push(f);
+    }
+    chosen.forEach((f, index) => {
+      const top = f.kind === "shelf" ? f.h + 0.02 : f.h;
+      const baseY = top + 0.14;
+      const group = new THREE.Group();
+      group.position.set(f.x, baseY, f.z);
+      group.rotation.y = Math.floor(rng() * 4) * (Math.PI / 2) + 0.35;
+      const cheeseMat = new THREE.MeshLambertMaterial({ color: "#f7c948" });
+      const rindMat = new THREE.MeshLambertMaterial({ color: "#d99a1f" });
+      const holeMat = new THREE.MeshLambertMaterial({ color: "#c98a18" });
+      const wedgeGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 3);
+      const wedge = new THREE.Mesh(wedgeGeo, cheeseMat);
+      wedge.castShadow = !this.mobile;
+      group.add(wedge);
+      // Corteza fina alrededor de la base y agujeros en la tapa.
+      const rindGeo = new THREE.CylinderGeometry(0.285, 0.285, 0.055, 3);
+      const rind = new THREE.Mesh(rindGeo, rindMat);
+      rind.position.y = -0.08;
+      group.add(rind);
+      for (const [hx, hz, hr] of [[-0.08, 0.02, 0.05], [0.07, -0.05, 0.04], [0.03, 0.1, 0.035]] as const) {
+        const holeGeo = new THREE.CylinderGeometry(hr, hr, 0.014, 10);
+        const hole = new THREE.Mesh(holeGeo, holeMat);
+        hole.position.set(hx, 0.102, hz);
+        group.add(hole);
+      }
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.24, depthWrite: false });
+      const glowGeo = new THREE.CircleGeometry(0.42, 22);
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.y = -0.13;
+      glow.renderOrder = 4;
+      group.add(glow);
+      this.levelGroup.add(group);
+      this.cheeses.push({
+        id: `cheese-${index}`,
+        x: f.x, y: baseY, z: f.z, baseY,
+        eaten: false, progress: 0, nibble: 0, bob: rng() * Math.PI * 2,
+        group, glow, glowMat,
+      });
+    });
+  }
+
+  private disposeCheese(cheese: CheeseEntity) {
+    cheese.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        const mat = obj.material;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else mat.dispose();
+      }
+    });
+  }
+
+  private eatCheese(cheese: CheeseEntity) {
+    if (cheese.eaten) return;
+    cheese.eaten = true;
+    cheese.progress = 1;
+    this.levelGroup.remove(cheese.group);
+    this.disposeCheese(cheese);
+    const points = 150 + this.floor * 15;
+    this.score += points;
+    this.cheer = 1;
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rand(0.5, 2.0);
+      this.confetti.spawn(
+        cheese.x + rand(-0.1, 0.1), cheese.baseY + rand(0, 0.2), cheese.z + rand(-0.1, 0.1),
+        Math.cos(a) * sp, rand(0.8, 2.2), Math.sin(a) * sp,
+        rand(0.5, 0.9), i % 2 ? 0xffd84d : 0xf2b632, 0.11, 0.05, 1
+      );
+    }
+    this.emitPopup(`+${points}`, cheese.x, cheese.baseY + 0.35, cheese.z, "¡QUESO!", "score");
+    this.callbacks.onToast(`¡QUESO COMIDO! +${points} PTS`, "good");
+    audio.sfx("cheese");
+    navigator.vibrate?.(25);
+    this.eatingCheese = null;
+    this.checkpoint();
+    this.emitHud();
   }
 
   private spawnNpcs() {
@@ -2296,7 +2443,7 @@ export class GameEngine {
       `¡PROPAGACIÓN! ARDE ${spawn.room >= 0 ? spawn.roomName.toUpperCase() : "EL PASILLO"}`,
       "fire"
     );
-    this.spreadRemaining = this.spreadTotal;
+    this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
     this.checkpoint();
   }
 
@@ -2413,6 +2560,10 @@ export class GameEngine {
     if (stType && this.extinguisherType !== stType) {
       this.extinguisherType = stType;
     }
+    if (this.extinguisherType === "X" && !this.xUnlocked && this.floor >= 99) {
+      this.xUnlocked = true;
+      this.callbacks.onXUnlocked?.();
+    }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;
@@ -2434,6 +2585,18 @@ export class GameEngine {
   /** Fija si el extintor Tipo X está desbloqueado (se guarda fuera del motor). */
   setXUnlocked(unlocked: boolean) {
     this.xUnlocked = unlocked;
+  }
+
+  /** Activa o desactiva el Tipo X ya desbloqueado (menú principal y de pausa). */
+  setXEnabled(enabled: boolean) {
+    this.xEnabled = enabled;
+    if (!enabled && this.extinguisherType === "X") {
+      this.extinguisherType = "ABC";
+      this.rig.setExtinguisher("ABC");
+      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP.ABC);
+    }
+    this.emitLevelInfo();
+    this.emitHud();
   }
 
   // ===================================================================== debug
@@ -2486,9 +2649,10 @@ export class GameEngine {
     const playerRoom = this.level.rooms.find((r) => {
       return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
     });
-    const stations = playerRoom
+    const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
-      : this.level.extinguisherStations;
+      : this.level.extinguisherStations
+    ).filter((s) => s.extinguisher !== "X" || this.xEnabled);
     const px = this.player.x;
     const pz = this.player.z;
     for (const st of stations) {
@@ -2503,9 +2667,10 @@ export class GameEngine {
     const playerRoom = this.level.rooms.find((r) => {
       return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
     });
-    const stations = playerRoom
+    const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
-      : this.level.extinguisherStations;
+      : this.level.extinguisherStations
+    ).filter((s) => s.extinguisher !== "X" || this.xEnabled);
     const px = this.player.x;
     const pz = this.player.z;
     let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
@@ -2722,6 +2887,7 @@ export class GameEngine {
     this.cleared = save.cleared;
     this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.updateStairState();
+    this.emitLevelInfo();
     this.updateCamera(0, true);
     this.clockLast = performance.now();
     this.emitHud();
@@ -2931,11 +3097,13 @@ export class GameEngine {
     }
 
     if (!this.tutorial && !this.cleared && this.fires.length > 0) {
+      const limit = spreadDelayForFireCount(this.fires.length);
+      if (this.spreadRemaining > limit) this.spreadRemaining = limit;
       this.spreadRemaining -= dt;
       if (this.spreadRemaining <= 0) {
         if (this.fires.length >= MAX_FIRES) {
           this.panic = Math.min(100, this.panic + 16);
-          this.spreadRemaining = 5.5;
+          this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
           this.shake = Math.max(this.shake, 0.5);
           this.callbacks.onToast("¡EL FUEGO ESTÁ FUERA DE CONTROL!", "fire");
           audio.sfx("spread");
@@ -3179,6 +3347,7 @@ export class GameEngine {
         cheer: this.cheer > 0 || this.phase === "floorclear",
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
         dancing: this.idleTimer > 8,
+        eating: running && this.eatingCheese !== null,
       },
       t,
       dt
@@ -3189,6 +3358,15 @@ export class GameEngine {
       this.rig.arm.rotation.z += s * 0.5;
       this.rig.body.rotation.y += s * 0.35;
       this.rig.root.position.y += s * 0.06;
+    }
+
+    // --- quesos escondidos: flotan suave y brillan para que se vean
+    for (const cheese of this.cheeses) {
+      if (cheese.eaten) continue;
+      cheese.group.position.y = cheese.baseY + Math.sin(t * 2.2 + cheese.bob) * 0.035;
+      cheese.group.rotation.y += dt * 0.7;
+      cheese.glow.scale.setScalar(1 + Math.sin(t * 3.4 + cheese.bob) * 0.12);
+      cheese.glowMat.opacity = 0.2 + Math.sin(t * 3.4 + cheese.bob) * 0.08;
     }
 
     // --- decals (scorch → puddles → ripples → rings) in draw order
@@ -3232,6 +3410,10 @@ export class GameEngine {
     if (this.promptKind === "stairs") {
       const s = this.level.stairs;
       fx.decal(DECAL_RING, s.x + STAIRS_LAYOUT.offsetX, 0.048, s.z, 3.9, 0.6 + Math.sin(t * 5) * 0.2, 0xf3b04a, 0.4);
+    }
+    if (this.promptKind === "cheese" && this.promptCheese) {
+      const c = this.promptCheese;
+      fx.decal(DECAL_RING, c.x, c.baseY - 0.12, c.z, 0.9, 0.55 + Math.sin(t * 6) * 0.2, 0xf7c948, 0.4);
     }
     if (this.promptNpc) {
       const pulse = 0.5 + Math.sin(t * 7) * 0.5;
@@ -3875,6 +4057,8 @@ export class GameEngine {
       this.promptKind = null;
       this.promptTarget = null;
       this.promptDebris = null;
+      this.promptCheese = null;
+      this.eatingCheese = null;
       this.interactQueued = false;
       return;
     }
@@ -3886,17 +4070,29 @@ export class GameEngine {
       this.promptKind = null;
       this.promptTarget = null;
       this.promptDebris = null;
+      this.promptCheese = null;
+      this.eatingCheese = null;
       return;
     }
-    let kind: "rescue" | "debris" | "stairs" | null = null;
+    let kind: "rescue" | "debris" | "stairs" | "cheese" | null = null;
     let target: { x: number; z: number } | null = null;
     let debris: DebrisEntity | null = null;
+    let cheese: CheeseEntity | null = null;
 
     if (this.cleared && stairsDist < STAIRS_RANGE) {
       kind = "stairs";
       target = { x: s.x, z: s.z };
       if (this.interactQueued) this.enterStairs();
     } else {
+      let bestCheese = Infinity;
+      for (const c of this.cheeses) {
+        if (c.eaten) continue;
+        const dist = Math.hypot(this.player.x - c.x, this.player.z - c.z);
+        if (dist < CHEESE_RANGE && dist < bestCheese && clearLine(this.level.walls, this.player.x, this.player.z, c.x, c.z)) {
+          bestCheese = dist;
+          cheese = c;
+        }
+      }
       let bestDebris = Infinity;
       for (const d of this.debris) {
         if (d.cleared) continue;
@@ -3906,7 +4102,10 @@ export class GameEngine {
           debris = d;
         }
       }
-      if (this.promptNpc) {
+      if (cheese) {
+        kind = "cheese";
+        target = { x: cheese.x, z: cheese.z };
+      } else if (this.promptNpc) {
         kind = "rescue";
         target = { x: this.promptNpc.x, z: this.promptNpc.z };
       } else if (debris) {
@@ -3918,6 +4117,35 @@ export class GameEngine {
     this.promptKind = kind;
     this.promptTarget = target;
     this.promptDebris = debris;
+    this.promptCheese = cheese;
+
+    this.eatingCheese = null;
+    if (kind === "cheese" && cheese) {
+      if (this.interactHeld || this.padInteract) {
+        this.eatingCheese = cheese;
+        cheese.progress = Math.min(1, cheese.progress + dt / CHEESE_EAT_TIME);
+        cheese.nibble -= dt;
+        if (cheese.nibble <= 0) {
+          cheese.nibble = 0.16;
+          audio.sfx("eat");
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = rand(0.25, 1.0);
+            this.confetti.spawn(
+              cheese.x + rand(-0.08, 0.08), cheese.baseY + 0.12, cheese.z + rand(-0.08, 0.08),
+              Math.cos(a) * sp, rand(0.5, 1.5), Math.sin(a) * sp,
+              rand(0.35, 0.7), i % 2 ? 0xffd84d : 0xf2b632, 0.09, 0.045, 1
+            );
+          }
+          if (cheese.progress >= 1) this.eatCheese(cheese);
+        }
+      } else {
+        cheese.progress = Math.max(0, cheese.progress - dt * 0.6);
+      }
+    }
+    for (const c of this.cheeses) {
+      if (c !== cheese && !c.eaten && c.progress > 0) c.progress = Math.max(0, c.progress - dt * 0.6);
+    }
 
     if (kind === "debris" && debris && (this.interactHeld || this.padInteract)) {
       debris.progress = Math.min(1, debris.progress + dt / DEBRIS_CLEAR_TIME);
@@ -4000,11 +4228,13 @@ export class GameEngine {
                   : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
         : this.cleared
           ? "ESCALERA ABIERTA →"
-          : wrongTarget
-            ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
-            : this.spraying
-              ? "ROCIANDO"
-              : "APAGA LOS FOCOS";
+          : this.promptKind === "cheese"
+            ? "PULSA ACCIÓN PARA COMER EL QUESO"
+            : wrongTarget
+              ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
+              : this.spraying
+                ? "ROCIANDO"
+                : "APAGA LOS FOCOS";
     let tutorial: TutorialHud | null = null;
     if (this.tutorial) {
       const total = TUTORIAL_STAGES.length;

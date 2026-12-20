@@ -22,7 +22,6 @@ interface DebugMenuProps {
   onTime: (seconds: number) => void;
   onExtinguisher: (type: ExtinguisherType) => void;
   onSpawnFire: (type: FireType) => boolean;
-  xUnlocked: boolean;
 }
 
 function formatTime(seconds: number) {
@@ -38,7 +37,6 @@ export default function DebugMenu({
   onTime,
   onExtinguisher,
   onSpawnFire,
-  xUnlocked,
 }: DebugMenuProps) {
   const [floorInput, setFloorInput] = useState(String(hud.floor));
   const [fireType, setFireType] = useState<FireType>("A");
@@ -156,19 +154,16 @@ export default function DebugMenu({
             {EXTINGUISHER_TYPES.map((type) => {
               const visual = EXTINGUISHER_VISUALS[type];
               const active = hud.extinguisher === type;
-              const locked = type === "X" && !xUnlocked;
               return (
                 <button
                   key={type}
                   type="button"
-                  onClick={() => { if (!locked) onExtinguisher(type); }}
+                  onClick={() => onExtinguisher(type)}
                   aria-pressed={active}
-                  disabled={locked}
-                  title={locked ? "Tipo X · se desbloquea al llegar al piso 99" : EXTINGUISHER_NAMES[type]}
+                  title={`${EXTINGUISHER_NAMES[type]} · disponible en modo debug`}
                   className={cn(
                     "rounded-xl border-2 px-1 py-2 font-display text-[12px] font-extrabold leading-none transition-transform active:scale-95",
                     active ? "scale-[1.04] shadow-[0_0_0_2px_#f3b04a]" : "opacity-85 hover:opacity-100",
-                    locked && "cursor-not-allowed opacity-40",
                   )}
                   style={{
                     background: visual.body,
@@ -176,14 +171,13 @@ export default function DebugMenu({
                     borderColor: visual.band,
                   }}
                 >
-                  {type === "X" ? (locked ? "🔒" : "X") : type}
+                  {type}
                 </button>
               );
             })}
           </div>
           <p className="mt-1.5 px-1 text-[9.5px] text-ink-soft/65">
-            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante.
-            {!xUnlocked && " Tipo X: se desbloquea en el piso 99 y queda para todos los pisos."}
+            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante. El Tipo X está siempre disponible en modo debug.
           </p>
         </MenuSection>
 

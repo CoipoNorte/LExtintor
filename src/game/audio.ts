@@ -1,7 +1,7 @@
 import { MusicTransport, type MusicScene } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
-type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter";
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
 export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vol: number }> = {
@@ -392,6 +392,17 @@ class AudioEngine {
       case "pickup":
         this.tone(740, 0, 0.12, "triangle", 0.12);
         this.tone(988, 0.08, 0.18, "triangle", 0.1);
+        break;
+      case "eat":
+        // Mordisco de ratón: chasquido agudo y un pequeño chirrido.
+        this.burst(0.045, 2400, "highpass", 0.16 * vol);
+        this.tone(980 + Math.random() * 420, 0, 0.035, "triangle", 0.09 * vol);
+        if (Math.random() < 0.3) this.tone(1500 + Math.random() * 350, 0.03, 0.05, "sine", 0.06 * vol);
+        break;
+      case "cheese":
+        // ¡Queso conseguido! Campanita alegre y un par de mordiscos.
+        [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, i * 0.07, 0.22, "triangle", 0.13));
+        this.burst(0.05, 2400, "highpass", 0.14);
         break;
       case "fire-ambient":
         // Fire ambient: only occasional sparks, like a campfire

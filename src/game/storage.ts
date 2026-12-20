@@ -11,6 +11,7 @@ const MUTE_KEY = "raton-bombero:muted:v1";
 const TILT_KEY = "raton-bombero:tilt:v1";
 const DEBUG_KEY = "raton-bombero:debug:v1";
 const X_UNLOCK_KEY = "raton-bombero:x-unlock:v1";
+const X_ENABLED_KEY = "raton-bombero:x-enabled:v1";
 
 export function loadScores(): ScoreEntry[] {
   try {
@@ -111,6 +112,22 @@ export function loadXUnlocked(): boolean {
 export function saveXUnlocked(on: boolean) {
   try {
     localStorage.setItem(X_UNLOCK_KEY, on ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadXEnabled(): boolean {
+  try {
+    return localStorage.getItem(X_ENABLED_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function saveXEnabled(on: boolean) {
+  try {
+    localStorage.setItem(X_ENABLED_KEY, on ? "1" : "0");
   } catch {
     /* ignore */
   }

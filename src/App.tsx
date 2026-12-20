@@ -26,10 +26,12 @@ import {
   type ScoreEntry,
   loadScores,
   loadTilt,
+  loadXEnabled,
   loadXUnlocked,
   saveMuted,
   saveScore,
   saveTilt,
+  saveXEnabled,
   saveXUnlocked,
 } from "@/game/storage";
 import StartScreen, { LevelsModal } from "@/components/StartScreen";
@@ -121,6 +123,7 @@ export default function App() {
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
   const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
+  const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -209,6 +212,11 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setXUnlocked(xUnlocked);
   }, [xUnlocked]);
+
+  useEffect(() => {
+    engineRef.current?.setXEnabled(xEnabled);
+    saveXEnabled(xEnabled);
+  }, [xEnabled]);
 
   useEffect(() => {
     audio.setMuted(muted);
@@ -472,6 +480,10 @@ export default function App() {
   }, [screen]);
 
   const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
+  const toggleXEnabled = useCallback(() => {
+    audio.init();
+    setXEnabled((prev) => !prev);
+  }, []);
 
   const closeMap = useCallback(() => {
     setMapOpen(false);
@@ -709,6 +721,9 @@ export default function App() {
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
               onExit={exitGame}
+              xUnlocked={xUnlocked}
+              xEnabled={xEnabled}
+              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
@@ -745,6 +760,9 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onToggleDebug={toggleDebugMode}
+              xUnlocked={xUnlocked}
+              xEnabled={xEnabled}
+              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
@@ -783,7 +801,6 @@ export default function App() {
               onTime={(seconds) => engineRef.current?.debugSetSpreadTime(seconds)}
               onExtinguisher={(type) => engineRef.current?.setExtinguisher(type)}
               onSpawnFire={(type) => engineRef.current?.debugSpawnFireInCurrentRoom(type) ?? false}
-              xUnlocked={xUnlocked}
             />
           )}
 

@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import type { JoystickMode, LayoutProfile } from "@/game/controls";
 import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
 
-export type PromptKind = "rescue" | "debris" | "stairs";
+export type PromptKind = "rescue" | "debris" | "stairs" | "cheese";
 
 const extinguisherNames: Record<string, string> = {
   A: "Agua",
@@ -29,6 +29,28 @@ interface TouchControlsProps {
   joystickMode?: JoystickMode;
   layout: LayoutProfile;
   disabled?: boolean;
+}
+
+function CheeseGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-9 w-9"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 16.5 14.5 6.5l6 3.2v6.8L10 21z" fill="#f7c948" />
+      <path d="M3.5 16.5 10 21l10.5-4.5" />
+      <path d="M14.5 6.5v7.8" />
+      <circle cx="8.4" cy="16.2" r="1.1" fill="#c98a18" stroke="none" />
+      <circle cx="14.2" cy="16.8" r="0.9" fill="#c98a18" stroke="none" />
+      <circle cx="12.4" cy="12.2" r="0.9" fill="#c98a18" stroke="none" />
+    </svg>
+  );
 }
 
 function RabbitGlyph() {
@@ -186,7 +208,9 @@ function TouchControls({
         ? "Subir"
         : promptKind === "debris"
           ? "Limpiar"
-          : "Calmar";
+          : promptKind === "cheese"
+            ? "Comer queso"
+            : "Calmar";
 
   const padIcon =
     nearExtinguisher && !promptKind ? (
@@ -204,6 +228,8 @@ function TouchControls({
       >
         <path d="M12 19V5M6 10l6-5 6 5" />
       </svg>
+    ) : promptKind === "cheese" ? (
+      <CheeseGlyph />
     ) : promptKind === "debris" ? (
       <svg
         viewBox="0 0 24 24"
@@ -347,7 +373,9 @@ function TouchControls({
                   ? "Subir al siguiente piso"
                   : promptKind === "debris"
                     ? "Apartar escombros"
-                    : "Calmar al conejito"
+                    : promptKind === "cheese"
+                      ? "Comer queso"
+                      : "Calmar al conejito"
             }
             aria-pressed={calming}
             data-testid="rescue"
@@ -356,6 +384,7 @@ function TouchControls({
               "rescue-btn pointer-events-auto grid h-[74px] w-[74px] place-items-center rounded-full",
               promptKind === "debris" && "rescue-btn--debris",
               promptKind === "stairs" && "rescue-btn--stairs",
+              promptKind === "cheese" && "rescue-btn--cheese",
               calming && "pressed"
             )}
             onPointerDown={(event) => {
@@ -385,7 +414,9 @@ function TouchControls({
                 ? "bg-ember text-ink"
                 : promptKind === "debris"
                   ? "bg-[#8a6a48]"
-                  : "bg-moss"
+                  : promptKind === "cheese"
+                    ? "bg-[#f7c948] text-ink"
+                    : "bg-moss"
             )}
           >
             {padLabel}
