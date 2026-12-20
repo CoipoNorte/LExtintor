@@ -2587,6 +2587,7 @@ export class GameEngine {
     this.resetInput();
     this.score = 0;
     this.panic = 0;
+    this.streak = 1;
     this.buildLevel(3, true);
   }
 
