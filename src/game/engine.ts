@@ -2703,10 +2703,29 @@ export class GameEngine {
     if (!this.level.spawns.length) return false;
     const burnable = new Set(this.level.spawns.map((s) => s.room));
     const burning = new Set(this.fires.map((f) => f.spawn.room));
-    for (const room of burnable) {
-      if (!burning.has(room)) return false;
+    // Saltar la habitación de la escalera segura
+    const stairs = this.level.stairs;
+    let countableRooms = 0;
+    for (const roomId of burnable) {
+      // Verificar si esta habitación contiene las coordenadas de la escalera
+      const room = this.level.rooms[roomId];
+      const isStairsRoom = room && stairs.x >= room.x0 && stairs.x <= room.x1 && stairs.z >= room.z0 && stairs.z <= room.z1;
+      if (isStairsRoom) continue;
+      countableRooms++;
     }
-    return true;
+    // Derrota si hay 12 focos O si hay fuego en cada habitación contable
+    if (this.fires.length >= 12) return true;
+    // Contar habitaciones quemables (sin escalera segura) que tienen fuego
+    const stairs2 = this.level.stairs;
+    let burningCountable = 0;
+    for (const roomId of burning) {
+      const room = this.level.rooms[roomId];
+      const isStairsRoom = room && stairs2.x >= room.x0 && stairs2.x <= room.x1 && stairs2.z >= room.z0 && stairs2.z <= room.z1;
+      if (isStairsRoom) continue;
+      burningCountable++;
+    }
+    if (countableRooms > 0 && burningCountable >= countableRooms) return true;
+    return false;
   }
 
   private endGame(cause: string) {
