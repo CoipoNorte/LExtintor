@@ -235,10 +235,7 @@ function TouchControls({
       aria-label="Joystick de movimiento"
       data-testid="joystick"
       data-mode={joystickMode}
-      className={cn(
-        "joystick-base pointer-events-none absolute h-[112px] w-[112px] rounded-full transition-opacity",
-        isFree && !origin ? "opacity-35" : "opacity-100"
-      )}
+      className="joystick-base pointer-events-none absolute h-[112px] w-[112px] rounded-full opacity-100"
       style={{
         ...stickStyle,
         transform: "translate(-50%, -50%)",
@@ -288,15 +285,7 @@ function TouchControls({
             onLostPointerCapture={releasePointer}
             onContextMenu={(event) => event.preventDefault()}
           />
-          {joystickNode}
-          {!origin && (
-            <span
-              className="pointer-events-none absolute z-[2] -translate-x-1/2 translate-y-[62px] rounded-full bg-ink/45 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-cream/80 backdrop-blur-sm"
-              style={{ left: `${layout.joystick.x * 100}%`, top: `${layout.joystick.y * 100}%` }}
-            >
-              Mover
-            </span>
-          )}
+          {origin && joystickNode}
         </>
       )}
 

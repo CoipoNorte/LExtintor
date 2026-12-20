@@ -50,7 +50,7 @@ function ScientistFace() {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -bottom-4 left-2 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-ink/80 bg-[#f6f0e6] shadow-[2px_2px_0_rgba(24,16,10,0.35)]"
+      className="pointer-events-none absolute -bottom-[26px] left-[39px] z-10 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-ink/80 bg-[#f6f0e6] shadow-[2px_2px_0_rgba(24,16,10,0.35)]"
     >
       <svg viewBox="0 0 36 36" className="h-full w-full">
         {/* orejas */}

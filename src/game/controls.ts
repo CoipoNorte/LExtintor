@@ -111,7 +111,7 @@ export function loadControls(): ControlBindings {
           typeof raw.switchExtinguisher === "string"
             ? raw.switchExtinguisher
             : DEFAULT_CONTROLS.switchExtinguisher,
-        joystick: raw.joystick !== false,
+        joystick: true,
         joystickSide: raw.joystickSide === "right" ? "right" : "left",
         joystickMode: raw.joystickMode === "fixed" ? "fixed" : "free",
         layout: {

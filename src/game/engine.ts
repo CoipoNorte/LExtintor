@@ -342,7 +342,7 @@ export class GameEngine {
   private guideShoutTimer = 0;
   private guideBaseMessage = "";
   private guideHole: THREE.Group | null = null;
-  private guideHolePhase: "none" | "open" | "sink" | "close" = "none";
+  private guideHolePhase: "none" | "open" | "wait" | "sink" | "close" = "none";
   private guideHoleTimer = 0;
   private guideHoleOrigin = { x: 0, z: 0 };
   private floor = 1;
@@ -1078,21 +1078,34 @@ export class GameEngine {
       this.guideHoleTimer += dt;
       const hole = this.guideHole;
       if (this.guideHolePhase === "open") {
-        const k = Math.min(1, this.guideHoleTimer / 0.35);
+        const k = Math.min(1, this.guideHoleTimer / 0.5);
         const c1 = 1.70158;
         const c3 = c1 + 1;
         const s = k >= 1 ? 1 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
         hole.scale.setScalar(Math.max(0.01, s));
+        actor.x = this.guideHoleOrigin.x;
+        actor.z = this.guideHoleOrigin.z;
+        actor.rig.root.position.set(actor.x, 0, actor.z);
         if (k >= 1) {
           hole.scale.setScalar(1);
+          this.guideHolePhase = "wait";
+          this.guideHoleTimer = 0;
+        }
+      } else if (this.guideHolePhase === "wait") {
+        // El agujero ya está abierto: el conejo se queda quieto un momento antes de entrar.
+        actor.x = this.guideHoleOrigin.x;
+        actor.z = this.guideHoleOrigin.z;
+        actor.rig.root.position.set(actor.x, 0, actor.z);
+        if (this.guideHoleTimer >= 1) {
           this.guideHolePhase = "sink";
           this.guideHoleTimer = 0;
         }
       } else if (this.guideHolePhase === "sink") {
-        const k = Math.min(1, this.guideHoleTimer / 0.6);
+        const k = Math.min(1, this.guideHoleTimer / 1);
+        const ease = k * k * (3 - 2 * k);
         actor.x = this.guideHoleOrigin.x;
         actor.z = this.guideHoleOrigin.z;
-        actor.rig.root.position.set(actor.x, -0.85 * k, actor.z);
+        actor.rig.root.position.set(actor.x, -1.1 * ease, actor.z);
         if (k >= 1) {
           const target = this.tutorialRoom + 1;
           const spot = tutorialScientistSpots(this.level)[target];
@@ -1114,7 +1127,7 @@ export class GameEngine {
           this.emitHud();
         }
       } else if (this.guideHolePhase === "close") {
-        const k = Math.min(1, this.guideHoleTimer / 0.28);
+        const k = Math.min(1, this.guideHoleTimer / 0.35);
         hole.scale.setScalar(Math.max(0.01, 1 - k));
         if (k >= 1) {
           this.levelGroup.remove(hole);

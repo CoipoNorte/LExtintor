@@ -95,7 +95,13 @@ export default function StartScreen({
 
           <header className="relative flex items-center gap-2.5">
             <span className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink bg-ember shadow-[2px_2px_0_#241b14]">
-              <MomoMark className="h-8 w-8" />
+              <img
+                src="./icons/icon-192.png"
+                alt=""
+                aria-hidden="true"
+                className="h-8 w-8 rounded-md object-cover"
+                draggable={false}
+              />
             </span>
             <div className="leading-none">
               <p className="font-display text-[15px] font-extrabold tracking-tight">RATÓN BOMBERO</p>
@@ -106,7 +112,7 @@ export default function StartScreen({
           <div className="relative">
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-ink/20 bg-cream-deep/75 px-2.5 py-1">
               <span className="h-1.5 w-1.5 rounded-full bg-fire pulse-dot" />
-              <span className="eyebrow !opacity-75">Rescate arcade · pisos infinitos</span>
+              <span className="eyebrow !opacity-75">Rescate arcade · 99 pisos</span>
             </div>
             <h1 className="font-display text-[clamp(2.35rem,8vw,3.8rem)] font-extrabold leading-[0.84] tracking-[-0.055em]">
               RATÓN

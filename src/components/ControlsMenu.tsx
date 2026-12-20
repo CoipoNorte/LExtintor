@@ -134,29 +134,33 @@ export default function ControlsMenu({
 
         <MenuSection title="Pantalla táctil" icon={JoystickIcon}>
           <div className="space-y-1.5">
-            <ToggleRow
-              icon={JoystickIcon}
-              title="Joystick táctil"
-              subtitle="Muestra el joystick en pantallas táctiles."
-              checked={controls.joystick}
-              onChange={() => onChange({ ...controls, joystick: !controls.joystick })}
-            />
-            <ToggleRow
-              icon={JoystickIcon}
-              title="Joystick libre"
-              subtitle={
-                controls.joystickMode === "free"
-                  ? "Toca cualquier punto del área y el joystick aparece ahí, siguiendo tu dedo."
-                  : "El joystick se queda fijo en su posición."
-              }
-              checked={controls.joystickMode === "free"}
-              onChange={() =>
-                onChange({
-                  ...controls,
-                  joystickMode: controls.joystickMode === "free" ? "fixed" : "free",
-                })
-              }
-            />
+            <div className="rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
+              <p className="font-display text-[11.5px] font-bold leading-tight">Joystick táctil</p>
+              <p className="mt-0.5 text-[9.5px] leading-snug text-ink-soft/65">
+                {controls.joystickMode === "fixed"
+                  ? "Fijo: siempre visible en el mismo lugar."
+                  : "Libre: aparece donde tocas y sigue tu dedo."}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                {(["fixed", "free"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={controls.joystickMode === mode}
+                    onClick={() => onChange({ ...controls, joystick: true, joystickMode: mode })}
+                    className={cn(
+                      "btn-chunky flex-col gap-0.5 px-1.5 py-2",
+                      controls.joystickMode === mode ? "bg-fire text-cream" : "bg-cream text-ink"
+                    )}
+                  >
+                    <span className="font-display text-[11px] font-bold">{mode === "fixed" ? "Fijo" : "Libre"}</span>
+                    <span className="text-[8px] font-medium opacity-75">
+                      {mode === "fixed" ? "Siempre visible" : "Aparece al tocar"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <MenuAction
               icon={JoystickIcon}
               title="Lado del joystick"
