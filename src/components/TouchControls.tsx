@@ -12,6 +12,7 @@ const extinguisherNames: Record<string, string> = {
   BC: "Gas",
   D: "Polvo seco",
   K: "Químico",
+  X: "Tipo X",
 };
 
 interface TouchControlsProps {

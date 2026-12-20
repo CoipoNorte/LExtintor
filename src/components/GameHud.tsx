@@ -45,6 +45,17 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/** Color de letra legible sobre cada color de estación del minimapa. */
+const MAP_INK: Record<string, string> = {
+  A: "#1c150f",
+  B: "#1c150f",
+  ABC: "#ffffff",
+  BC: "#1c150f",
+  D: "#1c150f",
+  K: "#1c150f",
+  X: "#1c150f",
+};
+
 /** Carita del Conejo Científico para la nube de diálogo. */
 function ScientistFace() {
   return (
@@ -160,86 +171,143 @@ export function Minimap({
           />
         ))}
 
-        <rect
-          x={toX(hud.stairs.x) - 5}
-          y={toY(hud.stairs.z) - 5}
-          width="10"
-          height="10"
-          rx="2"
-          fill={hud.cleared ? "#f3b04a" : "#5d5245"}
-          stroke={hud.cleared ? "#ffe6b0" : "rgba(245,236,218,0.28)"}
-          strokeWidth="1"
-        />
-        <polygon
-          points={`${toX(hud.stairs.x) - 3},${toY(hud.stairs.z) + 2} ${toX(hud.stairs.x) + 3},${toY(hud.stairs.z) + 2} ${toX(hud.stairs.x)},${toY(hud.stairs.z) - 3}`}
-          fill={hud.cleared ? "#2b2119" : "#b9ad99"}
-        />
-        {level?.debris.map((debris, index) => (
+        {/* Escalera: icono de escalones, dorado cuando está abierta. */}
+        <g transform={`translate(${toX(hud.stairs.x)} ${toY(hud.stairs.z)})`}>
+          <title>{hud.cleared ? "Escalera abierta" : "Escalera bloqueada"}</title>
           <rect
+            x="-7"
+            y="-7"
+            width="14"
+            height="14"
+            rx="3"
+            fill={hud.cleared ? "#f3b04a" : "#5d5245"}
+            stroke={hud.cleared ? "#2b2119" : "#d8cebb"}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M-4 3.6 H-1.4 V1.2 H1.2 V-1.2 H4"
+            fill="none"
+            stroke={hud.cleared ? "#2b2119" : "#efe6d6"}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+        {level?.debris.map((debris, index) => (
+          <g
             key={`d-${index}`}
-            x={toX(debris.x - debris.w / 2)}
-            y={toY(debris.z - debris.d / 2)}
-            width={(debris.w / width) * 184}
-            height={(debris.d / depth) * 136}
-            rx="0.8"
-            fill="#4a4038"
-            stroke="#d8a24a"
-            strokeWidth="0.5"
-          />
-        ))}
-        {hud.npcs.map((npc, index) => (
-          <circle
-            key={`npc-${index}`}
-            cx={toX(npc.x)}
-            cy={toY(npc.z)}
-            r="2.4"
-            fill={npc.state === "panic" ? "#f0e3d0" : npc.state === "safe" ? "#88c78e" : "#65d9c3"}
-            stroke="#2b2119"
-            strokeWidth="0.8"
-            opacity={npc.state === "panic" ? 0.95 : 0.7}
-          />
-        ))}
-
-        {/* Puntos de colores: extintores repartidos por el piso. */}
-        {level?.stations.map((station, index) => (
-          <g key={`station-${station.room}-${index}`} >
-            <title>{`Extintor ${EXTINGUISHER_NAMES[station.extinguisher]}`}</title>
-            <circle
-              cx={toX(station.x)}
-              cy={toY(station.z)}
-              r={expanded ? 4.8 : 5}
-              fill={EXTINGUISHER_MAP_COLORS[station.extinguisher]}
-              stroke="#fff8ea"
-              strokeWidth="1.2"
+            transform={`translate(${toX(debris.x)} ${toY(debris.z)})`}
+          >
+            <title>Escombros</title>
+            <rect
+              x={-Math.max(4, (debris.w / width) * 184 / 2)}
+              y={-Math.max(4, (debris.d / depth) * 136 / 2)}
+              width={Math.max(8, (debris.w / width) * 184)}
+              height={Math.max(8, (debris.d / depth) * 136)}
+              rx="2"
+              fill="#4a4038"
+              stroke="#e6a23c"
+              strokeWidth="1.1"
             />
+            <path d="M-2.5 -2.5 L2.5 2.5 M2.5 -2.5 L-2.5 2.5" stroke="#e6a23c" strokeWidth="1.1" strokeLinecap="round" />
           </g>
         ))}
+        {hud.npcs.map((npc, index) => {
+          const color = npc.state === "panic" ? "#ffd9b0" : npc.state === "safe" ? "#88c78e" : "#65d9c3";
+          return (
+            <g
+              key={`npc-${index}`}
+              transform={`translate(${toX(npc.x)} ${toY(npc.z)})`}
+              opacity={npc.state === "panic" ? 1 : 0.9}
+            >
+              <title>
+                {npc.state === "panic" ? "Conejito en pánico" : npc.state === "safe" ? "Conejito a salvo" : "Conejito en camino"}
+              </title>
+              <ellipse cx="-1.7" cy="-4.2" rx="1" ry="3" fill={color} stroke="#2b2119" strokeWidth="0.8" />
+              <ellipse cx="1.7" cy="-4.2" rx="1" ry="3" fill={color} stroke="#2b2119" strokeWidth="0.8" />
+              <circle r="3.2" fill={color} stroke="#2b2119" strokeWidth="0.9" />
+              {npc.state === "panic" ? (
+                <path d="M-1 -0.2 H1 M0 -1.2 V1.8" stroke="#2b2119" strokeWidth="0.9" strokeLinecap="round" />
+              ) : (
+                <>
+                  <circle cx="-1.1" cy="-0.3" r="0.5" fill="#241b14" />
+                  <circle cx="1.1" cy="-0.3" r="0.5" fill="#241b14" />
+                </>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Extintores: ficha con la letra del tipo y su color característico. */}
+        {level?.stations.map((station, index) => {
+          const sx = toX(station.x);
+          const sy = toY(station.z);
+          const half = expanded ? 7 : 6;
+          const label = station.extinguisher === "X" ? "X" : station.extinguisher;
+          return (
+            <g key={`station-${station.room}-${index}`} transform={`translate(${sx} ${sy})`}>
+              <title>{`Extintor ${EXTINGUISHER_NAMES[station.extinguisher]}`}</title>
+              <rect
+                x={-half}
+                y={-half}
+                width={half * 2}
+                height={half * 2}
+                rx="3"
+                fill={EXTINGUISHER_MAP_COLORS[station.extinguisher]}
+                stroke="#16120d"
+                strokeWidth="1.4"
+              />
+              <text
+                x="0"
+                y="0.4"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={label.length > 1 ? 5.8 : 8.5}
+                fontWeight="800"
+                fill={MAP_INK[station.extinguisher] ?? "#1c150f"}
+                style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
 
         {hud.fires.map((fire, index) => (
-          <g key={`${fire.x}-${fire.z}-${index}`}>
-            <circle cx={toX(fire.x)} cy={toY(fire.z)} r="5.4" fill="#ed6a36" opacity="0.28">
-              <animate attributeName="r" values="4.4;6.4;4.4" dur="1.1s" repeatCount="infinite" />
-              <animate attributeName="opacity" values="0.38;0.1;0.38" dur="1.1s" repeatCount="infinite" />
+          <g
+            key={`${fire.x}-${fire.z}-${index}`}
+            transform={`translate(${toX(fire.x)} ${toY(fire.z)})`}
+          >
+            <title>{`Fuego ${fire.fireType}`}</title>
+            <circle r="8" fill="#ed6a36" opacity="0.25">
+              <animate attributeName="r" values="6.5;9;6.5" dur="1.1s" repeatCount="infinite" />
+              <animate attributeName="opacity" values="0.34;0.08;0.34" dur="1.1s" repeatCount="infinite" />
             </circle>
-            <circle
-              cx={toX(fire.x)}
-              cy={toY(fire.z)}
-              r="2.5"
+            <path
+              d="M0.4 -6.4 C2.6 -3.3 4.4 -1.6 4.4 1.2 A4.4 4.4 0 0 1 -4.4 1.2 C-4.4 -1.2 -2.4 -2.8 -1 -5.2 C-0.4 -3.8 0.2 -3 1 -2.6 C1.2 -4 1.1 -5.4 0.4 -6.4 Z"
               fill="#ff8a4b"
               stroke="#2b2119"
-              strokeWidth="0.8"
+              strokeWidth="1"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M0.2 -1.6 C1.4 0 2 0.9 2 1.8 A2 2 0 0 1 -2 1.8 C-2 0.8 -1.2 -0.1 -0.2 -1.4 Z"
+              fill="#ffd66b"
             />
           </g>
         ))}
-        <circle cx={toX(hud.playerX)} cy={toY(hud.playerZ)} r="4.6" fill="#f5ecda" opacity="0.18" />
-        <circle
-          cx={toX(hud.playerX)}
-          cy={toY(hud.playerZ)}
-          r="2.6"
-          fill="#f5ecda"
-          stroke="#241b14"
-          strokeWidth="1.1"
-        />
+
+        {/* Momo: ratón con casco amarillo para distinguirlo de los conejitos. */}
+        <g transform={`translate(${toX(hud.playerX)} ${toY(hud.playerZ)})`}>
+          <title>Momo</title>
+          <circle r="7" fill="#f5ecda" opacity="0.16" />
+          <circle cx="-2.8" cy="-3.4" r="1.9" fill="#f5ecda" stroke="#241b14" strokeWidth="1" />
+          <circle cx="2.8" cy="-3.4" r="1.9" fill="#f5ecda" stroke="#241b14" strokeWidth="1" />
+          <circle r="3.7" fill="#f5ecda" stroke="#241b14" strokeWidth="1.2" />
+          <path d="M-3.4 -0.6 A3.4 3.4 0 0 1 3.4 -0.6 Z" fill="#f4b63b" stroke="#241b14" strokeWidth="0.8" />
+          <circle cx="-1.2" cy="0.6" r="0.6" fill="#241b14" />
+          <circle cx="1.2" cy="0.6" r="0.6" fill="#241b14" />
+        </g>
       </svg>
     </div>
   );

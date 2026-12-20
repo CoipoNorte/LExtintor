@@ -23,13 +23,16 @@
  * da +50% de puntos. ABC es válido para A/B/C pero no ideal.
  */
 
-export type ExtinguisherType = "A" | "B" | "ABC" | "BC" | "D" | "K";
+export type ExtinguisherType = "A" | "B" | "ABC" | "BC" | "D" | "K" | "X";
 export type FireType = "A" | "B" | "C" | "D" | "K";
 
+/** Los 6 tipos normales que se reparten por piso y ciclan con la tecla B. */
 export const EXTINGUISHER_ORDER: ExtinguisherType[] = ["A", "B", "ABC", "BC", "D", "K"];
+/** Todos los tipos, incluido el especial X (se desbloquea en el piso 99). */
+export const EXTINGUISHER_TYPES: ExtinguisherType[] = [...EXTINGUISHER_ORDER, "X"];
 export const FIRE_TYPES: FireType[] = ["A", "B", "C", "D", "K"];
 
-/** Qué fuegos apaga cada extintor. */
+/** Qué fuegos apaga cada extintor. X sirve para todas las clases. */
 export const EXTINGUISHER_COVERS: Record<ExtinguisherType, FireType[]> = {
   A: ["A"],
   B: ["B"],
@@ -37,15 +40,16 @@ export const EXTINGUISHER_COVERS: Record<ExtinguisherType, FireType[]> = {
   BC: ["B", "C"],
   D: ["D"],
   K: ["K"],
+  X: ["A", "B", "C", "D", "K"],
 };
 
 /** Qué extintores pueden apagar cada clase de fuego (inverso de arriba). Ojo: la A también la apaga el ABC. */
 export const FIRE_COVERS: Record<FireType, ExtinguisherType[]> = {
-  A: ["A", "ABC"],
-  B: ["B", "ABC", "BC"],
-  C: ["ABC", "BC"],
-  D: ["D"],
-  K: ["K"],
+  A: ["A", "ABC", "X"],
+  B: ["B", "ABC", "BC", "X"],
+  C: ["ABC", "BC", "X"],
+  D: ["D", "X"],
+  K: ["K", "X"],
 };
 
 /**
@@ -79,7 +83,7 @@ export function parseFireType(value: string | null | undefined): FireType {
 
 export function parseExtinguisherType(value: string | null | undefined): ExtinguisherType {
   const v = (value ?? "").trim().toUpperCase();
-  return (EXTINGUISHER_ORDER as string[]).includes(v) ? (v as ExtinguisherType) : "ABC";
+  return (EXTINGUISHER_TYPES as string[]).includes(v) ? (v as ExtinguisherType) : "ABC";
 }
 
 export const EXTINGUISHER_NAMES: Record<ExtinguisherType, string> = {
@@ -89,6 +93,7 @@ export const EXTINGUISHER_NAMES: Record<ExtinguisherType, string> = {
   BC: "BC",
   D: "D",
   K: "K",
+  X: "Tipo X",
 };
   /** Solo la letra para mensajes rápidos de cambio de extintor. */
 
@@ -113,6 +118,7 @@ export const EXTINGUISHER_MAP_COLORS: Record<ExtinguisherType, string> = {
   BC: "#b088ff",
   D: "#f5c542",
   K: "#4fd1e8",
+  X: "#f6c445",
 };
 
 export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> = {
@@ -128,6 +134,8 @@ export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> 
   D: { body: "#e3a008", band: "#3b3832", bandText: "#2a2119" },
   // Tipo K: cuerpo blanco.
   K: { body: "#f5f0e6", band: "#17171a", bandText: "#2a2119" },
+  // Tipo X: cuerpo dorado, banda bronce. Apaga todas las clases.
+  X: { body: "#f6c445", band: "#b9821f", bandText: "#3a2508" },
 };
 
 /** Insignia que se muestra sobre cada fuego: fondo por clase, letra del fuego. */

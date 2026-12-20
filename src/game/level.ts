@@ -136,6 +136,24 @@ export function stairsBounds(level: LevelDef): Rect {
   };
 }
 
+/**
+ * Estación especial del extintor Tipo X. Se coloca en la sala de la escalera,
+ * junto a la esquina derecha superior visible de la escalera. Solo se añade
+ * al nivel cuando el jugador desbloquea el Tipo X (piso 99).
+ */
+export function xStationForLevel(level: LevelDef): ExtinguisherStation {
+  const room = level.rooms.find((r) =>
+    level.stairs.x >= r.x0 && level.stairs.x <= r.x1 && level.stairs.z >= r.z0 && level.stairs.z <= r.z1,
+  ) ?? level.rooms[0];
+  return {
+    id: "station-X",
+    x: level.stairs.x + 1.55,
+    z: level.stairs.z - 1.15,
+    room: room.id,
+    extinguisher: "X",
+  };
+}
+
 export interface LevelDef {
   floor: number;
   seed: number;

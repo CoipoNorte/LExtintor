@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import type { HudState, LevelInfo } from "@/game/engine";
 import {
   EXTINGUISHER_NAMES,
-  EXTINGUISHER_ORDER,
+  EXTINGUISHER_TYPES,
   EXTINGUISHER_VISUALS,
   FIRE_NAMES,
   FIRE_TYPES,
@@ -22,6 +22,7 @@ interface DebugMenuProps {
   onTime: (seconds: number) => void;
   onExtinguisher: (type: ExtinguisherType) => void;
   onSpawnFire: (type: FireType) => boolean;
+  xUnlocked: boolean;
 }
 
 function formatTime(seconds: number) {
@@ -37,6 +38,7 @@ export default function DebugMenu({
   onTime,
   onExtinguisher,
   onSpawnFire,
+  xUnlocked,
 }: DebugMenuProps) {
   const [floorInput, setFloorInput] = useState(String(hud.floor));
   const [fireType, setFireType] = useState<FireType>("A");
@@ -66,7 +68,7 @@ export default function DebugMenu({
     setMessage(
       ok
         ? `Foco ${fireType} generado en ${room?.name ?? "esta sala"}.`
-        : "No hay muebles libres en esta sala (o ya hay 8 focos).",
+        : "No hay muebles libres en esta sala (o ya hay 12 focos).",
     );
   };
 
@@ -150,20 +152,23 @@ export default function DebugMenu({
         </div>
 
         <MenuSection title="Tipo de extintor actual" icon={ExtinguisherIcon}>
-          <div className="grid grid-cols-6 gap-1.5">
-            {EXTINGUISHER_ORDER.map((type) => {
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+            {EXTINGUISHER_TYPES.map((type) => {
               const visual = EXTINGUISHER_VISUALS[type];
               const active = hud.extinguisher === type;
+              const locked = type === "X" && !xUnlocked;
               return (
                 <button
                   key={type}
                   type="button"
-                  onClick={() => onExtinguisher(type)}
+                  onClick={() => { if (!locked) onExtinguisher(type); }}
                   aria-pressed={active}
-                  title={EXTINGUISHER_NAMES[type]}
+                  disabled={locked}
+                  title={locked ? "Tipo X · se desbloquea al llegar al piso 99" : EXTINGUISHER_NAMES[type]}
                   className={cn(
                     "rounded-xl border-2 px-1 py-2 font-display text-[12px] font-extrabold leading-none transition-transform active:scale-95",
                     active ? "scale-[1.04] shadow-[0_0_0_2px_#f3b04a]" : "opacity-85 hover:opacity-100",
+                    locked && "cursor-not-allowed opacity-40",
                   )}
                   style={{
                     background: visual.body,
@@ -171,13 +176,14 @@ export default function DebugMenu({
                     borderColor: visual.band,
                   }}
                 >
-                  {type}
+                  {type === "X" ? (locked ? "🔒" : "X") : type}
                 </button>
               );
             })}
           </div>
           <p className="mt-1.5 px-1 text-[9.5px] text-ink-soft/65">
             Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante.
+            {!xUnlocked && " Tipo X: se desbloquea en el piso 99 y queda para todos los pisos."}
           </p>
         </MenuSection>
 

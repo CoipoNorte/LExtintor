@@ -53,8 +53,10 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     }
     case "sofa": {
       b.box(g, 0, 0.34, 0, f.w, 0.42, f.d, "#8da39a");
-      b.box(g, 0, 0.68, -f.d / 2 + 0.12, f.w, 0.5, 0.24, "#7c948b");
-      for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.1), 0.58, 0, 0.22, 0.32, f.d, "#71887f");
+      // Ligeros retranqueos para que ninguna cara quede coplanar con la base
+      // y cause parpadeo (z-fighting) entre superficies del mismo color/plano.
+      b.box(g, 0, 0.68, -f.d / 2 + 0.1, f.w - 0.04, 0.5, 0.22, "#7c948b");
+      for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.1), 0.58, 0, 0.22, 0.32, f.d - 0.02, "#71887f");
       if (detail) {
         b.box(g, -f.w / 4, 0.6, 0.06, 0.5, 0.12, 0.5, "#d5a878");
         b.box(g, f.w / 4, 0.6, 0.06, 0.45, 0.1, 0.45, "#d8c59f");
@@ -80,7 +82,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
           }
         }
       }
-      b.box(g, 0, f.h - 0.03, 0, f.w + 0.04, 0.06, f.d + 0.04, "#77603f");
+      // Tapa 2 cm por encima del cuerpo: evita caras superiores coplanares.
+      b.box(g, 0, f.h - 0.01, 0, f.w + 0.04, 0.06, f.d + 0.04, "#77603f");
       break;
     }
     case "cabinet": {
@@ -115,21 +118,21 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       const potColor = f.variant % 2 ? "#c48a6a" : "#b96f50";
       if (size === 0) {
         b.cylinder(g, 0, 0.11, 0, 0.17, 0.22, potColor);
-        b.cylinder(g, 0, 0.21, 0, 0.14, 0.03, "#6b5139");
+        b.cylinder(g, 0, 0.225, 0, 0.14, 0.03, "#6b5139");
         b.sphere(g, 0, 0.36, 0, 0.19, "#5f7f52", 0.8);
         b.sphere(g, 0.09, 0.47, 0.03, 0.12, "#729360", 1.2);
         b.sphere(g, -0.1, 0.43, -0.03, 0.1, "#587a4d", 1);
         b.sphere(g, 0.02, 0.5, -0.08, 0.08, "#7da067", 1.3);
       } else if (size === 1) {
         b.cylinder(g, 0, 0.22, 0, f.w * 0.34, 0.44, potColor);
-        b.cylinder(g, 0, 0.42, 0, f.w * 0.29, 0.05, "#6b5139");
+        b.cylinder(g, 0, 0.43, 0, f.w * 0.29, 0.05, "#6b5139");
         b.cylinder(g, 0, 0.72, 0, 0.035, 0.56, "#5c6b44");
         b.sphere(g, 0, 0.88, 0, f.w * 0.46, "#5f7f52", 0.8);
         b.sphere(g, 0.14, 1.12, 0.05, f.w * 0.3, "#729360", 1.1);
         b.sphere(g, -0.16, 1.0, -0.05, f.w * 0.24, "#587a4d", 1);
       } else {
         b.cylinder(g, 0, 0.28, 0, 0.3, 0.56, potColor);
-        b.cylinder(g, 0, 0.53, 0, 0.26, 0.06, "#6b5139");
+        b.cylinder(g, 0, 0.555, 0, 0.26, 0.05, "#6b5139");
         b.cylinder(g, 0, 1.05, 0, 0.055, 1.0, "#5c6b44");
         b.sphere(g, 0, 1.55, 0, 0.46, "#587a4d", 0.85);
         b.sphere(g, 0.3, 1.4, 0.12, 0.3, "#5f7f52", 1.05);

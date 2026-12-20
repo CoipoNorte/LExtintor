@@ -125,7 +125,7 @@ export default function ControlsMenu({
           <div className="space-y-1.5">
             {keyRow("Interactuar", "Calmar conejitos, apartar escombros y usar la escalera.", controls.interact, "interact")}
             {keyRow("Apagar fuego", "Mantén pulsado para rociar. El alcance es corto.", controls.spray, "spray")}
-            {keyRow("Cambiar extintor", "Cicla A → B → ABC → BC → D → K.", controls.switchExtinguisher ?? "KeyB", "switchExtinguisher")}
+            {keyRow("Cambiar extintor", "Cicla A → B → ABC → BC → D → K. Junto a la escalera puedes usar el Tipo X si está desbloqueado.", controls.switchExtinguisher ?? "KeyB", "switchExtinguisher")}
             <p className="px-1 pt-0.5 text-[9.5px] leading-relaxed text-ink-soft/60">
               Moverse: WASD o flechas. Esc cancela el cambio de tecla.
             </p>

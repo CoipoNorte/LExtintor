@@ -26,9 +26,11 @@ import {
   type ScoreEntry,
   loadScores,
   loadTilt,
+  loadXUnlocked,
   saveMuted,
   saveScore,
   saveTilt,
+  saveXUnlocked,
 } from "@/game/storage";
 import StartScreen, { LevelsModal } from "@/components/StartScreen";
 import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
@@ -118,6 +120,7 @@ export default function App() {
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
+  const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -136,6 +139,11 @@ export default function App() {
     if (!el) return;
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
+      onXUnlocked: () => {
+        setXUnlocked(true);
+        saveXUnlocked(true);
+        addToast("EXTINTOR TIPO X DESBLOQUEADO · DISPONIBLE EN TODOS LOS PISOS", "good");
+      },
       onAutoPause: () => { setScreen("paused"); },
       onHud: setHud,
       onLevel: setLevel,
@@ -197,6 +205,10 @@ export default function App() {
   useEffect(() => {
     saveDebugMode(debugMode);
   }, [debugMode]);
+
+  useEffect(() => {
+    engineRef.current?.setXUnlocked(xUnlocked);
+  }, [xUnlocked]);
 
   useEffect(() => {
     audio.setMuted(muted);
@@ -771,6 +783,7 @@ export default function App() {
               onTime={(seconds) => engineRef.current?.debugSetSpreadTime(seconds)}
               onExtinguisher={(type) => engineRef.current?.setExtinguisher(type)}
               onSpawnFire={(type) => engineRef.current?.debugSpawnFireInCurrentRoom(type) ?? false}
+              xUnlocked={xUnlocked}
             />
           )}
 

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest"
-import { generateLevel } from "../src/game/level.ts"
+import { generateLevel, xStationForLevel } from "../src/game/level.ts"
 import {
   canExtinguish, EXTINGUISHER_COVERS, EXTINGUISHER_ORDER, EXTINGUISHER_VISUALS,
-  FIRE_COVERS, fireTypeForFurnitureKind, idealExtinguisherForFireType,
+  FIRE_COVERS, FIRE_TYPES, fireTypeForFurnitureKind, idealExtinguisherForFireType,
   nextExtinguisher, parseExtinguisherType, parseFireType,
 } from "../src/game/extinguishers.ts"
 
@@ -48,6 +48,21 @@ describe("extinguisher covers", () => {
     expect(parseFireType("escritorio")).toBe("A")
     expect(parseExtinguisherType("D")).toBe("D")
     expect(parseExtinguisherType("??")).toBe("ABC")
+  })
+  it("el Tipo X apaga todas las clases y su estación va junto a la escalera", () => {
+    for (const fire of FIRE_TYPES) expect(canExtinguish(fire, "X")).toBe(true)
+    expect(parseExtinguisherType("X")).toBe("X")
+    expect(EXTINGUISHER_VISUALS.X.body).toBe("#f6c445")
+    const level = generateLevel(3, 12345)
+    const st = xStationForLevel(level)
+    expect(st.extinguisher).toBe("X")
+    expect(st.x).toBeGreaterThan(level.stairs.x)
+    expect(st.z).toBeLessThan(level.stairs.z)
+    const room = level.rooms[st.room]
+    expect(st.x).toBeGreaterThan(room.x0)
+    expect(st.x).toBeLessThan(room.x1)
+    expect(st.z).toBeGreaterThan(room.z0)
+    expect(st.z).toBeLessThan(room.z1)
   })
   it("visuales fieles: D amarillo con banda oscura y K negro mate, resto rojo", () => {
     expect(EXTINGUISHER_VISUALS.D.body).toBe("#e3a008")

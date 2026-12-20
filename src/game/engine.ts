@@ -4,7 +4,7 @@ import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
 import { buildFurniture } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
-import { generateLevel, levelColliders, furnitureBounds, stairsBounds, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
+import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
@@ -122,6 +122,8 @@ export interface EngineCallbacks {
   onTutorialFall: () => void;
   onCheckpoint: (save: RunSave | null) => void;
   onAutoPause: () => void;
+  /** Se llama una sola vez al llegar al piso 99 y desbloquear el extintor Tipo X. */
+  onXUnlocked?: () => void;
 }
 
 type NpcState = "panic" | "walk" | "safe";
@@ -213,7 +215,7 @@ interface Scorch {
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
-  A: "water", B: "foam", ABC: "powder", BC: "co2", D: "metal-dust", K: "wet-chemical",
+  A: "water", B: "foam", ABC: "powder", BC: "co2", D: "metal-dust", K: "wet-chemical", X: "powder",
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -391,6 +393,7 @@ export class GameEngine {
   private initialFires = 3;
   private lastStairNudge = -100;
   private gameOverSent = false;
+  private xUnlocked = false;
   private cheer = 0;
   private idleTimer = 0;
   private fireAmbientTimer = 0;
@@ -669,6 +672,17 @@ export class GameEngine {
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
+    // El extintor Tipo X se desbloquea al llegar al piso 99 y, desde entonces,
+    // su estación aparece en todos los pisos junto a la escalera.
+    if (!demo && !tutorial) {
+      if (this.floor >= 99 && !this.xUnlocked) {
+        this.xUnlocked = true;
+        this.callbacks.onXUnlocked?.();
+      }
+      if (this.xUnlocked && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
+        level.extinguisherStations.push(xStationForLevel(level));
+      }
+    }
     this.player.x = level.playerStart.x;
     this.player.z = level.playerStart.z;
     this.player.vx = 0;
@@ -860,10 +874,11 @@ export class GameEngine {
       ctx.fillStyle = v.body;
       ctx.fillRect(10, 10, 140, 140);
       ctx.fillStyle = v.bandText;
-      ctx.font = "bold 92px 'Trebuchet MS', sans-serif";
+      const stationLabel = st.extinguisher === "X" ? "X" : EXTINGUISHER_NAMES[st.extinguisher];
+      ctx.font = `bold ${stationLabel.length > 1 ? 64 : 92}px 'Trebuchet MS', sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(EXTINGUISHER_NAMES[st.extinguisher], 80, 84);
+      ctx.fillText(stationLabel, 80, 84);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
@@ -2184,6 +2199,16 @@ export class GameEngine {
         this.scorches.push({ x, z, r: rand(1.2, 1.7), seed: Math.random(), type: "wetChemical" });
         break;
       }
+      case "X": {
+        // Tipo X: polvo dorado universal para cualquier clase de fuego.
+        for (let i = 0; i < 28; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rand(0.3, 1.2);
+          this.puffs.spawn(x, y + rand(0.1, 0.6), z, Math.cos(a) * r, rand(0.6, 1.8), Math.sin(a) * r, rand(0.6, 1.2), i % 3 === 0 ? 0xfff1b8 : 0xf6c445, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
+        }
+        this.scorches.push({ x, z, r: rand(1.1, 1.5), seed: Math.random(), type: "powder" });
+        break;
+      }
     }
     // Efectos residuales según el agente usado (sin duplicar steam genérico)
     if (this.extinguisherType === "A") {
@@ -2404,6 +2429,11 @@ export class GameEngine {
     audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); audio.playSwitch();
     this.switchAnim = 1;
     this.emitHud();
+  }
+
+  /** Fija si el extintor Tipo X está desbloqueado (se guarda fuera del motor). */
+  setXUnlocked(unlocked: boolean) {
+    this.xUnlocked = unlocked;
   }
 
   // ===================================================================== debug
@@ -2699,34 +2729,23 @@ export class GameEngine {
     return true;
   }
 
-  /** Regla de derrota: todas las salas con muebles quemables tienen un foco activo. */
+  /**
+   * Regla de derrota: 12 focos activos en el piso, o 1 foco en cada una de las
+   * 11 habitaciones que no son la escalera.
+   */
   private allRoomsBurning(): boolean {
-    if (!this.level.spawns.length) return false;
-    const burnable = new Set(this.level.spawns.map((s) => s.room));
-    const burning = new Set(this.fires.map((f) => f.spawn.room));
-    // Saltar la habitación de la escalera segura
+    if (this.demo || this.tutorial) return false;
+    if (this.fires.length >= MAX_FIRES) return true;
     const stairs = this.level.stairs;
-    let countableRooms = 0;
-    for (const roomId of burnable) {
-      // Verificar si esta habitación contiene las coordenadas de la escalera
-      const room = this.level.rooms[roomId];
-      const isStairsRoom = room && stairs.x >= room.x0 && stairs.x <= room.x1 && stairs.z >= room.z0 && stairs.z <= room.z1;
+    const burningRooms = new Set(this.fires.map((f) => f.spawn.room));
+    let requiredRooms = 0;
+    for (const room of this.level.rooms) {
+      const isStairsRoom = stairs.x >= room.x0 && stairs.x <= room.x1 && stairs.z >= room.z0 && stairs.z <= room.z1;
       if (isStairsRoom) continue;
-      countableRooms++;
+      requiredRooms++;
+      if (!burningRooms.has(room.id)) return false;
     }
-    // Derrota si hay 12 focos O si hay fuego en cada habitación contable
-    if (this.fires.length >= 12) return true;
-    // Contar habitaciones quemables (sin escalera segura) que tienen fuego
-    const stairs2 = this.level.stairs;
-    let burningCountable = 0;
-    for (const roomId of burning) {
-      const room = this.level.rooms[roomId];
-      const isStairsRoom = room && stairs2.x >= room.x0 && stairs2.x <= room.x1 && stairs2.z >= room.z0 && stairs2.z <= room.z1;
-      if (isStairsRoom) continue;
-      burningCountable++;
-    }
-    if (countableRooms > 0 && burningCountable >= countableRooms) return true;
-    return false;
+    return requiredRooms > 0;
   }
 
   private endGame(cause: string) {
