@@ -14,13 +14,13 @@ export function Modal({
   label?: string;
 }) {
   return (
-    <div className="overlay-in absolute inset-0 z-50 flex items-start justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px] md:items-center md:py-6">
+    <div className="modal-screen overlay-in fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
         className={cn(
-          "card-rise paper relative my-auto w-full rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-5",
+          "card-rise paper relative my-auto max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-5",
           wide ? "max-w-[560px]" : "max-w-[460px]"
         )}
       >

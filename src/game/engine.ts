@@ -30,7 +30,12 @@ export interface TutorialHud {
   room: number;
   total: number;
   fireType: FireType;
+  speaker: string;
   message: string;
+  page: number;
+  pages: number;
+  canAdvance: boolean;
+  phase: "talk" | "choose" | "guide" | "done";
   done: boolean;
 }
 
@@ -309,6 +314,10 @@ export class GameEngine {
   private tutorial = false;
   private tutorialRoom = 0;
   private tutorialDone = false;
+  private tutorialPhase: "talk" | "choose" | "guide" | "done" = "talk";
+  private tutorialPages: string[] = [];
+  private tutorialPage = 0;
+  private tutorialGuideMessage = "";
   private tutorialActors: Array<{ rig: RabbitRig; x: number; z: number; seed: number }> = [];
   private tutorialGate: { mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
   private floor = 1;
@@ -618,15 +627,12 @@ export class GameEngine {
     this.spawnDebris();
 
     if (tutorial) {
-      this.tutorialRoom = 0;
-      this.tutorialDone = false;
       this.initialFires = TUTORIAL_STAGES.length;
       this.spreadTotal = 999;
       this.spreadRemaining = 999;
       this.cleared = false;
-      const first = this.level.spawns.find((s) => s.room === 0);
-      if (first) this.addFire(first, 0);
-      this.lockTutorialGate(0);
+      this.tutorialPhase = "talk";
+      this.beginTutorialRoom(0);
     } else {
       const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
       this.initialFires = fireCount;
@@ -842,13 +848,23 @@ export class GameEngine {
   }
 
   private spawnTutorialScientists() {
-    for (const [index, spot] of tutorialScientistSpots(this.level).entries()) {
-      const rig = createRabbit(this.mobile, { scientist: true });
-      rig.root.position.set(spot.x, 0, spot.z);
-      rig.root.rotation.y = Math.PI * 0.25;
-      this.actorsGroup.add(rig.root);
-      this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: index * 1.7 + 0.3 });
-    }
+    const spot = tutorialScientistSpots(this.level)[0];
+    if (!spot) return;
+    const rig = createRabbit(this.mobile, { scientist: true });
+    rig.root.position.set(spot.x, 0, spot.z);
+    rig.root.rotation.y = Math.PI * 0.25;
+    this.actorsGroup.add(rig.root);
+    this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: 0.3 });
+  }
+
+  /** El mismo Conejo Científico espera en cada sala. */
+  private placeTutorialScientist(roomIndex: number) {
+    const actor = this.tutorialActors[0];
+    const spot = tutorialScientistSpots(this.level)[roomIndex];
+    if (!actor || !spot) return;
+    actor.x = spot.x;
+    actor.z = spot.z;
+    actor.rig.root.position.set(spot.x, 0, spot.z);
   }
 
   private lockTutorialGate(fromRoom: number) {
@@ -874,24 +890,56 @@ export class GameEngine {
     this.colliders = levelColliders(this.level);
   }
 
+  /** Empieza la explicación de una sala; el fuego sigue apagado. */
+  private beginTutorialRoom(roomIndex: number) {
+    const stage = TUTORIAL_STAGES[Math.min(roomIndex, TUTORIAL_STAGES.length - 1)];
+    this.tutorialRoom = roomIndex;
+    this.tutorialPhase = "talk";
+    this.tutorialPages = [...stage.pages];
+    this.tutorialPage = 0;
+    this.tutorialDone = false;
+    this.cleared = false;
+    this.placeTutorialScientist(roomIndex);
+    this.lockTutorialGate(roomIndex);
+    audio.speech(this.tutorialPages[0] ?? "");
+    this.updateStairState();
+    this.emitHud();
+  }
+
+  /** Avanza una página del diálogo. La última enciende el foco de la sala. */
+  advanceTutorialDialogue(): boolean {
+    if (!this.tutorial || this.paused || this.tutorialPhase !== "talk") return false;
+    if (this.tutorialPage >= this.tutorialPages.length - 1) return false;
+    this.tutorialPage += 1;
+    audio.speech(this.tutorialPages[this.tutorialPage] ?? "");
+    if (this.tutorialPage === this.tutorialPages.length - 1) {
+      this.tutorialPhase = "choose";
+      const spawn = this.level.spawns.find((s) => s.room === this.tutorialRoom);
+      if (spawn) this.addFire(spawn, 0);
+      audio.sfx("spread", 0.4);
+    }
+    this.emitHud();
+    return true;
+  }
+
   private handleTutorialFireOut() {
     const finishedRoom = this.tutorialRoom;
     this.unlockTutorialGate();
     if (finishedRoom < TUTORIAL_STAGES.length - 1) {
-      this.tutorialRoom = finishedRoom + 1;
-      this.cleared = false;
-      const next = TUTORIAL_STAGES[this.tutorialRoom];
-      const spawn = this.level.spawns.find((s) => s.room === this.tutorialRoom);
-      if (spawn) this.addFire(spawn, -0.3);
-      this.lockTutorialGate(this.tutorialRoom);
-      this.callbacks.onToast(`¡BIEN! AHORA: FUEGO CLASE ${next.fireType}`, "good");
+      this.tutorialPhase = "guide";
+      this.tutorialGuideMessage = TUTORIAL_STAGES[finishedRoom].guide;
+      audio.speech(this.tutorialGuideMessage);
+      this.callbacks.onToast("¡BIEN! SIGUE AL CONEJO AL SIGUIENTE CUARTO", "good");
     } else {
       this.tutorialDone = true;
       this.cleared = true;
+      this.tutorialPhase = "done";
       this.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE RATÓN", "good");
       audio.sfx("clear");
+      audio.speech(TUTORIAL_COMPLETE_MESSAGE);
       this.burstConfetti(this.level.stairs.x, 1.2, this.level.stairs.z, 40);
     }
+    this.updateStairState();
     this.emitHud();
   }
 
@@ -1311,6 +1359,13 @@ export class GameEngine {
     // Verify if extinguisher can put out this fire type; if not, spread fire instead
     const canPutOut = canExtinguish(fire.fireType, this.extinguisherType);
     if (!canPutOut) {
+      if (this.tutorial) {
+        // En el tutorial no se propaga el fuego: solo avisa y deja intentar otro.
+        this.emitPopup("¡EXTINTOR EQUIVOCADO!", fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "PRUEBA OTRO", "danger");
+        this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! PRUEBA CON OTRO", "fire");
+        audio.sfx("thud");
+        return;
+      }
       // Wrong extinguisher: spread the fire and add penalty (no HP decrease)
       this.spreadFire();
       this.panic = Math.min(100, this.panic + 15);
@@ -1557,6 +1612,13 @@ export class GameEngine {
     const key = event.code;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(key)) event.preventDefault();
     this.pressedKeys.add(key);
+    // En el tutorial, la tecla de acción (la de salvar conejos) pasa el diálogo.
+    if (this.tutorial && this.tutorialPhase === "talk") {
+      if (key === bindings.interact || key === bindings.switchExtinguisher) {
+        if (!event.repeat) this.advanceTutorialDialogue();
+        return;
+      }
+    }
     if (key === bindings.spray) this.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
     // Unificado: si estamos cerca de un extintor, interact (E) cambia de extintor;
@@ -2107,6 +2169,16 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.updateInteractables(dt);
 
+    // El jugador cruzó al siguiente cuarto: el Conejo Científico retoma la clase.
+    if (this.tutorial && this.tutorialPhase === "guide") {
+      const room = this.level.rooms.find(
+        (r) => this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1
+      );
+      if (room && room.id > this.tutorialRoom && room.id < TUTORIAL_STAGES.length) {
+        this.beginTutorialRoom(room.id);
+      }
+    }
+
     if (!this.demo && !this.tutorial && this.allRoomsBurning()) {
       this.endGame("El fuego alcanzó todas las salas de la planta.");
       return;
@@ -2471,7 +2543,7 @@ export class GameEngine {
     for (const actor of this.tutorialActors) {
       const targetAngle = Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
       actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * 5);
-      animateRabbit(actor.rig, "panic", false, 0, t + actor.seed, dt);
+      animateRabbit(actor.rig, "safe", false, 0, t + actor.seed, dt);
     }
 
     // --- NPC rabbits
@@ -3033,6 +3105,16 @@ export class GameEngine {
       this.interactQueued = false;
       return;
     }
+    if (this.tutorial && this.tutorialPhase === "talk") {
+      if (this.interactQueued) {
+        this.interactQueued = false;
+        this.advanceTutorialDialogue();
+      }
+      this.promptKind = null;
+      this.promptTarget = null;
+      this.promptDebris = null;
+      return;
+    }
     let kind: "rescue" | "debris" | "stairs" | null = null;
     let target: { x: number; z: number } | null = null;
     let debris: DebrisEntity | null = null;
@@ -3134,7 +3216,11 @@ export class GameEngine {
       : this.tutorial
         ? this.tutorialDone
           ? "SAL POR LA PUERTA DE RATÓN →"
-          : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
+          : this.tutorialPhase === "talk"
+            ? "ESCUCHA AL CONEJO CIENTÍFICO: PULSA ACCIÓN PARA SEGUIR"
+            : this.tutorialPhase === "guide"
+              ? "SIGUE AL CONEJO AL SIGUIENTE CUARTO →"
+              : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
         : this.cleared
           ? "ESCALERA ABIERTA →"
           : wrongTarget
@@ -3144,23 +3230,49 @@ export class GameEngine {
               : "APAGA LOS FOCOS";
     let tutorial: TutorialHud | null = null;
     if (this.tutorial) {
+      const total = TUTORIAL_STAGES.length;
       if (this.tutorialDone) {
         tutorial = {
-          room: TUTORIAL_STAGES.length,
-          total: TUTORIAL_STAGES.length,
+          room: total,
+          total,
           fireType: "K",
+          speaker: "Conejo Científico",
           message: TUTORIAL_COMPLETE_MESSAGE,
+          page: 1,
+          pages: 1,
+          canAdvance: false,
+          phase: "done",
           done: true,
         };
       } else {
-        const stage = TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)];
-        tutorial = {
-          room: this.tutorialRoom + 1,
-          total: TUTORIAL_STAGES.length,
-          fireType: stage.fireType,
-          message: stage.text,
-          done: false,
-        };
+        const stage = TUTORIAL_STAGES[Math.min(this.tutorialRoom, total - 1)];
+        if (this.tutorialPhase === "guide") {
+          tutorial = {
+            room: this.tutorialRoom + 1,
+            total,
+            fireType: stage.fireType,
+            speaker: "Conejo Científico",
+            message: this.tutorialGuideMessage,
+            page: 1,
+            pages: 1,
+            canAdvance: false,
+            phase: "guide",
+            done: false,
+          };
+        } else {
+          tutorial = {
+            room: this.tutorialRoom + 1,
+            total,
+            fireType: stage.fireType,
+            speaker: "Conejo Científico",
+            message: this.tutorialPages[this.tutorialPage] ?? stage.pages[0],
+            page: this.tutorialPage + 1,
+            pages: this.tutorialPages.length,
+            canAdvance: this.tutorialPhase === "talk",
+            phase: this.tutorialPhase,
+            done: false,
+          };
+        }
       }
     }
     this.callbacks.onHud({

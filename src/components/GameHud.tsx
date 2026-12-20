@@ -38,6 +38,7 @@ interface GameHudProps {
   onToggleFullscreen: () => void;
   debugMode: boolean;
   onOpenDebug: () => void;
+  onAdvanceTutorial: () => void;
 }
 
 function pad(value: number) {
@@ -225,11 +226,39 @@ export default function GameHud({
   onToggleFullscreen,
   debugMode,
   onOpenDebug,
+  onAdvanceTutorial,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
   const tutorial = hud.tutorial;
+  const cloudInner = tutorial ? (
+    <>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
+          {tutorial.speaker}
+        </span>
+        <span className="rounded-full border border-ink/20 bg-white/60 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+          {tutorial.done
+            ? "¡Completo!"
+            : tutorial.phase === "guide"
+              ? "Siguiente cuarto"
+              : `Fuego ${tutorial.fireType}`}
+        </span>
+        {tutorial.pages > 1 && (
+          <span className="ml-auto tabular text-[8px] font-bold text-ink-soft/60">
+            {tutorial.page}/{tutorial.pages}
+          </span>
+        )}
+      </div>
+      <p className="mt-1.5 text-[11px] font-semibold leading-snug">{tutorial.message}</p>
+      {tutorial.canAdvance && (
+        <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-fire-deep">
+          Toca aquí o pulsa Acción para seguir ▸
+        </p>
+      )}
+    </>
+  ) : null;
   return (
     <>
       {danger && <div className="heat-flash pointer-events-none absolute inset-0 z-[8]" />}
@@ -389,22 +418,29 @@ export default function GameHud({
 
       {/* Nube de diálogo del Conejo Científico en el tutorial. */}
       {tutorial && (
-        <div className="pointer-events-none absolute left-2 top-[15dvh] z-30 w-[min(310px,calc(100vw-16px))] md:left-4">
-          <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
-                Conejo Científico
-              </span>
-              <span className="rounded-full border border-ink/20 bg-white/60 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                {tutorial.done ? "¡Completo!" : `Fuego ${tutorial.fireType}`}
-              </span>
+        <div className="pointer-events-none absolute left-2 top-[74px] z-30 w-[min(300px,calc(100vw-130px))] md:left-4 md:top-[92px]">
+          {tutorial.canAdvance ? (
+            <button
+              type="button"
+              onClick={onAdvanceTutorial}
+              aria-label="Siguiente frase del Conejo Científico"
+              className="pointer-events-auto relative block w-full rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-left text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)] transition-transform active:scale-[0.98]"
+            >
+              {cloudInner}
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
+              />
+            </button>
+          ) : (
+            <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+              {cloudInner}
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
+              />
             </div>
-            <p className="mt-1.5 text-[11px] font-semibold leading-snug">{tutorial.message}</p>
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
-            />
-          </div>
+          )}
         </div>
       )}
     </>

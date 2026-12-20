@@ -30,7 +30,7 @@ import {
   saveScore,
   saveTilt,
 } from "@/game/storage";
-import StartScreen from "@/components/StartScreen";
+import StartScreen, { LevelsModal } from "@/components/StartScreen";
 import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
@@ -633,6 +633,7 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onOpenDebug={openDebug}
+              onAdvanceTutorial={() => engineRef.current?.advanceTutorialDialogue()}
             />
           )}
 
@@ -664,11 +665,7 @@ export default function App() {
               best={scores[0]?.score ?? null}
               scores={scores}
               muted={muted}
-              onStart={requestNewGame}
-              onTutorial={startTutorial}
-              levelsOpen={levelsOpen}
               onOpenLevels={() => setLevelsOpen(true)}
-              onCloseLevels={() => setLevelsOpen(false)}
               onRecords={openRecords}
               onToggleMute={toggleMute}
               savedRun={savedRun}
@@ -680,7 +677,6 @@ export default function App() {
               onMusicVolume={changeMusicVolume}
               audioSettings={audioSettings}
               onAudioSettingsChange={setAudioSettings}
-              onContinue={continueSavedGame}
               mouseColor={mouseColor}
               onMouseColor={setMouseColor}
               install={install}
@@ -788,6 +784,17 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {screen === "menu" && (
+        <LevelsModal
+          open={levelsOpen}
+          savedRun={savedRun}
+          onClose={() => setLevelsOpen(false)}
+          onContinue={continueSavedGame}
+          onStart={requestNewGame}
+          onTutorial={startTutorial}
+        />
+      )}
     </div>
   );
 }

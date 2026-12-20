@@ -28,11 +28,7 @@ interface StartScreenProps {
   best: number | null;
   scores: ScoreEntry[];
   muted: boolean;
-  onStart: () => void;
-  onTutorial: () => void;
-  levelsOpen: boolean;
   onOpenLevels: () => void;
-  onCloseLevels: () => void;
   onRecords: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
@@ -44,7 +40,6 @@ interface StartScreenProps {
   music: MusicSettings;
   audioSettings: AudioSettings;
   onAudioSettingsChange: (settings: AudioSettings) => void;
-  onContinue: () => void;
   mouseColor: MouseColor;
   onMouseColor: (value: MouseColor) => void;
   install: InstallOptions;
@@ -66,11 +61,7 @@ export default function StartScreen({
   best,
   scores,
   muted,
-  onStart,
-  onTutorial,
-  levelsOpen,
   onOpenLevels,
-  onCloseLevels,
   onRecords,
   onToggleMute,
   onToggleMusic,
@@ -82,7 +73,6 @@ export default function StartScreen({
   music,
   audioSettings,
   onAudioSettingsChange,
-  onContinue,
   mouseColor,
   onMouseColor,
   install,
@@ -97,10 +87,10 @@ export default function StartScreen({
   const skinName = mouseColor === "gray" ? "gris" : mouseColor === "cocoa" ? "cacao" : "crema";
 
   return (
-    <section className="absolute inset-0 z-30 overflow-y-auto scroll-thin bg-cream/95 md:bg-transparent">
-      <div className="relative flex min-h-full flex-col md:flex-row">
-        {/* Panel de menú */}
-        <div className="paper relative z-10 flex min-h-[100dvh] w-full flex-col gap-3 border-b-2 border-ink/15 px-4 py-4 md:m-4 md:min-h-0 md:w-[470px] md:shrink-0 md:rounded-[26px] md:border-2 md:px-6 md:py-5 lg:w-[520px]">
+    <section className="menu-screen">
+      <div className="menu-layout">
+        {/* Panel de menú: ocupa el alto real de la pantalla y hace scroll dentro. */}
+        <div className="paper menu-panel">
           <div className="pointer-events-none absolute -right-3 -top-3 h-20 w-20 rounded-full bg-ember/25 blur-2xl" />
 
           <header className="relative flex items-center gap-2.5">
@@ -258,65 +248,8 @@ export default function StartScreen({
           </footer>
         </div>
 
-        {levelsOpen && (
-          <Modal label="Elegir nivel" wide>
-            <MenuHeader
-              eyebrow="Empezar turno"
-              title="Niveles"
-              subtitle="Elige el turno normal o aprende con el nivel especial de extintores."
-              icon={PlayIcon}
-              onClose={onCloseLevels}
-            />
-            <div className="mt-4 space-y-2">
-              {savedRun ? (
-                <>
-                  <MenuAction
-                    variant="primary"
-                    title="Continuar turno"
-                    subtitle={`Piso ${String(savedRun.floor).padStart(2, "0")} · ${formatScore(savedRun.score)} pts`}
-                    icon={PlayIcon}
-                    onClick={() => {
-                      onCloseLevels();
-                      onContinue();
-                    }}
-                  />
-                  <MenuAction
-                    title="Turno nuevo"
-                    subtitle="Empieza desde el piso 01."
-                    icon={FlameIcon}
-                    onClick={() => {
-                      onCloseLevels();
-                      onStart();
-                    }}
-                  />
-                </>
-              ) : (
-                <MenuAction
-                  variant="primary"
-                  title="Turno normal"
-                  subtitle="Apaga los focos y rescata conejos piso a piso."
-                  icon={PlayIcon}
-                  onClick={() => {
-                    onCloseLevels();
-                    onStart();
-                  }}
-                />
-              )}
-              <MenuAction
-                title="Tipos de Extintores"
-                subtitle="Nivel especial: aprende cada clase de fuego con el Conejo Científico."
-                icon={ExtinguisherIcon}
-                onClick={() => {
-                  onCloseLevels();
-                  onTutorial();
-                }}
-              />
-            </div>
-          </Modal>
-        )}
-
-        {/* Lado visual (escritorio) */}
-        <div className="relative hidden flex-1 flex-col items-end justify-between gap-5 p-6 md:flex lg:p-8">
+        {/* Lado visual: con el escenario 3D de fondo en horizontal y escritorio */}
+        <div className="menu-visual">
           <div className="flex items-center gap-2 rounded-full border border-cream/20 bg-ink/55 px-3 py-1.5 text-cream backdrop-blur-md">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" />
             <span className="text-[10px] font-bold uppercase tracking-[0.16em]">
@@ -325,7 +258,7 @@ export default function StartScreen({
           </div>
 
           <div className="flex w-full max-w-[390px] flex-col items-end gap-4">
-            <div className="animate-float w-[260px] rotate-2 rounded-[24px] border-2 border-ink bg-paper p-2.5 text-ink shadow-[8px_10px_0_rgba(24,16,10,0.45)] lg:w-[290px]">
+            <div className="menu-hero animate-float w-[260px] rotate-2 rounded-[24px] border-2 border-ink bg-paper p-2.5 text-ink shadow-[8px_10px_0_rgba(24,16,10,0.45)] lg:w-[290px]">
               <div className="relative overflow-hidden rounded-[17px] border border-ink/15 bg-cream-deep">
                 <div className="hero-portrait aspect-square w-full">
                   {heroSrc ? (
@@ -364,7 +297,7 @@ export default function StartScreen({
             </div>
 
             {scores.length > 0 ? (
-              <div className="w-[260px] rounded-2xl border border-cream/15 bg-ink/60 p-3 text-cream backdrop-blur-md">
+              <div className="menu-scores w-[260px] rounded-2xl border border-cream/15 bg-ink/60 p-3 text-cream backdrop-blur-md">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="eyebrow !text-cream/60 !opacity-100">Mejores turnos</span>
                   <TrophyIcon className="h-3.5 w-3.5 text-ember" />
@@ -386,7 +319,7 @@ export default function StartScreen({
                 </div>
               </div>
             ) : (
-              <div className="w-[260px] rounded-2xl border border-dashed border-cream/25 bg-ink/45 p-3 text-cream backdrop-blur-md">
+              <div className="menu-scores w-[260px] rounded-2xl border border-dashed border-cream/25 bg-ink/45 p-3 text-cream backdrop-blur-md">
                 <p className="eyebrow !text-cream/60 !opacity-100">Aún no hay récords</p>
                 <p className="mt-1.5 text-[11px] leading-4 text-cream/75">
                   Tu primer turno empieza con tres focos. Hazlos desaparecer.
@@ -397,5 +330,80 @@ export default function StartScreen({
         </div>
       </div>
     </section>
+  );
+}
+
+/** Modal de niveles: se monta en la raíz de la app y se ancla a la pantalla completa. */
+export function LevelsModal({
+  open,
+  savedRun,
+  onClose,
+  onContinue,
+  onStart,
+  onTutorial,
+}: {
+  open: boolean;
+  savedRun: RunSave | null;
+  onClose: () => void;
+  onContinue: () => void;
+  onStart: () => void;
+  onTutorial: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <Modal label="Elegir nivel" wide>
+      <MenuHeader
+        eyebrow="Empezar turno"
+        title="Niveles"
+        subtitle="Elige el turno normal o aprende con el nivel especial de extintores."
+        icon={PlayIcon}
+        onClose={onClose}
+      />
+      <div className="mt-4 space-y-2">
+        {savedRun ? (
+          <>
+            <MenuAction
+              variant="primary"
+              title="Continuar turno"
+              subtitle={`Piso ${String(savedRun.floor).padStart(2, "0")} · ${formatScore(savedRun.score)} pts`}
+              icon={PlayIcon}
+              onClick={() => {
+                onClose();
+                onContinue();
+              }}
+            />
+            <MenuAction
+              title="Turno nuevo"
+              subtitle="Empieza desde el piso 01."
+              icon={FlameIcon}
+              onClick={() => {
+                onClose();
+                onStart();
+              }}
+            />
+          </>
+        ) : (
+          <MenuAction
+            variant="primary"
+            title="Turno normal"
+            subtitle="Apaga los focos y rescata conejos piso a piso."
+            icon={PlayIcon}
+            onClick={() => {
+              onClose();
+              onStart();
+            }}
+          />
+        )}
+        <MenuAction
+          title="Tipos de Extintores"
+          subtitle="Nivel especial: aprende cada clase de fuego con el Conejo Científico."
+          icon={ExtinguisherIcon}
+          onClick={() => {
+            onClose();
+            onTutorial();
+          }}
+        />
+      </div>
+    </Modal>
   );
 }

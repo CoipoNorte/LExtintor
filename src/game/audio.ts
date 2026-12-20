@@ -214,6 +214,29 @@ class AudioEngine {
     src.stop(time + dur + 0.02);
   }
 
+  /** Animal Crossing-style gibberish: one short blip per character, no real words. */
+  speech(text: string) {
+    if (!this.ctx || !this.master) return;
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+    let t = 0;
+    for (const ch of text) {
+      if (t > 2.4) break;
+      if (/\s/.test(ch)) {
+        t += 0.06;
+        continue;
+      }
+      if (/[.,!?;:¡¿]/.test(ch)) {
+        t += 0.15;
+        continue;
+      }
+      const base = 520 + Math.random() * 260;
+      const long = Math.random() < 0.25;
+      this.tone(base, t, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", 0.06);
+      if (long) this.tone(base * (1.15 + Math.random() * 0.25), t + 0.042, 0.045, "sine", 0.035);
+      t += 0.05 + Math.random() * 0.032;
+    }
+  }
+
   /** Short metallic click for extinguisher change. */
   playSwitch() {
     if (!this.ctx || !this.master) return;

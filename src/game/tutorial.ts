@@ -6,8 +6,11 @@ export interface TutorialStage {
   kind: FurnitureKind;
   objectName: string;
   label: string;
-  text: string;
   covers: ExtinguisherType[];
+  /** Páginas del diálogo del Conejo Científico. La última pide elegir y apagar. */
+  pages: string[];
+  /** Frase al apagar el foco de esta sala. */
+  guide: string;
 }
 
 /** Las 5 salas del tutorial, en orden. La puerta de ratón queda en la sexta sala. */
@@ -17,68 +20,107 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
     kind: "desk",
     objectName: "escritorio de madera",
     label: "Madera, papel y tela",
-    text: "¡Hola! Soy el Conejo Científico. El fuego clase A es de madera, papel o tela. Para apagarlo sirven los extintores A y ABC.",
     covers: ["A", "ABC"],
+    pages: [
+      "¡Hola! Soy el Conejo Científico. ¿Para qué sirve un extintor? Sirve para apagar un fuego pequeño antes de que crezca.",
+      "El fuego clase A es de madera, papel o tela, como este escritorio.",
+      "El extintor A es de agua a presión. El extintor ABC es de polvo químico seco. Los dos sirven para el fuego clase A.",
+      "Elige el extintor A o ABC y apaga el foco que acaba de aparecer.",
+    ],
+    guide: "¡Muy bien! Sígueme al siguiente cuarto.",
   },
   {
     fireType: "B",
     kind: "tank",
     objectName: "tanque de gasolina",
     label: "Líquidos inflamables",
-    text: "El fuego clase B es de líquidos inflamables, como la gasolina. Sirven los extintores B, BC y ABC.",
     covers: ["B", "BC", "ABC"],
+    pages: [
+      "Fuego clase B: líquidos inflamables, como la gasolina de este tanque.",
+      "El extintor B es de espuma. El BC es de dióxido de carbono (CO2). El ABC es de polvo químico. Los tres sirven para clase B.",
+      "Elige B, BC o ABC y apaga el foco.",
+    ],
+    guide: "¡Bien hecho! Sígueme al siguiente cuarto.",
   },
   {
     fireType: "C",
     kind: "rack",
     objectName: "rack de servidor",
     label: "Equipos eléctricos",
-    text: "El fuego clase C es de equipos eléctricos con corriente, como este servidor. Sirven los extintores BC y ABC.",
     covers: ["BC", "ABC"],
+    pages: [
+      "Fuego clase C: equipos eléctricos con corriente, como este servidor.",
+      "El extintor BC (CO2) no deja residuos. El ABC (polvo químico) también sirve. Nunca uses agua en un fuego eléctrico.",
+      "Elige BC o ABC y apaga el foco.",
+    ],
+    guide: "¡Excelente! Sígueme al siguiente cuarto.",
   },
   {
     fireType: "D",
     kind: "ingot",
     objectName: "lingote flamable",
     label: "Metales combustibles",
-    text: "El fuego clase D es de metales combustibles, como este lingote. Solo sirve el extintor D.",
     covers: ["D"],
+    pages: [
+      "Fuego clase D: metales combustibles, como este lingote.",
+      "Solo sirve el extintor D, un polvo especial para metales.",
+      "Elige el extintor D y apaga el foco.",
+    ],
+    guide: "¡Muy bien! Sígueme al siguiente cuarto.",
   },
   {
     fireType: "K",
     kind: "counter",
     objectName: "cocina en llamas",
     label: "Aceites y grasas de cocina",
-    text: "El fuego clase K es de aceites y grasas de cocina. Solo sirve el extintor K.",
     covers: ["K"],
+    pages: [
+      "Fuego clase K: aceites y grasas de cocina, como esta cocina.",
+      "Solo sirve el extintor K, de químico húmedo.",
+      "Elige el extintor K y apaga el foco.",
+    ],
+    guide: "¡Lo lograste!",
   },
 ];
 
 export const TUTORIAL_COMPLETE_MESSAGE =
   "¡Lo lograste! Ya conoces los 5 tipos de fuego. Sal por la puerta de ratón para volver al menú de niveles.";
 
-const ROOM_W = 4.2;
-const ROOM_D = 5.0;
+/** Salas amplias para que la fila de extintores y el foco se lean bien. */
+export const TUTORIAL_ROOM_W = 7.4;
+export const TUTORIAL_ROOM_D = 6.2;
+/** Separación entre extintores de la fila central. */
+export const TUTORIAL_STATION_SPACING = 2.0;
 const TUTORIAL_ROOMS = TUTORIAL_STAGES.length + 1;
-const WIDTH = ROOM_W * TUTORIAL_ROOMS;
-const DEPTH = ROOM_D;
+const WIDTH = TUTORIAL_ROOM_W * TUTORIAL_ROOMS;
+const DEPTH = TUTORIAL_ROOM_D;
 const COLORS = ["#a8b7a6", "#c8b690", "#9fb2bc", "#c9a6a0", "#b9a9c0", "#e3d3b5"];
 const ACCENTS = ["#5d8f86", "#d96f3c", "#b9844c", "#8d77a8", "#c26a5a", "#6e8f5f"];
 
+/** Fila central de extintores de cada sala (mismo orden que `covers`). */
+export function tutorialStationSpots(room: RoomDef, count: number): Array<{ x: number; z: number }> {
+  const cx = (room.x0 + room.x1) / 2;
+  const cz = (room.z0 + room.z1) / 2;
+  return Array.from({ length: count }, (_, slot) => ({
+    x: cx + (slot - (count - 1) / 2) * TUTORIAL_STATION_SPACING,
+    z: cz,
+  }));
+}
+
 /**
- * Nivel especial "Tipos de Extintores": salas en línea recta, una por clase de
- * fuego. Cada sala tiene su foco, las estaciones de extintor útiles y un
- * Conejo Científico que explica la clase. La última sala guarda la puerta de
- * ratón para volver al menú.
+ * Nivel especial "Tipos de Extintores": salas amplias en línea recta, una por
+ * clase de fuego. Cada sala tiene su mueble (apagado hasta que toca), la fila
+ * central de extintores útiles y un Conejo Científico que explica la clase.
+ * La última sala guarda la puerta de ratón para volver al menú.
  */
 export function generateTutorialLevel(): LevelDef {
   const rooms: RoomDef[] = Array.from({ length: TUTORIAL_ROOMS }, (_, id) => {
-    const x0 = -WIDTH / 2 + id * ROOM_W;
+    const x0 = -WIDTH / 2 + id * TUTORIAL_ROOM_W;
     return {
       id,
       name: id < TUTORIAL_STAGES.length ? `Fuego ${TUTORIAL_STAGES[id].fireType}` : "Salida",
       x0,
-      x1: x0 + ROOM_W,
+      x1: x0 + TUTORIAL_ROOM_W,
       z0: -DEPTH / 2,
       z1: DEPTH / 2,
       rug: COLORS[id % COLORS.length],
@@ -100,8 +142,11 @@ export function generateTutorialLevel(): LevelDef {
     npcSpots: [],
     spawns: [],
     extinguisherStations: [],
-    playerStart: { x: rooms[0].x0 + 1.0, z: 1.2 },
-    stairs: { x: (rooms[TUTORIAL_ROOMS - 1].x0 + rooms[TUTORIAL_ROOMS - 1].x1) / 2, z: rooms[0].z0 + 1.05 },
+    playerStart: { x: rooms[0].x0 + 1.35, z: 2.05 },
+    stairs: {
+      x: (rooms[TUTORIAL_ROOMS - 1].x0 + rooms[TUTORIAL_ROOMS - 1].x1) / 2,
+      z: rooms[0].z0 + 1.1,
+    },
     palette: { wall: "#efe3cd", wallTrim: "#cdb898", floor: "#e9dcc4", corridor: "#a9b49b", stair: "#f2b968", ink: "#2a2119" },
     width: WIDTH,
     depth: DEPTH,
@@ -117,12 +162,18 @@ export function generateTutorialLevel(): LevelDef {
   );
 
   // Tabiques interiores con una puerta central entre salas contiguas.
+  const doorHalf = 1.0;
   for (let i = 1; i < TUTORIAL_ROOMS; i++) {
-    const bound = -WIDTH / 2 + i * ROOM_W;
-    level.walls.push(
-      { x: bound, z: -1.75, w: 0.28, d: 1.5 },
-      { x: bound, z: 1.75, w: 0.28, d: 1.5 },
-    );
+    const bound = -WIDTH / 2 + i * TUTORIAL_ROOM_W;
+    const segLen = DEPTH / 2 - doorHalf;
+    for (const side of [-1, 1]) {
+      level.walls.push({
+        x: bound,
+        z: side * (doorHalf + segLen / 2),
+        w: 0.28,
+        d: segLen,
+      });
+    }
     level.portals.push({
       id: `tut-${i - 1}`,
       from: i - 1,
@@ -131,43 +182,43 @@ export function generateTutorialLevel(): LevelDef {
       x: bound,
       z: 0,
       w: 0.6,
-      d: 2.0,
+      d: doorHalf * 2,
     });
   }
 
-  // Muebles en llamas y estaciones de extintor por sala.
+  // Mueble de cada fuego, fila central de extintores y puntos de spawn.
+  const dims: Record<FurnitureKind, { w: number; d: number; h: number; variant: number }> = {
+    desk: { w: 2.0, d: 0.9, h: 0.78, variant: 0 },
+    tank: { w: 1.15, d: 0.9, h: 1.05, variant: 0 },
+    rack: { w: 1.05, d: 0.85, h: 1.55, variant: 0 },
+    ingot: { w: 1.15, d: 0.8, h: 0.58, variant: 0 },
+    counter: { w: 2.2, d: 0.9, h: 0.92, variant: 0 },
+    chair: { w: 0.5, d: 0.5, h: 0.5, variant: 0 },
+    table: { w: 1.2, d: 1.2, h: 0.72, variant: 0 },
+    sofa: { w: 2.6, d: 0.85, h: 0.85, variant: 0 },
+    shelf: { w: 0.95, d: 0.36, h: 1.55, variant: 0 },
+    cabinet: { w: 0.85, d: 0.75, h: 1.15, variant: 3 },
+    plant: { w: 0.6, d: 0.6, h: 1, variant: 2 },
+    cooler: { w: 0.55, d: 0.5, h: 1.3, variant: 0 },
+    printer: { w: 1.1, d: 0.8, h: 0.9, variant: 0 },
+    fridge: { w: 0.8, d: 0.8, h: 1.5, variant: 0 },
+    cart: { w: 0.9, d: 0.7, h: 0.8, variant: 0 },
+    partition: { w: 2.6, d: 0.25, h: 1.1, variant: 0 },
+    lamp: { w: 0.45, d: 0.45, h: 1.25, variant: 0 },
+    mug: { w: 0.26, d: 0.26, h: 0.1, variant: 0 },
+    papers: { w: 0.36, d: 0.28, h: 0.1, variant: 0 },
+    box: { w: 0.58, d: 0.48, h: 0.72, variant: 0 },
+  };
+
   TUTORIAL_STAGES.forEach((stage, index) => {
     const room = rooms[index];
     const cx = (room.x0 + room.x1) / 2;
-    const cz = (room.z0 + room.z1) / 2;
-    const dims: Record<FurnitureKind, { w: number; d: number; h: number; variant: number }> = {
-      desk: { w: 1.8, d: 0.85, h: 0.76, variant: 0 },
-      tank: { w: 1.0, d: 0.8, h: 1.0, variant: 0 },
-      rack: { w: 0.95, d: 0.75, h: 1.55, variant: 0 },
-      ingot: { w: 1.0, d: 0.7, h: 0.55, variant: 0 },
-      counter: { w: 2.0, d: 0.8, h: 0.9, variant: 0 },
-      chair: { w: 0.5, d: 0.5, h: 0.5, variant: 0 },
-      table: { w: 1.2, d: 1.2, h: 0.72, variant: 0 },
-      sofa: { w: 2.6, d: 0.85, h: 0.85, variant: 0 },
-      shelf: { w: 0.95, d: 0.36, h: 1.55, variant: 0 },
-      cabinet: { w: 0.85, d: 0.75, h: 1.15, variant: 3 },
-      plant: { w: 0.6, d: 0.6, h: 1, variant: 2 },
-      cooler: { w: 0.55, d: 0.5, h: 1.3, variant: 0 },
-      printer: { w: 1.1, d: 0.8, h: 0.9, variant: 0 },
-      fridge: { w: 0.8, d: 0.8, h: 1.5, variant: 0 },
-      cart: { w: 0.9, d: 0.7, h: 0.8, variant: 0 },
-      partition: { w: 2.6, d: 0.25, h: 1.1, variant: 0 },
-      lamp: { w: 0.45, d: 0.45, h: 1.25, variant: 0 },
-      mug: { w: 0.26, d: 0.26, h: 0.1, variant: 0 },
-      papers: { w: 0.36, d: 0.28, h: 0.1, variant: 0 },
-      box: { w: 0.58, d: 0.48, h: 0.72, variant: 0 },
-    };
     const shape = dims[stage.kind];
     const furniture: FurnitureDef = {
       id: `tut-${index}-fire`,
       kind: stage.kind,
-      x: cx,
-      z: cz - 0.55,
+      x: cx + 2.0,
+      z: room.z0 + 1.35,
       w: shape.w,
       d: shape.d,
       h: shape.h,
@@ -190,14 +241,13 @@ export function generateTutorialLevel(): LevelDef {
     level.spawns.push(spawn);
     if (index === 0) level.firstSpawnId = furniture.id;
 
-    // Estaciones de los extintores útiles, en la pared del fondo de la sala.
-    const count = stage.covers.length;
+    // Fila central de extintores útiles, con separación para elegir con calma.
+    const spots = tutorialStationSpots(room, stage.covers.length);
     stage.covers.forEach((extinguisher, slot) => {
-      const offset = (slot - (count - 1) / 2) * 1.0;
       level.extinguisherStations.push({
         id: `tut-${index}-station-${extinguisher}`,
-        x: cx + offset,
-        z: room.z0 + 0.62,
+        x: spots[slot].x,
+        z: spots[slot].z,
         room: room.id,
         extinguisher,
       });
@@ -212,8 +262,8 @@ export function tutorialScientistSpots(level: LevelDef): Array<{ x: number; z: n
   return level.rooms.map((room, index) => {
     const cx = (room.x0 + room.x1) / 2;
     if (index < TUTORIAL_STAGES.length) {
-      return { x: cx - 1.45, z: room.z0 + 1.15, room: room.id };
+      return { x: cx - 2.55, z: room.z0 + 1.1, room: room.id };
     }
-    return { x: cx + 1.25, z: room.z0 + 1.15, room: room.id };
+    return { x: cx + 1.7, z: room.z0 + 1.1, room: room.id };
   });
 }
