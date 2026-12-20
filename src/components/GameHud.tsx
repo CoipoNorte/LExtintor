@@ -282,8 +282,10 @@ export default function GameHud({
           </span>
         )}
       </div>
-      <p className="mt-1.5 text-[11px] font-semibold leading-snug">{tutorial.message}</p>
-      {tutorial.canAdvance && (
+      <p className="mt-1.5 text-[11px] font-semibold leading-snug">
+        {tutorial.message.slice(0, tutorial.revealed)}
+      </p>
+      {tutorial.canAdvance && tutorial.revealed >= tutorial.message.length && (
         <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-fire-deep">
           Toca aquí o pulsa Acción para seguir ▸
         </p>

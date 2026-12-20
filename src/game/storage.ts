@@ -122,20 +122,23 @@ export interface AudioSettings {
   music: MusicSettings;
   stepVolume: number;
   fireVolume: number;
+  voiceVolume: number;
 }
 
 export function loadAudioSettings(): AudioSettings {
   try {
     const raw = JSON.parse(localStorage.getItem("raton-bombero:audio:v1") ?? "null");
     if (typeof raw?.music?.enabled === "boolean" && Number.isFinite(raw?.music?.volume) && Number.isFinite(raw?.stepVolume) && Number.isFinite(raw?.fireVolume)) {
+      const voiceVolume = Number.isFinite(raw?.voiceVolume) ? Math.max(0, Math.min(1, raw.voiceVolume)) : 0.5;
       return {
         music: { enabled: raw.music.enabled, volume: Math.max(0, Math.min(1, raw.music.volume)) },
         stepVolume: Math.max(0, Math.min(1, raw.stepVolume)),
         fireVolume: Math.max(0, Math.min(1, raw.fireVolume)),
+        voiceVolume,
       };
     }
   } catch { /* unavailable or invalid preferences */ }
-  return { music: { enabled: true, volume: 0.45 }, stepVolume: 0.5, fireVolume: 0.3 };
+  return { music: { enabled: true, volume: 0.45 }, stepVolume: 0.5, fireVolume: 0.3, voiceVolume: 0.5 };
 }
 
 export function saveAudioSettings(settings: AudioSettings) {

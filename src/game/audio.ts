@@ -36,6 +36,7 @@ class AudioEngine {
   private musicVolume = 0.45;
   private stepVolume = 0.5;
   private fireVolume = 0.3;
+  private voiceVolume = 0.5;
   private scene: MusicScene = "menu";
   private foreground = true;
   muted = false;
@@ -107,6 +108,25 @@ class AudioEngine {
 
   setFireVolume(volume: number) {
     this.fireVolume = Math.max(0, Math.min(1, volume));
+  }
+
+  setVoiceVolume(volume: number) {
+    this.voiceVolume = Math.max(0, Math.min(1, volume));
+  }
+
+  /** Blip de voz para una letra del diálogo, al ritmo del texto que aparece. */
+  voiceBlip(ch: string) {
+    if (!this.ctx || !this.master || this.voiceVolume <= 0) return;
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+    const base = 520 + Math.random() * 260;
+    const vol = 0.12 * this.voiceVolume;
+    if (/[.,!?;:¡¿]/.test(ch)) {
+      this.tone(base * 0.88, 0, 0.06, "sine", vol * 0.6);
+      return;
+    }
+    const long = Math.random() < 0.25;
+    this.tone(base, 0, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", vol);
+    if (long) this.tone(base * (1.15 + Math.random() * 0.25), 0.042, 0.045, "sine", vol * 0.58);
   }
 
   setScene(scene: MusicScene) {
@@ -216,9 +236,10 @@ class AudioEngine {
 
   /** Animal Crossing-style gibberish: one short blip per character, no real words. */
   speech(text: string) {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.voiceVolume <= 0) return;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
     let t = 0;
+    const vol = 0.12 * this.voiceVolume;
     for (const ch of text) {
       if (t > 2.4) break;
       if (/\s/.test(ch)) {
@@ -231,8 +252,8 @@ class AudioEngine {
       }
       const base = 520 + Math.random() * 260;
       const long = Math.random() < 0.25;
-      this.tone(base, t, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", 0.06);
-      if (long) this.tone(base * (1.15 + Math.random() * 0.25), t + 0.042, 0.045, "sine", 0.035);
+      this.tone(base, t, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", vol);
+      if (long) this.tone(base * (1.15 + Math.random() * 0.25), t + 0.042, 0.045, "sine", vol * 0.58);
       t += 0.05 + Math.random() * 0.032;
     }
   }

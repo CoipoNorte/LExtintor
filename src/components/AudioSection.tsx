@@ -71,6 +71,12 @@ export default function AudioSection({
             onChange={(value) => onAudioSettingsChange({ ...audioSettings, stepVolume: value })}
             disabled={muted}
           />
+          <SliderRow
+            label="Voz (diálogos)"
+            value={audioSettings.voiceVolume}
+            onChange={(value) => onAudioSettingsChange({ ...audioSettings, voiceVolume: value })}
+            disabled={muted}
+          />
         </div>
       </div>
     </MenuSection>

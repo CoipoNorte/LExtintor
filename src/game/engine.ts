@@ -32,6 +32,8 @@ export interface TutorialHud {
   fireType: FireType;
   speaker: string;
   message: string;
+  /** Caracteres visibles del mensaje (el texto aparece poco a poco). */
+  revealed: number;
   page: number;
   pages: number;
   canAdvance: boolean;
@@ -117,6 +119,7 @@ export interface EngineCallbacks {
   onFloorClear: (info: FloorClearInfo) => void;
   onGameOver: (info: GameOverInfo) => void;
   onTutorialDone: () => void;
+  onTutorialFall: () => void;
   onCheckpoint: (save: RunSave | null) => void;
   onAutoPause: () => void;
 }
@@ -345,6 +348,29 @@ export class GameEngine {
   private guideHolePhase: "none" | "open" | "wait" | "sink" | "close" = "none";
   private guideHoleTimer = 0;
   private guideHoleOrigin = { x: 0, z: 0 };
+  // Diálogo del tutorial: texto que aparece letra a letra y voz sincronizada.
+  private tutorialSpeechText = "";
+  private tutorialReveal = 0;
+  private tutorialRevealActive = false;
+  private tutorialRevealAcc = 0;
+  // Espera tras encender el fuego y rescate automático del conejo.
+  private tutorialChooseTime = 0;
+  private tutorialOverrideMessage = "";
+  private scientistRescue: "none" | "toStation" | "toFire" | "spray" = "none";
+  private scientistRescueTime = 0;
+  private scientistRescueType: ExtinguisherType | null = null;
+  private scientistRescueStation: { x: number; z: number } | null = null;
+  private scientistDidRescue = false;
+  private scientistExtinguish = false;
+  private scientistCarry: THREE.Group | null = null;
+  private scientistCarryDisposables: Array<{ dispose: () => void }> = [];
+  // Espera para avanzar de sala y agujero que devuelve al menú.
+  private guideAdvanceTime = 0;
+  private playerFall: THREE.Group | null = null;
+  private playerFallPhase: "none" | "open" | "wait" | "sink" = "none";
+  private playerFallTimer = 0;
+  private playerFallOrigin = { x: 0, z: 0 };
+  private playerFallY = 0;
   private floor = 1;
   private score = 0;
   private panic = 0;
@@ -586,6 +612,25 @@ export class GameEngine {
     this.guideBlockedHeld = 0;
     this.guideShoutTimer = 0;
     this.guideBaseMessage = "";
+    this.guideAdvanceTime = 0;
+    this.tutorialSpeechText = "";
+    this.tutorialReveal = 0;
+    this.tutorialRevealActive = false;
+    this.tutorialRevealAcc = 0;
+    this.tutorialChooseTime = 0;
+    this.tutorialOverrideMessage = "";
+    this.scientistRescue = "none";
+    this.scientistRescueTime = 0;
+    this.scientistRescueType = null;
+    this.scientistRescueStation = null;
+    this.scientistDidRescue = false;
+    this.scientistExtinguish = false;
+    this.scientistCarry = null;
+    this.scientistCarryDisposables = [];
+    this.playerFall = null;
+    this.playerFallPhase = "none";
+    this.playerFallTimer = 0;
+    this.playerFallY = 0;
     if (this.tutorialGate) {
       this.levelGroup.remove(this.tutorialGate.mesh);
       this.tutorialGate.geometry.dispose();
@@ -948,21 +993,76 @@ export class GameEngine {
       this.levelGroup.remove(this.guideHole);
       this.guideHole = null;
     }
+    this.tutorialChooseTime = 0;
+    this.tutorialOverrideMessage = "";
+    this.scientistDidRescue = false;
+    this.clearScientistRescue();
+    this.clearPlayerFall();
+    this.guideAdvanceTime = 0;
     this.placeTutorialScientist(roomIndex);
     this.lockTutorialGate(roomIndex);
-    audio.speech(this.tutorialPages[0] ?? "");
+    this.setTutorialSpeech(this.tutorialPages[0] ?? "");
     this.updateStairState();
     this.emitHud();
+  }
+
+  /** Empieza a mostrar el diálogo letra a letra (la voz suena con cada letra). */
+  private setTutorialSpeech(text: string) {
+    this.tutorialSpeechText = text;
+    this.tutorialReveal = 0;
+    this.tutorialRevealAcc = 0;
+    this.tutorialRevealActive = text.length > 0;
+  }
+
+  /** Revela letras del diálogo al ritmo de la voz. Devuelve true si cambió. */
+  private updateTutorialSpeech(dt: number): boolean {
+    if (!this.tutorialRevealActive) return false;
+    this.tutorialRevealAcc += dt;
+    let changed = false;
+    while (this.tutorialReveal < this.tutorialSpeechText.length && this.tutorialRevealAcc >= 0.03) {
+      this.tutorialRevealAcc -= 0.03;
+      const ch = this.tutorialSpeechText[this.tutorialReveal];
+      this.tutorialReveal += 1;
+      changed = true;
+      if (ch === " ") {
+        this.tutorialRevealAcc += 0.012;
+      } else if (/[.,!?;:¡¿]/.test(ch)) {
+        audio.voiceBlip(ch);
+        this.tutorialRevealAcc -= 0.12;
+      } else {
+        audio.voiceBlip(ch);
+      }
+    }
+    if (this.tutorialReveal >= this.tutorialSpeechText.length) {
+      this.tutorialReveal = this.tutorialSpeechText.length;
+      this.tutorialRevealActive = false;
+      this.tutorialRevealAcc = 0;
+    }
+    if (changed) this.emitHud();
+    return changed;
+  }
+
+  /** Muestra el texto completo sin cortar de golpe el último sonido de voz. */
+  private completeTutorialSpeech(): boolean {
+    if (!this.tutorialRevealActive) return false;
+    this.tutorialReveal = this.tutorialSpeechText.length;
+    this.tutorialRevealActive = false;
+    this.tutorialRevealAcc = 0;
+    this.emitHud();
+    return true;
   }
 
   /** Avanza una página del diálogo. La última enciende el foco de la sala. */
   advanceTutorialDialogue(): boolean {
     if (!this.tutorial || this.paused || this.tutorialPhase !== "talk") return false;
+    // Si el texto aún se está escribiendo, el primer toque solo lo completa.
+    if (this.completeTutorialSpeech()) return true;
     if (this.tutorialPage >= this.tutorialPages.length - 1) return false;
     this.tutorialPage += 1;
-    audio.speech(this.tutorialPages[this.tutorialPage] ?? "");
+    this.setTutorialSpeech(this.tutorialPages[this.tutorialPage] ?? "");
     if (this.tutorialPage === this.tutorialPages.length - 1) {
       this.tutorialPhase = "choose";
+      this.tutorialChooseTime = 0;
       const spawn = this.level.spawns.find((s) => s.room === this.tutorialRoom);
       if (spawn) this.addFire(spawn, 0);
       audio.sfx("spread", 0.4);
@@ -973,17 +1073,23 @@ export class GameEngine {
 
   private handleTutorialFireOut() {
     const finishedRoom = this.tutorialRoom;
+    const rescued = this.scientistDidRescue;
     this.unlockTutorialGate();
+    this.clearScientistRescue();
+    this.tutorialChooseTime = 0;
+    this.guideAdvanceTime = 0;
     if (finishedRoom < TUTORIAL_STAGES.length - 1) {
       this.tutorialPhase = "guide";
-      this.tutorialGuideMessage = TUTORIAL_STAGES[finishedRoom].guide;
+      this.tutorialGuideMessage = rescued
+        ? "¡Listo! Yo apagué el fuego. ¡Ahora sígueme al siguiente cuarto!"
+        : TUTORIAL_STAGES[finishedRoom].guide;
       this.guideBaseMessage = this.tutorialGuideMessage;
       this.guideBlockedNow = false;
       this.guideBlockedEvents = 0;
       this.guideBlockedHeld = 0;
       this.guideShoutTimer = 0;
       this.startGuidePath(finishedRoom + 1);
-      audio.speech(this.tutorialGuideMessage);
+      this.setTutorialSpeech(this.tutorialGuideMessage);
       this.callbacks.onToast("¡BIEN! SIGUE AL CONEJO AL SIGUIENTE CUARTO", "good");
     } else {
       this.tutorialDone = true;
@@ -991,7 +1097,7 @@ export class GameEngine {
       this.tutorialPhase = "done";
       this.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE RATÓN", "good");
       audio.sfx("clear");
-      audio.speech(TUTORIAL_COMPLETE_MESSAGE);
+      this.setTutorialSpeech(TUTORIAL_COMPLETE_MESSAGE);
       this.burstConfetti(this.level.stairs.x, 1.2, this.level.stairs.z, 40);
     }
     this.updateStairState();
@@ -1053,9 +1159,299 @@ export class GameEngine {
     if (this.guideBlockedEvents >= 2) return;
     this.guideShoutTimer = 2.4;
     this.tutorialGuideMessage = "¡Muévete, por favor! Me tapas el camino.";
-    audio.speech(this.tutorialGuideMessage);
+    this.setTutorialSpeech(this.tutorialGuideMessage);
     this.callbacks.onToast("¡CONEJO CIENTÍFICO: MUÉVETE!", "info");
     this.emitHud();
+  }
+
+  /** El científico va por un extintor a la fila central y apaga el foco él mismo. */
+  private beginScientistRescue() {
+    const fire = this.fires[0];
+    const actor = this.tutorialActors[0];
+    if (!fire || !actor) return;
+    const ideal = idealExtinguisherForFireType(fire.fireType);
+    const stations = this.level.extinguisherStations.filter((s) => s.room === this.tutorialRoom);
+    const station =
+      stations.find((s) => s.extinguisher === ideal && canExtinguish(fire.fireType, s.extinguisher)) ??
+      stations.find((s) => canExtinguish(fire.fireType, s.extinguisher));
+    if (!station) return;
+    this.scientistRescue = "toStation";
+    this.scientistRescueType = station.extinguisher;
+    this.scientistRescueStation = { x: station.x, z: station.z };
+    this.scientistDidRescue = true;
+    this.tutorialOverrideMessage = "¡Tranquilo! Voy por un extintor y apago yo este fuego.";
+    this.setTutorialSpeech(this.tutorialOverrideMessage);
+    this.callbacks.onToast("EL CONEJO CIENTÍFICO VA A APAGAR EL FUEGO", "info");
+    this.emitHud();
+  }
+
+  private attachScientistExtinguisher(type: ExtinguisherType) {
+    const actor = this.tutorialActors[0];
+    if (!actor) return;
+    this.removeScientistExtinguisher();
+    const v = EXTINGUISHER_VISUALS[type];
+    const group = new THREE.Group();
+    const bodyGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.26, 10);
+    const bodyMat = new THREE.MeshToonMaterial({ color: v.body });
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.position.y = 0.42;
+    const bandGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.07, 10);
+    const bandMat = new THREE.MeshToonMaterial({ color: v.band });
+    const band = new THREE.Mesh(bandGeo, bandMat);
+    band.position.y = 0.45;
+    const topGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.08, 8);
+    const topMat = new THREE.MeshToonMaterial({ color: 0x2c2b29 });
+    const top = new THREE.Mesh(topGeo, topMat);
+    top.position.y = 0.59;
+    group.add(body, band, top);
+    group.position.set(0.26, 0.12, 0.12);
+    group.rotation.z = -0.18;
+    actor.rig.root.add(group);
+    this.scientistCarry = group;
+    this.scientistCarryDisposables.push(bodyGeo, bodyMat, bandGeo, bandMat, topGeo, topMat);
+  }
+
+  private removeScientistExtinguisher() {
+    if (this.scientistCarry) {
+      this.scientistCarry.parent?.remove(this.scientistCarry);
+      this.scientistCarry = null;
+    }
+    for (const d of this.scientistCarryDisposables) d.dispose();
+    this.scientistCarryDisposables = [];
+  }
+
+  private clearScientistRescue() {
+    this.removeScientistExtinguisher();
+    if (this.scientistRescue !== "none") {
+      audio.spray(false);
+      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]);
+    }
+    this.scientistRescue = "none";
+    this.scientistRescueTime = 0;
+    this.scientistRescueType = null;
+    this.scientistRescueStation = null;
+    this.tutorialOverrideMessage = "";
+  }
+
+  private moveScientistToward(
+    actor: { x: number; z: number; rig: RabbitRig; vx: number; vz: number },
+    tx: number,
+    tz: number,
+    dt: number,
+    speed: number,
+    stopDist = 0.12,
+  ): boolean {
+    const dx = tx - actor.x;
+    const dz = tz - actor.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist <= stopDist) {
+      actor.vx = 0;
+      actor.vz = 0;
+      actor.rig.root.position.set(actor.x, 0, actor.z);
+      return true;
+    }
+    const step = Math.min(dist, speed * dt);
+    const nx = actor.x + (dx / dist) * step;
+    const nz = actor.z + (dz / dist) * step;
+    let moved = false;
+    if (!this.blocked(nx, actor.z, 0.2)) {
+      actor.x = nx;
+      moved = true;
+    }
+    if (!this.blocked(actor.x, nz, 0.2)) {
+      actor.z = nz;
+      moved = true;
+    }
+    if (moved) {
+      actor.vx = (dx / dist) * speed;
+      actor.vz = (dz / dist) * speed;
+    } else {
+      actor.vx = 0;
+      actor.vz = 0;
+    }
+    actor.rig.root.position.set(actor.x, 0, actor.z);
+    return false;
+  }
+
+  private updateScientistRescue(dt: number) {
+    const actor = this.tutorialActors[0];
+    if (!actor || this.scientistRescue === "none") return;
+    if (this.scientistRescue === "toStation") {
+      const st = this.scientistRescueStation;
+      if (!st || !this.scientistRescueType) {
+        this.clearScientistRescue();
+        return;
+      }
+      if (this.moveScientistToward(actor, st.x, st.z + 0.55, dt, 2.25, 0.1)) {
+        this.attachScientistExtinguisher(this.scientistRescueType);
+        audio.sfx("pickup", 0.7);
+        this.scientistRescue = "toFire";
+      }
+      return;
+    }
+    const fire = this.fires[0];
+    if (!fire) {
+      this.clearScientistRescue();
+      this.emitHud();
+      return;
+    }
+    const fx = fire.spawn.x;
+    const fz = fire.spawn.z;
+    if (this.scientistRescue === "toFire") {
+      const dx = actor.x - fx;
+      const dz = actor.z - fz;
+      const dist = Math.hypot(dx, dz) || 1;
+      const reach = Math.min(dist, 1.35);
+      const tx = fx + (dx / dist) * reach;
+      const tz = fz + (dz / dist) * reach;
+      if (this.moveScientistToward(actor, tx, tz, dt, 2.25, 0.08)) {
+        this.scientistRescue = "spray";
+        this.scientistRescueTime = 0;
+        this.tutorialOverrideMessage = `¡Aparta! Así se apaga un fuego clase ${fire.fireType}.`;
+        this.setTutorialSpeech(this.tutorialOverrideMessage);
+        if (this.scientistRescueType) {
+          audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.scientistRescueType]);
+        }
+        audio.spray(true);
+        this.emitHud();
+      }
+      return;
+    }
+    if (this.scientistRescue === "spray") {
+      this.scientistRescueTime += dt;
+      actor.vx = 0;
+      actor.vz = 0;
+      const face = Math.atan2(fx - actor.x, fz - actor.z);
+      actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, face, dt * 10);
+      const type = this.scientistRescueType ?? "ABC";
+      const agent = sprayAgent(type);
+      const color = agent === "gas" ? 0xa0a0a0 : type === "D" ? 0x3b3832 : 0xf5f5f5;
+      const nx = Math.cos(face) * 0.32;
+      const nz = Math.sin(face) * 0.32;
+      if (Math.random() < dt * 40) {
+        this.puffs.spawn(
+          actor.x + nx,
+          0.48,
+          actor.z + nz,
+          (fx - actor.x) * 1.5 + rand(-0.3, 0.3),
+          rand(0.3, 0.8),
+          (fz - actor.z) * 1.5 + rand(-0.3, 0.3),
+          rand(0.5, 0.9),
+          color,
+          rand(0.12, 0.22),
+          rand(0.3, 0.5),
+          0.6,
+        );
+      }
+      if (this.scientistRescueTime >= 1.8) {
+        const extType = this.scientistRescueType ?? "ABC";
+        this.clearScientistRescue();
+        const prevType = this.extinguisherType;
+        this.extinguisherType = extType;
+        this.scientistExtinguish = true;
+        this.extinguishFire(fire);
+        this.scientistExtinguish = false;
+        this.extinguisherType = prevType;
+        audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[prevType]);
+      }
+    }
+  }
+
+  /** Agujero bajo Momo cuando no avanza de sala a tiempo. */
+  private startPlayerFall() {
+    if (this.playerFallPhase !== "none" || !this.tutorial) return;
+    this.clearPlayerFall();
+    const group = new THREE.Group();
+    group.position.set(this.player.x, 0, this.player.z);
+    const discGeo = new THREE.CircleGeometry(0.48, 24);
+    const discMat = new THREE.MeshBasicMaterial({ color: 0x120b07, transparent: true, opacity: 0.96, depthWrite: false });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.038;
+    disc.renderOrder = 5;
+    const rimGeo = new THREE.TorusGeometry(0.48, 0.08, 8, 24);
+    const rimMat = new THREE.MeshToonMaterial({ color: 0x6e4b2c });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.03;
+    group.add(disc, rim);
+    group.scale.setScalar(0.01);
+    this.levelGroup.add(group);
+    this.levelDisposables.push(discGeo, discMat, rimGeo, rimMat);
+    this.playerFall = group;
+    this.playerFallOrigin = { x: this.player.x, z: this.player.z };
+    this.playerFallPhase = "open";
+    this.playerFallTimer = 0;
+    this.playerFallY = 0;
+    this.resetInput();
+    this.spraying = false;
+    audio.spray(false);
+    audio.sfx("rubble", 0.7);
+    this.callbacks.onToast("¡SE ABRIÓ UN AGUJERO DE CONEJO!", "fire");
+    this.emitHud();
+  }
+
+  private clearPlayerFall() {
+    if (this.playerFall) this.levelGroup.remove(this.playerFall);
+    this.playerFall = null;
+    this.playerFallPhase = "none";
+    this.playerFallTimer = 0;
+    this.playerFallY = 0;
+  }
+
+  private updatePlayerFall(dt: number) {
+    if (this.playerFallPhase === "none" || !this.playerFall) return;
+    const hole = this.playerFall;
+    this.playerFallTimer += dt;
+    this.player.x = this.playerFallOrigin.x;
+    this.player.z = this.playerFallOrigin.z;
+    this.player.vx = 0;
+    this.player.vz = 0;
+    if (this.playerFallPhase === "open") {
+      const k = Math.min(1, this.playerFallTimer / 0.5);
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      const s = k >= 1 ? 1 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+      hole.scale.setScalar(Math.max(0.01, s));
+      if (k >= 1) {
+        hole.scale.setScalar(1);
+        this.playerFallPhase = "wait";
+        this.playerFallTimer = 0;
+      }
+    } else if (this.playerFallPhase === "wait") {
+      this.playerFallY = 0;
+      if (this.playerFallTimer >= 1) {
+        this.playerFallPhase = "sink";
+        this.playerFallTimer = 0;
+      }
+    } else if (this.playerFallPhase === "sink") {
+      const k = Math.min(1, this.playerFallTimer / 1);
+      const ease = k * k * (3 - 2 * k);
+      this.playerFallY = -1.15 * ease;
+      if (k >= 1) {
+        this.clearPlayerFall();
+        this.callbacks.onTutorialFall();
+      }
+    }
+  }
+
+  /** Relojes del tutorial: rescate del conejo y caída por el agujero. */
+  private updateTutorialRescueTimers(dt: number) {
+    if (!this.tutorial) return;
+    if (this.playerFallPhase !== "none") return;
+    if (this.tutorialPhase === "choose") {
+      if (this.scientistRescue === "none") {
+        this.tutorialChooseTime += dt;
+        if (this.tutorialChooseTime >= 30 && this.fires.length > 0) this.beginScientistRescue();
+      } else {
+        this.updateScientistRescue(dt);
+      }
+      return;
+    }
+    if (this.tutorialPhase === "guide" || this.tutorialPhase === "done") {
+      this.guideAdvanceTime += dt;
+      if (this.guideAdvanceTime >= 30) this.startPlayerFall();
+    }
   }
 
   /** El científico avanza por el camino; el jugador puede estorbarle. */
@@ -1063,6 +1459,7 @@ export class GameEngine {
     if (!this.tutorial) return;
     const actor = this.tutorialActors[0];
     if (!actor) return;
+    if (this.scientistRescue !== "none") return;
 
     if (this.guideShoutTimer > 0) {
       this.guideShoutTimer = Math.max(0, this.guideShoutTimer - dt);
@@ -1070,6 +1467,7 @@ export class GameEngine {
         this.tutorialGuideMessage = this.guideBaseMessage;
         this.guideBlockedNow = false;
         this.guideBlockedHeld = 0;
+        this.setTutorialSpeech(this.guideBaseMessage);
         this.emitHud();
       }
     }
@@ -1664,27 +2062,32 @@ export class GameEngine {
       this.checkpoint();
       return;
     }
+    const byScientist = this.scientistExtinguish;
     this.fires = this.fires.filter((f) => f !== fire);
     if (this.fires.length === 0) this.cleared = !this.tutorial || this.tutorialDone;
     fire.dying = 0.5;
     this.dyingFires.push(fire);
-    if (this.elapsed - this.lastExtinguish < 5.5) this.streak = Math.min(this.streak + 1, 5);
-    else this.streak = 1;
-    this.lastExtinguish = this.elapsed;
-    // Bonus: +50% points if using ideal extinguisher for this fire type
-    const isIdeal = canExtinguish(fire.fireType, this.extinguisherType) && this.extinguisherType === idealExtinguisherForFireType(fire.fireType);
-    const basePoints = Math.round((120 + this.floor * 22) * this.streak);
-    const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
-    this.score += points;
-    this.extinguished += 1;
-    this.panic = Math.max(0, this.panic - 7);
-    this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 1.5);
-    this.shake = Math.max(this.shake, 0.22);
-    this.zoomPunch = 1;
     const { x, y, z } = fire.spawn;
-    this.emitPopup(`+${points}`, x, y + 1.1, z, this.streak > 1 ? `COMBO x${this.streak}` : "¡APAGADO!", "score");
-    if (isIdeal) {
-      this.callbacks.onToast("¡EXCELENTE! USARON EXTINTOR IDEAL +50% PUNTOS", "good");
+    if (!byScientist) {
+      if (this.elapsed - this.lastExtinguish < 5.5) this.streak = Math.min(this.streak + 1, 5);
+      else this.streak = 1;
+      this.lastExtinguish = this.elapsed;
+      // Bonus: +50% points if using ideal extinguisher for this fire type
+      const isIdeal = canExtinguish(fire.fireType, this.extinguisherType) && this.extinguisherType === idealExtinguisherForFireType(fire.fireType);
+      const basePoints = Math.round((120 + this.floor * 22) * this.streak);
+      const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
+      this.score += points;
+      this.extinguished += 1;
+      this.panic = Math.max(0, this.panic - 7);
+      this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 1.5);
+      this.shake = Math.max(this.shake, 0.22);
+      this.zoomPunch = 1;
+      this.emitPopup(`+${points}`, x, y + 1.1, z, this.streak > 1 ? `COMBO x${this.streak}` : "¡APAGADO!", "score");
+      if (isIdeal) {
+        this.callbacks.onToast("¡EXCELENTE! USARON EXTINTOR IDEAL +50% PUNTOS", "good");
+      }
+    } else {
+      this.emitPopup("¡APAGADO!", x, y + 1.1, z, "POR EL CONEJO CIENTÍFICO", "info");
     }
     // Efectos de rociado y residuo según el tipo de extintor usado
     switch (this.extinguisherType) {
@@ -2454,6 +2857,7 @@ export class GameEngine {
 
   private simulate(dt: number) {
     this.pollGamepad();
+    this.updateTutorialSpeech(dt);
     this.updateMovement(dt);
     const wasNearHeat = this.nearHeat;
     this.updateCombat(dt);
@@ -2461,6 +2865,7 @@ export class GameEngine {
     this.updateInteractables(dt);
 
     this.updateTutorialGuide(dt);
+    this.updatePlayerFall(dt);
 
     // El jugador y el científico ya están en el siguiente cuarto: retoma la clase.
     if (this.tutorial && this.tutorialPhase === "guide" && this.guideHolePhase === "none") {
@@ -2471,6 +2876,8 @@ export class GameEngine {
         this.beginTutorialRoom(room.id);
       }
     }
+
+    this.updateTutorialRescueTimers(dt);
 
     if (!this.demo && !this.tutorial && this.allRoomsBurning()) {
       this.endGame("El fuego alcanzó todas las salas de la planta.");
@@ -2567,6 +2974,13 @@ export class GameEngine {
   }
 
   private updateMovement(dt: number) {
+    if (this.playerFallPhase !== "none") {
+      this.player.vx = 0;
+      this.player.vz = 0;
+      this.input.x = 0;
+      this.input.y = 0;
+      return;
+    }
     const k = this.pressedKeys;
     let x = 0;
     let y = 0;
@@ -2645,6 +3059,13 @@ export class GameEngine {
   }
 
   private updateCombat(dt: number) {
+    if (this.playerFallPhase !== "none") {
+      this.spraying = false;
+      audio.spray(false);
+      this.targetFire = null;
+      this.targetInRange = false;
+      return;
+    }
     let target: ActiveFire | null = null;
     let best = Infinity;
     for (const fire of this.fires) {
@@ -2699,7 +3120,7 @@ export class GameEngine {
     } else {
       this.idleTimer = 0;
     }
-    this.rig.root.position.set(this.player.x, 0, this.player.z);
+    this.rig.root.position.set(this.player.x, this.playerFallY, this.player.z);
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     if (this.cheer > 0) this.cheer -= dt;
     if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
@@ -2835,9 +3256,12 @@ export class GameEngine {
     // --- Conejo Científico del tutorial (camina al siguiente cuarto o mira a Momo)
     for (const actor of this.tutorialActors) {
       const moving = Math.hypot(actor.vx, actor.vz) > 0.05;
-      const targetAngle = moving
-        ? Math.atan2(actor.vx, actor.vz)
-        : Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
+      const sprayFire = this.scientistRescue === "spray" ? this.fires[0] : null;
+      const targetAngle = sprayFire
+        ? Math.atan2(sprayFire.spawn.x - actor.x, sprayFire.spawn.z - actor.z)
+        : moving
+          ? Math.atan2(actor.vx, actor.vz)
+          : Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
       actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * (moving ? 8 : 5));
       animateRabbit(actor.rig, moving ? "walk" : "safe", false, moving ? 1 : 0, t + actor.seed, dt);
     }
@@ -3401,7 +3825,7 @@ export class GameEngine {
   private updateInteractables(dt: number) {
     const s = this.level.stairs;
     const stairsDist = Math.hypot(this.player.x - s.x, this.player.z - s.z);
-    if (this.phase === "floorclear") {
+    if (this.phase === "floorclear" || this.playerFallPhase !== "none") {
       this.promptKind = null;
       this.promptTarget = null;
       this.promptDebris = null;
@@ -3517,13 +3941,17 @@ export class GameEngine {
     const hint = this.nearHeat
       ? "¡FUEGO DEMASIADO CERCA!"
       : this.tutorial
-        ? this.tutorialDone
-          ? "SAL POR LA PUERTA DE RATÓN →"
-          : this.tutorialPhase === "talk"
-            ? "ESCUCHA AL CONEJO CIENTÍFICO: PULSA ACCIÓN PARA SEGUIR"
-            : this.tutorialPhase === "guide"
-              ? "SIGUE AL CONEJO AL SIGUIENTE CUARTO →"
-              : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
+        ? this.playerFallPhase !== "none"
+          ? "¡TE CAES POR EL AGUJERO!"
+          : this.tutorialDone
+            ? "SAL POR LA PUERTA DE RATÓN →"
+            : this.tutorialPhase === "talk"
+              ? "ESCUCHA AL CONEJO CIENTÍFICO: PULSA ACCIÓN PARA SEGUIR"
+              : this.tutorialPhase === "guide"
+                ? "SIGUE AL CONEJO AL SIGUIENTE CUARTO →"
+                : this.scientistRescue !== "none"
+                  ? "EL CONEJO CIENTÍFICO APAGA EL FUEGO"
+                  : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
         : this.cleared
           ? "ESCALERA ABIERTA →"
           : wrongTarget
@@ -3541,6 +3969,9 @@ export class GameEngine {
           fireType: "K",
           speaker: "Conejo Científico",
           message: TUTORIAL_COMPLETE_MESSAGE,
+          revealed: this.tutorialRevealActive
+            ? Math.min(this.tutorialReveal, TUTORIAL_COMPLETE_MESSAGE.length)
+            : TUTORIAL_COMPLETE_MESSAGE.length,
           page: 1,
           pages: 1,
           canAdvance: false,
@@ -3550,12 +3981,14 @@ export class GameEngine {
       } else {
         const stage = TUTORIAL_STAGES[Math.min(this.tutorialRoom, total - 1)];
         if (this.tutorialPhase === "guide") {
+          const text = this.tutorialGuideMessage;
           tutorial = {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
             speaker: "Conejo Científico",
-            message: this.tutorialGuideMessage,
+            message: text,
+            revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: 1,
             pages: 1,
             canAdvance: false,
@@ -3563,12 +3996,14 @@ export class GameEngine {
             done: false,
           };
         } else {
+          const text = this.tutorialOverrideMessage || this.tutorialPages[this.tutorialPage] || stage.pages[0];
           tutorial = {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
             speaker: "Conejo Científico",
-            message: this.tutorialPages[this.tutorialPage] ?? stage.pages[0],
+            message: text,
+            revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: this.tutorialPage + 1,
             pages: this.tutorialPages.length,
             canAdvance: this.tutorialPhase === "talk",

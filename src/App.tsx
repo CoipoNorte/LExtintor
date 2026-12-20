@@ -154,6 +154,17 @@ export default function App() {
         setLevelsOpen(true);
         setScreen("menu");
       },
+      onTutorialFall: () => {
+        engineRef.current?.toMenu();
+        setToasts([]);
+        setRecordsOpen(false);
+        setMapOpen(false);
+        setLevelsOpen(false);
+        setDebugOpen(false);
+        setResult(null);
+        setClearInfo(null);
+        setScreen("menu");
+      },
       onGameOver: (info) => {
         const previous = loadScores();
         const previousBest = previous[0]?.score ?? 0;
@@ -212,6 +223,7 @@ export default function App() {
   useEffect(() => {
     audio.setStepVolume(audioSettings.stepVolume);
     audio.setFireVolume(audioSettings.fireVolume);
+    audio.setVoiceVolume(audioSettings.voiceVolume);
     saveAudioSettings(audioSettings);
   }, [audioSettings]);
 
