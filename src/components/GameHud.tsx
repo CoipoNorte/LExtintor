@@ -45,6 +45,37 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/** Carita del Conejo Científico para la nube de diálogo. */
+function ScientistFace() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute -bottom-4 left-2 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-ink/80 bg-[#f6f0e6] shadow-[2px_2px_0_rgba(24,16,10,0.35)]"
+    >
+      <svg viewBox="0 0 36 36" className="h-full w-full">
+        {/* orejas */}
+        <ellipse cx="12.5" cy="8" rx="3.4" ry="7.5" fill="#f6f0e6" stroke="#2a2119" strokeWidth="1.2" />
+        <ellipse cx="23.5" cy="8" rx="3.4" ry="7.5" fill="#f6f0e6" stroke="#2a2119" strokeWidth="1.2" />
+        <ellipse cx="12.5" cy="8" rx="1.4" ry="4.6" fill="#dfa5b4" />
+        <ellipse cx="23.5" cy="8" rx="1.4" ry="4.6" fill="#dfa5b4" />
+        {/* cabeza */}
+        <ellipse cx="18" cy="22" rx="10.5" ry="9" fill="#f6f0e6" stroke="#2a2119" strokeWidth="1.2" />
+        {/* mejillas */}
+        <ellipse cx="10.8" cy="25" rx="2.2" ry="1.3" fill="#dfa5b4" />
+        <ellipse cx="25.2" cy="25" rx="2.2" ry="1.3" fill="#dfa5b4" />
+        {/* anteojos de científico */}
+        <circle cx="13.6" cy="21.5" r="3.4" fill="#ffffff" fillOpacity="0.55" stroke="#1d1d22" strokeWidth="1.5" />
+        <circle cx="22.4" cy="21.5" r="3.4" fill="#ffffff" fillOpacity="0.55" stroke="#1d1d22" strokeWidth="1.5" />
+        <line x1="17" y1="21.3" x2="19" y2="21.3" stroke="#1d1d22" strokeWidth="1.5" />
+        {/* ojos y nariz */}
+        <circle cx="13.7" cy="21.8" r="1.3" fill="#24191a" />
+        <circle cx="22.3" cy="21.8" r="1.3" fill="#24191a" />
+        <ellipse cx="18" cy="24.6" rx="1.5" ry="1.1" fill="#dd7e91" />
+      </svg>
+    </span>
+  );
+}
+
 export function Minimap({
   hud,
   level,
@@ -427,17 +458,19 @@ export default function GameHud({
               className="pointer-events-auto relative block w-full rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-left text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)] transition-transform active:scale-[0.98]"
             >
               {cloudInner}
+              <ScientistFace />
               <span
                 aria-hidden="true"
-                className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
+                className="absolute -bottom-[7px] left-12 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
               />
             </button>
           ) : (
             <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
               {cloudInner}
+              <ScientistFace />
               <span
                 aria-hidden="true"
-                className="absolute -bottom-[7px] left-6 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
+                className="absolute -bottom-[7px] left-12 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-ink/80 bg-cream"
               />
             </div>
           )}

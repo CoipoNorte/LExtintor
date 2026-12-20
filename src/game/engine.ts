@@ -218,6 +218,20 @@ const MAX_FIRES = 12;
 const WALL_H = 1.0;
 const GRAVITY = -9.5;
 
+/** Qué arroja cada extintor: líquido (gotas), polvo (nube) o gas (solo niebla). */
+function sprayAgent(type: ExtinguisherType): "liquid" | "powder" | "gas" {
+  if (type === "A" || type === "B" || type === "K") return "liquid";
+  if (type === "BC") return "gas";
+  return "powder";
+}
+
+/** Colores de gota según el agente líquido. */
+function liquidDropColors(type: ExtinguisherType): [number, number] {
+  if (type === "B") return [0xe8f4f8, 0xd4edf5];
+  if (type === "K") return [0xffd9b5, 0xffe7cc];
+  return [0xe9fbff, 0xbfe8f2];
+}
+
 const FLAME_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.4 2.8c.9 4-2 5.3-2 7.5 0 1.4 1 2.4 2.3 2.4 1.7 0 2.6-1.5 2.5-3.2 2.1 1.7 3.3 4.3 3.3 6.6A6.5 6.5 0 0 1 12 22.5a6.5 6.5 0 0 1-6.5-6.4c0-4.9 4.6-7.4 6.9-13.3Z"/></svg>';
 const STAIRS_SVG =
@@ -318,8 +332,19 @@ export class GameEngine {
   private tutorialPages: string[] = [];
   private tutorialPage = 0;
   private tutorialGuideMessage = "";
-  private tutorialActors: Array<{ rig: RabbitRig; x: number; z: number; seed: number }> = [];
+  private tutorialActors: Array<{ rig: RabbitRig; x: number; z: number; seed: number; vx: number; vz: number }> = [];
   private tutorialGate: { mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
+  private guidePath: Array<{ x: number; z: number }> = [];
+  private guideReadyRoom = -1;
+  private guideBlockedNow = false;
+  private guideBlockedEvents = 0;
+  private guideBlockedHeld = 0;
+  private guideShoutTimer = 0;
+  private guideBaseMessage = "";
+  private guideHole: THREE.Group | null = null;
+  private guideHolePhase: "none" | "open" | "sink" | "close" = "none";
+  private guideHoleTimer = 0;
+  private guideHoleOrigin = { x: 0, z: 0 };
   private floor = 1;
   private score = 0;
   private panic = 0;
@@ -551,6 +576,16 @@ export class GameEngine {
       actor.rig.dispose();
     }
     this.tutorialActors = [];
+    this.guideHole = null;
+    this.guideHolePhase = "none";
+    this.guideHoleTimer = 0;
+    this.guidePath = [];
+    this.guideReadyRoom = -1;
+    this.guideBlockedNow = false;
+    this.guideBlockedEvents = 0;
+    this.guideBlockedHeld = 0;
+    this.guideShoutTimer = 0;
+    this.guideBaseMessage = "";
     if (this.tutorialGate) {
       this.levelGroup.remove(this.tutorialGate.mesh);
       this.tutorialGate.geometry.dispose();
@@ -854,7 +889,7 @@ export class GameEngine {
     rig.root.position.set(spot.x, 0, spot.z);
     rig.root.rotation.y = Math.PI * 0.25;
     this.actorsGroup.add(rig.root);
-    this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: 0.3 });
+    this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: 0.3, vx: 0, vz: 0 });
   }
 
   /** El mismo Conejo Científico espera en cada sala. */
@@ -864,6 +899,8 @@ export class GameEngine {
     if (!actor || !spot) return;
     actor.x = spot.x;
     actor.z = spot.z;
+    actor.vx = 0;
+    actor.vz = 0;
     actor.rig.root.position.set(spot.x, 0, spot.z);
   }
 
@@ -899,6 +936,18 @@ export class GameEngine {
     this.tutorialPage = 0;
     this.tutorialDone = false;
     this.cleared = false;
+    this.guidePath = [];
+    this.guideReadyRoom = -1;
+    this.guideBlockedNow = false;
+    this.guideBlockedEvents = 0;
+    this.guideBlockedHeld = 0;
+    this.guideShoutTimer = 0;
+    this.guideBaseMessage = "";
+    this.guideHolePhase = "none";
+    if (this.guideHole) {
+      this.levelGroup.remove(this.guideHole);
+      this.guideHole = null;
+    }
     this.placeTutorialScientist(roomIndex);
     this.lockTutorialGate(roomIndex);
     audio.speech(this.tutorialPages[0] ?? "");
@@ -928,6 +977,12 @@ export class GameEngine {
     if (finishedRoom < TUTORIAL_STAGES.length - 1) {
       this.tutorialPhase = "guide";
       this.tutorialGuideMessage = TUTORIAL_STAGES[finishedRoom].guide;
+      this.guideBaseMessage = this.tutorialGuideMessage;
+      this.guideBlockedNow = false;
+      this.guideBlockedEvents = 0;
+      this.guideBlockedHeld = 0;
+      this.guideShoutTimer = 0;
+      this.startGuidePath(finishedRoom + 1);
       audio.speech(this.tutorialGuideMessage);
       this.callbacks.onToast("¡BIEN! SIGUE AL CONEJO AL SIGUIENTE CUARTO", "good");
     } else {
@@ -941,6 +996,219 @@ export class GameEngine {
     }
     this.updateStairState();
     this.emitHud();
+  }
+
+  /** El científico camina hasta la puerta de la sala siguiente y luego a su sitio. */
+  private startGuidePath(targetRoom: number) {
+    const actor = this.tutorialActors[0];
+    const spot = tutorialScientistSpots(this.level)[targetRoom];
+    const portal = this.level.portals.find((p) => p.to === targetRoom);
+    this.guidePath = [];
+    this.guideReadyRoom = -1;
+    if (!actor || !spot) return;
+    if (portal) this.guidePath.push({ x: portal.x, z: portal.z });
+    this.guidePath.push({ x: spot.x, z: spot.z });
+  }
+
+  private clearGuideHole() {
+    if (this.guideHole) this.levelGroup.remove(this.guideHole);
+    this.guideHole = null;
+    this.guideHolePhase = "none";
+    this.guideHoleTimer = 0;
+    const actor = this.tutorialActors[0];
+    if (actor) actor.rig.root.position.y = 0;
+  }
+
+  private openGuideHole(actor: { x: number; z: number; rig: RabbitRig; vx: number; vz: number }) {
+    this.clearGuideHole();
+    const group = new THREE.Group();
+    group.position.set(actor.x, 0, actor.z);
+    const discGeo = new THREE.CircleGeometry(0.44, 22);
+    const discMat = new THREE.MeshBasicMaterial({ color: 0x120b07, transparent: true, opacity: 0.96, depthWrite: false });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.037;
+    disc.renderOrder = 5;
+    const rimGeo = new THREE.TorusGeometry(0.44, 0.075, 8, 22);
+    const rimMat = new THREE.MeshToonMaterial({ color: 0x6e4b2c });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.03;
+    group.add(disc, rim);
+    group.scale.setScalar(0.01);
+    this.levelGroup.add(group);
+    this.levelDisposables.push(discGeo, discMat, rimGeo, rimMat);
+    this.guideHole = group;
+    this.guideHoleOrigin = { x: actor.x, z: actor.z };
+    this.guideHolePhase = "open";
+    this.guideHoleTimer = 0;
+    this.guideShoutTimer = 0;
+    actor.vx = 0;
+    actor.vz = 0;
+    audio.sfx("rubble", 0.6);
+    this.emitHud();
+  }
+
+  private onGuideBlocked() {
+    if (this.guideBlockedEvents >= 2) return;
+    this.guideShoutTimer = 2.4;
+    this.tutorialGuideMessage = "¡Muévete, por favor! Me tapas el camino.";
+    audio.speech(this.tutorialGuideMessage);
+    this.callbacks.onToast("¡CONEJO CIENTÍFICO: MUÉVETE!", "info");
+    this.emitHud();
+  }
+
+  /** El científico avanza por el camino; el jugador puede estorbarle. */
+  private updateTutorialGuide(dt: number) {
+    if (!this.tutorial) return;
+    const actor = this.tutorialActors[0];
+    if (!actor) return;
+
+    if (this.guideShoutTimer > 0) {
+      this.guideShoutTimer = Math.max(0, this.guideShoutTimer - dt);
+      if (this.guideShoutTimer === 0 && this.guideBaseMessage) {
+        this.tutorialGuideMessage = this.guideBaseMessage;
+        this.guideBlockedNow = false;
+        this.guideBlockedHeld = 0;
+        this.emitHud();
+      }
+    }
+
+    if (this.guideHolePhase !== "none" && this.guideHole) {
+      this.guideHoleTimer += dt;
+      const hole = this.guideHole;
+      if (this.guideHolePhase === "open") {
+        const k = Math.min(1, this.guideHoleTimer / 0.35);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const s = k >= 1 ? 1 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+        hole.scale.setScalar(Math.max(0.01, s));
+        if (k >= 1) {
+          hole.scale.setScalar(1);
+          this.guideHolePhase = "sink";
+          this.guideHoleTimer = 0;
+        }
+      } else if (this.guideHolePhase === "sink") {
+        const k = Math.min(1, this.guideHoleTimer / 0.6);
+        actor.x = this.guideHoleOrigin.x;
+        actor.z = this.guideHoleOrigin.z;
+        actor.rig.root.position.set(actor.x, -0.85 * k, actor.z);
+        if (k >= 1) {
+          const target = this.tutorialRoom + 1;
+          const spot = tutorialScientistSpots(this.level)[target];
+          if (spot) {
+            actor.x = spot.x;
+            actor.z = spot.z;
+            actor.rig.root.position.set(spot.x, 0, spot.z);
+            for (let i = 0; i < 10; i++) {
+              const a = Math.random() * Math.PI * 2;
+              const r = rand(0.5, 1.4);
+              this.puffs.spawn(spot.x, 0.1, spot.z, Math.cos(a) * r, rand(0.5, 1.2), Math.sin(a) * r, rand(0.5, 1), 0xcbb89e, rand(0.2, 0.35), rand(0.6, 0.9), 0.6);
+            }
+            this.guideReadyRoom = target;
+          }
+          audio.sfx("pow", 0.6);
+          this.tutorialGuideMessage = this.guideBaseMessage;
+          this.guideHolePhase = "close";
+          this.guideHoleTimer = 0;
+          this.emitHud();
+        }
+      } else if (this.guideHolePhase === "close") {
+        const k = Math.min(1, this.guideHoleTimer / 0.28);
+        hole.scale.setScalar(Math.max(0.01, 1 - k));
+        if (k >= 1) {
+          this.levelGroup.remove(hole);
+          this.guideHole = null;
+          this.guideHolePhase = "none";
+          this.guideHoleTimer = 0;
+        }
+      }
+      return;
+    }
+
+    if (this.tutorialPhase !== "guide") {
+      actor.vx = 0;
+      actor.vz = 0;
+      actor.rig.root.position.set(actor.x, 0, actor.z);
+      return;
+    }
+
+    if (this.guidePath.length) {
+      const wp = this.guidePath[0];
+      let dx = wp.x - actor.x;
+      let dz = wp.z - actor.z;
+      let dist = Math.hypot(dx, dz);
+      if (dist < 0.09) {
+        if (this.guidePath.length === 1) {
+          this.guidePath.shift();
+          actor.x = wp.x;
+          actor.z = wp.z;
+          actor.vx = 0;
+          actor.vz = 0;
+          actor.rig.root.position.set(actor.x, 0, actor.z);
+          this.guideReadyRoom = this.tutorialRoom + 1;
+          this.guideBlockedNow = false;
+          this.guideBlockedHeld = 0;
+          return;
+        }
+        this.guidePath.shift();
+        return;
+      }
+      const toPlayer = Math.hypot(this.player.x - actor.x, this.player.z - actor.z);
+      const dot = ((this.player.x - actor.x) * dx + (this.player.z - actor.z) * dz) / Math.max(0.001, toPlayer * dist);
+      const blockedByPlayer = toPlayer < 0.95 && dot > -0.15;
+      if (blockedByPlayer) {
+        actor.vx = 0;
+        actor.vz = 0;
+        if (!this.guideBlockedNow) {
+          this.guideBlockedNow = true;
+          this.guideBlockedEvents += 1;
+          this.guideBlockedHeld = 0;
+          if (this.guideBlockedEvents === 1) {
+            this.onGuideBlocked();
+          } else {
+            this.openGuideHole(actor);
+          }
+        } else {
+          this.guideBlockedHeld += dt;
+          if (this.guideBlockedEvents === 1 && this.guideBlockedHeld > 1.4) {
+            this.guideBlockedEvents = 2;
+            this.openGuideHole(actor);
+          }
+        }
+      } else {
+        this.guideBlockedNow = false;
+        this.guideBlockedHeld = 0;
+        const speed = 2.05;
+        const step = Math.min(dist, speed * dt);
+        dx /= dist;
+        dz /= dist;
+        const nx = actor.x + dx * step;
+        const nz = actor.z + dz * step;
+        let moved = false;
+        if (!this.blocked(nx, actor.z, 0.2)) {
+          actor.x = nx;
+          moved = true;
+        }
+        if (!this.blocked(actor.x, nz, 0.2)) {
+          actor.z = nz;
+          moved = true;
+        }
+        dist = Math.hypot(wp.x - actor.x, wp.z - actor.z);
+        if (moved) {
+          actor.vx = dx * speed;
+          actor.vz = dz * speed;
+        } else {
+          actor.vx = 0;
+          actor.vz = 0;
+        }
+        actor.rig.root.position.set(actor.x, 0, actor.z);
+      }
+    } else {
+      actor.vx = 0;
+      actor.vz = 0;
+      actor.rig.root.position.set(actor.x, 0, actor.z);
+    }
   }
 
   private buildStairs() {
@@ -1424,11 +1692,16 @@ export class GameEngine {
         break;
       }
       case "B": {
-        // Espuma AFFF: capa jabonosa
+        // Espuma AFFF: capa jabonosa con gotas de espuma
         for (let i = 0; i < 22; i++) {
           const a = Math.random() * Math.PI * 2;
           const r = rand(0.3, 1.0);
           this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.6, 1.6), Math.sin(a) * r, rand(0.6, 1.1), 0xe8f4f8, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
+        }
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(0.8, 2.4);
+          this.water.spawn(x, y + 0.25, z, Math.cos(a) * sp, rand(1.2, 3), Math.sin(a) * sp, 1, 0xe8f4f8, 0.11, 0.06, 0.9);
         }
         this.scorches.push({ x, z, r: rand(1.0, 1.5), seed: Math.random(), type: "foam" });
         this.addPuddle(x, z, 0.7, 0xe8f4f8);
@@ -1477,6 +1750,11 @@ export class GameEngine {
           const a = Math.random() * Math.PI * 2;
           const r = rand(0.3, 0.9);
           this.puffs.spawn(x, y + rand(0.1, 0.5), z, Math.cos(a) * r, rand(0.5, 1.5), Math.sin(a) * r, rand(0.5, 1.2), 0xffe0b2, rand(0.2, 0.45), rand(0.8, 1.1), 0.65);
+        }
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(0.8, 2.4);
+          this.water.spawn(x, y + 0.25, z, Math.cos(a) * sp, rand(1.2, 3), Math.sin(a) * sp, 1, 0xffd9b5, 0.11, 0.06, 0.9);
         }
         // Decal espuma jabonosa (modo puddle con color cálido)
         this.addPuddle(x, z, 0.8, 0xffe0b2);
@@ -2169,12 +2447,14 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.updateInteractables(dt);
 
-    // El jugador cruzó al siguiente cuarto: el Conejo Científico retoma la clase.
-    if (this.tutorial && this.tutorialPhase === "guide") {
+    this.updateTutorialGuide(dt);
+
+    // El jugador y el científico ya están en el siguiente cuarto: retoma la clase.
+    if (this.tutorial && this.tutorialPhase === "guide" && this.guideHolePhase === "none") {
       const room = this.level.rooms.find(
         (r) => this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1
       );
-      if (room && room.id > this.tutorialRoom && room.id < TUTORIAL_STAGES.length) {
+      if (room && room.id > this.tutorialRoom && room.id < TUTORIAL_STAGES.length && room.id === this.guideReadyRoom) {
         this.beginTutorialRoom(room.id);
       }
     }
@@ -2539,11 +2819,14 @@ export class GameEngine {
     }
     this.dyingFires = this.dyingFires.filter((f) => f.dying > 0);
 
-    // --- Conejo Científico del tutorial (mira a Momo)
+    // --- Conejo Científico del tutorial (camina al siguiente cuarto o mira a Momo)
     for (const actor of this.tutorialActors) {
-      const targetAngle = Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
-      actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * 5);
-      animateRabbit(actor.rig, "safe", false, 0, t + actor.seed, dt);
+      const moving = Math.hypot(actor.vx, actor.vz) > 0.05;
+      const targetAngle = moving
+        ? Math.atan2(actor.vx, actor.vz)
+        : Math.atan2(this.player.x - actor.x, this.player.z - actor.z);
+      actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * (moving ? 8 : 5));
+      animateRabbit(actor.rig, moving ? "walk" : "safe", false, moving ? 1 : 0, t + actor.seed, dt);
     }
 
     // --- NPC rabbits
@@ -2581,7 +2864,14 @@ export class GameEngine {
     if (running && this.spraying) this.emitWater(dt);
     else if (running && this.nearHeat && (this.sprayHeld || this.sprayButton) && Math.random() < dt * 10) {
       const tip = this.rig.nozzleTip.getWorldPosition(this.tmpV);
-      this.water.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, 0x9fd6e6, 0.08, 0.06, 0.8);
+      const agent = sprayAgent(this.extinguisherType);
+      if (agent === "liquid") {
+        const [c1] = liquidDropColors(this.extinguisherType);
+        this.water.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, c1, 0.08, 0.06, 0.8);
+      } else {
+        const color = agent === "gas" ? 0xa0a0a0 : this.extinguisherType === "D" ? 0x3b3832 : 0xf5f5f5;
+        this.puffs.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, color, 0.08, 0.2, 0.5);
+      }
     }
 
     this.water.update(dt);
@@ -2682,14 +2972,14 @@ export class GameEngine {
           pool = this.puffs;
           break;
         }
-        case "K": { // Químico húmedo/espuma cálida
-          color = 0xffd1a8;
-          pool = this.puffs;
+        case "K": { // Químico húmedo: gotas cálidas
+          color = Math.random() > 0.5 ? 0xffd9b5 : 0xffe7cc;
+          pool = this.water;
           break;
         }
-        case "B": { // Espuma AFFF
-          color = 0xe8f4f8;
-          pool = this.puffs;
+        case "B": { // Espuma AFFF: gotas de espuma
+          color = Math.random() > 0.5 ? 0xe8f4f8 : 0xd4edf5;
+          pool = this.water;
           break;
         }
         default: {
@@ -2717,21 +3007,21 @@ export class GameEngine {
     if (this.splashAccum > 0.03) {
       this.splashAccum = 0;
       if (locked) {
-        for (let i = 0; i < 2; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const sp = rand(0.8, 2.2);
-          // Color de salpicadura por agente
-          let splashColor: number;
-          switch (this.extinguisherType) {
-            case "A": splashColor = 0xd8f4fa; break;
-            case "ABC": splashColor = 0xe0e0e0; break;
-            case "BC": splashColor = 0xa8a8a8; break;
-            case "D": splashColor = 0x303030; break;
-            case "K": splashColor = 0xffd1a8; break;
-            case "B": splashColor = 0xe8f4f8; break; // espuma AFFF
-            default: splashColor = 0xd8f4fa; break;
+        const agent = sprayAgent(this.extinguisherType);
+        if (agent !== "gas") {
+          for (let i = 0; i < 2; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = rand(0.8, 2.2);
+            if (agent === "liquid") {
+              const [c1, c2] = liquidDropColors(this.extinguisherType);
+              const splashColor = Math.random() > 0.5 ? c1 : c2;
+              this.water.spawn(target.x, target.y, target.z, Math.cos(a) * sp, rand(1.5, 3.2), Math.sin(a) * sp, 1, splashColor, 0.07, 0.04, 0.9);
+            } else {
+              // Polvo: nube de partículas, nunca gotas de agua.
+              const powderColor = this.extinguisherType === "D" ? 0x3b3832 : 0xf5f5f5;
+              this.puffs.spawn(target.x, target.y, target.z, Math.cos(a) * sp * 0.6, rand(0.5, 1.3), Math.sin(a) * sp * 0.6, rand(0.5, 1.0), powderColor, rand(0.15, 0.3), rand(0.6, 1.0), 0.7);
+            }
           }
-          this.water.spawn(target.x, target.y, target.z, Math.cos(a) * sp, rand(1.5, 3.2), Math.sin(a) * sp, 1, splashColor, 0.07, 0.04, 0.9);
         }
       }
       // Partículas de pulverización por agente
@@ -2741,7 +3031,7 @@ export class GameEngine {
         case "ABC": mistColor = 0xf5f5f5; break;
         case "BC": mistColor = 0xa0a0a0; break;
         case "D": mistColor = 0x3b3832; break;
-        case "K": mistColor = 0xffd1a8; break;
+        case "K": mistColor = 0xffd9b5; break;
         case "B": mistColor = 0xe8f4f8; break; // espuma AFFF
         default: mistColor = 0xbfe8f2; break;
       }
