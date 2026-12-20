@@ -2,7 +2,7 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 
-export const GENERATOR_VERSION = 17;
+export const GENERATOR_VERSION = 18;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box";
 
 export interface FurnitureDef {
@@ -81,6 +81,21 @@ export interface WallArtDef {
   posterType?: FireType;
   /** Poster orientation: 0=north, 1=east, 2=south, 3=west (matches wall face) */
   orientation?: number;
+}
+
+/** Huella que ocupa un cuadro/cartel delante de su pared (incluye margen). */
+export function wallArtFootprint(art: WallArtDef): Rect {
+  const orientation = art.orientation ?? 0;
+  const depth = 1.0;
+  const width = art.w + 0.3;
+  if (orientation === 0) return { x: art.x, z: art.z + depth / 2, w: width, d: depth };
+  if (orientation === 2) return { x: art.x, z: art.z - depth / 2, w: width, d: depth };
+  if (orientation === 1) return { x: art.x - depth / 2, z: art.z, w: depth, d: width };
+  return { x: art.x + depth / 2, z: art.z, w: depth, d: width };
+}
+
+function rectsOverlap(a: Rect, b: Rect, margin = 0): boolean {
+  return Math.abs(a.x - b.x) < (a.w + b.w) / 2 + margin && Math.abs(a.z - b.z) < (a.d + b.d) / 2 + margin;
 }
 
 export interface DebrisDef {
@@ -546,10 +561,12 @@ function createLayout(floor: number, seed: number): LevelDef {
     // (removed poster-above-extinguisher logic to ensure posters are always on walls)
     if (room.id === startId || room.id === exitId) continue;
     const taken = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
+    const artRects = level.wallArt.map(wallArtFootprint);
     const free = (x: number, z: number, w: number, d: number) =>
       !nearPortal(x, z, 0.9) &&
       !level.extinguisherStations.some((st) => Math.abs(st.x - x) < w / 2 + 0.95 && Math.abs(st.z - z) < d / 2 + 0.95) &&
-      !taken.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 0.55 && Math.abs(r.z - z) < (r.d + d) / 2 + 0.55);
+      !taken.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 0.55 && Math.abs(r.z - z) < (r.d + d) / 2 + 0.55) &&
+      !artRects.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 0.1 && Math.abs(r.z - z) < (r.d + d) / 2 + 0.1);
     const corners = shuffle([
       { x: room.x0 + 0.6, z: room.z0 + 0.6 },
       { x: room.x1 - 0.6, z: room.z0 + 0.6 },
@@ -646,6 +663,13 @@ function createLayout(floor: number, seed: number): LevelDef {
     if (rng() < (theme === "archive" ? 0.85 : 0.5)) addTop("papers", mugLeft ? 0.5 : -0.22, 0.24);
     if (f.kind === "desk" && theme !== "archive" && rng() < 0.35) addTop("plant", f.w / 2 - 0.3, -0.18);
   }
+
+  // Ningún cuadro o cartel puede quedar tapado por un mueble.
+  const artBlockers = level.furniture.filter((f) => f.elevation === undefined).map(furnitureBounds);
+  level.wallArt = level.wallArt.filter((art) => {
+    const footprint = wallArtFootprint(art);
+    return !artBlockers.some((r) => rectsOverlap(r, footprint, 0.05));
+  });
 
   // Rubble piles: 3-5 of them, each plugging a different portal. They never
   // disconnect the circuit (every sector keeps a second exit) and the player

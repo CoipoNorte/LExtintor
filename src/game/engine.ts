@@ -1510,12 +1510,19 @@ export class GameEngine {
           if (spot) {
             actor.x = spot.x;
             actor.z = spot.z;
+            actor.vx = 0;
+            actor.vz = 0;
             actor.rig.root.position.set(spot.x, 0, spot.z);
             for (let i = 0; i < 10; i++) {
               const a = Math.random() * Math.PI * 2;
               const r = rand(0.5, 1.4);
               this.puffs.spawn(spot.x, 0.1, spot.z, Math.cos(a) * r, rand(0.5, 1.2), Math.sin(a) * r, rand(0.5, 1), 0xcbb89e, rand(0.2, 0.35), rand(0.6, 0.9), 0.6);
             }
+            // Ya llegó a su sitio en la sala nueva: no debe volver a caminar
+            // hacia la puerta ni hacer una vuelta extra.
+            this.guidePath = [];
+            this.guideBlockedNow = false;
+            this.guideBlockedHeld = 0;
             this.guideReadyRoom = target;
           }
           audio.sfx("pow", 0.6);
