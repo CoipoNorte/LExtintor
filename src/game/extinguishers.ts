@@ -134,8 +134,8 @@ export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> 
   D: { body: "#e3a008", band: "#3b3832", bandText: "#2a2119" },
   // Tipo K: cuerpo blanco.
   K: { body: "#f5f0e6", band: "#17171a", bandText: "#2a2119" },
-  // Tipo X: cuerpo dorado, banda bronce. Apaga todas las clases.
-  X: { body: "#f6c445", band: "#b9821f", bandText: "#3a2508" },
+  // Tipo X: cuerpo amarillo queso con manchas redondas más oscuras. Apaga todas las clases.
+  X: { body: "#f7c948", band: "#c98a18", bandText: "#3a2508" },
 };
 
 /** Insignia que se muestra sobre cada fuego: fondo por clase, letra del fuego. */

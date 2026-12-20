@@ -771,6 +771,12 @@ button:disabled {
   color: #3a2a08;
   box-shadow: 0 6px 0 #a8761f, 0 10px 22px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.4) inset;
 }
+.rescue-btn--cheese {
+  background: linear-gradient(165deg, #ffe066, #f2b632);
+  border-color: #7a5416;
+  color: #3a2a08;
+  box-shadow: 0 6px 0 #a8761f, 0 10px 22px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.4) inset;
+}
 .rescue-pill--stairs { background: #b57f22; border-color: #6b4a12; }
 .rescue-pill--debris { background: #8a6a48; border-color: #4a3823; }
 .debris-hp {
@@ -824,6 +830,12 @@ button:disabled {
 }
 .rescue-btn--stairs {
   background: linear-gradient(165deg, #ffd985, #e9a73a);
+  border-color: #7a5416;
+  color: #3a2a08;
+  box-shadow: 0 6px 0 #a8761f, 0 10px 22px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.4) inset;
+}
+.rescue-btn--cheese {
+  background: linear-gradient(165deg, #ffe066, #f2b632);
   border-color: #7a5416;
   color: #3a2a08;
   box-shadow: 0 6px 0 #a8761f, 0 10px 22px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.4) inset;

@@ -237,7 +237,6 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const MAX_FIRES = 12;
 const MAX_CHEESES = 3;
 const CHEESE_RANGE = 2.0;
-const CHEESE_EAT_TIME = 1.8;
 const WALL_H = 1.0;
 const GRAVITY = -9.5;
 
@@ -324,6 +323,7 @@ export class GameEngine {
   private debris: DebrisEntity[] = [];
   private cheeses: CheeseEntity[] = [];
   private eatingCheese: CheeseEntity | null = null;
+  private eatAnim = 0;
   private promptKind: "rescue" | "debris" | "stairs" | "cheese" | null = null;
   private promptTarget: { x: number; z: number } | null = null;
   private promptDebris: DebrisEntity | null = null;
@@ -902,6 +902,17 @@ export class GameEngine {
       b.cylinder(g, st.x, 0.26, st.z, 0.155, 0.42, v.body, false); // cuerpo
       b.cylinder(g, st.x, 0.30, st.z, 0.162, 0.13, v.band, false); // banda de clase
       b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
+      if (st.extinguisher === "X") {
+        // Diseño de queso agujereado: manchas redondas más oscuras en el cuerpo.
+        const spots: Array<[number, number, number]> = [
+          [0.55, 0.14, 0.03], [0.95, 0.17, 0.022], [0.35, 0.24, 0.026],
+          [0.75, 0.27, 0.034], [1.15, 0.32, 0.024], [0.15, 0.36, 0.028],
+          [0.55, 0.42, 0.03], [0.95, 0.44, 0.02],
+        ];
+        for (const [angle, y, r] of spots) {
+          b.sphere(g, st.x + Math.cos(angle) * 0.133, y, st.z + Math.sin(angle) * 0.133, r, "#c98a18");
+        }
+      }
       b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
       b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
       // Cartel sobre el extintor: la LETRA de su tipo con sus colores característicos
@@ -1382,7 +1393,7 @@ export class GameEngine {
       actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, face, dt * 10);
       const type = this.scientistRescueType ?? "ABC";
       const agent = sprayAgent(type);
-      const color = agent === "gas" ? 0xa0a0a0 : type === "D" ? 0x3b3832 : 0xf5f5f5;
+      const color = type === "X" ? 0xffd84d : agent === "gas" ? 0xa0a0a0 : type === "D" ? 0x3b3832 : 0xf5f5f5;
       const nx = Math.cos(face) * 0.32;
       const nz = Math.sin(face) * 0.32;
       if (Math.random() < dt * 40) {
@@ -2116,6 +2127,7 @@ export class GameEngine {
     audio.sfx("cheese");
     navigator.vibrate?.(25);
     this.eatingCheese = null;
+    this.eatAnim = 0.55;
     this.checkpoint();
     this.emitHud();
   }
@@ -2347,12 +2359,18 @@ export class GameEngine {
         break;
       }
       case "X": {
-        // Tipo X: polvo dorado universal para cualquier clase de fuego.
+        // Tipo X: queso derretido amarillo universal para cualquier clase de fuego.
         for (let i = 0; i < 28; i++) {
           const a = Math.random() * Math.PI * 2;
           const r = rand(0.3, 1.2);
-          this.puffs.spawn(x, y + rand(0.1, 0.6), z, Math.cos(a) * r, rand(0.6, 1.8), Math.sin(a) * r, rand(0.6, 1.2), i % 3 === 0 ? 0xfff1b8 : 0xf6c445, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
+          this.puffs.spawn(x, y + rand(0.1, 0.6), z, Math.cos(a) * r, rand(0.6, 1.8), Math.sin(a) * r, rand(0.6, 1.2), i % 3 === 0 ? 0xffe27a : 0xf7c948, rand(0.2, 0.4), rand(0.8, 1.2), 0.7);
         }
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(0.8, 2.4);
+          this.water.spawn(x, y + 0.25, z, Math.cos(a) * sp, rand(1.2, 3), Math.sin(a) * sp, 1, i % 2 ? 0xffd84d : 0xf2b632, 0.11, 0.06, 0.9);
+        }
+        this.addPuddle(x, z, 0.75, 0xffd84d);
         this.scorches.push({ x, z, r: rand(1.1, 1.5), seed: Math.random(), type: "powder" });
         break;
       }
@@ -3028,6 +3046,7 @@ export class GameEngine {
     const dt = Math.min(0.05, this.frameInterval / 1000);
     this.clockLast = now - (elapsed % this.frameInterval);
     this.simTime += dt;
+    this.eatAnim = Math.max(0, this.eatAnim - dt);
     this.shake = Math.max(0, this.shake - dt * 2.4);
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
@@ -3347,7 +3366,7 @@ export class GameEngine {
         cheer: this.cheer > 0 || this.phase === "floorclear",
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
         dancing: this.idleTimer > 8,
-        eating: running && this.eatingCheese !== null,
+        eating: running && (this.eatingCheese !== null || this.eatAnim > 0),
       },
       t,
       dt
@@ -3533,6 +3552,8 @@ export class GameEngine {
       if (agent === "liquid") {
         const [c1] = liquidDropColors(this.extinguisherType);
         this.water.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, c1, 0.08, 0.06, 0.8);
+      } else if (this.extinguisherType === "X") {
+        this.water.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, 0xffd84d, 0.09, 0.08, 0.85);
       } else {
         const color = agent === "gas" ? 0xa0a0a0 : this.extinguisherType === "D" ? 0x3b3832 : 0xf5f5f5;
         this.puffs.spawn(tip.x, tip.y, tip.z, rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3), 0.8, color, 0.08, 0.2, 0.5);
@@ -3647,6 +3668,11 @@ export class GameEngine {
           pool = this.water;
           break;
         }
+        case "X": { // Queso derretido amarillo: gotas espesas doradas
+          color = Math.random() > 0.5 ? 0xffd84d : 0xf2b632;
+          pool = this.water;
+          break;
+        }
         default: {
           color = c > 0.66 ? 0xe9fbff : c > 0.33 ? 0xbfe8f2 : 0x8fd3ea;
           pool = this.water;
@@ -3673,7 +3699,14 @@ export class GameEngine {
       this.splashAccum = 0;
       if (locked) {
         const agent = sprayAgent(this.extinguisherType);
-        if (agent !== "gas") {
+        if (this.extinguisherType === "X") {
+          // Salpicadura de queso derretido amarillo.
+          for (let i = 0; i < 2; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = rand(0.8, 2.2);
+            this.water.spawn(target.x, target.y, target.z, Math.cos(a) * sp, rand(1.5, 3.2), Math.sin(a) * sp, 1, Math.random() > 0.5 ? 0xffd84d : 0xf2b632, 0.07, 0.04, 0.9);
+          }
+        } else if (agent !== "gas") {
           for (let i = 0; i < 2; i++) {
             const a = Math.random() * Math.PI * 2;
             const sp = rand(0.8, 2.2);
@@ -3698,6 +3731,7 @@ export class GameEngine {
         case "D": mistColor = 0x3b3832; break;
         case "K": mistColor = 0xffd9b5; break;
         case "B": mistColor = 0xe8f4f8; break; // espuma AFFF
+        case "X": mistColor = 0xffd84d; break; // queso derretido
         default: mistColor = 0xbfe8f2; break;
       }
       this.puffs.spawn(tip.x, tip.y, tip.z, dx * 0.15, 0.25, dz * 0.15, 0.45, mistColor, 0.08, 0.32, 0.35);
@@ -4117,34 +4151,12 @@ export class GameEngine {
     this.promptKind = kind;
     this.promptTarget = target;
     this.promptDebris = debris;
-    this.promptCheese = cheese;
+          this.promptCheese = cheese;
 
     this.eatingCheese = null;
-    if (kind === "cheese" && cheese) {
-      if (this.interactHeld || this.padInteract) {
-        this.eatingCheese = cheese;
-        cheese.progress = Math.min(1, cheese.progress + dt / CHEESE_EAT_TIME);
-        cheese.nibble -= dt;
-        if (cheese.nibble <= 0) {
-          cheese.nibble = 0.16;
-          audio.sfx("eat");
-          for (let i = 0; i < 4; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const sp = rand(0.25, 1.0);
-            this.confetti.spawn(
-              cheese.x + rand(-0.08, 0.08), cheese.baseY + 0.12, cheese.z + rand(-0.08, 0.08),
-              Math.cos(a) * sp, rand(0.5, 1.5), Math.sin(a) * sp,
-              rand(0.35, 0.7), i % 2 ? 0xffd84d : 0xf2b632, 0.09, 0.045, 1
-            );
-          }
-          if (cheese.progress >= 1) this.eatCheese(cheese);
-        }
-      } else {
-        cheese.progress = Math.max(0, cheese.progress - dt * 0.6);
-      }
-    }
-    for (const c of this.cheeses) {
-      if (c !== cheese && !c.eaten && c.progress > 0) c.progress = Math.max(0, c.progress - dt * 0.6);
+    // Queso: se come con un solo toque (no hay que mantener pulsado).
+    if (kind === "cheese" && cheese && this.interactQueued) {
+      this.eatCheese(cheese);
     }
 
     if (kind === "debris" && debris && (this.interactHeld || this.padInteract)) {

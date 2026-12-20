@@ -52,7 +52,7 @@ describe("extinguisher covers", () => {
   it("el Tipo X apaga todas las clases y su estación va junto a la escalera", () => {
     for (const fire of FIRE_TYPES) expect(canExtinguish(fire, "X")).toBe(true)
     expect(parseExtinguisherType("X")).toBe("X")
-    expect(EXTINGUISHER_VISUALS.X.body).toBe("#f6c445")
+    expect(EXTINGUISHER_VISUALS.X.body).toBe("#f7c948")
     const level = generateLevel(3, 12345)
     const st = xStationForLevel(level)
     expect(st.extinguisher).toBe("X")
