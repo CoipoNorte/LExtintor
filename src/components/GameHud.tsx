@@ -469,15 +469,15 @@ export default function GameHud({
           </div>
         </div>
 
-        <div
-          className="pointer-events-auto absolute flex flex-col items-end gap-1"
-          style={{
-            left: `${layout.minimap.x * 100}%`,
-            top: `${layout.minimap.y * 100}%`,
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          {!scenario && (
+        {!scenario && (
+          <div
+            className="pointer-events-auto absolute flex flex-col items-end gap-1"
+            style={{
+              left: `${layout.minimap.x * 100}%`,
+              top: `${layout.minimap.y * 100}%`,
+              transform: "translate(-50%, -50%)",
+            }}
+          >
             <button
               type="button"
               onClick={onOpenMap}
@@ -490,8 +490,55 @@ export default function GameHud({
             >
               <Minimap hud={hud} level={level} compact />
             </button>
-          )}
-          <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-1">
+              {fullscreenSupported && (
+                <button
+                  type="button"
+                  className="hud-mini-btn"
+                  onClick={onToggleFullscreen}
+                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                  title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                >
+                  {isFullscreen ? (
+                    <ExitFullscreenIcon className="h-3.5 w-3.5" />
+                  ) : (
+                    <FullscreenIcon className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                className="hud-mini-btn"
+                onClick={onPause}
+                aria-label="Pausa"
+                title="Pausa (Esc)"
+              >
+                <PauseIcon className="h-3.5 w-3.5" />
+              </button>
+              {debugMode && (
+                <button
+                  type="button"
+                  className="hud-mini-btn"
+                  style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
+                  onClick={onOpenDebug}
+                  aria-label="Abrir menú debug"
+                  title="Debug"
+                >
+                  <BugIcon className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {scenario && (
+          <div
+            className="pointer-events-auto absolute z-30 flex items-center justify-end gap-1"
+            style={{
+              top: "max(8px, env(safe-area-inset-top))",
+              right: "max(8px, env(safe-area-inset-right))",
+            }}
+          >
             {fullscreenSupported && (
               <button
                 type="button"
@@ -516,20 +563,20 @@ export default function GameHud({
             >
               <PauseIcon className="h-3.5 w-3.5" />
             </button>
+            {debugMode && (
+              <button
+                type="button"
+                className="hud-mini-btn"
+                style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
+                onClick={onOpenDebug}
+                aria-label="Abrir menú debug"
+                title="Debug"
+              >
+                <BugIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-          {debugMode && (
-            <button
-              type="button"
-              className="hud-mini-btn"
-              style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
-              onClick={onOpenDebug}
-              aria-label="Abrir menú debug"
-              title="Debug"
-            >
-              <BugIcon className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* toasts */}

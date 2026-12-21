@@ -375,6 +375,7 @@ export class GameEngine {
   private levelGroup = new THREE.Group();
   private actorsGroup = new THREE.Group();
   private levelDisposables: Array<{ dispose: () => void }> = [];
+  private riverFlow: Array<{ mat: THREE.MeshBasicMaterial; speed: number }> = [];
   private stairsArrow: THREE.Mesh | null = null;
   private stairsRing: THREE.Mesh | null = null;
   private stairsBeam: THREE.Mesh | null = null;
@@ -465,6 +466,7 @@ export class GameEngine {
   private scenarioTimedOut = false;
   private scenarioHelpers: ScenarioHelper[] = [];
   private scenarioTipIndex = 0;
+  private scenarioKidIndex = 0;
   private tutorialRoom = 0;
   private tutorialDone = false;
   private tutorialPhase: "talk" | "choose" | "guide" | "done" = "talk";
@@ -723,6 +725,7 @@ export class GameEngine {
     for (const child of [...this.levelGroup.children]) this.levelGroup.remove(child);
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
+    this.riverFlow = [];
     this.stairsArrow = null;
     this.stairsRing = null;
     this.stairsBeam = null;
@@ -887,6 +890,7 @@ export class GameEngine {
     }
     this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    if (scenario) this.buildRiverFlow();
     if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
     if (!tutorial && !scenario) {
@@ -924,6 +928,7 @@ export class GameEngine {
       this.scenarioTimedOut = false;
       this.scenarioHelpers = [];
       this.scenarioTipIndex = 0;
+      this.scenarioKidIndex = 0;
       this.initialFires = 1;
       this.spreadTotal = 999;
       this.spreadRemaining = 999;
@@ -1073,23 +1078,36 @@ export class GameEngine {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const ground = def.ground;
-    // Cada capa de suelo vive a una altura distinta para que no haya caras
-    // coplanares: eso era lo que hacía parpadear la hierba (z-fighting).
+    // Cada capa de suelo tiene una altura única por elemento: así ninguna cara
+    // queda coplanar con otra y el pasto deja de parpadear (z-fighting).
     for (let i = 0; i < 120; i++) {
       const x = -width / 2 + 1.6 + rng() * (width - 3.2);
       const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
-      b.cylinder(g, x, 0.026 + (i % 5) * 0.0012, z, 0.8 + rng() * 1.8, 0.009, i % 3 === 0 ? ground.grassDark : ground.grass);
+      b.cylinder(g, x, 0.020 + i * 0.00012, z, 0.8 + rng() * 1.8, 0.008, i % 3 === 0 ? ground.grassDark : ground.grass);
     }
     for (let i = 0; i < 90; i++) {
       const x = -width / 2 + 1.4 + rng() * (width - 2.8);
       const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
-      b.cylinder(g, x, 0.034 + (i % 4) * 0.0012, z, 0.7 + rng() * 1.5, 0.009, ground.dirtDark);
+      b.cylinder(g, x, 0.041 + i * 0.00012, z, 0.7 + rng() * 1.5, 0.007, ground.dirtDark);
     }
-    // Explanada del centro seguro: círculo de tierra clara bajo las carpas.
+    // Explanada del centro seguro: plaza de piedra con losas y caminos de
+    // piedra hacia los arcos, la casona y la carpa de salida.
     const cx = def.center.x;
     const cz = def.center.z;
-    b.cylinder(g, cx, 0.038, cz, def.center.radius * 0.72, 0.01, ground.path);
-    b.cylinder(g, cx, 0.04, cz, def.center.radius * 0.72 - 0.45, 0.008, ground.dirt);
+    b.cylinder(g, cx, 0.060, cz, def.center.radius * 0.6, 0.008, "#9c9382");
+    b.cylinder(g, cx, 0.0615, cz, def.center.radius * 0.6 - 0.35, 0.008, "#ada391");
+    let stoneLayer = 0;
+    const stoneY = () => 0.067 + stoneLayer++ * 0.00002;
+    const plazaRings = [1.2, 2.4, 3.6, 4.7];
+    plazaRings.forEach((rad, ringIndex) => {
+      const count = 6 + ringIndex * 4;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + ringIndex * 0.3;
+        const sx = cx + Math.cos(a) * rad + (rng() - 0.5) * 0.12;
+        const sz = cz + Math.sin(a) * rad + (rng() - 0.5) * 0.12;
+        b.cylinder(g, sx, stoneY(), sz, 0.3 + rng() * 0.12, 0.006, (i + ringIndex) % 2 ? "#b6ab97" : "#a49a86");
+      }
+    });
     const ring: Array<[number, number]> = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
@@ -1105,7 +1123,7 @@ export class GameEngine {
       [cx + 6, cz + 6], [width / 2 - 2, depth / 2 - 2],
     ];
     const trails: Array<Array<[number, number]>> = [];
-    const bridgeX = [-15, 15];
+    const bridgeX = [-15, 0, 15];
     const riverZ = -14;
     for (const bx of bridgeX) {
       trails.push([[cx, cz], [bx, -10.4]]);
@@ -1117,6 +1135,8 @@ export class GameEngine {
       ...ring.map((p, i): Array<[number, number]> => [p, ring[(i + 1) % ring.length]]),
       ...spokes.map((p): Array<[number, number]> => [[cx, cz], p]),
       ...trails,
+      [[cx + 3.6, cz + 3.3], [cx + 5.6, cz + 5.1]],
+      [[cx - 2.6, cz - 2.0], [cx, cz - 2.8]],
     ];
     for (const [a, c] of lines) {
       const [ax, az] = a;
@@ -1127,7 +1147,73 @@ export class GameEngine {
         const t = s / steps;
         const x = ax + (bx - ax) * t + (rng() - 0.5) * 0.22;
         const z = az + (bz - az) * t + (rng() - 0.5) * 0.22;
-        b.cylinder(g, x, 0.045 + (s % 3) * 0.001, z, 0.42 + rng() * 0.16, 0.008, ground.path);
+        b.cylinder(g, x, stoneY(), z, 0.42 + rng() * 0.16, 0.006, ground.path);
+      }
+    }
+  }
+
+  /** Ondas del río: dos capas de manchas claras que se deslizan río abajo (+x). */
+  private buildRiverFlow() {
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (!def) return;
+    let seed = (this.level.seed ^ 0x9e3779b1) >>> 0;
+    const rng = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ (t + Math.imul(t ^ (t >>> 14), 61 | t));
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (const f of this.level.furniture) {
+      if (f.kind !== "water") continue;
+      for (let layer = 0; layer < 2; layer++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 128;
+        const ctx = canvas.getContext("2d")!;
+        ctx.clearRect(0, 0, 256, 128);
+        const streaks = layer === 0 ? 9 : 7;
+        for (let i = 0; i < streaks; i++) {
+          const sy = 14 + rng() * 100;
+          const sx = rng() * 256;
+          const len = 30 + rng() * 58;
+          const thick = 3 + rng() * 4;
+          ctx.fillStyle = layer === 0 ? "rgba(214,244,250,0.75)" : "rgba(158,224,240,0.62)";
+          for (const ox of [sx - 256, sx, sx + 256]) {
+            ctx.beginPath();
+            ctx.ellipse(ox, sy, len / 2, thick / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        for (let i = 0; i < 6; i++) {
+          const sy = 10 + rng() * 108;
+          const sx = rng() * 256;
+          ctx.fillStyle = "rgba(240,252,255,0.8)";
+          for (const ox of [sx - 256, sx, sx + 256]) {
+            ctx.beginPath();
+            ctx.ellipse(ox, sy, 5 + rng() * 6, 1.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.repeat.set(f.w / 4.5, 1);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: layer === 0 ? 0.9 : 0.6,
+          depthWrite: false,
+        });
+        const geo = new THREE.PlaneGeometry(f.w, f.d - 0.7);
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(f.x, 0.082 + layer * 0.004, f.z);
+        mesh.renderOrder = 1 + layer;
+        mesh.userData.dynamic = true;
+        this.levelGroup.add(mesh);
+        this.levelDisposables.push(tex, mat, geo);
+        this.riverFlow.push({ mat, speed: layer === 0 ? 1.7 : 1.0 });
       }
     }
   }
@@ -2380,7 +2466,7 @@ export class GameEngine {
   private spawnNpcs() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (def) {
-      // Conejos fijos del centro seguro: bomberos, rescate e instructor.
+      // Conejos fijos del centro seguro: bomberos, rescate, instructor y niños.
       for (const rabbit of def.center.rabbits) {
         const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
         this.npcs.push(this.makeNpc(spot, rabbit.costume, {
@@ -2388,12 +2474,16 @@ export class GameEngine {
           name: rabbit.name,
           homeX: rabbit.x,
           homeZ: rabbit.z,
-          homeRadius: Math.min(2.2, def.center.radius * 0.35),
+          homeRadius: rabbit.role === "nino" ? 1.0 : Math.min(2.2, def.center.radius * 0.35),
+          scale: rabbit.scale,
         }));
       }
-      // Conejos nerviosos que deambulan por el resto del mapa.
-      const spots = this.level.npcSpots.slice(0, def.maxRabbits);
-      for (const spot of spots) {
+      // Conejos campistas repartidos por todo el mapa (no solo los primeros).
+      const total = this.level.npcSpots.length;
+      const count = Math.min(def.maxRabbits, total);
+      for (let i = 0; i < count; i++) {
+        const spot = this.level.npcSpots[Math.floor((i * total) / count)];
+        if (this.npcs.some((n) => n.id === spot.id)) continue;
         const npc = this.makeNpc(spot, def.costume);
         npc.name = "Conejo Campista";
         this.npcs.push(npc);
@@ -2407,10 +2497,11 @@ export class GameEngine {
   private makeNpc(
     spot: { id: string; roomId: number; x: number; z: number },
     costume?: RabbitCostume,
-    center?: { role: ScenarioRabbitRole; name: string; homeX: number; homeZ: number; homeRadius: number },
+    center?: { role: ScenarioRabbitRole; name: string; homeX: number; homeZ: number; homeRadius: number; scale?: number },
   ): GameNpc {
     const rig = createRabbit(this.mobile, costume ? { costume } : undefined);
     rig.root.position.set(spot.x, 0, spot.z);
+    if (center?.scale) rig.root.scale.setScalar(center.scale);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
     const npc: GameNpc = {
       id: spot.id,
@@ -2461,7 +2552,7 @@ export class GameEngine {
     npc.name = "Conejo Campista";
     this.npcs.push(npc);
     audio.sfx("rabbit-chatter", 0.4);
-    this.callbacks.onToast("UN CONEJO ENTRA NERVIOSO AL CAMPAMENTO", "info");
+    this.callbacks.onToast("UN CONEJO CAMPISTA LLEGA AL CLARO", "info");
   }
 
   private spawnScenarioFire() {
@@ -2853,6 +2944,33 @@ export class GameEngine {
       return;
     }
 
+    // Niños campistas: hablan de zanahorias, del colegio y de lo aburrido
+    // que es aprender tantas cosas.
+    if (npc.role === "nino") {
+      const kidLines = [
+        "¿Sabías que una zanahoria tiene más vitaminas que un pastel? ¡Yo no le creo nada al profesor, pero mi mamá sí!",
+        "En el colegio hoy nos dejaron de tarea apagar un fuego de mentira. ¡Qué aburrido! Mejor quería comer zanahoria.",
+        "Odio aprender tantas cosas. ¿Por qué no nos enseñan a hacer castillos de ramas y ya?",
+        "El Conejo Bombero dice que estudiar salva vidas. Sí, claro... ¿pero salva zanahorias?",
+        "Me comí tres zanahorias escondido en la tienda. Creo que mi mochila ahora huele a huerta.",
+        "Las clases son larguísimas. Yo solo cuento los minutos que faltan para la fogata y para merendar.",
+        "¿Tú también tenías que hacer planas? Qué suerte no ir al colegio y ser bombero.",
+        "Mi parte favorita del campamento es el asador. Mi parte menos favorita: lavar los platos después.",
+        "Me dijeron que si estudias mucho puedes apagar fuegos con la mente. ¡Mentira! Necesitas un extintor.",
+        "Zanahoria cruda, zanahoria cocida, zanahoria en sopa... ¡Todo es rico, hasta la que robé del picnic!",
+        "El río hace ruido como si tuviera hambre. Se está comiendo todas las piedras del camino.",
+        "Hoy me escapé de la clase de seguridad. ¡Y justo nos tocaba aprender lo que hace un bombero! Qué coincidencia.",
+        "En el colegio me dijeron que soy distraído. Yo les dije que solo estoy pensando en zanahorias. Y tenían razón.",
+        "Cuando sea grande quiero ser explorador, o panadero, o cualquier cosa que no tenga que leer libros.",
+        "¿Las plantas del campamento también van al colegio? Porque crecen y crecen... ojalá les den vacaciones.",
+        "Un conejito me dijo que el río corre hacia el mar. Yo creo que corre hacia las zanahorias más grandes.",
+      ];
+      const text = kidLines[this.scenarioKidIndex % kidLines.length];
+      this.scenarioKidIndex += 1;
+      this.openScenarioDialogue(npc, npc.name, text, null, 6.5);
+      return;
+    }
+
     // Conejo del campamento: habla mientras no hay oleada.
     const lore = [
       "¡Qué gusto verte! Me encanta estar en el bosque. Aquí el aire huele a pino y se escuchan los pájaros todo el día.",
@@ -2863,10 +2981,22 @@ export class GameEngine {
       "Me gusta pasear entre los pinos y contar las flores. Hay más de setenta clases distintas en este claro.",
       "Cuando hay una oleada de focos nos ponemos nerviosos, pero sabemos que tú nos vas a proteger.",
       "El Conejo Bombero siempre dice que el extintor correcto es el que se usa a tiempo. ¡Y tiene razón!",
-      "Si alguna vez te pierdes, busca el centro seguro: las tres carpas y los arcos de madera son la mejor señal.",
+      "Si alguna vez te pierdes, busca el centro seguro: la casona de madera y los arcos son la mejor señal.",
       "Aprender de seguridad es como aprender a nadar: hay que practicar poco a poco, sin miedo a equivocarse.",
       "El Conejo Rescatista sabe muchísimo de primeros auxilios. Pregúntale cuando quieras; siempre tiene un consejo nuevo.",
       "En el bosque también se aprende a cuidar a los demás. Si un compañero está asustado, acércate y acompáñalo.",
+      "Las mesas de picnic del centro son mi lugar favorito. Allí merendamos y compartimos zanahorias con los más pequeños.",
+      "El asador se enciende solo para la cena. Si ves humo raro, avísame: ¡el picnic puede esperar!",
+      "El río baja desde las montañas y cruza todo el campamento. Por los tres puentes se pasa al otro lado sin mojarse.",
+      "Me gusta caminar por los troncos del centro como si fueran un puente estrecho. ¡Casi nunca me caigo!",
+      "Antes de armar una tienda de campaña mira bien el terreno: nada de ramas secas ni piedras afiladas debajo.",
+      "En el campamento contamos historias junto a la fogata. La mejor es la del ratón que apagó un incendio con un chorro de agua.",
+      "Si haces una fogata, rodéala de piedras y apágala con agua antes de dormir. Las brasas siguen calientes mucho rato.",
+      "Las caminatas al amanecer son lo mejor. Se ven los pinos cubiertos de rocío y los conejos estiran las orejas.",
+      "En el colegio de campistas nos enseñan a leer las señales del bosque. Los arcos de madera siempre llevan al centro.",
+      "No dejes basura en el bosque: una lata puede concentrar el sol y prender la hojarasca. ¡Llévatela contigo!",
+      "Los niños campistas corretean por todas partes. Si te hablan de zanahorias, no te preocupes: así se divierten.",
+      "Cuando suena la voz de la campana, todo el mundo corre al centro. Allí no nacen focos y se respira tranquilo.",
     ];
     const text = lore[this.scenarioTipIndex % lore.length];
     this.scenarioTipIndex += 1;
@@ -3069,6 +3199,13 @@ export class GameEngine {
     if (!def) return;
     this.updateScenarioDialogue(dt);
     this.updateScenarioHelpers(dt);
+    // Conejos campistas: se reponen hasta el máximo también entre oleadas.
+    const wildCount = this.npcs.filter((npc) => !npc.role).length;
+    this.scenarioRabbitTimer -= dt;
+    if (this.scenarioRabbitTimer <= 0 && wildCount < def.maxRabbits) {
+      this.spawnScenarioRabbit(def);
+      this.scenarioRabbitTimer = 8 + Math.random() * 8;
+    }
     // Entre oleadas el campamento está en calma: el tiempo no corre.
     if (!this.scenarioWaveActive) {
       this.scenarioTick = -1;
@@ -3122,12 +3259,6 @@ export class GameEngine {
       return;
     }
 
-    const wildCount = this.npcs.filter((npc) => !npc.role).length;
-    this.scenarioRabbitTimer -= dt;
-    if (this.scenarioRabbitTimer <= 0 && wildCount < def.maxRabbits) {
-      this.spawnScenarioRabbit(def);
-      this.scenarioRabbitTimer = 22 + Math.random() * 10;
-    }
     const whole = Math.ceil(this.scenarioTime);
     if (whole <= 5 && whole !== this.scenarioTick) {
       this.scenarioTick = whole;
@@ -4340,6 +4471,11 @@ export class GameEngine {
   // ===================================================================== visuals
   private animate(dt: number, running: boolean) {
     const t = this.simTime;
+    // Ondas del río: se desplazan río abajo (+x) aunque el juego esté en pausa.
+    for (const flow of this.riverFlow) {
+      const tex = flow.mat.map;
+      if (tex) tex.offset.x = -(((t * flow.speed) / 4.5) % 1);
+    }
     const fx = this.fx;
     fx.begin(t);
 
@@ -4517,7 +4653,8 @@ export class GameEngine {
       const speed = Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
-      if (talking) {
+      const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
+      if (talking || greet) {
         npc.facing = this.angleLerp(npc.facing, Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
         npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
@@ -5078,12 +5215,17 @@ export class GameEngine {
         }
       } else if (this.scenarioId) {
         // En el escenario: tranquilos sin oleada, nerviosos durante una oleada.
-        if (talking) {
-          npc.vx = 0;
-          npc.vz = 0;
+        // Sin oleada, los campistas pasean, se paran a ratos y saludan al
+        // acercarte; los niños son aún más inquietos.
+        const calmWild = !this.scenarioWaveActive && !npc.role;
+        const distPlayer = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
+        if (talking || (calmWild && distPlayer < 2.8)) {
+          npc.vx = dampSimple(npc.vx, 0, dt);
+          npc.vz = dampSimple(npc.vz, 0, dt);
         } else {
           const t = this.simTime + npc.seed * 100;
-          const wander = this.scenarioWaveActive ? 1.05 : 0.55;
+          const cycle = Math.sin(t * 0.3 + npc.seed * 37);
+          const wander = this.scenarioWaveActive ? 1.05 : cycle > 0.2 ? 0.62 : 0.04;
           const steerX = Math.cos(t * 0.55 + npc.seed * 21) * wander;
           const steerZ = Math.sin(t * 0.47 + npc.seed * 13) * wander;
           npc.vx = dampSimple(npc.vx, steerX, dt);
@@ -5173,13 +5315,21 @@ export class GameEngine {
     let debris: DebrisEntity | null = null;
     let cheese: CheeseEntity | null = null;
     const scenarioDef = this.scenarioId ? getScenario(this.scenarioId) : undefined;
-    const exitDist = scenarioDef
-      ? Math.hypot(this.player.x - scenarioDef.exitTent.x, this.player.z - (scenarioDef.exitTent.z + 0.85))
+    // La puerta y el cartel de salida están en el lado +z local de la carpa;
+    // se gira ese punto con la rotación para que el aviso quede donde se ve.
+    const exitFront = scenarioDef
+      ? {
+          x: scenarioDef.exitTent.x + Math.sin(scenarioDef.exitTent.rot) * 1.75,
+          z: scenarioDef.exitTent.z + Math.cos(scenarioDef.exitTent.rot) * 1.75,
+        }
+      : null;
+    const exitDist = exitFront
+      ? Math.hypot(this.player.x - exitFront.x, this.player.z - exitFront.z)
       : Infinity;
 
-    if (scenarioDef && exitDist < 1.6) {
+    if (scenarioDef && exitDist < 1.7) {
       kind = "exit";
-      target = { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z };
+      target = exitFront;
     } else if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
       kind = "stairs";
       target = { x: s.x, z: s.z };

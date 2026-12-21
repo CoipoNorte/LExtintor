@@ -4,7 +4,7 @@ import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, ty
 import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "water" | "bridge";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "water" | "bridge";
 
 export interface FurnitureDef {
   id: string;
@@ -201,7 +201,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
   rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
   mug: "taza", papers: "papeles", box: "caja",
-  tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", campfire: "fogata",
+  tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", cabin: "casona de madera", grill: "asador", campfire: "fogata",
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
   picnic: "mesa de picnic", water: "agua del río", bridge: "puente",
 };

@@ -20,7 +20,7 @@ export interface ScenarioGround {
   path: string;
 }
 
-export type ScenarioRabbitRole = "bombero" | "rescatista" | "instructor";
+export type ScenarioRabbitRole = "bombero" | "rescatista" | "instructor" | "nino";
 
 /** Conejo fijo del centro seguro, con su función al hablarle. */
 export interface ScenarioCenterRabbit {
@@ -30,6 +30,8 @@ export interface ScenarioCenterRabbit {
   x: number;
   z: number;
   costume: RabbitCostume;
+  /** Escala del conejo (los niños campistas son más pequeños). */
+  scale?: number;
 }
 
 /** Centro seguro del mapa: zona despejada sin focos y con conejos fijos. */
@@ -62,8 +64,8 @@ export interface ScenarioDef {
   center: ScenarioCenter;
   /** Tamaño de cada oleada. Si hay más oleadas, se repite el último valor. */
   waves: number[];
-  /** Carpa pequeña para salir del modo (EXIT). */
-  exitTent: { x: number; z: number };
+  /** Carpa pequeña para salir del modo (EXIT). `rot` orienta la puerta y el cartel. */
+  exitTent: { x: number; z: number; rot: number };
   /** Mejora Control Contra Focos: niveles, coste base y reducción por nivel. */
   fireControlMaxLevel: number;
   fireControlBaseCost: number;
@@ -85,7 +87,7 @@ export const SCENARIO_FOREST: ScenarioDef = {
   startTime: 15,
   bonusTime: 15,
   maxFires: 4,
-  maxRabbits: 3,
+  maxRabbits: 9,
   center: {
     x: 0,
     z: 0,
@@ -94,10 +96,13 @@ export const SCENARIO_FOREST: ScenarioDef = {
       { id: "forest-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.8, z: 1.2, costume: "overol" },
       { id: "forest-center-rescatista", role: "rescatista", name: "Conejo Rescatista", x: 2.8, z: 1.2, costume: "campero" },
       { id: "forest-center-instructor", role: "instructor", name: "Conejo Instructor", x: 0, z: 2.4, costume: "lentes" },
+      { id: "forest-center-nino-1", role: "nino", name: "Conejito Campista", x: -5.9, z: 5.6, costume: "campero", scale: 0.6 },
+      { id: "forest-center-nino-2", role: "nino", name: "Conejita Campista", x: 4.1, z: 6.6, costume: "campero", scale: 0.58 },
+      { id: "forest-center-nino-3", role: "nino", name: "Conejito Campista", x: -3.4, z: -4.4, costume: "campero", scale: 0.62 },
     ],
   },
   waves: [10, 20, 30, 40],
-  exitTent: { x: 5.9, z: 4.6 },
+  exitTent: { x: 5.9, z: 4.6, rot: 0.3 },
   fireControlMaxLevel: 3,
   fireControlBaseCost: 100,
   fireControlCostStep: 80,

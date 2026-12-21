@@ -366,8 +366,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       // suelo hasta la cumbrera. Antes los paneles giraban al revés y parecía
       // una tienda patas arriba.
       const exit = f.variant === 4;
-      const fabric = exit ? "#e9d9a8" : ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
-      const fabricDark = exit ? "#cbb783" : ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
+      const fabric = exit ? "#f6e7b6" : ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
+      const fabricDark = exit ? "#d9c58c" : ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
       const halfW = f.w / 2;
       const slope = Math.hypot(halfW, f.h);
       const angle = Math.atan2(f.h, halfW);
@@ -401,29 +401,141 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
       } else if (exit) {
-        // Carpa de salida: cartel con la palabra EXIT.
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 96;
-        const ctx = canvas.getContext("2d")!;
-        ctx.fillStyle = "#fdf8ea";
-        ctx.fillRect(0, 0, 256, 96);
-        ctx.strokeStyle = "#2a6b3f";
-        ctx.lineWidth = 10;
-        ctx.strokeRect(6, 6, 244, 84);
-        ctx.fillStyle = "#2a6b3f";
-        ctx.font = "900 60px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("EXIT", 128, 52);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        const sign = new THREE.Mesh(
-          new THREE.PlaneGeometry(f.w * 0.62, 0.46),
-          new THREE.MeshBasicMaterial({ map: texture, transparent: true }),
-        );
-        sign.position.set(0, f.h * 0.72, f.d / 2 + 0.085);
-        g.add(sign);
+        // Carpa de salida: puerta verde, cartel EXIT en el faldón y un cartel
+        // grande de pie «SALIDA / EXIT» delante, mirando hacia donde se llega.
+        b.box(g, 0, f.h * 0.24, f.d / 2 + 0.06, f.w * 0.34, f.h * 0.48, 0.03, "#2f5e3b");
+        b.box(g, 0, f.h * 0.44, f.d / 2 + 0.08, f.w * 0.38, 0.05, 0.03, "#f5d25a");
+        // Cartel del faldón (ajustado al triángulo de la carpa).
+        const gableCanvas = document.createElement("canvas");
+        gableCanvas.width = 512;
+        gableCanvas.height = 160;
+        const gctx = gableCanvas.getContext("2d")!;
+        gctx.fillStyle = "#fdf8ea";
+        gctx.fillRect(0, 0, 512, 160);
+        gctx.strokeStyle = "#2a6b3f";
+        gctx.lineWidth = 14;
+        gctx.strokeRect(8, 8, 496, 144);
+        gctx.fillStyle = "#2a6b3f";
+        gctx.font = "900 96px system-ui, sans-serif";
+        gctx.textAlign = "center";
+        gctx.textBaseline = "middle";
+        gctx.fillText("EXIT", 256, 84);
+        const gableTex = new THREE.CanvasTexture(gableCanvas);
+        gableTex.colorSpace = THREE.SRGBColorSpace;
+        const gableMat = new THREE.MeshBasicMaterial({ map: gableTex, transparent: true });
+        for (const dir of [1, -1]) {
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(f.w * 0.5, 0.24), gableMat);
+          panel.position.set(0, f.h * 0.38, dir * (f.d / 2 + 0.085));
+          if (dir < 0) panel.rotation.y = Math.PI;
+          g.add(panel);
+        }
+        // Cartel de pie delante de la puerta.
+        const signCanvas = document.createElement("canvas");
+        signCanvas.width = 512;
+        signCanvas.height = 192;
+        const sctx = signCanvas.getContext("2d")!;
+        sctx.fillStyle = "#fdf8ea";
+        sctx.fillRect(0, 0, 512, 192);
+        sctx.strokeStyle = "#2a6b3f";
+        sctx.lineWidth = 16;
+        sctx.strokeRect(10, 10, 492, 172);
+        sctx.fillStyle = "#1f5a34";
+        sctx.font = "900 86px system-ui, sans-serif";
+        sctx.textAlign = "center";
+        sctx.textBaseline = "middle";
+        sctx.fillText("SALIDA", 256, 72);
+        sctx.font = "800 54px system-ui, sans-serif";
+        sctx.fillStyle = "#2a6b3f";
+        sctx.fillText("EXIT  >", 256, 140);
+        const signTex = new THREE.CanvasTexture(signCanvas);
+        signTex.colorSpace = THREE.SRGBColorSpace;
+        const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true });
+        const signZ = f.d / 2 + 0.55;
+        for (const sx of [-1, 1]) {
+          b.cylinder(g, sx * 0.5, 0.72, signZ, 0.05, 1.44, "#6d5138");
+        }
+        b.box(g, 0, 1.46, signZ, 1.42, 0.56, 0.08, "#b98f61");
+        for (const dir of [1, -1]) {
+          const board = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.46), signMat);
+          board.position.set(0, 1.46, signZ + dir * 0.045);
+          if (dir < 0) board.rotation.y = Math.PI;
+          g.add(board);
+        }
+        b.flat(g, 0, 0.034, signZ + 0.55, 1.1, 0.26, "#2a6b3f");
+      }
+      break;
+    }
+    case "cabin": {
+      // Casona de madera del campamento: base de piedra, paredes de tablas,
+      // techo a dos aguas, puerta, ventanas cálidas y porche con escalones.
+      const wallH = f.h * 0.62;
+      const roofH = f.h - wallH;
+      const wallTop = 0.2 + wallH;
+      b.box(g, 0, 0.12, 0, f.w + 0.28, 0.24, f.d + 0.28, "#8f8b80");
+      b.box(g, 0, 0.2 + wallH / 2, 0, f.w, wallH, f.d, "#a67c4e");
+      // Tablas horizontales de la fachada.
+      for (let i = 0; i < 4; i++) {
+        b.box(g, 0, 0.34 + i * (wallH / 4.4), f.d / 2 + 0.02, f.w - 0.12, 0.07, 0.04, i % 2 ? "#93693f" : "#b08555");
+      }
+      // Techo a dos aguas con cumbrera.
+      const halfW = f.w / 2;
+      const slope = Math.hypot(halfW, roofH);
+      const angle = Math.atan2(roofH, halfW);
+      for (const side of [-1, 1]) {
+        const panel = b.box(g, side * f.w * 0.25, wallTop + roofH / 2, 0, slope, 0.1, f.d + 0.44, side > 0 ? "#7a4b35" : "#6b3f2c");
+        panel.rotation.z = -side * angle;
+      }
+      const ridge = b.cylinder(g, 0, wallTop + roofH + 0.04, 0, 0.07, f.d + 0.5, "#5a3626");
+      ridge.rotation.x = Math.PI / 2;
+      b.gable(g, 0, wallTop, f.d / 2, f.w, roofH, 0.1, "#b08555");
+      b.gable(g, 0, wallTop, -f.d / 2, f.w, roofH, 0.1, "#a67c4e");
+      // Chimenea de piedra.
+      b.box(g, -f.w * 0.28, wallTop + roofH * 0.62, -f.d * 0.14, 0.48, roofH + 0.5, 0.48, "#8f8b80");
+      b.box(g, -f.w * 0.28, wallTop + roofH + 0.9, -f.d * 0.14, 0.58, 0.12, 0.58, "#6f6b62");
+      // Puerta y ventanas en la fachada delantera (+z).
+      b.box(g, 0, 0.2 + 0.58, f.d / 2 + 0.05, 0.86, 1.16, 0.06, "#5a3d26");
+      b.box(g, 0, 0.2 + 1.19, f.d / 2 + 0.06, 1.02, 0.08, 0.08, "#3f2a1a");
+      b.sphere(g, 0.28, 0.2 + 0.58, f.d / 2 + 0.1, 0.05, "#f2c66e");
+      for (const sx of [-1, 1]) {
+        const wx = sx * (f.w * 0.27);
+        b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.05, 0.74, 0.62, 0.05, "#3f2a1a");
+        b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.075, 0.58, 0.46, 0.03, "#f5d47a");
+        b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.095, 0.05, 0.46, 0.02, "#5a3d26");
+        b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.095, 0.58, 0.05, 0.02, "#5a3d26");
+      }
+      // Ventana lateral visible (+x).
+      b.box(g, f.w / 2 + 0.03, 0.2 + 0.78, 0, 0.05, 0.6, 0.86, "#3f2a1a");
+      b.box(g, f.w / 2 + 0.055, 0.2 + 0.78, 0, 0.03, 0.44, 0.7, "#f5d47a");
+      // Porche: tejadillo, postes, suelo y escalón.
+      b.box(g, 0, 0.2 + 1.34, f.d / 2 + 0.5, f.w * 0.62, 0.08, 1.0, "#7a4b35");
+      for (const sx of [-1, 1]) {
+        b.cylinder(g, sx * f.w * 0.27, 0.72, f.d / 2 + 0.86, 0.07, 1.44, "#6d5138");
+      }
+      b.box(g, 0, 0.16, f.d / 2 + 0.55, f.w * 0.6, 0.12, 1.0, "#a67c4e");
+      b.box(g, 0, 0.08, f.d / 2 + 1.06, f.w * 0.46, 0.16, 0.34, "#8f8b80");
+      break;
+    }
+    case "grill": {
+      // Asador de campamento: parrilla metálica con brasas y chimenea.
+      const metal = "#3d4347";
+      b.box(g, 0, 0.5, 0, f.w * 0.82, 0.42, f.d * 0.72, metal);
+      b.box(g, 0, 0.73, 0, f.w * 0.86, 0.05, f.d * 0.76, "#555c62");
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          b.box(g, sx * f.w * 0.34, 0.2, sz * f.d * 0.26, 0.07, 0.4, 0.07, "#2c3033");
+        }
+      }
+      // Brasas y rejilla.
+      for (let i = 0; i < 5; i++) {
+        b.sphere(g, -f.w * 0.3 + i * (f.w * 0.15), 0.76, (i % 2 ? 0.1 : -0.08), 0.07, i % 2 ? "#e8822f" : "#f2b632", 0.55);
+      }
+      for (let i = 0; i < 7; i++) {
+        b.box(g, -f.w * 0.34 + i * (f.w * 0.113), 0.82, 0, 0.025, 0.03, f.d * 0.66, "#c9ced3");
+      }
+      b.box(g, f.w * 0.2, 1.06, -f.d * 0.24, 0.16, 0.56, 0.16, metal);
+      b.box(g, 0, 0.74, f.d * 0.42, f.w * 0.5, 0.04, 0.18, "#5a3d26");
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * f.w * 0.4, 0.66, f.d * 0.42, 0.05, 0.05, 0.05, "#6d5138");
       }
       break;
     }
@@ -449,13 +561,47 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       for (const side of [-1, 1]) {
         b.box(g, side * postX, (beamY - 0.1) / 2, 0, 0.22, beamY - 0.1, 0.24, "#6d5138");
         b.box(g, side * postX, 0.1, 0, 0.36, 0.2, 0.38, "#5a412c");
-        const brace = b.box(g, side * postX * 0.62, beamY - 0.6, 0, 0.8, 0.12, 0.16, "#8a6844");
-        brace.rotation.z = side * 0.55;
+        // Refuerzo diagonal: del poste al dintel, sin quedar flotando.
+        const ax = side * (postX - 0.12);
+        const ay = beamY - 0.55;
+        const bx = side * (postX - 0.8);
+        const by = beamY - 0.1;
+        const brace = b.box(g, (ax + bx) / 2, (ay + by) / 2, 0, Math.hypot(bx - ax, by - ay), 0.12, 0.16, "#8a6844");
+        brace.rotation.z = Math.atan2(by - ay, bx - ax);
         b.sphere(g, side * postX, beamY - 0.02, 0, 0.12, "#d8b25a");
       }
       b.box(g, 0, beamY, 0, f.w + 0.34, 0.2, 0.3, "#8a6844");
       b.box(g, 0, beamY + 0.14, 0, f.w + 0.12, 0.08, 0.36, "#6d5138");
-      b.box(g, 0, beamY - 0.2, 0.16, Math.min(1.1, f.w * 0.36), 0.28, 0.04, "#b98f61");
+      // Letrero colgado del dintel: tablero con texto y cuerdas, legible por los dos lados.
+      const signW = Math.min(1.9, f.w * 0.5);
+      const signY = beamY - 0.42;
+      b.box(g, 0, signY, 0, signW + 0.12, 0.5, 0.08, "#6d5138");
+      const boardCanvas = document.createElement("canvas");
+      boardCanvas.width = 512;
+      boardCanvas.height = 128;
+      const bctx = boardCanvas.getContext("2d")!;
+      bctx.fillStyle = "#f1e2bd";
+      bctx.fillRect(0, 0, 512, 128);
+      bctx.strokeStyle = "#6d5138";
+      bctx.lineWidth = 10;
+      bctx.strokeRect(5, 5, 502, 118);
+      bctx.fillStyle = "#2f4a2c";
+      bctx.font = "900 58px system-ui, sans-serif";
+      bctx.textAlign = "center";
+      bctx.textBaseline = "middle";
+      bctx.fillText("CAMPAMENTO", 256, 68);
+      const boardTex = new THREE.CanvasTexture(boardCanvas);
+      boardTex.colorSpace = THREE.SRGBColorSpace;
+      const boardMat = new THREE.MeshBasicMaterial({ map: boardTex, transparent: true });
+      for (const dir of [1, -1]) {
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(signW, 0.38), boardMat);
+        face.position.set(0, signY, dir * 0.046);
+        if (dir < 0) face.rotation.y = Math.PI;
+        g.add(face);
+      }
+      for (const sx of [-1, 1]) {
+        b.cylinder(g, sx * signW * 0.32, beamY - 0.16, 0, 0.015, 0.14, "#5a412c");
+      }
       break;
     }
     case "undergrowth": {
@@ -517,17 +663,12 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "water": {
-      // Agua del río: lámina azul con ondas y orillas de tierra.
+      // Agua del río: lámina azul y orillas de tierra. Las ondas que se mueven
+      // río abajo son una capa animada aparte (ver buildRiverFlow en engine).
       b.box(g, 0, 0.05, f.d / 2 - 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
       b.box(g, 0, 0.05, -f.d / 2 + 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
       b.flat(g, 0, 0.062, 0, f.w, f.d, "#3f86a6");
       b.flat(g, 0, 0.068, 0, f.w, f.d - 0.8, "#4b9cbd");
-      const waves = Math.max(1, Math.round(f.w / 2.6));
-      for (let i = 0; i < waves; i++) {
-        const wx = -f.w / 2 + 0.9 + ((i * 1.7 + (f.variant % 3) * 0.6) % Math.max(1.4, f.w - 1.8));
-        const wz = ((i * 0.9 + f.variant * 0.4) % 2.4) - 1.2;
-        b.flat(g, wx, 0.076, wz, 1.3, 0.13, "#9ad9e6", 0.55);
-      }
       break;
     }
     case "bridge": {
