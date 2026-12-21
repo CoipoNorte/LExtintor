@@ -30,7 +30,24 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   const kinds = level.furniture.map((f) => f.kind);
   assert.equal(kinds.includes("box"), false, "sin cajas de oficina");
   assert.ok(kinds.filter((k) => k === "crate").length >= 3, "cajas de madera");
-  assert.ok(kinds.filter((k) => k === "arch").length >= 9, "arcos en cada paso");
-  assert.ok(kinds.filter((k) => k === "undergrowth").length >= 20, "maleza atravesable");
+  assert.ok(kinds.filter((k) => k === "arch").length >= 4, "arcos en las entradas del centro");
+  assert.ok(kinds.filter((k) => k === "undergrowth").length >= 100, "maleza atravesable y densa");
+  assert.ok(kinds.filter((k) => k === "flower").length >= 30, "flores atravesables");
   assert.equal(getScenario("forest")?.extinguisher, "A");
+
+  const def = getScenario("forest")!;
+  const center = def.center;
+  assert.equal(Math.hypot(level.playerStart.x - center.x, level.playerStart.z - center.z) < center.radius, true, "empieza en el centro");
+  assert.equal(level.furniture.filter((f) => f.id.startsWith("forest-center-tent-")).length, 3, "tres carpas en el centro");
+  assert.equal(center.rabbits.length, 3, "tres conejos fijos en el centro");
+  for (const spawn of level.spawns) {
+    assert.ok(
+      Math.hypot(spawn.x - center.x, spawn.z - center.z) > center.radius,
+      "ningún foco nace dentro del centro seguro",
+    );
+  }
+  for (const spot of level.npcSpots) {
+    assert.ok(Math.hypot(spot.x - center.x, spot.z - center.z) > center.radius, "los conejos nerviosos quedan fuera del centro");
+  }
+  assert.deepEqual(def.waves, [10, 20, 30, 40]);
 });

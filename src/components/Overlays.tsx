@@ -575,7 +575,7 @@ export function GameOverOverlay({
           </p>
           <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.1em] text-cream/50">
             {result.scenario
-              ? `${result.scenario.time.toFixed(1)} s aguantados · ${result.extinguished} focos · ${result.scenario.calmed} conejos`
+              ? `${result.scenario.time.toFixed(1)} s · ${result.extinguished} focos · ${result.scenario.waves} oleadas · Control ${result.scenario.upgrade}`
               : `Piso ${String(result.floor).padStart(2, "0")} · ${result.extinguished} focos`}
           </p>
           <FlameIcon className="absolute -right-2 -top-1 h-12 w-12 text-fire/35" />

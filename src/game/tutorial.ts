@@ -218,6 +218,7 @@ export function generateTutorialLevel(): LevelDef {
     crate: { w: 1.0, d: 0.9, h: 0.8, variant: 0 },
     arch: { w: 4.0, d: 0.5, h: 2.1, variant: 0 },
     undergrowth: { w: 1.0, d: 1.0, h: 0.35, variant: 0 },
+    flower: { w: 0.5, d: 0.5, h: 0.22, variant: 0 },
   };
 
   TUTORIAL_STAGES.forEach((stage, index) => {

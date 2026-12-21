@@ -346,8 +346,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       // Tienda de campaña tipo A: dos faldones inclinados que suben desde el
       // suelo hasta la cumbrera. Antes los paneles giraban al revés y parecía
       // una tienda patas arriba.
-      const fabric = f.variant % 2 ? "#c9744c" : "#4f7f5e";
-      const fabricDark = f.variant % 2 ? "#a85b3a" : "#3f6b4e";
+      const fabric = ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
+      const fabricDark = ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
       const halfW = f.w / 2;
       const slope = Math.hypot(halfW, f.h);
       const angle = Math.atan2(f.h, halfW);
@@ -371,6 +371,15 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
           b.cylinder(g, sx * halfW * 0.92, 0.08, sz * f.d * 0.46, 0.022, 0.16, "#2c2b29");
           b.box(g, sx * halfW * 0.55, 0.02, sz * f.d * 0.6, 0.02, 0.015, f.d * 0.22, "#d9cbb0", false);
         }
+      }
+      if (f.variant % 4 === 2) {
+        // Carpa de bomberos: franja amarilla y emblema.
+        b.box(g, 0, f.h * 0.45, f.d / 2 + 0.05, f.w * 0.55, 0.12, 0.03, "#f5d25a");
+        b.sphere(g, 0, f.h * 0.78, f.d / 2 + 0.04, 0.11, "#f5d25a", 0.55);
+      } else if (f.variant % 4 === 3) {
+        // Puesto de primeros auxilios: cruz roja en la lona.
+        b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
+        b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
       }
       break;
     }
@@ -414,6 +423,20 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         b.sphere(g, Math.cos(a) * f.w * 0.28, f.h * 0.42, Math.sin(a) * f.w * 0.28, r, tones[(i + f.variant) % tones.length], 0.62);
       }
       b.sphere(g, 0, f.h * 0.55, 0, f.w * 0.26, tones[f.variant % tones.length], 0.7);
+      break;
+    }
+    case "flower": {
+      // Flores silvestres atravesables: tallo corto y corola de color.
+      const petals = ["#f2c94c", "#f08a8a", "#f4f1e8", "#c9a6e0"];
+      const petal = petals[f.variant % petals.length];
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + f.variant * 0.8;
+        const ox = Math.cos(a) * f.w * 0.34;
+        const oz = Math.sin(a) * f.w * 0.34;
+        b.cylinder(g, ox, f.h * 0.4, oz, 0.015, f.h * 0.8, "#5f8a4a");
+        b.sphere(g, ox, f.h * 0.85, oz, f.w * 0.13, petal, 0.6);
+        b.sphere(g, ox, f.h * 0.92, oz, f.w * 0.055, "#f5d25a", 0.7);
+      }
       break;
     }
     case "campfire": {

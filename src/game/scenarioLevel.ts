@@ -12,8 +12,9 @@ import {
 import { getScenario, type ScenarioId } from "./scenarios";
 
 /**
- * Generador del escenario Forestal: un solo mapa grande, abierto y con un
- * recorrido en S entre setos y árboles. No hay salas, escalera ni escombros.
+ * Generador del escenario Forestal: un campamento abierto con un centro
+ * seguro en medio. Desde el centro salen caminos anchos a todas las zonas y
+ * hay decoración densa que no bloquea el paso (maleza y flores).
  */
 
 interface SpotSpec {
@@ -31,81 +32,63 @@ interface SpotSpec {
 const WIDTH = 46;
 const DEPTH = 34;
 
-/** Puntos donde puede nacer un foco. Todos están en zonas abiertas. */
+/** Puntos donde puede nacer un foco. Todos quedan fuera del centro seguro. */
 const SPOTS: SpotSpec[] = [
-  // Franja inferior (sur).
+  // Zona norte (z positiva).
   { x: -19, z: 13.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.2 },
-  { x: 8, z: 14, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.3 },
-  { x: 20, z: 13, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
-  // Franja media alta.
-  { x: -19, z: 5.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 1.1 },
-  { x: -12, z: 7, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
-  { x: 0, z: 5, kind: "stump", objectName: "tocón", w: 0.9, d: 0.9, h: 0.5, variant: 0, rot: 0 },
-  { x: 8, z: 7, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 2.0 },
-  { x: 18, z: 5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: -0.3 },
-  // Franja media baja.
-  { x: -19, z: -3, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 1, rot: 0.4 },
-  { x: -6, z: -5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.6 },
-  { x: 2, z: -1.5, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 1, rot: 0 },
-  { x: 10, z: -5, kind: "stump", objectName: "tocón", w: 0.9, d: 0.9, h: 0.5, variant: 1, rot: 0 },
-  { x: 18, z: -1, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: -0.8 },
-  // Franja superior (norte).
-  { x: -18, z: -12, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.15 },
-  { x: -9, z: -14, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.5 },
-  { x: 0, z: -12, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
-  { x: 9, z: -13, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 1.3 },
-  { x: 18, z: -14, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
+  { x: -9, z: 14.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.3 },
+  { x: 5, z: 14.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
+  { x: 19, z: 13.5, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
+  { x: 13, z: 12.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 2.0 },
+  { x: 0, z: 15, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.1 },
+  // Zona oeste (x negativa).
+  { x: -20, z: 5.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 1.1 },
+  { x: -12.5, z: 7.5, kind: "stump", objectName: "tocón", w: 0.9, d: 0.9, h: 0.5, variant: 0, rot: 0 },
+  { x: -19, z: -4, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 1, rot: 0.4 },
+  { x: -12.5, z: -2, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.6 },
+  { x: -12.5, z: -11.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.15 },
+  // Zona sur (z negativa).
+  { x: -5, z: -14.5, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 1, rot: 0 },
+  { x: 6, z: -14.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
+  { x: 18.5, z: -12.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.5 },
+  // Zona este (x positiva).
+  { x: 12.5, z: -7.5, kind: "stump", objectName: "tocón", w: 0.9, d: 0.9, h: 0.5, variant: 1, rot: 0 },
+  { x: 20, z: -4, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: -0.8 },
+  { x: 20, z: 3.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: -0.3 },
+  { x: 11.5, z: 4, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
 ];
 
-/** Puntos libres para que deambulen los conejos. */
+/** Puntos libres para que deambulen los conejos nerviosos, fuera del centro. */
 const RABBIT_SPOTS = [
   { x: -16, z: 12 },
-  { x: -3, z: 7.5 },
-  { x: 12, z: 12 },
+  { x: -12, z: 3 },
+  { x: 9.5, z: 9 },
   { x: 20.5, z: 8 },
   { x: -16, z: -6 },
-  { x: 5, z: -4 },
+  { x: 9, z: -6 },
   { x: 16, z: -11 },
   { x: -2, z: -14.5 },
 ];
 
-const PLAYER_START = { x: -20.2, z: 15.4 };
+const PLAYER_START = { x: 0, z: 4.8 };
 
-/** Setos interiores que dibujan un recorrido en S con huecos amplios. */
+/**
+ * Setos interiores: solo cuatro tramos cortos junto a los bordes. El resto del
+ * mapa queda abierto para recorrer el campamento sin rodeos largos.
+ */
 const HEDGES: Array<{ x: number; z: number; w: number; d: number }> = [
-  // Fila z = -8: tramos cortos con tres pasos.
-  { x: -19.5, z: -8, w: 7, d: 0.6 },
-  { x: -10.2, z: -8, w: 4.4, d: 0.6 },
-  { x: 3.5, z: -8, w: 11, d: 0.6 },
-  { x: 19, z: -8, w: 8, d: 0.6 },
-  // Fila z = 2: tres pasos, uno de ellos estrecho.
-  { x: -18.5, z: 2, w: 9, d: 0.6 },
-  { x: -4.5, z: 2, w: 7, d: 0.6 },
-  { x: 6, z: 2, w: 8, d: 0.6 },
-  { x: 19.5, z: 2, w: 7, d: 0.6 },
-  // Fila z = 10: tramos más cortos y tres pasos.
-  { x: -12.5, z: 10, w: 21, d: 0.6 },
-  { x: 5.5, z: 10, w: 3, d: 0.6 },
-  { x: 12, z: 10, w: 4, d: 0.6 },
-  { x: 21.5, z: 10, w: 3, d: 0.6 },
-  // Muros cortos que obligan a rodear.
-  { x: -12, z: -5, w: 0.6, d: 6 },
-  { x: 14, z: -6, w: 0.6, d: 4 },
-  { x: 8, z: 4, w: 0.6, d: 4 },
-  { x: -6, z: -12, w: 0.6, d: 4 },
+  { x: -17, z: 9.5, w: 4, d: 0.6 },
+  { x: 17.5, z: 8.5, w: 4.5, d: 0.6 },
+  { x: -16.5, z: -9.5, w: 4.5, d: 0.6 },
+  { x: 16, z: -9, w: 4, d: 0.6 },
 ];
 
-/** Huecos de los setos, cada uno con su arco de madera. */
+/** Arcos en las cuatro entradas del centro. Son decorativos (no bloquean). */
 const ARCH_GAPS = [
-  { x: -14.2, z: -8, w: 3.6 },
-  { x: -5, z: -8, w: 6 },
-  { x: 12, z: -8, w: 6 },
-  { x: -11, z: 2, w: 6 },
-  { x: 0.5, z: 2, w: 3 },
-  { x: 13, z: 2, w: 6 },
-  { x: 1, z: 10, w: 6 },
-  { x: 8.5, z: 10, w: 3 },
-  { x: 17, z: 10, w: 6 },
+  { x: 0, z: -7.6, w: 3.8, rot: 0 },
+  { x: 8, z: 0, w: 3.8, rot: Math.PI / 2 },
+  { x: 0, z: 7.6, w: 3.8, rot: 0 },
+  { x: -8, z: 0, w: 3.8, rot: Math.PI / 2 },
 ];
 
 function random(seed: number) {
@@ -149,6 +132,18 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   const furniture: FurnitureDef[] = [];
   const spawns: SpawnPoint[] = [];
 
+  const cx = def.center.x;
+  const cz = def.center.z;
+  const safeRadius = def.center.radius;
+
+  // Carpas del centro seguro: bomberos, primeros auxilios y entrenamiento.
+  const centerTents: FurnitureDef[] = [
+    { id: "forest-center-tent-bomberos", kind: "tent", x: cx - 4.6, z: cz - 1.6, w: 2.9, d: 2.3, h: 1.6, rot: 0.15, room: 0, burnable: false, variant: 2 },
+    { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 4.6, z: cz - 1.6, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
+    { id: "forest-center-tent-entrenamiento", kind: "tent", x: cx, z: cz - 5.6, w: 3.1, d: 2.5, h: 1.7, rot: 0, room: 0, burnable: false, variant: 1 },
+  ];
+  furniture.push(...centerTents);
+
   // Objetos quemables de cada punto de foco.
   SPOTS.forEach((spot, index) => {
     const item: FurnitureDef = {
@@ -177,8 +172,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     });
   });
 
-  // Arcos de madera en cada paso del seto. Son decorativos: no tienen
-  // colisión, así que se atraviesan andando.
+  // Arcos de madera en las entradas del centro. No tienen colisión.
   ARCH_GAPS.forEach((gap, index) => {
     furniture.push({
       id: `forest-arch-${index}`,
@@ -187,67 +181,42 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
       z: gap.z,
       w: gap.w,
       d: 0.5,
-      h: 2.1,
-      rot: 0,
+      h: 2.2,
+      rot: gap.rot,
       room: 0,
       burnable: false,
       variant: index % 2,
     });
   });
 
-  // Árboles y rocas: decoración con colisión. No nacen junto a un foco ni
-  // sobre un hueco de seto, para que el recorrido siga siendo claro.
+  const centerRabbits = def.center.rabbits;
   const blockers: Rect[] = [
     ...walls,
     ...furniture.map((f) => ({ x: f.x, z: f.z, w: f.w, d: f.d })),
-    ...SPOTS.map((s) => ({ x: s.x, z: s.z, w: s.w + 1.6, d: s.d + 1.6 })),
-    ...ARCH_GAPS.map((g) => ({ x: g.x, z: g.z, w: g.w + 2, d: 4 })),
+    ...SPOTS.map((s) => ({ x: s.x, z: s.z, w: s.w + 1.8, d: s.d + 1.8 })),
+    ...ARCH_GAPS.map((g) => ({ x: g.x, z: g.z, w: 2, d: 2 })),
     ...RABBIT_SPOTS.map((s) => ({ x: s.x, z: s.z, w: 2.0, d: 2.0 })),
-    { x: PLAYER_START.x, z: PLAYER_START.z, w: 4, d: 4 },
+    ...centerRabbits.map((r) => ({ x: r.x, z: r.z, w: 1.6, d: 1.6 })),
+    { x: PLAYER_START.x, z: PLAYER_START.z, w: 2.2, d: 2.2 },
   ];
   const trees: Rect[] = [];
+  const inCenter = (x: number, z: number, margin = 0) =>
+    Math.hypot(x - cx, z - cz) < safeRadius + margin;
 
-  const place = (kind: "tree" | "rock", count: number) => {
-    for (let placed = 0, tries = 0; placed < count && tries < count * 40; tries++) {
-      const x = -WIDTH / 2 + 2.2 + rng() * (WIDTH - 4.4);
-      const z = -DEPTH / 2 + 2.2 + rng() * (DEPTH - 4.4);
-      const radius = kind === "tree" ? 1.0 : 1.1;
-      const tooClose =
-        blockers.some((rect) => insideRect(rect, x, z, radius)) ||
-        trees.some((rect) => insideRect(rect, x, z, radius));
-      if (tooClose) continue;
-      const size = kind === "tree" ? 0.75 + rng() * 0.45 : 0.9 + rng() * 0.7;
-      const item: FurnitureDef = {
-        id: `forest-${kind}-${placed}`,
-        kind,
-        x,
-        z,
-        w: size,
-        d: size,
-        h: kind === "tree" ? 2.4 + rng() * 1.2 : 0.35 + rng() * 0.25,
-        rot: rng() * Math.PI * 2,
-        room: 0,
-        burnable: false,
-        variant: Math.floor(rng() * 4),
-      };
-      furniture.push(item);
-      trees.push({ x, z, w: size + 1.7, d: size + 1.7 });
-      placed++;
-    }
-  };
-  // Árboles en rejilla con algo de azar: llenan el mapa sin cerrar el paso.
-  const treeCols = 13;
-  // Filas escogidas entre los setos (z = -8, 2 y 10) para no taparlos.
-  const treeRowsZ = [-15, -11, -5, -1, 5, 8, 13.5];
-  const stepX = (WIDTH - 6) / (treeCols - 1);
+  // Árboles decorativos con colisión, repartidos por el borde y fuera del
+  // centro seguro. Se deja espacio ancho entre ellos para caminar en línea recta.
+  const treeCols = 11;
+  const treeRowsZ = [-15, -10, -5, 0, 5, 10, 15];
+  const stepX = (WIDTH - 7) / (treeCols - 1);
   for (const row of treeRowsZ) {
     for (let col = 0; col < treeCols; col++) {
-      if (rng() < 0.14) continue;
-      const x = -WIDTH / 2 + 3 + col * stepX + (rng() - 0.5) * 1.4;
+      if (rng() < 0.16) continue;
+      const x = -WIDTH / 2 + 3.5 + col * stepX + (rng() - 0.5) * 1.6;
       const z = row + (rng() - 0.5) * 1.4;
+      if (inCenter(x, z, 2.2)) continue;
       const tooClose =
-        blockers.some((rect) => insideRect(rect, x, z, 0.75)) ||
-        trees.some((rect) => insideRect(rect, x, z, 0.5));
+        blockers.some((rect) => insideRect(rect, x, z, 1.15)) ||
+        trees.some((rect) => insideRect(rect, x, z, 0.9));
       if (tooClose) continue;
       const size = 0.75 + rng() * 0.45;
       furniture.push({
@@ -263,18 +232,44 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
         burnable: false,
         variant: Math.floor(rng() * 4),
       });
-      trees.push({ x, z, w: size + 1.7, d: size + 1.7 });
+      trees.push({ x, z, w: size + 2.0, d: size + 2.0 });
     }
   }
-  place("rock", 24);
 
-  // Maleza atravesable: decora sin cerrar el paso.
-  for (let placed = 0, tries = 0; placed < 70 && tries < 900; tries++) {
-    const x = -WIDTH / 2 + 2 + rng() * (WIDTH - 4);
-    const z = -DEPTH / 2 + 2 + rng() * (DEPTH - 4);
-    if (blockers.some((rect) => insideRect(rect, x, z, 0.2))) continue;
-    if (trees.some((rect) => insideRect(rect, x, z, 0.2))) continue;
-    const size = 0.8 + rng() * 0.7;
+  // Rocas: pocas y siempre fuera del centro y de los pasos principales.
+  for (let placed = 0, tries = 0; placed < 12 && tries < 500; tries++) {
+    const x = -WIDTH / 2 + 2.4 + rng() * (WIDTH - 4.8);
+    const z = -DEPTH / 2 + 2.4 + rng() * (DEPTH - 4.8);
+    if (inCenter(x, z, 2.0)) continue;
+    if (blockers.some((rect) => insideRect(rect, x, z, 1.2))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 1.0))) continue;
+    const size = 0.8 + rng() * 0.6;
+    furniture.push({
+      id: `forest-rock-${placed}`,
+      kind: "rock",
+      x,
+      z,
+      w: size,
+      d: size,
+      h: 0.35 + rng() * 0.22,
+      rot: rng() * Math.PI * 2,
+      room: 0,
+      burnable: false,
+      variant: Math.floor(rng() * 4),
+    });
+    trees.push({ x, z, w: size + 1.4, d: size + 1.4 });
+    placed++;
+  }
+
+  // Maleza atravesable: mucha más densidad para vestir el campamento sin
+  // estorbar el paso. El centro queda despejado.
+  for (let placed = 0, tries = 0; placed < 190 && tries < 2200; tries++) {
+    const x = -WIDTH / 2 + 1.8 + rng() * (WIDTH - 3.6);
+    const z = -DEPTH / 2 + 1.8 + rng() * (DEPTH - 3.6);
+    if (inCenter(x, z, -1.5)) continue;
+    if (blockers.some((rect) => insideRect(rect, x, z, 0.15))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 0.1))) continue;
+    const size = 0.75 + rng() * 0.8;
     furniture.push({
       id: `forest-undergrowth-${placed}`,
       kind: "undergrowth",
@@ -282,7 +277,29 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
       z,
       w: size,
       d: size,
-      h: 0.28 + rng() * 0.18,
+      h: 0.26 + rng() * 0.18,
+      rot: rng() * Math.PI * 2,
+      room: 0,
+      burnable: false,
+      variant: Math.floor(rng() * 4),
+    });
+    placed++;
+  }
+
+  // Flores silvestres: decoración diminuta sin colisión, también en el centro.
+  for (let placed = 0, tries = 0; placed < 75 && tries < 900; tries++) {
+    const x = -WIDTH / 2 + 1.8 + rng() * (WIDTH - 3.6);
+    const z = -DEPTH / 2 + 1.8 + rng() * (DEPTH - 3.6);
+    if (blockers.some((rect) => insideRect(rect, x, z, 0.1))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 0.05))) continue;
+    furniture.push({
+      id: `forest-flower-${placed}`,
+      kind: "flower",
+      x,
+      z,
+      w: 0.45 + rng() * 0.35,
+      d: 0.45 + rng() * 0.35,
+      h: 0.18 + rng() * 0.12,
       rot: rng() * Math.PI * 2,
       room: 0,
       burnable: false,

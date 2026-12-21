@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import type { JoystickMode, LayoutProfile } from "@/game/controls";
 import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
 
-export type PromptKind = "rescue" | "debris" | "stairs" | "cheese";
+export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk";
 
 const extinguisherNames: Record<string, string> = {
   A: "Agua",
@@ -210,7 +210,9 @@ function TouchControls({
           ? "Limpiar"
           : promptKind === "cheese"
             ? "Comer queso"
-            : "Calmar";
+            : promptKind === "talk"
+              ? "Hablar"
+              : "Calmar";
 
   const padIcon =
     nearExtinguisher && !promptKind ? (
@@ -375,7 +377,9 @@ function TouchControls({
                     ? "Apartar escombros"
                     : promptKind === "cheese"
                       ? "Comer queso"
-                      : "Calmar al conejito"
+                      : promptKind === "talk"
+                        ? "Hablar con el conejo"
+                        : "Calmar al conejito"
             }
             aria-pressed={calming}
             data-testid="rescue"
@@ -416,7 +420,9 @@ function TouchControls({
                   ? "bg-[#8a6a48]"
                   : promptKind === "cheese"
                     ? "bg-[#f7c948] text-ink"
-                    : "bg-moss"
+                    : promptKind === "talk"
+                      ? "bg-[#e2c06a] text-ink"
+                      : "bg-moss"
             )}
           >
             {padLabel}

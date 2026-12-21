@@ -20,6 +20,27 @@ export interface ScenarioGround {
   path: string;
 }
 
+export type ScenarioRabbitRole = "bombero" | "rescatista" | "instructor";
+
+/** Conejo fijo del centro seguro, con su función al hablarle. */
+export interface ScenarioCenterRabbit {
+  id: string;
+  role: ScenarioRabbitRole;
+  name: string;
+  x: number;
+  z: number;
+  costume: RabbitCostume;
+}
+
+/** Centro seguro del mapa: zona despejada sin focos y con conejos fijos. */
+export interface ScenarioCenter {
+  x: number;
+  z: number;
+  /** Radio sin puntos de foco ni obstáculos grandes. */
+  radius: number;
+  rabbits: ScenarioCenterRabbit[];
+}
+
 export interface ScenarioDef {
   id: ScenarioId;
   name: string;
@@ -35,8 +56,17 @@ export interface ScenarioDef {
   bonusTime: number;
   /** Focos encendidos a la vez como máximo. */
   maxFires: number;
-  /** Conejos vivos a la vez como máximo. */
+  /** Conejos nerviosos (fuera del centro) vivos a la vez como máximo. */
   maxRabbits: number;
+  /** Centro seguro del mapa. */
+  center: ScenarioCenter;
+  /** Tamaño de cada oleada. Si hay más oleadas, se repite el último valor. */
+  waves: number[];
+  /** Mejora Control Contra Focos: niveles, coste base y reducción por nivel. */
+  fireControlMaxLevel: number;
+  fireControlBaseCost: number;
+  fireControlCostStep: number;
+  fireControlReduction: number;
   palette: Palette;
   ground: ScenarioGround;
 }
@@ -54,6 +84,21 @@ export const SCENARIO_FOREST: ScenarioDef = {
   bonusTime: 15,
   maxFires: 4,
   maxRabbits: 3,
+  center: {
+    x: 0,
+    z: 0,
+    radius: 9,
+    rabbits: [
+      { id: "forest-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.8, z: 1.2, costume: "overol" },
+      { id: "forest-center-rescatista", role: "rescatista", name: "Conejo Rescatista", x: 2.8, z: 1.2, costume: "campero" },
+      { id: "forest-center-instructor", role: "instructor", name: "Conejo Instructor", x: 0, z: 2.4, costume: "lentes" },
+    ],
+  },
+  waves: [10, 20, 30, 40],
+  fireControlMaxLevel: 5,
+  fireControlBaseCost: 100,
+  fireControlCostStep: 80,
+  fireControlReduction: 0.12,
   palette: {
     wall: "#4e6b3f",
     wallTrim: "#6f8a4f",

@@ -382,7 +382,7 @@ export default function App() {
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
     engineRef.current?.startScenario(id);
     setScreen("playing");
-    addToast("FORESTAL · 15 SEGUNDOS. CADA FOCO DA 15 MÁS", "info");
+    addToast("FORESTAL · EL CENTRO ES SEGURO. HABLA CON EL CONEJO INSTRUCTOR", "info");
   }, [ready, muted, addToast]);
 
   const startTutorial = useCallback(() => {

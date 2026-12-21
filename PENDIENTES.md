@@ -349,3 +349,94 @@ Reutiliza todo el modo, `scenarioLevel.ts` y el disfraz `"overol"`.
 Sin pendientes abiertos de la 0.3.0. Completado en esa versión: minimapa con
 escombros retirados, extintor X desbloqueable y activable, 3 quesos por piso,
 y propagación según focos activos.
+
+---
+
+## 11. Plan pedido — Centro seguro y oleadas (APLICADO EN FORESTAL)
+
+> Estado (0.6.0): **aplicado en Forestal**. Falta repetirlo en los demás
+> escenarios **según corresponda** (cada mapa tendrá su propio centro, sus
+> personajes y sus textos).
+>
+> Decisiones tomadas al implementar:
+> - El centro es una zona despejada de radio 9 sin puntos de foco ni conejos
+>   nerviosos. Los focos solo nacen fuera de él.
+> - La partida empieza en calma; el temporizador solo corre durante una oleada.
+>   Entre oleadas se puede descansar y canjear puntos.
+> - Los focos de cada oleada salen por tandas, respetando `maxFires` (4).
+>   La oleada termina al apagar todos sus focos. Tras la oleada 4 se repite
+>   el tamaño 40.
+> - El Conejo Bombero cambia entre A, ABC y X (X solo si está desbloqueado y
+>   activado). Los fuegos siguen siendo de clase A.
+> - El Conejo Instructor canjea la mejora si hay puntos suficientes; si no,
+>   inicia la siguiente oleada.
+> - Recompensa por oleada: `80 + 40 × número de oleada`. Mejora Control Contra
+>   Focos: 5 niveles, coste `100 + 80 × nivel`, −12 % de tiempo por nivel en
+>   fuegos tipo A. La mejora dura solo la partida.
+> - El centro tiene 3 carpas (bomberos, primeros auxilios y entrenamiento) y
+>   3 conejos fijos: Bombero, Rescatista e Instructor.
+> - Los conejos nerviosos siguen apareciendo fuera del centro durante la oleada.
+
+### 11.1 Mapa más recorrible y conectado
+
+- Reducir obstrucciones: menos setos/muros interiores y pasos más anchos.
+- Garantizar varios caminos entre cualquier zona y el centro (recorrido en
+  anillo o en cruz, sin callejones sin salida ni pasos estrechos).
+- Mantener decoración de densidad alta pero **sin colisión**: maleza, flores,
+  hojarasca, piedrecitas y similares. Los árboles y rocas con colisión bajan
+  en número y nunca cierran un paso.
+- Validar con `checkScenarioNavigation`: `playerClear` y todos los puntos de
+  foco alcanzables.
+
+### 11.2 Centro seguro en medio del mapa
+
+- Zona abierta y despejada en el centro del mapa, sin focos y sin obstáculos.
+- El personaje **empieza en el centro** (nuevo `PLAYER_START`).
+- Tres instalaciones en el centro:
+  - **Carpa de Bomberos** (uniforme/equipo).
+  - **Primeros Auxilios** (puesto de curación visual).
+  - **Entrenamiento** (zona del instructor).
+- El centro es lugar de descanso entre oleadas: los focos no nacen dentro.
+- Aplicado en Forestal: el centro no genera focos y los conejos nerviosos
+  aparecen fuera. Los tres conejos fijos no se calman ni se van.
+
+### 11.3 Conejos fijos del centro
+
+Tres conejos caminan siempre por el área del centro y se habla con ellos con
+la tecla de interacción (Acción 1 cerca, como los rescates):
+
+- **Conejo Bombero**: cambia el extintor entre **A**, **ABC** y **X** (X solo
+  si está desbloqueado y activado). Sustituye al extintor fijo en este modo;
+  la clase de fuego sigue siendo A.
+- **Conejo Rescatista**: da consejos para socorrer a otros conejos y textos de
+  lore sobre el pánico y cómo buscar lugares seguros. Textos rotatorios sin
+  límite.
+- **Conejo Instructor**: inicia la oleada de focos. Antes de iniciar se puede
+  hablar con él para canjear puntos. La partida empieza en calma; el
+  temporizador de 15 s arranca con la primera oleada.
+
+### 11.4 Oleadas de focos
+
+- Las oleadas las inicia el Conejo Instructor (no aparecen focos solos).
+- Tamaño de oleada: **10, 20, 30, 40** focos; después se repite 40.
+- Entre oleadas se vuelve al centro a descansar y canjear puntos.
+- Los focos salen por tandas respetando el tope de `maxFires`. La oleada
+  termina al apagar todos sus focos. Si se acaba el tiempo a mitad de oleada,
+  termina la partida.
+- La intensidad 1–5 y el bonus de +15 s por foco siguen igual que antes.
+
+### 11.5 Puntos y mejora de Control Contra Focos
+
+- Superar una oleada da **puntos** canjeables con el Conejo Instructor.
+- La mejora **Control Contra Focos** reduce el tiempo de apagar fuegos tipo A.
+- Aplicado en Forestal: recompensa `80 + 40 × oleada`; 5 niveles de mejora;
+  coste `100 + 80 × nivel`; −12 % de tiempo por nivel en fuegos tipo A.
+  La mejora dura solo la partida.
+
+### 11.6 Aplicar al resto de mapas (según corresponda)
+
+Repetir en Gasolinera, Servidores, Cocina y Fundidora con su propio centro,
+personajes y ambientación. **PREGUNTAR**: ¿el Centro de cada mapa tiene los
+mismos tres conejo-función (Bombero, Rescatista, Instructor) con otro disfraz,
+los mismos extintores A/ABC/X o los propios de su clase, y las mismas oleadas
+10-20-30-40?

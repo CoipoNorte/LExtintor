@@ -429,8 +429,8 @@ export function LevelsModal({
           title="Supervivencia · Forestal"
           subtitle={
             scenarioBest !== null
-              ? `Escenario único, extintor de agua. Récord: ${formatScore(scenarioBest)} pts`
-              : "Escenario único, extintor de agua. Apaga focos y gana tiempo."
+              ? `Centro seguro, oleadas y mejora de control. Récord: ${formatScore(scenarioBest)} pts`
+              : "Centro seguro, oleadas de focos y mejora de control."
           }
           icon={FlameIcon}
           onClick={() => {

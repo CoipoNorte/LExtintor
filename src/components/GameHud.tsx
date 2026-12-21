@@ -464,6 +464,27 @@ export default function GameHud({
                 </span>
               </div>
             )}
+
+            {scenario && (
+              <div className="hud-glass flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1">
+                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
+                  {scenario.waveActive
+                    ? `Oleada ${scenario.wave + 1} · quedan ${scenario.activeFires ?? 0} + ${scenario.remaining}`
+                    : scenario.wave === 0
+                      ? "Sin oleada · habla con el instructor"
+                      : `Oleada ${scenario.wave} superada · descansa`}
+                </span>
+                <span className="h-3 w-px bg-cream/15" />
+                <span className="tabular text-[10px] font-semibold leading-none text-ember">
+                  {scenario.points} pts
+                </span>
+                <span className="h-3 w-px bg-cream/15" />
+                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
+                  Control {scenario.upgradeLevel}/{scenario.upgradeMax}
+                  {scenario.upgradeCost !== null ? ` · ${scenario.upgradeCost} pts` : " · máx"}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -557,6 +578,23 @@ export default function GameHud({
           );
         })}
       </div>
+
+      {/* Diálogo de los conejos del centro seguro. */}
+      {scenario?.dialogue && (
+        <div className="pointer-events-none absolute left-2 top-[110px] z-30 w-[min(320px,calc(100vw-130px))] md:left-4 md:top-[128px]">
+          <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
+                {scenario.dialogue.speaker}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] font-semibold leading-snug">
+              {scenario.dialogue.text}
+            </p>
+            <ScientistFace />
+          </div>
+        </div>
+      )}
 
       {/* Nube de diálogo del Conejo Científico en el tutorial. */}
       {tutorial && (
