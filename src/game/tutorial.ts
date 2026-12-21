@@ -219,6 +219,10 @@ export function generateTutorialLevel(): LevelDef {
     arch: { w: 4.0, d: 0.5, h: 2.1, variant: 0 },
     undergrowth: { w: 1.0, d: 1.0, h: 0.35, variant: 0 },
     flower: { w: 0.5, d: 0.5, h: 0.22, variant: 0 },
+    pine: { w: 1.8, d: 1.8, h: 9.0, variant: 0 },
+    picnic: { w: 2.1, d: 1.5, h: 0.74, variant: 0 },
+    water: { w: 4.0, d: 4.6, h: 0.08, variant: 0 },
+    bridge: { w: 5.2, d: 6.6, h: 1.0, variant: 0 },
   };
 
   TUTORIAL_STAGES.forEach((stage, index) => {

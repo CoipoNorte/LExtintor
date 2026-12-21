@@ -4,7 +4,7 @@ import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, ty
 import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "log" | "stump" | "rock" | "tent" | "campfire" | "crate" | "arch" | "undergrowth" | "flower";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "water" | "bridge";
 
 export interface FurnitureDef {
   id: string;
@@ -201,8 +201,9 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
   rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
   mug: "taza", papers: "papeles", box: "caja",
-  tree: "árbol", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", campfire: "fogata",
+  tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", campfire: "fogata",
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
+  picnic: "mesa de picnic", water: "agua del río", bridge: "puente",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -774,7 +775,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
-    ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf", "arch", "undergrowth", "flower"].includes(f.kind)).map(furnitureBounds),
+    ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf", "arch", "undergrowth", "flower", "bridge"].includes(f.kind)).map(furnitureBounds),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),
   ];
 }

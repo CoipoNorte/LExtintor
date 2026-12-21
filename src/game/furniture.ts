@@ -308,6 +308,25 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.sphere(g, r * 0.15, f.h * 1.02, -r * 0.45, r * 0.52, leafLight, 1);
       break;
     }
+    case "pine": {
+      // Pino alto: tronco recto y pisos de copa en cono, para el borde oscuro del bosque.
+      const greens = ["#2c4b30", "#33573a", "#3a6140", "#264229"];
+      b.cylinder(g, 0, f.h * 0.22, 0, 0.16 + f.w * 0.05, f.h * 0.44, "#553c29");
+      const tiers = 4;
+      for (let i = 0; i < tiers; i++) {
+        const t = i / tiers;
+        const y = f.h * (0.26 + i * 0.18);
+        const hh = f.h * 0.34;
+        const r = f.w * (1.7 - t * 1.05);
+        const cone = new THREE.Mesh(b.unitCone, b.mat(greens[(i + f.variant) % greens.length]));
+        cone.position.set(0, y + hh / 2, 0);
+        cone.scale.set(r * 2, hh, r * 2);
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        g.add(cone);
+      }
+      break;
+    }
     case "log": {
       // Tronco caído: cilindro tumbado con vetas y musgo.
       const radius = f.d / 2;
@@ -478,6 +497,52 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       }
       for (const [dx, dz] of [[-0.12, 0.08], [0.16, -0.1], [0.02, -0.2]] as const) {
         b.sphere(g, dx, 0.1, dz, 0.05, "#d97b32");
+      }
+      break;
+    }
+    case "picnic": {
+      // Mesa de picnic de campamento: tablero, bancos y patas de madera.
+      const board = f.variant % 2 ? "#b98f61" : "#a88157";
+      b.box(g, 0, f.h - 0.06, 0, f.w, 0.1, f.d * 0.5, board);
+      for (const sz of [-1, 1]) {
+        b.box(g, 0, 0.44, sz * f.d * 0.38, f.w, 0.09, f.d * 0.22, "#a67c4e");
+        for (const sx of [-1, 1]) {
+          const leg = b.box(g, sx * (f.w / 2 - 0.3), (f.h - 0.1) / 2, sz * f.d * 0.28, 0.14, f.h - 0.1, 0.16, "#6d5138");
+          leg.rotation.x = sz * 0.32;
+        }
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * (f.w / 2 - 0.3), (f.h - 0.1) / 2, 0, 0.14, f.h - 0.1, f.d * 0.44, "#6d5138");
+      }
+      break;
+    }
+    case "water": {
+      // Agua del río: lámina azul con ondas y orillas de tierra.
+      b.box(g, 0, 0.05, f.d / 2 - 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
+      b.box(g, 0, 0.05, -f.d / 2 + 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
+      b.flat(g, 0, 0.062, 0, f.w, f.d, "#3f86a6");
+      b.flat(g, 0, 0.068, 0, f.w, f.d - 0.8, "#4b9cbd");
+      const waves = Math.max(1, Math.round(f.w / 2.6));
+      for (let i = 0; i < waves; i++) {
+        const wx = -f.w / 2 + 0.9 + ((i * 1.7 + (f.variant % 3) * 0.6) % Math.max(1.4, f.w - 1.8));
+        const wz = ((i * 0.9 + f.variant * 0.4) % 2.4) - 1.2;
+        b.flat(g, wx, 0.076, wz, 1.3, 0.13, "#9ad9e6", 0.55);
+      }
+      break;
+    }
+    case "bridge": {
+      // Puente de tablones sobre el río, con pasamanos a los dos lados.
+      const planks = 9;
+      for (let i = 0; i < planks; i++) {
+        const z = -f.d / 2 + 0.35 + i * ((f.d - 0.7) / (planks - 1));
+        b.box(g, 0, 0.1, z, f.w, 0.09, 0.5, i % 2 ? "#b08555" : "#a67c4e");
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * (f.w / 2 - 0.4), 0.02, 0, 0.24, 0.16, f.d, "#6d5138");
+        for (const sz of [-1, 0, 1]) {
+          b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (f.d / 2 - 0.25), 0.14, 0.9, 0.14, "#6d5138");
+        }
+        b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
       }
       break;
     }

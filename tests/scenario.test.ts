@@ -34,6 +34,25 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.ok(kinds.filter((k) => k === "undergrowth").length >= 100, "maleza atravesable y densa");
   assert.ok(kinds.filter((k) => k === "flower").length >= 30, "flores atravesables");
   assert.equal(getScenario("forest")?.extinguisher, "A");
+  assert.equal(level.width, 64, "mapa ampliado a 64 × 46");
+  assert.equal(level.depth, 46);
+  assert.equal(kinds.filter((k) => k === "water").length, 3, "río en tres tramos");
+  assert.equal(kinds.filter((k) => k === "bridge").length, 2, "dos puentes sobre el río");
+  assert.ok(kinds.filter((k) => k === "picnic").length >= 4, "mesas de picnic del campamento");
+  const pines = level.furniture.filter((f) => f.kind === "pine");
+  assert.ok(pines.length >= 80, "pinos altos en el borde oscuro");
+  assert.ok(
+    pines.every((p) => Math.abs(p.x) > level.width / 2 || Math.abs(p.z) > level.depth / 2),
+    "los pinos altos quedan fuera de la valla",
+  );
+  assert.ok(pines.every((p) => p.h >= 7), "pinos bien altos");
+  const southSpawns = level.spawns.filter((s) => s.z < -16.2);
+  assert.ok(southSpawns.length >= 4, "hay focos en la zona de acampada al otro lado del río");
+  assert.equal(
+    level.furniture.filter((f) => f.kind === "bridge").every((b) => b.x === -15 || b.x === 15),
+    true,
+    "los puentes abren el paso hacia el sur",
+  );
 
   const def = getScenario("forest")!;
   const center = def.center;

@@ -385,7 +385,7 @@ export default function GameHud({
               </span>
               <span className="h-3 w-px bg-cream/20" />
               <span className="tabular font-display text-[13px] font-extrabold leading-none text-ember">
-                {formatScore(hud.score)}
+                {formatScore(scenario ? scenario.points : hud.score)}
               </span>
               <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-cream/50">pts</span>
             </div>
@@ -463,33 +463,6 @@ export default function GameHud({
                       )}
                     />
                   ))}
-                </span>
-                <span className="h-3 w-px bg-cream/15" />
-                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
-                  {scenario.calmed}/{scenario.maxRabbits} conejos calmados
-                </span>
-              </div>
-            )}
-
-            {scenario && (
-              <div className="hud-glass flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1">
-                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
-                  {scenario.timedOut
-                    ? "Tiempo agotado · apagando focos"
-                    : scenario.waveActive
-                    ? `Oleada ${scenario.wave + 1} · quedan ${scenario.activeFires ?? 0} + ${scenario.remaining}`
-                    : scenario.wave === 0
-                      ? "Sin oleada · habla con el instructor"
-                      : `Oleada ${scenario.wave} superada · descansa`}
-                </span>
-                <span className="h-3 w-px bg-cream/15" />
-                <span className="tabular text-[10px] font-semibold leading-none text-ember">
-                  {scenario.points} pts
-                </span>
-                <span className="h-3 w-px bg-cream/15" />
-                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
-                  Control {scenario.upgradeLevel}/{scenario.upgradeMax}
-                  {scenario.upgradeCost !== null ? ` · ${scenario.upgradeCost} pts` : " · máx"}
                 </span>
               </div>
             )}

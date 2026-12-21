@@ -451,3 +451,15 @@ personajes y ambientación. **PREGUNTAR**: ¿el Centro de cada mapa tiene los
 mismos tres conejo-función (Bombero, Rescatista, Instructor) con otro disfraz,
 los mismos extintores A/ABC/X o los propios de su clase, y las mismas oleadas
 10-20-30-40?
+
+### 11.7 HUD mínimo y bosque ampliado (0.8.0)
+
+- HUD del modo Forestal: solo nombre del modo, **PTS del modo** (los mismos que
+  sirven para mejorar Control Contra Focos) en el lugar donde el resto de modos
+  muestra la puntuación, focos, tiempo en segundos, tipo de extintor,
+  intensidad, pantalla completa y pausa. Se quitaron los conejos calmados y la
+  fila de oleada/control.
+- Mapa Forestal ampliado a **64 × 46**: río de oeste a este con dos puentes,
+  zona de acampada al otro lado del río, mesas de picnic, más focos (23) y
+  conejos (17) repartidos, y pinos altos fuera de la valla para dar profundidad.
+- Muebles nuevos: `water`, `bridge`, `picnic`, `pine`.

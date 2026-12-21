@@ -1075,12 +1075,12 @@ export class GameEngine {
     const ground = def.ground;
     // Cada capa de suelo vive a una altura distinta para que no haya caras
     // coplanares: eso era lo que hacía parpadear la hierba (z-fighting).
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 120; i++) {
       const x = -width / 2 + 1.6 + rng() * (width - 3.2);
       const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
       b.cylinder(g, x, 0.026 + (i % 5) * 0.0012, z, 0.8 + rng() * 1.8, 0.009, i % 3 === 0 ? ground.grassDark : ground.grass);
     }
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 90; i++) {
       const x = -width / 2 + 1.4 + rng() * (width - 2.8);
       const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
       b.cylinder(g, x, 0.034 + (i % 4) * 0.0012, z, 0.7 + rng() * 1.5, 0.009, ground.dirtDark);
@@ -1095,18 +1095,29 @@ export class GameEngine {
       const a = (i / 24) * Math.PI * 2;
       ring.push([cx + Math.cos(a) * 6.4, cz + Math.sin(a) * 6.4]);
     }
-    // Sendero en anillo alrededor del centro y caminos anchos a los bordes.
+    // Sendero en anillo alrededor del centro y caminos anchos a los bordes
+    // del norte, oeste y este. Al sur, los caminos llevan a los puentes del río.
     const spokes: Array<[number, number]> = [
-      [cx, cz - 8], [cx, -depth / 2 + 1.5],
       [cx, cz + 8], [cx, depth / 2 - 1.5],
       [cx - 8, cz], [-width / 2 + 1.5, cz],
       [cx + 8, cz], [width / 2 - 1.5, cz],
-      [cx - 6, cz - 6], [-width / 2 + 2, -depth / 2 + 2],
-      [cx + 6, cz - 6], [width / 2 - 2, -depth / 2 + 2],
       [cx - 6, cz + 6], [-width / 2 + 2, depth / 2 - 2],
       [cx + 6, cz + 6], [width / 2 - 2, depth / 2 - 2],
     ];
-    const lines: Array<Array<[number, number]>> = [...ring.map((p, i) => [p, ring[(i + 1) % ring.length]]), ...spokes.map((p): Array<[number, number]> => [[cx, cz], p])];
+    const trails: Array<Array<[number, number]>> = [];
+    const bridgeX = [-15, 15];
+    const riverZ = -14;
+    for (const bx of bridgeX) {
+      trails.push([[cx, cz], [bx, -10.4]]);
+      trails.push([[bx, riverZ - 3.5], [bx, -depth / 2 + 2]]);
+      trails.push([[bx, -depth / 2 + 2], [bx - 8, -depth / 2 + 2.6]]);
+      trails.push([[bx, -depth / 2 + 2], [bx + 8, -depth / 2 + 2.6]]);
+    }
+    const lines: Array<Array<[number, number]>> = [
+      ...ring.map((p, i): Array<[number, number]> => [p, ring[(i + 1) % ring.length]]),
+      ...spokes.map((p): Array<[number, number]> => [[cx, cz], p]),
+      ...trails,
+    ];
     for (const [a, c] of lines) {
       const [ax, az] = a;
       const [bx, bz] = c;
