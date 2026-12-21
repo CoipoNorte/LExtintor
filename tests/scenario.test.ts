@@ -36,11 +36,17 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.equal(getScenario("forest")?.extinguisher, "A");
   assert.equal(level.width, 64, "mapa ampliado a 64 × 46");
   assert.equal(level.depth, 46);
-  assert.equal(kinds.filter((k) => k === "water").length, 4, "río en cuatro tramos entre tres puentes");
-  assert.equal(kinds.filter((k) => k === "bridge").length, 3, "tres puentes sobre el río");
+  assert.equal(kinds.filter((k) => k === "water").length, 6, "río en seis tramos entre cinco puentes");
+  assert.equal(kinds.filter((k) => k === "bridge").length, 5, "tres puentes de madera y dos de cuerda");
   assert.ok(kinds.filter((k) => k === "picnic").length >= 4, "mesas de picnic del campamento");
   assert.ok(kinds.filter((k) => k === "grill").length >= 2, "asadores del campamento");
   assert.equal(kinds.filter((k) => k === "cabin").length, 1, "casona de madera en el centro");
+  assert.ok(level.furniture.filter((f) => f.id.startsWith("forest-decor-target-")).length >= 3, "dianas de tiro con arco");
+  assert.ok(level.furniture.filter((f) => f.id.startsWith("forest-decor-canoe-")).length >= 3, "canoas junto al río");
+  assert.ok(level.furniture.filter((f) => f.id.startsWith("forest-decor-fishing-")).length >= 4, "cañas de pescar");
+  assert.ok(level.furniture.filter((f) => f.id.startsWith("forest-decor-paddle-")).length >= 4, "paletas de juego");
+  assert.ok(level.furniture.filter((f) => f.id.startsWith("forest-decor-ball-")).length >= 3, "pelotas");
+  assert.equal(level.furniture.filter((f) => f.id.startsWith("forest-center-log-")).length, 4, "solo cuatro troncos en el centro");
   const pines = level.furniture.filter((f) => f.kind === "pine");
   assert.ok(pines.length >= 80, "pinos en el borde oscuro");
   assert.ok(
@@ -52,9 +58,27 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.ok(southSpawns.length >= 4, "hay focos en la zona de acampada al otro lado del río");
   assert.deepEqual(
     level.furniture.filter((f) => f.kind === "bridge").map((b) => b.x).sort((a, b) => a - b),
-    [-15, 0, 15],
-    "los tres puentes abren el paso hacia el sur",
+    [-29.2, -15, 0, 15, 29.2],
+    "los puentes abren el paso hacia el sur",
   );
+  const ropeBridges = level.furniture.filter((f) => f.id.startsWith("forest-rope-bridge-"));
+  assert.ok(ropeBridges.every((b) => b.variant >= 3 && b.w < 3), "puentes de cuerda delgados en los extremos");
+  const colliders = levelColliders(level);
+  const mainRoutes: Array<[number, number, number, number]> = [
+    [-8, 0, 8, 0], [0, -8, 0, 8], [0, 8, 0, 22], [0, -8, 0, -22], [8, 0, 31, 0], [-8, 0, -31, 0],
+    [0, -8, -15, -10.4], [0, -8, 15, -10.4], [-29.2, 0, -29.2, -22], [29.2, 0, 29.2, -22],
+  ];
+  for (const [ax, az, bx, bz] of mainRoutes) {
+    const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      assert.equal(
+        blocksPoint(colliders, ax + (bx - ax) * t, az + (bz - az) * t, 0.34),
+        false,
+        `camino principal libre entre (${ax},${az}) y (${bx},${bz})`,
+      );
+    }
+  }
   assert.ok(level.npcSpots.length >= 28, "muchos puntos para conejos campistas");
   assert.ok(SCENARIO_FOREST.maxRabbits >= 9, "más conejos campistas a la vez");
 
@@ -67,7 +91,6 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.equal(def.fireControlMaxLevel, 3, "tres niveles de mejora");
   assert.equal(center.rabbits.length, 6, "conejos del centro, incluidos tres niños campistas");
   assert.equal(center.rabbits.filter((r) => r.role === "nino").length, 3, "tres conejitos niños campistas");
-  const colliders = levelColliders(level);
   for (const rabbit of center.rabbits) {
     assert.equal(blocksPoint(colliders, rabbit.x, rabbit.z, 0.3), false, `${rabbit.id} tiene sitio libre`);
   }

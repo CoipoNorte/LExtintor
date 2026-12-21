@@ -236,6 +236,8 @@ interface GameNpc {
   homeX: number;
   homeZ: number;
   homeRadius: number;
+  /** Personalidad de los conejos campistas (índice en CAMPER_TRAITS). */
+  camperTrait?: number;
 }
 
 interface DebrisEntity {
@@ -316,6 +318,62 @@ const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
   A: "water", B: "foam", ABC: "powder", BC: "co2", D: "metal-dust", K: "wet-chemical", X: "powder",
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** Nombres y personalidades de los conejos campistas. */
+const CAMPER_NAMES = [
+  "Miga", "Tomás", "Nube", "Pipo", "Maní", "Lola", "Bruno", "Ceniza",
+  "Pepa", "Tino", "Rita", "Boni", "Trufa", "Chispa", "Bruma", "Coco",
+];
+const CAMPER_TRAITS: string[][] = [
+  [
+    "¡Hola, soy senderista! Conozco cada sendero de este bosque, hasta los que no están en el mapa.",
+    "Los tres puentes de madera cruzan el río; los de cuerda de los extremos son para valientes con prisa.",
+    "Si subes al norte por el camino central llegas al claro de tiro con arco. Apunta al círculo amarillo, no a mí.",
+    "Antes de una caminata larga reviso mis botas, mi cantimplora y que nadie haya dejado brasas encendidas.",
+  ],
+  [
+    "¡Soy el cocinero del campamento! El asador del centro es mi territorio sagrado.",
+    "Una zanahoria asada con un toque de hierbas es el mejor premio después de una oleada de focos.",
+    "Las mesas de picnic del centro tienen sitio para todos. Menos para el que deja la fogata encendida.",
+    "Para encender el asador usa poca leña y mira que no quede ninguna llama cuando terminemos de comer.",
+  ],
+  [
+    "¡Pío, soy el bromista del grupo! ¿Quieres oír un chiste? ¿Qué le dijo un extintor a un fuego? ¡Nos vemos en la próxima!",
+    "A los niños campistas les encanta esconderme las paletas. Un día las encontraré todas... o no.",
+    "Me encanta esconderme detrás de los arcos y saludar cuando pasa alguien. Nunca falla el susto.",
+    "Si ves una pelota rodando por el centro, probablemente la pateé yo. Bueno, la pateé dos veces.",
+  ],
+  [
+    "Eh... hola. Soy un poco tímido, pero me encanta charlar cuando hay calma en el campamento.",
+    "Prefiero las canoas junto al río: allí el agua suena raro y se está muy tranquilo.",
+    "A veces me quedo mirando las cañas de pescar sin moverme. Creo que los peces me tienen miedo.",
+    "Cuando hay una oleada de focos me escondo en el centro. No es cobardía, es estrategia.",
+  ],
+  [
+    "Soy el ratón de los libros... digo, el conejo lector. Aprendo mucho en el colegio, aunque sea aburrido.",
+    "Los carteles de los arcos dicen CAMPAMENTO. Antes decían otra cosa, pero nadie se acuerda.",
+    "El Conejo Instructor habla mucho y sabe mucho. Escúchalo cuando anuncie una oleada.",
+    "Si alguna vez te pierdes, busca la casona de madera del centro. Es el edificio más grande del claro.",
+  ],
+  [
+    "Mmm... ¿qué? Ah, perdona, me quedé dormido junto al tronco. ¡Soy el dormilón oficial!",
+    "Las mejores siestas del bosque se echan en la orilla del río, con el sol en la panza.",
+    "Una vez me dormí tanto que me taparon con una manta... y era una lona de la carpa de bomberos.",
+    "Si me ves quieto en un picnic, no estoy pensando: estoy echando la siesta de después de comer.",
+  ],
+  [
+    "¡Soy músico! Toco los troncos del centro como si fueran tambores. Los conejos pequeños bailan.",
+    "El río lleva el ritmo de todo el campamento: shhh, shhh, shhh. Suena a canción de cuna.",
+    "Cuando suena la campana de una oleada, toco más fuerte para que nadie se asuste.",
+    "En las fogatas de las zonas de acampada cantamos canciones de bomberos. La letra casi siempre es correcta.",
+  ],
+  [
+    "Soy pintor. Me encanta dibujar los pinos del borde: ahora son más bajos y caben en mi cuaderno.",
+    "Si ves una diana de tiro con arco con el centro amarillo, el que pintó los círculos fui yo.",
+    "Las canoas junto al río tienen el color exacto de la madera vieja. ¡Me costó tres intentos conseguirlo!",
+    "El centro del campamento es mi lienzo favorito: piedra, madera, flores y conejos por todas partes.",
+  ],
+];
 
 const MAX_FIRES = 12;
 const MAX_CHEESES = 3;
@@ -467,6 +525,7 @@ export class GameEngine {
   private scenarioHelpers: ScenarioHelper[] = [];
   private scenarioTipIndex = 0;
   private scenarioKidIndex = 0;
+  private camperTalks = new Map<string, number>();
   private tutorialRoom = 0;
   private tutorialDone = false;
   private tutorialPhase: "talk" | "choose" | "guide" | "done" = "talk";
@@ -929,6 +988,7 @@ export class GameEngine {
       this.scenarioHelpers = [];
       this.scenarioTipIndex = 0;
       this.scenarioKidIndex = 0;
+      this.camperTalks.clear();
       this.initialFires = 1;
       this.spreadTotal = 999;
       this.spreadRemaining = 999;
@@ -1119,23 +1179,32 @@ export class GameEngine {
       [cx, cz + 8], [cx, depth / 2 - 1.5],
       [cx - 8, cz], [-width / 2 + 1.5, cz],
       [cx + 8, cz], [width / 2 - 1.5, cz],
-      [cx - 6, cz + 6], [-width / 2 + 2, depth / 2 - 2],
-      [cx + 6, cz + 6], [width / 2 - 2, depth / 2 - 2],
     ];
     const trails: Array<Array<[number, number]>> = [];
     const bridgeX = [-15, 0, 15];
     const riverZ = -14;
     for (const bx of bridgeX) {
-      trails.push([[cx, cz], [bx, -10.4]]);
+      // Los caminos a los puentes salen del arco sur, no del centro: así no
+      // cruzan la casona ni las mesas de las esquinas.
+      trails.push([[cx, -8], [bx, -10.4]]);
       trails.push([[bx, riverZ - 3.5], [bx, -depth / 2 + 2]]);
       trails.push([[bx, -depth / 2 + 2], [bx - 8, -depth / 2 + 2.6]]);
       trails.push([[bx, -depth / 2 + 2], [bx + 8, -depth / 2 + 2.6]]);
+    }
+    // Senderos de los puentes de cuerda, en los extremos del río.
+    for (const bx of [-29.2, 29.2]) {
+      const inward = bx < 0 ? 7 : -7;
+      trails.push([[bx, 0], [bx, -8]]);
+      trails.push([[bx, -8], [bx, riverZ + 2.9]]);
+      trails.push([[bx, riverZ - 2.9], [bx, -depth / 2 + 2]]);
+      trails.push([[bx, -depth / 2 + 2], [bx + inward, -depth / 2 + 2.6]]);
     }
     const lines: Array<Array<[number, number]>> = [
       ...ring.map((p, i): Array<[number, number]> => [p, ring[(i + 1) % ring.length]]),
       ...spokes.map((p): Array<[number, number]> => [[cx, cz], p]),
       ...trails,
-      [[cx + 3.6, cz + 3.3], [cx + 5.6, cz + 5.1]],
+      [[cx + 2.6, cz + 4.8], [cx + 4.3, cz + 5.4]],
+      [[cx + 4.3, cz + 5.4], [cx + 6.1, cz + 5.6]],
       [[cx - 2.6, cz - 2.0], [cx, cz - 2.8]],
     ];
     for (const [a, c] of lines) {
@@ -2485,7 +2554,8 @@ export class GameEngine {
         const spot = this.level.npcSpots[Math.floor((i * total) / count)];
         if (this.npcs.some((n) => n.id === spot.id)) continue;
         const npc = this.makeNpc(spot, def.costume);
-        npc.name = "Conejo Campista";
+        npc.name = `Conejo ${CAMPER_NAMES[i % CAMPER_NAMES.length]}`;
+        npc.camperTrait = (i * 3 + 1) % CAMPER_TRAITS.length;
         this.npcs.push(npc);
       }
       return;
@@ -2549,7 +2619,9 @@ export class GameEngine {
     if (!free.length) return;
     const spot = free[Math.floor(Math.random() * free.length)];
     const npc = this.makeNpc(spot, def.costume);
-    npc.name = "Conejo Campista";
+    const wild = this.npcs.filter((n) => !n.role).length;
+    npc.name = `Conejo ${CAMPER_NAMES[(wild + Math.floor(Math.random() * 3)) % CAMPER_NAMES.length]}`;
+    npc.camperTrait = (wild + Math.floor(Math.random() * CAMPER_TRAITS.length)) % CAMPER_TRAITS.length;
     this.npcs.push(npc);
     audio.sfx("rabbit-chatter", 0.4);
     this.callbacks.onToast("UN CONEJO CAMPISTA LLEGA AL CLARO", "info");
@@ -2998,9 +3070,14 @@ export class GameEngine {
       "Los niños campistas corretean por todas partes. Si te hablan de zanahorias, no te preocupes: así se divierten.",
       "Cuando suena la voz de la campana, todo el mundo corre al centro. Allí no nacen focos y se respira tranquilo.",
     ];
-    const text = lore[this.scenarioTipIndex % lore.length];
+    // Cada campista tiene nombre y personalidad propias: primero comparte
+    // frases de su carácter y luego sigue con las historias del campamento.
+    const traitLines = CAMPER_TRAITS[(npc.camperTrait ?? 0) % CAMPER_TRAITS.length];
+    const pool = [...traitLines, ...lore];
+    const talkIndex = this.camperTalks.get(npc.id) ?? 0;
+    this.camperTalks.set(npc.id, talkIndex + 1);
     this.scenarioTipIndex += 1;
-    this.openScenarioDialogue(npc, npc.name, text, null, 7);
+    this.openScenarioDialogue(npc, npc.name, pool[talkIndex % pool.length], null, 7);
   }
 
   private makeScenarioHole(x: number, z: number): THREE.Group {

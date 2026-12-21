@@ -223,6 +223,11 @@ export function generateTutorialLevel(): LevelDef {
     picnic: { w: 2.1, d: 1.5, h: 0.74, variant: 0 },
     cabin: { w: 5.0, d: 3.4, h: 2.4, variant: 0 },
     grill: { w: 1.5, d: 0.85, h: 0.95, variant: 0 },
+    target: { w: 1.2, d: 0.6, h: 1.9, variant: 0 },
+    canoe: { w: 3.2, d: 0.9, h: 0.45, variant: 0 },
+    fishing: { w: 0.5, d: 1.2, h: 1.1, variant: 0 },
+    paddle: { w: 1.1, d: 0.45, h: 0.2, variant: 0 },
+    ball: { w: 0.4, d: 0.4, h: 0.4, variant: 0 },
     water: { w: 4.0, d: 4.6, h: 0.08, variant: 0 },
     bridge: { w: 5.2, d: 6.6, h: 1.0, variant: 0 },
   };

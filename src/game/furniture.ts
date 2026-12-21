@@ -401,67 +401,42 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
       } else if (exit) {
-        // Carpa de salida: puerta verde, cartel EXIT en el faldón y un cartel
-        // grande de pie «SALIDA / EXIT» delante, mirando hacia donde se llega.
+        // Carpa de salida: puerta verde y, encima de la cumbrera, el mismo
+        // símbolo de escalera que usa el mapa para marcar la salida.
         b.box(g, 0, f.h * 0.24, f.d / 2 + 0.06, f.w * 0.34, f.h * 0.48, 0.03, "#2f5e3b");
         b.box(g, 0, f.h * 0.44, f.d / 2 + 0.08, f.w * 0.38, 0.05, 0.03, "#f5d25a");
-        // Cartel del faldón (ajustado al triángulo de la carpa).
-        const gableCanvas = document.createElement("canvas");
-        gableCanvas.width = 512;
-        gableCanvas.height = 160;
-        const gctx = gableCanvas.getContext("2d")!;
-        gctx.fillStyle = "#fdf8ea";
-        gctx.fillRect(0, 0, 512, 160);
-        gctx.strokeStyle = "#2a6b3f";
-        gctx.lineWidth = 14;
-        gctx.strokeRect(8, 8, 496, 144);
-        gctx.fillStyle = "#2a6b3f";
-        gctx.font = "900 96px system-ui, sans-serif";
-        gctx.textAlign = "center";
-        gctx.textBaseline = "middle";
-        gctx.fillText("EXIT", 256, 84);
-        const gableTex = new THREE.CanvasTexture(gableCanvas);
-        gableTex.colorSpace = THREE.SRGBColorSpace;
-        const gableMat = new THREE.MeshBasicMaterial({ map: gableTex, transparent: true });
+        const stairCanvas = document.createElement("canvas");
+        stairCanvas.width = 256;
+        stairCanvas.height = 256;
+        const sctx = stairCanvas.getContext("2d")!;
+        sctx.fillStyle = "#f3b04a";
+        sctx.fillRect(0, 0, 256, 256);
+        sctx.strokeStyle = "#241b14";
+        sctx.lineWidth = 18;
+        sctx.strokeRect(9, 9, 238, 238);
+        sctx.strokeStyle = "#241b14";
+        sctx.lineWidth = 34;
+        sctx.lineJoin = "miter";
+        sctx.lineCap = "square";
+        sctx.beginPath();
+        sctx.moveTo(42, 198);
+        sctx.lineTo(104, 198);
+        sctx.lineTo(104, 134);
+        sctx.lineTo(166, 134);
+        sctx.lineTo(166, 70);
+        sctx.lineTo(218, 70);
+        sctx.stroke();
+        const stairTex = new THREE.CanvasTexture(stairCanvas);
+        stairTex.colorSpace = THREE.SRGBColorSpace;
+        const stairMat = new THREE.MeshBasicMaterial({ map: stairTex, transparent: true });
+        const boardY = f.h + 0.38;
+        b.box(g, 0, boardY, 0, 0.9, 0.9, 0.1, "#6d5138");
         for (const dir of [1, -1]) {
-          const panel = new THREE.Mesh(new THREE.PlaneGeometry(f.w * 0.5, 0.24), gableMat);
-          panel.position.set(0, f.h * 0.38, dir * (f.d / 2 + 0.085));
-          if (dir < 0) panel.rotation.y = Math.PI;
-          g.add(panel);
+          const face = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.76), stairMat);
+          face.position.set(0, boardY, dir * 0.056);
+          if (dir < 0) face.rotation.y = Math.PI;
+          g.add(face);
         }
-        // Cartel de pie delante de la puerta.
-        const signCanvas = document.createElement("canvas");
-        signCanvas.width = 512;
-        signCanvas.height = 192;
-        const sctx = signCanvas.getContext("2d")!;
-        sctx.fillStyle = "#fdf8ea";
-        sctx.fillRect(0, 0, 512, 192);
-        sctx.strokeStyle = "#2a6b3f";
-        sctx.lineWidth = 16;
-        sctx.strokeRect(10, 10, 492, 172);
-        sctx.fillStyle = "#1f5a34";
-        sctx.font = "900 86px system-ui, sans-serif";
-        sctx.textAlign = "center";
-        sctx.textBaseline = "middle";
-        sctx.fillText("SALIDA", 256, 72);
-        sctx.font = "800 54px system-ui, sans-serif";
-        sctx.fillStyle = "#2a6b3f";
-        sctx.fillText("EXIT  >", 256, 140);
-        const signTex = new THREE.CanvasTexture(signCanvas);
-        signTex.colorSpace = THREE.SRGBColorSpace;
-        const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true });
-        const signZ = f.d / 2 + 0.55;
-        for (const sx of [-1, 1]) {
-          b.cylinder(g, sx * 0.5, 0.72, signZ, 0.05, 1.44, "#6d5138");
-        }
-        b.box(g, 0, 1.46, signZ, 1.42, 0.56, 0.08, "#b98f61");
-        for (const dir of [1, -1]) {
-          const board = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.46), signMat);
-          board.position.set(0, 1.46, signZ + dir * 0.045);
-          if (dir < 0) board.rotation.y = Math.PI;
-          g.add(board);
-        }
-        b.flat(g, 0, 0.034, signZ + 0.55, 1.1, 0.26, "#2a6b3f");
       }
       break;
     }
@@ -672,19 +647,99 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "bridge": {
-      // Puente de tablones sobre el río, con pasamanos a los dos lados.
+      // Puente de tablones sobre el río. Las variantes 3 y 4 son puentes de
+      // cuerda estrechos: tablas cortas, postes y cuerdas tensas.
+      const rope = f.variant >= 3;
       const planks = 9;
       for (let i = 0; i < planks; i++) {
         const z = -f.d / 2 + 0.35 + i * ((f.d - 0.7) / (planks - 1));
-        b.box(g, 0, 0.1, z, f.w, 0.09, 0.5, i % 2 ? "#b08555" : "#a67c4e");
+        b.box(g, 0, 0.1, z, rope ? f.w * 0.62 : f.w, rope ? 0.07 : 0.09, rope ? 0.34 : 0.5, rope ? (i % 2 ? "#c79a63" : "#b08555") : (i % 2 ? "#b08555" : "#a67c4e"));
       }
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * (f.w / 2 - 0.4), 0.02, 0, 0.24, 0.16, f.d, "#6d5138");
-        for (const sz of [-1, 0, 1]) {
-          b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (f.d / 2 - 0.25), 0.14, 0.9, 0.14, "#6d5138");
+      if (rope) {
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            b.cylinder(g, sx * (f.w * 0.36), 0.44, sz * (f.d / 2 - 0.22), 0.055, 0.88, "#6d5138");
+          }
+          for (const railY of [0.42, 0.78]) {
+            const rail = b.cylinder(g, sx * (f.w * 0.36), railY, 0, 0.028, f.d - 0.3, "#d8c08a");
+            rail.rotation.x = Math.PI / 2;
+          }
         }
-        b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
+      } else {
+        for (const sx of [-1, 1]) {
+          b.box(g, sx * (f.w / 2 - 0.4), 0.02, 0, 0.24, 0.16, f.d, "#6d5138");
+          for (const sz of [-1, 0, 1]) {
+            b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (f.d / 2 - 0.25), 0.14, 0.9, 0.14, "#6d5138");
+          }
+          b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
+        }
       }
+      break;
+    }
+    case "target": {
+      // Diana de tiro con arco: pie de madera y círculos de colores.
+      const rings: Array<[number, string]> = [
+        [0.52, "#f4efe0"],
+        [0.41, "#c9483a"],
+        [0.29, "#f4efe0"],
+        [0.17, "#c9483a"],
+        [0.08, "#f2c94c"],
+      ];
+      rings.forEach(([r, color], index) => {
+        const disc = b.cylinder(g, 0, f.h * 0.68, 0.04 + index * 0.015, r, 0.04, color);
+        disc.rotation.x = Math.PI / 2;
+      });
+      for (const side of [-1, 1]) {
+        const leg = b.box(g, side * f.w * 0.3, f.h * 0.34, 0, 0.09, f.h * 0.68, 0.1, "#6d5138");
+        leg.rotation.z = side * 0.14;
+        b.box(g, side * f.w * 0.38, 0.04, 0.12, 0.2, 0.08, 0.5, "#5a412c");
+      }
+      b.box(g, 0, f.h * 0.34, -0.06, f.w * 0.62, 0.07, 0.08, "#8a6844");
+      break;
+    }
+    case "canoe": {
+      // Canoa de madera junto al río: casco ovalado, asientos y borde.
+      const hull = new THREE.Mesh(b.unitSphere, b.mat("#a67c4e"));
+      hull.position.set(0, 0.2, 0);
+      hull.scale.set(f.w, 0.44, f.d);
+      hull.castShadow = true;
+      hull.receiveShadow = true;
+      g.add(hull);
+      b.flat(g, 0, 0.415, 0, f.w * 0.78, f.d * 0.6, "#5a3d26");
+      for (const sx of [-0.34, 0.34]) {
+        b.box(g, sx * f.w, 0.41, 0, 0.16, 0.05, f.d * 0.72, "#c79a63");
+      }
+      b.box(g, 0, 0.36, 0, f.w * 0.3, 0.05, 0.05, "#c9483a");
+      break;
+    }
+    case "fishing": {
+      // Caña de pescar clavada en la orilla, con sedal y cubo.
+      const rod = b.cylinder(g, 0, 0.58, 0, 0.022, 1.15, "#6d5138");
+      rod.rotation.x = 0.42;
+      const tipY = 1.08;
+      const tipZ = 0.46;
+      b.cylinder(g, 0, tipY, tipZ, 0.006, 0.72, "#e8e2d2", false);
+      b.box(g, 0.24, 0.16, 0.1, 0.26, 0.3, 0.26, "#7d93a8");
+      b.box(g, 0.24, 0.32, 0.1, 0.28, 0.05, 0.28, "#9bb0c2");
+      break;
+    }
+    case "paddle": {
+      // Paleta de madera para jugar, tumbada en el suelo.
+      const shaft = b.box(g, 0, 0.06, 0, f.w * 0.62, 0.06, 0.08, "#b08555");
+      shaft.rotation.y = 0.1;
+      const blade = b.sphere(g, -f.w * 0.4, 0.07, 0.02, 0.22, "#c79a63", 0.16);
+      blade.scale.x *= 1.25;
+      blade.scale.z *= 0.8;
+      b.box(g, f.w * 0.32, 0.06, -0.02, 0.14, 0.07, 0.12, "#8a6844");
+      break;
+    }
+    case "ball": {
+      // Pelota de colores para los niños campistas.
+      const colors = ["#e8822f", "#5fa8d3", "#d95c5c", "#f2c94c"];
+      const color = colors[f.variant % colors.length];
+      b.sphere(g, 0, 0.19, 0, 0.19, color);
+      b.box(g, 0, 0.19, 0.185, 0.32, 0.05, 0.02, "#fdf8ea", false);
+      b.box(g, 0.185, 0.19, 0, 0.02, 0.05, 0.32, "#fdf8ea", false);
       break;
     }
   }
