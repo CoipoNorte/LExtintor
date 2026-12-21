@@ -294,5 +294,86 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.box(g, 0, f.h - 0.05, 0, f.w + 0.05, 0.08, f.d + 0.06, "#5e746c");
       break;
     }
+    case "tree": {
+      // Árbol de bosque: tronco fino y copa de varias bolas. La colisión es
+      // solo el tronco, así que Momo puede pasar bajo la copa.
+      const leaf = ["#4f7a3f", "#5c8a48", "#3f6b39", "#6b9450"][f.variant % 4];
+      const leafLight = ["#6f9b55", "#7aaa5f", "#5c8a48", "#86b069"][f.variant % 4];
+      b.cylinder(g, 0, f.h * 0.34, 0, 0.16 + f.w * 0.04, f.h * 0.68, "#6b4f35");
+      b.cylinder(g, 0, 0.1, 0, f.w * 0.28, 0.2, "#5a412c");
+      const r = f.w * 1.15;
+      b.sphere(g, 0, f.h * 0.78, 0, r, leaf, 0.92);
+      b.sphere(g, r * 0.55, f.h * 0.9, r * 0.2, r * 0.66, leafLight, 0.9);
+      b.sphere(g, -r * 0.6, f.h * 0.84, -r * 0.18, r * 0.6, leaf, 0.95);
+      b.sphere(g, r * 0.15, f.h * 1.02, -r * 0.45, r * 0.52, leafLight, 1);
+      break;
+    }
+    case "log": {
+      // Tronco caído: cilindro tumbado con vetas y musgo.
+      const radius = f.d / 2;
+      const body = b.cylinder(g, 0, radius, 0, radius, f.w, "#7a5a3a");
+      body.rotation.z = Math.PI / 2;
+      const bark = b.cylinder(g, 0, radius * 0.98, 0, radius * 0.92, f.w * 0.99, "#6a4b30");
+      bark.rotation.z = Math.PI / 2;
+      for (const side of [-1, 1]) {
+        const cut = b.cylinder(g, side * (f.w / 2 + 0.005), radius, 0, radius * 0.86, 0.02, "#c9a978");
+        cut.rotation.z = Math.PI / 2;
+        const ring = b.cylinder(g, side * (f.w / 2 + 0.02), radius, 0, radius * 0.42, 0.015, "#a9895e");
+        ring.rotation.z = Math.PI / 2;
+      }
+      b.sphere(g, f.w * 0.18, radius * 1.75, 0.03, radius * 0.55, "#5f7f45", 0.5);
+      b.sphere(g, -f.w * 0.28, radius * 1.7, -0.04, radius * 0.4, "#6f8f4d", 0.5);
+      break;
+    }
+    case "stump": {
+      const r = f.w / 2;
+      b.cylinder(g, 0, f.h / 2, 0, r, f.h, "#6d4e33");
+      b.cylinder(g, 0, f.h - 0.01, 0, r * 0.92, 0.06, "#c2a273");
+      b.cylinder(g, 0, f.h + 0.012, 0, r * 0.52, 0.02, "#a8875c");
+      for (const side of [-1, 0, 1]) {
+        b.box(g, side * r * 0.6, 0.07, r * 0.8, 0.16, 0.14, 0.34, "#5e4129");
+      }
+      break;
+    }
+    case "rock": {
+      b.sphere(g, 0, f.h * 0.42, 0, f.w * 0.55, "#8a8c83", 0.68);
+      b.sphere(g, f.w * 0.38, f.h * 0.28, f.w * 0.2, f.w * 0.3, "#777a72", 0.7);
+      b.sphere(g, -f.w * 0.3, f.h * 0.24, -f.w * 0.24, f.w * 0.26, "#9a9c92", 0.65);
+      b.sphere(g, 0, f.h * 0.62, 0, f.w * 0.22, "#6f8a4a", 0.25);
+      break;
+    }
+    case "tent": {
+      // Tienda de campaña tipo A con puerta oscura y poste central.
+      const fabric = f.variant % 2 ? "#c9744c" : "#4f7f5e";
+      const fabricDark = f.variant % 2 ? "#a85b3a" : "#3f6b4e";
+      for (const side of [-1, 1]) {
+        const panel = b.box(g, side * f.w * 0.25, f.h * 0.48, 0, f.w * 0.58, 0.07, f.d, side > 0 ? fabric : fabricDark);
+        panel.rotation.z = side * 0.6;
+      }
+      b.cylinder(g, 0, f.h * 0.98, 0, 0.05, f.d + 0.1, "#6e5a44").rotation.x = Math.PI / 2;
+      b.box(g, 0, f.h * 0.3, f.d / 2 + 0.01, f.w * 0.34, f.h * 0.6, 0.03, "#241c14");
+      b.box(g, 0, f.h * 0.06, f.d / 2 + 0.02, f.w * 0.5, 0.12, 0.04, fabricDark);
+      for (const sx of [-1, 1]) {
+        b.cylinder(g, sx * f.w * 0.46, 0.1, f.d * 0.48, 0.025, 0.2, "#2c2b29");
+      }
+      break;
+    }
+    case "campfire": {
+      // Fogata: anillo de piedras, leños quemados y ceniza.
+      const stones = 8;
+      for (let i = 0; i < stones; i++) {
+        const a = (i / stones) * Math.PI * 2;
+        b.sphere(g, Math.cos(a) * f.w * 0.46, 0.1, Math.sin(a) * f.d * 0.46, 0.16, i % 2 ? "#8a8c83" : "#777a72", 0.7);
+      }
+      b.flat(g, 0, 0.03, 0, f.w * 0.62, f.d * 0.62, "#5d5a52");
+      for (const rot of [0.4, -0.6, 1.2]) {
+        const log = b.box(g, 0, 0.13, 0, f.w * 0.6, 0.11, 0.14, "#3e2c1e");
+        log.rotation.y = rot;
+      }
+      for (const [dx, dz] of [[-0.12, 0.08], [0.16, -0.1], [0.02, -0.2]] as const) {
+        b.sphere(g, dx, 0.1, dz, 0.05, "#d97b32");
+      }
+      break;
+    }
   }
 }

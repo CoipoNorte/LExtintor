@@ -331,6 +331,8 @@ export default function GameHud({
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
   const tutorial = hud.tutorial;
+  const scenario = hud.scenario;
+  const scenarioTime = scenario ? Math.max(0, scenario.time) : 0;
   const cloudInner = tutorial ? (
     <>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -377,7 +379,7 @@ export default function GameHud({
           <div className="flex min-w-0 flex-col items-start gap-1">
             <div className="hud-glass flex items-center gap-2 px-2.5 py-1.5">
               <span className="font-display text-[11px] font-extrabold uppercase leading-none tracking-[0.08em] text-cream/90">
-                {tutorial ? "Tutorial" : `Piso ${pad(hud.floor)}`}
+                {tutorial ? "Tutorial" : scenario ? scenario.name : `Piso ${pad(hud.floor)}`}
               </span>
               <span className="h-3 w-px bg-cream/20" />
               <span className="tabular font-display text-[13px] font-extrabold leading-none text-ember">
@@ -398,6 +400,18 @@ export default function GameHud({
               {tutorial ? (
                 <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
                   Sala {tutorial.room}/{tutorial.total}
+                </span>
+              ) : scenario ? (
+                <span className="flex items-center gap-1">
+                  <ClockIcon className={cn("h-3 w-3", scenarioTime <= 5 ? "text-fire animate-flicker" : "text-ember/90")} />
+                  <span
+                    className={cn(
+                      "tabular text-[10px] font-semibold leading-none",
+                      scenarioTime <= 5 ? "text-fire" : "text-cream/90",
+                    )}
+                  >
+                    {scenarioTime.toFixed(1)} s
+                  </span>
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
@@ -425,6 +439,31 @@ export default function GameHud({
                 {hud.extinguisher}
               </span>
             </div>
+
+            {scenario && (
+              <div className="hud-glass flex items-center gap-2 px-2 py-1">
+                <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-cream/55">Intensidad</span>
+                <span className="flex gap-0.5" aria-label={`Intensidad ${scenario.intensity.toFixed(1)} de 5`}>
+                  {[1, 2, 3, 4, 5].map((step) => (
+                    <span
+                      key={step}
+                      className={cn(
+                        "h-2 w-2.5 rounded-sm",
+                        scenario.intensity >= step
+                          ? scenario.intensity >= 4
+                            ? "bg-fire"
+                            : "bg-ember"
+                          : "bg-cream/15",
+                      )}
+                    />
+                  ))}
+                </span>
+                <span className="h-3 w-px bg-cream/15" />
+                <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
+                  {scenario.calmed}/{scenario.maxRabbits} conejos calmados
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -436,18 +475,20 @@ export default function GameHud({
             transform: "translate(-50%, -50%)",
           }}
         >
-          <button
-            type="button"
-            onClick={onOpenMap}
-            aria-label="Abrir mapa"
-            title="Abrir mapa (Tab)"
-            className="hud-minimap-card"
-            style={{
-              width: `min(45vw, calc(clamp(82px, 12vw, 112px) * ${layout.minimapScale}))`,
-            }}
-          >
-            <Minimap hud={hud} level={level} compact />
-          </button>
+          {!scenario && (
+            <button
+              type="button"
+              onClick={onOpenMap}
+              aria-label="Abrir mapa"
+              title="Abrir mapa (Tab)"
+              className="hud-minimap-card"
+              style={{
+                width: `min(45vw, calc(clamp(82px, 12vw, 112px) * ${layout.minimapScale}))`,
+              }}
+            >
+              <Minimap hud={hud} level={level} compact />
+            </button>
+          )}
           <div className="flex items-center justify-end gap-1">
             {fullscreenSupported && (
               <button

@@ -339,7 +339,9 @@ export function PauseOverlay({
       <div className="mt-2.5">
         <StatGrid
           items={[
-            { label: "Piso", value: String(hud.floor).padStart(2, "0") },
+            hud.scenario
+              ? { label: "Tiempo", value: `${Math.max(0, hud.scenario.time).toFixed(1)} s` }
+              : { label: "Piso", value: String(hud.floor).padStart(2, "0") },
             { label: "Puntos", value: formatScore(hud.score) },
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
           ]}
@@ -551,8 +553,8 @@ export function GameOverOverlay({
         <MenuHeader
           icon={SmokeIcon}
           tone="bg-fire/20"
-          eyebrow="Fin del turno"
-          title="El fuego ganó esta vez."
+          eyebrow={result.scenario ? `Supervivencia · ${result.scenario.name}` : "Fin del turno"}
+          title={result.scenario ? "Se acabó el tiempo." : "El fuego ganó esta vez."}
           subtitle={result.cause}
         />
         <div className="relative shrink-0">
@@ -572,14 +574,30 @@ export function GameOverOverlay({
             {formatScore(result.score)}
           </p>
           <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.1em] text-cream/50">
-            Piso {String(result.floor).padStart(2, "0")} · {result.extinguished} focos
+            {result.scenario
+              ? `${result.scenario.time.toFixed(1)} s aguantados · ${result.extinguished} focos · ${result.scenario.calmed} conejos`
+              : `Piso ${String(result.floor).padStart(2, "0")} · ${result.extinguished} focos`}
           </p>
           <FlameIcon className="absolute -right-2 -top-1 h-12 w-12 text-fire/35" />
         </div>
         <div className="rounded-2xl border border-ink/12 bg-white/45 p-2">
-          <p className="eyebrow !opacity-55">Mejores turnos</p>
+          <p className="eyebrow !opacity-55">{result.scenario ? "Tu marca" : "Mejores turnos"}</p>
           <div className="mt-1">
-            <HighScoreTable scores={scores} compact highlightId={scores[0]?.id} />
+            {result.scenario ? (
+              <div className="px-1 py-1 text-ink">
+                <p className="tabular font-display text-[22px] font-extrabold leading-none">
+                  {formatScore(result.score)}
+                </p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-soft/70">
+                  {isRecord ? "¡Nuevo récord!" : "Sigue intentándolo"}
+                </p>
+                <p className="mt-1 text-[9px] leading-snug text-ink-soft/65">
+                  Intensidad final {result.scenario.intensity.toFixed(1)} de 5.
+                </p>
+              </div>
+            ) : (
+              <HighScoreTable scores={scores} compact highlightId={scores[0]?.id} />
+            )}
           </div>
         </div>
       </div>
@@ -588,8 +606,8 @@ export function GameOverOverlay({
         <MenuAction
           variant="primary"
           icon={RestartIcon}
-          title="Jugar otro turno"
-          subtitle="Vuelve a empezar con más calma."
+          title={result.scenario ? "Reintentar escenario" : "Jugar otro turno"}
+          subtitle={result.scenario ? "Vuelve al claro y aguanta más tiempo." : "Vuelve a empezar con más calma."}
           onClick={onRestart}
         />
         <div className="grid grid-cols-2 gap-1.5">

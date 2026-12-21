@@ -1,9 +1,10 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
+import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "log" | "stump" | "rock" | "tent" | "campfire";
 
 export interface FurnitureDef {
   id: string;
@@ -160,6 +161,8 @@ export interface LevelDef {
   layoutName: string;
   /** Nivel especial "Tipos de Extintores" (sin escalera ni colisión de escalera). */
   tutorial?: boolean;
+  /** Escenario de supervivencia: mapa abierto, sin escalera ni salas. */
+  scenario?: ScenarioId;
   rooms: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
@@ -196,8 +199,9 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
-  rack: "servidor", counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
+  rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
   mug: "taza", papers: "papeles", box: "caja",
+  tree: "árbol", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", campfire: "fogata",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -770,7 +774,7 @@ export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
-    ...(level.tutorial ? [] : [stairsBounds(level)]),
+    ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),
   ];
 }
 

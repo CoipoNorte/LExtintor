@@ -368,6 +368,8 @@ export function LevelsModal({
   onContinue,
   onStart,
   onTutorial,
+  onScenario,
+  scenarioBest,
 }: {
   open: boolean;
   savedRun: RunSave | null;
@@ -375,6 +377,8 @@ export function LevelsModal({
   onContinue: () => void;
   onStart: () => void;
   onTutorial: () => void;
+  onScenario: () => void;
+  scenarioBest: number | null;
 }) {
   if (!open) return null;
   return (
@@ -382,7 +386,7 @@ export function LevelsModal({
       <MenuHeader
         eyebrow="Empezar turno"
         title="Niveles"
-        subtitle="Elige el turno normal o aprende con el nivel especial de extintores."
+        subtitle="Elige el turno normal, el modo supervivencia o el nivel de extintores."
         icon={PlayIcon}
         onClose={onClose}
       />
@@ -421,6 +425,19 @@ export function LevelsModal({
             }}
           />
         )}
+        <MenuAction
+          title="Supervivencia · Forestal"
+          subtitle={
+            scenarioBest !== null
+              ? `Escenario único, extintor de agua. Récord: ${formatScore(scenarioBest)} pts`
+              : "Escenario único, extintor de agua. Apaga focos y gana tiempo."
+          }
+          icon={FlameIcon}
+          onClick={() => {
+            onClose();
+            onScenario();
+          }}
+        />
         <MenuAction
           title="Tipos de Extintores"
           subtitle="Nivel especial: aprende cada clase de fuego con el Conejo Científico."

@@ -208,6 +208,13 @@ export function generateTutorialLevel(): LevelDef {
     mug: { w: 0.26, d: 0.26, h: 0.1, variant: 0 },
     papers: { w: 0.36, d: 0.28, h: 0.1, variant: 0 },
     box: { w: 0.58, d: 0.48, h: 0.72, variant: 0 },
+    // Muebles de escenario (no se usan en este nivel).
+    tree: { w: 1.0, d: 1.0, h: 3.0, variant: 0 },
+    log: { w: 2.4, d: 0.7, h: 0.55, variant: 0 },
+    stump: { w: 0.9, d: 0.9, h: 0.5, variant: 0 },
+    rock: { w: 1.2, d: 1.2, h: 0.5, variant: 0 },
+    tent: { w: 2.6, d: 2.2, h: 1.5, variant: 0 },
+    campfire: { w: 1.3, d: 1.3, h: 0.3, variant: 0 },
   };
 
   TUTORIAL_STAGES.forEach((stage, index) => {
