@@ -238,6 +238,7 @@ export default function App() {
       },
     });
     engineRef.current = engine;
+    engine.setDebugMode(debugMode);
     engine.setFps(controls.fps ?? 60);
     return () => {
       engine.dispose();
@@ -258,6 +259,10 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setXUnlocked(xUnlocked);
   }, [xUnlocked]);
+
+  useEffect(() => {
+    engineRef.current?.setDebugMode(debugMode);
+  }, [debugMode]);
 
   useEffect(() => {
     engineRef.current?.setXEnabled(xEnabled);

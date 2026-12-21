@@ -595,6 +595,7 @@ export class GameEngine {
   private gameOverSent = false;
   private xUnlocked = false;
   private xEnabled = true;
+  private debugMode = false;
   private cheer = 0;
   private idleTimer = 0;
   private fireAmbientTimer = 0;
@@ -916,10 +917,10 @@ export class GameEngine {
     // El extintor Tipo X se recoge en la esquina superior derecha de la sala
     // de la escalera. En el piso 99 aparece aunque no esté desbloqueado; al
     // recogerlo se desbloquea y desde entonces está en todos los pisos.
-    if (!demo && !tutorial && !scenario && this.xEnabled) {
-      if ((this.floor >= 99 || this.xUnlocked) && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
-        level.extinguisherStations.push(xStationForLevel(level));
-      }
+    const showXStation = this.xEnabled || this.debugMode;
+    const xAvailableHere = this.floor >= 99 || this.xUnlocked || this.debugMode;
+    if (!demo && !tutorial && !scenario && showXStation && xAvailableHere && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
+      level.extinguisherStations.push(xStationForLevel(level));
     }
     this.player.x = level.playerStart.x;
     this.player.z = level.playerStart.z;
@@ -1039,7 +1040,7 @@ export class GameEngine {
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
       stations: level.extinguisherStations
-        .filter((st) => st.extinguisher !== "X" || this.xEnabled)
+        .filter((st) => st.extinguisher !== "X" || this.xEnabled || this.debugMode)
         .map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
       layoutName: level.layoutName,
       npcSpots: level.npcSpots,
@@ -2892,7 +2893,7 @@ export class GameEngine {
       { id: "ext:A", label: `Agua (${EXTINGUISHER_NAMES.A})` },
       { id: "ext:ABC", label: `Polvo (${EXTINGUISHER_NAMES.ABC})` },
     ];
-    if (this.xUnlocked && this.xEnabled) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
+    if ((this.xUnlocked && this.xEnabled) || this.debugMode) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
     options.push({ id: "bombero-menu", label: "Volver" });
     this.openScenarioDialogue(npc, npc.name, "Elige el extintor que quieras llevar.", options);
   }
@@ -3008,7 +3009,7 @@ export class GameEngine {
     if (optionId.startsWith("ext:")) {
       const type = parseExtinguisherType(optionId.slice(4));
       if (!type) return;
-      if (type === "X" && !(this.xUnlocked && this.xEnabled)) return;
+      if (type === "X" && !(this.xUnlocked && this.xEnabled) && !this.debugMode) return;
       if (type !== "A" && type !== "ABC" && type !== "X") return;
       this.equipScenarioExtinguisher(type, npc);
       return;
@@ -3833,10 +3834,6 @@ export class GameEngine {
     if (stType && this.extinguisherType !== stType) {
       this.extinguisherType = stType;
     }
-    if (this.extinguisherType === "X" && !this.xUnlocked && this.floor >= 99) {
-      this.xUnlocked = true;
-      this.callbacks.onXUnlocked?.();
-    }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
     this.switchAnim = 1;
@@ -3863,11 +3860,18 @@ export class GameEngine {
   /** Activa o desactiva el Tipo X ya desbloqueado (menú principal y de pausa). */
   setXEnabled(enabled: boolean) {
     this.xEnabled = enabled;
-    if (!enabled && this.extinguisherType === "X") {
+    if (!enabled && this.extinguisherType === "X" && !this.debugMode) {
       this.extinguisherType = "ABC";
       this.rig.setExtinguisher("ABC");
       audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP.ABC);
     }
+    this.emitLevelInfo();
+    this.emitHud();
+  }
+
+  /** Activa o desactiva el modo debug en el motor (muestra el Tipo X en todos los pisos). */
+  setDebugMode(enabled: boolean) {
+    this.debugMode = enabled;
     this.emitLevelInfo();
     this.emitHud();
   }
@@ -3925,7 +3929,7 @@ export class GameEngine {
     const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
       : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xEnabled);
+    ).filter((s) => s.extinguisher !== "X" || this.xEnabled || this.debugMode);
     const px = this.player.x;
     const pz = this.player.z;
     for (const st of stations) {
@@ -3943,7 +3947,7 @@ export class GameEngine {
     const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
       : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xEnabled);
+    ).filter((s) => s.extinguisher !== "X" || this.xEnabled || this.debugMode);
     const px = this.player.x;
     const pz = this.player.z;
     let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
@@ -4159,6 +4163,9 @@ export class GameEngine {
     // occupied, drop Momo back at the floor entrance and keep everything else.
     const spotBlocked = blocksPoint(levelColliders(level), save.player.x, save.player.z);
     if (spotBlocked) save = { ...save, player: { ...level.playerStart, facing: save.player.facing } };
+    // Desbloquear el Tipo X si la partida guardada ya completó el piso 99.
+    const unlockXFromSave = !this.xUnlocked && save.floorClear?.floor === 99;
+    if (unlockXFromSave) this.xUnlocked = true;
     this.resetInput();
     this.buildLevel(save.floor, false, level);
     this.runId = save.runId;
@@ -4212,6 +4219,7 @@ export class GameEngine {
       }
     }
     if (save.extinguisher) this.setExtinguisher(parseExtinguisherType(save.extinguisher));
+    if (unlockXFromSave) this.callbacks.onXUnlocked?.();
     this.cleared = save.cleared;
     this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.updateStairState();
@@ -5611,6 +5619,11 @@ export class GameEngine {
   private enterStairs() {
     // Un escenario de Supervivencia nunca sube pisos del Edificio.
     if (this.scenarioId) return;
+    // El extintor Tipo X se desbloquea al completar el piso 99.
+    if (!this.demo && !this.tutorial && !this.xUnlocked && this.floor === 99) {
+      this.xUnlocked = true;
+      this.callbacks.onXUnlocked?.();
+    }
     const s = this.level.stairs;
     if (this.tutorial) {
       this.resetInput();
