@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { blocksPoint } from "../src/game/geometry";
 import { levelColliders } from "../src/game/level";
-import { generateScenarioLevel, checkScenarioNavigation } from "../src/game/scenarioLevel";
+import { generateScenarioLevel, checkScenarioNavigation, checkScenarioClearance } from "../src/game/scenarioLevel";
 import { getScenario, SCENARIO_FOREST } from "../src/game/scenarios";
 
 test("el escenario Forestal es grande, abierto y con todos los focos alcanzables", () => {
@@ -80,6 +80,7 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
     }
   }
   assert.ok(level.npcSpots.length >= 28, "muchos puntos para conejos campistas");
+  assert.equal(checkScenarioClearance(level).violations.length, 0, "cada elemento deja paso por los lados");
   assert.ok(SCENARIO_FOREST.maxRabbits >= 9, "más conejos campistas a la vez");
 
   const def = getScenario("forest")!;

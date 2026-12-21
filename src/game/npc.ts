@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 /** Rescuees are excitable office conejitos in little worker vests. */
 
 /** Disfraz según el escenario de supervivencia. */
-export type RabbitCostume = "campero" | "overol" | "lentes" | "cocinero" | "fundidor";
+export type RabbitCostume = "campero" | "overol" | "lentes" | "cocinero" | "fundidor" | "rescatista";
 
 export interface RabbitRig {
   root: THREE.Group;
@@ -61,6 +61,7 @@ function transform(geometry: THREE.BufferGeometry, pos: [number, number, number]
 
 const COSTUMES: Record<RabbitCostume, { vest: string; vestTrim: string; fur?: string }> = {
   campero: { vest: "#5f8a52", vestTrim: "#e8e0b4" },
+  rescatista: { vest: "#d9483b", vestTrim: "#fff3d6" },
   overol: { vest: "#4f6f9e", vestTrim: "#cdd8e8" },
   lentes: { vest: "#eef2ee", vestTrim: "#7f97a8" },
   cocinero: { vest: "#f4f1e8", vestTrim: "#c9c2b2" },
@@ -142,6 +143,12 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     // Casco de fundición amarillo con visera.
     add(sphere, "#f2c14e", [0, 0.88, 0.01], [0.2, 0.13, 0.19]);
     add(box, "#d9a33a", [0, 0.83, 0.22], [0.3, 0.03, 0.12]);
+  } else if (costume === "rescatista") {
+    // Casco blanco de rescate con cruz roja en la frente.
+    add(sphere, "#f4f1e8", [0, 0.87, 0.01], [0.2, 0.125, 0.19]);
+    add(box, "#f4f1e8", [0, 0.83, 0.21], [0.32, 0.035, 0.16]);
+    add(box, "#c1272d", [0, 0.88, 0.2], [0.07, 0.17, 0.04]);
+    add(box, "#c1272d", [0, 0.88, 0.2], [0.19, 0.06, 0.04]);
   } else if (costume === "overol") {
     // Gorra de trabajo azul.
     add(sphere, "#3d5c86", [0, 0.86, 0.01], [0.18, 0.08, 0.17]);

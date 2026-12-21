@@ -2,6 +2,9 @@ import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 
+/** Altura de la plataforma de la torre de observación (superficie superior). */
+export const TOWER_PLATFORM_Y = 2.36;
+
 export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef) {
   const g = new THREE.Group();
   g.position.set(f.x, f.elevation ?? 0, f.z);
@@ -362,12 +365,80 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "tent": {
+      if (f.variant === 4) {
+        // Carpa de salida rehecha desde cero, sin ningún letrero: pabellón
+        // verde y crema con pasos dorados de escalera en el techo, farolillos
+        // encendidos y una alfombra con flechas en la entrada.
+        const green = "#2f9e5b";
+        const greenDark = "#247c47";
+        const cream = "#f6edc8";
+        const gold = "#f2b33d";
+        const woodPost = "#6d5138";
+        const baseY = 0.12;
+        b.box(g, 0, 0.06, 0, f.w + 0.12, 0.12, f.d + 0.12, "#caa46e");
+        b.box(g, 0, 0.05, f.d / 2 + 0.34, 0.95, 0.1, 0.5, "#b58c58");
+        const postX = f.w / 2 - 0.13;
+        const postZ = f.d / 2 - 0.13;
+        const postH = f.h;
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            b.box(g, sx * postX, baseY + postH / 2, sz * postZ, 0.14, postH, 0.14, woodPost);
+          }
+        }
+        // Fondo cerrado verde oscuro y barandillas laterales: la boca queda abierta.
+        b.box(g, 0, baseY + postH * 0.5, -postZ + 0.04, f.w - 0.3, postH * 0.86, 0.08, "#1f4d36");
+        for (const sx of [-1, 1]) {
+          b.box(g, sx * postX, baseY + postH * 0.5, 0, 0.07, 0.09, f.d - 0.34, greenDark);
+          b.box(g, sx * postX, baseY + postH * 0.68, 0, 0.07, 0.09, f.d - 0.34, green);
+        }
+        // Techo a dos aguas con faldón verde, otro crema y bordes dorados.
+        const eaveY = baseY + postH;
+        const roofH = 0.56;
+        const halfW = f.w / 2 + 0.16;
+        const slope = Math.hypot(halfW, roofH);
+        const angle = Math.atan2(roofH, halfW);
+        for (const side of [-1, 1]) {
+          const panel = b.box(g, side * halfW * 0.5, eaveY + roofH / 2, 0, slope, 0.07, f.d + 0.34, side > 0 ? green : cream);
+          panel.rotation.z = -side * angle;
+          const trim = b.box(g, side * halfW * 0.5 - side * 0.02, eaveY + roofH + 0.04, 0, slope + 0.06, 0.09, f.d + 0.42, gold);
+          trim.rotation.z = -side * angle;
+        }
+        const ridge = b.cylinder(g, 0, eaveY + roofH + 0.06, 0, 0.07, f.d + 0.46, gold);
+        ridge.rotation.x = Math.PI / 2;
+        b.gable(g, 0, eaveY, f.d / 2 + 0.12, f.w + 0.24, roofH, 0.09, green);
+        b.gable(g, 0, eaveY, -f.d / 2 - 0.12, f.w + 0.24, roofH, 0.09, greenDark);
+        // Viga frontal y farolillos.
+        b.box(g, 0, eaveY - 0.09, postZ, f.w, 0.13, 0.13, "#5a412c");
+        for (const sx of [-1, 1]) {
+          b.box(g, sx * postX, baseY + postH * 0.78, postZ + 0.1, 0.17, 0.2, 0.17, "#3f2a1a");
+          b.sphere(g, sx * postX, baseY + postH * 0.78, postZ + 0.1, 0.09, "#ffe08a", 1.2);
+        }
+        // Pasos de escalera dorados sobre tablero oscuro, visibles por ambos lados.
+        const boardY = eaveY + roofH + 0.52;
+        b.box(g, 0, boardY, 0, 1.04, 0.74, 0.14, "#241c14");
+        b.box(g, 0, boardY + 0.44, 0, 1.16, 0.07, 0.2, gold);
+        const stepXs = [-0.36, -0.12, 0.12, 0.36];
+        const stepHs = [0.14, 0.26, 0.38, 0.5];
+        for (const dir of [1, -1]) {
+          for (let k = 0; k < stepXs.length; k++) {
+            b.box(g, stepXs[k], boardY - 0.3 + stepHs[k] / 2, dir * 0.085, 0.2, stepHs[k], 0.05, gold);
+          }
+        }
+        // Alfombra de entrada con flechas doradas (sin texto).
+        b.flat(g, 0, 0.034, f.d / 2 + 0.36, 1.05, 0.62, greenDark);
+        b.flat(g, 0, 0.04, f.d / 2 + 0.36, 0.86, 0.44, green);
+        for (const sz of [0.2, 0.42]) {
+          for (const side of [-1, 1]) {
+            const chevron = b.box(g, 0, 0.048, f.d / 2 + sz, 0.3, 0.018, 0.07, gold, false);
+            chevron.rotation.y = side * Math.PI / 4;
+          }
+        }
+        break;
+      }
       // Tienda de campaña tipo A: dos faldones inclinados que suben desde el
-      // suelo hasta la cumbrera. Antes los paneles giraban al revés y parecía
-      // una tienda patas arriba.
-      const exit = f.variant === 4;
-      const fabric = exit ? "#f6e7b6" : ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
-      const fabricDark = exit ? "#d9c58c" : ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
+      // suelo hasta la cumbrera.
+      const fabric = ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
+      const fabricDark = ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
       const halfW = f.w / 2;
       const slope = Math.hypot(halfW, f.h);
       const angle = Math.atan2(f.h, halfW);
@@ -400,44 +471,68 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         // Puesto de primeros auxilios: cruz roja en la lona.
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
-      } else if (exit) {
-        // Carpa de salida: puerta verde y, encima de la cumbrera, el mismo
-        // símbolo de escalera que usa el mapa para marcar la salida.
-        b.box(g, 0, f.h * 0.24, f.d / 2 + 0.06, f.w * 0.34, f.h * 0.48, 0.03, "#2f5e3b");
-        b.box(g, 0, f.h * 0.44, f.d / 2 + 0.08, f.w * 0.38, 0.05, 0.03, "#f5d25a");
-        const stairCanvas = document.createElement("canvas");
-        stairCanvas.width = 256;
-        stairCanvas.height = 256;
-        const sctx = stairCanvas.getContext("2d")!;
-        sctx.fillStyle = "#f3b04a";
-        sctx.fillRect(0, 0, 256, 256);
-        sctx.strokeStyle = "#241b14";
-        sctx.lineWidth = 18;
-        sctx.strokeRect(9, 9, 238, 238);
-        sctx.strokeStyle = "#241b14";
-        sctx.lineWidth = 34;
-        sctx.lineJoin = "miter";
-        sctx.lineCap = "square";
-        sctx.beginPath();
-        sctx.moveTo(42, 198);
-        sctx.lineTo(104, 198);
-        sctx.lineTo(104, 134);
-        sctx.lineTo(166, 134);
-        sctx.lineTo(166, 70);
-        sctx.lineTo(218, 70);
-        sctx.stroke();
-        const stairTex = new THREE.CanvasTexture(stairCanvas);
-        stairTex.colorSpace = THREE.SRGBColorSpace;
-        const stairMat = new THREE.MeshBasicMaterial({ map: stairTex, transparent: true });
-        const boardY = f.h + 0.38;
-        b.box(g, 0, boardY, 0, 0.9, 0.9, 0.1, "#6d5138");
-        for (const dir of [1, -1]) {
-          const face = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.76), stairMat);
-          face.position.set(0, boardY, dir * 0.056);
-          if (dir < 0) face.rotation.y = Math.PI;
-          g.add(face);
+      }
+      break;
+    }
+    case "tower": {
+      // Torre de observación: patas con cruces, plataforma con baranda, escalera
+      // frontal y mástil alto. El conejo vigía y la bandera verde se animan aparte
+      // en el motor (engine.buildTowerActors).
+      const legX = f.w * 0.34;
+      const legZ = f.d * 0.34;
+      const legH = TOWER_PLATFORM_Y - 0.06;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          b.box(g, sx * legX, legH / 2, sz * legZ, 0.16, legH, 0.16, "#7a5a3a");
+          b.box(g, sx * legX, 0.06, sz * legZ, 0.3, 0.12, 0.3, "#8a8c83");
         }
       }
+      for (const sz of [-1, 1]) {
+        b.box(g, 0, legH * 0.56, sz * legZ, legX * 2, 0.08, 0.08, "#6d5138");
+        for (const dir of [-1, 1]) {
+          const brace = b.box(g, 0, legH * 0.52, sz * (legZ + 0.04), Math.hypot(legX * 2, legH * 0.62), 0.065, 0.065, "#8a6844");
+          brace.rotation.z = dir * Math.atan2(legH * 0.62, legX * 2);
+        }
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * legX, legH * 0.56, 0, 0.08, 0.08, legZ * 2, "#6d5138");
+        for (const dir of [-1, 1]) {
+          const brace = b.box(g, sx * (legX + 0.04), legH * 0.52, 0, 0.065, Math.hypot(legZ * 2, legH * 0.62), 0.065, "#8a6844");
+          brace.rotation.x = dir * Math.atan2(legH * 0.62, legZ * 2);
+        }
+      }
+      b.box(g, 0, TOWER_PLATFORM_Y - 0.06, 0, f.w + 0.14, 0.12, f.d + 0.14, "#b08555");
+      b.box(g, 0, TOWER_PLATFORM_Y - 0.14, 0, f.w + 0.22, 0.08, f.d + 0.22, "#6d5138");
+      const railY = TOWER_PLATFORM_Y + 0.58;
+      const rx = f.w / 2 - 0.02;
+      const rz = f.d / 2 - 0.02;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        b.box(g, sx * rx, TOWER_PLATFORM_Y + 0.29, sz * rz, 0.09, 0.58, 0.09, "#8a6844");
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * rx, railY, 0, 0.08, 0.08, f.d, "#c79a63");
+        b.box(g, sx * rx, railY - 0.24, 0, 0.06, 0.06, f.d - 0.1, "#a67c4e");
+      }
+      b.box(g, 0, railY, -rz, f.w, 0.08, 0.08, "#c79a63");
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * (rx + 0.32) / 2, railY, rz, rx - 0.32, 0.08, 0.08, "#c79a63");
+        b.box(g, sx * 0.32, TOWER_PLATFORM_Y + 0.29, rz, 0.08, 0.58, 0.08, "#8a6844");
+      }
+      // Escalera frontal, en el hueco de la baranda.
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * 0.23, legH * 0.6 + 0.16, f.d / 2 + 0.16, 0.07, legH + 0.42, 0.07, "#8a6844");
+      }
+      for (let i = 0; i < 8; i++) {
+        b.box(g, 0, 0.28 + i * 0.3, f.d / 2 + 0.16, 0.5, 0.055, 0.07, "#c79a63");
+      }
+      // Mástil del banderín verde (la tela ondea en el motor).
+      const mastX = f.w * 0.38;
+      const mastZ = -f.d * 0.38;
+      const mastTop = f.h + 0.85;
+      b.box(g, mastX, TOWER_PLATFORM_Y + 0.05, mastZ, 0.24, 0.1, 0.24, "#8a8c83");
+      b.cylinder(g, mastX, (TOWER_PLATFORM_Y + mastTop) / 2, mastZ, 0.045, mastTop - TOWER_PLATFORM_Y, "#e8e2d2");
+      b.sphere(g, mastX, mastTop + 0.07, mastZ, 0.085, "#f2b33d");
+      b.box(g, mastX, mastTop - 0.1, mastZ, 0.12, 0.12, 0.12, "#247c47");
       break;
     }
     case "cabin": {

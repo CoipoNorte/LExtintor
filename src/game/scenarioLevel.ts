@@ -1,6 +1,7 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import {
+  furnitureCollider,
   levelColliders,
   type FurnitureDef,
   type FurnitureKind,
@@ -112,7 +113,7 @@ const RABBIT_SPOTS = [
   { x: -20, z: -21.2 },
   { x: -14.5, z: -18.5 },
   { x: -10, z: -21.5 },
-  { x: -3, z: -19 },
+  { x: -5.8, z: -19.6 },
   { x: 2, z: -21.5 },
   { x: 7.3, z: -17.8 },
   { x: 15, z: -21.5 },
@@ -220,12 +221,12 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   // Centro seguro: carpas de bomberos y primeros auxilios, y una casona de
   // madera donde antes estaba la carpa naranja de entrenamiento.
   const centerTents: FurnitureDef[] = [
-    { id: "forest-center-tent-bomberos", kind: "tent", x: cx - 6.4, z: cz + 5.9, w: 2.9, d: 2.3, h: 1.6, rot: 0.15, room: 0, burnable: false, variant: 2 },
-    { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 6.4, z: cz - 5.9, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
-    { id: "forest-center-cabin", kind: "cabin", x: cx - 5.4, z: cz - 4.8, w: 4.2, d: 3.0, h: 2.2, rot: 0, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-tent-bomberos", kind: "tent", x: cx - 6.8, z: cz + 5.0, w: 2.9, d: 2.3, h: 1.6, rot: 0.15, room: 0, burnable: false, variant: 2 },
+    { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 6.8, z: cz - 5.7, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
+    { id: "forest-center-cabin", kind: "cabin", x: cx - 5.8, z: cz - 4.9, w: 4.2, d: 3.0, h: 2.2, rot: 0, room: 0, burnable: false, variant: 0 },
   ];
-  // Carpa pequeña de salida (EXIT) en el centro seguro. La puerta y el cartel
-  // miran hacia el sureste, a la vista de la cámara y del jugador.
+  // Carpa de salida (sin letreros) en el centro seguro. La puerta mira hacia
+  // el sureste, a la vista de la cámara y del jugador.
   const exitTent: FurnitureDef = {
     id: "forest-exit-tent",
     kind: "tent",
@@ -239,19 +240,35 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     burnable: false,
     variant: 4,
   };
-  // Vida del centro: mesas, asadores y solo 4 troncos bien separados. Los
-  // pasillos centrales (hacia los cuatro arcos) quedan despejados.
+  // Vida del centro: mesas, asadores y solo 4 troncos. Todo queda separado
+  // entre sí para que se pueda rodear cada pieza sin quedar atrapado.
   const centerLife: FurnitureDef[] = [
     { id: "forest-center-picnic-0", kind: "picnic", x: cx - 3.4, z: cz + 3.6, w: 2.1, d: 1.5, h: 0.74, rot: 0.12, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-picnic-1", kind: "picnic", x: cx + 3.5, z: cz - 3.3, w: 2.1, d: 1.5, h: 0.74, rot: -0.1, room: 0, burnable: false, variant: 1 },
-    { id: "forest-center-grill-0", kind: "grill", x: cx - 3.6, z: cz + 6.9, w: 1.5, d: 0.85, h: 0.95, rot: 0.25, room: 0, burnable: false, variant: 0 },
-    { id: "forest-center-grill-1", kind: "grill", x: cx + 3.6, z: cz + 6.9, w: 1.5, d: 0.85, h: 0.95, rot: -0.25, room: 0, burnable: false, variant: 1 },
-    { id: "forest-center-log-0", kind: "log", x: cx + 4.6, z: cz + 2.9, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
-    { id: "forest-center-log-1", kind: "log", x: cx - 6.6, z: cz + 2.8, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-grill-0", kind: "grill", x: cx - 4.2, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 0.25, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: -0.25, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-log-0", kind: "log", x: cx + 4.4, z: cz + 2.6, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-log-1", kind: "log", x: cx - 7.2, z: cz + 2.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-log-2", kind: "log", x: cx + 6.8, z: cz - 2.8, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
-    { id: "forest-center-log-3", kind: "log", x: cx - 3.8, z: cz - 7.2, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-log-3", kind: "log", x: cx - 4.4, z: cz - 7.9, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
   ];
   furniture.push(...centerTents, exitTent, ...centerLife);
+
+  // Torre de observación en la parte sur: un conejo vigía con binoculares
+  // mira siempre desde lo alto y un banderín verde ondea en el mástil.
+  furniture.push({
+    id: "forest-tower",
+    kind: "tower",
+    x: cx - 3.4,
+    z: cz - 18.6,
+    w: 2.4,
+    d: 2.4,
+    h: 4.2,
+    rot: 0,
+    room: 0,
+    burnable: false,
+    variant: 0,
+  });
 
   // Río: tramos de agua entre los bordes y todos los puentes. El agua bloquea
   // el paso; solo se cruza por los puentes (madera o cuerda).
@@ -383,9 +400,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   // Elementos campistas en los claros y junto al río: dianas de tiro con arco,
   // canoas, cañas de pescar, paletas y pelotas. Nunca sobre los caminos.
   const campDecor: Array<{ kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; rot: number; variant: number }> = [
-    { kind: "target", x: -29.5, z: 13.2, w: 1.2, d: 0.6, h: 1.9, rot: 0.35, variant: 0 },
+    { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.35, variant: 0 },
     { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -0.5, variant: 1 },
-    { kind: "target", x: -24.5, z: 20.5, w: 1.2, d: 0.6, h: 1.9, rot: 0.4, variant: 2 },
+    { kind: "target", x: -26.0, z: 21.0, w: 1.2, d: 0.6, h: 1.9, rot: 0.4, variant: 2 },
     { kind: "canoe", x: -8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: 0.05, variant: 0 },
     { kind: "canoe", x: 8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: -0.05, variant: 1 },
     { kind: "canoe", x: -7.5, z: -17.45, w: 3.2, d: 0.95, h: 0.45, rot: 0.06, variant: 2 },
@@ -441,8 +458,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
       if (inCenter(x, z, 2.2)) continue;
       if (distanceToRoute(x, z) < 1.6) continue;
       const tooClose =
-        blockers.some((rect) => insideRect(rect, x, z, 1.15)) ||
-        trees.some((rect) => insideRect(rect, x, z, 0.9));
+        blockers.some((rect) => insideRect(rect, x, z, 1.45)) ||
+        trees.some((rect) => insideRect(rect, x, z, 1.15));
       if (tooClose) continue;
       const size = 0.75 + rng() * 0.45;
       furniture.push({
@@ -506,9 +523,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     const z = -DEPTH / 2 + 2.4 + rng() * (DEPTH - 4.8);
     if (inCenter(x, z, 2.0)) continue;
     if (distanceToRoute(x, z) < 1.5) continue;
-    if (blockers.some((rect) => insideRect(rect, x, z, 1.2))) continue;
-    if (trees.some((rect) => insideRect(rect, x, z, 1.0))) continue;
-    if (Math.abs(z - RIVER_Z) < RIVER_W / 2 + 1.2) continue;
+    if (blockers.some((rect) => insideRect(rect, x, z, 1.45))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 1.25))) continue;
+    if (Math.abs(z - RIVER_Z) < RIVER_W / 2 + 1.4) continue;
     const size = 0.8 + rng() * 0.6;
     furniture.push({
       id: `forest-rock-${placed}`,
@@ -636,4 +653,28 @@ export function checkScenarioNavigation(level: LevelDef) {
     return d >= SAFE_SHOT_MIN && d <= SAFE_SHOT_MAX && clearLine(level.walls, p.x, p.z, spawn.x, spawn.z);
   })).map((spawn) => spawn.furnitureId);
   return { startClear, reachableCells: reachable.length, unreachableSpawns };
+}
+
+/**
+ * Comprueba que cada par de elementos sólidos del campamento tenga un hueco
+ * transitable entre ellos (el jugador mide 0.6 de ancho). El agua, los puentes
+ * y los pinos decorativos del borde quedan fuera por ser terreno o fondo.
+ */
+export function checkScenarioClearance(level: LevelDef, minGap = 1.5) {
+  const items = level.furniture
+    .filter((f) => f.kind !== "water" && f.kind !== "bridge" && f.kind !== "pine")
+    .map((f) => ({ f, c: furnitureCollider(f) }))
+    .filter((x): x is { f: FurnitureDef; c: Rect } => x.c !== null);
+  const violations: Array<{ a: string; b: string; gap: number }> = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i].c;
+      const b = items[j].c;
+      const dx = Math.max(Math.abs(a.x - b.x) - (a.w + b.w) / 2, 0);
+      const dz = Math.max(Math.abs(a.z - b.z) - (a.d + b.d) / 2, 0);
+      const gap = Math.hypot(dx, dz);
+      if (gap < minGap) violations.push({ a: items[i].f.id, b: items[j].f.id, gap });
+    }
+  }
+  return { violations, count: items.length };
 }

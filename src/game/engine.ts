@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
-import { buildFurniture } from "./furniture";
+import { buildFurniture, TOWER_PLATFORM_Y } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
 import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
@@ -17,6 +17,7 @@ import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from 
 import { findPath } from "./level";
 import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
+import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
 import { generateScenarioLevel } from "./scenarioLevel";
 
 export type EnginePhase = "menu" | "playing" | "floorclear" | "gameover";
@@ -434,6 +435,8 @@ export class GameEngine {
   private actorsGroup = new THREE.Group();
   private levelDisposables: Array<{ dispose: () => void }> = [];
   private riverFlow: Array<{ mat: THREE.MeshBasicMaterial; speed: number }> = [];
+  private towerWatcher: { rig: RabbitRig; x: number; z: number } | null = null;
+  private towerFlag: { geometry: THREE.BufferGeometry; base: Float32Array; width: number } | null = null;
   private stairsArrow: THREE.Mesh | null = null;
   private stairsRing: THREE.Mesh | null = null;
   private stairsBeam: THREE.Mesh | null = null;
@@ -513,6 +516,8 @@ export class GameEngine {
   private scenarioRemaining = 0;
   private scenarioPoints = 0;
   private scenarioUpgrade = 0;
+  /** Velocidad global de apagado, mejorada con los puntos de cada modo. */
+  private globalExtinguishSpeed = 1;
   private scenarioDialogue: ScenarioDialogue | null = null;
   private dialogueNpc: GameNpc | null = null;
   private dialogueFullText = "";
@@ -745,6 +750,7 @@ export class GameEngine {
     container.appendChild(this.overlay);
 
     this.buildLevel(3, true);
+    void this.refreshGlobalExtinguishSpeed();
 
     this.resizeObserver = new ResizeObserver(() => {
       if (this.resizePending) return;
@@ -785,6 +791,12 @@ export class GameEngine {
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
     this.riverFlow = [];
+    if (this.towerWatcher) {
+      this.actorsGroup.remove(this.towerWatcher.rig.root);
+      this.towerWatcher.rig.dispose();
+      this.towerWatcher = null;
+    }
+    this.towerFlag = null;
     this.stairsArrow = null;
     this.stairsRing = null;
     this.stairsBeam = null;
@@ -949,7 +961,10 @@ export class GameEngine {
     }
     this.buildExtinguisherStations();
     this.mergeStaticLevel();
-    if (scenario) this.buildRiverFlow();
+    if (scenario) {
+      this.buildRiverFlow();
+      this.buildTowerActors();
+    }
     if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
     if (!tutorial && !scenario) {
@@ -1285,6 +1300,57 @@ export class GameEngine {
         this.riverFlow.push({ mat, speed: layer === 0 ? 1.7 : 1.0 });
       }
     }
+  }
+
+  /** Torre de observación: conejo vigía con binoculares y banderín verde ondeando. */
+  private buildTowerActors() {
+    const tower = this.level.furniture.find((f) => f.kind === "tower");
+    if (!tower) return;
+    // Vigía: conejo con binoculares que mira siempre al campamento, barriendo
+    // el horizonte despacio de un lado a otro.
+    const rig = createRabbit(this.mobile, { costume: "campero" });
+    rig.root.position.set(tower.x, TOWER_PLATFORM_Y, tower.z);
+    rig.root.scale.setScalar(0.95);
+    const binoMat = new THREE.MeshLambertMaterial({ color: "#2d2f33" });
+    const lensMat = new THREE.MeshBasicMaterial({ color: "#8fd3e8" });
+    const barrelGeo = new THREE.BoxGeometry(0.13, 0.12, 0.22);
+    const lensGeo = new THREE.SphereGeometry(0.05, 10, 8);
+    const bridgeGeo = new THREE.BoxGeometry(0.09, 0.05, 0.08);
+    for (const sx of [-1, 1]) {
+      const barrel = new THREE.Mesh(barrelGeo, binoMat);
+      barrel.position.set(sx * 0.095, 0.67, 0.3);
+      rig.body.add(barrel);
+      const lens = new THREE.Mesh(lensGeo, lensMat);
+      lens.position.set(sx * 0.095, 0.67, 0.42);
+      rig.body.add(lens);
+    }
+    const bridge = new THREE.Mesh(bridgeGeo, binoMat);
+    bridge.position.set(0, 0.67, 0.31);
+    rig.body.add(bridge);
+    this.actorsGroup.add(rig.root);
+    this.towerWatcher = { rig, x: tower.x, z: tower.z };
+    this.levelDisposables.push(barrelGeo, lensGeo, bridgeGeo, binoMat, lensMat);
+
+    // Banderín verde en el mástil, con vértices que ondulan con el viento.
+    const cos = Math.cos(tower.rot);
+    const sin = Math.sin(tower.rot);
+    const lx = tower.w * 0.38;
+    const lz = -tower.d * 0.38;
+    const mastX = tower.x + lx * cos + lz * sin;
+    const mastZ = tower.z - lx * sin + lz * cos;
+    const flagW = 0.95;
+    const flagH = 0.58;
+    const geo = new THREE.PlaneGeometry(flagW, flagH, 12, 5);
+    geo.translate(flagW / 2, 0, 0);
+    const base = Float32Array.from(geo.attributes.position.array as ArrayLike<number>);
+    const mat = new THREE.MeshLambertMaterial({ color: "#2f9e5b", side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(mastX + 0.04, tower.h + 0.5, mastZ);
+    mesh.rotation.y = 0.18;
+    mesh.userData.dynamic = true;
+    this.levelGroup.add(mesh);
+    this.levelDisposables.push(geo, mat);
+    this.towerFlag = { geometry: geo, base, width: flagW };
   }
 
   // Room name labels removed - no 3D signs to avoid black stripes
@@ -2673,6 +2739,7 @@ export class GameEngine {
     audio.spray(false);
     this.phase = "gameover";
     audio.sfx("clear", 0.5);
+    this.saveScenarioProgress();
     this.callbacks.onScenarioExit({
       score: this.score,
       floor: 0,
@@ -2853,6 +2920,9 @@ export class GameEngine {
     }
     this.scenarioPoints -= cost;
     this.scenarioUpgrade += 1;
+    this.globalExtinguishSpeed += def.fireControlReduction;
+    this.saveScenarioProgress();
+    void this.refreshGlobalExtinguishSpeed();
     const pct = Math.round(this.scenarioUpgrade * def.fireControlReduction * 100);
     this.score += 25;
     audio.sfx("pickup");
@@ -3316,6 +3386,7 @@ export class GameEngine {
       const reward = 80 + 40 * clearedWave;
       this.scenarioPoints += reward;
       this.score += reward;
+      this.saveScenarioProgress();
       this.cheer = 1;
       this.emitPopup(`+${reward}`, this.player.x, 1.8, this.player.z, `OLEADA ${clearedWave} SUPERADA`, "score");
       this.callbacks.onToast(`¡OLEADA ${clearedWave} SUPERADA! +${reward} PUNTOS PARA EL BOMBERO`, "good");
@@ -3963,6 +4034,45 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id);
+    void this.loadScenarioProgress(id);
+  }
+
+  /** Carga los puntos y mejoras guardados del modo. */
+  private async loadScenarioProgress(id: ScenarioId) {
+    const progress = await loadModeProgress(id);
+    if (this.scenarioId !== id) return;
+    this.scenarioPoints = progress?.points ?? 0;
+    this.scenarioUpgrade = progress?.upgradeLevel ?? 0;
+    const def = getScenario(id);
+    if (def) this.globalExtinguishSpeed = Math.max(this.globalExtinguishSpeed, 1 + this.scenarioUpgrade * def.fireControlReduction);
+    await this.refreshGlobalExtinguishSpeed();
+    this.emitHud();
+  }
+
+  /** Recalcula la velocidad global de apagado a partir de todos los modos. */
+  private async refreshGlobalExtinguishSpeed() {
+    try {
+      const all = await loadAllModeProgress();
+      let speed = 1;
+      for (const progress of all) {
+        const def = getScenario(progress.id);
+        if (def) speed += progress.upgradeLevel * def.fireControlReduction;
+      }
+      this.globalExtinguishSpeed = Math.max(this.globalExtinguishSpeed, speed);
+    } catch {
+      /* Si falla el guardado, se sigue jugando con la velocidad actual. */
+    }
+  }
+
+  /** Guarda los puntos y mejoras del modo actual. */
+  private saveScenarioProgress() {
+    if (!this.scenarioId) return;
+    void saveModeProgress({
+      id: this.scenarioId,
+      points: this.scenarioPoints,
+      upgradeLevel: this.scenarioUpgrade,
+      updatedAt: Date.now(),
+    });
   }
 
   startRun() {
@@ -4529,11 +4639,10 @@ export class GameEngine {
       const face = Math.atan2(target.spawn.x - this.player.x, target.spawn.z - this.player.z);
       this.player.facing = this.angleLerp(this.player.facing, face, dt * 12);
       if (canPutOut) {
-        const scenarioDef = this.scenarioId ? getScenario(this.scenarioId) : undefined;
-        const controlBonus = scenarioDef && target.fireType === "A"
-          ? 1 + this.scenarioUpgrade * scenarioDef.fireControlReduction
+        const speed = this.globalExtinguishSpeed > 1
+          ? this.globalExtinguishSpeed
           : 1;
-        target.hp -= (56 + this.floor * 4.5) * controlBonus * dt;
+        target.hp -= (56 + this.floor * 4.5) * speed * dt;
         target.hit = 1;
         if (target.hp <= 0) this.extinguishFire(target);
       } else if (this.simTime - this.lastWrongExtinguisherAt > 1.6) {
@@ -4552,6 +4661,25 @@ export class GameEngine {
     for (const flow of this.riverFlow) {
       const tex = flow.mat.map;
       if (tex) tex.offset.x = -(((t * flow.speed) / 4.5) % 1);
+    }
+    if (this.towerWatcher) {
+      this.towerWatcher.rig.root.rotation.y = 0.35 + Math.sin(t * 0.55) * 0.55;
+      animateRabbit(this.towerWatcher.rig, "walk", false, 0, t, dt);
+    }
+    if (this.towerFlag) {
+      const attr = this.towerFlag.geometry.attributes.position as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      const base = this.towerFlag.base;
+      const w = this.towerFlag.width;
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = base[i];
+        const y = base[i + 1];
+        const k = x / w;
+        arr[i + 2] = Math.sin(x * 6.5 - t * 5.2 + y * 1.3) * 0.13 * k + Math.sin(x * 3.1 - t * 3.1) * 0.04 * k;
+        arr[i + 1] = y + Math.sin(x * 5.0 - t * 4.0) * 0.025 * k;
+      }
+      attr.needsUpdate = true;
+      this.towerFlag.geometry.computeVertexNormals();
     }
     const fx = this.fx;
     fx.begin(t);

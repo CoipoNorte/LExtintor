@@ -4,7 +4,7 @@ import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, ty
 import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "water" | "bridge";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge";
 
 export interface FurnitureDef {
   id: string;
@@ -203,7 +203,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   mug: "taza", papers: "papeles", box: "caja",
   tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", cabin: "casona de madera", grill: "asador", campfire: "fogata",
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
-  picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", water: "agua del río", bridge: "puente",
+  picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -772,10 +772,44 @@ export function furnitureBounds(item: FurnitureDef): Rect {
   return { x: item.x, z: item.z, w: item.w * c + item.d * s, d: item.d * c + item.w * s };
 }
 
+/** Elementos que se pueden atravesar o sentar: no bloquean el paso. */
+const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
+  "chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf",
+  "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
+  "log", "stump",
+]);
+
+/**
+ * La colisión del mobiliario es más pequeña que el modelo para dejar aire
+ * alrededor y evitar que dos objetos vecinos cierren el paso.
+ */
+const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
+  tree: 0.5,
+  pine: 0.5,
+  rock: 0.72,
+  tent: 0.78,
+  cabin: 0.88,
+  picnic: 0.45,
+  grill: 0.72,
+  campfire: 0.76,
+  crate: 0.78,
+  target: 0.65,
+  canoe: 0.7,
+  tower: 0.68,
+};
+
+/** Rectángulo de colisión real de un mueble, o null si es atravesable. */
+export function furnitureCollider(f: FurnitureDef): Rect | null {
+  if (PASSABLE_KINDS.has(f.kind)) return null;
+  const bounds = furnitureBounds(f);
+  const scale = COLLIDER_SCALE[f.kind] ?? 1;
+  return { x: bounds.x, z: bounds.z, w: bounds.w * scale, d: bounds.d * scale };
+}
+
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
-    ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf", "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball"].includes(f.kind)).map(furnitureBounds),
+    ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),
   ];
 }

@@ -228,6 +228,7 @@ export function generateTutorialLevel(): LevelDef {
     fishing: { w: 0.5, d: 1.2, h: 1.1, variant: 0 },
     paddle: { w: 1.1, d: 0.45, h: 0.2, variant: 0 },
     ball: { w: 0.4, d: 0.4, h: 0.4, variant: 0 },
+    tower: { w: 2.4, d: 2.4, h: 4.2, variant: 0 },
     water: { w: 4.0, d: 4.6, h: 0.08, variant: 0 },
     bridge: { w: 5.2, d: 6.6, h: 1.0, variant: 0 },
   };
