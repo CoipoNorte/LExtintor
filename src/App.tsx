@@ -491,6 +491,12 @@ export default function App() {
     setLeaving(false);
   }, []);
 
+  /** Supervivencia: se sale al menú de Niveles, sin guardar ni tocar partidas. */
+  const returnToLevels = useCallback(() => {
+    returnToMenu();
+    setLevelsOpen(true);
+  }, [returnToMenu]);
+
   const goMenu = useCallback(async () => {
     if (leaving) return;
     const snapshot = engineRef.current?.getSnapshot();
@@ -792,7 +798,7 @@ export default function App() {
               muted={muted}
               onResume={resumeGame}
               onRestart={restartGame}
-              onMenu={goMenu}
+              onMenu={activeScenario ? returnToLevels : goMenu}
               onRecords={openRecords}
               onToggleSound={toggleMute}
               music={music}
@@ -803,7 +809,7 @@ export default function App() {
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
-              onExitWithoutSaving={returnToMenu}
+              onExitWithoutSaving={activeScenario ? returnToLevels : returnToMenu}
               leaving={leaving}
               onControls={() => setControlsOpen(true)}
               fullscreenSupported={fullscreenSupported}
@@ -829,7 +835,7 @@ export default function App() {
               scores={scores}
               isRecord={isRecord}
               onRestart={restartGame}
-              onMenu={goMenu}
+              onMenu={activeScenario ? returnToLevels : goMenu}
               onRecords={openRecords}
             />
           )}

@@ -3,11 +3,21 @@
 Documento de trabajo. Detalla por fases la implementación de los 5 niveles de
 escenario único: **Forestal, Gasolinera, Servidores, Cocina y Fundidora**.
 
-> Estado (0.4.0): **Forestal jugable**. Faltan Gasolinera, Servidores, Cocina
-> y Fundidora; se harán uno a uno.
+> Estado (0.5.0): **Forestal jugable y corregido**. Faltan Gasolinera,
+> Servidores, Cocina y Fundidora; se harán uno a uno.
 >
 > Fases 1–3 completas. Fase 4: Forestal terminado. Los demás escenarios siguen
 > en pendiente.
+>
+> Cambios de 0.5.0 en Forestal:
+> - Carpas con forma de A (faldones y triángulos frontales correctos).
+> - Setos por tramos con **9 arcos de madera** en los huecos.
+> - Cajas de oficina sustituidas por cajas de madera.
+> - Maleza atravesable (70 matas) para decorar.
+> - Suelo por capas separadas: se corrige el parpadeo de la hierba.
+> - Calmar un conejo da **+5 s** y puntos.
+> - Apagar el último foco ya no abre la escalera: la Supervivencia no sube
+>   pisos ni guarda partida. Al salir se vuelve al menú de Niveles.
 
 ---
 
@@ -35,7 +45,7 @@ Nombre interno del modo: `scenario` (en pantalla: **Supervivencia**).
   - Deambulan asustados por el escenario.
   - Al calmarlos (mantener Acción 1 cerca, como un rescate) **salen de la escena**.
   - Pueden aparecer conejos nuevos más tarde, hasta un máximo por escenario.
-  - Calmar conejos da puntos y un pequeño respiro (no da tiempo extra).
+  - Calmar conejos da puntos y **+5 s** al contador. Es clave al principio.
 - **Puntuación**: puntos por foco apagado (con bonus por extintor ideal, que aquí
   siempre es el fijo), por conejo calmado y por tiempo restante al terminar.
 - **Sin guardado de partida por piso**: al ser un modo de puntuación, se guarda

@@ -215,6 +215,9 @@ export function generateTutorialLevel(): LevelDef {
     rock: { w: 1.2, d: 1.2, h: 0.5, variant: 0 },
     tent: { w: 2.6, d: 2.2, h: 1.5, variant: 0 },
     campfire: { w: 1.3, d: 1.3, h: 0.3, variant: 0 },
+    crate: { w: 1.0, d: 0.9, h: 0.8, variant: 0 },
+    arch: { w: 4.0, d: 0.5, h: 2.1, variant: 0 },
+    undergrowth: { w: 1.0, d: 1.0, h: 0.35, variant: 0 },
   };
 
   TUTORIAL_STAGES.forEach((stage, index) => {

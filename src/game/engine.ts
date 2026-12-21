@@ -6,7 +6,7 @@ import { buildFurniture } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
 import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
-import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
+import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
@@ -620,7 +620,9 @@ export class GameEngine {
     this.resizeObserver.observe(container);
     this.resize();
 
-    if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
+    const debugExposed = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
+      || (typeof location !== "undefined" && new URLSearchParams(location.search).has("debug"));
+    if (debugExposed) {
       (window as unknown as { __engine: GameEngine }).__engine = this;
     }
     window.addEventListener("keydown", this.onKeyDown);
@@ -965,15 +967,17 @@ export class GameEngine {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const ground = def.ground;
+    // Cada capa de suelo vive a una altura distinta para que no haya caras
+    // coplanares: eso era lo que hacía parpadear la hierba (z-fighting).
     for (let i = 0; i < 80; i++) {
       const x = -width / 2 + 1.6 + rng() * (width - 3.2);
       const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
-      b.cylinder(g, x, 0.016, z, 0.8 + rng() * 1.8, 0.018, i % 3 === 0 ? ground.grassDark : ground.grass);
+      b.cylinder(g, x, 0.026 + (i % 5) * 0.0012, z, 0.8 + rng() * 1.8, 0.009, i % 3 === 0 ? ground.grassDark : ground.grass);
     }
     for (let i = 0; i < 60; i++) {
       const x = -width / 2 + 1.4 + rng() * (width - 2.8);
       const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
-      b.cylinder(g, x, 0.019, z, 0.7 + rng() * 1.5, 0.014, ground.dirtDark);
+      b.cylinder(g, x, 0.034 + (i % 4) * 0.0012, z, 0.7 + rng() * 1.5, 0.009, ground.dirtDark);
     }
     const waypoints: Array<[number, number]> = [
       [-20.2, 15.4], [-7, 13], [1, 10.5], [1, 6], [-6, 3], [-11, 2],
@@ -989,7 +993,7 @@ export class GameEngine {
         const t = s / steps;
         const x = ax + (bx - ax) * t + (rng() - 0.5) * 0.28;
         const z = az + (bz - az) * t + (rng() - 0.5) * 0.28;
-        b.cylinder(g, x, 0.024, z, 0.38 + rng() * 0.18, 0.02, ground.path);
+        b.cylinder(g, x, 0.042 + (s % 3) * 0.001, z, 0.38 + rng() * 0.18, 0.008, ground.path);
       }
     }
   }
@@ -2313,10 +2317,11 @@ export class GameEngine {
     npc.rig.dispose();
     this.scenarioCalmed += 1;
     this.rescuedCount = this.scenarioCalmed;
+    this.scenarioTime += SCENARIO_CALM_BONUS_TIME;
     const points = 90 + Math.round(this.scenarioIntensity * 25);
     this.score += points;
-    this.emitPopup(`+${points}`, npc.x, 1.55, npc.z, "¡CALMADO! VUELVE A CASA", "score");
-    this.callbacks.onToast("CONEJO CALMADO: SALE DEL CLARO", "good");
+    this.emitPopup(`+${points}`, npc.x, 1.55, npc.z, `¡CALMADO! +${SCENARIO_CALM_BONUS_TIME} s`, "score");
+    this.callbacks.onToast(`CONEJO CALMADO · +${SCENARIO_CALM_BONUS_TIME} SEGUNDOS`, "good");
     audio.sfx("rescue");
     navigator.vibrate?.([12, 18, 12]);
     for (let i = 0; i < 16; i++) {
@@ -2464,7 +2469,8 @@ export class GameEngine {
     }
     const byScientist = this.scientistExtinguish;
     this.fires = this.fires.filter((f) => f !== fire);
-    if (this.fires.length === 0) this.cleared = !this.tutorial || this.tutorialDone;
+    // En Supervivencia no hay escalera: dejar el claro sin focos no abre salida.
+    if (this.fires.length === 0 && !this.scenarioId) this.cleared = !this.tutorial || this.tutorialDone;
     fire.dying = 0.5;
     this.dyingFires.push(fire);
     const { x, y, z } = fire.spawn;
@@ -4343,7 +4349,7 @@ export class GameEngine {
 
   private updateInteractables(dt: number) {
     const s = this.level.stairs;
-    const stairsDist = Math.hypot(this.player.x - s.x, this.player.z - s.z);
+    const stairsDist = this.scenarioId ? Infinity : Math.hypot(this.player.x - s.x, this.player.z - s.z);
     if (this.phase === "floorclear" || this.playerFallPhase !== "none") {
       this.promptKind = null;
       this.promptTarget = null;
@@ -4370,7 +4376,7 @@ export class GameEngine {
     let debris: DebrisEntity | null = null;
     let cheese: CheeseEntity | null = null;
 
-    if (this.cleared && stairsDist < STAIRS_RANGE) {
+    if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
       kind = "stairs";
       target = { x: s.x, z: s.z };
       if (this.interactQueued) this.enterStairs();
@@ -4432,6 +4438,8 @@ export class GameEngine {
   }
 
   private enterStairs() {
+    // Un escenario de Supervivencia nunca sube pisos del Edificio.
+    if (this.scenarioId) return;
     const s = this.level.stairs;
     if (this.tutorial) {
       this.resetInput();

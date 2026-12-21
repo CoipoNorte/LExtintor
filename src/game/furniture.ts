@@ -343,19 +343,77 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "tent": {
-      // Tienda de campaña tipo A con puerta oscura y poste central.
+      // Tienda de campaña tipo A: dos faldones inclinados que suben desde el
+      // suelo hasta la cumbrera. Antes los paneles giraban al revés y parecía
+      // una tienda patas arriba.
       const fabric = f.variant % 2 ? "#c9744c" : "#4f7f5e";
       const fabricDark = f.variant % 2 ? "#a85b3a" : "#3f6b4e";
+      const halfW = f.w / 2;
+      const slope = Math.hypot(halfW, f.h);
+      const angle = Math.atan2(f.h, halfW);
       for (const side of [-1, 1]) {
-        const panel = b.box(g, side * f.w * 0.25, f.h * 0.48, 0, f.w * 0.58, 0.07, f.d, side > 0 ? fabric : fabricDark);
-        panel.rotation.z = side * 0.6;
+        const panel = b.box(g, side * f.w * 0.25, f.h * 0.5, 0, slope, 0.06, f.d, side > 0 ? fabric : fabricDark);
+        panel.rotation.z = -side * angle;
       }
-      b.cylinder(g, 0, f.h * 0.98, 0, 0.05, f.d + 0.1, "#6e5a44").rotation.x = Math.PI / 2;
-      b.box(g, 0, f.h * 0.3, f.d / 2 + 0.01, f.w * 0.34, f.h * 0.6, 0.03, "#241c14");
-      b.box(g, 0, f.h * 0.06, f.d / 2 + 0.02, f.w * 0.5, 0.12, 0.04, fabricDark);
+      // Cumbrera y faldones triangulares en las dos bocas. Sin ellos la tienda
+      // se veía como una lona inclinada.
+      const ridge = b.cylinder(g, 0, f.h + 0.02, 0, 0.055, f.d + 0.16, "#6e5a44");
+      ridge.rotation.x = Math.PI / 2;
+      b.gable(g, 0, 0, f.d / 2, f.w, f.h, 0.07, fabric);
+      b.gable(g, 0, 0, -f.d / 2, f.w, f.h, 0.07, fabricDark);
+      // Puerta oscura en la cara delantera y felpudo a la entrada.
+      b.box(g, 0, f.h * 0.26, f.d / 2 + 0.06, f.w * 0.3, f.h * 0.52, 0.03, "#241c14");
+      b.box(g, 0, f.h * 0.53, f.d / 2 + 0.075, f.w * 0.34, 0.04, 0.03, fabricDark);
+      b.flat(g, 0, 0.032, f.d / 2 + 0.38, f.w * 0.42, 0.55, fabricDark);
+      // Estacas y vientos.
       for (const sx of [-1, 1]) {
-        b.cylinder(g, sx * f.w * 0.46, 0.1, f.d * 0.48, 0.025, 0.2, "#2c2b29");
+        for (const sz of [-1, 1]) {
+          b.cylinder(g, sx * halfW * 0.92, 0.08, sz * f.d * 0.46, 0.022, 0.16, "#2c2b29");
+          b.box(g, sx * halfW * 0.55, 0.02, sz * f.d * 0.6, 0.02, 0.015, f.d * 0.22, "#d9cbb0", false);
+        }
       }
+      break;
+    }
+    case "crate": {
+      // Caja de madera de verdad: tablas, esquinas metálicas y tapa.
+      const plank = f.variant % 2 ? "#b98f61" : "#a88157";
+      const plankDark = f.variant % 2 ? "#8f6a44" : "#7c5c3c";
+      b.box(g, 0, f.h * 0.45, 0, f.w * 0.88, f.h * 0.86, f.d * 0.86, plank);
+      for (let i = 0; i < 3; i++) {
+        b.box(g, 0, f.h * (0.2 + i * 0.26), f.d * 0.44, f.w * 0.8, f.h * 0.18, 0.03, plankDark);
+      }
+      b.box(g, 0, f.h * 0.9, 0, f.w * 0.92, 0.06, f.d * 0.9, "#8a6844");
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * f.w * 0.4, f.h * 0.45, f.d * 0.44, 0.06, f.h * 0.8, 0.035, "#5d5348");
+      }
+      b.box(g, 0, f.h * 0.5, f.d * 0.445, f.w * 0.22, f.h * 0.14, 0.025, "#f2e8d4");
+      break;
+    }
+    case "arch": {
+      // Arco de madera en cada hueco del seto: dos postes y un dintel.
+      const postX = Math.max(1.1, f.w / 2 - 0.2);
+      const beamY = f.h - 0.14;
+      for (const side of [-1, 1]) {
+        b.box(g, side * postX, (beamY - 0.1) / 2, 0, 0.22, beamY - 0.1, 0.24, "#6d5138");
+        b.box(g, side * postX, 0.1, 0, 0.36, 0.2, 0.38, "#5a412c");
+        const brace = b.box(g, side * postX * 0.62, beamY - 0.6, 0, 0.8, 0.12, 0.16, "#8a6844");
+        brace.rotation.z = side * 0.55;
+        b.sphere(g, side * postX, beamY - 0.02, 0, 0.12, "#d8b25a");
+      }
+      b.box(g, 0, beamY, 0, f.w + 0.34, 0.2, 0.3, "#8a6844");
+      b.box(g, 0, beamY + 0.14, 0, f.w + 0.12, 0.08, 0.36, "#6d5138");
+      b.box(g, 0, beamY - 0.2, 0.16, Math.min(1.1, f.w * 0.36), 0.28, 0.04, "#b98f61");
+      break;
+    }
+    case "undergrowth": {
+      // Maleza atravesable: matas bajas que decoran sin bloquear.
+      const tones = ["#5f7f45", "#6f8f4d", "#4f7040", "#7a9a58"];
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + f.variant * 0.7;
+        const r = f.w * (0.14 + (i % 3) * 0.08);
+        b.sphere(g, Math.cos(a) * f.w * 0.28, f.h * 0.42, Math.sin(a) * f.w * 0.28, r, tones[(i + f.variant) % tones.length], 0.62);
+      }
+      b.sphere(g, 0, f.h * 0.55, 0, f.w * 0.26, tones[f.variant % tones.length], 0.7);
       break;
     }
     case "campfire": {

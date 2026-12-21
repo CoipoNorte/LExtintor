@@ -399,9 +399,9 @@ export function PauseOverlay({
             />
             <MenuAction
               icon={HomeIcon}
-              title={leaving ? "Guardando..." : "Guardar y salir"}
-              subtitle="Guarda la partida y vuelve al menú principal."
-              onClick={onMenu}
+              title={hud.scenario ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
+              subtitle={hud.scenario ? "La Supervivencia no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
+              onClick={hud.scenario ? onExitWithoutSaving : onMenu}
               disabled={leaving}
             />
           </div>
@@ -612,7 +612,7 @@ export function GameOverOverlay({
         />
         <div className="grid grid-cols-2 gap-1.5">
           <MenuAction icon={TrophyIcon} title="Récords" onClick={onRecords} />
-          <MenuAction icon={HomeIcon} title="Menú principal" onClick={onMenu} />
+          <MenuAction icon={HomeIcon} title={result.scenario ? "Menú de niveles" : "Menú principal"} onClick={onMenu} />
         </div>
       </div>
 

@@ -26,5 +26,11 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   for (const spot of level.npcSpots) {
     assert.equal(blocksPoint(levelColliders(level), spot.x, spot.z), false, "los conejos tienen sitio libre");
   }
+
+  const kinds = level.furniture.map((f) => f.kind);
+  assert.equal(kinds.includes("box"), false, "sin cajas de oficina");
+  assert.ok(kinds.filter((k) => k === "crate").length >= 3, "cajas de madera");
+  assert.ok(kinds.filter((k) => k === "arch").length >= 9, "arcos en cada paso");
+  assert.ok(kinds.filter((k) => k === "undergrowth").length >= 20, "maleza atravesable");
   assert.equal(getScenario("forest")?.extinguisher, "A");
 });
