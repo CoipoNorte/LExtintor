@@ -366,13 +366,24 @@ y propagación según focos activos.
 > - Los focos de cada oleada salen por tandas, respetando `maxFires` (4).
 >   La oleada termina al apagar todos sus focos. Tras la oleada 4 se repite
 >   el tamaño 40.
-> - El Conejo Bombero cambia entre A, ABC y X (X solo si está desbloqueado y
->   activado). Los fuegos siguen siendo de clase A.
-> - El Conejo Instructor canjea la mejora si hay puntos suficientes; si no,
->   inicia la siguiente oleada.
+> - El Conejo Bombero pregunta si quieres cambiar de extintor o mejorar la
+>   habilidad. Cambiar extintor muestra la lista A/ABC/X (X solo si está
+>   desbloqueado y activado). Mejorar revisa los puntos y sube Control Contra
+>   Focos hasta 3 niveles. Los fuegos siguen siendo de clase A.
+> - El Conejo Instructor pregunta si quieres una oleada (Sí/No) y, si dices Sí,
+>   eliges tamaño: 10, 20, 30 o 40 focos. Con No no pasa nada.
 > - Recompensa por oleada: `80 + 40 × número de oleada`. Mejora Control Contra
->   Focos: 5 niveles, coste `100 + 80 × nivel`, −12 % de tiempo por nivel en
+>   Focos: 3 niveles, coste `100 + 80 × nivel`, −12 % de tiempo por nivel en
 >   fuegos tipo A. La mejora dura solo la partida.
+> - Diálogo con el sonido de voz del tutorial y texto letra a letra. Mientras
+>   hablas, el jugador no se mueve y el conejo se detiene y te mira.
+> - El tiempo límite solo cuenta durante las oleadas. Si se agota, no se pierde:
+>   salen conejos bomberos de agujeros, apagan los focos y vuelven al mismo
+>   agujero. La oleada no cuenta.
+> - Salida del modo: carpa pequeña con cartel EXIT en el centro.
+> - Sin oleada activa, los conejos del campamento son hablables y dan textos
+>   sobre el bosque, seguridad, control de focos y primeros auxilios.
+> - En pantalla el modo se llama solo **Forestal** (sin la palabra Supervivencia).
 > - El centro tiene 3 carpas (bomberos, primeros auxilios y entrenamiento) y
 >   3 conejos fijos: Bombero, Rescatista e Instructor.
 > - Los conejos nerviosos siguen apareciendo fuera del centro durante la oleada.

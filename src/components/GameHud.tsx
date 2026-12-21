@@ -39,6 +39,7 @@ interface GameHudProps {
   debugMode: boolean;
   onOpenDebug: () => void;
   onAdvanceTutorial: () => void;
+  onScenarioDialogueAction?: (optionId?: string) => void;
 }
 
 function pad(value: number) {
@@ -326,6 +327,7 @@ export default function GameHud({
   debugMode,
   onOpenDebug,
   onAdvanceTutorial,
+  onScenarioDialogueAction,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
@@ -403,14 +405,18 @@ export default function GameHud({
                 </span>
               ) : scenario ? (
                 <span className="flex items-center gap-1">
-                  <ClockIcon className={cn("h-3 w-3", scenarioTime <= 5 ? "text-fire animate-flicker" : "text-ember/90")} />
+                  <ClockIcon className={cn("h-3 w-3", scenario.waveActive && scenarioTime <= 5 ? "text-fire animate-flicker" : "text-ember/90")} />
                   <span
                     className={cn(
                       "tabular text-[10px] font-semibold leading-none",
-                      scenarioTime <= 5 ? "text-fire" : "text-cream/90",
+                      scenario.waveActive && scenarioTime <= 5 ? "text-fire" : "text-cream/90",
                     )}
                   >
-                    {scenarioTime.toFixed(1)} s
+                    {scenario.timedOut
+                      ? "Conejos bomberos"
+                      : scenario.waveActive
+                        ? `${scenarioTime.toFixed(1)} s`
+                        : "En calma"}
                   </span>
                 </span>
               ) : (
@@ -468,7 +474,9 @@ export default function GameHud({
             {scenario && (
               <div className="hud-glass flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1">
                 <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
-                  {scenario.waveActive
+                  {scenario.timedOut
+                    ? "Tiempo agotado · apagando focos"
+                    : scenario.waveActive
                     ? `Oleada ${scenario.wave + 1} · quedan ${scenario.activeFires ?? 0} + ${scenario.remaining}`
                     : scenario.wave === 0
                       ? "Sin oleada · habla con el instructor"
@@ -579,22 +587,66 @@ export default function GameHud({
         })}
       </div>
 
-      {/* Diálogo de los conejos del centro seguro. */}
-      {scenario?.dialogue && (
-        <div className="pointer-events-none absolute left-2 top-[110px] z-30 w-[min(320px,calc(100vw-130px))] md:left-4 md:top-[128px]">
-          <div className="relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+      {/* Diálogo de los conejos: texto letra a letra, voz y opciones. */}
+      {scenario?.dialogue && (() => {
+        const dialogue = scenario.dialogue!;
+        const complete = dialogue.revealed >= dialogue.text.length;
+        const options = complete ? dialogue.options : null;
+        const inner = (
+          <>
             <div className="flex items-center gap-1.5">
               <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
-                {scenario.dialogue.speaker}
+                {dialogue.speaker}
               </span>
             </div>
             <p className="mt-1.5 text-[11px] font-semibold leading-snug">
-              {scenario.dialogue.text}
+              {dialogue.text.slice(0, dialogue.revealed)}
             </p>
-            <ScientistFace />
+            {options && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {options.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onScenarioDialogueAction?.(option.id);
+                    }}
+                    className="rounded-lg border-2 border-ink/75 bg-ember px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.04em] text-ink shadow-[2px_2px_0_rgba(24,16,10,0.35)] transition-transform active:scale-[0.97]"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!options && complete && (
+              <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-fire-deep">
+                Toca aquí o pulsa Acción para seguir ▸
+              </p>
+            )}
+          </>
+        );
+        return (
+          <div className="pointer-events-none absolute left-2 top-[110px] z-40 w-[min(330px,calc(100vw-130px))] md:left-4 md:top-[128px]">
+            {!options ? (
+              <button
+                type="button"
+                onClick={() => onScenarioDialogueAction?.()}
+                aria-label="Seguir el diálogo del conejo"
+                className="pointer-events-auto relative block w-full rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-left text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)] transition-transform active:scale-[0.99]"
+              >
+                {inner}
+                <ScientistFace />
+              </button>
+            ) : (
+              <div className="pointer-events-auto relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+                {inner}
+                <ScientistFace />
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Nube de diálogo del Conejo Científico en el tutorial. */}
       {tutorial && (

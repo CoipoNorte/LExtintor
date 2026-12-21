@@ -386,7 +386,7 @@ export function LevelsModal({
       <MenuHeader
         eyebrow="Empezar turno"
         title="Niveles"
-        subtitle="Elige el turno normal, el modo supervivencia o el nivel de extintores."
+        subtitle="Elige el turno normal, Forestal o el nivel de extintores."
         icon={PlayIcon}
         onClose={onClose}
       />
@@ -426,7 +426,7 @@ export function LevelsModal({
           />
         )}
         <MenuAction
-          title="Supervivencia · Forestal"
+          title="Forestal"
           subtitle={
             scenarioBest !== null
               ? `Centro seguro, oleadas y mejora de control. Récord: ${formatScore(scenarioBest)} pts`

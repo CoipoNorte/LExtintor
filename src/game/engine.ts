@@ -43,9 +43,34 @@ export interface TutorialHud {
   done: boolean;
 }
 
+export interface ScenarioDialogueOption {
+  id: string;
+  label: string;
+}
+
 export interface ScenarioDialogue {
   speaker: string;
   text: string;
+  /** Caracteres visibles del mensaje (el texto aparece letra a letra). */
+  revealed: number;
+  /** Opciones para elegir cuando el texto ya se mostró entero. */
+  options: ScenarioDialogueOption[] | null;
+}
+
+export interface ScenarioHelper {
+  rig: RabbitRig;
+  x: number;
+  z: number;
+  facing: number;
+  holeX: number;
+  holeZ: number;
+  targetX: number;
+  targetZ: number;
+  fireId: string;
+  phase: "open" | "rise" | "toFire" | "spray" | "return" | "sink" | "close";
+  timer: number;
+  seed: number;
+  hole: THREE.Group;
 }
 
 export interface ScenarioHud {
@@ -73,8 +98,10 @@ export interface ScenarioHud {
   upgradeMax: number;
   /** Coste del siguiente nivel, o null si ya está al máximo. */
   upgradeCost: number | null;
-  /** Diálogo activo de un conejo del centro. */
+  /** Diálogo activo de un conejo. */
   dialogue: ScenarioDialogue | null;
+  /** Se acabó el tiempo y los conejos bomberos están apagando los focos. */
+  timedOut: boolean;
 }
 
 export interface HudState {
@@ -95,7 +122,7 @@ export interface HudState {
   nearHeat: boolean;
   spraying: boolean;
   targetLocked: boolean;
-  promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | null;
+  promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | null;
   promptAt: { x: number; z: number } | null;
   streak: number;
   hint: string;
@@ -168,6 +195,8 @@ export interface EngineCallbacks {
   onGameOver: (info: GameOverInfo) => void;
   onTutorialDone: () => void;
   onTutorialFall: () => void;
+  /** El jugador salió del modo Forestal por la carpa EXIT. */
+  onScenarioExit: (info: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
   onAutoPause: () => void;
   /** Se llama una sola vez al llegar al piso 99 y desbloquear el extintor Tipo X. */
@@ -378,7 +407,7 @@ export class GameEngine {
   private cheeses: CheeseEntity[] = [];
   private eatingCheese: CheeseEntity | null = null;
   private eatAnim = 0;
-  private promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | null = null;
+  private promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | null = null;
   private promptTarget: { x: number; z: number } | null = null;
   private promptDebris: DebrisEntity | null = null;
   private promptCheese: CheeseEntity | null = null;
@@ -426,7 +455,15 @@ export class GameEngine {
   private scenarioPoints = 0;
   private scenarioUpgrade = 0;
   private scenarioDialogue: ScenarioDialogue | null = null;
-  private scenarioDialogueTimer = 0;
+  private dialogueNpc: GameNpc | null = null;
+  private dialogueFullText = "";
+  private dialogueRevealed = 0;
+  private dialogueRevealAcc = 0;
+  private dialogueRevealActive = false;
+  private dialogueOptions: ScenarioDialogueOption[] | null = null;
+  private dialogueHoldTimer = 0;
+  private scenarioTimedOut = false;
+  private scenarioHelpers: ScenarioHelper[] = [];
   private scenarioTipIndex = 0;
   private tutorialRoom = 0;
   private tutorialDone = false;
@@ -700,6 +737,24 @@ export class GameEngine {
       npc.rig.dispose();
     }
     this.npcs = [];
+    for (const helper of this.scenarioHelpers) {
+      this.actorsGroup.remove(helper.rig.root);
+      helper.rig.dispose();
+      this.levelGroup.remove(helper.hole);
+      helper.hole.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+    this.scenarioHelpers = [];
+    this.scenarioDialogue = null;
+    this.dialogueNpc = null;
+    this.dialogueOptions = null;
+    this.dialogueRevealActive = false;
+    this.scenarioTimedOut = false;
     for (const actor of this.tutorialActors) {
       this.actorsGroup.remove(actor.rig.root);
       actor.rig.dispose();
@@ -863,7 +918,11 @@ export class GameEngine {
       this.scenarioPoints = 0;
       this.scenarioUpgrade = 0;
       this.scenarioDialogue = null;
-      this.scenarioDialogueTimer = 0;
+      this.dialogueNpc = null;
+      this.dialogueOptions = null;
+      this.dialogueRevealActive = false;
+      this.scenarioTimedOut = false;
+      this.scenarioHelpers = [];
       this.scenarioTipIndex = 0;
       this.initialFires = 1;
       this.spreadTotal = 999;
@@ -2323,7 +2382,11 @@ export class GameEngine {
       }
       // Conejos nerviosos que deambulan por el resto del mapa.
       const spots = this.level.npcSpots.slice(0, def.maxRabbits);
-      for (const spot of spots) this.npcs.push(this.makeNpc(spot, def.costume));
+      for (const spot of spots) {
+        const npc = this.makeNpc(spot, def.costume);
+        npc.name = "Conejo Campista";
+        this.npcs.push(npc);
+      }
       return;
     }
     for (const spot of this.level.npcSpots) this.npcs.push(this.makeNpc(spot));
@@ -2383,7 +2446,9 @@ export class GameEngine {
     );
     if (!free.length) return;
     const spot = free[Math.floor(Math.random() * free.length)];
-    this.npcs.push(this.makeNpc(spot, def.costume));
+    const npc = this.makeNpc(spot, def.costume);
+    npc.name = "Conejo Campista";
+    this.npcs.push(npc);
     audio.sfx("rabbit-chatter", 0.4);
     this.callbacks.onToast("UN CONEJO ENTRA NERVIOSO AL CAMPAMENTO", "info");
   }
@@ -2423,21 +2488,22 @@ export class GameEngine {
     this.emitHud();
   }
 
-  /** Fin de una partida de escenario: el tiempo llegó a cero. */
-  private endScenario(def: ScenarioDef) {
+  /** Sale del modo Forestal por la carpa EXIT. */
+  private exitScenario() {
     if (this.gameOverSent) return;
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (!def) return;
     this.gameOverSent = true;
-    this.phase = "gameover";
     this.resetInput();
     this.spraying = false;
     audio.spray(false);
-    audio.sfx("gameover");
-    navigator.vibrate?.([80, 40, 120]);
-    this.callbacks.onGameOver({
+    this.phase = "gameover";
+    audio.sfx("clear", 0.5);
+    this.callbacks.onScenarioExit({
       score: this.score,
       floor: 0,
       extinguished: this.extinguished,
-      cause: "Se acabó el tiempo. Vuelve a patrullar el claro.",
+      cause: "Saliste del campamento. ¡Hasta la próxima!",
       scenario: {
         id: def.id,
         name: def.name,
@@ -2457,116 +2523,552 @@ export class GameEngine {
     return def.fireControlBaseCost + def.fireControlCostStep * this.scenarioUpgrade;
   }
 
-  private showScenarioDialogue(speaker: string, text: string, duration = 5.5) {
-    this.scenarioDialogue = { speaker, text };
-    this.scenarioDialogueTimer = duration;
+  /** Abre un diálogo de conejo con texto letra a letra y opciones opcionales. */
+  private openScenarioDialogue(
+    npc: GameNpc | null,
+    speaker: string,
+    text: string,
+    options: ScenarioDialogueOption[] | null = null,
+    hold = 4.5,
+  ) {
+    if (npc) {
+      this.dialogueNpc = npc;
+      npc.vx = 0;
+      npc.vz = 0;
+    }
+    this.dialogueFullText = text;
+    this.dialogueRevealed = 0;
+    this.dialogueRevealAcc = 0;
+    this.dialogueRevealActive = text.length > 0;
+    this.dialogueOptions = options;
+    this.dialogueHoldTimer = hold;
+    this.scenarioDialogue = { speaker, text, revealed: 0, options };
+    this.resetInput();
     this.emitHud();
   }
 
-  /** Hablar con un conejo fijo del centro seguro. */
+  private closeScenarioDialogue() {
+    this.scenarioDialogue = null;
+    this.dialogueNpc = null;
+    this.dialogueOptions = null;
+    this.dialogueRevealActive = false;
+    this.dialogueHoldTimer = 0;
+  }
+
+  /** Revela el texto del diálogo con la voz del tutorial. */
+  private updateScenarioDialogue(dt: number): boolean {
+    if (!this.scenarioDialogue) return false;
+    if (this.dialogueRevealActive) {
+      this.dialogueRevealAcc += dt;
+      let changed = false;
+      while (this.dialogueRevealed < this.dialogueFullText.length && this.dialogueRevealAcc >= 0.03) {
+        this.dialogueRevealAcc -= 0.03;
+        const ch = this.dialogueFullText[this.dialogueRevealed];
+        this.dialogueRevealed += 1;
+        changed = true;
+        if (ch === " ") {
+          this.dialogueRevealAcc += 0.012;
+        } else if (/[.,!?;:¡¿]/.test(ch)) {
+          audio.voiceBlip(ch);
+          this.dialogueRevealAcc -= 0.12;
+        } else {
+          audio.voiceBlip(ch);
+        }
+      }
+      if (this.dialogueRevealed >= this.dialogueFullText.length) {
+        this.dialogueRevealed = this.dialogueFullText.length;
+        this.dialogueRevealActive = false;
+        this.dialogueRevealAcc = 0;
+      }
+      this.scenarioDialogue.revealed = this.dialogueRevealed;
+      if (changed) this.emitHud();
+      return changed;
+    }
+    if (!this.dialogueOptions) {
+      this.dialogueHoldTimer -= dt;
+      if (this.dialogueHoldTimer <= 0) {
+        this.closeScenarioDialogue();
+        this.emitHud();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Completa el texto o cierra un diálogo sin opciones. */
+  advanceScenarioDialogue() {
+    if (!this.scenarioId || !this.scenarioDialogue) return;
+    if (this.dialogueRevealActive) {
+      this.dialogueRevealed = this.dialogueFullText.length;
+      this.dialogueRevealActive = false;
+      this.dialogueRevealAcc = 0;
+      this.scenarioDialogue.revealed = this.dialogueRevealed;
+      this.emitHud();
+      return;
+    }
+    if (this.dialogueOptions) return;
+    this.closeScenarioDialogue();
+    this.emitHud();
+  }
+
+  private equipScenarioExtinguisher(type: ExtinguisherType, npc: GameNpc | null) {
+    this.extinguisherType = type;
+    this.rig.setExtinguisher(type);
+    audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]);
+    audio.playSwitch();
+    this.switchAnim = 1;
+    const extra = type === "A"
+      ? "El agua es lo mejor para la madera."
+      : type === "ABC"
+        ? "El polvo ABC apaga madera, líquidos y eléctrico."
+        : "¡El Tipo X lo apaga todo! Cuídalo mucho.";
+    this.emitPopup(EXTINGUISHER_NAMES[type], this.player.x, 1.5, this.player.z, undefined, "info");
+    this.callbacks.onToast(`EXTINTOR ${EXTINGUISHER_NAMES[type]} EQUIPADO`, "info");
+    this.openScenarioDialogue(
+      npc,
+      npc?.name ?? "Conejo Bombero",
+      `Listo, ahora llevas el extintor ${EXTINGUISHER_NAMES[type]}. ${extra}`,
+      null,
+      4,
+    );
+  }
+
+  private openBomberoMenu(npc: GameNpc) {
+    this.openScenarioDialogue(
+      npc,
+      npc.name,
+      "¡Hola! ¿Quieres cambiar de extintor o mejorar tu habilidad Control Contra Focos?",
+      [
+        { id: "bombero-ext", label: "Cambiar extintor" },
+        { id: "bombero-upgrade", label: "Mejorar habilidad" },
+        { id: "close", label: "No, gracias" },
+      ],
+    );
+  }
+
+  private openExtinguisherList(npc: GameNpc) {
+    const options: ScenarioDialogueOption[] = [
+      { id: "ext:A", label: `Agua (${EXTINGUISHER_NAMES.A})` },
+      { id: "ext:ABC", label: `Polvo (${EXTINGUISHER_NAMES.ABC})` },
+    ];
+    if (this.xUnlocked && this.xEnabled) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
+    options.push({ id: "bombero-menu", label: "Volver" });
+    this.openScenarioDialogue(npc, npc.name, "Elige el extintor que quieras llevar.", options);
+  }
+
+  private tryUpgradeFireControl(def: ScenarioDef, npc: GameNpc) {
+    const back: ScenarioDialogueOption[] = [{ id: "bombero-menu", label: "Volver" }];
+    const cost = this.scenarioUpgradeCost(def);
+    if (cost === null) {
+      this.openScenarioDialogue(
+        npc,
+        npc.name,
+        `Ya tienes mi mayor mejora: Control Contra Focos nivel ${def.fireControlMaxLevel} de ${def.fireControlMaxLevel}.`,
+        back,
+      );
+      return;
+    }
+    if (this.scenarioPoints < cost) {
+      this.openScenarioDialogue(
+        npc,
+        npc.name,
+        `Para subir tu Control Contra Focos necesitas ${cost} puntos y tienes ${this.scenarioPoints}. Apaga focos en las oleadas para ganar puntos.`,
+        back,
+      );
+      return;
+    }
+    this.scenarioPoints -= cost;
+    this.scenarioUpgrade += 1;
+    const pct = Math.round(this.scenarioUpgrade * def.fireControlReduction * 100);
+    this.score += 25;
+    audio.sfx("pickup");
+    this.emitPopup(`+25`, npc.x, 1.6, npc.z, `CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade}`, "score");
+    this.callbacks.onToast(`CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade} · -${pct}% TIEMPO EN FUEGOS A`, "good");
+    this.openScenarioDialogue(
+      npc,
+      npc.name,
+      `¡Listo! Subí tu Control Contra Focos a nivel ${this.scenarioUpgrade} de ${def.fireControlMaxLevel}. Ahora apagas los fuegos tipo A un ${pct}% más rápido. Te quedan ${this.scenarioPoints} puntos.`,
+      back,
+      6,
+    );
+  }
+
+  private openWaveMenu(npc: GameNpc) {
+    const options: ScenarioDialogueOption[] = [
+      { id: "wave-yes", label: "Sí" },
+      { id: "wave-no", label: "No" },
+    ];
+    this.openScenarioDialogue(
+      npc,
+      npc.name,
+      "¿Quieres iniciar una oleada de focos? Puedes elegir de 10, 20, 30 o 40 focos.",
+      options,
+    );
+  }
+
+  private openWaveSizeMenu(npc: GameNpc, def: ScenarioDef) {
+    const options: ScenarioDialogueOption[] = def.waves.map((size) => ({
+      id: `wave:${size}`,
+      label: `${size} focos`,
+    }));
+    options.push({ id: "wave-no", label: "No" });
+    this.openScenarioDialogue(npc, npc.name, "Elige el tamaño de la oleada.", options);
+  }
+
+  private startScenarioWave(def: ScenarioDef, npc: GameNpc, size: number) {
+    if (this.scenarioTimedOut) return;
+    const waveNumber = this.scenarioWave + 1;
+    this.scenarioWaveActive = true;
+    this.scenarioRemaining = size;
+    this.scenarioSpawnTimer = 0.4;
+    this.scenarioRabbitTimer = 12 + Math.random() * 6;
+    this.scenarioTime = def.startTime;
+    this.scenarioTimedOut = false;
+    this.scenarioIntensity = clamp(1 + this.scenarioWave * 0.6, 1, 5);
+    this.scenarioTick = -1;
+    audio.sfx("clear", 0.45);
+    this.callbacks.onToast(`¡OLEADA ${waveNumber}! ${size} FOCOS · ¡A TRABAJAR!`, "fire");
+    this.openScenarioDialogue(
+      npc,
+      npc.name,
+      `¡Oleada ${waveNumber} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`,
+      null,
+      4.5,
+    );
+  }
+
+  /** Elige una opción del diálogo de un conejo. */
+  chooseScenarioDialogue(optionId: string) {
+    if (!this.scenarioId || !this.scenarioDialogue || !this.dialogueOptions || this.dialogueRevealActive) return;
+    const def = getScenario(this.scenarioId);
+    const npc = this.dialogueNpc;
+    if (!def || !npc) return;
+    this.actionCooldown = 0.4;
+    if (optionId === "close" || optionId === "wave-no") {
+      this.closeScenarioDialogue();
+      this.emitHud();
+      return;
+    }
+    if (optionId === "bombero-menu") {
+      this.openBomberoMenu(npc);
+      return;
+    }
+    if (optionId === "bombero-ext") {
+      this.openExtinguisherList(npc);
+      return;
+    }
+    if (optionId === "bombero-upgrade") {
+      this.tryUpgradeFireControl(def, npc);
+      return;
+    }
+    if (optionId.startsWith("ext:")) {
+      const type = parseExtinguisherType(optionId.slice(4));
+      if (!type) return;
+      if (type === "X" && !(this.xUnlocked && this.xEnabled)) return;
+      if (type !== "A" && type !== "ABC" && type !== "X") return;
+      this.equipScenarioExtinguisher(type, npc);
+      return;
+    }
+    if (optionId === "wave-yes") {
+      this.openWaveSizeMenu(npc, def);
+      return;
+    }
+    if (optionId.startsWith("wave:")) {
+      const size = Number(optionId.slice(5));
+      if (def.waves.includes(size)) this.startScenarioWave(def, npc, size);
+      return;
+    }
+  }
+
+  /** Hablar con un conejo del centro o del campamento. */
   private talkToScenarioRabbit(npc: GameNpc) {
-    this.actionCooldown = 0.55;
-    audio.sfx("rabbit-chatter", 0.7);
+    this.actionCooldown = 0.4;
+    this.resetInput();
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (!def) return;
+    npc.vx = 0;
+    npc.vz = 0;
 
     if (npc.role === "bombero") {
-      const options: ExtinguisherType[] = ["A", "ABC"];
-      if (this.xUnlocked && this.xEnabled) options.push("X");
-      const current = options.indexOf(this.extinguisherType);
-      const next = options[(current + 1) % options.length] ?? "A";
-      this.extinguisherType = next;
-      this.rig.setExtinguisher(next);
-      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[next]);
-      audio.playSwitch();
-      this.switchAnim = 1;
-      const extra = next === "A"
-        ? "El agua es lo mejor para la madera."
-        : next === "ABC"
-          ? "El polvo ABC apaga madera, líquidos y eléctrico."
-          : "¡El Tipo X lo apaga todo! Cuídalo mucho.";
-      this.emitPopup(EXTINGUISHER_NAMES[next], this.player.x, 1.5, this.player.z, undefined, "info");
-      this.callbacks.onToast(`EXTINTOR ${EXTINGUISHER_NAMES[next]} EQUIPADO`, "info");
-      this.showScenarioDialogue(npc.name, `Te cambié el extintor a ${next}. ${extra}`);
+      this.openBomberoMenu(npc);
       return;
     }
 
     if (npc.role === "rescatista") {
       const tips = [
-        "Cuando un conejo tiembla de pánico, acércate sin correr y mantén Acción 1 cerca de él. Se calmará y se irá a un lugar seguro.",
+        "Cuando un conejo tiembla de pánico, acércate sin correr y mantén Acción cerca de él. Se calmará y se irá a un lugar seguro.",
         "El pánico se contagia: si muchos focos arden a la vez, los conejos corren sin rumbo. Apaga primero el que esté junto a una salida.",
         "Un lugar seguro es amplio, sin humo y con dos salidas despejadas. El centro del campamento es uno de ellos.",
         "Si el humo te rodea, busca una zona abierta y agáchate. El aire fresco está cerca del suelo.",
         "Calmar a un conejo también te da tiempo extra. A veces es mejor salvar a uno que apagar un foco lejano.",
         "Los focos nacen en la maleza seca, los troncos y las cajas de leña. Revisa el perímetro del campamento.",
+        "Antes de apagar, mira la clase del fuego. El agua sirve para madera, papel y tela; en líquidos o electricidad puede ser peligrosa.",
+        "Un extintor se usa de cerca: quita el seguro, apunta a la base de la llama y barre de un lado a otro.",
+        "Si el fuego es más alto que tú o ya no puedes acercarte, aléjate y avisa. Tu seguridad va primero.",
+        "En primeros auxilios, recuerda el orden: proteger, avisar y socorrer. No muevas a nadie herido si no es necesario.",
+        "Para una quemadura leve, usa agua fresca durante varios minutos. No revientes las ampollas ni pongas hielo.",
+        "En una oleada, descansa entre tandas en el centro. Ahí no nacen focos y puedes hablar con nosotros.",
+        "Los conejos bomberos del campamento conocen cada sendero. Si te pierdes, vuelve al centro y sigue los arcos de madera.",
+        "El Control Contra Focos te ayuda a apagar más rápido los fuegos de madera. Pídeselo al Conejo Bombero cuando tengas puntos.",
       ];
       const text = tips[this.scenarioTipIndex % tips.length];
       this.scenarioTipIndex += 1;
-      this.showScenarioDialogue(npc.name, text, 7);
+      this.openScenarioDialogue(npc, npc.name, text, null, 8);
       return;
     }
 
-    // Conejo Instructor: canjea mejoras o inicia la siguiente oleada.
-    if (this.scenarioWaveActive) {
-      this.showScenarioDialogue(
-        npc.name,
-        `¡Sigue así! En esta oleada faltan ${this.scenarioRemaining} focos por salir. Apaga los que arden y vuelve cuando termines.`,
+    if (npc.role === "instructor") {
+      if (this.scenarioTimedOut) {
+        this.openScenarioDialogue(
+          npc,
+          npc.name,
+          "Espera un momento. Mis conejos bomberos están apagando los focos que quedaron. Cuando terminen, hablamos.",
+          null,
+          4,
+        );
+        return;
+      }
+      if (this.scenarioWaveActive) {
+        this.openScenarioDialogue(
+          npc,
+          npc.name,
+          `¡Sigue así! En esta oleada faltan ${this.scenarioRemaining} focos por salir. Apaga los que arden y vuelve cuando termines.`,
+          null,
+          5.5,
+        );
+        return;
+      }
+      this.openWaveMenu(npc);
+      return;
+    }
+
+    // Conejo del campamento: habla mientras no hay oleada.
+    const lore = [
+      "¡Qué gusto verte! Me encanta estar en el bosque. Aquí el aire huele a pino y se escuchan los pájaros todo el día.",
+      "En el campamento aprendemos mucho. Cada semana practicamos cómo usar un extintor y cómo revisar que esté cargado.",
+      "Lo más importante de la seguridad es la prevención: no dejes fogatas encendidas ni vidrios que puedan concentrar el sol.",
+      "Control de focos: si ves humo, avisa rápido. Un fuego pequeño se apaga en segundos; uno grande ya no se controla solo.",
+      "En primeros auxilios nos enseñaron a mantener la calma. Respirar hondo ayuda a que el miedo no decida por ti.",
+      "Me gusta pasear entre los pinos y contar las flores. Hay más de setenta clases distintas en este claro.",
+      "Cuando hay una oleada de focos nos ponemos nerviosos, pero sabemos que tú nos vas a proteger.",
+      "El Conejo Bombero siempre dice que el extintor correcto es el que se usa a tiempo. ¡Y tiene razón!",
+      "Si alguna vez te pierdes, busca el centro seguro: las tres carpas y los arcos de madera son la mejor señal.",
+      "Aprender de seguridad es como aprender a nadar: hay que practicar poco a poco, sin miedo a equivocarse.",
+      "El Conejo Rescatista sabe muchísimo de primeros auxilios. Pregúntale cuando quieras; siempre tiene un consejo nuevo.",
+      "En el bosque también se aprende a cuidar a los demás. Si un compañero está asustado, acércate y acompáñalo.",
+    ];
+    const text = lore[this.scenarioTipIndex % lore.length];
+    this.scenarioTipIndex += 1;
+    this.openScenarioDialogue(npc, npc.name, text, null, 7);
+  }
+
+  private makeScenarioHole(x: number, z: number): THREE.Group {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    const discGeo = new THREE.CircleGeometry(0.44, 22);
+    const discMat = new THREE.MeshBasicMaterial({ color: 0x120b07, transparent: true, opacity: 0.96, depthWrite: false });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.037;
+    disc.renderOrder = 5;
+    const rimGeo = new THREE.TorusGeometry(0.44, 0.075, 8, 22);
+    const rimMat = new THREE.MeshToonMaterial({ color: 0x6e4b2c });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.03;
+    group.add(disc, rim);
+    return group;
+  }
+
+  private spawnScenarioHelper(fire: ActiveFire) {
+    const angle = Math.atan2(-fire.spawn.z, -fire.spawn.x) + (Math.random() - 0.5) * 0.8;
+    const hx = clamp(fire.spawn.x + Math.cos(angle) * 1.9, -this.level.width / 2 + 1.4, this.level.width / 2 - 1.4);
+    const hz = clamp(fire.spawn.z + Math.sin(angle) * 1.9, -this.level.depth / 2 + 1.4, this.level.depth / 2 - 1.4);
+    const rig = createRabbit(this.mobile, { costume: "overol" });
+    rig.root.position.set(hx, -1.1, hz);
+    this.actorsGroup.add(rig.root);
+    const hole = this.makeScenarioHole(hx, hz);
+    hole.scale.setScalar(0.01);
+    this.levelGroup.add(hole);
+    this.scenarioHelpers.push({
+      rig,
+      x: hx,
+      z: hz,
+      facing: 0,
+      holeX: hx,
+      holeZ: hz,
+      targetX: fire.spawn.x,
+      targetZ: fire.spawn.z,
+      fireId: fire.id,
+      phase: "open",
+      timer: 0,
+      seed: Math.random(),
+      hole,
+    });
+    audio.sfx("rubble", 0.4);
+  }
+
+  private finishScenarioTimeout() {
+    this.scenarioTimedOut = false;
+    this.callbacks.onToast("LOS CONEJOS BOMBEROS APAGARON LOS FOCOS · LA OLEADA NO CUENTA", "info");
+    const instructor = this.npcs.find((n) => n.role === "instructor") ?? null;
+    if (instructor && !this.scenarioDialogue) {
+      this.openScenarioDialogue(
+        instructor,
+        instructor.name,
+        "Se acabó el tiempo de la oleada. Mis conejos bomberos apagaron los focos. La oleada no cuenta; habla conmigo cuando quieras intentarlo otra vez.",
+        null,
+        5.5,
       );
+    }
+    this.emitHud();
+  }
+
+  private updateScenarioHelpers(dt: number) {
+    if (!this.scenarioHelpers.length) return;
+    for (let i = this.scenarioHelpers.length - 1; i >= 0; i--) {
+      const h = this.scenarioHelpers[i];
+      h.timer += dt;
+      const t = this.simTime + h.seed * 10;
+      let y = 0;
+      let moving = false;
+      if (h.phase === "open") {
+        const k = Math.min(1, h.timer / 0.35);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const s = k >= 1 ? 1 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+        h.hole.scale.setScalar(Math.max(0.01, s));
+        y = -1.1;
+        if (k >= 1) {
+          h.phase = "rise";
+          h.timer = 0;
+        }
+      } else if (h.phase === "rise") {
+        const k = Math.min(1, h.timer / 0.4);
+        const ease = k * k * (3 - 2 * k);
+        y = -1.1 * (1 - ease);
+        h.facing = Math.atan2(h.targetX - h.x, h.targetZ - h.z);
+        if (k >= 1) {
+          y = 0;
+          h.phase = "toFire";
+          h.timer = 0;
+        }
+      } else if (h.phase === "toFire") {
+        const dx = h.targetX - h.x;
+        const dz = h.targetZ - h.z;
+        const dist = Math.hypot(dx, dz);
+        h.facing = Math.atan2(dx, dz);
+        if (dist > 0.95) {
+          const step = Math.min(dist, 3.1 * dt);
+          h.x += (dx / dist) * step;
+          h.z += (dz / dist) * step;
+          moving = true;
+        } else {
+          h.phase = "spray";
+          h.timer = 0;
+        }
+      } else if (h.phase === "spray") {
+        h.facing = Math.atan2(h.targetX - h.x, h.targetZ - h.z);
+        if (Math.random() < dt * 18) {
+          this.puffs.spawn(h.targetX + rand(-0.3, 0.3), 0.4 + rand(0, 0.8), h.targetZ + rand(-0.3, 0.3), rand(-0.2, 0.2), rand(0.5, 1.2), rand(-0.2, 0.2), rand(0.5, 0.9), 0xf6f4ee, 0.25, 0.9, 0.6);
+        }
+        if (h.timer >= 0.9) {
+          const idx = this.fires.findIndex((f) => f.id === h.fireId);
+          if (idx >= 0) {
+            const [fire] = this.fires.splice(idx, 1);
+            fire.dying = 0.5;
+            this.dyingFires.push(fire);
+            for (let k = 0; k < 12; k++) {
+              const a = Math.random() * Math.PI * 2;
+              const sp = rand(0.6, 1.8);
+              this.puffs.spawn(fire.spawn.x, 0.4 + rand(0, 0.8), fire.spawn.z, Math.cos(a) * sp, rand(0.8, 2), Math.sin(a) * sp, rand(0.6, 1.1), 0xf6f4ee, 0.25, 0.9, 0.6);
+            }
+            audio.sfx("sizzle", 0.5);
+          }
+          h.phase = "return";
+          h.timer = 0;
+        }
+      } else if (h.phase === "return") {
+        const dx = h.holeX - h.x;
+        const dz = h.holeZ - h.z;
+        const dist = Math.hypot(dx, dz);
+        h.facing = Math.atan2(dx, dz);
+        if (dist > 0.12) {
+          const step = Math.min(dist, 3.2 * dt);
+          h.x += (dx / dist) * step;
+          h.z += (dz / dist) * step;
+          moving = true;
+        } else {
+          h.phase = "sink";
+          h.timer = 0;
+        }
+      } else if (h.phase === "sink") {
+        const k = Math.min(1, h.timer / 0.4);
+        const ease = k * k * (3 - 2 * k);
+        y = -1.1 * ease;
+        if (k >= 1) {
+          h.phase = "close";
+          h.timer = 0;
+        }
+      } else if (h.phase === "close") {
+        const k = Math.min(1, h.timer / 0.3);
+        h.hole.scale.setScalar(Math.max(0.01, 1 - k));
+        y = -1.1;
+        if (k >= 1) {
+          this.actorsGroup.remove(h.rig.root);
+          h.rig.dispose();
+          this.levelGroup.remove(h.hole);
+          h.hole.traverse((o) => {
+            if (o instanceof THREE.Mesh) {
+              o.geometry.dispose();
+              if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+              else o.material.dispose();
+            }
+          });
+          this.scenarioHelpers.splice(i, 1);
+          if (!this.scenarioHelpers.length) this.finishScenarioTimeout();
+          continue;
+        }
+      }
+      h.rig.root.position.set(h.x, y, h.z);
+      h.rig.root.rotation.y = h.facing;
+      animateRabbit(h.rig, moving ? "walk" : "safe", false, moving ? 1 : 0, t, dt);
+    }
+  }
+
+  private timeoutScenarioWave(def: ScenarioDef) {
+    this.scenarioTime = 0;
+    this.scenarioWaveActive = false;
+    this.scenarioRemaining = 0;
+    const active = [...this.fires];
+    audio.sfx("thud", 0.6);
+    if (!active.length) {
+      this.callbacks.onToast("SE ACABÓ EL TIEMPO · LA OLEADA NO CUENTA", "fire");
+      this.emitHud();
       return;
     }
-
-    const cost = this.scenarioUpgradeCost(def);
-    if (cost !== null && this.scenarioPoints >= cost) {
-      this.scenarioPoints -= cost;
-      this.scenarioUpgrade += 1;
-      const pct = Math.round(this.scenarioUpgrade * def.fireControlReduction * 100);
-      this.score += 25;
-      audio.sfx("pickup");
-      this.emitPopup(`+25`, npc.x, 1.6, npc.z, `CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade}`, "score");
-      this.callbacks.onToast(`CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade} · -${pct}% TIEMPO EN FUEGOS A`, "good");
-      this.showScenarioDialogue(
-        npc.name,
-        `¡Buen trabajo! Mejoré tu Control Contra Focos a nivel ${this.scenarioUpgrade}. Ahora apagas los fuegos tipo A un ${pct}% más rápido. Habla conmigo otra vez para seguir.`,
-        6,
-      );
-      return;
-    }
-
-    // Iniciar la siguiente oleada.
-    const waveNumber = this.scenarioWave + 1;
-    const size = def.waves[Math.min(this.scenarioWave, def.waves.length - 1)] ?? 10;
-    this.scenarioWaveActive = true;
-    this.scenarioRemaining = size;
-    this.scenarioSpawnTimer = 0.4;
-    this.scenarioRabbitTimer = 12 + Math.random() * 6;
-    this.scenarioTime = Math.max(this.scenarioTime, def.startTime);
-    this.scenarioIntensity = clamp(1 + this.scenarioWave * 0.6, 1, 5);
-    this.scenarioTick = -1;
-    audio.sfx("clear", 0.45);
-    this.callbacks.onToast(`¡OLEADA ${waveNumber}! ${size} FOCOS · ¡A TRABAJAR!`, "fire");
-    this.showScenarioDialogue(
-      npc.name,
-      `¡Oleada ${waveNumber}! Aparecerán ${size} focos en tandas. Apaga todos y vuelve al centro para descansar.`,
-      5.5,
-    );
+    for (const fire of active) this.spawnScenarioHelper(fire);
+    this.scenarioTimedOut = true;
+    this.callbacks.onToast(`¡SE ACABÓ EL TIEMPO! ${def.fireType === "A" ? "LOS CONEJOS BOMBEROS APAGAN LOS FOCOS" : "LA OLEADA NO CUENTA"}`, "fire");
+    this.emitHud();
   }
 
   private updateScenario(dt: number) {
     const def = getScenario(this.scenarioId!);
     if (!def) return;
-    if (this.scenarioDialogueTimer > 0) {
-      this.scenarioDialogueTimer -= dt;
-      if (this.scenarioDialogueTimer <= 0) this.scenarioDialogue = null;
-    }
+    this.updateScenarioDialogue(dt);
+    this.updateScenarioHelpers(dt);
     // Entre oleadas el campamento está en calma: el tiempo no corre.
     if (!this.scenarioWaveActive) {
       this.scenarioTick = -1;
+      if (this.scenarioTime > 0) this.scenarioTime = 0;
       return;
     }
+    // Mientras el instructor habla, la oleada espera.
+    if (this.scenarioDialogue) return;
     this.scenarioTime -= dt;
     if (this.scenarioTime <= 0) {
-      this.scenarioTime = 0;
-      this.endScenario(def);
+      this.timeoutScenarioWave(def);
       return;
     }
     this.scenarioIntensity = clamp(1 + this.scenarioWave * 0.6 + Math.min(1.4, this.fires.length * 0.2), 1, 5);
@@ -2591,14 +3093,17 @@ export class GameEngine {
       this.score += reward;
       this.cheer = 1;
       this.emitPopup(`+${reward}`, this.player.x, 1.8, this.player.z, `OLEADA ${clearedWave} SUPERADA`, "score");
-      this.callbacks.onToast(`¡OLEADA ${clearedWave} SUPERADA! +${reward} PUNTOS PARA EL INSTRUCTOR`, "good");
+      this.callbacks.onToast(`¡OLEADA ${clearedWave} SUPERADA! +${reward} PUNTOS PARA EL BOMBERO`, "good");
       audio.sfx("clear", 0.75);
       navigator.vibrate?.([20, 40, 20]);
       this.burstConfetti(this.player.x, 1.2, this.player.z, 28);
-      if (!this.scenarioDialogue) {
-        this.showScenarioDialogue(
-          "Conejo Instructor",
-          `¡Oleada ${clearedWave} superada! Ganas ${reward} puntos. Descansa, canjea mejoras y habla conmigo para la siguiente oleada.`,
+      const instructor = this.npcs.find((n) => n.role === "instructor") ?? null;
+      if (!this.scenarioDialogue && instructor) {
+        this.openScenarioDialogue(
+          instructor,
+          instructor.name,
+          `¡Oleada ${clearedWave} superada! Ganas ${reward} puntos. Descansa, canjea mejoras con el Conejo Bombero y habla conmigo para la siguiente oleada.`,
+          null,
           6.5,
         );
       }
@@ -3685,7 +4190,7 @@ export class GameEngine {
   }
 
   private updateMovement(dt: number) {
-    if (this.playerFallPhase !== "none") {
+    if (this.playerFallPhase !== "none" || (this.scenarioId && this.scenarioDialogue)) {
       this.player.vx = 0;
       this.player.vz = 0;
       this.input.x = 0;
@@ -3770,7 +4275,7 @@ export class GameEngine {
   }
 
   private updateCombat(dt: number) {
-    if (this.playerFallPhase !== "none") {
+    if (this.playerFallPhase !== "none" || (this.scenarioId && this.scenarioDialogue)) {
       this.spraying = false;
       audio.spray(false);
       this.targetFire = null;
@@ -3999,9 +4504,16 @@ export class GameEngine {
     for (const npc of this.npcs) {
       npc.rig.root.position.set(npc.x, 0, npc.z);
       const speed = Math.hypot(npc.vx, npc.vz);
-      if (speed > 0.1) npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
+      const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
+      const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
+      if (talking) {
+        npc.facing = this.angleLerp(npc.facing, Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
+      } else if (speed > 0.1) {
+        npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
+      }
       npc.rig.root.rotation.y = npc.facing;
-      const mood = npc.state === "safe" ? "safe" : npc.state === "walk" ? "walk" : "panic";
+      const scared = npc.state === "panic" && !talking && !calmWild;
+      const mood = talking || calmWild ? "safe" : npc.state === "safe" ? "safe" : npc.state === "walk" ? "walk" : "panic";
       npc.button = Math.max(0, npc.button - dt);
       npc.blink -= dt;
       if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
@@ -4021,8 +4533,8 @@ export class GameEngine {
       } else if (npc.state === "panic") {
         this.npcStepAccum[npc.id] = 0;
       }
-      animateRabbit(npc.rig, mood, npc.state === "panic", speed, t, dt);
-      npc.panicSign.visible = npc.state === "panic";
+      animateRabbit(npc.rig, mood, scared, speed, t, dt);
+      npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
     }
 
@@ -4452,18 +4964,24 @@ export class GameEngine {
     const colliders = this.getActiveColliders();
 
     for (const npc of this.npcs) {
+      const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       if (npc.role) {
-        // Conejo del centro seguro: pasea tranquilo cerca de su sitio.
-        const t = this.simTime + npc.seed * 100;
-        const tx = npc.homeX + Math.cos(t * 0.45 + npc.seed * 7) * npc.homeRadius;
-        const tz = npc.homeZ + Math.sin(t * 0.36 + npc.seed * 5) * npc.homeRadius * 0.75;
-        const dx = tx - npc.x;
-        const dz = tz - npc.z;
-        const dist = Math.hypot(dx, dz);
-        const speed = dist > 0.15 ? Math.min(0.85, dist * 1.8) : 0;
-        npc.vx = dampSimple(npc.vx, dist > 0.001 ? (dx / dist) * speed : 0, dt);
-        npc.vz = dampSimple(npc.vz, dist > 0.001 ? (dz / dist) * speed : 0, dt);
-        this.moveNpc(npc, dt);
+        // Conejo del centro seguro: pasea tranquilo, pero se queda quieto al hablar.
+        if (talking) {
+          npc.vx = 0;
+          npc.vz = 0;
+        } else {
+          const t = this.simTime + npc.seed * 100;
+          const tx = npc.homeX + Math.cos(t * 0.45 + npc.seed * 7) * npc.homeRadius;
+          const tz = npc.homeZ + Math.sin(t * 0.36 + npc.seed * 5) * npc.homeRadius * 0.75;
+          const dx = tx - npc.x;
+          const dz = tz - npc.z;
+          const dist = Math.hypot(dx, dz);
+          const speed = dist > 0.15 ? Math.min(0.85, dist * 1.8) : 0;
+          npc.vx = dampSimple(npc.vx, dist > 0.001 ? (dx / dist) * speed : 0, dt);
+          npc.vz = dampSimple(npc.vz, dist > 0.001 ? (dz / dist) * speed : 0, dt);
+          this.moveNpc(npc, dt);
+        }
         const distance = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
         if (distance < closestDist) {
           closest = npc;
@@ -4548,13 +5066,18 @@ export class GameEngine {
           npc.stuckTimer = Math.max(0, npc.stuckTimer - dt * 2);
         }
       } else if (this.scenarioId) {
-        // En el escenario deambulan nerviosos por el claro.
-        const t = this.simTime + npc.seed * 100;
-        const wander = 1.05;
-        const steerX = Math.cos(t * 0.55 + npc.seed * 21) * wander;
-        const steerZ = Math.sin(t * 0.47 + npc.seed * 13) * wander;
-        npc.vx = dampSimple(npc.vx, steerX, dt);
-        npc.vz = dampSimple(npc.vz, steerZ, dt);
+        // En el escenario: tranquilos sin oleada, nerviosos durante una oleada.
+        if (talking) {
+          npc.vx = 0;
+          npc.vz = 0;
+        } else {
+          const t = this.simTime + npc.seed * 100;
+          const wander = this.scenarioWaveActive ? 1.05 : 0.55;
+          const steerX = Math.cos(t * 0.55 + npc.seed * 21) * wander;
+          const steerZ = Math.sin(t * 0.47 + npc.seed * 13) * wander;
+          npc.vx = dampSimple(npc.vx, steerX, dt);
+          npc.vz = dampSimple(npc.vz, steerZ, dt);
+        }
       } else {
         // panic in place, tiny scared shuffles with clear floor contact
         const t = this.simTime + npc.seed * 100;
@@ -4570,7 +5093,8 @@ export class GameEngine {
       }
     }
     this.promptNpc = closestDist < RESCUE_RANGE && this.actionCooldown === 0 ? closest : null;
-    if (this.promptNpc && this.interactQueued && !this.promptNpc.role) {
+    const wildTalkable = !!this.scenarioId && !this.scenarioWaveActive;
+    if (this.promptNpc && this.interactQueued && !this.promptNpc.role && !this.scenarioDialogue && !wildTalkable) {
       this.rescue(this.promptNpc);
       this.actionCooldown = 0.55;
       this.promptNpc = null;
@@ -4579,7 +5103,7 @@ export class GameEngine {
     // Rabbit chatter based on proximity
     let nearestRabbit = Infinity;
     for (const npc of this.npcs) {
-      if (npc.state === "panic") {
+      if (npc.state === "panic" && npc !== this.dialogueNpc && !(wildTalkable && !npc.role)) {
         const d = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
         if (d < nearestRabbit) nearestRabbit = d;
       }
@@ -4621,12 +5145,31 @@ export class GameEngine {
       this.eatingCheese = null;
       return;
     }
-    let kind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | null = null;
+    if (this.scenarioId && this.scenarioDialogue) {
+      if (this.interactQueued) {
+        this.interactQueued = false;
+        this.advanceScenarioDialogue();
+      }
+      this.promptKind = null;
+      this.promptTarget = null;
+      this.promptDebris = null;
+      this.promptCheese = null;
+      this.eatingCheese = null;
+      return;
+    }
+    let kind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | null = null;
     let target: { x: number; z: number } | null = null;
     let debris: DebrisEntity | null = null;
     let cheese: CheeseEntity | null = null;
+    const scenarioDef = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    const exitDist = scenarioDef
+      ? Math.hypot(this.player.x - scenarioDef.exitTent.x, this.player.z - (scenarioDef.exitTent.z + 0.85))
+      : Infinity;
 
-    if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
+    if (scenarioDef && exitDist < 1.6) {
+      kind = "exit";
+      target = { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z };
+    } else if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
       kind = "stairs";
       target = { x: s.x, z: s.z };
       if (this.interactQueued) this.enterStairs();
@@ -4653,7 +5196,8 @@ export class GameEngine {
         kind = "cheese";
         target = { x: cheese.x, z: cheese.z };
       } else if (this.promptNpc) {
-        kind = this.promptNpc.role ? "talk" : "rescue";
+        const wildTalkable = !!this.scenarioId && !this.scenarioWaveActive && !this.promptNpc.role;
+        kind = this.promptNpc.role || wildTalkable ? "talk" : "rescue";
         target = { x: this.promptNpc.x, z: this.promptNpc.z };
       } else if (debris) {
         kind = "debris";
@@ -4671,9 +5215,16 @@ export class GameEngine {
     if (kind === "cheese" && cheese && this.interactQueued) {
       this.eatCheese(cheese);
     }
-    // Hablar con un conejo del centro seguro.
+    // Hablar con un conejo del centro o del campamento.
     if (kind === "talk" && this.promptNpc && this.interactQueued) {
       this.talkToScenarioRabbit(this.promptNpc);
+      this.interactQueued = false;
+    }
+    // Salir del modo por la carpa EXIT.
+    if (kind === "exit" && this.interactQueued) {
+      this.interactQueued = false;
+      this.exitScenario();
+      return;
     }
 
     if (kind === "debris" && debris && (this.interactHeld || this.padInteract)) {
@@ -4747,7 +5298,9 @@ export class GameEngine {
     const hint = this.nearHeat
       ? "¡FUEGO DEMASIADO CERCA!"
       : this.scenarioId
-        ? this.promptKind === "talk"
+        ? this.promptKind === "exit"
+          ? "PULSA ACCIÓN PARA SALIR DEL CAMPAMENTO"
+          : this.promptKind === "talk"
           ? "PULSA ACCIÓN PARA HABLAR"
           : !this.scenarioWaveActive && this.fires.length === 0
             ? this.scenarioWave === 0
@@ -4877,6 +5430,7 @@ export class GameEngine {
             upgradeMax: scenarioDef.fireControlMaxLevel,
             upgradeCost: this.scenarioUpgradeCost(scenarioDef),
             dialogue: this.scenarioDialogue,
+            timedOut: this.scenarioTimedOut,
           }
         : null,
     });

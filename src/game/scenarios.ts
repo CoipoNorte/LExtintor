@@ -62,6 +62,8 @@ export interface ScenarioDef {
   center: ScenarioCenter;
   /** Tamaño de cada oleada. Si hay más oleadas, se repite el último valor. */
   waves: number[];
+  /** Carpa pequeña para salir del modo (EXIT). */
+  exitTent: { x: number; z: number };
   /** Mejora Control Contra Focos: niveles, coste base y reducción por nivel. */
   fireControlMaxLevel: number;
   fireControlBaseCost: number;
@@ -95,7 +97,8 @@ export const SCENARIO_FOREST: ScenarioDef = {
     ],
   },
   waves: [10, 20, 30, 40],
-  fireControlMaxLevel: 5,
+  exitTent: { x: 5.9, z: 4.6 },
+  fireControlMaxLevel: 3,
   fireControlBaseCost: 100,
   fireControlCostStep: 80,
   fireControlReduction: 0.12,

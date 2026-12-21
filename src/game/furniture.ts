@@ -346,8 +346,9 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       // Tienda de campaña tipo A: dos faldones inclinados que suben desde el
       // suelo hasta la cumbrera. Antes los paneles giraban al revés y parecía
       // una tienda patas arriba.
-      const fabric = ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
-      const fabricDark = ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
+      const exit = f.variant === 4;
+      const fabric = exit ? "#e9d9a8" : ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
+      const fabricDark = exit ? "#cbb783" : ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
       const halfW = f.w / 2;
       const slope = Math.hypot(halfW, f.h);
       const angle = Math.atan2(f.h, halfW);
@@ -380,6 +381,30 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         // Puesto de primeros auxilios: cruz roja en la lona.
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
         b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
+      } else if (exit) {
+        // Carpa de salida: cartel con la palabra EXIT.
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 96;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#fdf8ea";
+        ctx.fillRect(0, 0, 256, 96);
+        ctx.strokeStyle = "#2a6b3f";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(6, 6, 244, 84);
+        ctx.fillStyle = "#2a6b3f";
+        ctx.font = "900 60px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("EXIT", 128, 52);
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(f.w * 0.62, 0.46),
+          new THREE.MeshBasicMaterial({ map: texture, transparent: true }),
+        );
+        sign.position.set(0, f.h * 0.72, f.d / 2 + 0.085);
+        g.add(sign);
       }
       break;
     }

@@ -400,7 +400,7 @@ export function PauseOverlay({
             <MenuAction
               icon={HomeIcon}
               title={hud.scenario ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
-              subtitle={hud.scenario ? "La Supervivencia no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
+              subtitle={hud.scenario ? "Forestal no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
               onClick={hud.scenario ? onExitWithoutSaving : onMenu}
               disabled={leaving}
             />
@@ -553,7 +553,7 @@ export function GameOverOverlay({
         <MenuHeader
           icon={SmokeIcon}
           tone="bg-fire/20"
-          eyebrow={result.scenario ? `Supervivencia · ${result.scenario.name}` : "Fin del turno"}
+          eyebrow={result.scenario ? result.scenario.name : "Fin del turno"}
           title={result.scenario ? "Se acabó el tiempo." : "El fuego ganó esta vez."}
           subtitle={result.cause}
         />

@@ -142,7 +142,21 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 4.6, z: cz - 1.6, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
     { id: "forest-center-tent-entrenamiento", kind: "tent", x: cx, z: cz - 5.6, w: 3.1, d: 2.5, h: 1.7, rot: 0, room: 0, burnable: false, variant: 1 },
   ];
-  furniture.push(...centerTents);
+  // Carpa pequeña de salida (EXIT) en el centro seguro.
+  const exitTent: FurnitureDef = {
+    id: "forest-exit-tent",
+    kind: "tent",
+    x: def.exitTent.x,
+    z: def.exitTent.z,
+    w: 1.9,
+    d: 1.7,
+    h: 1.35,
+    rot: -0.2,
+    room: 0,
+    burnable: false,
+    variant: 4,
+  };
+  furniture.push(...centerTents, exitTent);
 
   // Objetos quemables de cada punto de foco.
   SPOTS.forEach((spot, index) => {
@@ -195,6 +209,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     ...furniture.map((f) => ({ x: f.x, z: f.z, w: f.w, d: f.d })),
     ...SPOTS.map((s) => ({ x: s.x, z: s.z, w: s.w + 1.8, d: s.d + 1.8 })),
     ...ARCH_GAPS.map((g) => ({ x: g.x, z: g.z, w: 2, d: 2 })),
+    { x: exitTent.x, z: exitTent.z, w: 2.2, d: 2.2 },
     ...RABBIT_SPOTS.map((s) => ({ x: s.x, z: s.z, w: 2.0, d: 2.0 })),
     ...centerRabbits.map((r) => ({ x: r.x, z: r.z, w: 1.6, d: 1.6 })),
     { x: PLAYER_START.x, z: PLAYER_START.z, w: 2.2, d: 2.2 },

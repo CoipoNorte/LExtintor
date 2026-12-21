@@ -182,6 +182,29 @@ export default function App() {
         setClearInfo(null);
         setScreen("menu");
       },
+      onScenarioExit: (info) => {
+        if (info.scenario) {
+          const record = saveScenarioRecord({
+            id: info.scenario.id,
+            score: info.score,
+            time: info.scenario.time,
+            extinguished: info.extinguished,
+            calmed: info.scenario.calmed,
+          });
+          setScenarioBest(record.score);
+        }
+        engineRef.current?.toMenu();
+        setActiveScenario(null);
+        setToasts([]);
+        setRecordsOpen(false);
+        setMapOpen(false);
+        setDebugOpen(false);
+        setResult(null);
+        setClearInfo(null);
+        setScreen("menu");
+        setLevelsOpen(true);
+        addToast("SALISTE DEL CAMPAMENTO · ¡HASTA PRÓXIMA!", "good");
+      },
       onGameOver: (info) => {
         if (info.scenario) {
           const previous = loadScenarioRecord(info.scenario.id);
@@ -727,6 +750,10 @@ export default function App() {
               debugMode={debugMode}
               onOpenDebug={openDebug}
               onAdvanceTutorial={() => engineRef.current?.advanceTutorialDialogue()}
+              onScenarioDialogueAction={(optionId) => {
+                if (optionId) engineRef.current?.chooseScenarioDialogue(optionId);
+                else engineRef.current?.advanceScenarioDialogue();
+              }}
             />
           )}
 

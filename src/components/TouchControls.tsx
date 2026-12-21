@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import type { JoystickMode, LayoutProfile } from "@/game/controls";
 import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
 
-export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk";
+export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit";
 
 const extinguisherNames: Record<string, string> = {
   A: "Agua",
@@ -212,7 +212,9 @@ function TouchControls({
             ? "Comer queso"
             : promptKind === "talk"
               ? "Hablar"
-              : "Calmar";
+              : promptKind === "exit"
+                ? "Salir"
+                : "Calmar";
 
   const padIcon =
     nearExtinguisher && !promptKind ? (
@@ -232,6 +234,20 @@ function TouchControls({
       </svg>
     ) : promptKind === "cheese" ? (
       <CheeseGlyph />
+    ) : promptKind === "exit" ? (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-8 w-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+        <path d="M10 8l4 4-4 4M14 12H4" />
+      </svg>
     ) : promptKind === "debris" ? (
       <svg
         viewBox="0 0 24 24"
@@ -379,7 +395,9 @@ function TouchControls({
                       ? "Comer queso"
                       : promptKind === "talk"
                         ? "Hablar con el conejo"
-                        : "Calmar al conejito"
+                        : promptKind === "exit"
+                          ? "Salir del campamento"
+                          : "Calmar al conejito"
             }
             aria-pressed={calming}
             data-testid="rescue"
@@ -422,7 +440,9 @@ function TouchControls({
                     ? "bg-[#f7c948] text-ink"
                     : promptKind === "talk"
                       ? "bg-[#e2c06a] text-ink"
-                      : "bg-moss"
+                      : promptKind === "exit"
+                        ? "bg-[#7fb38b] text-ink"
+                        : "bg-moss"
             )}
           >
             {padLabel}

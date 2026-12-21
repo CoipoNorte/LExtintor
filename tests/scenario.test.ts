@@ -39,6 +39,8 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   const center = def.center;
   assert.equal(Math.hypot(level.playerStart.x - center.x, level.playerStart.z - center.z) < center.radius, true, "empieza en el centro");
   assert.equal(level.furniture.filter((f) => f.id.startsWith("forest-center-tent-")).length, 3, "tres carpas en el centro");
+  assert.equal(level.furniture.some((f) => f.id === "forest-exit-tent"), true, "carpa EXIT en el centro");
+  assert.equal(def.fireControlMaxLevel, 3, "tres niveles de mejora");
   assert.equal(center.rabbits.length, 3, "tres conejos fijos en el centro");
   for (const spawn of level.spawns) {
     assert.ok(
