@@ -914,11 +914,11 @@ export class GameEngine {
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
-    // El extintor Tipo X se recoge en la esquina superior derecha de la sala
-    // de la escalera. En el piso 99 aparece aunque no esté desbloqueado; al
-    // recogerlo se desbloquea y desde entonces está en todos los pisos.
+    // El extintor Tipo X se desbloquea al completar el piso 99. Hasta
+    // entonces no aparece en ningún piso (ni en el 99 al llegar). Tras
+    // desbloquear (o con modo debug) está disponible en todos los pisos.
     const showXStation = this.xEnabled || this.debugMode;
-    const xAvailableHere = this.floor >= 99 || this.xUnlocked || this.debugMode;
+    const xAvailableHere = this.xUnlocked || this.debugMode;
     if (!demo && !tutorial && !scenario && showXStation && xAvailableHere && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
       level.extinguisherStations.push(xStationForLevel(level));
     }
