@@ -1,30 +1,25 @@
 import { useState } from "react";
 import { cn } from "@/utils/cn";
-import type { FloorClearInfo, GameOverInfo, HudState, LevelInfo } from "@/game/engine";
-import type { ScoreEntry, MusicSettings, AudioSettings } from "@/game/storage";
+import type { DuelResult, FloorClearInfo, GameOverInfo, HudState, LevelInfo } from "@/game/engine";
+import type { ScoreEntry } from "@/game/storage";
 import type { SaveStatus } from "@/hooks/useProgress";
 import { formatScore } from "@/game/storage";
 import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_ORDER } from "@/game/extinguishers";
-import AudioSection from "./AudioSection";
 import SaveIndicator from "./SaveIndicator";
-import { Minimap } from "./GameHud";
+import Minimap from "./Minimap";
 import {
   KeyHint,
   MenuAction,
   MenuHeader,
-  MenuSection,
   Modal,
   StatGrid,
-  ToggleRow,
 } from "./Menu";
 import {
   ArrowUpIcon,
-  BugIcon,
-  ExitFullscreenIcon,
   FlameIcon,
-  FullscreenIcon,
+  GearIcon,
   HomeIcon,
-  KeyboardIcon,
+  PauseIcon,
   MapIcon,
   MomoMark,
   PlayIcon,
@@ -56,10 +51,12 @@ export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; o
 export function RouteMapOverlay({
   hud,
   level,
+  heroColor,
   onClose,
 }: {
   hud: HudState;
   level: LevelInfo | null;
+  heroColor: string;
   onClose: () => void;
 }) {
   return (
@@ -73,14 +70,14 @@ export function RouteMapOverlay({
         onClose={onClose}
       />
       <div className="mt-3 rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <Minimap hud={hud} level={level} expanded className="route-map" />
+        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[9.5px] font-medium text-ink-soft/70">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] font-medium text-ink-soft/70">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-[#ebc78b]" /> Portal normal
+          <span className="h-3 w-3 rounded-md border border-ink/50 bg-[#f3b04a]" /> Escalera abierta
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-[#65d9c3]" /> Atajo
+          <span className="h-2 w-2 rounded-sm bg-[#4fb8a4]" /> Atajo
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#88c78e]" /> Conejito a salvo
@@ -89,7 +86,7 @@ export function RouteMapOverlay({
           <span className="h-2 w-2 rounded-full bg-[#ed6a36]" /> Foco de fuego
         </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[9px] font-semibold text-ink-soft/75">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12px] font-semibold text-ink-soft/75">
         <span className="uppercase tracking-[0.08em] text-ink-soft/55">Extintores:</span>
         {EXTINGUISHER_ORDER.map((type) => (
           <span key={type} className="flex items-center gap-1">
@@ -101,7 +98,7 @@ export function RouteMapOverlay({
           </span>
         ))}
       </div>
-      <p className="mt-2 px-1 text-[10px] leading-relaxed text-ink-soft/65">
+      <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft/65">
         Los pasos turquesa acortan el recorrido. Las paredes bloquean el agua.
       </p>
       <MenuAction
@@ -129,7 +126,7 @@ export function HighScoreTable({
       <div className="rounded-xl border border-dashed border-ink/25 bg-white/25 p-4 text-center">
         <TrophyIcon className="mx-auto h-6 w-6 text-ink/35" />
         <p className="mt-1.5 font-display text-sm font-bold">Todavía sin récords</p>
-        <p className="mt-0.5 text-[11px] text-ink-soft/70">
+        <p className="mt-0.5 text-[13px] text-ink-soft/70">
           Completa un turno de bombero para entrar en la lista.
         </p>
       </div>
@@ -137,7 +134,7 @@ export function HighScoreTable({
   }
   return (
     <div className="overflow-hidden rounded-xl border border-ink/15 bg-white/30">
-      <div className="grid grid-cols-[26px_1fr_52px_74px] items-center gap-1 border-b border-ink/12 bg-ink/6 px-2 py-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-ink-soft/65">
+      <div className="grid grid-cols-[26px_1fr_52px_74px] items-center gap-1 border-b border-ink/12 bg-ink/6 px-2 py-1.5 text-[11px] font-bold text-ink-soft/65">
         <span>#</span>
         <span>Bombero</span>
         <span className="text-center">Piso</span>
@@ -153,7 +150,7 @@ export function HighScoreTable({
         >
           <span
             className={cn(
-              "grid h-4.5 w-4.5 place-items-center rounded font-display text-[10px] font-extrabold",
+              "grid h-4.5 w-4.5 place-items-center rounded font-display text-[12px] font-extrabold",
               index === 0
                 ? "bg-ember text-ink"
                 : index === 1
@@ -166,17 +163,17 @@ export function HighScoreTable({
             {index + 1}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-[11.5px] font-bold leading-tight">
-              Momo <span className="font-body text-[9px] font-medium text-ink-soft/55">· turno</span>
+            <p className="truncate font-display text-[14px] font-bold leading-tight">
+              {entry.hero ?? "Momo"}
             </p>
-            <p className="text-[8.5px] leading-tight text-ink-soft/55">
+            <p className="text-[11px] leading-tight text-ink-soft/55">
               {new Date(entry.date).toLocaleDateString("es-ES", {
                 day: "2-digit",
                 month: "short",
               })}
             </p>
           </div>
-          <span className="tabular text-center text-[11px] font-semibold text-ink-soft">
+          <span className="tabular text-center text-[13px] font-semibold text-ink-soft">
             {String(entry.floor).padStart(2, "0")}
           </span>
           <span className="tabular text-right font-display text-[13px] font-extrabold">
@@ -214,11 +211,11 @@ export function RecordsModal({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/12 pt-3">
         {confirmClear ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-semibold text-ink-soft/75">¿Borrar todos los récords?</span>
+            <span className="text-[12px] font-semibold text-ink-soft/75">¿Borrar todos los récords?</span>
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="rounded-lg border border-ink/20 bg-cream px-2.5 py-1.5 text-[10px] font-bold"
+              className="rounded-lg border border-ink/20 bg-cream px-2.5 py-1.5 text-[12px] font-bold"
             >
               Cancelar
             </button>
@@ -228,7 +225,7 @@ export function RecordsModal({
                 onClear();
                 setConfirmClear(false);
               }}
-              className="rounded-lg border border-fire-deep bg-fire px-2.5 py-1.5 text-[10px] font-bold text-cream"
+              className="rounded-lg border border-fire-deep bg-fire px-2.5 py-1.5 text-[12px] font-bold text-cream"
             >
               Sí, borrar
             </button>
@@ -238,7 +235,7 @@ export function RecordsModal({
             type="button"
             onClick={() => setConfirmClear(true)}
             disabled={scores.length === 0}
-            className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft/55 underline decoration-dotted underline-offset-2 hover:text-fire-deep disabled:opacity-40"
+            className="text-[12px] font-semibold text-ink-soft/55 underline decoration-dotted underline-offset-2 hover:text-fire-deep disabled:opacity-40"
           >
             Borrar historial
           </button>
@@ -246,7 +243,7 @@ export function RecordsModal({
         <button
           type="button"
           onClick={onClose}
-          className="btn-chunky bg-ink px-4 py-2 text-[11px] uppercase tracking-[0.06em] text-cream"
+          className="btn-chunky bg-ink px-4 py-2 text-[13px] text-cream"
         >
           Listo
         </button>
@@ -257,195 +254,92 @@ export function RecordsModal({
 
 interface PauseProps {
   hud: HudState;
-  muted: boolean;
   onResume: () => void;
   onRestart: () => void;
   onMenu: () => void;
   onRecords: () => void;
-  onToggleSound: () => void;
-  music: MusicSettings;
-  onToggleMusic: () => void;
-  onMusicVolume: (value: number) => void;
-  audioSettings: AudioSettings;
-  onAudioSettingsChange: (s: AudioSettings) => void;
+  onSettings: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   onRetrySave: () => void;
   onExitWithoutSaving: () => void;
   leaving: boolean;
-  onControls: () => void;
-  fullscreenSupported: boolean;
-  isFullscreen: boolean;
-  onToggleFullscreen: () => void;
-  debugMode: boolean;
-  onToggleDebug: () => void;
-  xUnlocked: boolean;
-  xEnabled: boolean;
-  onToggleXEnabled: () => void;
 }
 
 export function PauseOverlay({
-  hud,
-  muted,
-  onResume,
-  onRestart,
-  onMenu,
-  onRecords,
-  onToggleSound,
-  music,
-  onToggleMusic,
-  onMusicVolume,
-  audioSettings,
-  onAudioSettingsChange,
-  saveStatus,
-  saveError,
-  onRetrySave,
-  onExitWithoutSaving,
-  leaving,
-  onControls,
-  fullscreenSupported,
-  isFullscreen,
-  onToggleFullscreen,
-  debugMode,
-  onToggleDebug,
-  xUnlocked,
-  xEnabled,
-  onToggleXEnabled,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
+  const unsaved = !!hud.scenario || !!hud.tutorial;
   return (
     <Modal label="Pausa">
-      <MenuHeader
-        icon={FlameIcon}
-        tone="bg-fire/20"
-        eyebrow="Partida en pausa"
-        title="Pausa"
-        subtitle="El fuego no avanza mientras estás aquí, pero sigue esperando."
-      />
-
-      <div className="mt-2.5">
-        <SaveIndicator status={saveStatus} error={saveError} />
-        {saveStatus === "error" && (
-          <div className="mt-2 flex flex-wrap gap-3 px-1 text-[10px]">
-            <button type="button" className="font-bold text-fire-deep underline" onClick={onRetrySave}>
-              Reintentar guardado
-            </button>
-            <button type="button" className="text-ink-soft underline" onClick={onExitWithoutSaving}>
-              Salir sin guardar los últimos cambios
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-2.5">
+      <MenuHeader icon={PauseIcon} title="Pausa" subtitle="El fuego te espera quietecito." />
+      <div className="mt-4">
         <StatGrid
           items={[
-            hud.scenario
-              ? { label: "Tiempo", value: `${Math.max(0, hud.scenario.time).toFixed(1)} s` }
-              : hud.tutorial
-                ? { label: "Sala", value: `${hud.tutorial.room}/${hud.tutorial.total}` }
+            hud.tutorial ? { label: "Sala", value: `${hud.tutorial.room}/${hud.tutorial.total}` }
+              : hud.scenario ? { label: "Oleadas", value: String(hud.scenario.wave) }
                 : { label: "Piso", value: String(hud.floor).padStart(2, "0") },
-            { label: "Puntos", value: formatScore(hud.score) },
+            { label: "Puntos", value: formatScore(hud.scenario ? hud.scenario.points : hud.score) },
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
           ]}
         />
       </div>
-
-      <div className="mt-2.5 space-y-2.5">
-        <MenuSection title="Jugar" icon={PlayIcon}>
-          <div className="space-y-1.5">
-            <MenuAction
-              variant="primary"
-              icon={PlayIcon}
-              title="Reanudar partida"
-              subtitle="Sigue apagando focos."
-              onClick={onResume}
-              disabled={leaving}
-            />
-            <div className="grid grid-cols-2 gap-1.5">
-              <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
-              <MenuAction title="Récords" icon={TrophyIcon} onClick={onRecords} />
-              <MenuAction
-                title="Controles"
-                icon={KeyboardIcon}
-                onClick={onControls}
-                className="col-span-2"
-              />
-            </div>
-          </div>
-        </MenuSection>
-
-        <AudioSection
-          muted={muted}
-          onToggleMute={onToggleSound}
-          music={music}
-          onToggleMusic={onToggleMusic}
-          onMusicVolume={onMusicVolume}
-          audioSettings={audioSettings}
-          onAudioSettingsChange={onAudioSettingsChange}
+      <div className="mt-4 space-y-3">
+        <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
+        <div className="grid grid-cols-2 gap-3">
+          <MenuAction title="Ajustes" icon={GearIcon} onClick={onSettings} />
+          <MenuAction title="Récords" icon={TrophyIcon} onClick={onRecords} />
+        </div>
+        <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
+        <MenuAction
+          icon={HomeIcon}
+          title={unsaved ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
+          subtitle={hud.scenario ? "Tus puntos y mejoras se conservan." : hud.tutorial ? "El tutorial no se guarda." : undefined}
+          onClick={unsaved ? onExitWithoutSaving : onMenu}
+          disabled={leaving}
         />
-
-        <MenuSection title="Pantalla y salida" icon={FullscreenIcon}>
-          <div className="space-y-1.5">
-            <MenuAction
-              icon={isFullscreen ? ExitFullscreenIcon : FullscreenIcon}
-              title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-              subtitle={
-                fullscreenSupported
-                  ? isFullscreen
-                    ? "Vuelve a la vista normal del navegador."
-                    : "Aprovecha toda la pantalla del móvil."
-                  : "El navegador no permite pantalla completa aquí."
-              }
-              onClick={onToggleFullscreen}
-              disabled={!fullscreenSupported}
-            />
-            <MenuAction
-              icon={HomeIcon}
-              title={hud.scenario || hud.tutorial ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
-              subtitle={hud.scenario ? "Forestal no se guarda. Vuelve a Niveles." : hud.tutorial ? "El tutorial no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
-              onClick={hud.scenario || hud.tutorial ? onExitWithoutSaving : onMenu}
-              disabled={leaving}
-            />
-          </div>
-        </MenuSection>
       </div>
-
-      {xUnlocked && (
-        <div className="mt-2.5">
-          <MenuSection title="Extintor Tipo X">
-            <ToggleRow
-              title="Extintor Tipo X"
-              subtitle={
-                xEnabled
-                  ? "Activado: puedes recogerlo en la sala de la escalera."
-                  : "Desactivado: no aparece en los pisos."
-              }
-              checked={xEnabled}
-              onChange={onToggleXEnabled}
-            />
-          </MenuSection>
+      {!unsaved && (
+        <div className="mt-4">
+          <SaveIndicator status={saveStatus} error={saveError} />
+          {saveStatus === "error" && (
+            <div className="mt-2 flex flex-wrap gap-4 text-[13px]">
+              <button type="button" className="font-bold text-fire-deep underline" onClick={onRetrySave}>Reintentar guardado</button>
+              <button type="button" className="text-ink-soft underline" onClick={onExitWithoutSaving}>Salir sin guardar los últimos cambios</button>
+            </div>
+          )}
         </div>
       )}
+    </Modal>
+  );
+}
 
-      <div className="mt-2.5">
-        <MenuSection title="Debug" icon={BugIcon}>
-          <ToggleRow
-            title="Modo debug"
-            subtitle={
-              debugMode
-                ? "Botón de chinche visible en el HUD, debajo de pausa."
-                : "Muestra un botón extra en el HUD para probar el juego."
-            }
-            icon={BugIcon}
-            checked={debugMode}
-            onChange={onToggleDebug}
-          />
-        </MenuSection>
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/12 pt-2.5">
-        <span className="text-[9.5px] text-ink-soft/60">La pausa congela la propagación.</span>
-        <KeyHint keys={["ESC"]}>para reanudar</KeyHint>
+/** Resultado del desafío de Anya, lado a lado. */
+export function DuelOverlay({ result, onRematch, onContinue }: {
+  result: DuelResult & { record: boolean }; onRematch: () => void; onContinue: () => void;
+}) {
+  const minutes = `${Math.floor(result.time / 60)}:${String(Math.floor(result.time % 60)).padStart(2, "0")}`;
+  const rows = [["Focos", result.me.fires, result.them.fires, result.fires], ["Conejos", result.me.rabbits, result.them.rabbits, result.rabbits]] as const;
+  return (
+    <Modal label="Resultado del desafío">
+      <MenuHeader
+        icon={result.won ? TrophyIcon : FlameIcon}
+        tone={result.won ? "bg-ember" : "bg-clay"}
+        title={result.won ? `¡Le ganaste a ${result.rival}!` : `${result.rival} fue más rápido`}
+        subtitle={result.won ? `Dificultad ${result.level.toLowerCase()} en ${minutes}.${result.record ? " ¡Tu mejor tiempo!" : ""}` : "Por poco. Dice que te guarda la revancha."}
+      />
+      <table className="duel-table">
+        <thead><tr><th /><th>Tú</th><th>{result.rival}</th></tr></thead>
+        <tbody>
+          {rows.map(([label, me, them, goal]) => (
+            <tr key={label}><th>{label}</th><td className={me >= goal ? "is-done" : ""}>{me}/{goal}</td><td className={them >= goal ? "is-done" : ""}>{them}/{goal}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {result.reward > 0 && <p className="mt-3 text-center font-display text-[15px] font-extrabold text-moss">+{result.reward} puntos para el campamento</p>}
+      <div className="mt-4 space-y-3">
+        <MenuAction variant="primary" icon={RestartIcon} title="Revancha" onClick={onRematch} />
+        <MenuAction icon={HomeIcon} title="Volver al campamento" onClick={onContinue} />
       </div>
     </Modal>
   );
@@ -478,7 +372,7 @@ export function FloorClearOverlay({
         <h2 className="mt-1.5 font-display text-[30px] font-extrabold leading-[0.9] tracking-tight">
           {roof ? "¡Cima despejada!" : "¡Piso superado!"}
         </h2>
-        <p className="mx-auto mt-1.5 max-w-[300px] text-[11.5px] leading-relaxed text-ink-soft/80">
+        <p className="mx-auto mt-1.5 max-w-[300px] text-[14px] leading-relaxed text-ink-soft/80">
           {roof
             ? "El piso 99 está a salvo. La azotea te espera con una sorpresa."
             : `La escalera ya está abierta. El piso ${String(info.nextFloor).padStart(2, "0")} te espera con más focos.`}
@@ -522,7 +416,7 @@ export function FloorClearOverlay({
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
         {saveStatus === "error" ? (
-          <button type="button" className="text-[10px] text-ink-soft underline" onClick={onExitWithoutSaving}>
+          <button type="button" className="text-[12px] text-ink-soft underline" onClick={onExitWithoutSaving}>
             Salir sin guardar los últimos cambios
           </button>
         ) : (
@@ -562,7 +456,7 @@ export function GameOverOverlay({
         <div className="relative shrink-0">
           <MomoMark className="h-14 w-14 rotate-3 opacity-90" />
           {isRecord && (
-            <span className="absolute -right-2 -top-2 rotate-6 rounded-full border border-ink bg-ember px-1.5 py-0.5 text-[7.5px] font-extrabold uppercase tracking-[0.08em]">
+            <span className="absolute -right-2 -top-2 rotate-6 rounded-full border border-ink bg-ember px-1.5 py-0.5 text-[11px] font-extrabold">
               Récord
             </span>
           )}
@@ -575,7 +469,7 @@ export function GameOverOverlay({
           <p className="tabular mt-1 font-display text-[32px] font-extrabold leading-none text-ember">
             {formatScore(result.score)}
           </p>
-          <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.1em] text-cream/50">
+          <p className="mt-1 text-[12px] font-medium text-cream/50">
             {result.scenario
               ? `${result.scenario.time.toFixed(1)} s · ${result.extinguished} focos · ${result.scenario.waves} oleadas · Control ${result.scenario.upgrade}`
               : `Piso ${String(result.floor).padStart(2, "0")} · ${result.extinguished} focos`}
@@ -590,10 +484,10 @@ export function GameOverOverlay({
                 <p className="tabular font-display text-[22px] font-extrabold leading-none">
                   {formatScore(result.score)}
                 </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-soft/70">
+                <p className="mt-1 text-[12px] font-semibold text-ink-soft/70">
                   {isRecord ? "¡Nuevo récord!" : "Sigue intentándolo"}
                 </p>
-                <p className="mt-1 text-[9px] leading-snug text-ink-soft/65">
+                <p className="mt-1 text-[12px] leading-snug text-ink-soft/65">
                   Intensidad final {result.scenario.intensity.toFixed(1)} de 5.
                 </p>
               </div>
@@ -618,7 +512,7 @@ export function GameOverOverlay({
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-[9px] font-medium text-ink-soft/55">
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] font-medium text-ink-soft/55">
         <span className="flex items-center gap-1.5">
           <SmokeIcon className="h-3 w-3" /> El humo frena a Momo; aléjate para recuperarte.
         </span>

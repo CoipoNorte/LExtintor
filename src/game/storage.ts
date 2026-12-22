@@ -1,9 +1,13 @@
+import { heroInfo, isHeroId, type HeroId } from "./hero";
+
 export interface ScoreEntry {
   id: string;
   score: number;
   floor: number;
   extinguished: number;
   date: string;
+  /** Quién jugó ese turno (los récords antiguos son de Momo). */
+  hero?: string;
 }
 
 const SCORES_KEY = "raton-bombero:scores:v1";
@@ -181,17 +185,48 @@ export function formatScore(value: number) {
   return value.toLocaleString("es-ES");
 }
 
-export type MouseColor = "cream" | "gray" | "cocoa";
+const HERO_KEY = "raton-bombero:skin:v1";
+const HEROES_KEY = "raton-bombero:heroes:v1";
 
-export function loadMouseColor(): MouseColor {
+/** Personajes ganados, además de los pelajes de Momo. */
+export function loadUnlockedHeroes(): Set<HeroId> {
   try {
-    const value = localStorage.getItem("raton-bombero:skin:v1");
-    return value === "gray" || value === "cocoa" ? value as MouseColor : "cream";
-  } catch { return "cream"; }
+    const raw = JSON.parse(localStorage.getItem(HEROES_KEY) ?? "[]");
+    return new Set(Array.isArray(raw) ? raw.filter(isHeroId) : []);
+  } catch { return new Set(); }
 }
 
-export function saveMouseColor(value: MouseColor) {
-  try { localStorage.setItem("raton-bombero:skin:v1", value); } catch { /* optional preference */ }
+export function saveUnlockedHeroes(heroes: ReadonlySet<HeroId>) {
+  try { localStorage.setItem(HEROES_KEY, JSON.stringify([...heroes])); } catch { /* sin almacenamiento */ }
+}
+
+export function loadHero(): HeroId {
+  try {
+    const value = localStorage.getItem(HERO_KEY);
+    if (isHeroId(value) && (!heroInfo(value).unlock || loadUnlockedHeroes().has(value))) return value;
+  } catch { /* sin almacenamiento */ }
+  return "cream";
+}
+
+export function saveHero(value: HeroId) {
+  try { localStorage.setItem(HERO_KEY, value); } catch { /* optional preference */ }
+}
+
+const DUELS_KEY = "raton-bombero:duels:v1";
+/** Mejor tiempo ganado en cada dificultad del desafío, en segundos. */
+export function loadDuelTimes(): Record<string, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DUELS_KEY) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, number] => typeof entry[1] === "number"));
+  } catch { return {}; }
+}
+
+export function saveDuelTime(level: string, time: number): boolean {
+  const times = loadDuelTimes();
+  if (times[level] !== undefined && times[level] <= time) return false;
+  times[level] = time;
+  try { localStorage.setItem(DUELS_KEY, JSON.stringify(times)); } catch { /* sin almacenamiento */ }
+  return true;
 }
 
 export interface MusicSettings { enabled: boolean; volume: number }

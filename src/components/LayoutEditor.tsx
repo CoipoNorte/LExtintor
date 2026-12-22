@@ -127,7 +127,7 @@ export default function LayoutEditor({
             <h2 className="mt-0.5 font-display text-[24px] font-extrabold leading-none tracking-tight">
               Personalizar botones
             </h2>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft/75">
+            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft/75">
               Arrastra cada botón a su sitio. La posición se guarda según la orientación de la
               pantalla y se adapta a cualquier resolución.
             </p>
@@ -150,7 +150,7 @@ export default function LayoutEditor({
               onClick={() => switchOrientation(option)}
               aria-pressed={orientation === option}
               className={cn(
-                "btn-chunky px-2 py-1.5 text-[11px]",
+                "btn-chunky px-2 py-1.5 text-[13px]",
                 orientation === option ? "bg-fire text-cream" : "bg-cream text-ink"
               )}
             >
@@ -221,7 +221,7 @@ export default function LayoutEditor({
                       }}
                     >
                       <MapIcon className="h-4 w-4 text-ember" />
-                      <span className="mt-0.5 text-[6px] font-bold uppercase tracking-[0.1em]">
+                      <span className="mt-0.5 text-[6px] font-bold">
                         Mapa
                       </span>
                     </div>
@@ -243,7 +243,7 @@ export default function LayoutEditor({
                       )}
                     </div>
                   )}
-                  <span className="mt-0.5 block text-center text-[7px] font-extrabold uppercase tracking-[0.1em] text-cream drop-shadow">
+                  <span className="mt-0.5 block text-center text-[7px] font-extrabold text-cream drop-shadow">
                     {item.label}
                   </span>
                 </div>
@@ -254,8 +254,8 @@ export default function LayoutEditor({
 
         <div className="mt-3 rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-[11.5px] font-bold">Escala del minimapa</span>
-            <span className="tabular font-mono text-[10px] font-bold text-ink-soft/75">
+            <span className="font-display text-[14px] font-bold">Escala del minimapa</span>
+            <span className="tabular font-mono text-[12px] font-bold text-ink-soft/75">
               {Math.round(profile.minimapScale * 100)}%
             </span>
           </div>
@@ -271,7 +271,7 @@ export default function LayoutEditor({
           />
         </div>
 
-        <p className="mt-2 px-1 text-[9.5px] leading-relaxed text-ink-soft/60">
+        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft/60">
           {orientation === "portrait"
             ? "Vista vertical: se aplica cuando el móvil está de pie."
             : "Vista horizontal: se aplica con el móvil girado o en pantalla completa horizontal."}
@@ -281,14 +281,14 @@ export default function LayoutEditor({
           <button
             type="button"
             onClick={resetOrientation}
-            className="text-[10px] font-bold uppercase tracking-[0.06em] text-ink-soft/65 underline decoration-dotted underline-offset-2 hover:text-fire-deep"
+            className="text-[12px] font-bold text-ink-soft/65 underline decoration-dotted underline-offset-2 hover:text-fire-deep"
           >
             Restaurar esta vista
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="btn-chunky bg-ink px-5 py-2 text-[11px] uppercase tracking-[0.06em] text-cream"
+            className="btn-chunky bg-ink px-5 py-2 text-[13px] text-cream"
           >
             Listo
           </button>

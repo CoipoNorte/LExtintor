@@ -1,0 +1,93 @@
+import type { HudState, LevelInfo } from "@/game/engine";
+import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_NAMES } from "@/game/extinguishers";
+
+const INK = "#3a2c21";
+
+/**
+ * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera y
+ * tú); ampliado añade nombres de sala, extintores y muebles.
+ */
+export default function Minimap({ hud, level, heroColor, expanded = false }: {
+  hud: HudState;
+  level: LevelInfo | null;
+  heroColor: string;
+  expanded?: boolean;
+}) {
+  const width = level?.width ?? 26;
+  const depth = level?.depth ?? 19.5;
+  const W = 200;
+  const k = W / width;
+  const H = depth * k;
+  const X = (x: number) => (x + width / 2) * k;
+  const Y = (z: number) => (z + depth / 2) * k;
+  // Los símbolos miden lo mismo en cualquier mapa; en pequeño, el doble.
+  const u = expanded ? 1 : 1.75;
+  const here = level?.rooms.find((r) => hud.playerX >= r.x0 && hud.playerX < r.x1 && hud.playerZ >= r.z0 && hud.playerZ < r.z1);
+  const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
+
+  return (
+    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
+      <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" />
+      {level?.rooms.map((room) => (
+        <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
+          fill={room.rug} opacity={room === here ? 1 : 0.5} />
+      ))}
+      {expanded && level?.obstacles.map((o, i) => (
+        <rect key={i} x={X(o.x - o.w / 2)} y={Y(o.z - o.d / 2)} width={o.w * k} height={o.d * k} rx="1.2" fill="#fffaf0" opacity="0.6" />
+      ))}
+      {level?.walls.map((wall, i) => (
+        <rect key={i} x={X(wall.x - wall.w / 2)} y={Y(wall.z - wall.d / 2)} width={Math.max(1.8, wall.w * k)} height={Math.max(1.8, wall.d * k)} rx="0.9" fill={INK} opacity="0.75" />
+      ))}
+      {expanded && level?.portals.filter((p) => p.shortcut).map((p) => (
+        <rect key={p.id} x={X(p.x - p.w / 2)} y={Y(p.z - p.d / 2)} width={p.w * k} height={p.d * k} rx="1.5" fill="#4fb8a4" />
+      ))}
+      {expanded && level?.rooms.map((room) => (
+        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK}>{room.name}</text>
+      ))}
+      {level?.debris.map((d, i) => (
+        <g key={i} transform={at(d.x, d.z)}>
+          <title>Escombros</title>
+          <path d="M-3 2.4 L-1.4 -1.6 L0.4 0.4 L1.8 -2.2 L3.2 2.4 Z" fill="#a87a4b" stroke={INK} strokeWidth="0.8" strokeLinejoin="round" />
+        </g>
+      ))}
+      {expanded && level?.stations.map((st, i) => (
+        <g key={i} transform={at(st.x, st.z)}>
+          <title>{`Extintor ${EXTINGUISHER_NAMES[st.extinguisher]}`}</title>
+          <rect x="-5.6" y="-4.6" width="11.2" height="9.2" rx="3" fill={EXTINGUISHER_MAP_COLORS[st.extinguisher]} stroke={INK} strokeWidth="1" />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={st.extinguisher.length > 1 ? 4.6 : 6.4} fontWeight="800" fill={st.extinguisher === "ABC" ? "#fff" : "#1c150f"}>{st.extinguisher}</text>
+        </g>
+      ))}
+      {!hud.tutorial && (
+        <g transform={at(hud.stairs.x, hud.stairs.z)}>
+          <title>{hud.cleared ? "Escalera abierta" : "Escalera cerrada"}</title>
+          {hud.cleared && <circle r="8" fill="#f3b04a" opacity="0.4"><animate attributeName="r" values="6;10;6" dur="1.4s" repeatCount="indefinite" /></circle>}
+          <rect x="-5.5" y="-5.5" width="11" height="11" rx="3" fill={hud.cleared ? "#f3b04a" : "#cbbfa8"} stroke={INK} strokeWidth="1.1" />
+          <path d="M-3.2 3 H-1 V1 H1 V-1 H3.2" fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+      {hud.npcs.filter((n) => expanded || n.state !== "safe").map((npc, i) => (
+        <g key={i} transform={at(npc.x, npc.z)}>
+          <title>{npc.state === "panic" ? "Conejo asustado" : npc.state === "safe" ? "Conejo a salvo" : "Conejo en camino"}</title>
+          <g fill={npc.state === "panic" ? "#fffdf6" : "#9ed3a2"} stroke={INK} strokeWidth="0.9">
+            <ellipse cx="-1.5" cy="-3.6" rx="1.1" ry="2.6" />
+            <ellipse cx="1.5" cy="-3.6" rx="1.1" ry="2.6" />
+            <circle r="3" />
+          </g>
+        </g>
+      ))}
+      {hud.fires.map((fire, i) => (
+        <g key={i} transform={at(fire.x, fire.z)}>
+          <title>{`Fuego ${fire.fireType}`}</title>
+          <circle r="6" fill="#ed6a36" opacity="0.28"><animate attributeName="r" values="5;8;5" dur="1.1s" repeatCount="indefinite" /></circle>
+          <path d="M0.3 -5.2 C2.2 -2.6 3.7 -1.3 3.7 1 A3.7 3.7 0 0 1 -3.7 1 C-3.7 -1 -2 -2.3 -0.8 -4.2 C-0.3 -3 0.2 -2.4 0.8 -2.1 C1 -3.2 0.9 -4.4 0.3 -5.2 Z" fill="#ed6a36" stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
+        </g>
+      ))}
+      <g transform={at(hud.playerX, hud.playerZ)}>
+        <title>Tú</title>
+        <circle r="5.4" fill="#fff" opacity="0.75" />
+        <circle r="3.9" fill={heroColor} stroke={INK} strokeWidth="1.3" />
+        <circle cx="-1.2" cy="-0.2" r="0.65" fill={INK} /><circle cx="1.2" cy="-0.2" r="0.65" fill={INK} />
+      </g>
+    </svg>
+  );
+}

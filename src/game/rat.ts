@@ -174,17 +174,22 @@ function gradientMap() {
   return tex;
 }
 
-export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig {
-  const P = { ...SKINS[skin] };
-  const disposables: Array<{ dispose: () => void }> = [];
-  const grad = gradientMap();
-  const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
-  const outline = new THREE.ShaderMaterial({
+/** Contorno de dibujo animado: solo lo llevan los protagonistas. */
+export function createOutline() {
+  return new THREE.ShaderMaterial({
     vertexShader: OUTLINE_VERT,
     fragmentShader: OUTLINE_FRAG,
     uniforms: { uThick: { value: 0.013 }, uColor: { value: new THREE.Color("#2a1a12") } },
     side: THREE.BackSide,
   });
+}
+
+export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig {
+  const P = { ...SKINS[skin] };
+  const disposables: Array<{ dispose: () => void }> = [];
+  const grad = gradientMap();
+  const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
+  const outline = createOutline();
   disposables.push(grad, toon, outline);
 
   const mesh = (geometry: THREE.BufferGeometry, withOutline: boolean) => {

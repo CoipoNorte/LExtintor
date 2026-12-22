@@ -351,6 +351,90 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       }
       break;
     }
+    case "fireplace": {
+      // Chimenea de piedra con repisa, leña ardiendo tras su pantalla y cubo de arena.
+      const { w, d } = f;
+      const stones = ["#a19a8e", "#8f887c", "#b3ac9e", "#99917f"];
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.soft(g, s * w * 0.36, 0.17 + i * 0.27, 0, w * 0.27, 0.26, d, stones[(i + (s > 0 ? 1 : 0)) % 4], 0.05);
+      b.soft(g, 0, 0.05, 0.14, w + 0.16, 0.1, d + 0.3, "#8f887c", 0.03);
+      b.box(g, 0, 0.55, -d * 0.3, w * 0.5, 1.0, d * 0.35, "#33271f");
+      b.soft(g, 0, 1.16, 0.03, w + 0.12, 0.13, d + 0.12, "#8a5a38", 0.035);
+      for (let i = 0; i < 3; i++) b.soft(g, 0, 1.33 + i * 0.24, -d * 0.12, w * (0.72 - i * 0.07), 0.23, d * 0.62, stones[(i + 2) % 4], 0.05);
+      for (const [x, y, t] of [[-0.14, 0.2, 0.25], [0.14, 0.2, -0.25], [0, 0.31, 0.05]]) b.cylinder(g, x, y, 0.05, 0.075, 0.58, "#6b4a33").rotation.set(0, t, Math.PI / 2);
+      for (const [x, k, c] of [[-0.15, 0.3, "#f08a3c"], [0.13, 0.34, "#f2a04e"], [0, 0.46, "#ffd86b"]] as const) b.taper(g, x, 0.36 + k / 2, 0.05, 0.11, 0.012, k, c, 7);
+      b.flat(g, 0, 0.106, d * 0.5 + 0.3, 1.9, 1.2, "#ffb45e", 0.16);
+      for (let i = 0; i < 9; i++) b.box(g, -0.4 + i * 0.1, 0.36, d / 2 + 0.05, 0.012, 0.5, 0.012, "#3d4247");
+      for (const y of [0.13, 0.61]) b.box(g, 0, y, d / 2 + 0.05, 0.86, 0.025, 0.025, "#3d4247");
+      // Repisa: reloj, farol y foto de los dos hermanos.
+      b.soft(g, 0, 1.38, 0.26, 0.26, 0.3, 0.12, "#8a5a38", 0.06);
+      b.cylinder(g, 0, 1.4, 0.325, 0.085, 0.012, "#fff8e6").rotation.x = Math.PI / 2;
+      b.taper(g, -0.78, 1.33, 0.24, 0.06, 0.06, 0.2, "#ffe08a");
+      b.taper(g, -0.78, 1.46, 0.24, 0.08, 0.02, 0.06, "#3d4247");
+      b.soft(g, 0.72, 1.36, 0.24, 0.34, 0.26, 0.035, "#d9a14f", 0.012).rotation.x = -0.15;
+      for (const s of [-1, 1]) b.sphere(g, 0.72 + s * 0.07, 1.36, 0.27, 0.055, s > 0 ? "#e2743a" : "#d9643a").scale.z = 0.03;
+      b.taper(g, w * 0.5 + 0.22, 0.14, d * 0.4, 0.11, 0.15, 0.28, "#d0342f");
+      b.cylinder(g, w * 0.5 + 0.22, 0.275, d * 0.4, 0.135, 0.012, "#e3c58e");
+      break;
+    }
+    case "bunk": {
+      // Litera de los hermanos: abajo todo en orden, arriba la cama de Nickolai.
+      const { w, d, h } = f;
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.soft(g, x * (w / 2 - 0.06), h / 2, z * (d / 2 - 0.06), 0.11, h, 0.11, "#8a5a38", 0.025);
+      [[0.32, "#5f8a5a", "#f5e3b0"], [1.12, "#d9654a", "#ffe9c8"]].forEach(([y, blanket, fold], i) => {
+        const at = y as number;
+        b.soft(g, 0, at, 0, w - 0.08, 0.1, d - 0.08, "#b98350", 0.02);
+        b.soft(g, 0, at + 0.12, 0, w - 0.14, 0.16, d - 0.16, "#fff6e6", 0.05);
+        const cover = b.soft(g, i ? 0.05 : 0, at + 0.17, 0.28, w - 0.06, 0.13, d * 0.62, blanket as string, 0.05);
+        if (i) cover.rotation.y = 0.07;
+        b.soft(g, 0, at + 0.2, -0.36, w - 0.08, 0.1, 0.24, fold as string, 0.04);
+        b.soft(g, 0, at + 0.25, -d / 2 + 0.36, w * 0.62, 0.15, 0.34, "#fffaf0", 0.07);
+        for (const z of [-0.5, 0.1, 0.7]) b.box(g, 0, at + 0.24, 0.05 + z * 0.55, w - 0.05, 0.012, 0.05, fold as string, false);
+      });
+      for (let i = 0; i < 4; i++) b.soft(g, -w / 2 - 0.05, 0.3 + i * 0.27, d * 0.28, 0.05, 0.05, 0.42, "#c99a5e", 0.015);
+      for (const z of [-1, 1]) b.box(g, -w / 2 - 0.05, 0.68, d * 0.28 + z * 0.2, 0.045, 1.3, 0.05, "#a8794f");
+      b.sphere(g, 0.22, 1.42, -0.2, 0.1, "#c0402f", 0.75);
+      break;
+    }
+    case "trophies": {
+      // Vitrina con las copas del campeonato y la de tartas, que es la favorita.
+      const { w, d, h } = f;
+      b.soft(g, 0, h * 0.4, 0, w, h * 0.8, d, "#a87a4b", 0.035);
+      for (const s of [-1, 1]) {
+        b.soft(g, s * w * 0.24, h * 0.4, d / 2 + 0.008, w * 0.44, h * 0.64, 0.03, "#c99a5e", 0.014);
+        b.sphere(g, s * 0.06, h * 0.42, d / 2 + 0.035, 0.024, "#f0c668");
+      }
+      b.soft(g, 0, h * 0.82, 0, w + 0.08, 0.06, d + 0.06, "#8a5a38", 0.02);
+      const top = h * 0.85;
+      [["#e9bd4f", 0.36], ["#c9d2d8", 0.28], ["#d39a62", 0.24]].forEach(([color, tall], i) => {
+        const x = -w * 0.34 + i * 0.36;
+        const t = tall as number;
+        b.taper(g, x, top + 0.03, 0, 0.075, 0.06, 0.06, "#5b4130");
+        b.cylinder(g, x, top + 0.1, 0, 0.02, 0.1, color as string);
+        b.taper(g, x, top + 0.12 + t * 0.3, 0, 0.05, 0.1, t * 0.6, color as string);
+        for (const s of [-1, 1]) b.hoop(g, x + s * 0.105, top + 0.13 + t * 0.3, 0, 0.04, 0.012, color as string);
+      });
+      b.taper(g, w * 0.36, top + 0.05, 0, 0.13, 0.16, 0.07, "#fff6e4", 16);
+      b.taper(g, w * 0.36, top + 0.11, 0, 0.12, 0.1, 0.07, "#e3a45c", 14);
+      b.sphere(g, w * 0.36, top + 0.17, 0, 0.04, "#d9483b");
+      break;
+    }
+    case "campmap": {
+      // Mesa de operaciones: el bosque a escala, con río, banderas y dos tazas.
+      const { w, d, h } = f;
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.taper(g, x * (w / 2 - 0.12), h / 2, z * (d / 2 - 0.1), 0.035, 0.055, h, "#6b4a33", 8);
+      b.soft(g, 0, h, 0, w, 0.09, d, "#a87a4b", 0.03);
+      b.soft(g, 0, h + 0.055, 0, w - 0.2, 0.035, d - 0.16, "#7f9a55", 0.012);
+      b.box(g, 0, h + 0.077, d * 0.2, w - 0.22, 0.01, 0.11, "#5fa0bd", false);
+      for (const x of [-0.42, 0, 0.42]) b.box(g, x, h + 0.09, d * 0.2, 0.07, 0.016, 0.16, "#c99a5e");
+      for (let i = 0; i < 9; i++) b.taper(g, -w * 0.4 + (i * 0.37) % (w * 0.8), h + 0.13, -d * 0.32 + (i % 3) * 0.12, 0.05, 0.004, 0.13, i % 2 ? "#3b6543" : "#4a7a50", 7);
+      b.soft(g, 0.06, h + 0.12, -0.02, 0.15, 0.09, 0.11, "#b98350", 0.015);
+      b.taper(g, 0.06, h + 0.19, -0.02, 0.12, 0.01, 0.07, "#7a4b35", 4).rotation.y = Math.PI / 4;
+      for (const [x, z, c] of [[-0.5, 0.02, "#d9483b"], [0.5, -0.16, "#f0c668"], [0.3, 0.33, "#d9483b"]] as const) {
+        b.cylinder(g, x, h + 0.19, z, 0.008, 0.22, "#fff6e4");
+        b.box(g, x + 0.05, h + 0.27, z, 0.1, 0.06, 0.008, c);
+      }
+      break;
+    }
     case "tower": {
       // Torre de observación: patas con cruces, plataforma con baranda, escalera
       // frontal y mástil alto. El conejo vigía y la bandera verde se animan aparte

@@ -1,0 +1,154 @@
+import * as THREE from "three";
+import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
+import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
+import { CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
+
+/**
+ * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
+ * personajes distintos, con su modelo, sus andares y su propio final.
+ */
+export type HeroId = MouseColorId | "scientist" | "fox";
+export type HeroKind = "mouse" | "rabbit" | "fox";
+
+export interface HeroInfo {
+  id: HeroId;
+  kind: HeroKind;
+  name: string;
+  title: string;
+  about: string;
+  /** Cómo se consigue. Sin texto, está disponible desde el principio. */
+  unlock?: string;
+  /** Su golosina: la que encuentra por los pisos y la gigante de la azotea. */
+  treat: { one: string; eaten: string; finale: string; finaleSub: string };
+  color: string;
+}
+
+const CHEESE = { one: "¡Queso!", eaten: "¡Queso comido!", finale: "¡Queso gigante!", finaleSub: "Momo llegó a la cima y encontró su premio." };
+export const HEROES: HeroInfo[] = [
+  { id: "cream", kind: "mouse", name: "Momo", title: "Pelaje crema", about: "Pequeño, valiente y con buen olfato para el queso.", treat: CHEESE, color: "#f4b63b" },
+  { id: "gray", kind: "mouse", name: "Momo", title: "Pelaje gris", about: "El mismo Momo, con ceniza de más de un rescate.", treat: CHEESE, color: "#9da5ab" },
+  { id: "cocoa", kind: "mouse", name: "Momo", title: "Pelaje cacao", about: "El mismo Momo, versión chocolate caliente.", treat: CHEESE, color: "#8b6044" },
+  {
+    id: "scientist", kind: "rabbit", name: "Conejo Científico", title: "Profesor de extintores",
+    about: "Avanza a saltitos y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».",
+    treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "La cosecha del siglo: suficiente para todo el laboratorio." }, color: "#7f97a8",
+  },
+  {
+    id: "fox", kind: "fox", name: "Nickolai", title: "Zorro bombero",
+    about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.",
+    treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
+  },
+];
+export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
+export const isHeroId = (value: unknown): value is HeroId => HEROES.some((hero) => hero.id === value);
+
+export interface HeroRig {
+  id: HeroId;
+  root: THREE.Group;
+  body: THREE.Object3D;
+  arm: THREE.Object3D;
+  nozzleTip: THREE.Object3D;
+  marker: THREE.Mesh;
+  setExtinguisher: (type: ExtinguisherType) => void;
+  /** `pace` es la velocidad real en m/s; `pose.speed`, la misma de 0 a 1. */
+  animate: (pose: RatPose, t: number, dt: number) => void;
+  dispose: () => void;
+}
+
+/** Botella a la espalda y boquilla en la pata derecha, sobre cualquier rig de conejo o zorro. */
+export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: boolean) {
+  const disposables: Array<{ dispose: () => void }> = [];
+  const toon = (color: string) => {
+    const material = new THREE.MeshToonMaterial({ color });
+    disposables.push(material);
+    return material;
+  };
+  const piece = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, rx = 0) => {
+    disposables.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = rx;
+    mesh.castShadow = !mobile;
+    parent.add(mesh);
+    return mesh;
+  };
+  const tank = toon("#c1272d");
+  const band = toon("#2456a6");
+  const dark = toon("#2c2b29");
+  const brass = toon("#d8b25a");
+  const back = -0.285;
+  piece(rig.body, new THREE.CylinderGeometry(0.078, 0.078, 0.24, 14), tank, 0, 0.375, back, 0.1);
+  piece(rig.body, new THREE.SphereGeometry(0.078, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tank, 0, 0.493, back - 0.012, 0.1);
+  piece(rig.body, new THREE.CylinderGeometry(0.082, 0.082, 0.08, 14), band, 0, 0.385, back, 0.1);
+  piece(rig.body, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), brass, 0, 0.58, back - 0.02, 0.1);
+  for (const sx of [-1, 1]) piece(rig.body, new THREE.BoxGeometry(0.028, 0.2, 0.17), dark, sx * 0.11, 0.4, -0.17, 0.25);
+  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.02, 0.6, back - 0.02), new THREE.Vector3(0.15, 0.62, -0.2), new THREE.Vector3(0.25, 0.5, -0.06), new THREE.Vector3(0.2, 0.43, 0.02),
+  ]), 12, 0.019, 6);
+  piece(rig.body, hose, dark, 0, 0, 0);
+  // El brazo cuelga hacia -y: la boquilla lo prolonga y apunta al frente al levantarlo.
+  piece(rig.armR, new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), dark, 0, -0.26, 0);
+  piece(rig.armR, new THREE.CylinderGeometry(0.026, 0.036, 0.045, 10), brass, 0, -0.35, 0);
+  const nozzleTip = new THREE.Object3D();
+  nozzleTip.position.set(0, -0.385, 0);
+  rig.armR.add(nozzleTip);
+  return {
+    nozzleTip,
+    setExtinguisher: (type: ExtinguisherType) => {
+      tank.color.set(EXTINGUISHER_VISUALS[type].body);
+      band.color.set(EXTINGUISHER_VISUALS[type].band);
+    },
+    dispose: () => disposables.forEach((item) => item.dispose()),
+  };
+}
+
+function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costume?: RabbitCostume): HeroRig {
+  const rig = createRabbit(mobile, { look, costume });
+  const kit = equipFirefighter(rig, mobile);
+  // Solo el protagonista lleva contorno, igual que Momo.
+  const outline = createOutline();
+  const solid: THREE.Mesh[] = [];
+  rig.body.traverse((object) => { if (object instanceof THREE.Mesh && object !== rig.mouth && object !== rig.fine && object.parent !== rig.eyes) solid.push(object); });
+  solid.push(rig.footL as THREE.Mesh, rig.footR as THREE.Mesh);
+  for (const mesh of solid) mesh.add(new THREE.Mesh(mesh.geometry, outline));
+
+  const markerGeo = new THREE.RingGeometry(0.4, 0.47, 36);
+  const markerMat = new THREE.MeshBasicMaterial({ color: "#fff1cf", transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const marker = new THREE.Mesh(markerGeo, markerMat);
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.y = 0.03;
+  marker.renderOrder = 3;
+  rig.root.add(marker);
+  rig.root.scale.setScalar(1.24);
+  return {
+    id,
+    root: rig.root,
+    body: rig.body,
+    arm: rig.armR,
+    nozzleTip: kit.nozzleTip,
+    marker,
+    setExtinguisher: kit.setExtinguisher,
+    animate: (pose, t, dt) => {
+      const action: CritterAction | undefined = pose.eating ? "eat" : pose.spraying ? "spray" : pose.cheer ? "cheer"
+        : pose.heat || pose.blocked ? "heat" : pose.dancing ? "dance" : undefined;
+      animateRabbit(rig, "walk", false, pose.speed * 3.9, t, dt, action);
+      markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;
+      marker.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
+    },
+    dispose: () => {
+      rig.dispose();
+      kit.dispose();
+      outline.dispose();
+      markerGeo.dispose();
+      markerMat.dispose();
+    },
+  };
+}
+
+export function createHero(mobile: boolean, id: HeroId): HeroRig {
+  if (id === "scientist") return createCritterHero(mobile, id, CREW_LOOKS.cientifico);
+  if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
+  const rig = createRat(mobile, id);
+  return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
+}

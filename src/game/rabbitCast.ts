@@ -3,8 +3,8 @@
  * ropa, accesorio y forma de moverse, para que se reconozca de un vistazo.
  */
 
-export type EarStyle = "up" | "long" | "short" | "lop" | "half";
-export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes";
+export type EarStyle = "up" | "long" | "short" | "lop" | "half" | "fox" | "mouse";
+export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly";
 export type Marking = "none" | "patch" | "blaze" | "spots" | "mask" | "socks";
 export type Outfit = "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron";
 export type Headgear =
@@ -15,6 +15,10 @@ export type Gear =
   | "book" | "clipboard" | "brush" | "drum" | "ladle" | "teeth" | "freckles";
 
 export interface RabbitLook {
+  /** Especie: cambia cabeza, cola y forma de andar. Conejo si se omite. */
+  species?: "rabbit" | "fox" | "mouse";
+  /** Disfraz: diadema con orejas (y cola prendida) de otra especie. */
+  cosplay?: "fox" | "rabbit";
   fur: string;
   /** Hocico y barriga. */
   light: string;
@@ -46,6 +50,8 @@ export interface RabbitCharacter {
   name: string;
   job: string;
   thanks: string;
+  /** Lo que cuenta cuando ya está a salvo junto a la escalera. */
+  lines: string[];
   look: RabbitLook;
 }
 
@@ -58,22 +64,22 @@ const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...base, ...part });
 
 /** Plantilla del Edificio X. En un mismo piso nunca se repite nadie. */
 export const OFFICE_CAST: RabbitCharacter[] = [
-  { name: "Abril", job: "recepcionista", thanks: "¡Y sin perder ni una llamada!", look: look({ fur: "#f7e6d2", mark: "#e0a878", earTips: true, eyes: "lashes", outfit: "dress", cloth: "#e58a86", trim: "#fff0dc", head: "bow", headColor: "#d9534f", tempo: 1.15, bounce: 1.1 }) },
-  { name: "Nico", job: "programador", thanks: "Menos mal que guardé los cambios.", look: look({ fur: "#8d9299", light: "#dfe2e2", mark: "#5f656d", marking: "mask", ears: "half", eyes: "sleepy", girth: 0.92, height: 1.06, outfit: "sweater", cloth: "#4d6a8c", trim: "#a9c6dd", head: "headphones", headColor: "#e8743b", gear: ["glasses"], tempo: 0.85, bounce: 0.75 }) },
-  { name: "Olga", job: "contable", thanks: "Todo cuadra: un conejo, una vida.", look: look({ fur: "#b98b62", light: "#f0dcc0", mark: "#8a6040", ears: "lop", eyes: "round", brows: 1, girth: 1.12, height: 0.95, outfit: "coat", cloth: "#6f5a86", trim: "#e6d5a8", gear: ["glasses", "clipboard"], tempo: 0.85, bounce: 0.7 }) },
-  { name: "Teo", job: "diseñador", thanks: "¡Ese rojo fuego era demasiado!", look: look({ fur: "#fbf7ee", mark: "#3f3a3a", marking: "patch", ears: "long", girth: 0.9, height: 1.1, outfit: "stripes", cloth: "#f4f0e6", trim: "#33465f", head: "beret", headColor: "#c8463c", gear: ["scarf"], sway: 1.4 }) },
-  { name: "Vera", job: "jefa de planta", thanks: "Le subo el sueldo. En zanahorias.", look: look({ fur: "#4c4648", light: "#cfc4bb", mark: "#2f2a2c", ears: "long", eyes: "lashes", brows: 1, height: 1.1, girth: 0.95, outfit: "coat", cloth: "#2f5d62", trim: "#f2c14e", gear: ["bowtie", "badge"], tempo: 0.9, bounce: 0.8, sway: 0.6 }) },
-  { name: "Santi", job: "becario", thanks: "¡Era mi primer día!", look: look({ fur: "#e8c48f", light: "#fff3da", mark: "#c98f52", marking: "blaze", ears: "short", eyes: "wide", brows: -1, girth: 0.88, height: 0.86, outfit: "shirt", cloth: "#fbf8f0", trim: "#5c9bc4", gear: ["tie", "badge", "teeth"], tempo: 1.3, bounce: 1.35, sway: 1.3 }) },
-  { name: "Carmela", job: "reina del café", thanks: "Le debo un café con zanahoria.", look: look({ fur: "#7b5138", light: "#e5c7a2", mark: "#55351f", marking: "socks", ears: "up", eyes: "happy", girth: 1.14, height: 0.96, outfit: "apron", cloth: "#d8a04c", trim: "#fff4dd", gear: ["mug"], tempo: 1.05 }) },
-  { name: "Lupe", job: "jardinera", thanks: "¡Y mis plantas también se salvan!", look: look({ fur: "#d9b38c", light: "#fbeeda", mark: "#a9794f", marking: "spots", ears: "lop", eyes: "happy", girth: 1.06, outfit: "overalls", cloth: "#5b8a5a", trim: "#f4d9a0", head: "flower", headColor: "#f3a0b4", gear: ["freckles"], sway: 1.25 }) },
-  { name: "Ramón", job: "mantenimiento", thanks: "Eso no se arregla con cinta.", look: look({ fur: "#a7a29a", light: "#eae5da", mark: "#77716a", ears: "short", eyes: "round", brows: 0, girth: 1.16, height: 1.02, outfit: "overalls", cloth: "#4b6fa3", trim: "#e9a13b", head: "cap", headColor: "#e9a13b", tempo: 0.8, bounce: 0.65, sway: 0.8 }) },
-  { name: "Iris", job: "analista", thanks: "Probabilidad de rescate: ¡100 %!", look: look({ fur: "#cfd6e2", light: "#ffffff", mark: "#8f9db8", earTips: true, ears: "up", eyes: "wide", girth: 0.9, height: 1.04, outfit: "coat", cloth: "#f2f4f1", trim: "#7c8fc9", head: "pencil", headColor: "#f2b233", gear: ["glasses"], tempo: 1.1 }) },
-  { name: "Félix", job: "del coro", thanks: "¡Bravo, bravísimo!", look: look({ fur: "#f1d9a8", light: "#fffbe9", mark: "#d2a75c", marking: "blaze", ears: "half", eyes: "happy", girth: 1.05, outfit: "vest", cloth: "#8a3f56", trim: "#f0c75e", gear: ["bowtie"], tempo: 1.1, bounce: 1.2, sway: 1.7 }) },
-  { name: "Mora", job: "bibliotecaria", thanks: "Shhh… gracias.", look: look({ fur: "#96705f", light: "#ecd7c6", mark: "#6d4c3e", ears: "lop", eyes: "sleepy", girth: 0.98, height: 0.94, outfit: "sweater", cloth: "#7a4f7d", trim: "#d9b7da", gear: ["glasses", "book"], tempo: 0.75, bounce: 0.6, sway: 0.7 }) },
-  { name: "Gael", job: "mensajero", thanks: "¡Entrega urgente: yo mismo!", look: look({ fur: "#c4774a", light: "#f8dfc2", mark: "#8d4a29", marking: "socks", ears: "long", eyes: "round", brows: 1, girth: 0.92, height: 1.02, outfit: "vest", cloth: "#e3b23c", trim: "#6b4a2f", head: "cap", headColor: "#6b4a2f", gear: ["satchel"], tempo: 1.35, bounce: 1.3 }) },
-  { name: "Dora", job: "costurera", thanks: "Un poco más y me chamusco la cola.", look: look({ fur: "#f3cfc6", light: "#fff4ee", mark: "#dc9f94", ears: "short", eyes: "lashes", girth: 1.1, height: 0.9, outfit: "dress", cloth: "#5f9c96", trim: "#f7e3b2", head: "flower", headColor: "#f6cf57", gear: ["scarf"], sway: 1.2 }) },
-  { name: "Hugo", job: "del turno de noche", thanks: "¿Eh? ¿Ya es de día?", look: look({ fur: "#6f7f93", light: "#d5dde2", mark: "#4b586a", ears: "lop", eyes: "sleepy", girth: 1.1, height: 0.98, outfit: "stripes", cloth: "#dfe7ec", trim: "#6d8fb3", head: "nightcap", headColor: "#5b7fa8", tempo: 0.65, bounce: 0.55, sway: 1.5 }) },
-  { name: "Pía", job: "fotógrafa", thanks: "¡Quieto, que esta sale en portada!", look: look({ fur: "#fdf9f1", mark: "#c78754", marking: "spots", ears: "up", earTips: true, eyes: "wide", girth: 0.94, height: 0.97, outfit: "stripes", cloth: "#f6c7a0", trim: "#c65f3f", head: "beanie", headColor: "#3f7f78", gear: ["camera", "teeth"], tempo: 1.2, bounce: 1.15 }) },
+  { name: "Abril", job: "recepcionista", thanks: "¡Y sin perder ni una llamada!", lines: ["¿Edificio X, dígame? Ay, perdona, la costumbre. ¡Gracias por sacarme de ahí!", "Atiendo ochenta llamadas al día. La más rara: alguien que preguntaba si vendíamos humo.", "Si ves a Santi, dile que respire. Es su primer día y ya tiene una anécdota."], look: look({ fur: "#f7e6d2", mark: "#e0a878", earTips: true, eyes: "lashes", outfit: "dress", cloth: "#e58a86", trim: "#fff0dc", head: "bow", headColor: "#d9534f", tempo: 1.15, bounce: 1.1 }) },
+  { name: "Nico", job: "programador", thanks: "Menos mal que guardé los cambios.", lines: ["Compilé, tosí, y entonces entendí que el humo no era metafórico.", "Los servidores no se apagan con agua. Se lo expliqué al jefe con un dibujo y todo.", "Tengo tres copias de seguridad. De mí, ninguna. Menos mal que estabas tú."], look: look({ fur: "#8d9299", light: "#dfe2e2", mark: "#5f656d", marking: "mask", ears: "half", eyes: "sleepy", girth: 0.92, height: 1.06, outfit: "sweater", cloth: "#4d6a8c", trim: "#a9c6dd", head: "headphones", headColor: "#e8743b", gear: ["glasses"], tempo: 0.85, bounce: 0.75 }) },
+  { name: "Olga", job: "contable", thanks: "Todo cuadra: un conejo, una vida.", lines: ["Dos focos menos, un conejo más. Este balance sí me gusta.", "Guardo las facturas en el archivador ignífugo. Las galletas también, por si acaso.", "La prevención es la inversión más rentable que existe. Lo tengo calculado."], look: look({ fur: "#b98b62", light: "#f0dcc0", mark: "#8a6040", ears: "lop", eyes: "round", brows: 1, girth: 1.12, height: 0.95, outfit: "coat", cloth: "#6f5a86", trim: "#e6d5a8", gear: ["glasses", "clipboard"], tempo: 0.85, bounce: 0.7 }) },
+  { name: "Teo", job: "diseñador", thanks: "¡Ese rojo fuego era demasiado!", lines: ["El naranja del fuego no combinaba nada con la alfombra.", "¿Has visto los cuadros del pasillo? El de la zanahoria es mío. Es un autorretrato.", "Voy a diseñarte un cartel: «Momo, siempre a tiempo». En letra redonda, claro."], look: look({ fur: "#fbf7ee", mark: "#3f3a3a", marking: "patch", ears: "long", girth: 0.9, height: 1.1, outfit: "stripes", cloth: "#f4f0e6", trim: "#33465f", head: "beret", headColor: "#c8463c", gear: ["scarf"], sway: 1.4 }) },
+  { name: "Vera", job: "jefa de planta", thanks: "Le subo el sueldo. En zanahorias.", lines: ["Buen trabajo. Y cuando yo digo «buen trabajo», queda por escrito.", "Todas las salas tienen dos salidas. Lo exigí yo misma el primer día.", "Un equipo tranquilo sale antes. Nadie corre, nadie empuja, nadie vuelve por el móvil."], look: look({ fur: "#4c4648", light: "#cfc4bb", mark: "#2f2a2c", ears: "long", eyes: "lashes", brows: 1, height: 1.1, girth: 0.95, outfit: "coat", cloth: "#2f5d62", trim: "#f2c14e", gear: ["bowtie", "badge"], tempo: 0.9, bounce: 0.8, sway: 0.6 }) },
+  { name: "Santi", job: "becario", thanks: "¡Era mi primer día!", lines: ["¿Esto pasa todos los días? Es para saber si traigo otra corbata.", "Me pidieron café, fotocopias y calma. Conseguí dos de tres.", "Cuando sea bombero quiero un casco como el tuyo. ¿Vienen en mi talla?"], look: look({ fur: "#e8c48f", light: "#fff3da", mark: "#c98f52", marking: "blaze", ears: "short", eyes: "wide", brows: -1, girth: 0.88, height: 0.86, outfit: "shirt", cloth: "#fbf8f0", trim: "#5c9bc4", gear: ["tie", "badge", "teeth"], tempo: 1.3, bounce: 1.35, sway: 1.3 }) },
+  { name: "Carmela", job: "reina del café", thanks: "Le debo un café con zanahoria.", lines: ["El café se enfrió, pero con este calor nadie se dio cuenta.", "Aceite ardiendo y agua no se hablan. Si se quema la sartén, tapa y extintor K.", "A la próxima ronda invita la casa. Con zanahoria, que es como sabe bien."], look: look({ fur: "#7b5138", light: "#e5c7a2", mark: "#55351f", marking: "socks", ears: "up", eyes: "happy", girth: 1.14, height: 0.96, outfit: "apron", cloth: "#d8a04c", trim: "#fff4dd", gear: ["mug"], tempo: 1.05 }) },
+  { name: "Lupe", job: "jardinera", thanks: "¡Y mis plantas también se salvan!", lines: ["¿Miraste si mi naranjo está bien? Se llama Don Cítrico.", "Las plantas también se asustan, pero lo disimulan mejor que nosotros.", "Riego los lunes. Si quieres, el martes riego el resto del edificio, por prevención."], look: look({ fur: "#d9b38c", light: "#fbeeda", mark: "#a9794f", marking: "spots", ears: "lop", eyes: "happy", girth: 1.06, outfit: "overalls", cloth: "#5b8a5a", trim: "#f4d9a0", head: "flower", headColor: "#f3a0b4", gear: ["freckles"], sway: 1.25 }) },
+  { name: "Ramón", job: "mantenimiento", thanks: "Eso no se arregla con cinta.", lines: ["Yo dije: ese enchufe está muy cargado. ¿Y quién escucha a Ramón? Nadie.", "Reviso los extintores una vez al mes: aguja en verde, seguro puesto y nada que los tape.", "Dame una llave inglesa y diez minutos, y esto queda como nuevo. Bueno, veinte."], look: look({ fur: "#a7a29a", light: "#eae5da", mark: "#77716a", ears: "short", eyes: "round", brows: 0, girth: 1.16, height: 1.02, outfit: "overalls", cloth: "#4b6fa3", trim: "#e9a13b", head: "cap", headColor: "#e9a13b", tempo: 0.8, bounce: 0.65, sway: 0.8 }) },
+  { name: "Iris", job: "analista", thanks: "Probabilidad de rescate: ¡100 %!", lines: ["Según mis datos, tus rescates suben un 100 % cuando alguien te sonríe. Por eso sonrío.", "El fuego necesita calor, oxígeno y combustible. Quita uno de los tres y se acabó.", "He hecho un gráfico de lo asustada que estaba. Se sale de la hoja."], look: look({ fur: "#cfd6e2", light: "#ffffff", mark: "#8f9db8", earTips: true, ears: "up", eyes: "wide", girth: 0.9, height: 1.04, outfit: "coat", cloth: "#f2f4f1", trim: "#7c8fc9", head: "pencil", headColor: "#f2b233", gear: ["glasses"], tempo: 1.1 }) },
+  { name: "Félix", job: "del coro", thanks: "¡Bravo, bravísimo!", lines: ["Estaba calentando la voz y se calentó todo lo demás.", "La escalera tiene un eco precioso. Escucha: ¡la, la, laaa!", "En cuanto bajemos, te compongo una canción. Rima «extintor» con «valor»."], look: look({ fur: "#f1d9a8", light: "#fffbe9", mark: "#d2a75c", marking: "blaze", ears: "half", eyes: "happy", girth: 1.05, outfit: "vest", cloth: "#8a3f56", trim: "#f0c75e", gear: ["bowtie"], tempo: 1.1, bounce: 1.2, sway: 1.7 }) },
+  { name: "Mora", job: "bibliotecaria", thanks: "Shhh… gracias.", lines: ["Salvé un libro. Solo uno. Elegir fue peor que el humo.", "El papel es fuego clase A. Lo sé porque lo leí… en papel.", "Me quedaría a leer aquí mismo, pero dicen que en las escaleras no se estorba."], look: look({ fur: "#96705f", light: "#ecd7c6", mark: "#6d4c3e", ears: "lop", eyes: "sleepy", girth: 0.98, height: 0.94, outfit: "sweater", cloth: "#7a4f7d", trim: "#d9b7da", gear: ["glasses", "book"], tempo: 0.75, bounce: 0.6, sway: 0.7 }) },
+  { name: "Gael", job: "mensajero", thanks: "¡Entrega urgente: yo mismo!", lines: ["¡Paquete entregado! El paquete era yo. Firma aquí.", "Conozco todos los atajos: son las puertas de color turquesa.", "Si tienes que enviar algo urgente, avísame. Si está ardiendo, avisa a otro."], look: look({ fur: "#c4774a", light: "#f8dfc2", mark: "#8d4a29", marking: "socks", ears: "long", eyes: "round", brows: 1, girth: 0.92, height: 1.02, outfit: "vest", cloth: "#e3b23c", trim: "#6b4a2f", head: "cap", headColor: "#6b4a2f", gear: ["satchel"], tempo: 1.35, bounce: 1.3 }) },
+  { name: "Dora", job: "costurera", thanks: "Un poco más y me chamusco la cola.", lines: ["Toca, toca: ni una costura chamuscada. Hechas a mano.", "La tela arde deprisa. Por eso nunca dejo la plancha sola.", "Te voy a coser un parche para la chaqueta. ¿Lo prefieres con queso o con llamas?"], look: look({ fur: "#f3cfc6", light: "#fff4ee", mark: "#dc9f94", ears: "short", eyes: "lashes", girth: 1.1, height: 0.9, outfit: "dress", cloth: "#5f9c96", trim: "#f7e3b2", head: "flower", headColor: "#f6cf57", gear: ["scarf"], sway: 1.2 }) },
+  { name: "Hugo", job: "del turno de noche", thanks: "¿Eh? ¿Ya es de día?", lines: ["Soñé que hacía calor. Resulta que era un sueño muy realista.", "Trabajo de noche y duermo de día. El fuego no respeta horarios.", "Si me duermo de pie, no me despiertes. Solo empújame hacia la salida."], look: look({ fur: "#6f7f93", light: "#d5dde2", mark: "#4b586a", ears: "lop", eyes: "sleepy", girth: 1.1, height: 0.98, outfit: "stripes", cloth: "#dfe7ec", trim: "#6d8fb3", head: "nightcap", headColor: "#5b7fa8", tempo: 0.65, bounce: 0.55, sway: 1.5 }) },
+  { name: "Pía", job: "fotógrafa", thanks: "¡Quieto, que esta sale en portada!", lines: ["¡Clic! Esa cara de héroe se va directa a la portada.", "Dejé la cámara grabando. Tengo tu rescate desde tres ángulos.", "La mejor foto del día: tú, el humo detrás y yo sin entrar en pánico. Casi."], look: look({ fur: "#fdf9f1", mark: "#c78754", marking: "spots", ears: "up", earTips: true, eyes: "wide", girth: 0.94, height: 0.97, outfit: "stripes", cloth: "#f6c7a0", trim: "#c65f3f", head: "beanie", headColor: "#3f7f78", gear: ["camera", "teeth"], tempo: 1.2, bounce: 1.15 }) },
 ];
 
 /** Campistas del Forestal, en el orden de su nombre y vestidos según su oficio. */
@@ -122,6 +128,21 @@ export const CREW_LOOKS = {
   "nino-2": look({ fur: "#fff6ee", mark: "#efb7ae", earTips: true, ears: "lop", eyes: "lashes", outfit: "dress", cloth: "#f2a65a", trim: "#fff0d0", head: "crown", headColor: "#e77d9a", tempo: 1.25, bounce: 1.3, sway: 1.4 }),
   "nino-3": look({ fur: "#6d5a52", light: "#dcc8b6", mark: "#463833", marking: "socks", ears: "up", eyes: "happy", outfit: "overalls", cloth: "#7aa35a", trim: "#f5d98b", head: "leaf", headColor: "#7ab04f", gear: ["freckles"], tempo: 1.3, bounce: 1.4 }),
   vigia: look({ fur: "#d9c3a0", mark: "#a5835a", marking: "mask", ears: "short", brows: 1, height: 1.02, outfit: "vest", cloth: "#5f8a52", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf"] }),
+} satisfies Record<string, RabbitLook>;
+
+/** Zorros del campamento. */
+export const FOX_LOOKS = {
+  nickolai: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.1, outfit: "coat", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
+  anya: look({ species: "fox", fur: "#d9643a", light: "#fff6ea", mark: "#4a2f2a", marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
+} satisfies Record<string, RabbitLook>;
+
+/**
+ * Momo disfrazado. Cuando el jugador elige a otro personaje, Momo ocupa el
+ * puesto de ese personaje con diadema de orejas y mucha convicción.
+ */
+export const COSPLAY_LOOKS = {
+  fox: look({ species: "mouse", cosplay: "fox", fur: "#f4e4cd", light: "#fffaf0", mark: "#eda395", ears: "mouse", eyes: "wide", brows: 1, girth: 1.04, height: 0.98, outfit: "coat", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1.1, bounce: 0.9, sway: 1.2 }),
+  scientist: look({ species: "mouse", cosplay: "rabbit", fur: "#f4e4cd", light: "#fffaf0", mark: "#eda395", ears: "mouse", eyes: "round", brows: -1, girth: 1.04, height: 0.96, outfit: "coat", cloth: "#eef2ee", trim: "#7f97a8", gear: ["glasses", "bowtie", "badge"], tempo: 1.1 }),
 } satisfies Record<string, RabbitLook>;
 
 /** Bomberos de apoyo que salen de los agujeros: mismo uniforme, distinta cara. */

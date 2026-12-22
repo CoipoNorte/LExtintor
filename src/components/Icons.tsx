@@ -284,6 +284,48 @@ export function ExitIcon(props: IconProps) {
   );
 }
 
+export function GearIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9" />
+      <circle cx="12" cy="12" r="6.4" />
+    </svg>
+  );
+}
+export function HelpIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.3-1.8 2.6" />
+      <circle cx="12" cy="18.6" r=".6" fill="currentColor" />
+    </svg>
+  );
+}
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="3" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.4v2" />
+    </svg>
+  );
+}
+export function RabbitIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9.2 10C8.3 7.6 7.6 4.4 8.8 3.6c1.2-.7 2.3 2.4 2.6 5.4M14.8 10c.9-2.4 1.6-5.6.4-6.4-1.2-.7-2.3 2.4-2.6 5.4" />
+      <ellipse cx="12" cy="15" rx="5.6" ry="5" />
+      <path d="M10 14.4v.2M14 14.4v.2" />
+    </svg>
+  );
+}
+export function TreeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3 7 9.5h2.4L5.5 15H11v5h2v-5h5.5l-3.9-5.5H17z" />
+    </svg>
+  );
+}
+
 /** Brand mark: a tiny rat firefighter head. */
 export function MomoMark({ className = "" }: { className?: string }) {
   return (

@@ -56,7 +56,7 @@ export default function AudioSection({
         </div>
 
         <div className="rounded-xl border border-ink/10 bg-cream/55 px-1 py-1.5">
-          <p className="px-1.5 pt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-ink-soft/55">
+          <p className="px-1.5 pt-0.5 text-[12px] font-bold text-ink-soft/55">
             Efectos de sonido
           </p>
           <SliderRow

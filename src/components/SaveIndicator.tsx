@@ -9,7 +9,7 @@ export default function SaveIndicator({ status, error }: { status: SaveStatus; e
     : "Guardado automático local activado";
   return (
     <p data-testid="save-status" data-status={status}
-      className={`flex items-start gap-1.5 text-[10px] leading-relaxed ${status === "error" ? "text-fire-deep" : "text-ink-soft/65"}`}>
+      className={`flex items-start gap-1.5 text-[12px] leading-relaxed ${status === "error" ? "text-fire-deep" : "text-ink-soft/65"}`}>
       {status === "saved"
         ? <CheckIcon className="mt-0.5 h-3 w-3 shrink-0 text-moss" />
         : <SaveIcon className={`mt-0.5 h-3 w-3 shrink-0 ${status === "saving" ? "animate-pulse" : ""}`} />}

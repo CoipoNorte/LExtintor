@@ -26,6 +26,10 @@ async function goToDoor(page: Page) {
 }
 
 async function expectLevelsMenu(page: Page) {
+  // La primera vez se celebra el personaje nuevo antes de volver a niveles.
+  const later = button(page, "Más tarde");
+  await expect(levels(page).or(later)).toBeVisible();
+  if (await later.isVisible()) await later.click();
   await expect(levels(page)).toBeVisible();
   await page.waitForTimeout(500);
   await expect(levels(page)).toBeVisible();
@@ -36,7 +40,14 @@ test("salir por la puerta con el teclado abre el menú de niveles", async ({ pag
   await startTutorial(page);
   await goToDoor(page);
   await page.keyboard.press("KeyE", { delay: 200 });
+  await expect(page.getByRole("dialog", { name: "Personaje nuevo" })).toContainText("Conejo Científico");
   await expectLevelsMenu(page);
+  await button(page, "Cerrar").click();
+  await button(page, /^Personaje/).click();
+  await page.getByTestId("skin-scientist").click();
+  await expect(page.getByTestId("skin-scientist")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("skin-fox").click();
+  await expect(page.getByTestId("skin-fox")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("desde la pausa, reiniciar repite el tutorial y salir vuelve a niveles", async ({ page }) => {
@@ -53,14 +64,17 @@ test("desde la pausa, reiniciar repite el tutorial y salir vuelve a niveles", as
 test.describe("táctil", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 664 } });
 
+  test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("raton-bombero:heroes:v1", JSON.stringify(["scientist"]))));
+
   test("soltar el dedo sobre el menú recién abierto no vuelve a entrar en el tutorial", async ({ page }) => {
     await openMenu(page);
     await button(page, /^(Iniciar|Continuar) turno/).click();
     const target = (await button(page, /^Tipos de Extintores/).boundingBox())!;
-    const finger = { x: target.x + target.width - 40, y: target.y + target.height / 2 };
+    const finger = { x: target.x + 50, y: target.y + target.height / 2 };
     await button(page, /^Tipos de Extintores/).click();
     await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
     await goToDoor(page);
+    await page.waitForTimeout(500); // fin de la animación de entrada del botón
     // Pone el botón de acción justo donde aparecerá «Tipos de Extintores».
     await page.getByTestId("rescue").evaluate((el, p) => {
       Object.assign(el.style, { position: "fixed", left: "0", top: "0" });

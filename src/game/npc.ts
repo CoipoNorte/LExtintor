@@ -19,6 +19,11 @@ export interface RabbitRig {
   footL: THREE.Object3D;
   footR: THREE.Object3D;
   /** Qué ocupa las patas: nada, un objeto en la derecha, algo entre las dos o binoculares. */
+  /** Boca: solo se ve al hablar. */
+  mouth: THREE.Mesh;
+  /** Cola articulada (zorros), del nacimiento a la punta. */
+  tail: THREE.Object3D[];
+  fine: THREE.Mesh | null;
   holding: "none" | "right" | "both" | "eyes";
   /** Paso suavizado, fase de la zancada y postura actual de los brazos [x, z] por lado. */
   gait: number;
@@ -31,6 +36,8 @@ export interface RabbitRig {
 const PINK = "#e59aa8";
 const NOSE = "#d9707f";
 const DARK = "#24191a";
+/** Altura de los ojos: eje del parpadeo. */
+const EYE_Y = 0.672;
 
 const sphere = new THREE.SphereGeometry(1, 14, 10);
 const dot = new THREE.SphereGeometry(1, 8, 6);
@@ -41,6 +48,7 @@ const cone = new THREE.CylinderGeometry(0.72, 1, 1, 16);
 const spike = new THREE.ConeGeometry(1, 1, 12);
 const ring = new THREE.TorusGeometry(1, 0.2, 6, 16);
 const smile = new THREE.TorusGeometry(1, 0.26, 5, 10, Math.PI);
+const ear3 = new THREE.ConeGeometry(1, 1, 10);
 /** Prenda ceñida al torso: cerrada, y abierta por delante para chalecos y batas. */
 const torso = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI * 0.2, Math.PI * 0.52);
 const openTorso = new THREE.SphereGeometry(1, 16, 8, Math.PI / 2 + 0.42, Math.PI * 2 - 0.84, Math.PI * 0.18, Math.PI * 0.56);
@@ -86,7 +94,11 @@ function restArm(holding: RabbitRig["holding"], side: number): [number, number] 
 
 type Add = (geometry: THREE.BufferGeometry, color: string, pos: V3, scale: V3, rot?: V3) => void;
 
-function addFace(add: Add, l: RabbitLook) {
+function addFace(add: Add, eye: Add, l: RabbitLook) {
+  if (l.species === "fox") {
+    addFoxFace(add, eye, l);
+    return;
+  }
   add(sphere, l.fur, [0, 0.65, 0.02], [0.235, 0.215, 0.205]);
   if (l.marking === "mask") add(sphere, l.mark, [0, 0.7, 0.028], [0.232, 0.168, 0.202]);
   if (l.marking === "patch") add(sphere, l.mark, [0.105, 0.7, 0.115], [0.105, 0.105, 0.108]);
@@ -105,26 +117,80 @@ function addFace(add: Add, l: RabbitLook) {
       for (const [fx, fy] of [[0.1, 0.6], [0.125, 0.585], [0.115, 0.612]]) add(dot, l.mark, [sx * fx, fy, 0.212], [0.009, 0.009, 0.008]);
     }
     const ex = sx * 0.09;
-    if (l.eyes === "happy") {
-      add(smile, DARK, [ex, 0.662, 0.214], [0.036, 0.034, 0.05], [-0.1, sx * 0.3, 0]);
-    } else {
-      const big = l.eyes === "wide" ? 1.24 : 1;
-      add(dot, DARK, [ex, 0.672, 0.196], [0.036 * big, 0.052 * big, 0.034], [0, sx * 0.3, 0]);
-      add(dot, "#ffffff", [ex + 0.012, 0.692, 0.226], [0.013 * big, 0.016 * big, 0.009]);
-      if (l.eyes === "sleepy") add(sphere, l.marking === "mask" ? l.mark : l.fur, [ex, 0.706, 0.196], [0.05, 0.036, 0.046], [0.25, 0, 0]);
-      if (l.eyes === "lashes") {
-        for (const k of [0, 1]) add(box, DARK, [ex + sx * (0.034 + k * 0.009), 0.704 - k * 0.022, 0.206], [0.034, 0.009, 0.012], [0, sx * 0.4, sx * (0.6 - k * 0.35)]);
-      }
-    }
+    addEye(add, eye, l, sx, ex, 0.672, 0.196);
     if (l.brows !== undefined) add(box, l.mark, [ex, 0.758, 0.198], [0.066, 0.017, 0.02], [-0.3, sx * 0.3, sx * l.brows * (l.brows > 0 ? 0.14 : 0.32)]);
   }
+}
+
+/** Un ojo. Lo que parpadea va en `eye`, con el origen a la altura de los ojos. */
+function addEye(add: Add, eye: Add, l: RabbitLook, sx: number, x: number, y: number, z: number) {
+  if (l.eyes === "happy") {
+    add(smile, DARK, [x, y - 0.01, z + 0.018], [0.036, 0.034, 0.05], [-0.1, sx * 0.3, 0]);
+    return;
+  }
+  const big = l.eyes === "wide" ? 1.24 : 1;
+  eye(dot, DARK, [x, y - EYE_Y, z], [0.036 * big, 0.052 * big, 0.034], [0, sx * 0.3, 0]);
+  eye(dot, "#ffffff", [x + 0.012, y - EYE_Y + 0.02, z + 0.03], [0.013 * big, 0.016 * big, 0.009]);
+  const lid = l.marking === "mask" ? l.mark : l.fur;
+  if (l.eyes === "sleepy") add(sphere, lid, [x, y + 0.034, z], [0.05, 0.036, 0.046], [0.25, 0, 0]);
+  // Mirada astuta: párpado recto que baja hacia la nariz.
+  if (l.eyes === "sly") add(sphere, lid, [x + sx * 0.004, y + 0.046, z - 0.002], [0.056, 0.03, 0.044], [0.2, 0, sx * 0.3]);
+  if (l.eyes === "lashes") {
+    for (const k of [0, 1]) add(box, DARK, [x + sx * (0.034 + k * 0.009), y + 0.032 - k * 0.022, z + 0.01], [0.034, 0.009, 0.012], [0, sx * 0.4, sx * (0.6 - k * 0.35)]);
+  }
+}
+
+function addGlasses(add: Add, l: RabbitLook) {
   if (l.gear.includes("glasses")) {
     for (const sx of [-1, 1]) {
       add(ring, "#3a2c2a", [sx * 0.09, 0.668, 0.235], [0.064, 0.064, 0.05], [0, sx * 0.2, 0]);
       add(box, "#3a2c2a", [sx * 0.19, 0.685, 0.15], [0.014, 0.014, 0.15], [0, sx * -0.35, 0]);
     }
     add(box, "#3a2c2a", [0, 0.675, 0.246], [0.05, 0.014, 0.014]);
+  }}
+
+/** Diadema de cartulina: se nota la cinta, las orejas van algo torcidas y así debe ser. */
+function addCosplay(add: Add, l: RabbitLook) {
+  add(smile, "#3b3f45", [0, 0.705, -0.01], [0.196, 0.196, 0.1]);
+  for (const sx of [-1, 1]) {
+    const crooked = sx > 0 ? 0.16 : 0;
+    if (l.cosplay === "fox") {
+      add(ear3, "#e2743a", [sx * 0.1, 0.975 - crooked * 0.1, -0.01], [0.075, 0.18, 0.022], [0, 0, sx * -0.2 - crooked]);
+      add(ear3, "#fff3e2", [sx * 0.1, 0.955 - crooked * 0.1, 0.012], [0.042, 0.11, 0.014], [0, 0, sx * -0.2 - crooked]);
+      add(ear3, "#43302b", [sx * (0.119 + crooked * 0.14), 1.038 - crooked * 0.1, -0.008], [0.028, 0.066, 0.026], [0, 0, sx * -0.2 - crooked]);
+    } else {
+      add(capsule, "#fffdf6", [sx * 0.075, 1.02 - crooked * 0.08, -0.01], [0.044, 0.068, 0.02], [0, 0, sx * -0.14 - crooked]);
+      add(capsule, PINK, [sx * 0.075, 1.015 - crooked * 0.08, 0.008], [0.024, 0.048, 0.012], [0, 0, sx * -0.14 - crooked]);
+    }
+    add(box, "#f7dc6b", [sx * 0.085, 0.895, 0.02], [0.06, 0.03, 0.02], [0, 0, sx * -0.4]);
   }
+  if (l.cosplay === "fox") {
+    // Cola de peluche sujeta con un imperdible enorme.
+    add(sphere, "#e2743a", [0.04, 0.17, -0.29], [0.075, 0.08, 0.13], [0.5, 0, 0]);
+    add(sphere, "#e2743a", [0.06, 0.29, -0.38], [0.085, 0.12, 0.085], [0.2, 0, 0]);
+    add(sphere, "#fff3e2", [0.07, 0.4, -0.39], [0.062, 0.08, 0.062]);
+    add(box, "#c9d2d8", [0.0, 0.22, -0.228], [0.11, 0.022, 0.018], [0, 0, 0.3]);
+    // Mancha de rotulador en la nariz: el detalle que lo vende.
+    add(dot, "#2b211f", [0, 0.624, 0.262], [0.03, 0.022, 0.018]);
+  }
+}
+
+function addFoxFace(add: Add, eye: Add, l: RabbitLook) {
+  add(sphere, l.fur, [0, 0.655, 0.01], [0.235, 0.2, 0.2]);
+  // Máscara clara que sube por las mejillas y termina en mechones.
+  for (const sx of [-1, 1]) {
+    add(sphere, l.light, [sx * 0.105, 0.578, 0.098], [0.12, 0.092, 0.112]);
+    add(spike, l.light, [sx * 0.232, 0.552, 0.03], [0.055, 0.12, 0.05], [0, 0, sx * -2.05]);
+    add(spike, l.fur, [sx * 0.236, 0.615, 0.0], [0.05, 0.1, 0.05], [0, 0, sx * -1.75]);
+    add(dot, PINK, [sx * 0.158, 0.572, 0.172], [0.036, 0.022, 0.022], [0, sx * 0.6, 0]);
+    addEye(add, eye, l, sx, sx * 0.092, 0.678, 0.188);
+    if (l.brows !== undefined) add(box, l.mark, [sx * 0.096, 0.768, 0.176], [0.066, 0.017, 0.02], [-0.3, sx * 0.3, sx * l.brows * 0.16]);
+  }
+  // Hocico afilado: puente del color del pelaje y mandíbula clara.
+  add(cone, l.light, [0, 0.585, 0.232], [0.082, 0.15, 0.062], [Math.PI / 2 + 0.12, 0, 0]);
+  add(sphere, l.fur, [0, 0.632, 0.2], [0.055, 0.045, 0.112], [0.3, 0, 0]);
+  add(dot, "#2b211f", [0, 0.606, 0.318], [0.034, 0.027, 0.026]);
+  add(dot, "#ffffff", [0.01, 0.616, 0.338], [0.009, 0.007, 0.006]);
 }
 
 function addClothes(add: Add, l: RabbitLook) {
@@ -331,6 +397,26 @@ function addUniform(add: Add, costume: RabbitCostume) {
 }
 
 function earGeometry(l: RabbitLook, side: number): THREE.BufferGeometry {
+  if (l.ears === "mouse") {
+    const parts = [
+      transform(colorize(sphere, l.fur), [side * 0.105, 0.02, 0], [0.115, 0.115, 0.038], [0, side * -0.3, 0]),
+      transform(colorize(sphere, PINK), [side * 0.105, 0.02, 0.022], [0.075, 0.075, 0.024], [0, side * -0.3, 0]),
+    ];
+    const merged = mergeGeometries(parts, false)!;
+    parts.forEach((part) => part.dispose());
+    return merged;
+  }
+  if (l.ears === "fox") {
+    const tilt: V3 = [0.05, side * -0.25, -side * 0.24];
+    const parts = [
+      transform(colorize(ear3, l.fur), [side * 0.05, 0.075, 0], [0.092, 0.24, 0.05], tilt),
+      transform(colorize(ear3, l.light), [side * 0.05, 0.062, 0.024], [0.055, 0.16, 0.036], tilt),
+      transform(colorize(ear3, l.mark), [side * 0.0735, 0.152, 0.002], [0.036, 0.095, 0.024], tilt),
+    ];
+    const merged = mergeGeometries(parts, false)!;
+    parts.forEach((part) => part.dispose());
+    return merged;
+  }
   const drop = l.ears === "lop" || (l.ears === "half" && side > 0);
   const [len, wide] = l.ears === "long" ? [1.32, 0.95] : l.ears === "short" ? [0.7, 1.25] : drop ? [1.12, 1.18] : [1, 1];
   const lean = drop ? -side * 2.3 : -side * 0.22;
@@ -372,9 +458,16 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
 
   add(sphere, l.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
   add(sphere, l.light, [0, 0.3, 0.1], [0.135, 0.15, 0.108]);
-  add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
+  if (!l.species || l.species === "rabbit") add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
   addClothes(add, l);
-  addFace(add, l);
+  const eyeParts: THREE.BufferGeometry[] = [];
+  if (l.cosplay) addCosplay(add, l);
+  if (l.species === "mouse") {
+    // Colita fina de ratón y dientes: el disfraz no engaña a nadie.
+    if (l.cosplay !== "fox") add(sphere, PINK, [0.03, 0.12, -0.27], [0.022, 0.022, 0.12], [0.5, 0.2, 0]);
+    add(box, "#fffdf6", [0, 0.543, 0.24], [0.05, 0.04, 0.02]);
+  }
+  addFace(add, (geometry, color, pos, scale, rot = [0, 0, 0]) => { eyeParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, l);
   // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
@@ -399,9 +492,16 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   };
   addGear(add, hand, l);
   // Los campistas llevan su propio sombrero; el resto de uniformes manda.
-  if (costume && costume !== "campero" && costume !== "lentes") addUniform(add, costume);
+  if (costume && costume !== "campero" && costume !== "lentes") {
+    // El hocico alarga la cara del zorro: el casco va un poco más atrás y arriba.
+    const lift: V3 = l.species === "fox" ? [0, 0.045, -0.045] : [0, 0, 0];
+    addUniform((geometry, color, pos, scale, rot) => add(geometry, color, [pos[0], pos[1] + lift[1], pos[2] + lift[2]], scale, rot), costume);
+  }
   else addHeadgear(add, l);
 
+  // Las gafas van aparte: con contorno se convertirían en un antifaz.
+  const fineParts: THREE.BufferGeometry[] = [];
+  addGlasses((geometry, color, pos, scale, rot = [0, 0, 0]) => { fineParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, l);
   const merged = mergeGeometries(parts, false)!;
   for (const part of parts) part.dispose();
   merged.computeBoundingSphere();
@@ -410,7 +510,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   body.add(mesh);
 
   const ears = new THREE.Group();
-  ears.position.set(0, 0.78, 0);
+  ears.position.set(0, l.species === "mouse" ? 0.8 : l.species === "fox" && costume === "overol" ? 0.865 : 0.78, 0);
   body.add(ears);
   const earGeoL = earGeometry(l, -1);
   const earGeoR = earGeometry(l, 1);
@@ -424,14 +524,56 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   earR.add(new THREE.Mesh(earGeoR, toon));
   ears.add(earL, earR);
 
-  const eyes = new THREE.Object3D();
-  eyes.position.set(0, 0.68, 0.18);
+  const eyes = new THREE.Group();
+  eyes.position.set(0, EYE_Y, 0);
   body.add(eyes);
+  const fox = l.species === "fox";
+  const mouthMat = new THREE.MeshBasicMaterial({ color: "#6e2430" });
+  const mouth = new THREE.Mesh(dot, mouthMat);
+  mouth.position.set(0, fox ? 0.553 : 0.545, fox ? 0.268 : 0.237);
+  mouth.scale.setScalar(0.01);
+  mouth.visible = false;
+  body.add(mouth);
+  const extra: THREE.BufferGeometry[] = [];
+  const tail: THREE.Object3D[] = [];
+  if (fox) {
+    // Cola tupida en tres tramos encadenados: la onda recorre de base a punta.
+    let parent: THREE.Object3D = body;
+    const links: Array<[V3, Array<[string, V3, V3]>]> = [
+      [[0, 0.15, -0.17], [[l.fur, [0, 0.02, -0.07], [0.062, 0.062, 0.1]]]],
+      [[0, 0.035, -0.13], [[l.fur, [0, 0.03, -0.08], [0.098, 0.1, 0.125]]]],
+      [[0, 0.07, -0.13], [[l.fur, [0, 0.045, -0.045], [0.104, 0.112, 0.11]], [l.light, [0, 0.12, -0.1], [0.078, 0.105, 0.082]]]],
+    ];
+    for (const [at, blobs] of links) {
+      const link = new THREE.Group();
+      link.position.set(...at);
+      const geometry = mergeGeometries(blobs.map(([color, pos, scale]) => transform(colorize(sphere, color), pos, scale)), false)!;
+      extra.push(geometry);
+      const piece = new THREE.Mesh(geometry, toon);
+      piece.castShadow = !mobile;
+      link.add(piece);
+      parent.add(link);
+      parent = link;
+      tail.push(link);
+    }
+  }
   const limb = (geometries: THREE.BufferGeometry[]) => {
     const geometry = mergeGeometries(geometries, false)!;
     geometries.forEach((part) => part.dispose());
     return geometry;
   };
+  if (eyeParts.length) {
+    const eyeGeo = limb(eyeParts);
+    extra.push(eyeGeo);
+    eyes.add(new THREE.Mesh(eyeGeo, toon));
+  }
+  let fine: THREE.Mesh | null = null;
+  if (fineParts.length) {
+    const fineGeo = limb(fineParts);
+    extra.push(fineGeo);
+    fine = new THREE.Mesh(fineGeo, toon);
+    body.add(fine);
+  }
   const armGeo = [-1, 1].map((side) => limb(armParts.get(side)!));
   const [armL, armR] = [-1, 1].map((side, i) => {
     const arm = new THREE.Mesh(armGeo[i], toon);
@@ -462,19 +604,24 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     earGeoR.dispose();
     armGeo.forEach((geometry) => geometry.dispose());
     footGeo.dispose();
+    extra.forEach((geometry) => geometry.dispose());
+    mouthMat.dispose();
     shadowGeo.dispose();
     toon.dispose();
     shadowMat.dispose();
   };
-  return { root, body, ears, earL, earR, eyes, armL, armR, footL, footR, holding,
+  return { root, body, ears, earL, earR, eyes, armL, armR, footL, footR, holding, mouth, tail, fine,
     gait: 0, phase: 0, pose: [...restArm(holding, -1), ...restArm(holding, 1)], look: l, dispose };
 }
 
 export type RabbitMood = "panic" | "walk" | "safe";
+/** Acciones que mandan sobre el ánimo: las usan los personajes jugables y los bomberos. */
+export type CritterAction = "spray" | "cheer" | "dance" | "eat" | "heat" | "talk";
 
-export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolean, walk: number, time: number, dt: number) {
+export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolean, walk: number, time: number, dt: number, action?: CritterAction, energy = 0) {
   // El carácter cambia el ritmo, el salto y el balanceo de cada conejo.
   const { tempo, bounce, sway, girth, height } = rig.look;
+  const fox = rig.look.species === "fox";
   const t = time * tempo;
   // La zancada crece con la velocidad real, y entra y sale poco a poco.
   rig.gait += (Math.min(1, walk / 1.5) - rig.gait) * Math.min(1, dt * 9);
@@ -483,15 +630,19 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   const s = Math.sin(rig.phase);
   const c = Math.cos(rig.phase);
 
-  const dance = mood === "safe" ? 1 - g : 0;
+  const cheering = action === "cheer" || action === "dance";
+  const dance = action ? (cheering ? 1 - g : 0) : mood === "safe" ? 1 - g : 0;
+  // Los conejos bailan a saltos; los zorros, deslizando el peso de lado a lado.
   const hopWave = Math.abs(Math.sin(t * 5));
-  const cheerHop = dance * hopWave * hopWave * 0.16 * bounce;
+  const cheerHop = dance * hopWave * hopWave * (fox ? 0.05 : 0.16) * Math.max(bounce, action === "cheer" ? 1.1 : 0);
   const bob = c * c * 0.065 * bounce * g;
   const breathe = 1 + Math.sin(t * 3.4) * 0.022 + (c * c - 0.5) * 0.05 * g - dance * (1 - hopWave) * 0.05;
-  const tremble = panicked ? Math.sin(time * 24) * 0.02 : 0;
+  const nib = action === "eat" ? Math.sin(time * 19) : 0;
+  const tremble = panicked || action === "heat" ? Math.sin(time * 24) * 0.02 : 0;
   rig.body.position.set(tremble + c * 0.012 * g, bob + cheerHop, 0);
-  rig.body.rotation.x = 0.13 * g - 0.05 * dance;
-  rig.body.rotation.y = -s * 0.13 * g;
+  // El zorro corre más tendido; al hablar, el cuerpo acompaña cada sílaba.
+  rig.body.rotation.x = (fox ? 0.24 : 0.13) * g - 0.05 * dance + (action === "heat" ? -0.12 : action === "eat" ? 0.14 + nib * 0.03 : action === "spray" ? 0.06 : 0) + (action === "talk" ? energy * 0.035 : 0);
+  rig.body.rotation.y = -s * 0.13 * g + (action === "dance" ? Math.sin(t * 2.5) * (fox ? 0.55 : 0.25) : 0);
   rig.body.rotation.z = tremble * 0.5 + dance * Math.sin(t * 5) * 0.1 * sway - c * 0.06 * sway * g + Math.sin(t * 1.6) * 0.02 * sway * (1 - g);
   rig.body.scale.set(girth / Math.sqrt(breathe), height * breathe, girth / Math.sqrt(breathe));
 
@@ -507,6 +658,10 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
 
   // Brazos: se balancean contra el pie de su lado; sujetan, saludan o piden ayuda.
   const arm = (side: number, fs: number): [number, number] => {
+    if (action === "spray") return side > 0 ? [-1.42 + Math.sin(time * 46) * 0.04, -0.12] : [-1.2, 0.62];
+    if (action === "eat") return [-2.0 - nib * 0.12 * side, side * -0.42];
+    if (action === "heat") return [-1.9 + Math.sin(time * 40) * 0.05, side * 0.1];
+    if (action === "cheer") return [-2.75 + Math.sin(time * 9 + side) * 0.25, side * 0.3];
     const [rx, rz] = restArm(rig.holding, side);
     const busy = rig.holding === "both" || rig.holding === "eyes" || (rig.holding === "right" && side > 0);
     if (busy) {
@@ -514,6 +669,12 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
       return [rx - drum + fs * 0.1 * g + Math.sin(t * 2 + side) * 0.03, rz];
     }
     if (panicked) return [-2.55 + Math.sin(time * 11 + side) * 0.28, side * (0.42 + Math.sin(time * 9) * 0.12)];
+    if (action === "talk") {
+      // Gesticula con la derecha y apoya la otra, al ritmo de la frase.
+      return side > 0
+        ? [-0.95 - energy * 0.45 + Math.sin(t * 3.1) * 0.22, 0.3 + Math.sin(t * 2.2) * 0.14]
+        : [-0.32 + Math.sin(t * 1.9) * 0.08, fox ? 0.85 * side : rz];
+    }
     const idle = rx + Math.sin(t * 1.8 + side) * 0.05;
     const wave = -2.3 + Math.sin(t * 5 + side * 0.9) * 0.4;
     return [
@@ -527,12 +688,27 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   rig.armL.rotation.set(rig.pose[0], 0, rig.pose[1]);
   rig.armR.rotation.set(rig.pose[2], 0, rig.pose[3]);
 
+  // Parpadeo natural y boca que se abre con la voz.
+  const beat = (time * 0.31 + rig.look.tempo * 3.7 + rig.look.girth * 5) % 1;
+  rig.eyes.scale.y = action === "heat" ? 1.25 : cheering && !fox ? 0.5 : beat < 0.035 ? 0.12 : 1;
+  const open = action === "talk" ? energy : action === "eat" ? 0.35 + nib * 0.35 : 0;
+  rig.mouth.visible = open > 0.04;
+  rig.mouth.scale.set(0.034 - open * 0.006, 0.006 + open * 0.03, 0.016);
+
+  // Cola del zorro: timón al correr, abanico al celebrar, látigo lento en reposo.
+  rig.tail.forEach((link, i) => {
+    const lag = i * 0.85;
+    const wag = Math.sin(t * 2 - lag) * 0.16 * (1 - g) + Math.sin(rig.phase - lag) * 0.2 * g + Math.sin(t * 6 - lag) * 0.3 * dance;
+    link.rotation.y = wag;
+    link.rotation.x = (i === 0 ? 0.12 - 0.2 * g + 0.3 * dance : 0.12 - 0.1 * g) + Math.sin(t * 1.3 - lag) * 0.05 + (panicked || action === "heat" ? 0.3 : 0);
+  });
+
   // Las orejas llegan un poco tarde a cada rebote. Las caídas apenas se levantan.
   const flop = Math.cos(rig.phase * 2 - 1.1) * 0.14 * g;
-  const drop = rig.look.ears === "lop" ? 0.35 : 1;
+  const drop = rig.look.ears === "lop" ? 0.35 : fox || rig.look.ears === "mouse" ? 0.55 : 1;
   const dropR = rig.look.ears === "half" ? 0.35 : drop;
-  const open = 0.12 + 0.16 * g + 0.14 * dance + flop;
-  rig.earL.rotation.z = drop * (open + Math.sin(t * 2.8) * 0.06 + (panicked ? Math.sin(t * 15) * 0.12 : 0));
-  rig.earR.rotation.z = -dropR * (open + Math.sin(t * 3.1 + 1) * 0.06 + (panicked ? Math.sin(t * 15 + 1.3) * 0.12 : 0));
+  const spread = (fox ? 0.02 : 0.12) + 0.16 * g + 0.14 * dance + flop;
+  rig.earL.rotation.z = drop * (spread + Math.sin(t * 2.8) * 0.06 + (panicked ? Math.sin(t * 15) * 0.12 : 0));
+  rig.earR.rotation.z = -dropR * (spread + Math.sin(t * 3.1 + 1) * 0.06 + (panicked ? Math.sin(t * 15 + 1.3) * 0.12 : 0));
   rig.ears.rotation.x = drop * (panicked ? -0.18 : -0.06 - 0.32 * g - 0.12 * dance + flop * 0.6);
 }

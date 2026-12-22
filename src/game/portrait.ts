@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { animateRat, createRat, type MouseColorId } from "./rat";
+import { createHero, type HeroId } from "./hero";
 
 /**
- * Renders the actual in-game Momo model to PNG data URLs, one per fur colour,
+ * Renders the actual in-game characters to PNG data URLs, one per hero,
  * so every picture in the menu shows the real character, not an illustration.
  * Uses one short-lived WebGL context that is released immediately after.
  */
-export function renderRatPortraits(skins: MouseColorId[], size = 384): Record<MouseColorId, string> {
+export function renderHeroPortraits(skins: HeroId[], size = 384): Record<HeroId, string> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
@@ -26,17 +26,20 @@ export function renderRatPortraits(skins: MouseColorId[], size = 384): Record<Mo
   scene.add(rim);
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-  camera.position.set(1.05, 1.32, 2.55);
-  camera.lookAt(0, 0.66, 0);
 
-  const out = {} as Record<MouseColorId, string>;
+  const out = {} as Record<HeroId, string>;
   try {
     for (const skin of skins) {
-      const rig = createRat(false, skin);
+      const rig = createHero(false, skin);
       rig.marker.visible = false;
       rig.root.rotation.y = 0.42;
-      animateRat(rig, { speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false }, 0.8, 0.016);
+      for (let i = 0; i < 12; i++) rig.animate({ speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false }, 0.8, 0.05);
       scene.add(rig.root);
+      // Encuadre a medida: orejas largas y casco alto entran siempre.
+      const top = new THREE.Box3().setFromObject(rig.body).max.y;
+      const far = Math.max(1, top / 1.27);
+      camera.position.set(1.05 * far, 0.66 * far + 0.66 * far, 2.55 * far);
+      camera.lookAt(0, 0.66 * far, 0);
       renderer.render(scene, camera);
       out[skin] = renderer.domElement.toDataURL("image/png");
       scene.remove(rig.root);

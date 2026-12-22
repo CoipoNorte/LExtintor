@@ -38,7 +38,7 @@ export function Modal({
   };
   return (
     <div
-      className="modal-screen overlay-in fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px]"
+      className="modal-screen overlay-in"
       onPointerDownCapture={() => { strayTouch.current = false; }}
       onClickCapture={blockStrayClick}
     >
@@ -47,8 +47,7 @@ export function Modal({
         aria-modal="true"
         aria-label={label}
         className={cn(
-          "card-rise paper relative my-auto max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px] md:p-5",
-          wide ? "max-w-[560px]" : "max-w-[460px]"
+          "modal-card card-rise paper scroll-thin", wide && "is-wide"
         )}
       >
         {children}
@@ -57,16 +56,8 @@ export function Modal({
   );
 }
 
-export function MenuHeader({
-  eyebrow,
-  title,
-  subtitle,
-  icon: Icon,
-  tone = "bg-ember",
-  onClose,
-  className,
-}: {
-  eyebrow: string;
+export function MenuHeader({ eyebrow, title, subtitle, icon: Icon, tone = "bg-ember", onClose, className }: {
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   icon?: IconComponent;
@@ -75,35 +66,26 @@ export function MenuHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3", className)}>
-      <div className="flex min-w-0 items-start gap-2.5">
-        {Icon && (
-          <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink shadow-[2px_2px_0_#241b14]", tone)}>
-            <Icon className="h-5 w-5" />
-          </span>
-        )}
-        <div className="min-w-0">
-          <p className="eyebrow !text-fire-deep !opacity-85">{eyebrow}</p>
-          <h2 className="mt-0.5 font-display text-[26px] font-extrabold leading-[0.95] tracking-tight md:text-[30px]">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="mt-1.5 max-w-[360px] text-[11.5px] leading-relaxed text-ink-soft/80">
-              {subtitle}
-            </p>
-          )}
-        </div>
+    <div className={cn("menu-head", className)}>
+      {Icon && <span className={cn("menu-head-icon", tone)}><Icon className="h-6 w-6" /></span>}
+      <div className="min-w-0 flex-1">
+        {eyebrow && <p className="menu-eyebrow">{eyebrow}</p>}
+        <h2>{title}</h2>
+        {subtitle && <p className="menu-sub">{subtitle}</p>}
       </div>
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="icon-btn -mr-0.5 -mt-0.5 h-8 w-8 shrink-0 !rounded-full"
-          aria-label="Cerrar"
-        >
-          <CloseIcon className="h-4 w-4" />
-        </button>
-      )}
+      {onClose && <button type="button" onClick={onClose} className="menu-close" aria-label="Cerrar"><CloseIcon className="h-5 w-5" /></button>}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ label, value, onChange, items }: {
+  label: string; value: T; onChange: (value: T) => void; items: Array<{ id: T; label: string }>;
+}) {
+  return (
+    <div className="tabs" role="tablist" aria-label={label}>
+      {items.map((item) => (
+        <button key={item.id} type="button" role="tab" aria-selected={value === item.id} onClick={() => onChange(item.id)}>{item.label}</button>
+      ))}
     </div>
   );
 }
@@ -122,9 +104,9 @@ export function MenuSection({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-ink/12 bg-white/45 p-2.5", className)}>
+    <section className={cn("set-group", className)}>
       <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-        <h3 className="flex items-center gap-1.5 font-display text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-soft/70">
+        <h3 className="flex items-center gap-1.5 font-display text-[13px] font-extrabold text-ink-soft">
           {Icon && <Icon className="h-3.5 w-3.5" />}
           {title}
         </h3>
@@ -170,7 +152,7 @@ export function MenuAction({
         disabled={disabled}
         aria-pressed={ariaPressed}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-[10.5px] font-bold text-ink-soft/70 transition-colors hover:bg-ink/5 hover:text-fire-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fire/50 disabled:opacity-55",
+          "flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] font-bold text-ink-soft/70 transition-colors hover:bg-ink/5 hover:text-fire-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fire/50 disabled:opacity-55",
           className
         )}
       >
@@ -178,7 +160,7 @@ export function MenuAction({
           {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
           <span className="min-w-0">
             <span className="block">{title}</span>
-            {subtitle && <span className="block text-[9.5px] font-medium opacity-75">{subtitle}</span>}
+            {subtitle && <span className="block text-[12px] font-medium opacity-75">{subtitle}</span>}
           </span>
         </span>
         {right}
@@ -192,7 +174,7 @@ export function MenuAction({
       disabled={disabled}
       aria-pressed={ariaPressed}
       className={cn(
-        "btn-chunky flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[12px]",
+        "menu-action",
         styles,
         className
       )}
@@ -201,7 +183,7 @@ export function MenuAction({
         {Icon && <Icon className="h-4 w-4 shrink-0" />}
         <span className="min-w-0">
           <span className="block font-display font-bold leading-tight">{title}</span>
-          {subtitle && <span className="mt-0.5 block text-[9.5px] font-medium leading-snug opacity-75">{subtitle}</span>}
+          {subtitle && <span className="mt-0.5 block text-[12px] font-medium leading-snug opacity-75">{subtitle}</span>}
         </span>
       </span>
       {right}
@@ -241,8 +223,8 @@ export function ToggleRow({
       <span className="flex min-w-0 items-center gap-2">
         {Icon && <Icon className="h-4 w-4 shrink-0 text-ink-soft" />}
         <span className="min-w-0">
-          <span className="block font-display text-[11.5px] font-bold leading-tight">{title}</span>
-          {subtitle && <span className="mt-0.5 block text-[9.5px] leading-snug text-ink-soft/65">{subtitle}</span>}
+          <span className="block font-display text-[14px] font-bold leading-tight">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-[12px] leading-snug text-ink-soft/65">{subtitle}</span>}
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
@@ -268,7 +250,7 @@ export function SliderRow({
   return (
     <label
       className={cn(
-        "flex items-center gap-2.5 px-1.5 py-1.5 text-[10px]",
+        "flex items-center gap-2.5 px-1.5 py-1.5 text-[12px]",
         disabled && "opacity-50"
       )}
     >
@@ -301,7 +283,7 @@ export function StatGrid({
     >
       {items.map((item) => (
         <div key={item.label} className="rounded-xl bg-cream/55 px-2 py-2 text-center">
-          <p className="eyebrow !text-[8px] !opacity-55">{item.label}</p>
+          <p className="eyebrow !text-[11px] !opacity-55">{item.label}</p>
           <p
             className={cn(
               "tabular mt-1 font-display text-base font-extrabold leading-none md:text-lg",
@@ -318,9 +300,9 @@ export function StatGrid({
 
 export function KeyHint({ keys, children }: { keys: string[]; children: ReactNode }) {
   return (
-    <span className="flex items-center justify-end gap-1.5 text-[9px] font-medium text-ink-soft/55">
+    <span className="flex items-center justify-end gap-1.5 text-[12px] font-medium text-ink-soft/55">
       {keys.map((key) => (
-        <kbd key={key} className="rounded border border-ink/20 bg-cream px-1 py-0.5 font-mono text-[8px]">
+        <kbd key={key} className="rounded border border-ink/20 bg-cream px-1 py-0.5 font-mono text-[11px]">
           {key}
         </kbd>
       ))}

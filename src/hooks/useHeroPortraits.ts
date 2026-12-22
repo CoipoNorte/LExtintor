@@ -1,23 +1,22 @@
 import { useEffect, useState } from "react";
-import type { MouseColorId } from "@/game/rat";
+import { HEROES, type HeroId } from "@/game/hero";
 
-export type RatPortraits = Record<MouseColorId, string> | null;
+export type HeroPortraits = Record<HeroId, string> | null;
 
-const SKINS: MouseColorId[] = ["cream", "gray", "cocoa"];
-let cache: RatPortraits = null;
+let cache: HeroPortraits = null;
 
-/** Lazily renders the real 3D Momo for each fur colour, once per session. */
-export function useRatPortraits(): RatPortraits {
-  const [portraits, setPortraits] = useState<RatPortraits>(cache);
+/** Lazily renders every playable character with its real 3D model, once per session. */
+export function useHeroPortraits(): HeroPortraits {
+  const [portraits, setPortraits] = useState<HeroPortraits>(cache);
 
   useEffect(() => {
     if (cache) return;
     let cancelled = false;
     const run = () => {
       import("@/game/portrait")
-        .then(({ renderRatPortraits }) => {
+        .then(({ renderHeroPortraits }) => {
           if (cancelled) return;
-          cache = renderRatPortraits(SKINS);
+          cache = renderHeroPortraits(HEROES.map((hero) => hero.id));
           setPortraits(cache);
         })
         .catch(() => {

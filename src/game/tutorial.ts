@@ -231,6 +231,10 @@ export function generateTutorialLevel(): LevelDef {
     tower: { w: 2.4, d: 2.4, h: 4.2, variant: 0 },
     water: { w: 4.0, d: 4.6, h: 0.08, variant: 0 },
     bridge: { w: 5.2, d: 6.6, h: 1.0, variant: 0 },
+    fireplace: { w: 2.3, d: 0.9, h: 1.9, variant: 0 },
+    bunk: { w: 1.15, d: 2.3, h: 1.7, variant: 0 },
+    trophies: { w: 1.5, d: 0.45, h: 1.05, variant: 0 },
+    campmap: { w: 1.7, d: 0.9, h: 0.85, variant: 0 },
   };
 
   TUTORIAL_STAGES.forEach((stage, index) => {

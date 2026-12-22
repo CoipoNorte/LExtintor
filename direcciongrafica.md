@@ -341,18 +341,31 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 
 ### 11.3 Componentes
 
-- **Botón principal**: borde de 1.5, esquinas de 12, sombra dura
-  `4px 4px 0 #241b14`. Al pulsar baja a `1px 1px`.
-- **Tarjetas de papel**: degradado crema, esquinas 14 a 26, sombra suave.
-- **HUD oscuro**: cápsulas con borde crema al 16 %, fondo casi negro al 78 % y
-  desenfoque de 8 px.
-- **Tipos de letra del HUD**: título 11 px, puntos 13 px, datos 10 px,
-  etiquetas 8 px con mayúsculas y espaciado amplio.
-- **Iconos**: SVG de trazo redondeado, 2 px, color heredado.
-- **Botón de rociar**: naranja `#f6804d` a `#e05524`, borde `#3a2214`, sombra
-  de 7 px, tamaño 80 a 100 px.
-- **Joystick**: base de 92 a 108 px, pomo crema.
-- **Barras de vida**: 58 × 9 px, fondo oscuro, relleno naranja.
+- **Tarjetas**: papel crema, esquinas de 20 a 34 y una sombra corta hacia abajo.
+  Sin contornos negros. Al pulsar, bajan 3 px.
+- **Texto**: nunca por debajo de 11 px; lo que se lee en partida, 13 px o más.
+  Frases normales, no mayúsculas.
+- **Botones**: mínimo 44 px de alto. Uno naranja por ventana: la acción principal.
+- **Zonas de la partida** (`GameHud.tsx`): izquierda, estado → objetivo → avisos en
+  una sola columna; derecha, mapa y botones; abajo, la acción. Nada se superpone.
+- **Textos flotantes**: puntos y combos suben desde el lugar donde ocurrieron y se
+  apilan si coinciden. No se repiten como aviso.
+
+### 11.4 Conversaciones
+
+- Una sola pieza para todo el juego: `DialogueBox.tsx` y `advanceDialogue`.
+- Al hablar, el mundo se congela, la interfaz se retira, los dos personajes se
+  ponen de lado y la cámara se acerca a quien habla, que mueve la boca y gesticula.
+- Páginas de dos o tres líneas. Las respuestas salen al terminar el texto y
+  tienen un margen de 0,2 s para no elegir sin querer.
+- La última respuesta siempre es la salida («Nada», «¡Hasta luego!»).
+
+### 11.5 Personajes jugables
+
+- `hero.ts`: los tres pelajes son Momo; el Conejo Científico y Nickolai son
+  personajes con modelo, andares, golosina, entrada y final propios.
+- Si juegas con alguien que debería salir en escena, su puesto lo ocupa Momo
+  disfrazado (`COSPLAY_LOOKS`): diadema torcida y cola con imperdible.
 
 ---
 

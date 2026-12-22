@@ -92,15 +92,15 @@ export default function ControlsMenu({
   const keyRow = (label: string, hint: string, code: string, target: Exclude<Capture, null>) => (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
       <div className="min-w-0">
-        <p className="font-display text-[11.5px] font-bold leading-tight">{label}</p>
-        <p className="mt-0.5 text-[9.5px] leading-snug text-ink-soft/65">{hint}</p>
+        <p className="font-display text-[14px] font-bold leading-tight">{label}</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-ink-soft/65">{hint}</p>
       </div>
       <button
         type="button"
         onClick={() => setCapture(capture === target ? null : target)}
         aria-pressed={capture === target}
         className={cn(
-          "btn-chunky shrink-0 px-3 py-1.5 font-mono text-[11px]",
+          "btn-chunky shrink-0 px-3 py-1.5 font-mono text-[13px]",
           capture === target ? "bg-fire text-cream" : "bg-cream text-ink"
         )}
       >
@@ -126,7 +126,7 @@ export default function ControlsMenu({
             {keyRow("Interactuar", "Calmar conejitos, apartar escombros, comer queso y usar la escalera.", controls.interact, "interact")}
             {keyRow("Apagar fuego", "Mantén pulsado para rociar. El alcance es corto.", controls.spray, "spray")}
             {keyRow("Cambiar extintor", "Cicla A → B → ABC → BC → D → K. Junto a la escalera puedes usar el Tipo X si está desbloqueado.", controls.switchExtinguisher ?? "KeyB", "switchExtinguisher")}
-            <p className="px-1 pt-0.5 text-[9.5px] leading-relaxed text-ink-soft/60">
+            <p className="px-1 pt-0.5 text-[12px] leading-relaxed text-ink-soft/60">
               Moverse: WASD o flechas. Esc cancela el cambio de tecla.
             </p>
           </div>
@@ -135,8 +135,8 @@ export default function ControlsMenu({
         <MenuSection title="Pantalla táctil" icon={JoystickIcon}>
           <div className="space-y-1.5">
             <div className="rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
-              <p className="font-display text-[11.5px] font-bold leading-tight">Joystick táctil</p>
-              <p className="mt-0.5 text-[9.5px] leading-snug text-ink-soft/65">
+              <p className="font-display text-[14px] font-bold leading-tight">Joystick táctil</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-ink-soft/65">
                 {controls.joystickMode === "fixed"
                   ? "Fijo: siempre visible en el mismo lugar."
                   : "Libre: aparece donde tocas y sigue tu dedo."}
@@ -153,8 +153,8 @@ export default function ControlsMenu({
                       controls.joystickMode === mode ? "bg-fire text-cream" : "bg-cream text-ink"
                     )}
                   >
-                    <span className="font-display text-[11px] font-bold">{mode === "fixed" ? "Fijo" : "Libre"}</span>
-                    <span className="text-[8px] font-medium opacity-75">
+                    <span className="font-display text-[13px] font-bold">{mode === "fixed" ? "Fijo" : "Libre"}</span>
+                    <span className="text-[11px] font-medium opacity-75">
                       {mode === "fixed" ? "Siempre visible" : "Aparece al tocar"}
                     </span>
                   </button>
@@ -171,7 +171,7 @@ export default function ControlsMenu({
               }
               onClick={() => onChange({ ...controls, joystickSide: controls.joystickSide === "left" ? "right" : "left" })}
               right={
-                <span className="rounded-md bg-ink/10 px-2 py-0.5 font-mono text-[10px] font-bold">
+                <span className="rounded-md bg-ink/10 px-2 py-0.5 font-mono text-[12px] font-bold">
                   {controls.joystickSide === "left" ? "Izq." : "Der."}
                 </span>
               }
@@ -182,7 +182,7 @@ export default function ControlsMenu({
               subtitle="Recoloca joystick, rociar, acción y minimapa. Se guarda por separado en vertical y horizontal."
               onClick={() => setLayoutOpen(true)}
               right={
-                <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[9px] font-bold uppercase">
+                <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[12px] font-bold uppercase">
                   {currentOrientation === "portrait" ? "Vertical" : "Horizontal"}
                 </span>
               }
@@ -200,14 +200,14 @@ export default function ControlsMenu({
 
         <MenuSection title="Mando físico" icon={JoystickIcon}>
           <div className="rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
-            <p className="font-display text-[11.5px] font-bold">
+            <p className="font-display text-[14px] font-bold">
               {pad ? "Mando conectado" : "Sin mando conectado"}
             </p>
-            <p className="mt-0.5 truncate text-[9.5px] text-ink-soft/65" title={pad ?? undefined}>
+            <p className="mt-0.5 truncate text-[12px] text-ink-soft/65" title={pad ?? undefined}>
               {pad ?? "Conecta un mando y pulsa un botón para detectarlo."}
             </p>
           </div>
-          <p className="mt-1.5 px-1 text-[9.5px] leading-relaxed text-ink-soft/65">
+          <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-ink-soft/65">
             Stick izquierdo: moverte · RT o A: rociar · X, Y o B: interactuar · LB: cambiar extintor.
           </p>
         </MenuSection>
@@ -222,16 +222,16 @@ export default function ControlsMenu({
                 aria-pressed={controls.fps === option.fps}
                 title={option.hint}
                 className={cn(
-                  "btn-chunky flex-col gap-0.5 px-1.5 py-2 font-mono text-[10px]",
+                  "btn-chunky flex-col gap-0.5 px-1.5 py-2 font-mono text-[12px]",
                   controls.fps === option.fps ? "bg-fire text-cream" : "bg-cream text-ink"
                 )}
               >
                 <span className="font-bold">{option.label}</span>
-                <span className="text-[8px] font-medium opacity-75">{option.hint}</span>
+                <span className="text-[11px] font-medium opacity-75">{option.hint}</span>
               </button>
             ))}
           </div>
-          <p className="mt-1.5 px-1 text-[9.5px] leading-relaxed text-ink-soft/60">
+          <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-ink-soft/60">
             Límite de fotogramas: {controls.fps} fps ({Math.round(1000 / controls.fps)} ms por fotograma).
           </p>
         </MenuSection>
@@ -248,7 +248,7 @@ export default function ControlsMenu({
         <button
           type="button"
           onClick={onClose}
-          className="btn-chunky bg-ink px-5 py-2 text-[11px] uppercase tracking-[0.06em] text-cream"
+          className="btn-chunky bg-ink px-5 py-2 text-[13px] text-cream"
         >
           Listo
         </button>

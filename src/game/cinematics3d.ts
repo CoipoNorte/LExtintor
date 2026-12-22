@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { animateRat, createRat, type MouseColorId, type RatRig } from "./rat";
+import { createHero, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
+import type { RatPose } from "./rat";
 
 export type CinematicKind = "intro" | "roof";
 
@@ -70,7 +71,7 @@ interface BulbItem {
 
 /**
  * Cinemáticas 3D breves dentro del mismo estilo del juego (toon/lambda cálido,
- * contornos oscuros, papel y ember). Usa el rig real de Momo.
+ * contornos oscuros, papel y ember). Usa el modelo real de cada protagonista.
  */
 export class Cinematic3D {
   private renderer: THREE.WebGLRenderer;
@@ -79,7 +80,9 @@ export class Cinematic3D {
   private container: HTMLElement;
   private kind: CinematicKind;
   private mobile: boolean;
-  private rig: RatRig;
+  private rig: HeroRig;
+  /** Especie del protagonista: decide su entrada, su baile y su premio. */
+  private hero: HeroKind;
   private clock = new THREE.Clock();
   private elapsed = 0;
   private raf = 0;
@@ -103,7 +106,7 @@ export class Cinematic3D {
   private tmpA = new THREE.Vector3();
   private tmpB = new THREE.Vector3();
 
-  constructor(container: HTMLElement, kind: CinematicKind, skin: MouseColorId) {
+  constructor(container: HTMLElement, kind: CinematicKind, skin: HeroId) {
     this.container = container;
     this.kind = kind;
     this.mobile = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -128,7 +131,8 @@ export class Cinematic3D {
     container.appendChild(canvas);
 
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 320);
-    this.rig = createRat(this.mobile, skin);
+    this.rig = createHero(this.mobile, skin);
+    this.hero = heroInfo(skin).kind;
     this.rig.marker.visible = false;
     this.rig.root.visible = false;
     this.scene.add(this.rig.root);
@@ -279,7 +283,7 @@ export class Cinematic3D {
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!; // por software: acelerado, a veces se perdía el muro
 
     ctx.fillStyle = "#aaa59c";
     ctx.fillRect(0, 0, W, H);
@@ -730,44 +734,52 @@ export class Cinematic3D {
     this.camera.position.copy(this.camTarget).addScaledVector(this.camDir, dist);
     this.camera.lookAt(this.camTarget);
 
-    // Momo corre por la acera y entra por la puerta
+    this.enterBuilding(t, dt);
+  }
+
+  private pose(t: number, dt: number, part: Partial<RatPose>) {
+    this.rig.animate({ speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false, ...part }, t, dt);
+  }
+
+  /**
+   * Cada uno llega a su manera: Momo corre, el Científico va a grandes saltos y
+   * se para a mirar el edificio, y Nickolai entra deslizándose y se gira a cámara.
+   */
+  private enterBuilding(t: number, dt: number) {
+    const { root } = this.rig;
     const runStart = 2.35;
     const runEnd = 4.0;
     const enterEnd = 4.85;
-    const rig = this.rig;
-    if (t < runStart) {
-      rig.root.visible = false;
-    } else if (t < runEnd) {
+    root.visible = t >= runStart && t < enterEnd;
+    if (!root.visible) return;
+    if (t < runEnd) {
       const p = (t - runStart) / (runEnd - runStart);
-      rig.root.visible = true;
-      rig.root.scale.setScalar(1.35);
-      rig.root.position.set(lerp(-3.15, -0.06, p), 0.3 + Math.abs(Math.sin(p * Math.PI * 6)) * 0.12, lerp(5.05, 4.05, p));
-      rig.root.rotation.set(0, Math.atan2(3.09, -1.0), 0);
-      animateRat(
-        rig,
-        { speed: 1, spraying: false, heat: false, cheer: false, blocked: false, dancing: false },
-        t,
-        dt,
-      );
-    } else if (t < enterEnd) {
-      const q = (t - runEnd) / (enterEnd - runEnd);
-      rig.root.visible = true;
-      rig.root.position.set(
-        lerp(-0.06, 0, q),
-        0.3 + Math.sin(q * Math.PI) * 0.3,
-        lerp(4.05, 3.36, q),
-      );
-      rig.root.rotation.set(0, lerp(1.88, Math.PI, clamp01(q / 0.28)), 0);
-      rig.root.scale.setScalar(1.35 * (1 - 0.66 * easeInOut(q)));
-      animateRat(
-        rig,
-        { speed: 0.55, spraying: false, heat: false, cheer: false, blocked: false, dancing: false },
-        t,
-        dt,
-      );
-    } else {
-      rig.root.visible = false;
+      root.scale.setScalar(1.35);
+      if (this.hero === "mouse") {
+        root.position.set(lerp(-3.15, -0.06, p), 0.3, lerp(5.05, 4.05, p));
+        root.rotation.set(0, Math.atan2(3.09, -1.0), 0);
+        this.pose(t, dt, { speed: 1 });
+      } else if (this.hero === "rabbit") {
+        const go = clamp01(p / 0.78);
+        const hop = Math.abs(Math.sin(go * Math.PI * 3));
+        root.position.set(lerp(-3.15, -0.06, go), 0.3 + hop * 0.55, lerp(5.05, 4.05, go));
+        root.rotation.set(-hop * 0.12, lerp(Math.atan2(3.09, -1.0), Math.PI, clamp01((p - 0.78) / 0.15)), 0);
+        this.pose(t, dt, go < 1 ? { speed: 0.35 } : { heat: true });
+      } else {
+        const go = clamp01(p / 0.6);
+        const slide = 1 - (1 - go) ** 3;
+        root.position.set(lerp(3.3, 0.05, slide), 0.3, lerp(4.75, 4.05, slide));
+        root.rotation.set(0, lerp(-Math.PI / 2 - 0.2, 0.12, easeInOut(clamp01((p - 0.5) / 0.22))), (1 - go) * -0.16);
+        this.pose(t, dt, go < 0.8 ? { speed: 1 } : {});
+      }
+      return;
     }
+    const q = (t - runEnd) / (enterEnd - runEnd);
+    root.position.set(lerp(-0.06, 0, q), 0.3 + Math.sin(q * Math.PI) * (this.hero === "fox" ? 0.12 : 0.3), lerp(4.05, 3.36, q));
+    const from = this.hero === "mouse" ? 1.88 : this.hero === "fox" ? 0.12 : Math.PI;
+    root.rotation.set(0, lerp(from, Math.PI, clamp01(q / 0.28)), 0);
+    root.scale.setScalar(1.35 * (1 - 0.66 * easeInOut(q)));
+    this.pose(t, dt, { speed: 0.55 });
   }
 
   // ------------------------------------------------------------------- ROOF
@@ -947,7 +959,9 @@ export class Cinematic3D {
     shadow.position.set(1.35, 0.025, -0.45);
     this.scene.add(shadow);
 
-    this.buildCheese(1.35, 0, -0.45);
+    if (this.hero === "rabbit") this.buildCarrots(1.35, -0.45);
+    else if (this.hero === "fox") this.buildPopsicle(1.35, -0.45);
+    else this.buildCheese(1.35, 0, -0.45);
 
     // Destellos alrededor del queso
     const sparkGeo = this.geo(new THREE.OctahedronGeometry(0.11, 0));
@@ -998,6 +1012,98 @@ export class Cinematic3D {
     this.rig.root.scale.setScalar(1.7);
     this.rig.root.position.set(-4.4, 0.03, 1.85);
     this.rig.root.visible = true;
+  }
+
+  /** Cosecha gigante: tres zanahorias como troncos y una de pie. */
+  private buildCarrots(x: number, z: number) {
+    const pile = new THREE.Group();
+    pile.position.set(x - 0.35, 0, z);
+    pile.scale.setScalar(0.9);
+    this.scene.add(pile);
+    const skins = [this.lambert(0xee8434), this.lambert(0xf2954a), this.lambert(0xe2762a)];
+    const groove = this.lambert(0xc9651f);
+    const leaves = [this.lambert(0x6f9c4e), this.lambert(0x8dba63)];
+    const carrot = (length: number, radius: number, skin: THREE.Material) => {
+      const group = new THREE.Group();
+      // Perfil torneado: hombros redondos y punta fina.
+      const profile = [[0.02, 0], [0.2, 0.05], [0.5, 0.3], [0.78, 0.62], [0.95, 0.86], [0.97, 0.94], [0.8, 0.99], [0, 1]].map(([r, h]) => new THREE.Vector2(r * radius, h * length));
+      const mesh = new THREE.Mesh(this.geo(new THREE.LatheGeometry(profile, 24)), skin);
+      mesh.castShadow = mesh.receiveShadow = !this.mobile;
+      group.add(mesh);
+      [0.42, 0.6, 0.74, 0.86].forEach((h, i) => {
+        const r = radius * [0.65, 0.78, 0.88, 0.955][i];
+        const ring = new THREE.Mesh(this.geo(new THREE.TorusGeometry(r, 0.022, 6, 14, 1.5 + i * 0.3)), groove);
+        ring.position.y = h * length;
+        ring.rotation.set(Math.PI / 2, 0, i * 1.9);
+        group.add(ring);
+      });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const leaf = this.addSphere(group, 0.5, leaves[i % 2], Math.cos(a) * radius * 0.34, length + radius * 0.72, Math.sin(a) * radius * 0.34, 8, 6);
+        leaf.scale.set(radius * 0.3, radius * 1.9, radius * 0.3);
+        leaf.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+      }
+      pile.add(group);
+      return group;
+    };
+    const lay = (group: THREE.Group, px: number, py: number, pz: number, turn: number) => {
+      group.position.set(px, py, pz);
+      group.rotation.set(0, turn, -Math.PI / 2);
+    };
+    lay(carrot(3.5, 0.72, skins[0]), -1.55, 0.66, -0.85, 0.05);
+    lay(carrot(3.3, 0.68, skins[1]), -1.35, 0.62, 0.55, -0.06);
+    lay(carrot(3.2, 0.66, skins[2]), -1.4, 1.72, -0.15, 0.02);
+    const up = carrot(2.1, 0.42, skins[1]);
+    up.position.set(-1.62, 0.1, -1.35);
+    up.rotation.z = 0.16;
+  }
+
+  /** Paleta helada roja en su cubo de hielo, con mordisco y goterones. */
+  private buildPopsicle(x: number, z: number) {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    group.rotation.y = -0.18;
+    this.scene.add(group);
+    const red = this.lambert(0xdf4338, { emissive: 0x5a0f0a });
+    const deep = this.lambert(0xb92d2b);
+    const shine = this.basic(0xffb3a3, { transparent: true, opacity: 0.6, depthWrite: false });
+    const wood = this.lambert(0xe6c48f);
+    const ice = this.lambert(0xcfeaf4, { transparent: true, opacity: 0.86 });
+    // Cubo de madera con aros y hielo.
+    this.addCylinder(group, 1.45, 1.2, 0.85, this.lambert(0xa87a4b), 0, 0.43, 0, 22);
+    for (const y of [0.18, 0.68]) this.addCylinder(group, 1.27 + y * 0.29, 1.25 + y * 0.29, 0.1, this.lambert(0x5b5f63), 0, y, 0, 22);
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4;
+      const r = 0.3 + (i % 4) * 0.27;
+      const cube = this.addBox(group, 0.42, 0.42, 0.42, ice, Math.cos(a) * r, 0.92 + (i % 3) * 0.08, Math.sin(a) * r, true);
+      cube.rotation.set(i, i * 1.7, i * 0.6);
+    }
+    const pop = new THREE.Group();
+    pop.position.y = 0.6;
+    pop.rotation.z = -0.09;
+    group.add(pop);
+    this.addBox(pop, 0.36, 1.5, 0.16, wood, 0, 0.6, 0, true);
+    const body = new THREE.Mesh(this.geo(new THREE.CapsuleGeometry(0.92, 1.15, 8, 26)), red);
+    body.position.y = 2.25;
+    body.scale.z = 0.42;
+    body.castShadow = body.receiveShadow = !this.mobile;
+    pop.add(body);
+    for (const sx of [-0.4, 0, 0.4]) {
+      const rib = new THREE.Mesh(this.geo(new THREE.CapsuleGeometry(0.085, 1.2, 4, 10)), deep);
+      rib.position.set(sx, 2.15, 0.36 - Math.abs(sx) * 0.08);
+      rib.scale.z = 0.45;
+      pop.add(rib);
+    }
+    const glint = new THREE.Mesh(this.geo(new THREE.CapsuleGeometry(0.07, 0.75, 4, 10)), shine);
+    glint.position.set(-0.64, 2.5, 0.3);
+    glint.scale.z = 0.3;
+    pop.add(glint);
+    // Goterones del borde inferior.
+    for (const [dx, len] of [[-0.55, 0.3], [-0.15, 0.48], [0.42, 0.36]] as const) {
+      const drip = new THREE.Mesh(this.geo(new THREE.CapsuleGeometry(0.1, len, 4, 10)), red);
+      drip.position.set(dx, 1.42 - len / 2, 0.14);
+      pop.add(drip);
+    }
   }
 
   private buildCheese(x: number, y: number, z: number) {
@@ -1104,49 +1210,35 @@ export class Cinematic3D {
     this.camera.position.copy(this.camTarget).addScaledVector(this.camDir, dist);
     this.camera.lookAt(this.camTarget);
 
-    // Momo llega, descubre el queso y baila
-    const rig = this.rig;
-    const runEnd = 1.45;
-    const cheerEnd = 2.05;
+    // Llega, descubre su premio y lo celebra con su propio baile.
+    const { root } = this.rig;
+    const runEnd = this.hero === "fox" ? 1.7 : 1.45;
+    const cheerEnd = runEnd + 0.6;
+    root.visible = true;
+    root.scale.setScalar(1.7);
     if (t < runEnd) {
       const p = clamp01(t / runEnd);
-      rig.root.visible = true;
-      rig.root.scale.setScalar(1.7);
-      rig.root.rotation.y = Math.PI / 2;
-      rig.root.position.set(
-        lerp(-4.4, -1.4, easeInOut(p)),
-        0.03 + Math.abs(Math.sin(p * Math.PI * 5)) * 0.1,
-        1.85,
-      );
-      animateRat(
-        rig,
-        { speed: 1, spraying: false, heat: false, cheer: false, blocked: false, dancing: false },
-        t,
-        dt,
-      );
+      const hop = this.hero === "rabbit" ? Math.abs(Math.sin(p * Math.PI * 4)) * 0.5 : 0;
+      root.rotation.set(-hop * 0.15, Math.PI / 2, 0);
+      root.position.set(lerp(-4.4, -1.4, easeInOut(p)), 0.03 + hop, 1.85);
+      this.pose(t, dt, { speed: this.hero === "rabbit" ? 0.35 : this.hero === "fox" ? 0.6 : 1 });
     } else if (t < cheerEnd) {
       const p = clamp01((t - runEnd) / (cheerEnd - runEnd));
-      rig.root.visible = true;
-      rig.root.scale.setScalar(1.7);
-      rig.root.rotation.y = lerp(Math.PI / 2, 0.22, easeInOut(p));
-      rig.root.position.set(-1.4, 0.03 + Math.abs(Math.sin(p * Math.PI)) * 0.35, 1.85);
-      animateRat(
-        rig,
-        { speed: 0, spraying: false, heat: false, cheer: true, blocked: false, dancing: false },
-        t,
-        dt,
-      );
+      root.rotation.set(0, lerp(Math.PI / 2, 0.22, easeInOut(p)), 0);
+      root.position.set(-1.4, 0.03 + Math.sin(p * Math.PI) * (this.hero === "fox" ? 0.08 : 0.35), 1.85);
+      this.pose(t, dt, this.hero === "fox" ? {} : { cheer: true });
+    } else if (this.hero === "fox") {
+      // Nickolai no salta: se balancea, da una vuelta y sigue como si nada.
+      const beat = t - cheerEnd;
+      const spin = easeInOut(clamp01((beat % 5 - 3.6) / 0.9)) * Math.PI * 2;
+      root.rotation.set(0, 0.22 + Math.sin(beat * 1.7) * 0.3 + spin, 0);
+      root.position.set(-1.4 + Math.sin(beat * 1.7) * 0.2, 0.03, 1.85);
+      this.pose(t, dt, { dancing: true });
     } else {
-      rig.root.visible = true;
-      rig.root.scale.setScalar(1.7);
-      rig.root.rotation.y = 0.22 + Math.sin(t * 3.1) * 0.26;
-      rig.root.position.set(-1.4 + Math.sin(t * 1.9) * 0.1, 0.03 + Math.abs(Math.sin(t * 5.2)) * 0.2, 1.85);
-      animateRat(
-        rig,
-        { speed: 0, spraying: false, heat: false, cheer: true, blocked: false, dancing: false },
-        t,
-        dt,
-      );
+      const high = this.hero === "rabbit" ? 0.42 : 0.12;
+      root.rotation.set(0, 0.22 + Math.sin(t * 3.1) * 0.26, this.hero === "rabbit" ? Math.sin(t * 5.2) * 0.1 : 0);
+      root.position.set(-1.4 + Math.sin(t * 1.9) * 0.1, 0.03 + Math.abs(Math.sin(t * 5.2)) * high, 1.85);
+      this.pose(t, dt, { cheer: true });
     }
 
     // Corazones

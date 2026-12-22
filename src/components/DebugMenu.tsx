@@ -102,12 +102,12 @@ export default function DebugMenu({
               />
               <button
                 type="submit"
-                className="btn-chunky shrink-0 bg-ember px-3.5 py-2 text-[11px] text-ink"
+                className="btn-chunky shrink-0 bg-ember px-3.5 py-2 text-[13px] text-ink"
               >
                 Ir
               </button>
             </form>
-            <p className="mt-1.5 px-1 text-[9.5px] leading-snug text-ink-soft/65">
+            <p className="mt-1.5 px-1 text-[12px] leading-snug text-ink-soft/65">
               Piso actual: {String(hud.floor).padStart(2, "0")} · 1 a 99.
             </p>
           </MenuSection>
@@ -115,7 +115,7 @@ export default function DebugMenu({
           <MenuSection title="Tiempo de propagación" icon={BugIcon}>
             <div className="px-0.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold text-ink-soft/75">Tiempo restante</span>
+                <span className="text-[12px] font-semibold text-ink-soft/75">Tiempo restante</span>
                 <span className="tabular font-display text-[16px] font-extrabold text-fire-deep">
                   {formatTime(remaining)}
                 </span>
@@ -137,7 +137,7 @@ export default function DebugMenu({
                     type="button"
                     onClick={() => onTime(value)}
                     className={cn(
-                      "rounded-lg border border-ink/20 bg-cream px-2 py-1 text-[9.5px] font-bold text-ink",
+                      "rounded-lg border border-ink/20 bg-cream px-2 py-1 text-[12px] font-bold text-ink",
                       remaining === value && "border-fire bg-fire/15",
                     )}
                   >
@@ -162,7 +162,7 @@ export default function DebugMenu({
                   aria-pressed={active}
                   title={`${EXTINGUISHER_NAMES[type]} · disponible en modo debug`}
                   className={cn(
-                    "rounded-xl border-2 px-1 py-2 font-display text-[12px] font-extrabold leading-none transition-transform active:scale-95",
+                    "rounded-xl border-2 px-1 py-2 font-display text-[14px] font-extrabold leading-none transition-transform active:scale-95",
                     active ? "scale-[1.04] shadow-[0_0_0_2px_#f3b04a]" : "opacity-85 hover:opacity-100",
                   )}
                   style={{
@@ -176,7 +176,7 @@ export default function DebugMenu({
               );
             })}
           </div>
-          <p className="mt-1.5 px-1 text-[9.5px] text-ink-soft/65">
+          <p className="mt-1.5 px-1 text-[12px] text-ink-soft/65">
             Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante. El Tipo X se puede equipar aquí aunque no se haya desbloqueado.
           </p>
         </MenuSection>
@@ -197,7 +197,7 @@ export default function DebugMenu({
                   aria-pressed={active}
                   title={FIRE_NAMES[type]}
                   className={cn(
-                    "rounded-xl border-2 px-2.5 py-1.5 text-left font-display text-[11px] font-extrabold leading-tight transition-transform active:scale-95",
+                    "rounded-xl border-2 px-2.5 py-1.5 text-left font-display text-[13px] font-extrabold leading-tight transition-transform active:scale-95",
                     active ? "shadow-[0_0_0_2px_#f3b04a]" : "opacity-80 hover:opacity-100",
                   )}
                   style={{
@@ -211,7 +211,7 @@ export default function DebugMenu({
               );
             })}
           </div>
-          <p className="mt-1.5 px-1 text-[9.5px] leading-snug text-ink-soft/70">
+          <p className="mt-1.5 px-1 text-[12px] leading-snug text-ink-soft/70">
             {FIRE_NAMES[fireType]} · Sala: {room?.name ?? "desconocida"} · Focos activos:{" "}
             {hud.activeFires}
           </p>
@@ -223,7 +223,7 @@ export default function DebugMenu({
             className="mt-2"
           />
           {message && (
-            <p className="mt-1.5 px-1 text-[10px] font-semibold text-fire-deep">{message}</p>
+            <p className="mt-1.5 px-1 text-[12px] font-semibold text-fire-deep">{message}</p>
           )}
         </MenuSection>
       </div>

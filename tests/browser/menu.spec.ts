@@ -1,14 +1,23 @@
+import type { Page } from "@playwright/test";
 import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test } from "./helpers";
+
+/** Ajustes → Juego y pantalla → Controles, desde la portada o la pausa. */
+async function openControls(page: Page) {
+  await button(page, "Ajustes").click();
+  await page.getByRole("tab", { name: "Juego y pantalla" }).click();
+  await button(page, /^Controles/).click();
+}
 
 test("reasignar una tecla funciona al momento y se conserva", async ({ page }) => {
   await startRun(page);
   await pause(page);
-  await button(page, "Controles").click();
+  await openControls(page);
   const dialog = page.getByRole("dialog", { name: "Controles" });
   await dialog.getByRole("button", { name: "Espacio" }).click();
   await page.keyboard.press("KeyK");
   await dialog.getByRole("button", { name: "Listo" }).click();
-  await button(page, /^Reanudar partida/).click();
+  await page.getByRole("dialog", { name: "Ajustes" }).getByRole("button", { name: "Cerrar" }).click();
+  await button(page, /^Seguir jugando/).click();
   await page.evaluate(() => {
     const e = window.__engine;
     // Sin focos cerca, nada impide rociar (el calor bloquea el extintor).
@@ -24,7 +33,7 @@ test("reasignar una tecla funciona al momento y se conserva", async ({ page }) =
   await page.keyboard.up("KeyK");
   await expect.poll(spraying).toBe(false);
   await page.reload();
-  await button(page, "Controles").click();
+  await openControls(page);
   await expect(dialog.getByRole("button", { name: "K", exact: true })).toBeVisible();
 });
 
@@ -42,6 +51,7 @@ test("la música suena, se apaga por separado y recuerda su volumen", async ({ p
     } as typeof AudioNode.prototype.connect;
   });
   await openMenu(page);
+  await button(page, "Ajustes").click();
   const music = page.getByRole("switch", { name: "Música" });
   const volume = page.getByRole("slider", { name: "Volumen" });
   const peak = () => page.evaluate(async () => {
@@ -63,14 +73,17 @@ test("la música suena, se apaga por separado y recuerda su volumen", async ({ p
   await volume.fill("25");
   await music.click();
   await page.reload();
+  await button(page, "Ajustes").click();
   await expect(music).toHaveAttribute("aria-pressed", "false");
   await expect(volume).toHaveValue("25");
 });
 
 test("el color de Momo se conserva al recargar", async ({ page }) => {
   await openMenu(page);
+  await button(page, /^Personaje/).click();
   await page.getByTestId("skin-cocoa").click();
   await page.reload();
+  await button(page, /^Personaje/).click();
   await expect(page.getByTestId("skin-cocoa")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("skin-cream")).toHaveAttribute("aria-pressed", "false");
 });
@@ -103,10 +116,11 @@ test.describe("con dibujo real", () => {
 
   test("el escenario 3D y las fotos de Momo se dibujan de verdad", async ({ page }) => {
     await openMenu(page);
-    const photos = page.getByRole("group", { name: "Bombero Momo" }).locator("img");
-    await expect(photos).toHaveCount(3, { timeout: 40000 });
+    await button(page, /^Personaje/).click();
+    const photos = page.getByRole("group", { name: "Personajes" }).locator("img");
+    await expect(photos).toHaveCount(5, { timeout: 40000 });
     const sources = await photos.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src));
-    expect(new Set(sources).size, "una foto distinta por color").toBe(3);
+    expect(new Set(sources).size, "una foto distinta por personaje").toBe(5);
     // Se lee en el mismo fotograma en que se dibuja: después el lienzo se vacía.
     const colors = await page.evaluate(() => new Promise<number>((resolve) => {
       const wait = () => requestAnimationFrame(() => {

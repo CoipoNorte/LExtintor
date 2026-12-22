@@ -3,6 +3,7 @@ import {
   GameEngine,
   type FloorClearInfo,
   type GameOverInfo,
+  type DuelResult,
   type HudState,
   type LevelInfo,
 } from "@/game/engine";
@@ -13,9 +14,11 @@ import { applyControls, loadControls, saveControls, type ControlBindings } from 
 import { useInstall } from "@/pwa";
 import {
   clearScores,
-  loadMouseColor,
-  saveMouseColor,
-  type MouseColor,
+  loadHero,
+  loadUnlockedHeroes,
+  saveUnlockedHeroes,
+  saveDuelTime,
+  saveHero,
   loadMuted,
   loadDebugMode,
   saveDebugMode,
@@ -37,7 +40,11 @@ import {
   saveScenarioRecord,
 } from "@/game/storage";
 import type { ScenarioId } from "@/game/scenarios";
-import StartScreen, { LevelsModal } from "@/components/StartScreen";
+import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
+import { HeroModal, RewardModal } from "@/components/HeroModal";
+import SettingsModal from "@/components/SettingsModal";
+import { heroInfo, type HeroId } from "@/game/hero";
+import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
@@ -46,6 +53,7 @@ import DebugMenu from "@/components/DebugMenu";
 import {
   FloorClearOverlay,
   GameOverOverlay,
+  DuelOverlay,
   PauseOverlay,
   RecordsModal,
   ConfirmNewRun,
@@ -82,6 +90,8 @@ const DEFAULT_HUD: HudState = {
   extinguisher: "ABC",
   targetType: null,
   tutorial: null,
+  dialogue: null,
+  promptLabel: null,
   scenario: null,
 };
 
@@ -100,7 +110,16 @@ export default function App() {
   const [muted, setMuted] = useState(() => loadMuted());
   const [music, setMusic] = useState<MusicSettings>(() => loadAudioSettings().music);
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
-  const [mouseColor, setMouseColor] = useState<MouseColor>(() => loadMouseColor());
+  const [hero, setHero] = useState<HeroId>(() => loadHero());
+  const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
+  const portraits = useHeroPortraits();
+  const [heroOpen, setHeroOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [reward, setReward] = useState<HeroId | null>(null);
+  const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
+  const heroRef = useRef(hero);
+  heroRef.current = hero;
   const [controls, setControls] = useState<ControlBindings>(() => loadControls());
   const [controlsOpen, setControlsOpen] = useState(false);
   const install = useInstall();
@@ -145,6 +164,16 @@ export default function App() {
     timersRef.current.push(timer);
   }, []);
 
+  /** Desbloquea un personaje; la celebración solo sale la primera vez. */
+  const unlockHero = useCallback((id: HeroId) => {
+    const current = loadUnlockedHeroes();
+    if (current.has(id)) return;
+    current.add(id);
+    saveUnlockedHeroes(current);
+    setUnlocked(current);
+    setReward(id);
+  }, []);
+
   // create the engine once
   useEffect(() => {
     const el = containerRef.current;
@@ -155,7 +184,6 @@ export default function App() {
       onHud: setHud,
       onLevel: setLevel,
       onToast: (message, kind) => addToast(message, kind),
-      onPopup: () => {},
       onFloorClear: (info) => {
         setClearInfo(info);
         setResult(null);
@@ -168,6 +196,11 @@ export default function App() {
         setMapOpen(false);
         setLevelsOpen(true);
         setScreen("menu");
+        unlockHero("scientist");
+      },
+      onDuelEnd: (result) => {
+        setDuel({ ...result, record: result.won && saveDuelTime(result.levelId, result.time) });
+        if (result.won) unlockHero("fox");
       },
       onTutorialFall: () => {
         engineRef.current?.toMenu();
@@ -227,6 +260,7 @@ export default function App() {
           score: info.score,
           floor: info.floor,
           extinguished: info.extinguished,
+          hero: heroInfo(heroRef.current).name,
         });
         setScores(saved);
         setIsRecord(info.score > previousBest && info.score > 0);
@@ -242,7 +276,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [addToast, persist]);
+  }, [addToast, persist, unlockHero]);
 
   useEffect(() => {
     return () => {
@@ -280,9 +314,9 @@ export default function App() {
   }, [controls]);
 
   useEffect(() => {
-    saveMouseColor(mouseColor);
-    engineRef.current?.setSkin(mouseColor);
-  }, [mouseColor]);
+    saveHero(hero);
+    engineRef.current?.setHero(hero);
+  }, [hero]);
 
   useEffect(() => {
     audio.setMusic(music.enabled, music.volume);
@@ -412,7 +446,7 @@ export default function App() {
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
     engineRef.current?.startScenario(id);
     setScreen("playing");
-    addToast("FORESTAL · EL CENTRO ES SEGURO. HABLA CON EL CONEJO INSTRUCTOR", "info");
+    addToast("El centro es seguro: aquí no nacen focos.", "info");
   }, [ready, muted, addToast]);
 
   const startTutorial = useCallback(() => {
@@ -431,7 +465,6 @@ export default function App() {
     setDebugOpen(false);
     engineRef.current?.startTutorial();
     setScreen("playing");
-    addToast("TIPOS DE EXTINTORES · ESCUCHA AL CONEJO CIENTÍFICO", "info");
   }, [ready, muted, addToast]);
 
   const continueSavedGame = useCallback(() => {
@@ -529,6 +562,8 @@ export default function App() {
     setClearInfo(null);
     setToasts([]);
     setLeaving(false);
+    setDuel(null);
+    setSettingsOpen(false);
   }, []);
 
   /** Supervivencia y tutorial: se sale al menú de Niveles, sin guardar ni tocar partidas. */
@@ -662,6 +697,15 @@ export default function App() {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || leaving) return;
       if (event.target instanceof HTMLInputElement) return;
+      if (reward || duel) return;
+      if (settingsOpen || heroOpen || helpOpen) {
+        if (event.code === "Escape" && !controlsOpen) {
+          setSettingsOpen(false);
+          setHeroOpen(false);
+          setHelpOpen(false);
+        }
+        return;
+      }
       if (newRunOpen) {
         if (event.code === "Escape") setNewRunOpen(false);
         return;
@@ -684,7 +728,7 @@ export default function App() {
       }
       if (event.code === "Tab" && screen === "playing" && !hud.scenario) {
         event.preventDefault();
-        openMap();
+        if (!hud.dialogue) openMap();
         return;
       }
       if (event.code === "Escape") {
@@ -736,6 +780,13 @@ export default function App() {
     closeDebug,
     levelsOpen,
     hud.scenario,
+    hud.dialogue,
+    reward,
+    duel,
+    settingsOpen,
+    heroOpen,
+    helpOpen,
+    controlsOpen,
   ]);
 
   return (
@@ -756,8 +807,8 @@ export default function App() {
               hud={hud}
               level={level}
               isTouch={isTouch}
-              portrait={portrait}
               toasts={toasts}
+              heroColor={heroInfo(hero).color}
               layout={controls.layout[portrait ? "portrait" : "landscape"]}
               onPause={pauseGame}
               onOpenMap={openMap}
@@ -766,15 +817,12 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onOpenDebug={openDebug}
-              onAdvanceTutorial={() => engineRef.current?.advanceTutorialDialogue()}
-              onScenarioDialogueAction={(optionId) => {
-                if (optionId) engineRef.current?.chooseScenarioDialogue(optionId);
-                else engineRef.current?.advanceScenarioDialogue();
-              }}
+              onDialogueAdvance={() => engineRef.current?.advanceDialogue()}
+              onDialogueChoose={(id) => engineRef.current?.chooseDialogue(id)}
             />
           )}
 
-          {screen === "playing" && isTouch && (
+          {screen === "playing" && isTouch && !hud.dialogue && !duel && (
             <TouchControls
               onMove={handleMove}
               onSpray={handleSpray}
@@ -784,6 +832,7 @@ export default function App() {
               extinguisher={hud.extinguisher}
               nearHeat={hud.nearHeat}
               promptKind={hud.promptKind}
+              promptLabel={hud.promptLabel}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
               joystickMode={controls.joystickMode}
@@ -792,7 +841,7 @@ export default function App() {
           )}
 
           {screen === "playing" && saveStatus === "error" && (
-            <button type="button" onClick={pauseGame} className="absolute left-1/2 top-[112px] z-40 w-max max-w-[90%] -translate-x-1/2 rounded-lg border border-fire-deep bg-paper px-3 py-2 text-[10px] font-bold text-fire-deep">
+            <button type="button" onClick={pauseGame} className="save-warning">
               Guardado no disponible. Toca para reintentar.
             </button>
           )}
@@ -800,70 +849,42 @@ export default function App() {
           {screen === "menu" && (
             <StartScreen
               best={scores[0]?.score ?? null}
-              scores={scores}
-              muted={muted}
               onOpenLevels={() => setLevelsOpen(true)}
               onRecords={openRecords}
-              onToggleMute={toggleMute}
+              onHero={() => setHeroOpen(true)}
+              onSettings={() => setSettingsOpen(true)}
+              onHelp={() => setHelpOpen(true)}
               savedRun={savedRun}
-              saveStatus={saveStatus === "error" ? "error" : saveStatus}
+              saveStatus={saveStatus}
               saveError={restoreError ?? saveError}
               ready={ready}
-              music={music}
-              onToggleMusic={toggleMusic}
-              onMusicVolume={changeMusicVolume}
-              audioSettings={audioSettings}
-              onAudioSettingsChange={setAudioSettings}
-              mouseColor={mouseColor}
-              onMouseColor={setMouseColor}
-              install={install}
-              onControls={() => setControlsOpen(true)}
-              fullscreenSupported={fullscreenSupported}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={() => void toggleFullscreen()}
+              hero={heroInfo(hero)}
+              portrait={portraits?.[hero]}
               onExit={exitGame}
-              xUnlocked={xUnlocked}
-              xEnabled={xEnabled}
-              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
           {screen === "intro" && (
-            <IntroCinematic skin={mouseColor} onDone={finishIntro} />
+            <IntroCinematic hero={hero} onDone={finishIntro} />
           )}
 
           {screen === "victory" && (
-            <RoofFinale skin={mouseColor} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
+            <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
-          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && (
+          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !settingsOpen && (
             <PauseOverlay
               hud={hud}
-              muted={muted}
               onResume={resumeGame}
               onRestart={restartGame}
               onMenu={activeScenario || inTutorial ? returnToLevels : goMenu}
               onRecords={openRecords}
-              onToggleSound={toggleMute}
-              music={music}
-              onToggleMusic={toggleMusic}
-              onMusicVolume={changeMusicVolume}
-              audioSettings={audioSettings}
-              onAudioSettingsChange={(s) => setAudioSettings(s)}
+              onSettings={() => setSettingsOpen(true)}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
               onExitWithoutSaving={activeScenario || inTutorial ? returnToLevels : returnToMenu}
               leaving={leaving}
-              onControls={() => setControlsOpen(true)}
-              fullscreenSupported={fullscreenSupported}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={() => void toggleFullscreen()}
-              debugMode={debugMode}
-              onToggleDebug={toggleDebugMode}
-              xUnlocked={xUnlocked}
-              xEnabled={xEnabled}
-              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
@@ -888,7 +909,7 @@ export default function App() {
             <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
           )}
 
-          {mapOpen && <RouteMapOverlay hud={hud} level={level} onClose={closeMap} />}
+          {mapOpen && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} />}
 
           {debugOpen && (
             <DebugMenu
@@ -904,6 +925,39 @@ export default function App() {
               onSpawnFire={(type) => engineRef.current?.debugSpawnFireInCurrentRoom(type) ?? false}
             />
           )}
+
+          {duel && !reward && (
+            <DuelOverlay
+              result={duel}
+              onRematch={() => { setDuel(null); engineRef.current?.rematch(duel.levelId); }}
+              onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
+            />
+          )}
+          {settingsOpen && !controlsOpen && (
+            <SettingsModal
+              muted={muted}
+              onToggleMute={toggleMute}
+              music={music}
+              onToggleMusic={toggleMusic}
+              onMusicVolume={changeMusicVolume}
+              audioSettings={audioSettings}
+              onAudioSettingsChange={setAudioSettings}
+              fullscreenSupported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => void toggleFullscreen()}
+              xUnlocked={xUnlocked}
+              xEnabled={xEnabled}
+              onToggleXEnabled={toggleXEnabled}
+              debugMode={debugMode}
+              onToggleDebug={toggleDebugMode}
+              onControls={() => setControlsOpen(true)}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+          {heroOpen && (
+            <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={() => setHeroOpen(false)} />
+          )}
+          {helpOpen && <HelpModal install={install} onClose={() => setHelpOpen(false)} />}
 
           {controlsOpen && (
             <ControlsMenu
@@ -928,9 +982,8 @@ export default function App() {
         </div>
       </main>
 
-      {screen === "menu" && (
+      {screen === "menu" && levelsOpen && !reward && (
         <LevelsModal
-          open={levelsOpen}
           savedRun={savedRun}
           onClose={() => setLevelsOpen(false)}
           onContinue={continueSavedGame}
@@ -938,6 +991,19 @@ export default function App() {
           onTutorial={startTutorial}
           onScenario={() => startScenario("forest")}
           scenarioBest={scenarioBest}
+          scientist={unlocked.has("scientist")}
+          fox={unlocked.has("fox")}
+        />
+      )}
+      {reward && (
+        <RewardModal
+          id={reward}
+          portrait={portraits?.[reward]}
+          onClose={() => setReward(null)}
+          onUse={() => {
+            setHero(reward);
+            setReward(null);
+          }}
         />
       )}
     </div>
