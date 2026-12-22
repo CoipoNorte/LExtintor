@@ -127,6 +127,7 @@ export const CREW_LOOKS = {
   "nino-1": look({ fur: "#e9bf84", mark: "#bd8848", ears: "half", eyes: "wide", outfit: "stripes", cloth: "#fff3d8", trim: "#3f8fb0", head: "cap", headColor: "#3f8fb0", gear: ["teeth"], tempo: 1.4, bounce: 1.5, sway: 1.5 }),
   "nino-2": look({ fur: "#fff6ee", mark: "#efb7ae", earTips: true, ears: "lop", eyes: "lashes", outfit: "dress", cloth: "#f2a65a", trim: "#fff0d0", head: "crown", headColor: "#e77d9a", tempo: 1.25, bounce: 1.3, sway: 1.4 }),
   "nino-3": look({ fur: "#6d5a52", light: "#dcc8b6", mark: "#463833", marking: "socks", ears: "up", eyes: "happy", outfit: "overalls", cloth: "#7aa35a", trim: "#f5d98b", head: "leaf", headColor: "#7ab04f", gear: ["freckles"], tempo: 1.3, bounce: 1.4 }),
+  vigiaNorte: look({ fur: "#8b6a58", light: "#ecd9c6", mark: "#f1e2d2", earTips: true, ears: "half", eyes: "lashes", height: 0.97, outfit: "vest", cloth: "#4f7fa0", trim: "#f7d774", head: "explorer", headColor: "#5d7f4d", gear: ["scarf"], tempo: 1.1 }),
   vigia: look({ fur: "#d9c3a0", mark: "#a5835a", marking: "mask", ears: "short", brows: 1, height: 1.02, outfit: "vest", cloth: "#5f8a52", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf"] }),
 } satisfies Record<string, RabbitLook>;
 

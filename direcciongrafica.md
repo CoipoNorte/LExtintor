@@ -435,3 +435,16 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 | Partículas | `src/game/particles.ts`, `src/game/fx.ts` |
 | Interfaz y tipografías | `src/index.css`, `src/components/` |
 | Iconos | `src/components/Icons.tsx`, `public/icons/` |
+
+## Interfaz en partida (0.17)
+
+- Arriba solo van focos, tiempo y tipo de extintor. El puntaje asoma al cambiar y queda fijo solo en la pausa.
+- El objetivo se lee unos segundos y se encoge en un icono; al tocarlo vuelve. Quien acompaña es un icono.
+- Las salidas (escalera, carpa EXIT, puertas) se activan **dentro**, donde solo entra el jugador: nunca compiten con una charla.
+
+## Ratos libres del Forestal (0.17)
+
+- Solo existen en calma, sin oleada ni desafío. La lógica vive en `src/game/campActivities.ts`.
+- Toda la pantalla es el mando: mantener y soltar (asar), tocar a tiempo (pescar), arrastrar (arco y binoculares).
+- Quien acompaña participa y comenta sin parar la escena.
+- De noche la luz es azul y fría; el calor lo ponen las fogatas y los faroles de luciérnagas de cada personaje.

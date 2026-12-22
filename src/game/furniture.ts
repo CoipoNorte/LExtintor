@@ -524,9 +524,11 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.box(g, -f.w * 0.28, wallTop + roofH * 0.62, -f.d * 0.14, 0.48, roofH + 0.5, 0.48, "#8f8b80");
       b.box(g, -f.w * 0.28, wallTop + roofH * 1.12 + 0.3, -f.d * 0.14, 0.58, 0.12, 0.58, "#6f6b62");
       // Puerta y ventanas en la fachada delantera (+z).
-      b.box(g, 0, 0.2 + 0.58, f.d / 2 + 0.05, 0.86, 1.16, 0.06, "#5a3d26");
+      b.box(g, 0, 0.2 + 0.58, f.d / 2 + 0.03, 0.86, 1.16, 0.04, "#2a1b10");
+      const leaf = b.box(g, -0.4, 0.2 + 0.57, f.d / 2 + 0.24, 0.05, 1.12, 0.44, "#7a4f30");
+      leaf.rotation.y = -0.35;
       b.box(g, 0, 0.2 + 1.19, f.d / 2 + 0.06, 1.02, 0.08, 0.08, "#3f2a1a");
-      b.sphere(g, 0.28, 0.2 + 0.58, f.d / 2 + 0.1, 0.05, "#f2c66e");
+      b.sphere(g, -0.43, 0.2 + 0.58, f.d / 2 + 0.4, 0.05, "#f2c66e");
       for (const sx of [-1, 1]) {
         const wx = sx * (f.w * 0.27);
         b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.05, 0.74, 0.62, 0.05, "#3f2a1a");
@@ -549,8 +551,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
           tile.rotation.z = -side * angle;
         }
       }
-      b.hoop(g, 0, 0.2 + 0.86, f.d / 2 + 0.1, 0.13, 0.04, "#5f8a45");
-      b.sphere(g, 0, 0.2 + 0.73, f.d / 2 + 0.13, 0.045, "#d9483b");
+      b.hoop(g, 0, 0.2 + 1.3, f.d / 2 + 0.12, 0.11, 0.035, "#5f8a45");
+      b.sphere(g, 0, 0.2 + 1.2, f.d / 2 + 0.15, 0.04, "#d9483b");
       for (let k = 0; k < 6; k++) {
         const log = b.cylinder(g, f.w / 2 + 0.16, 0.12 + Math.floor(k / 3) * 0.19, -f.d * 0.3 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.1, 0.42, k % 2 ? "#8c6846" : "#7a5638");
         log.rotation.z = Math.PI / 2;

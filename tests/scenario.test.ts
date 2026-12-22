@@ -28,6 +28,7 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   }
 
   const kinds = level.furniture.map((f) => f.kind);
+  const river = level.furniture.filter((f) => f.id.startsWith("forest-river-"));
   assert.equal(kinds.includes("box"), false, "sin cajas de oficina");
   assert.ok(kinds.filter((k) => k === "crate").length >= 3, "cajas de madera");
   assert.ok(kinds.filter((k) => k === "arch").length >= 4, "arcos en las entradas del centro");
@@ -36,7 +37,7 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.equal(getScenario("forest")?.extinguisher, "A");
   assert.equal(level.width, 64, "mapa ampliado a 64 × 46");
   assert.equal(level.depth, 46);
-  assert.equal(kinds.filter((k) => k === "water").length, 6, "río en seis tramos entre cinco puentes");
+  assert.equal(river.length, 6, "río en seis tramos entre cinco puentes");
   assert.equal(kinds.filter((k) => k === "bridge").length, 5, "tres puentes de madera y dos de cuerda");
   assert.ok(kinds.filter((k) => k === "picnic").length >= 4, "mesas de picnic del campamento");
   assert.ok(kinds.filter((k) => k === "grill").length >= 2, "asadores del campamento");

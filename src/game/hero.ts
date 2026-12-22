@@ -131,7 +131,7 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
     setExtinguisher: kit.setExtinguisher,
     animate: (pose, t, dt) => {
       const action: CritterAction | undefined = pose.eating ? "eat" : pose.spraying ? "spray" : pose.cheer ? "cheer"
-        : pose.heat || pose.blocked ? "heat" : pose.dancing ? "dance" : undefined;
+        : pose.heat || pose.blocked ? "heat" : pose.sit ? "sit" : pose.dancing ? "dance" : undefined;
       animateRabbit(rig, "walk", false, pose.speed * 3.9, t, dt, action);
       markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;
       marker.scale.setScalar(1 + Math.sin(t * 3) * 0.04);

@@ -19,13 +19,23 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
   const written = dialogue.revealed >= dialogue.text.length;
   const { options } = dialogue;
   const list = useRef<HTMLDivElement>(null);
+  // El toque que abrió la charla termina aquí encima: ese clic no cuenta. Sin
+  // esto el texto salía entero de golpe y nadie llegaba a oír la voz.
+  const pressedHere = useRef(false);
   useEffect(() => {
     list.current?.querySelector('[data-cursor="true"]')?.scrollIntoView({ block: "nearest" });
   }, [dialogue.cursor, options]);
 
   return (
     <div className="talk-layer" role="dialog" aria-label={`Conversación con ${dialogue.speaker}`}>
-      {!options && <button type="button" className="talk-catcher" aria-label="Seguir la conversación" onClick={onAdvance} />}
+      {!options && <button type="button" className="talk-catcher" aria-label="Seguir la conversación" 
+          onPointerDown={() => { pressedHere.current = true; }}
+          onClick={(event) => {
+            if (event.detail !== 0 && !pressedHere.current) return;
+            pressedHere.current = false;
+            onAdvance();
+          }}
+        />}
       <button type="button" className="hud-btn talk-pause" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       <div className="talk-stage">
         <div className="talk-box">

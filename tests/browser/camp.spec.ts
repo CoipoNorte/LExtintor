@@ -1,0 +1,177 @@
+import type { Page } from "@playwright/test";
+import { button, expect, openMenu, startRun, test } from "./helpers";
+
+type P = { x: number; z: number };
+type Spot = P & { kind: string; item: { z: number } };
+type Inner = {
+  player: P; fires: unknown[]; npcs: Array<P & { name: string }>; cleared: boolean; climbY: number; night: boolean; promptKind: string | null; promptLabel: string | null;
+  level: { stairs: P; playerStart: P }; cheeses: Array<P>; floor: number; scenarioDialogue: { revealed: number; text: string } | null;
+  camp: { active: boolean; spots: Spot[]; boomed: boolean; cast: string; lift: number; result: { tone: string } | null; aim: P & { y: number }; sway: P & { y: number }; score: number; arrowsLeft: number; flight: object | null; draw: number } | null;
+  fox: { ally: { mode: string } } | null; exitLocal(x: number, z: number): object; debugJumpToFloor(floor: number): boolean; actionCooldown: number;
+};
+const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
+
+async function camp(page: Page) {
+  await openMenu(page);
+  await button(page, /^Iniciar turno/).click();
+  await button(page, /^Forestal/).click();
+  await expect.poll(() => engine(page, (e) => !!e.camp && !!e.fox)).toBe(true);
+}
+/** Lleva al jugador al sitio y espera a que el botón ofrezca hacerlo. */
+async function goTo(page: Page, kind: string) {
+  await page.evaluate((k) => {
+    const e = window.__engine as unknown as Inner;
+    e.npcs = e.npcs.filter((n) => n.name === "Nickolai");
+    e.npcs[0].x = 0; e.npcs[0].z = 0;
+    const s = e.camp!.spots.find((spot) => spot.kind === k)!;
+    e.player.x = s.x; e.player.z = s.z + 0.8;
+  }, kind);
+  await expect.poll(() => engine(page, (e) => e.promptKind)).toBe("camp");
+}
+const pad = (page: Page) => page.getByTestId("activity-pad");
+
+test("las golosinas de cada piso salen separadas y en salas distintas", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("raton-bombero:debug:v1", "1"));
+  await startRun(page);
+  for (const floor of [1, 4, 9, 20, 41, 60]) {
+    const gap = await page.evaluate((n) => {
+      const e = window.__engine as unknown as Inner;
+      e.debugJumpToFloor(n);
+      const c = e.cheeses;
+      return Math.min(...c.flatMap((a, i) => c.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));
+    }, floor);
+    expect(gap).toBeGreaterThan(3.5);
+  }
+});
+
+test("la escalera se sube andando y solo arriba se puede salir", async ({ page }) => {
+  await startRun(page);
+  await engine(page, (e) => { e.fires.length = 0; e.npcs.length = 0; e.cleared = true; e.player.x = e.level.stairs.x + 1.9; e.player.z = e.level.stairs.z + 0.3; });
+  await page.waitForTimeout(300);
+  expect(await engine(page, (e) => e.promptKind)).not.toBe("stairs");
+  // En pantalla, -x es arriba a la izquierda.
+  await page.keyboard.down("KeyW");
+  await page.keyboard.down("KeyA");
+  await expect.poll(() => engine(page, (e) => e.promptKind)).toBe("stairs");
+  await page.keyboard.up("KeyW");
+  await page.keyboard.up("KeyA");
+  expect(await engine(page, (e) => e.climbY)).toBeGreaterThan(1.7);
+});
+
+test("se asa en la fogata: hay que soltar con el ¡bum! del humo", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "fire");
+  expect(await engine(page, (e) => e.promptLabel)).toBe("Encender fogata");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Asar queso");
+  await expect.poll(() => engine(page, (e) => e.actionCooldown)).toBe(0);
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await expect(pad(page)).toBeVisible();
+  await page.keyboard.down("KeyE");
+  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.boomed, undefined, { polling: 20 });
+  await page.keyboard.up("KeyE");
+  await expect.poll(() => engine(page, (e) => e.camp!.result?.tone)).toBe("good");
+  await button(page, "Dejarlo").click();
+  await expect(pad(page)).toHaveCount(0);
+});
+
+test("se pesca al tocar justo cuando chapotea; antes, se escapa", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "fishing");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "wait", undefined, { polling: 20 });
+  await pad(page).click({ position: { x: 200, y: 250 } });
+  await expect.poll(() => engine(page, (e) => e.camp!.result?.tone)).toBe("soft");
+  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "bite", undefined, { polling: 16 });
+  await page.keyboard.press("KeyE", { delay: 30 });
+  await expect(page.getByRole("status")).toContainText("¡Pescaste un queso");
+});
+
+test("tras tres flechas la ronda termina y se vuelve al campamento", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "archery");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await expect(pad(page)).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.waitForFunction((left) => { const c = (window.__engine as unknown as Inner).camp!; return c.arrowsLeft === left && !c.flight; }, 3 - i);
+    await page.keyboard.down("Space");
+    await expect.poll(() => engine(page, (e) => e.camp!.draw)).toBeGreaterThan(0.9);
+    await engine(page, (e) => { const c = e.camp!; c.aim.x = -c.sway.x; c.aim.y = -c.sway.y; });
+    await page.keyboard.up("Space");
+  }
+  await expect(page.getByRole("status")).toContainText("de 30 puntos");
+  expect(await engine(page, (e) => e.camp!.score)).toBeGreaterThan(20);
+  await expect(async () => {
+    await page.keyboard.press("Space", { delay: 60 });
+    await expect(pad(page)).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+});
+
+test("se sube al mirador, se mira con binoculares y se baja al suelo", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "tower");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  const talk = page.locator(".talk-layer");
+  await expect(talk).toContainText("Guardabosques");
+  expect(await engine(page, (e) => e.camp!.lift)).toBeGreaterThan(2);
+  const answer = async (name: string) => {
+    await expect(async () => {
+      if (!await talk.getByRole("button", { name }).isVisible()) await page.keyboard.press("KeyE");
+      await expect(talk.getByRole("button", { name })).toBeVisible({ timeout: 400 });
+    }).toPass();
+    await page.waitForTimeout(300);
+    await talk.getByRole("button", { name }).click();
+  };
+  await answer("Binoculares");
+  await expect(page.locator(".act-lens")).toBeVisible();
+  await button(page, "Acercar").click();
+  await expect(button(page, "Alejar")).toBeVisible();
+  await button(page, "Soltar").click();
+  await answer("Bajar");
+  await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(false);
+  expect(await engine(page, (e) => e.camp!.lift)).toBe(0);
+});
+
+test("la canoa lleva hasta el segundo mirador", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "canoe");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(true);
+  await expect.poll(() => engine(page, (e) => e.camp!.active), { timeout: 60_000 }).toBe(false);
+  expect(await engine(page, (e) => e.player.z)).toBeGreaterThan(18);
+});
+
+test("acampar cambia el día por la noche y al revés", async ({ page }) => {
+  await camp(page);
+  for (const night of [true, false]) {
+    await goTo(page, "tent");
+    await page.keyboard.press("KeyE", { delay: 80 });
+    await expect(async () => {
+      if (!await button(page, "Sí, acampar").isVisible()) await page.keyboard.press("KeyE");
+      await expect(button(page, "Sí, acampar")).toBeVisible({ timeout: 400 });
+    }).toPass();
+    await page.waitForTimeout(300);
+    await button(page, "Sí, acampar").click();
+    await expect.poll(() => engine(page, (e) => e.night)).toBe(night);
+    await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(false);
+  }
+});
+
+test.describe("táctil", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 664 } });
+
+  test("el dedo que abre la charla no la salta: el texto se escribe y suena", async ({ page }) => {
+    await camp(page);
+    await engine(page, (e) => { const n = e.npcs.find((k) => k.name === "Conejo Bombero")!; e.npcs = [n, e.npcs.find((k) => k.name === "Nickolai")!]; e.npcs[1].x = 20; e.player.x = n.x + 0.7; e.player.z = n.z; });
+    await expect.poll(() => engine(page, (e) => e.promptKind)).toBe("talk");
+    const box = (await page.getByTestId("rescue").boundingBox())!;
+    const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [finger] });
+    await expect(page.locator(".talk-layer")).toBeVisible();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(250);
+    const now = await engine(page, (e) => e.scenarioDialogue!);
+    expect(now.revealed).toBeLessThan(now.text.length);
+  });
+});

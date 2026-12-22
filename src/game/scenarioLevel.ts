@@ -46,6 +46,11 @@ const ROPE_BRIDGES = [-29.2, 29.2];
 const ROPE_BRIDGE_W = 2.2;
 const ROPE_BRIDGE_D = 5.8;
 
+/** Arroyo del norte: el río da la vuelta al campamento y vuelve, más estrecho, por detrás del mirador. */
+export const STREAM = { x0: 4.6, x1: WIDTH / 2, z: 21.9, w: 1.5 };
+/** Distancia a la que se dispara con arco, medida desde la diana. */
+export const ARCHERY_RANGE = 5.2;
+
 /** Puntos donde puede nacer un foco. Todos quedan fuera del centro seguro. */
 const SPOTS: SpotSpec[] = [
   // Zona norte (z positiva).
@@ -270,6 +275,14 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     variant: 0,
   });
 
+  // Segunda torre, al norte: desde aquí el campamento se ve de frente. El
+  // arroyo le pasa por detrás.
+  furniture.push({
+    id: "forest-tower-north", kind: "tower", x: cx + 7.6, z: cz + 18.2, w: 2.4, d: 2.4, h: 4.2, rot: 0, room: 0, burnable: false, variant: 1,
+  }, {
+    id: "forest-stream", kind: "water", x: (STREAM.x0 + STREAM.x1) / 2, z: STREAM.z, w: STREAM.x1 - STREAM.x0, d: STREAM.w, h: 0.08, rot: 0, room: 0, burnable: false, variant: 6,
+  });
+
   // Río: tramos de agua entre los bordes y todos los puentes. El agua bloquea
   // el paso; solo se cruza por los puentes (madera o cuerda).
   const crossings = [
@@ -400,9 +413,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   // Elementos campistas en los claros y junto al río: dianas de tiro con arco,
   // canoas, cañas de pescar, paletas y pelotas. Nunca sobre los caminos.
   const campDecor: Array<{ kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; rot: number; variant: number }> = [
-    { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.35, variant: 0 },
-    { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -0.5, variant: 1 },
-    { kind: "target", x: -26.0, z: 21.0, w: 1.2, d: 0.6, h: 1.9, rot: 0.4, variant: 2 },
+    { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.1, variant: 0 },
+    { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -1.45, variant: 1 },
+    { kind: "target", x: -26.0, z: 21.0, w: 1.2, d: 0.6, h: 1.9, rot: 1.4, variant: 2 },
     { kind: "canoe", x: -8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: 0.05, variant: 0 },
     { kind: "canoe", x: 8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: -0.05, variant: 1 },
     { kind: "canoe", x: -7.5, z: -17.45, w: 3.2, d: 0.95, h: 0.45, rot: 0.06, variant: 2 },
@@ -414,6 +427,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     { kind: "paddle", x: 8.0, z: -10.1, w: 1.1, d: 0.45, h: 0.2, rot: -0.4, variant: 1 },
     { kind: "paddle", x: -6.2, z: -17.0, w: 1.1, d: 0.45, h: 0.2, rot: 0.25, variant: 0 },
     { kind: "paddle", x: 5.8, z: -17.05, w: 1.1, d: 0.45, h: 0.2, rot: -0.3, variant: 1 },
+    // Embarcadero del arroyo, detrás de la segunda torre.
+    { kind: "canoe", x: 11.4, z: 20.5, w: 3.2, d: 0.95, h: 0.45, rot: 0.04, variant: 3 },
+    { kind: "fishing", x: 5.6, z: 20.75, w: 0.5, d: 1.2, h: 1.1, rot: 0, variant: 1 },
     { kind: "ball", x: 4.5, z: 6.2, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 0 },
     { kind: "ball", x: -3.0, z: 5.1, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 1 },
     { kind: "ball", x: 10.6, z: -17.0, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 2 },
@@ -436,6 +452,11 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     ...BRIDGES.map((bx) => ({ x: bx, z: RIVER_Z, w: BRIDGE_W + 1.8, d: BRIDGE_D + 4 })),
     ...ROPE_BRIDGES.map((bx) => ({ x: bx, z: RIVER_Z, w: ROPE_BRIDGE_W + 1.8, d: ROPE_BRIDGE_D + 4 })),
     { x: exitTent.x, z: exitTent.z, w: 2.2, d: 2.2 },
+    // Calles de tiro: nada crece entre el arquero y la diana.
+    ...furniture.filter((f) => f.kind === "target").flatMap((f) => [1.4, 2.8, 4.2, 5.4].map((k) => (
+      { x: f.x + Math.sin(f.rot) * k, z: f.z + Math.cos(f.rot) * k, w: 1.6, d: 1.6 }))),
+    // Pie de las torres, para llegar a la escalera de mano.
+    ...furniture.filter((f) => f.kind === "tower").map((f) => ({ x: f.x, z: f.z + f.d / 2 + 0.8, w: 2.4, d: 1.8 })),
     ...RABBIT_SPOTS.map((s) => ({ x: s.x, z: s.z, w: 2.0, d: 2.0 })),
     ...centerRabbits.map((r) => ({ x: r.x, z: r.z, w: 1.6, d: 1.6 })),
     { x: PLAYER_START.x, z: PLAYER_START.z, w: 2.2, d: 2.2 },

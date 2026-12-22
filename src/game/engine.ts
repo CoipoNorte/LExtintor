@@ -6,16 +6,16 @@ import { buildFurniture, TOWER_PLATFORM_Y } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
 import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
-import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE, STAIRS_RANGE } from "./balance";
+import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
-import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroRig } from "./hero";
+import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
-import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, type DuelLevel } from "./campLines";
+import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, RANGER_LINES, type DuelLevel } from "./campLines";
 import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
 import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
@@ -24,6 +24,8 @@ import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIA
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
 import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
 import { generateScenarioLevel } from "./scenarioLevel";
+import { CampLife, type ActivityHud, type CampSpot, type CampSpotKind } from "./campActivities";
+import { BOMBERO_CHAT, CAMPER_MORE, CAMPER_NIGHT, INSTRUCTOR_CHAT, KID_MORE, OFFICE_MORE, RESCUE_MORE, SCENE_NAMES } from "./moreLines";
 
 export type EnginePhase = "menu" | "playing" | "floorclear" | "gameover";
 
@@ -145,6 +147,8 @@ export interface ScenarioHud {
   timedOut: boolean;
 }
 
+export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | "camp";
+
 export interface HudState {
   floor: number;
   score: number;
@@ -163,7 +167,9 @@ export interface HudState {
   nearHeat: boolean;
   spraying: boolean;
   targetLocked: boolean;
-  promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | null;
+  promptKind: PromptKind | null;
+  /** Qué rato libre ofrece el sitio, si promptKind es "camp". */
+  promptCamp: CampSpotKind | null;
   /** Nombre de con quién se hablaría, o a dónde lleva la puerta. */
   promptLabel: string | null;
   promptAt: { x: number; z: number } | null;
@@ -177,6 +183,9 @@ export interface HudState {
   tutorial: TutorialHud | null;
   scenario: ScenarioHud | null;
   dialogue: DialogueHud | null;
+  activity: ActivityHud | null;
+  /** Qué golosina busca este personaje. */
+  treat: HeroKind;
 }
 
 export interface LevelInfo {
@@ -278,6 +287,10 @@ interface GameNpc {
   /** Oficio que se muestra al hablar, y lo que cuenta ya a salvo. */
   job?: string;
   lines?: string[];
+  /** Altura sobre el suelo: bancos, canoa y torres. */
+  y?: number;
+  /** Farolillo de luciérnagas, solo de noche. */
+  lantern?: THREE.Group;
 }
 
 interface DebrisEntity {
@@ -341,6 +354,7 @@ interface Puddle {
 interface Ripple {
   x: number;
   z: number;
+  y?: number;
   age: number;
   size: number;
 }
@@ -489,14 +503,25 @@ export class GameEngine {
   private actorsGroup = new THREE.Group();
   private levelDisposables: Array<{ dispose: () => void }> = [];
   private riverFlow: Array<{ mat: THREE.MeshBasicMaterial; speed: number }> = [];
-  private towerWatcher: { rig: RabbitRig; x: number; z: number } | null = null;
-  private towerFlag: { geometry: THREE.BufferGeometry; base: Float32Array; width: number } | null = null;
+  /** Guardabosques de cada mirador, con sus binoculares. */
+  private rangers: Array<{ id: string; npc: GameNpc; tools: THREE.Group; facing: number }> = [];
+  private towerFlags: Array<{ geometry: THREE.BufferGeometry; base: Float32Array; width: number }> = [];
+  private camp: CampLife | null = null;
+  private promptSpot: CampSpot | null = null;
+  private night = false;
+  private hemiLight!: THREE.HemisphereLight;
+  private ambientLight!: THREE.AmbientLight;
+  /** Prado que llega al horizonte: solo se ve en primera persona. */
+  private horizon: THREE.Mesh | null = null;
+  private lanternParts: { frame: THREE.BufferGeometry; glass: THREE.BufferGeometry; wood: THREE.Material; light: THREE.Material } | null = null;
+  /** Altura del jugador en la escalera. */
+  private climbY = 0;
   private stairsArrow: THREE.Mesh | null = null;
   private stairsRing: THREE.Mesh | null = null;
   private stairsBeam: THREE.Mesh | null = null;
   private stairsMats: THREE.MeshBasicMaterial[] = [];
 
-  private fx = new FxLayer();
+  private fx = new FxLayer(48, 84);
   private water: ParticlePool;
   private puffs: ParticlePool;
   private embers: ParticlePool;
@@ -523,7 +548,7 @@ export class GameEngine {
   private cheeses: CheeseEntity[] = [];
   private eatingCheese: CheeseEntity | null = null;
   private eatAnim = 0;
-  private promptKind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | null = null;
+  private promptKind: PromptKind | null = null;
   private promptTarget: { x: number; z: number } | null = null;
   private promptDebris: DebrisEntity | null = null;
   private promptCheese: CheeseEntity | null = null;
@@ -768,8 +793,9 @@ export class GameEngine {
     this.camera.lookAt(0, 0, 0);
     this.fx.setBillboard(this.camera.quaternion);
 
-    this.scene.add(new THREE.HemisphereLight(0xfff4df, 0x4a3527, 1.6));
-    this.scene.add(new THREE.AmbientLight(0xffe9cd, 0.45));
+    this.hemiLight = new THREE.HemisphereLight(0xfff4df, 0x4a3527, 1.6);
+    this.ambientLight = new THREE.AmbientLight(0xffe9cd, 0.45);
+    this.scene.add(this.hemiLight, this.ambientLight);
     this.dirLight = new THREE.DirectionalLight(0xffe4bd, 2.3);
     this.dirLight.position.copy(this.lightOffset);
     this.dirLight.castShadow = !this.mobile;
@@ -864,16 +890,21 @@ export class GameEngine {
 
   // ===================================================================== level
   private clearLevel() {
+    this.camp?.dispose();
+    this.camp = null;
+    this.promptSpot = null;
+    this.climbY = 0;
+    this.setHorizon(false);
     for (const child of [...this.levelGroup.children]) this.levelGroup.remove(child);
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
     this.riverFlow = [];
-    if (this.towerWatcher) {
-      this.actorsGroup.remove(this.towerWatcher.rig.root);
-      this.towerWatcher.rig.dispose();
-      this.towerWatcher = null;
+    for (const { npc } of this.rangers) {
+      this.actorsGroup.remove(npc.rig.root);
+      npc.rig.dispose();
     }
-    this.towerFlag = null;
+    this.rangers = [];
+    this.towerFlags = [];
     this.stairsArrow = null;
     this.stairsRing = null;
     this.stairsBeam = null;
@@ -1048,6 +1079,8 @@ export class GameEngine {
     }
     if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
+    if (scenario && !cabin) this.camp = this.createCampLife();
+    this.applyLight();
     if (!tutorial && !scenario) {
       this.spawnDebris();
       if (!demo) this.spawnCheeses();
@@ -1437,20 +1470,34 @@ export class GameEngine {
         mesh.userData.dynamic = true;
         this.levelGroup.add(mesh);
         this.levelDisposables.push(tex, mat, geo);
-        this.riverFlow.push({ mat, speed: layer === 0 ? 1.7 : 1.0 });
+        // El arroyo ya ha dado la vuelta: corre en sentido contrario.
+        this.riverFlow.push({ mat, speed: (layer === 0 ? 1.7 : 1.0) * (f.id === "forest-stream" ? -0.8 : 1) });
       }
     }
   }
 
   /** Torre de observación: conejo vigía con binoculares y banderín verde ondeando. */
   private buildTowerActors() {
-    const tower = this.level.furniture.find((f) => f.kind === "tower");
-    if (!tower) return;
+    for (const tower of this.level.furniture) if (tower.kind === "tower") this.buildTower(tower);
+  }
+
+  private buildTower(tower: LevelDef["furniture"][number]) {
+    const north = tower.z > 0;
     // Vigía: conejo con binoculares que mira siempre al campamento, barriendo
     // el horizonte despacio de un lado a otro.
-    const rig = createRabbit(this.mobile, { costume: "campero", look: CREW_LOOKS.vigia });
+    const name = SCENE_NAMES[tower.id] ?? "Guardabosques";
+    const at = { x: tower.x + 0.42, z: tower.z - 0.3 };
+    const npc = this.makeNpc({ id: `ranger-${tower.id}`, roomId: 0, ...at }, "campero", {
+      role: "nino", name, homeX: at.x, homeZ: at.z, homeRadius: 0,
+    }, north ? CREW_LOOKS.vigiaNorte : CREW_LOOKS.vigia);
+    npc.role = null;
+    npc.job = "Guardabosques";
+    npc.y = TOWER_PLATFORM_Y;
+    const { rig } = npc;
     rig.holding = "eyes"; // las dos patas en los binoculares
-    rig.root.position.set(tower.x, TOWER_PLATFORM_Y, tower.z);
+    const tools = new THREE.Group();
+    rig.body.add(tools);
+    rig.root.position.set(at.x, TOWER_PLATFORM_Y, at.z);
     rig.root.scale.setScalar(0.95);
     const binoMat = new THREE.MeshLambertMaterial({ color: "#2d2f33" });
     const lensMat = new THREE.MeshBasicMaterial({ color: "#8fd3e8" });
@@ -1460,16 +1507,15 @@ export class GameEngine {
     for (const sx of [-1, 1]) {
       const barrel = new THREE.Mesh(barrelGeo, binoMat);
       barrel.position.set(sx * 0.095, 0.67, 0.3);
-      rig.body.add(barrel);
+      tools.add(barrel);
       const lens = new THREE.Mesh(lensGeo, lensMat);
       lens.position.set(sx * 0.095, 0.67, 0.42);
-      rig.body.add(lens);
+      tools.add(lens);
     }
     const bridge = new THREE.Mesh(bridgeGeo, binoMat);
     bridge.position.set(0, 0.67, 0.31);
-    rig.body.add(bridge);
-    this.actorsGroup.add(rig.root);
-    this.towerWatcher = { rig, x: tower.x, z: tower.z };
+    tools.add(bridge);
+    this.rangers.push({ id: tower.id, npc, tools, facing: north ? Math.PI : 0.35 });
     this.levelDisposables.push(barrelGeo, lensGeo, bridgeGeo, binoMat, lensMat);
 
     // Banderín verde en el mástil, con vértices que ondulan con el viento.
@@ -1484,14 +1530,14 @@ export class GameEngine {
     const geo = new THREE.PlaneGeometry(flagW, flagH, 12, 5);
     geo.translate(flagW / 2, 0, 0);
     const base = Float32Array.from(geo.attributes.position.array as ArrayLike<number>);
-    const mat = new THREE.MeshLambertMaterial({ color: "#2f9e5b", side: THREE.DoubleSide });
+    const mat = new THREE.MeshLambertMaterial({ color: north ? "#3f86b0" : "#2f9e5b", side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(mastX + 0.04, tower.h + 0.5, mastZ);
     mesh.rotation.y = 0.18;
     mesh.userData.dynamic = true;
     this.levelGroup.add(mesh);
     this.levelDisposables.push(geo, mat);
-    this.towerFlag = { geometry: geo, base, width: flagW };
+    this.towerFlags.push({ geometry: geo, base, width: flagW });
   }
 
   // Room name labels removed - no 3D signs to avoid black stripes
@@ -2650,18 +2696,19 @@ export class GameEngine {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    const shuffled = [...candidates].sort(() => rng() - 0.5);
-    const usedRooms = new Set<number>();
+    // La primera, en cualquier sitio; las demás, lejos de las otras y siempre
+    // en salas distintas: nunca aparecen juntas.
     const chosen: typeof candidates = [];
-    for (const f of shuffled) {
-      if (chosen.length >= MAX_CHEESES) break;
-      if (usedRooms.has(f.room)) continue;
-      chosen.push(f);
-      usedRooms.add(f.room);
-    }
-    for (const f of shuffled) {
-      if (chosen.length >= MAX_CHEESES) break;
-      if (!chosen.includes(f)) chosen.push(f);
+    while (chosen.length < Math.min(MAX_CHEESES, candidates.length)) {
+      const rooms = new Set(chosen.map((f) => f.room));
+      const fresh = candidates.filter((f) => !rooms.has(f.room));
+      const pool = fresh.length ? fresh : candidates.filter((f) => !chosen.includes(f));
+      const worth = (f: (typeof candidates)[number]) => {
+        const gap = Math.min(...[this.level.playerStart, ...chosen].map((c) => Math.hypot(c.x - f.x, c.z - f.z)));
+        return Math.min(gap, 11) * (0.45 + rng() * 0.55);
+      };
+      const ranked = pool.map((f) => ({ f, value: chosen.length ? worth(f) : rng() })).sort((a, b) => b.value - a.value);
+      chosen.push(ranked[0].f);
     }
     chosen.forEach((f, index) => {
       const top = f.kind === "shelf" ? f.h + 0.02 : f.h;
@@ -2809,7 +2856,7 @@ export class GameEngine {
       npc.name = character.name;
       npc.thanks = character.thanks;
       npc.job = character.job[0].toUpperCase() + character.job.slice(1);
-      npc.lines = character.lines;
+      npc.lines = [...character.lines, ...(OFFICE_MORE[character.name] ?? [])];
       this.npcs.push(npc);
     });
   }
@@ -3074,12 +3121,13 @@ export class GameEngine {
     this.dialogueOptions = options;
     this.scenarioDialogue = {
       speaker,
-      role: npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],
+      role: !npc && this.camp ? "Pensando" : npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],
       tone: npc?.role === "zorro" ? "#d9643a" : npc?.role === "lider" ? "#4f7f5e" : npc ? nameTone(npc.rig.look) : "#4f7f5e",
       text: "", revealed: 0, page: 0, pages: this.dialoguePages.length, options: null, cursor: 0,
     };
     this.resetInput();
-    this.talkSpot = npc ? this.findTalkSpot(npc) : null;
+    // En el mirador no hay sitio para recolocarse: cada uno se queda donde está.
+    this.talkSpot = npc && !this.camp?.perched ? this.findTalkSpot(npc) : null;
     this.showDialoguePage(1);
   }
 
@@ -3143,8 +3191,13 @@ export class GameEngine {
     this.emitHud();
   }
 
+  private voicePitch = 1;
+
   private speak(ch: string) {
-    audio.voiceBlip(ch);
+    const who = this.scenarioDialogue ? this.dialogueNpc : null;
+    // Cada cual con su voz: las orejas altas, más aguda; los grandes, más grave.
+    const pitch = who ? clamp(1.9 - who.rig.root.scale.y * who.rig.look.height * 0.85 + ((who.name.length * 7) % 10) * 0.025 - 0.1, 0.72, 1.5) : this.voicePitch;
+    audio.voiceBlip(ch, pitch);
     this.voiceEnergy = /[aeiouáéíóú]/i.test(ch) ? 1 : Math.max(this.voiceEnergy, 0.45);
   }
 
@@ -3257,6 +3310,7 @@ export class GameEngine {
       [
         { id: "bombero-ext", label: "Cambiar extintor" },
         { id: "bombero-upgrade", label: "Mejorar habilidad" },
+        { id: "bombero-chat", label: "Hablar" },
         { id: "close", label: "No, gracias" },
       ],
     );
@@ -3314,6 +3368,7 @@ export class GameEngine {
   private openWaveMenu(npc: GameNpc) {
     const options: ScenarioDialogueOption[] = [
       { id: "wave-yes", label: "Sí" },
+      { id: "inst-chat", label: "Hablar" },
       { id: "wave-no", label: "No" },
     ];
     this.openScenarioDialogue(
@@ -3337,6 +3392,7 @@ export class GameEngine {
     if (this.scenarioTimedOut) return;
     const waveNumber = this.scenarioWave + 1;
     this.scenarioWaveActive = true;
+    this.camp?.douse();
     this.scenarioRemaining = size;
     this.scenarioSpawnTimer = 0.4;
     this.scenarioRabbitTimer = 12 + Math.random() * 6;
@@ -3355,9 +3411,14 @@ export class GameEngine {
   /** Elige una respuesta de la conversación. */
   chooseDialogue(optionId: string) {
     const npc = this.dialogueNpc;
-    if (this.paused || !this.scenarioDialogue?.options || !npc || this.dialogueOptionsAge < 0.2) return;
+    if (this.paused || !this.scenarioDialogue?.options || this.dialogueOptionsAge < 0.2) return;
     audio.sfx("pickup");
-    if (optionId === "more") {
+    if (this.camp?.choose(optionId)) {
+      this.emitHud();
+      return;
+    }
+    if (optionId !== "close" && !npc) return;
+    if (optionId === "more" && npc) {
       this.talkToRescued(npc);
       return;
     }
@@ -3367,7 +3428,7 @@ export class GameEngine {
       return;
     }
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
-    if (!def) return;
+    if (!def || !npc) return;
     if (this.chooseFoxDialogue(optionId, npc)) return;
     if (optionId === "close" || optionId === "wave-no") {
       this.closeScenarioDialogue();
@@ -3376,6 +3437,13 @@ export class GameEngine {
     }
     if (optionId === "bombero-menu") {
       this.openBomberoMenu(npc);
+      return;
+    }
+    if (optionId === "bombero-chat" || optionId === "inst-chat") {
+      const lines = optionId === "bombero-chat" ? BOMBERO_CHAT : INSTRUCTOR_CHAT;
+      this.openScenarioDialogue(npc, npc.name, this.nextLine(optionId, lines), [
+        { id: optionId, label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" },
+      ]);
       return;
     }
     if (optionId === "bombero-ext") {
@@ -3517,19 +3585,17 @@ export class GameEngine {
     if (place === "camp") {
       const door = this.cabinDoor()!;
       this.player.x = door.x;
-      this.player.z = door.z + 0.5;
+      this.player.z = door.z + 1.2;
       this.player.facing = 0;
       if (this.fox && keep.follows) {
         this.fox.npc.x = door.x + 1.3;
-        this.fox.npc.z = door.z + 0.8;
+        this.fox.npc.z = door.z + 1.5;
         this.fox.ally.setMode("follow");
       }
     } else this.player.facing = Math.PI;
     this.actionCooldown = 0.6;
     audio.sfx("thud");
-    this.fadeEl.classList.remove("run");
-    void this.fadeEl.offsetWidth;
-    this.fadeEl.classList.add("run");
+    this.runFade();
     this.updateCamera(0, true);
     this.emitHud();
   }
@@ -3537,7 +3603,7 @@ export class GameEngine {
   private cabinDoor(): { x: number; z: number } | null {
     if (this.place === "cabin") return CABIN_DOOR;
     const cabin = this.level.furniture.find((f) => f.kind === "cabin");
-    return cabin ? { x: cabin.x, z: cabin.z + cabin.d / 2 + 0.75 } : null;
+    return cabin ? { x: cabin.x, z: cabin.z + cabin.d / 2 + 0.05 } : null;
   }
 
   private startDuel(level: DuelLevel) {
@@ -3673,6 +3739,7 @@ export class GameEngine {
         "En una oleada, descansa entre tandas en el centro. Ahí no nacen focos y puedes hablar con nosotros.",
         "Los conejos bomberos del campamento conocen cada sendero. Si te pierdes, vuelve al centro y sigue los arcos de madera.",
         "El Control Contra Focos te ayuda a apagar más rápido los fuegos de madera. Pídeselo al Conejo Bombero cuando tengas puntos.",
+        ...RESCUE_MORE,
       ];
       const text = tips[this.scenarioTipIndex % tips.length];
       this.scenarioTipIndex += 1;
@@ -3719,6 +3786,7 @@ export class GameEngine {
         "Cuando sea grande quiero ser explorador, o panadero, o cualquier cosa que no tenga que leer libros.",
         "¿Las plantas del campamento también van al colegio? Porque crecen y crecen... ojalá les den vacaciones.",
         "Un conejito me dijo que el río corre hacia el mar. Yo creo que corre hacia las zanahorias más grandes.",
+        ...KID_MORE,
       ];
       const text = kidLines[this.scenarioKidIndex % kidLines.length];
       this.scenarioKidIndex += 1;
@@ -3755,8 +3823,13 @@ export class GameEngine {
     ];
     // Cada campista tiene nombre y personalidad propias: primero comparte
     // frases de su carácter y luego sigue con las historias del campamento.
-    const traitLines = CAMPER_TRAITS[(npc.camperTrait ?? 0) % CAMPER_TRAITS.length];
-    const pool = [...traitLines, ...lore];
+    const trait = (npc.camperTrait ?? 0) % CAMPER_TRAITS.length;
+    // Dos frases suyas por cada una del campamento, y de noche hablan de la noche.
+    const own = [...CAMPER_TRAITS[trait], ...CAMPER_MORE[trait]];
+    const shift = Math.floor(npc.seed * lore.length);
+    const pool = this.night
+      ? CAMPER_NIGHT.flatMap((line, i) => [CAMPER_NIGHT[(i + shift) % CAMPER_NIGHT.length] ?? line, own[i % own.length]])
+      : own.flatMap((line, i) => (i % 2 ? [line, lore[(i + shift) % lore.length]] : [line])).concat(lore);
     const talkIndex = this.camperTalks.get(npc.id) ?? 0;
     this.camperTalks.set(npc.id, talkIndex + 1);
     this.scenarioTipIndex += 1;
@@ -4397,6 +4470,17 @@ export class GameEngine {
       }
       return;
     }
+    if (this.camp?.active) {
+      this.pressedKeys.add(key);
+      if (event.repeat) return;
+      if (key === bindings.switchExtinguisher || key === "Backspace") this.activityLeave();
+      else if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(key)) {
+        event.preventDefault();
+        this.camp.press(true);
+        this.camp.tapAction();
+      }
+      return;
+    }
     this.pressedKeys.add(key);
     if (key === bindings.spray) this.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
@@ -4415,6 +4499,7 @@ export class GameEngine {
 
   private onKeyUp = (event: KeyboardEvent) => {
     this.pressedKeys.delete(event.code);
+    if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(event.code)) this.camp?.press(false);
     if (event.code === bindings.spray) this.sprayHeld = false;
     if (event.code === bindings.interact) this.interactHeld = false;
   };
@@ -4438,6 +4523,7 @@ export class GameEngine {
   };
 
   private resetInput() {
+    this.camp?.drop();
     this.pressedKeys.clear();
     this.sprayHeld = false;
     this.sprayButton = false;
@@ -4613,6 +4699,12 @@ export class GameEngine {
     this.rig.dispose();
     this.rig = next;
     this.actorsGroup.add(next.root);
+    // Lo escondido cambia con quien lo busca: queso, zanahoria o paleta.
+    for (const cheese of this.cheeses) {
+      if (cheese.eaten) continue;
+      for (const child of [...cheese.group.children]) if (child !== cheese.glow) cheese.group.remove(child);
+      this.buildTreat(cheese.group);
+    }
   }
 
   setMutedState(muted: boolean) {
@@ -4674,6 +4766,7 @@ export class GameEngine {
   startScenario(id: ScenarioId) {
     audio.init();
     this.foxWaits = false;
+    this.night = false;
     this.talkCounts.clear();
     this.resetInput();
     this.runId = "";
@@ -4937,12 +5030,19 @@ export class GameEngine {
     return Math.max(maxY * 1.12, (maxX * 1.12) / aspect);
   }
 
+  private climbView = 0;
+  private campFocus = 0;
+  /** Altura del jugador: peldaños, bancos, canoa o torre. */
+  private get playerHeight(): number {
+    return this.climbY + (this.camp?.lift ?? 0);
+  }
+
   private updateCamera(dt: number, snap = false) {
     const aspect = this.viewW / this.viewH;
     let halfH: number;
     let shiftX = 0;
     let talkShift = 0;
-    this.cameraTarget.y = 0;
+    if (this.demo) this.cameraTarget.y = 0;
     if (this.demo) {
       halfH = this.overviewHalfH(aspect);
       this.cameraTarget.set(0, 0, 0.2);
@@ -4980,7 +5080,11 @@ export class GameEngine {
       const f = this.talkFocus * this.talkFocus * (3 - 2 * this.talkFocus);
       const close = portrait ? 3.3 / 2 / aspect : 3.3 / 2;
       halfH = (halfH * (1 - f) + close * f) / (1 - f + this.pinchScale * f);
-      this.cameraTarget.y = 0.5 * f;
+      this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
+      this.cameraTarget.y = 0.5 * f + this.climbView;
+      // Un rato libre se mira de cerca.
+      this.campFocus += ((this.camp?.active ? 1 : 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      halfH *= 1 - 0.26 * this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
@@ -5044,8 +5148,11 @@ export class GameEngine {
     }
     this.animate(dt, running);
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
-    this.updateOverlay(running && !this.inDialogue);
+    const view = this.camp?.firstPerson ? this.camp.eye : null;
+    if (view) this.prepareView(view);
+    this.setHorizon(!!view);
+    this.renderer.render(this.scene, view ?? this.camera);
+    this.updateOverlay(running && !this.inDialogue && !this.camp?.active);
 
     this.hudAccum += dt;
     if (running && this.hudAccum > 0.1) {
@@ -5079,6 +5186,10 @@ export class GameEngine {
     this.actionCooldown = Math.max(0, this.actionCooldown - dt);
     if (this.inDialogue) {
       this.updateTalkScene(dt);
+      return;
+    }
+    if (this.camp?.active) {
+      this.updateCampLife(dt);
       return;
     }
     if (this.scenarioId) this.updateScenario(dt);
@@ -5189,6 +5300,193 @@ export class GameEngine {
     }
   }
 
+  /** Rato libre: el campamento sigue a lo suyo y los mandos son de la actividad. */
+  private updateCampLife(dt: number) {
+    const camp = this.camp!;
+    this.player.vx = this.player.vz = 0;
+    this.spraying = false;
+    this.nearHeat = false;
+    this.fox?.ally.stop();
+    if (this.interactQueued) {
+      // Mando: el botón también sostiene.
+      this.interactQueued = false;
+      camp.tapAction();
+    }
+    if (this.padInteract !== this.campPad) {
+      this.campPad = this.padInteract;
+      camp.press(this.padInteract);
+    }
+    this.updateNpcs(dt);
+    this.promptKind = null;
+    this.promptNpc = null;
+    this.promptTarget = null;
+    this.promptSpot = null;
+    this.safeTalk = null;
+    camp.update(dt, this.readInput());
+    if (!camp.active) {
+      this.cheer = Math.max(this.cheer, camp.takeJoy());
+      this.actionCooldown = 0.45;
+      this.resetInput();
+      this.updateCamera(0, true);
+      this.emitHud();
+    }
+  }
+  private campPad = false;
+
+  activityPress(down: boolean) {
+    if (!this.paused && !this.inDialogue) this.camp?.press(down);
+  }
+
+  /** Arrastre en píxeles. */
+  activityLook(dx: number, dy: number) {
+    if (!this.paused) this.camp?.look(dx / this.viewH, dy / this.viewH);
+  }
+
+  activityAction() {
+    if (!this.paused) this.camp?.tapAction();
+  }
+
+  activityLeave() {
+    if (this.paused || !this.camp?.active) return;
+    audio.sfx("click");
+    this.camp.leave();
+    this.actionCooldown = 0.45;
+    this.emitHud();
+  }
+
+  private runFade() {
+    this.fadeEl.classList.remove("run");
+    void this.fadeEl.offsetWidth;
+    this.fadeEl.classList.add("run");
+  }
+
+  private createCampLife(): CampLife {
+    return new CampLife({
+      level: this.level, builder: this.builder, mobile: this.mobile, world: this.levelGroup, scene: this.scene, audio,
+      fx: this.fx, water: this.water, puffs: this.puffs, embers: this.embers, confetti: this.confetti,
+      cameraDir: this.cameraDir, player: this.player,
+      heroKind: () => heroInfo(this.heroId).kind,
+      heroName: () => heroInfo(this.heroId).name,
+      pal: () => (this.fox?.ally.mode === "follow" ? this.fox.npc : null),
+      blocked: (x, z, r) => this.blocked(x, z, r),
+      fade: () => this.runFade(),
+      ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
+      buildTreat: (group) => this.buildTreat(group),
+      speak: (ch, voice) => {
+        this.voicePitch = voice;
+        this.speak(ch);
+        this.voicePitch = 1;
+      },
+      talkRanger: (id, text, options) => {
+        const ranger = this.rangers.find((item) => item.id === id);
+        if (ranger) this.openScenarioDialogue(ranger.npc, ranger.npc.name, text, options);
+      },
+      ask: (text, options) => this.openScenarioDialogue(null, heroInfo(this.heroId).name, text, options),
+      closeTalk: () => this.closeScenarioDialogue(),
+      rangerLine: () => this.nextLine("ranger", RANGER_LINES),
+      people: () => this.npcs.map((n) => ({ x: n.x, z: n.z, name: n.camperTrait === undefined ? n.name : n.name.replace(/^Conejo /, "") })),
+      toggleNight: () => {
+        this.night = !this.night;
+        this.applyLight();
+      },
+      isNight: () => this.night,
+    });
+  }
+
+  /** Día o noche: luz, cielo y farolillos. */
+  private applyLight() {
+    const night = this.night && !!this.scenarioId;
+    const indoors = this.place === "cabin";
+    this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
+    this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
+    this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
+    this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : 0xffe9cd);
+    this.ambientLight.intensity = night ? 0.75 : 0.45;
+    this.dirLight.color.set(night ? 0xa9bcff : 0xffe4bd);
+    this.dirLight.intensity = night ? 0.8 : 2.3;
+    for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors);
+  }
+
+  /** Tarrito de luciérnagas en la pata izquierda. */
+  private setLantern(npc: GameNpc, on: boolean) {
+    if (!on || npc.lantern) {
+      if (!on && npc.lantern) {
+        npc.lantern.removeFromParent();
+        npc.lantern = undefined;
+      }
+      return;
+    }
+    this.lanternParts ??= {
+      frame: new THREE.CylinderGeometry(0.052, 0.052, 0.022, 10), glass: new THREE.SphereGeometry(0.068, 12, 10),
+      wood: new THREE.MeshLambertMaterial({ color: "#7a5638" }), light: new THREE.MeshBasicMaterial({ color: "#ffe98a" }),
+    };
+    const { frame, glass, wood, light } = this.lanternParts;
+    const lantern = new THREE.Group();
+    const jar = new THREE.Mesh(glass, light);
+    const lid = new THREE.Mesh(frame, wood);
+    lid.position.y = 0.065;
+    const base = new THREE.Mesh(frame, wood);
+    base.position.y = -0.06;
+    lantern.add(jar, lid, base);
+    lantern.position.set(-0.3, 0.2, 0.14);
+    npc.rig.body.add(lantern);
+    npc.lantern = lantern;
+  }
+
+  private animateNight(t: number) {
+    const near = (x: number, z: number) => this.camp?.firstPerson || Math.hypot(x - this.player.x, z - this.player.z) < 9;
+    for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) {
+      if (!npc.lantern) {
+        this.setLantern(npc, this.place === "camp");
+        continue;
+      }
+      if (!near(npc.x, npc.z)) continue;
+      const y = npc.y ?? 0;
+      const pulse = 0.85 + Math.sin(t * 3 + npc.seed * 40) * 0.15;
+      this.fx.glow(npc.x, y + 0.06, npc.z, 3.1, 0.42 * pulse, true);
+      this.fx.glow(npc.x, y + 0.3, npc.z, 0.9, 0.34 * pulse);
+    }
+    if (this.place !== "camp") return;
+    this.fx.glow(this.player.x, 0.06, this.player.z, 3.4, 0.2, true);
+    // Luciérnagas sueltas: cada una da vueltas en su propio rincón del bosque.
+    for (let i = 0; i < 16; i++) {
+      const cell = 11;
+      const ax = ((i * 5.3) % cell) + Math.sin(t * 0.5 + i * 2.1) * 0.9;
+      const az = ((i * 7.9) % cell) + Math.cos(t * 0.42 + i * 1.7) * 0.9;
+      const x = ax + Math.round((this.player.x - ax) / cell) * cell;
+      const z = az + Math.round((this.player.z - az) / cell) * cell;
+      const blink = Math.max(0, Math.sin(t * 1.7 + i * 2.4));
+      this.fx.glow(x, 0.7 + Math.sin(t * 0.9 + i) * 0.35, z, 0.28, blink);
+    }
+  }
+
+  private prepareView(view: THREE.PerspectiveCamera) {
+    view.aspect = this.viewW / this.viewH;
+    view.updateProjectionMatrix();
+    view.updateMatrixWorld();
+    this.fx.setBillboard(view.quaternion);
+    const scale = (this.viewH * this.pixelRatio) / (2 * Math.tan((view.fov * Math.PI) / 360) * 7);
+    for (const pool of [this.water, this.puffs, this.embers, this.confetti]) pool.setScale(scale);
+  }
+
+  private setHorizon(on: boolean) {
+    if (!!this.scene.background === on) return;
+    if (!on) {
+      this.scene.background = null;
+      this.scene.fog = null;
+      if (this.horizon) this.horizon.visible = false;
+      this.fx.setBillboard(this.camera.quaternion);
+      return;
+    }
+    const sky = new THREE.Color(this.night ? 0x1c2747 : 0xaedcec);
+    this.scene.background = sky;
+    this.scene.fog = new THREE.Fog(sky, 30, this.night ? 85 : 110);
+    this.horizon ??= new THREE.Mesh(new THREE.CircleGeometry(160, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#7f9f5c" }));
+    this.horizon.position.y = -0.7;
+    this.horizon.visible = true;
+    this.scene.add(this.horizon);
+  }
+
   private updateMovement(dt: number) {
     if (this.playerFallPhase !== "none" || (this.duel !== null && this.duel.countdown > 0)) {
       this.player.vx = 0;
@@ -5197,24 +5495,7 @@ export class GameEngine {
       this.input.y = 0;
       return;
     }
-    const k = this.pressedKeys;
-    let x = 0;
-    let y = 0;
-    if (k.has("KeyA") || k.has("ArrowLeft")) x -= 1;
-    if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
-    if (k.has("KeyW") || k.has("ArrowUp")) y += 1;
-    if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
-    x += this.virtualInput.x + this.padInput.x;
-    y += this.virtualInput.y + this.padInput.y;
-    if (this.tiltEnabled) {
-      x += this.tilt.x;
-      y += this.tilt.y;
-    }
-    const mag = Math.hypot(x, y);
-    if (mag > 1) {
-      x /= mag;
-      y /= mag;
-    }
+    const { x, y } = this.readInput();
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
@@ -5239,16 +5520,89 @@ export class GameEngine {
     }
   }
 
+  private readInput(): { x: number; y: number } {
+    const k = this.pressedKeys;
+    let x = 0;
+    let y = 0;
+    if (k.has("KeyA") || k.has("ArrowLeft")) x -= 1;
+    if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
+    if (k.has("KeyW") || k.has("ArrowUp")) y += 1;
+    if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
+    x += this.virtualInput.x + this.padInput.x;
+    y += this.virtualInput.y + this.padInput.y;
+    if (this.tiltEnabled) {
+      x += this.tilt.x;
+      y += this.tilt.y;
+    }
+    const mag = Math.hypot(x, y);
+    if (mag > 1) {
+      x /= mag;
+      y /= mag;
+    }
+    return { x, y };
+  }
+
   private tryMove(dx: number, dz: number) {
     const r = 0.3;
+    const free = (x: number, z: number) => !this.blocked(x, z, r) || this.inPassage(x, z);
     const nx = this.player.x + dx;
-    if (!this.blocked(nx, this.player.z, r)) this.player.x = nx;
+    if (free(nx, this.player.z)) this.player.x = nx;
     else this.player.vx *= 0.3;
     const nz = this.player.z + dz;
-    if (!this.blocked(this.player.x, nz, r)) this.player.z = nz;
+    if (free(this.player.x, nz)) this.player.z = nz;
     else this.player.vz *= 0.3;
-    this.player.x = clamp(this.player.x, -this.level.width / 2 + 0.5, this.level.width / 2 - 0.5);
-    this.player.z = clamp(this.player.z, -this.level.depth / 2 + 0.5, this.level.depth / 2 - 0.5);
+    const edge = this.inPassage(this.player.x, this.player.z) ? 0.1 : 0.5;
+    this.player.x = clamp(this.player.x, -this.level.width / 2 + edge, this.level.width / 2 - edge);
+    this.player.z = clamp(this.player.z, -this.level.depth / 2 + edge, this.level.depth / 2 - edge);
+    this.updateClimb(dx);
+  }
+
+  /** Salida por escalera: el pie mira a +x y el rellano queda en -x. */
+  private get stairsOpen(): boolean {
+    return this.cleared && !this.tutorial && !this.scenarioId && !this.demo;
+  }
+
+  /**
+   * Huecos por los que solo pasa el jugador: los peldaños, la carpa EXIT y las
+   * puertas. Nadie más puede quedarse dentro, así que ahí nunca se cruza una charla.
+   */
+  private inPassage(x: number, z: number): boolean {
+    if (this.stairsOpen) {
+      const s = this.level.stairs;
+      return x > s.x - 1.42 && x < s.x + 1.6 && Math.abs(z - s.z) < 0.5;
+    }
+    if (this.tutorial) {
+      const s = this.level.stairs;
+      return this.tutorialDone && Math.abs(x - s.x) < 0.38 && z < s.z && z > s.z - 0.82;
+    }
+    if (!this.scenarioId) return false;
+    const door = this.cabinDoor();
+    if (door) {
+      const dz = z - door.z;
+      if (Math.abs(x - door.x) < 0.42 && (this.place === "cabin" ? dz < 0.12 && dz > -0.6 : dz > -0.12 && dz < 0.6)) return true;
+    }
+    const local = this.exitLocal(x, z);
+    return !!local && Math.abs(local.side) < 0.5 && local.front > 0.15 && local.front < 1.7;
+  }
+
+  /** Punto visto desde la carpa EXIT: cuánto delante y cuánto al lado. */
+  private exitLocal(x: number, z: number): { front: number; side: number } | null {
+    const tent = this.scenarioId && this.place === "camp" ? getScenario(this.scenarioId)?.exitTent : undefined;
+    if (!tent) return null;
+    const dx = x - tent.x;
+    const dz = z - tent.z;
+    return { front: dx * Math.sin(tent.rot) + dz * Math.cos(tent.rot), side: dx * Math.cos(tent.rot) - dz * Math.sin(tent.rot) };
+  }
+
+  /** Altura sobre los peldaños, y una ayuda para embocarlos sin afinar. */
+  private updateClimb(dx: number) {
+    const s = this.level.stairs;
+    const ahead = this.player.x - s.x;
+    const off = this.player.z - s.z;
+    this.climbY = 0;
+    if (!this.stairsOpen || ahead > 1.95 || ahead < -1.5 || Math.abs(off) > 1) return;
+    if (dx < -0.001 && ahead > 1) this.player.z -= Math.sign(off) * Math.min(Math.abs(off), -dx * 0.9);
+    if (Math.abs(this.player.z - s.z) < 0.52) this.climbY = clamp((1.2 - ahead) / 2.16, 0, 1) * 1.92;
   }
 
   private blocked(x: number, z: number, r: number) {
@@ -5340,15 +5694,20 @@ export class GameEngine {
       const tex = flow.mat.map;
       if (tex) tex.offset.x = -(((t * flow.speed) / 4.5) % 1);
     }
-    if (this.towerWatcher) {
-      this.towerWatcher.rig.root.rotation.y = 0.35 + Math.sin(t * 0.55) * 0.55;
-      animateRabbit(this.towerWatcher.rig, "walk", false, 0, t, dt);
+    for (const { npc, tools, facing } of this.rangers) {
+      const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
+      const visited = this.camp?.perched && Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 3;
+      npc.facing = this.angleLerp(npc.facing, talking || visited ? this.talkAngle(npc, this.player) : facing + Math.sin(t * 0.55 + npc.x) * 0.55, dt * 6);
+      npc.rig.root.rotation.y = npc.facing;
+      npc.rig.holding = visited ? "none" : "eyes";
+      tools.visible = !visited;
+      animateRabbit(npc.rig, "walk", false, 0, t, dt, talking ? "talk" : undefined, this.voiceEnergy);
     }
-    if (this.towerFlag) {
-      const attr = this.towerFlag.geometry.attributes.position as THREE.BufferAttribute;
+    for (const flag of this.towerFlags) {
+      const attr = flag.geometry.attributes.position as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
-      const base = this.towerFlag.base;
-      const w = this.towerFlag.width;
+      const base = flag.base;
+      const w = flag.width;
       for (let i = 0; i < arr.length; i += 3) {
         const x = base[i];
         const y = base[i + 1];
@@ -5357,7 +5716,7 @@ export class GameEngine {
         arr[i + 1] = y + Math.sin(x * 5.0 - t * 4.0) * 0.025 * k;
       }
       attr.needsUpdate = true;
-      this.towerFlag.geometry.computeVertexNormals();
+      flag.geometry.computeVertexNormals();
     }
     const fx = this.fx;
     fx.begin(t);
@@ -5370,19 +5729,22 @@ export class GameEngine {
     } else {
       this.idleTimer = 0;
     }
-    this.rig.root.position.set(this.player.x, this.playerFallY, this.player.z);
+    const free = this.camp?.active ? this.camp.pose() : null;
+    this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
+    this.rig.root.visible = !free?.hidden;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     if (this.cheer > 0) this.cheer -= dt;
     if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     this.rig.animate(
       {
-        speed: running ? speed : 0,
+        speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
+        sit: free?.sit,
         spraying: running && this.spraying,
         heat: running && this.nearHeat,
-        cheer: this.cheer > 0 || this.phase === "floorclear",
+        cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
-        dancing: this.idleTimer > 8 && !this.inDialogue,
-        eating: running && (this.eatingCheese !== null || this.eatAnim > 0),
+        dancing: this.idleTimer > 8 && !this.inDialogue && !free,
+        eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating),
       },
       t,
       dt
@@ -5433,7 +5795,7 @@ export class GameEngine {
         continue;
       }
       const k = r.age / 0.7;
-      fx.decal(DECAL_RIPPLE, r.x, 0.046, r.z, r.size * (0.3 + k), (1 - k) * 0.85, 0xeefcff, 0);
+      fx.decal(DECAL_RIPPLE, r.x, r.y ?? 0.046, r.z, r.size * (0.3 + k), (1 - k) * 0.85, 0xeefcff, 0);
     }
 
     // --- interact ring around whatever Momo can act on right now
@@ -5442,9 +5804,9 @@ export class GameEngine {
       const holding = this.interactHeld || this.padInteract;
       fx.decal(DECAL_RING, d.x, 0.048, d.z, Math.max(d.w, d.d) * 1.15, holding ? 0.75 : 0.4, 0xd8a24a, 0.4);
     }
-    if (this.promptKind === "stairs") {
-      const s = this.level.stairs;
-      fx.decal(DECAL_RING, s.x + STAIRS_LAYOUT.offsetX, 0.048, s.z, 3.9, 0.6 + Math.sin(t * 5) * 0.2, 0xf3b04a, 0.4);
+    if (this.promptKind === "camp" && this.promptSpot) {
+      const { x, z, kind } = this.promptSpot;
+      fx.decal(DECAL_RING, x, 0.052, z, kind === "tent" || kind === "canoe" ? 2.1 : 1.6, 0.5 + Math.sin(t * 5) * 0.2, 0xf7d774, 0.4);
     }
     if (this.promptKind === "cheese" && this.promptCheese) {
       const c = this.promptCheese;
@@ -5532,7 +5894,7 @@ export class GameEngine {
 
     // --- NPC rabbits
     for (const npc of this.npcs) {
-      npc.rig.root.position.set(npc.x, 0, npc.z);
+      npc.rig.root.position.set(npc.x, npc.y ?? 0, npc.z);
       const speed = Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
@@ -5555,8 +5917,8 @@ export class GameEngine {
         this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
-      const action = talking ? "talk" as const : isFox && this.fox!.ally.spraying ? "spray" as const : undefined;
-      animateRabbit(npc.rig, mood, scared, speed, t, dt, action, talking ? this.voiceEnergy : 0);
+      const action = talking ? "talk" as const : isFox && this.camp?.active ? this.camp.palPose() : isFox && this.fox!.ally.spraying ? "spray" as const : undefined;
+      animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
         audio.sfx("step", 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
@@ -5564,6 +5926,9 @@ export class GameEngine {
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
     }
+
+    this.camp?.ambient(dt, t);
+    if (this.night) this.animateNight(t);
 
     // --- water stream
     if (running && this.spraying) this.emitWater(dt);
@@ -5835,7 +6200,7 @@ export class GameEngine {
     for (let i = used; i < this.indicators.length; i++) {
       if (this.indicators[i].el.style.display !== "none") this.indicators[i].el.style.display = "none";
     }
-    if (running && this.cleared) {
+    if (running && this.cleared && this.climbY === 0) {
       const stairsDist = Math.hypot(this.level.stairs.x - this.player.x, this.level.stairs.z - this.player.z);
       place(this.stairsIndicator, this.level.stairs.x, 0.8, this.level.stairs.z, stairsDist);
     } else if (this.stairsIndicator.el.style.display !== "none") {
@@ -6046,6 +6411,7 @@ export class GameEngine {
       }
       if (npc.state === "safe") {
         this.updateSafeNpc(npc, dt);
+        if (this.climbY > 0) this.safeTalk = null;
         continue;
       }
       if (npc.state === "walk") {
@@ -6193,7 +6559,7 @@ export class GameEngine {
       this.interactQueued = false;
       return;
     }
-    let kind: "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | null = null;
+    let kind: PromptKind | null = null;
     let label: string | null = null;
     let target: { x: number; z: number } | null = null;
     let debris: DebrisEntity | null = null;
@@ -6202,17 +6568,12 @@ export class GameEngine {
     const door = this.scenarioId ? this.cabinDoor() : null;
     const doorDist = door ? Math.hypot(this.player.x - door.x, this.player.z - door.z) : Infinity;
     const npcDist = this.promptNpc ? Math.hypot(this.player.x - this.promptNpc.x, this.player.z - this.promptNpc.z) : Infinity;
-    // La puerta y el cartel de salida están en el lado +z local de la carpa;
-    // se gira ese punto con la rotación para que el aviso quede donde se ve.
-    const exitFront = scenarioDef
-      ? {
-          x: scenarioDef.exitTent.x + Math.sin(scenarioDef.exitTent.rot) * 1.75,
-          z: scenarioDef.exitTent.z + Math.cos(scenarioDef.exitTent.rot) * 1.75,
-        }
-      : null;
-    const exitDist = exitFront
-      ? Math.hypot(this.player.x - exitFront.x, this.player.z - exitFront.z)
-      : Infinity;
+    const exit = this.exitLocal(this.player.x, this.player.z);
+    // Los ratos libres solo existen cuando no arde nada.
+    const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
+    const near = calm ? this.camp!.near(this.player.x, this.player.z) : null;
+    const chatty = this.promptNpc && !(this.promptNpc === this.fox?.npc && this.fox.ally.mode === "follow") && npcDist < 1.15;
+    this.promptSpot = null;
 
     if (this.safeTalk && !this.scenarioId) {
       kind = "talk";
@@ -6223,7 +6584,7 @@ export class GameEngine {
         this.talkToRescued(this.safeTalk);
         return;
       }
-    } else if (doorDist < 0.95 && doorDist < npcDist + 0.3) {
+    } else if (door && Math.abs(this.player.x - door.x) < 0.6 && doorDist < 0.62) {
       kind = "door";
       label = this.place === "cabin" ? "Salir" : "Entrar";
       target = door;
@@ -6235,10 +6596,28 @@ export class GameEngine {
           return;
         }
       }
-    } else if (scenarioDef && exitDist < 1.7 && !this.duel) {
+    } else if (scenarioDef && exit && exit.front < 0.95 && exit.front > 0 && Math.abs(exit.side) < 0.55 && !this.duel) {
       kind = "exit";
-      target = exitFront;
-    } else if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
+      target = { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z };
+    } else if (near && !chatty) {
+      kind = "camp";
+      label = near.label;
+      target = { x: near.spot.x, z: near.spot.z };
+      this.promptSpot = near.spot;
+      if (this.interactQueued && this.actionCooldown === 0) {
+        this.interactQueued = false;
+        this.resetInput();
+        this.promptKind = null;
+        this.promptNpc = null;
+        this.promptTarget = null;
+        this.promptSpot = null;
+        this.camp!.start(near.spot);
+        // Encender la fogata no arranca nada: evita asar con el mismo toque.
+        this.actionCooldown = 0.35;
+        this.emitHud();
+        return;
+      }
+    } else if (!this.scenarioId && this.cleared && (this.tutorial ? stairsDist < 0.95 : this.climbY > 1.7)) {
       kind = "stairs";
       target = { x: s.x, z: s.z };
       if (this.interactQueued) {
@@ -6400,7 +6779,7 @@ export class GameEngine {
         : this.cleared
           ? "ESCALERA ABIERTA →"
           : this.promptKind === "cheese"
-            ? "PULSA ACCIÓN PARA COMER EL QUESO"
+            ? `PULSA ACCIÓN PARA COMER: ${heroInfo(this.heroId).treat.one}`
             : wrongTarget
               ? `FUEGO ${wrongTarget.fireType}: USA EL ${idealExtinguisherForFireType(wrongTarget.fireType)} (B)`
               : this.spraying
@@ -6479,6 +6858,7 @@ export class GameEngine {
       spraying: this.spraying,
       targetLocked: this.targetInRange,
       promptKind: this.promptKind,
+      promptCamp: this.promptSpot?.kind ?? null,
       promptLabel: this.promptLabel,
       promptAt: this.promptTarget,
       streak: this.streak,
@@ -6489,6 +6869,8 @@ export class GameEngine {
       nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
       tutorial,
+      activity: this.camp?.hud() ?? null,
+      treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {
         speaker: tutorial.speaker, role: this.heroId === "scientist" ? "Profe suplente (disfrazado)" : `Clase de fuego ${tutorial.fireType}`, tone: "#6d8fa3", text: tutorial.message, revealed: tutorial.revealed,
         page: tutorial.page, pages: tutorial.pages, options: null, cursor: 0,
@@ -6542,6 +6924,11 @@ export class GameEngine {
     this.embers.dispose();
     this.confetti.dispose();
     this.rig.dispose();
+    if (this.horizon) {
+      this.horizon.geometry.dispose();
+      (this.horizon.material as THREE.Material).dispose();
+    }
+    for (const part of Object.values(this.lanternParts ?? {})) part.dispose();
     this.builder.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

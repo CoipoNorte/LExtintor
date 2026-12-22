@@ -7,7 +7,7 @@ type Inner = {
   player: P; npcs: Npc[]; place: string; scenarioPoints: number; scenarioWaveActive: boolean; talkFocus: number; actionCooldown: number;
   fox: { ally: { mode: string }; npc: Npc } | null;
   duel: { me: { fires: number; rabbits: number }; them: { fires: number; rabbits: number }; countdown: number } | null;
-  cabinDoor(): P; talkToScenarioRabbit(npc: Npc): void; promptKind: string | null;
+  cabinDoor(): P; climbY: number; talkToScenarioRabbit(npc: Npc): void; promptKind: string | null;
 };
 const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
 

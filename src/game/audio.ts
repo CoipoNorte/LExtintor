@@ -1,7 +1,7 @@
 import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
-type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese";
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
 export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vol: number }> = {
@@ -21,7 +21,7 @@ export const FIRE_SOUND_OPTS = {
   intervalMax: 1.5,
 };
 
-class AudioEngine {
+export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private sprayGain: GainNode | null = null;
@@ -116,10 +116,11 @@ class AudioEngine {
   }
 
   /** Blip de voz para una letra del diálogo, al ritmo del texto que aparece. */
-  voiceBlip(ch: string) {
+  /** `pitch` da a cada personaje su propia voz. */
+  voiceBlip(ch: string, pitch = 1) {
     if (!this.ctx || !this.master || this.voiceVolume <= 0) return;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
-    const base = 520 + Math.random() * 260;
+    const base = (520 + Math.random() * 260) * pitch;
     const vol = 0.12 * this.voiceVolume;
     if (/[.,!?;:¡¿]/.test(ch)) {
       this.tone(base * 0.88, 0, 0.06, "sine", vol * 0.6);
@@ -410,6 +411,26 @@ class AudioEngine {
         // ¡Queso conseguido! Campanita alegre y un par de mordiscos.
         [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, i * 0.07, 0.22, "triangle", 0.13));
         this.burst(0.05, 2400, "highpass", 0.14);
+        break;
+      case "bow":
+        this.tone(190, 0, 0.12, "triangle", 0.14 * vol);
+        this.tone(320, 0, 0.05, "sine", 0.1 * vol);
+        this.burst(0.12, 1500, "highpass", 0.1 * vol, 900);
+        break;
+      case "hit":
+        this.tone(170, 0, 0.1, "triangle", 0.2 * vol);
+        this.burst(0.06, 900, "lowpass", 0.24 * vol);
+        this.tone(880, 0.06, 0.16, "sine", 0.08 * vol);
+        break;
+      case "splash":
+        this.burst(0.28, 900, "lowpass", 0.34 * vol, 1500);
+        this.droplet(this.ctx.currentTime + 0.05, 620, 0.09 * vol, 0);
+        this.droplet(this.ctx.currentTime + 0.14, 880, 0.07 * vol, 0.2);
+        break;
+      case "boom":
+        this.tone(130, 0, 0.22, "sine", 0.24);
+        this.burst(0.3, 600, "lowpass", 0.3, 900);
+        this.tone(1046, 0.03, 0.12, "triangle", 0.09);
         break;
       case "fire-ambient":
         // Chisporroteo de hoguera; el motor decide cuándo y a qué distancia.

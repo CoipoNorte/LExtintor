@@ -3,7 +3,11 @@ import { cn } from "@/utils/cn";
 import type { JoystickMode, LayoutProfile } from "@/game/controls";
 import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
 
-export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door";
+import type { PromptKind } from "@/game/engine";
+import type { CampSpotKind } from "@/game/campActivities";
+import type { HeroKind } from "@/game/hero";
+
+const TREAT_NAMES: Record<HeroKind, string> = { mouse: "Comer queso", rabbit: "Comer zanahoria", fox: "Comer paleta" };
 
 const extinguisherNames: Record<string, string> = {
   A: "Agua",
@@ -26,6 +30,8 @@ interface TouchControlsProps {
   promptKind: PromptKind | null;
   /** Nombre de con quién se habla o a dónde lleva la puerta. */
   promptLabel?: string | null;
+  promptCamp?: CampSpotKind | null;
+  treat?: HeroKind;
   joystickEnabled?: boolean;
   joystickSide?: "left" | "right";
   joystickMode?: JoystickMode;
@@ -33,7 +39,38 @@ interface TouchControlsProps {
   disabled?: boolean;
 }
 
-function CheeseGlyph() {
+/** Dibujo de cada rato libre del campamento. */
+const CAMP_PATHS: Record<CampSpotKind, string> = {
+  fire: "M12 4c.6 3-2.600 4-2.600 7a2.600 2.600 0 0 0 5.200 0c1.300 1.200 1.700 2.400 1.700 3.400a4.300 4.300 0 0 1-8.600 0C7.700 10.500 10.900 8.500 12 4zM5 21l14-3M5 18l14 3",
+  grill: "M4 10h16a8 8 0 0 1-16 0zM8.500 17 6 21M15.500 17l2.500 4M9 6.500c-1-1 1-1.800 0-3M14 6.500c-1-1 1-1.800 0-3",
+  archery: "M7 3c7 3 9 6 9 9s-2 6-9 9M7 3v18M3 12h17M17 9l3.500 3-3.500 3",
+  fishing: "M4 20 18 4M18 4v9M18 13a2 2 0 1 1-2.500 2M3 21c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0",
+  sit: "M3 9h18M5 14h14M7 9l-2 11M17 9l2 11",
+  tower: "M8 21l2-11M16 21l-2-11M7 10h10V5H7zM8.500 17h7M9.200 13.500h5.600",
+  canoe: "M2.500 12c3 5.500 16 5.500 19 0-5 2-14 2-19 0zM15 3 9 15M16 2l-2 4",
+  tent: "M12 4 2.500 20h19zM12 4v0M12 11l-4 9M12 11l4 9",
+};
+
+function CampGlyph({ kind }: { kind: CampSpotKind }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={CAMP_PATHS[kind]} />
+    </svg>
+  );
+}
+
+function CheeseGlyph({ treat }: { treat: HeroKind }) {
+  if (treat !== "mouse") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-9 w-9" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {treat === "rabbit" ? (
+          <><path d="M15.500 8.500c2.500 2.500-5 9.500-11.500 12C6.500 14 13 6 15.500 8.500z" fill="#ee8434" /><path d="M16 8c0-2.500 1-4 2.500-5M16 8c2.500 0 4-1 5-2.500M10.500 12.500l1.500 1.500M8 16l1.300 1.300" /></>
+        ) : (
+          <><path d="M7.500 15.500V8a4.500 4.500 0 0 1 9 0v7.500z" fill="#e2483f" /><path d="M12 15.500v6M10.500 8.500v4" /></>
+        )}
+      </svg>
+    );
+  }
   return (
     <svg
       viewBox="0 0 24 24"
@@ -90,6 +127,8 @@ function TouchControls({
   nearHeat,
   promptKind,
   promptLabel,
+  promptCamp = null,
+  treat = "mouse",
   joystickEnabled = true,
   joystickSide = "left",
   joystickMode = "free",
@@ -212,12 +251,12 @@ function TouchControls({
         : promptKind === "debris"
           ? "Limpiar"
           : promptKind === "cheese"
-            ? "Comer queso"
+            ? TREAT_NAMES[treat]
             : promptKind === "talk"
               ? "Hablar"
               : promptKind === "exit"
                 ? "Salir"
-                : promptKind === "door"
+                : promptKind === "door" || promptKind === "camp"
                   ? promptLabel ?? "Entrar"
                   : "Calmar";
 
@@ -238,7 +277,9 @@ function TouchControls({
         <path d="M12 19V5M6 10l6-5 6 5" />
       </svg>
     ) : promptKind === "cheese" ? (
-      <CheeseGlyph />
+      <CheeseGlyph treat={treat} />
+    ) : promptKind === "camp" && promptCamp ? (
+      <CampGlyph kind={promptCamp} />
     ) : promptKind === "talk" ? (
       <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 4V16H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
@@ -402,11 +443,13 @@ function TouchControls({
                   : promptKind === "debris"
                     ? "Apartar escombros"
                     : promptKind === "cheese"
-                      ? "Comer queso"
+                      ? TREAT_NAMES[treat]
                       : promptKind === "talk"
                         ? "Hablar con el conejo"
                         : promptKind === "door"
                           ? promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona"
+                        : promptKind === "camp"
+                          ? promptLabel ?? "Usar"
                         : promptKind === "exit"
                           ? "Salir del campamento"
                           : "Calmar al conejito"
@@ -419,7 +462,7 @@ function TouchControls({
               promptKind === "debris" && "rescue-btn--debris",
               promptKind === "stairs" && "rescue-btn--stairs",
               promptKind === "cheese" && "rescue-btn--cheese",
-              promptKind === "talk" && "rescue-btn--talk",
+              (promptKind === "talk" || promptKind === "camp") && "rescue-btn--talk",
               (promptKind === "door" || promptKind === "exit") && "rescue-btn--stairs",
               calming && "pressed"
             )}
@@ -445,14 +488,14 @@ function TouchControls({
           </button>
           <span
             className={cn(
-              "max-w-[104px] truncate rounded-full px-2.5 py-1 text-[11px] font-extrabold leading-none text-cream shadow-lg",
+              "max-w-[124px] truncate rounded-full px-2.5 py-1 text-[11px] font-extrabold leading-none text-cream shadow-lg",
               promptKind === "stairs"
                 ? "bg-ember text-ink"
                 : promptKind === "debris"
                   ? "bg-[#8a6a48]"
                   : promptKind === "cheese"
                     ? "bg-[#f7c948] text-ink"
-                    : promptKind === "talk"
+                    : promptKind === "talk" || promptKind === "camp"
                       ? "bg-[#e2c06a] text-ink"
                       : promptKind === "exit"
                         ? "bg-[#7fb38b] text-ink"

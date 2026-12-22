@@ -614,7 +614,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
 
 export type RabbitMood = "panic" | "walk" | "safe";
 /** Acciones que mandan sobre el ánimo: las usan los personajes jugables y los bomberos. */
-export type CritterAction = "spray" | "cheer" | "dance" | "eat" | "heat" | "talk";
+export type CritterAction = "spray" | "cheer" | "dance" | "eat" | "heat" | "talk" | "sit";
 
 export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolean, walk: number, time: number, dt: number, action?: CritterAction, energy = 0) {
   // El carácter cambia el ritmo, el salto y el balanceo de cada conejo.
@@ -653,6 +653,13 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   };
   step(rig.footL, -1, s, c);
   step(rig.footR, 1, -s, -c);
+  if (action === "sit") {
+    rig.body.position.y -= 0.05;
+    [rig.footL, rig.footR].forEach((foot, i) => {
+      foot.position.set((i ? 0.1 : -0.1) * girth, 0.03, 0.2);
+      foot.rotation.x = -0.75 + Math.sin(t * 2.2 + i * Math.PI) * 0.16;
+    });
+  }
 
   // Brazos: se balancean contra el pie de su lado; sujetan, saludan o piden ayuda.
   const arm = (side: number, fs: number): [number, number] => {

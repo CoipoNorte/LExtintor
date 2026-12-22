@@ -42,6 +42,8 @@ export interface RatPose {
   blocked: boolean;
   dancing: boolean;
   eating?: boolean;
+  /** Sentado, con los pies colgando hacia delante. */
+  sit?: boolean;
 }
 
 const OUTLINE_VERT = /* glsl */ `
@@ -644,6 +646,14 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
     rig.body.position.y += Math.abs(nib) * 0.018;
     rig.earL.rotation.z += Math.sin(t * 9) * 0.08;
     rig.earR.rotation.z -= Math.sin(t * 9) * 0.08;
+  }
+
+  if (pose.sit) {
+    rig.body.position.y -= 0.05;
+    [rig.footL, rig.footR].forEach((foot, i) => {
+      foot.position.set(i ? 0.11 : -0.11, 0.03, 0.2);
+      foot.rotation.x = -0.75 + Math.sin(t * 2.4 + i * Math.PI) * 0.16;
+    });
   }
 
   // Animación de baile cuando el jugador se queda quieto demasiado tiempo

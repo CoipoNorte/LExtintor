@@ -3,7 +3,7 @@ import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef } from "./level";
 /** Interior de la casona del Forestal: la sala de Anya, la Líder Campista. */
 export const CABIN_W = 10.4;
 export const CABIN_D = 8;
-export const CABIN_DOOR = { x: 0, z: CABIN_D / 2 - 0.55 };
+export const CABIN_DOOR = { x: 0, z: CABIN_D / 2 - 0.25 };
 export const CABIN_HOST = { x: 0.4, z: -1.1 };
 
 export function generateCabinLevel(): LevelDef {

@@ -347,3 +347,22 @@ export function MomoMark({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+export function FoxIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 4.5 8.2 8a9.5 9.5 0 0 1 7.6 0L20 4.500l-.4 7.200c-.3 4.300-3.900 8.300-7.600 8.300s-7.300-4-7.600-8.300z" fill="#ee8a45" />
+      <path d="M4.600 12.800c2.800-.4 5.200 1.700 7.400 7.200 2.200-5.500 4.600-7.600 7.400-7.200" fill="#fff6ea" />
+      <path d="M8.900 12v.3M15.100 12v.3" strokeWidth="2.600" />
+      <path d="M12 19.700v.1" strokeWidth="2.800" />
+    </svg>
+  );
+}
+
+export function GoalIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 21V4M6 4.500c4-2 7 2 12 0v8.500c-5 2-8-2-12 0" />
+    </svg>
+  );
+}

@@ -7,6 +7,7 @@ import { formatScore } from "@/game/storage";
 import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_ORDER } from "@/game/extinguishers";
 import SaveIndicator from "./SaveIndicator";
 import Minimap from "./Minimap";
+import { objective } from "./GameHud";
 import {
   KeyHint,
   MenuAction,
@@ -27,6 +28,7 @@ import {
   SmokeIcon,
   SparkIcon,
   TrophyIcon,
+  FoxIcon, GoalIcon, RabbitIcon,
 } from "./Icons";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -270,6 +272,7 @@ export function PauseOverlay({
   hud, onResume, onRestart, onMenu, onRecords, onSettings, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial;
+  const goal = objective(hud);
   return (
     <Modal label="Pausa">
       <MenuHeader icon={PauseIcon} title="Pausa" subtitle="El fuego te espera quietecito." />
@@ -283,6 +286,13 @@ export function PauseOverlay({
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
           ]}
         />
+        {(goal || hud.scenario) && (
+          <ul className="pause-notes">
+            {goal && <li><GoalIcon className="h-4 w-4" />{goal}</li>}
+            {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
+            {hud.scenario?.companion && <li><FoxIcon className="h-4 w-4" />{hud.scenario.companion} te acompaña.</li>}
+          </ul>
+        )}
       </div>
       <div className="mt-4 space-y-3">
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />

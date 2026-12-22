@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { bindings, keyLabel, type LayoutProfile } from "@/game/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
 import { EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS } from "@/game/extinguishers";
+import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
 import Minimap from "./Minimap";
-import { BugIcon, ClockIcon, ExitFullscreenIcon, FlameIcon, FullscreenIcon, PauseIcon, RabbitIcon, SparkIcon, StairsIcon } from "./Icons";
+import { BugIcon, ClockIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon } from "./Icons";
 
 export interface ToastItem {
   id: number;
@@ -29,6 +30,7 @@ interface GameHudProps {
   onOpenDebug: () => void;
   onDialogueAdvance: () => void;
   onDialogueChoose: (id: string) => void;
+  activity: ActivityControls;
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -50,27 +52,44 @@ export function promptText(hud: HudState): string | null {
     case "stairs": return hud.tutorial ? "Salir por la puerta" : "Subir la escalera";
     case "debris": return "Mantén para apartar";
     case "cheese": return "Comer";
+    case "camp": return hud.promptLabel;
     case "exit": return "Salir del campamento";
     case "door": return hud.promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona";
     default: return hud.nearExtinguisher ? "Cambiar de extintor" : null;
   }
 }
 
-/** Un solo mensaje a la vez: el aviso manda; el objetivo se enseña un momento y se retira. */
-function useFleeting(text: string | null, sticky: boolean): string | null {
+/** El objetivo se lee un momento y se encoge en un icono; al tocarlo, vuelve. */
+function useFleeting(text: string | null, complete: boolean): [shown: string | null, reopen: () => void] {
   const [gone, setGone] = useState<string | null>(null);
   // La cuenta atrás de una oleada no debe volver a abrir el mensaje.
   const key = text?.replace(/\d+/g, "#") ?? null;
+  const [again, setAgain] = useState(0);
   useEffect(() => {
-    if (!key || sticky) return;
-    const timer = window.setTimeout(() => setGone(key), 4500);
+    if (!key || !complete) return;
+    const timer = window.setTimeout(() => setGone(key), 3200 + key.length * 35);
     return () => window.clearTimeout(timer);
-  }, [key, sticky]);
-  return sticky || key !== gone ? text : null;
+  }, [key, complete, again]);
+  return [!complete || key !== gone ? text : null, () => { setGone(null); setAgain((n) => n + 1); }];
+}
+
+/** El puntaje solo asoma cuando cambia; fijo, únicamente en la pausa. */
+function ScoreFlash({ value }: { value: number }) {
+  const last = useRef(value);
+  const [gain, setGain] = useState(0);
+  useEffect(() => {
+    const change = value - last.current;
+    last.current = value;
+    if (change <= 0) return;
+    setGain((old) => old + change);
+    const timer = window.setTimeout(() => setGain(0), 1900);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+  return gain > 0 ? <span key={value} className="hud-score" aria-label={`Puntos: ${value}`}>{value.toLocaleString("es")}</span> : null;
 }
 
 /** Una frase corta con lo siguiente que hay que hacer. */
-function objective(hud: HudState): string | null {
+export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
   if (tutorial) return tutorial.message.slice(0, tutorial.revealed);
   if (scenario) {
@@ -101,10 +120,13 @@ function DuelScore({ duel }: { duel: DuelHud }) {
 
 export default function GameHud({
   hud, level, isTouch, toasts, layout, heroColor, onPause, onOpenMap, fullscreenSupported, isFullscreen, onToggleFullscreen,
-  debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose,
+  debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
 }: GameHudProps) {
-  const goal = useFleeting(objective(hud), !!hud.tutorial);
+  const goalText = objective(hud);
+  const [goal, reopenGoal] = useFleeting(goalText, !hud.tutorial || hud.tutorial.revealed >= hud.tutorial.message.length);
   if (hud.dialogue) return <DialogueBox dialogue={hud.dialogue} onAdvance={onDialogueAdvance} onChoose={onDialogueChoose} onPause={onPause} />;
+
+  if (hud.activity?.active) return <ActivityLayer activity={hud.activity} isTouch={isTouch} controls={activity} onPause={onPause} />;
 
   const { tutorial, scenario } = hud;
   const danger = hud.nearHeat;
@@ -115,7 +137,7 @@ export default function GameHud({
   const toast = toasts.at(-1);
   let clock: ReactNode = `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
   let hurry = seconds <= 15;
-  if (tutorial) {
+  if (tutorial || hud.cleared) {
     clock = null;
     hurry = false;
   } else if (scenario) {
@@ -147,23 +169,22 @@ export default function GameHud({
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
       <div className="hud-column" style={{ maxWidth: scenario ? "calc(100% - 108px)" : `calc(100% - ${mapWidth} - 28px)` }}>
-        {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (
+        {scenario?.duel ? <DuelScore duel={scenario.duel} /> : !scenario?.indoors && (
           <div className="hud-bar">
-            <b>{tutorial ? `Sala ${tutorial.room}/${tutorial.total}` : scenario ? (scenario.indoors ? "Casona" : scenario.name) : `P${hud.floor}`}</b>
-            {!scenario?.indoors && (
               <>
-                <span title="Focos activos"><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>
+                <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
                 <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
                   {hud.extinguisher}
                 </span>
               </>
-            )}
-            {scenario?.companion && <span title={`${scenario.companion} te acompaña`} aria-label={`${scenario.companion} te acompaña`} className="hud-friend"><SparkIcon className="h-3 w-3" />{scenario.companion}</span>}
+            {scenario?.companion && <span role="img" title={`${scenario.companion} te acompaña`} aria-label={`${scenario.companion} te acompaña`} className="hud-friend"><FoxIcon className="h-5 w-5" /></span>}
+            <ScoreFlash value={hud.score} />
           </div>
         )}
         <div className="hud-line" aria-live="polite">
-          {toast ? <p key={toast.id} className={cn("toast-in", `is-${toast.kind}`)}>{sentence(toast.message)}</p> : goal ? <p key="goal">{goal}</p> : null}
+          {toast ? <p key={toast.id} className={cn("toast-in", `is-${toast.kind}`)}>{sentence(toast.message)}</p> : goal ? <p key="goal">{goal}</p>
+            : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><GoalIcon className="h-4 w-4" /></button> : null}
         </div>
       </div>
 
@@ -190,6 +211,7 @@ export default function GameHud({
         </div>
       )}
 
+      {hud.activity?.caption && <Caption caption={hud.activity.caption} />}
       {prompt && (
         <div className="hud-prompt">
           <kbd>{keyLabel(bindings.interact)}</kbd>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GameEngine,
   type FloorClearInfo,
@@ -92,6 +92,9 @@ const DEFAULT_HUD: HudState = {
   tutorial: null,
   dialogue: null,
   promptLabel: null,
+  promptCamp: null,
+  activity: null,
+  treat: "mouse",
   scenario: null,
 };
 
@@ -626,6 +629,13 @@ export default function App() {
   const handleSpray = useCallback((down: boolean) => engineRef.current?.setSprayButton(down), []);
   const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
 
+  const activityControls = useMemo(() => ({
+    onPress: (down: boolean) => engineRef.current?.activityPress(down),
+    onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
+    onAction: () => engineRef.current?.activityAction(),
+    onLeave: () => engineRef.current?.activityLeave(),
+  }), []);
+
   const toggleMute = useCallback(() => {
     audio.init();
     setMuted((prev) => !prev);
@@ -819,10 +829,11 @@ export default function App() {
               onOpenDebug={openDebug}
               onDialogueAdvance={() => engineRef.current?.advanceDialogue()}
               onDialogueChoose={(id) => engineRef.current?.chooseDialogue(id)}
+              activity={activityControls}
             />
           )}
 
-          {screen === "playing" && isTouch && !hud.dialogue && !duel && (
+          {screen === "playing" && isTouch && !hud.dialogue && !hud.activity?.active && !duel && (
             <TouchControls
               onMove={handleMove}
               onSpray={handleSpray}
@@ -833,6 +844,8 @@ export default function App() {
               nearHeat={hud.nearHeat}
               promptKind={hud.promptKind}
               promptLabel={hud.promptLabel}
+              promptCamp={hud.promptCamp}
+              treat={hud.treat}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
               joystickMode={controls.joystickMode}
