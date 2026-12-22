@@ -190,23 +190,23 @@ Reglas para un personaje nuevo:
 
 ## 7. Conejos
 
-Archivo: `src/game/npc.ts`.
+Archivos: `src/game/npc.ts` (modelo) y `src/game/rabbitCast.ts` (reparto).
 
-- **Alto**: ~1.1, sube con sombrero o gorro.
-- **Cabeza**: esfera 0.47 × 0.43 × 0.41.
-- **Cuerpo**: esfera 0.43 × 0.48 × 0.4.
-- **Orejas**: cápsulas alargadas con interior rosa `#dfa5b4`.
-- **Ojos**: esferas oscuras `#24191a` con brillo.
-- **Peto base**: verde `#7fae85`, ribete `#e2f0cd`.
-- **Disfraces**:
+Regla principal: **no hay conejos clon**. Todos comparten esqueleto, pero cada
+uno es un personaje escrito a mano en el reparto, con nombre, oficio y frase.
 
-| Disfraz | Peto | Detalle |
-| --- | --- | --- |
-| Campero | `#5f8a52` | Sombrero de explorador marrón |
-| Overol | `#4f6f9e` | Gorra azul |
-| Lentes | `#eef2ee` | Gafas redondas negras |
-| Cocinero | `#f4f1e8` | Gorro blanco con pompón |
-| Fundidor | `#c97a3d` | Casco amarillo con visera |
+- **Alto**: ~1.1, entre 0.86 y 1.1 veces según el personaje.
+- **Cabeza**: esfera 0.47 × 0.43 × 0.41. **Cuerpo**: 0.43 × 0.48 × 0.4.
+- **Lo que distingue a cada uno** (`RabbitLook`): pelaje y manchas, tipo de
+  oreja (recta, larga, corta, caída o media), mirada, cejas, anchura y altura,
+  ropa, tocado, objeto en la mano y carácter al moverse (ritmo, salto, balanceo).
+- **Oficina**: 16 empleados (`OFFICE_CAST`). `pickCast` los reparte con la
+  semilla del piso, así que nadie se repite y al recargar son los mismos.
+- **Forestal**: 16 campistas (`CAMPER_CAST`), vestidos según el oficio del que
+  hablan en `CAMPER_TRAITS`. El equipo del centro está en `CREW_LOOKS`.
+- **Uniformes**: casco rojo (bombero), casco blanco con cruz (rescatista),
+  gorro de cocina y casco de fundición. Tapan el tocado, nunca la cara.
+- Un personaje nuevo debe reconocerse solo por la silueta o por el color.
 
 - **Estados**: `panic` (nervioso), `walk` (camina), `safe` (a salvo).
 - **Animación**: salto al andar, orejas que se mueven, temblor en pánico y
@@ -216,7 +216,15 @@ Archivo: `src/game/npc.ts`.
 
 ## 8. Mobiliario
 
-Archivo: `src/game/furniture.ts`. Todas las medidas en unidades.
+Archivos: `src/game/officeFurniture.ts` (oficina) y `src/game/furniture.ts`
+(campamento). Todas las medidas en unidades.
+
+- Cada mueble tiene varios diseños y un detalle de su dueño (patito de goma,
+  gato dormido, tarta...). `furnitureDice` elige con la semilla del piso.
+- Usa `Builder.soft` (cantos redondos), `taper` (conos) y `hoop` (aros).
+- Las pistas de clase de fuego van en **todos** los diseños: enchufe amarillo
+  (C), charco irisado (B), aceite (K) y rombo ámbar con metal (D).
+- Debe leerse desde cualquier giro: detalla también la espalda.
 
 | Mueble | Ancho | Fondo | Alto |
 | --- | --- | --- | --- |

@@ -341,7 +341,9 @@ export function PauseOverlay({
           items={[
             hud.scenario
               ? { label: "Tiempo", value: `${Math.max(0, hud.scenario.time).toFixed(1)} s` }
-              : { label: "Piso", value: String(hud.floor).padStart(2, "0") },
+              : hud.tutorial
+                ? { label: "Sala", value: `${hud.tutorial.room}/${hud.tutorial.total}` }
+                : { label: "Piso", value: String(hud.floor).padStart(2, "0") },
             { label: "Puntos", value: formatScore(hud.score) },
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
           ]}
@@ -360,7 +362,7 @@ export function PauseOverlay({
               disabled={leaving}
             />
             <div className="grid grid-cols-2 gap-1.5">
-              <MenuAction title="Reiniciar turno" icon={RestartIcon} onClick={onRestart} disabled={leaving} />
+              <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
               <MenuAction title="Récords" icon={TrophyIcon} onClick={onRecords} />
               <MenuAction
                 title="Controles"
@@ -399,9 +401,9 @@ export function PauseOverlay({
             />
             <MenuAction
               icon={HomeIcon}
-              title={hud.scenario ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
-              subtitle={hud.scenario ? "Forestal no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
-              onClick={hud.scenario ? onExitWithoutSaving : onMenu}
+              title={hud.scenario || hud.tutorial ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
+              subtitle={hud.scenario ? "Forestal no se guarda. Vuelve a Niveles." : hud.tutorial ? "El tutorial no se guarda. Vuelve a Niveles." : "Guarda la partida y vuelve al menú principal."}
+              onClick={hud.scenario || hud.tutorial ? onExitWithoutSaving : onMenu}
               disabled={leaving}
             />
           </div>

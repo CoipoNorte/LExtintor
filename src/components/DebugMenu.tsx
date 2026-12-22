@@ -177,7 +177,7 @@ export default function DebugMenu({
             })}
           </div>
           <p className="mt-1.5 px-1 text-[9.5px] text-ink-soft/65">
-            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante. El Tipo X está siempre disponible en modo debug.
+            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante. El Tipo X se puede equipar aquí aunque no se haya desbloqueado.
           </p>
         </MenuSection>
 

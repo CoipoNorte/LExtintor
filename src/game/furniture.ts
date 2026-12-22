@@ -1,367 +1,194 @@
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
+import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
 export const TOWER_PLATFORM_Y = 2.36;
 
-export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef) {
+export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed = 0) {
   const g = new THREE.Group();
   g.position.set(f.x, f.elevation ?? 0, f.z);
   g.rotation.y = f.rot;
   parent.add(g);
-  const detail = true;
-  const wood = f.variant % 2 === 0 ? "#b98f61" : "#a88157";
-  const darkWood = "#6d5138";
+  const dice = furnitureDice(f, seed);
+  const office = OFFICE_FURNITURE[f.kind];
+  if (office) {
+    office(b, g, f, dice);
+    return;
+  }
+  const { roll, pick } = dice;
   switch (f.kind) {
-    case "desk": {
-      b.box(g, 0, f.h - 0.05, 0, f.w, 0.1, f.d, wood);
-      if (detail) {
-        for (const sx of [-1, 1]) {
-          for (const sz of [-1, 1]) {
-            b.box(g, sx * (f.w / 2 - 0.1), (f.h - 0.1) / 2, sz * (f.d / 2 - 0.08), 0.06, f.h - 0.1, 0.06, darkWood);
-          }
-        }
-        b.box(g, 0.12, f.h + 0.18, -0.1, 0.5, 0.36, 0.06, "#2d2a26");
-        b.box(g, 0.12, f.h + 0.05, -0.1, 0.16, 0.16, 0.1, "#3c3833");
-        const screen = b.box(g, 0.12, f.h + 0.19, -0.066, 0.42, 0.27, 0.012, "#79b4a6");
-        screen.receiveShadow = false;
-        b.box(g, -0.62, f.h + 0.015, 0.16, 0.3, 0.026, 0.16, "#e8dfcf");
-        b.cylinder(g, f.w * 0.29, f.h + 0.08, 0.12, 0.045, 0.12, "#e5d3bb");
-        b.box(g, -1.06, f.h + 0.065, 0.02, 0.24, 0.12, 0.02, f.variant % 2 ? "#d67a54" : "#7d8f6b");
-        b.box(g, 0.9, f.h + 0.1, 0.1, 0.03, 0.22, 0.03, "#34302a");
-        b.sphere(g, 0.9, f.h + 0.24, 0.1, 0.06, "#f1d28b");
-      }
-      break;
-    }
-    case "chair": {
-      // Assembled from flat pieces to avoid z-flicker in perspective projection
-      // Fixed: leg now properly supports seat to avoid floating
-      const seatY = f.h - 0.09;
-      b.cylinder(g, 0, seatY / 2, 0.01, 0.05, seatY, "#5b5b55");  // leg from floor to seat
-      if (detail) {
-        b.cylinder(g, 0, 0.04, 0.01, 0.26, 0.05, "#3c3c37");  // base
-      }
-      b.box(g, 0, seatY, 0.01, 0.5, 0.09, 0.5, "#435a58");  // seat on top of leg
-      b.box(g, 0, f.h + 0.2, -0.11, 0.48, 0.42, 0.08, "#516c69");  // back above seat
-      break;
-    }
-    case "table": {
-      b.cylinder(g, 0, f.h - 0.04, 0, Math.min(f.w, f.d) / 2, 0.1, wood);
-      b.cylinder(g, 0, f.h / 2, 0, 0.09, f.h, darkWood);
-      b.cylinder(g, 0, 0.04, 0, 0.35, 0.06, darkWood);
-      b.box(g, 0.2, f.h + 0.05, 0, 0.22, 0.12, 0.16, "#e7ddca");
-      b.cylinder(g, -0.2, f.h + 0.1, 0.06, 0.045, 0.14, "#d8e4dd");
-      break;
-    }
-    case "sofa": {
-      b.box(g, 0, 0.34, 0, f.w, 0.42, f.d, "#8da39a");
-      // Ligeros retranqueos para que ninguna cara quede coplanar con la base
-      // y cause parpadeo (z-fighting) entre superficies del mismo color/plano.
-      b.box(g, 0, 0.68, -f.d / 2 + 0.1, f.w - 0.04, 0.5, 0.22, "#7c948b");
-      for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.1), 0.58, 0, 0.22, 0.32, f.d - 0.02, "#71887f");
-      if (detail) {
-        b.box(g, -f.w / 4, 0.6, 0.06, 0.5, 0.12, 0.5, "#d5a878");
-        b.box(g, f.w / 4, 0.6, 0.06, 0.45, 0.1, 0.45, "#d8c59f");
-      }
-      break;
-    }
-    case "shelf": {
-      // Librero repleto: cuatro baldas con libros de varios colores y alturas.
-      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#8b7050");
-      b.box(g, 0, f.h / 2, -f.d / 2 + 0.03, f.w - 0.08, f.h - 0.12, 0.05, "#6e5940");
-      const rows = 4;
-      const colors = ["#cf7650", "#6f9184", "#d9b666", "#7b7f9c", "#a8654f", "#5f7f6b"];
-      for (let i = 0; i < rows; i++) {
-        const shelfY = 0.12 + i * ((f.h - 0.2) / rows);
-        b.box(g, 0, shelfY, 0.02, f.w - 0.12, 0.045, f.d - 0.06, "#cbb18b");
-        if (detail) {
-          const books = 7;
-          const bw = (f.w - 0.24) / books;
-          for (let k = 0; k < books; k++) {
-            const bx = -f.w / 2 + 0.14 + k * bw + bw / 2;
-            const bh = 0.2 + ((k * 3 + i) % 4) * 0.035;
-            b.box(g, bx, shelfY + 0.03 + bh / 2, 0.06, bw * 0.82, bh, f.d * 0.55, colors[(k + i * 2) % colors.length]);
-          }
-        }
-      }
-      // Tapa 2 cm por encima del cuerpo: evita caras superiores coplanares.
-      b.box(g, 0, f.h - 0.01, 0, f.w + 0.04, 0.06, f.d + 0.04, "#77603f");
-      break;
-    }
-    case "cabinet": {
-      // Variante 3 = metal plateado D (polvo especial); resto, mueble A metálico claro.
-      const metalColor = f.variant === 3 ? "#c9ced3" : "#9a9c92";
-      const doorColor = f.variant === 3 ? "#d7dce0" : "#aaaca2";
-      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, metalColor);
-      for (let i = 0; i < 3; i++) {
-        b.box(g, 0, 0.22 + i * (f.h / 3.3), f.d / 2 + 0.012, f.w - 0.1, f.h / 3.8, 0.03, doorColor);
-        b.box(g, 0, 0.3 + i * (f.h / 3.3), f.d / 2 + 0.04, f.w * 0.3, 0.035, 0.03, f.variant === 3 ? "#8f979e" : "#5f625d");
-      }
-      if (detail) b.box(g, -f.w * 0.25, f.h + 0.06, 0, 0.22, 0.1, 0.16, "#d07a51");
-      if (f.variant === 3) {
-        // Pieza metálica plateada D: brillo plateado + remaches oscuros.
-        b.cylinder(g, f.w * 0.32, f.h + 0.16, 0.1, 0.09, 0.3, "#e2e7ea");
-        b.sphere(g, -f.w * 0.34, f.h + 0.1, 0.18, 0.08, "#b9c1c7");
-      }
-      break;
-    }
-    case "lamp": {
-      b.cylinder(g, 0, 0.03, 0, 0.17, 0.06, "#4b4139");
-      b.cylinder(g, 0, 0.6, 0, 0.022, 1.12, "#5a4e44");
-      const shade = b.cylinder(g, 0, 1.13, 0, 0.19, 0.22, "#f2c66e");
-      shade.scale.x = shade.scale.z = 0.36;
-      b.sphere(g, 0, 1.08, 0, 0.07, "#fff1c2");
-      b.flat(g, 0, 0.034, 0, 1.9, 1.9, "#ffd985", 0.13);
-      break;
-    }
-    case "plant": {
-      // variant 0 = planta pequeña de escritorio, 1 = mediana, 2/3 = grande.
-      const size = f.variant % 4 < 2 ? f.variant % 4 : 2;
-      const potColor = f.variant % 2 ? "#c48a6a" : "#b96f50";
-      if (size === 0) {
-        b.cylinder(g, 0, 0.11, 0, 0.17, 0.22, potColor);
-        b.cylinder(g, 0, 0.225, 0, 0.14, 0.03, "#6b5139");
-        b.sphere(g, 0, 0.36, 0, 0.19, "#5f7f52", 0.8);
-        b.sphere(g, 0.09, 0.47, 0.03, 0.12, "#729360", 1.2);
-        b.sphere(g, -0.1, 0.43, -0.03, 0.1, "#587a4d", 1);
-        b.sphere(g, 0.02, 0.5, -0.08, 0.08, "#7da067", 1.3);
-      } else if (size === 1) {
-        b.cylinder(g, 0, 0.22, 0, f.w * 0.34, 0.44, potColor);
-        b.cylinder(g, 0, 0.43, 0, f.w * 0.29, 0.05, "#6b5139");
-        b.cylinder(g, 0, 0.72, 0, 0.035, 0.56, "#5c6b44");
-        b.sphere(g, 0, 0.88, 0, f.w * 0.46, "#5f7f52", 0.8);
-        b.sphere(g, 0.14, 1.12, 0.05, f.w * 0.3, "#729360", 1.1);
-        b.sphere(g, -0.16, 1.0, -0.05, f.w * 0.24, "#587a4d", 1);
-      } else {
-        b.cylinder(g, 0, 0.28, 0, 0.3, 0.56, potColor);
-        b.cylinder(g, 0, 0.555, 0, 0.26, 0.05, "#6b5139");
-        b.cylinder(g, 0, 1.05, 0, 0.055, 1.0, "#5c6b44");
-        b.sphere(g, 0, 1.55, 0, 0.46, "#587a4d", 0.85);
-        b.sphere(g, 0.3, 1.4, 0.12, 0.3, "#5f7f52", 1.05);
-        b.sphere(g, -0.3, 1.32, -0.08, 0.3, "#729360", 1);
-        b.sphere(g, 0.08, 1.92, -0.06, 0.28, "#7da067", 1.15);
-        b.sphere(g, -0.18, 1.76, 0.14, 0.24, "#4f7048", 0.95);
-        b.sphere(g, 0.22, 1.7, -0.16, 0.22, "#6a8c5b", 1);
-      }
-      break;
-    }
-    case "mug": {
-      // Taza de café con una zanahoria dentro (los conejitos son oficinistas).
-      const cupColor = f.variant % 2 ? "#e8dcc6" : "#7d9384";
-      b.cylinder(g, 0, 0.012, 0, 0.13, 0.024, "#d8cdb8");
-      b.cylinder(g, 0, 0.085, 0, 0.085, 0.13, cupColor);
-      b.cylinder(g, 0, 0.148, 0, 0.07, 0.012, "#5b3a24");
-      b.box(g, 0.105, 0.085, 0, 0.045, 0.075, 0.022, cupColor);
-      const carrot = b.cylinder(g, 0.015, 0.24, 0.01, 0.035, 0.2, "#e8822f");
-      carrot.rotation.z = 0.32;
-      carrot.rotation.x = -0.18;
-      b.sphere(g, -0.028, 0.35, -0.005, 0.04, "#e8822f", 1.15);
-      b.sphere(g, -0.055, 0.405, -0.01, 0.03, "#6f9c4e", 0.55);
-      b.sphere(g, -0.02, 0.41, 0.03, 0.026, "#82ad5a", 0.55);
-      break;
-    }
-    case "papers": {
-      // Pila de documentos y una nota adhesiva.
-      b.box(g, 0, 0.03, 0, 0.36, 0.05, 0.28, "#f1e8d6");
-      const top = b.box(g, 0.02, 0.07, 0.01, 0.34, 0.035, 0.26, "#fbf6ea");
-      top.rotation.y = 0.12;
-      b.box(g, -0.08, 0.095, -0.03, 0.12, 0.012, 0.12, "#f2d06b");
-      b.box(g, -0.17, 0.06, 0.06, 0.02, 0.1, 0.12, "#b98f61");
-      break;
-    }
-    case "box": {
-      // Caja de archivo de cartón con dos alturas.
-      const boxColor = f.variant % 2 ? "#c29b6c" : "#b08a5e";
-      b.box(g, 0, 0.2, 0, 0.52, 0.4, 0.42, boxColor);
-      b.box(g, 0, 0.41, 0, 0.55, 0.04, 0.45, "#8f6d47");
-      b.box(g, 0, 0.21, 0.215, 0.52, 0.06, 0.02, "#e3d3b5");
-      b.box(g, 0, 0.33, 0.215, 0.14, 0.11, 0.018, "#f6efe0");
-      b.box(g, 0.04, 0.58, -0.02, 0.44, 0.32, 0.36, "#c7a378");
-      b.box(g, 0.04, 0.58, 0.165, 0.12, 0.09, 0.018, "#f2e8d4");
-      break;
-    }
-    case "cooler": {
-      // Dispensador de agua potable con bidón azul, grifos y pila de vasos.
-      const bodyColor = f.variant % 2 ? "#dedacb" : "#cfd3cd";
-      b.box(g, 0, 0.42, 0, f.w * 0.82, 0.84, f.d * 0.72, bodyColor);
-      b.box(g, 0, 0.86, 0, f.w * 0.86, 0.07, f.d * 0.76, "#b9bdb4");
-      b.cylinder(g, 0, 0.98, 0, 0.07, 0.18, "#8fb9bd");
-      b.cylinder(g, 0, 1.3, 0, f.w * 0.3, 0.46, "#a9d4d6");
-      b.cylinder(g, 0, 1.56, 0, f.w * 0.12, 0.06, "#7bb6bd");
-      b.box(g, 0, 0.62, f.d * 0.37, 0.24, 0.1, 0.04, "#677f80");
-      for (const sx of [-0.06, 0.06]) b.cylinder(g, sx, 0.5, f.d * 0.4, 0.022, 0.06, "#4d6263");
-      b.cylinder(g, f.w * 0.32, 0.6, f.d * 0.3, 0.035, 0.28, "#e7e3d6");
-      break;
-    }
-    case "printer": {
-      b.box(g, 0, 0.44, 0, f.w, 0.7, f.d, "#d0cabb");
-      b.box(g, 0, 0.82, -0.03, f.w * 0.82, 0.1, f.d * 0.75, "#e6dfd1");
-      b.box(g, 0, 0.87, 0.24, f.w * 0.6, 0.05, 0.25, "#f4eee0");
-      b.box(g, -f.w * 0.25, 0.65, f.d / 2 + 0.01, f.w * 0.28, 0.16, 0.02, "#4b5551");
-      // Señal eléctrica C: cable oscuro + enchufe amarillo.
-      b.box(g, f.w * 0.42, 0.55, f.d / 2 + 0.06, 0.05, 0.5, 0.05, "#2a2a2a");
-      b.box(g, f.w * 0.42, 0.28, f.d / 2 + 0.08, 0.14, 0.1, 0.07, "#e3c84a");
-      break;
-    }
-    case "rack": {
-      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#3d4347");
-      for (let i = 0; i < 5; i++) {
-        b.box(g, 0, 0.22 + i * (f.h / 5.4), f.d / 2 + 0.01, f.w - 0.14, 0.16, 0.02, "#4c5357");
-        b.box(g, -f.w * 0.28, 0.22 + i * (f.h / 5.4), f.d / 2 + 0.025, 0.06, 0.05, 0.02, i % 2 ? "#d1864d" : "#7ea99a");
-      }
-      // Señal eléctrica C: cables laterales + luces de servidor.
-      b.box(g, f.w / 2 + 0.03, f.h * 0.55, 0, 0.05, f.h * 0.7, 0.08, "#222222");
-      b.box(g, -f.w / 2 - 0.03, f.h * 0.5, 0, 0.05, f.h * 0.6, 0.08, "#2f3a3a");
-      for (let i = 0; i < 3; i++) {
-        b.sphere(g, f.w * 0.28, 0.32 + i * (f.h / 4.5), f.d / 2 + 0.05, 0.045, i % 2 ? "#ffd34d" : "#79e0a5");
-      }
-      break;
-    }
-    case "counter": {
-      b.box(g, 0, 0.45, 0, f.w, 0.86, f.d, "#9aa592");
-      b.box(g, 0, f.h - 0.02, 0, f.w + 0.06, 0.1, f.d + 0.08, "#e2d6c1");
-      for (let i = 0; i < 3; i++) {
-        b.box(g, -f.w / 3 + i * (f.w / 3), 0.45, f.d / 2 + 0.01, f.w / 3 - 0.08, 0.7, 0.02, "#adb8a5");
-        b.box(g, -f.w / 3 + i * (f.w / 3), 0.62, f.d / 2 + 0.03, 0.18, 0.03, 0.03, "#66705f");
-      }
-      if (detail) {
-        b.cylinder(g, f.w * 0.28, f.h + 0.13, 0, 0.09, 0.24, "#c4cbbd");
-        b.cylinder(g, -f.w * 0.2, f.h + 0.07, 0, 0.12, 0.08, "#d0d7c9");
-      }
-      // Señal K cocina: olla y sartén con aceite oscuro sobre el mostrador.
-      b.cylinder(g, -f.w * 0.28, f.h + 0.14, 0.08, 0.16, 0.14, "#8a8f8c");
-      b.cylinder(g, -f.w * 0.28, f.h + 0.22, 0.08, 0.13, 0.02, "#5a4631");
-      b.cylinder(g, f.w * 0.22, f.h + 0.1, -0.08, 0.18, 0.05, "#4a4a4a");
-      b.box(g, f.w * 0.22 + 0.22, f.h + 0.1, -0.08, 0.22, 0.04, 0.05, "#2b2b2b");
-      break;
-    }
-    case "fridge": {
-      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#dedbd0");
-      b.box(g, 0, f.h * 0.62, f.d / 2 + 0.02, f.w - 0.12, 0.03, 0.02, "#a8a69c");
-      b.box(g, -f.w * 0.28, f.h * 0.75, f.d / 2 + 0.05, 0.04, 0.3, 0.04, "#7b7d75");
-      // Sartén/olla K junto a la nevera para leer «grasa de cocina».
-      b.cylinder(g, f.w * 0.55, 0.08, f.d * 0.25, 0.16, 0.08, "#555555");
-      b.flat(g, f.w * 0.55, 0.13, f.d * 0.25, 0.26, 0.26, "#6e5132", 0.92);
-      break;
-    }
-    case "cart": {
-      b.box(g, 0, f.h, 0, f.w, 0.07, f.d, "#c7bfa9");
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          b.box(g, sx * (f.w / 2 - 0.08), f.h / 2, sz * (f.d / 2 - 0.08), 0.05, f.h, 0.05, "#8b8f88");
-        }
-      }
-      b.box(g, 0, f.h + 0.04, 0, f.w * 0.7, 0.06, f.d * 0.6, "#f0e9d8");
-      // Variante <2 = B líquido: bidones rojos + charco gasolina irisado al pie.
-      // Variante >=2 = D metálico: bidón plateado sin charco.
-      if (f.variant < 2) {
-        b.cylinder(g, -f.w * 0.22, f.h + 0.2, 0.05, 0.09, 0.3, "#c1272d");
-        b.cylinder(g, f.w * 0.18, f.h + 0.18, -0.04, 0.08, 0.26, "#a51f26");
-        b.flat(g, 0, 0.03, f.d * 0.62, f.w * 0.82, 0.5, "#7a5ea8", 0.82);
-        b.flat(g, -f.w * 0.2, 0.035, f.d * 0.62, f.w * 0.3, 0.3, "#3f7f9a", 0.7);
-      } else {
-        b.cylinder(g, 0, f.h + 0.18, 0, 0.1, 0.28, "#c9ced3");
-        b.box(g, 0, f.h + 0.34, 0, 0.1, 0.04, 0.1, "#8f979e");
-      }
-      break;
-    }
     case "tank": {
-      // Tanque de gasolina (fuego clase B): depósito rojo con franja de peligro.
-      b.box(g, 0, 0.08, 0, f.w * 0.92, 0.12, f.d * 0.7, "#5b5b55");
-      const body = b.cylinder(g, 0, f.h * 0.56, 0, f.w * 0.42, f.w * 0.86, "#c1272d");
-      body.rotation.z = Math.PI / 2;
-      b.box(g, -f.w * 0.18, f.h * 0.56, 0, 0.08, f.w * 0.84, f.d * 0.86, "#e3a008");
-      b.box(g, f.w * 0.18, f.h * 0.56, 0, 0.08, f.w * 0.84, f.d * 0.86, "#2b2b2b");
-      b.cylinder(g, f.w * 0.22, f.h * 0.92, 0, 0.07, 0.16, "#2c2b29");
-      b.cylinder(g, -f.w * 0.2, f.h * 0.9, 0, 0.05, 0.12, "#e3c84a");
-      b.flat(g, 0, 0.035, f.d * 0.55, f.w * 0.72, 0.42, "#7a5ea8", 0.8);
+      // Tanque de gasolina (fuego clase B): cisterna con zunchos, válvula,
+      // surtidor y charco irisado.
+      const r = f.w * 0.36;
+      const y = r + 0.2;
+      for (const s of [-1, 1]) b.soft(g, s * f.w * 0.26, 0.14, 0, 0.13, 0.28, f.d * 0.72, "#5b5f63", 0.03);
+      b.cylinder(g, 0, y, 0, r, f.w * 0.78, "#d0342f").rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) {
+        const end = b.sphere(g, s * f.w * 0.39, y, 0, r, "#b52a30");
+        end.scale.x = f.w * 0.2;
+        b.cylinder(g, s * f.w * 0.26, y, 0, r * 1.035, 0.07, "#f0cb45").rotation.z = Math.PI / 2;
+      }
+      const sign = b.box(g, 0, y + 0.04, r + 0.004, 0.24, 0.24, 0.02, "#f0cb45");
+      sign.rotation.z = Math.PI / 4;
+      b.sphere(g, 0, y + 0.02, r + 0.02, 0.055, "#2b2522", 1.1).scale.z = 0.02;
+      b.taper(g, 0, y + 0.085, r + 0.018, 0.035, 0.004, 0.08, "#2b2522", 6).scale.z = 0.25;
+      b.cylinder(g, 0, y + r + 0.05, 0, 0.09, 0.14, "#8d9296");
+      b.hoop(g, 0, y + r + 0.15, 0, 0.1, 0.02, "#e8743b").rotation.x = Math.PI / 2;
+      b.taper(g, -f.w * 0.3, y + r * 0.92, 0.1, 0.05, 0.05, 0.03, "#fff6e4").rotation.x = 0.5;
+      b.cylinder(g, f.w * 0.3, 0.3, r + 0.03, 0.03, 0.28, "#2b2522");
+      b.soft(g, f.w * 0.3, 0.14, r + 0.1, 0.07, 0.07, 0.2, "#8d9296", 0.02);
+      for (const [rad, c, h] of [[0.36, "#7a5ea8", 0.026], [0.24, "#4f93b0", 0.034], [0.11, "#8fd0b4", 0.041]] as const) b.taper(g, f.w * 0.12, h, f.d * 0.66, rad, rad, 0.008, c, 18).scale.z = 0.6;
       break;
     }
     case "ingot": {
-      // Lingote flamable metálico (fuego clase D): pilas de lingotes plateados.
-      const base = b.box(g, 0, 0.12, 0, f.w * 0.9, 0.24, f.d * 0.7, "#8f979e");
-      base.castShadow = true;
-      for (const sx of [-1, 0, 1]) {
-        b.box(g, sx * f.w * 0.28, 0.34, 0, f.w * 0.24, 0.2, f.d * 0.62, sx === 0 ? "#d7dce0" : "#c9ced3");
-      }
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * f.w * 0.14, 0.54, 0, f.w * 0.24, 0.2, f.d * 0.54, "#e2e7ea");
-      }
-      b.sphere(g, 0.06, 0.72, 0.04, 0.11, "#f2c14e", 0.7);
-      b.box(g, -f.w * 0.32, 0.3, f.d * 0.36, 0.16, 0.26, 0.02, "#e3a008");
-      break;
-    }
-    case "partition": {
-      b.box(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#7e9a90");
-      b.box(g, 0, f.h - 0.05, 0, f.w + 0.05, 0.08, f.d + 0.06, "#5e746c");
+      // Lingotes de metal combustible (fuego clase D) sobre un palé.
+      for (const z of [-1, 0, 1]) b.soft(g, 0, 0.14, z * f.d * 0.3, f.w * 0.98, 0.05, f.d * 0.24, "#c99a5e", 0.012);
+      for (const x of [-1, 0, 1]) b.box(g, x * f.w * 0.4, 0.06, 0, 0.1, 0.11, f.d * 0.86, "#8f6540");
+      const bar = (x: number, y: number, len: number, color: string) => {
+        b.soft(g, x, y - 0.03, 0, f.w * 0.27, 0.1, len, color, 0.02);
+        b.soft(g, x, y + 0.045, 0, f.w * 0.19, 0.07, len * 0.9, "#f4f7f8", 0.02);
+        b.box(g, x, y + 0.083, 0, f.w * 0.09, 0.006, len * 0.4, "#aeb8bf", false);
+      };
+      for (const x of [-1, 0, 1]) bar(x * f.w * 0.29, 0.25, f.d * 0.8, x ? "#c3cad0" : "#d9dfe3");
+      for (const x of [-1, 1]) bar(x * f.w * 0.145, 0.41, f.d * 0.74, "#e2e8eb");
+      bar(0, 0.57, f.d * 0.68, "#f2f5f6");
+      const sign = b.box(g, -f.w * 0.36, 0.3, f.d * 0.46, 0.2, 0.2, 0.02, "#e3a008");
+      sign.rotation.z = Math.PI / 4;
+      b.box(g, -f.w * 0.36, 0.3, f.d * 0.46 + 0.013, 0.03, 0.1, 0.006, "#2b2522", false);
       break;
     }
     case "tree": {
-      // Árbol de bosque: tronco fino y copa de varias bolas. La colisión es
-      // solo el tronco, así que Momo puede pasar bajo la copa.
+      // Cuatro especies de silueta distinta. La colisión es solo el tronco,
+      // así que Momo puede pasar bajo la copa.
+      const r = f.w * 1.1;
+      const species = roll(1);
+      if (species < 0.24) {
+        // Abedul: tronco claro con marcas y copa alta y ovalada.
+        b.taper(g, 0, f.h * 0.33, 0, 0.12, 0.085, f.h * 0.66, "#efe6d4", 10);
+        for (const [y, a] of [[0.14, 0.4], [0.27, 1.5], [0.4, 0.8]]) b.box(g, Math.sin(a) * 0.09, f.h * y, Math.cos(a) * 0.09, 0.1, 0.028, 0.05, "#5b4b41", false).rotation.y = a;
+        const [lo, hi] = pick([["#9dba5a", "#bcd277"], ["#e0b04a", "#f2cd6e"]], 2);
+        b.sphere(g, 0, f.h * 0.78, 0, r * 0.74, lo, 1.4);
+        b.sphere(g, r * 0.3, f.h * 0.94, r * 0.24, r * 0.46, hi, 1.25);
+        b.sphere(g, -r * 0.32, f.h * 0.7, r * 0.3, r * 0.42, hi, 1.15);
+        break;
+      }
+      const [trunk, root] = pick([["#7a5638", "#64442c"], ["#8a6242", "#6e4b32"]], 3);
+      b.taper(g, 0, f.h * 0.32, 0, 0.2 + f.w * 0.05, 0.12 + f.w * 0.03, f.h * 0.64, trunk, 10);
+      for (const a of [0.5, 2.6, 4.7]) b.taper(g, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.12, 0.03, 0.2, root, 6).rotation.set(-Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7);
+      if (species < 0.42) {
+        // En flor: nube rosa o blanca, con pétalos caídos alrededor.
+        const [lo, hi] = pick([["#eba3b5", "#f8c6d0"], ["#f3dfe0", "#fff6f2"]], 2);
+        b.sphere(g, 0, f.h * 0.78, 0, r * 0.88, lo, 0.8);
+        b.sphere(g, r * 0.55, f.h * 0.84, r * 0.2, r * 0.56, hi, 0.85);
+        b.sphere(g, -r * 0.5, f.h * 0.82, r * 0.28, r * 0.52, hi, 0.85);
+        for (let i = 0; i < 6; i++) b.sphere(g, Math.cos(i * 2.4) * (0.4 + i * 0.09), 0.08, Math.sin(i * 2.4) * (0.4 + i * 0.09), 0.045, hi, 0.25);
+        break;
+      }
       const leaf = ["#4f7a3f", "#5c8a48", "#3f6b39", "#6b9450"][f.variant % 4];
-      const leafLight = ["#6f9b55", "#7aaa5f", "#5c8a48", "#86b069"][f.variant % 4];
-      b.cylinder(g, 0, f.h * 0.34, 0, 0.16 + f.w * 0.04, f.h * 0.68, "#6b4f35");
-      b.cylinder(g, 0, 0.1, 0, f.w * 0.28, 0.2, "#5a412c");
-      const r = f.w * 1.15;
-      b.sphere(g, 0, f.h * 0.78, 0, r, leaf, 0.92);
-      b.sphere(g, r * 0.55, f.h * 0.9, r * 0.2, r * 0.66, leafLight, 0.9);
-      b.sphere(g, -r * 0.6, f.h * 0.84, -r * 0.18, r * 0.6, leaf, 0.95);
-      b.sphere(g, r * 0.15, f.h * 1.02, -r * 0.45, r * 0.52, leafLight, 1);
+      const light = ["#6f9b55", "#7aaa5f", "#5c8a48", "#86b069"][f.variant % 4];
+      b.sphere(g, 0, f.h * 0.78, 0, r, leaf, 0.86);
+      b.sphere(g, r * 0.5, f.h * 0.9, r * 0.2, r * 0.62, light, 0.9);
+      if (species < 0.7) {
+        // Frutal: manzanas o naranjas a la vista de la cámara.
+        const fruit = pick(["#e0503f", "#f09a3e", "#f2c94c"], 2);
+        for (const [x, y, z] of [[0.5, 0.62, 0.78], [-0.1, 0.72, 0.98], [0.9, 0.7, 0.4], [-0.55, 0.86, 0.72], [0.62, 0.98, 0.74]]) b.sphere(g, x * r, f.h * y, z * r, 0.1, fruit);
+      } else {
+        // Roble frondoso, a veces con nido.
+        b.sphere(g, -r * 0.55, f.h * 0.86, -r * 0.1, r * 0.6, light, 0.92);
+        if (roll(4) < 0.35) {
+          b.taper(g, r * 0.2, f.h * 0.79 + r * 0.72, r * 0.5, 0.11, 0.17, 0.1, "#8f6a44", 9);
+          for (const x of [-0.05, 0.05]) b.sphere(g, r * 0.2 + x, f.h * 0.79 + r * 0.72 + 0.06, r * 0.5, 0.05, "#bfe0e6", 1.2);
+        }
+      }
       break;
     }
     case "pine": {
-      // Pino alto: tronco recto y pisos de copa en cono, para el borde oscuro del bosque.
-      const greens = ["#2c4b30", "#33573a", "#3a6140", "#264229"];
-      b.cylinder(g, 0, f.h * 0.22, 0, 0.16 + f.w * 0.05, f.h * 0.44, "#553c29");
-      const tiers = 4;
+      // Pino alto para el borde del bosque: esbelto o rechoncho, siempre distinto.
+      const greens = pick([["#2f5236", "#3b6543", "#4a7a50"], ["#2c4b45", "#386057", "#48766a"], ["#3c5a30", "#4b6e3b", "#5f8748"]], 1);
+      const fat = 0.8 + roll(2) * 0.35;
+      const tiers = roll(3) < 0.5 ? 4 : 5;
+      b.taper(g, 0, f.h * 0.18, 0, 0.19, 0.12, f.h * 0.36, "#6b4a33", 8);
       for (let i = 0; i < tiers; i++) {
         const t = i / tiers;
-        const y = f.h * (0.26 + i * 0.18);
-        const hh = f.h * 0.34;
-        const r = f.w * (1.7 - t * 1.05);
-        const cone = new THREE.Mesh(b.unitCone, b.mat(greens[(i + f.variant) % greens.length]));
-        cone.position.set(0, y + hh / 2, 0);
-        cone.scale.set(r * 2, hh, r * 2);
-        cone.castShadow = true;
-        cone.receiveShadow = true;
-        g.add(cone);
+        const hh = f.h * (1.36 / tiers);
+        const tier = b.taper(g, 0, f.h * (0.2 + t * 0.78) + hh / 2, 0, f.w * fat * (1.5 - t * 1.05), 0.02, hh, greens[i % 3], 9);
+        tier.rotation.y = i * 0.5 + f.variant;
       }
       break;
     }
     case "log": {
-      // Tronco caído: cilindro tumbado con vetas y musgo.
+      // Tronco caído: corteza con nudos, anillos en los cortes y vida encima.
       const radius = f.d / 2;
-      const body = b.cylinder(g, 0, radius, 0, radius, f.w, "#7a5a3a");
+      const bark = pick(["#7d5a3b", "#8c6846", "#6b4b34"], 1);
+      const body = b.cylinder(g, 0, radius, 0, radius, f.w, bark);
       body.rotation.z = Math.PI / 2;
-      const bark = b.cylinder(g, 0, radius * 0.98, 0, radius * 0.92, f.w * 0.99, "#6a4b30");
-      bark.rotation.z = Math.PI / 2;
       for (const side of [-1, 1]) {
-        const cut = b.cylinder(g, side * (f.w / 2 + 0.005), radius, 0, radius * 0.86, 0.02, "#c9a978");
-        cut.rotation.z = Math.PI / 2;
-        const ring = b.cylinder(g, side * (f.w / 2 + 0.02), radius, 0, radius * 0.42, 0.015, "#a9895e");
-        ring.rotation.z = Math.PI / 2;
+        b.cylinder(g, side * (f.w / 2 - 0.05), radius, 0, radius * 1.05, 0.12, "#5d4230").rotation.z = Math.PI / 2;
+        b.cylinder(g, side * (f.w / 2 + 0.008), radius, 0, radius * 0.88, 0.02, "#e0c08c").rotation.z = Math.PI / 2;
+        for (const k of [0.62, 0.32]) b.hoop(g, side * (f.w / 2 + 0.02), radius, 0, radius * k, 0.012, "#b98d5a").rotation.y = Math.PI / 2;
       }
-      b.sphere(g, f.w * 0.18, radius * 1.75, 0.03, radius * 0.55, "#5f7f45", 0.5);
-      b.sphere(g, -f.w * 0.28, radius * 1.7, -0.04, radius * 0.4, "#6f8f4d", 0.5);
+      for (const [x, a] of [[-0.3, 0.7], [0.08, 1.1], [0.3, 0.5]]) b.box(g, x * f.w, radius + Math.sin(a) * radius * 0.98, Math.cos(a) * radius * 0.98, f.w * 0.16, 0.02, 0.035, "#5d4230", false).rotation.x = -a;
+      // Rama rota y un habitante distinto en cada tronco.
+      const snag = b.taper(g, -f.w * 0.24, radius * 2 + 0.08, -0.04, 0.075, 0.05, 0.26, bark, 8);
+      snag.rotation.z = 0.5;
+      const life = Math.floor(roll(2) * 3);
+      if (life === 0) {
+        for (const [x, z, s] of [[0.1, 0.05, 1], [0.2, -0.04, 0.7], [0.28, 0.1, 0.85]]) {
+          b.taper(g, x * f.w, radius * 1.95 + 0.06 * s, z, 0.03 * s, 0.024 * s, 0.13 * s, "#fbf0da", 8);
+          b.sphere(g, x * f.w, radius * 1.95 + 0.13 * s, z, 0.09 * s, "#dd5a45", 0.62);
+          b.sphere(g, x * f.w + 0.02, radius * 1.95 + 0.18 * s, z + 0.02, 0.02, "#fff6e8", 0.6);
+        }
+      } else if (life === 1) {
+        for (const [x, z, s] of [[0.02, 0.02, 1], [0.2, -0.04, 0.8], [0.33, 0.06, 0.6]]) b.sphere(g, x * f.w, radius * 1.86, z, radius * 0.72 * s, s === 0.8 ? "#93b45f" : "#6f9a4c", 0.42);
+        b.taper(g, f.w * 0.16, radius * 2.3, 0.02, 0.012, 0.01, 0.22, "#6f9a4c", 5);
+        b.sphere(g, f.w * 0.16, radius * 2.75, 0.02, 0.055, "#fff2b8", 0.7);
+      } else {
+        // Caracol de paseo.
+        b.sphere(g, f.w * 0.14, radius * 2 + 0.03, 0.02, 0.1, "#ecd3a4", 0.42).scale.x *= 1.5;
+        b.sphere(g, f.w * 0.12, radius * 2 + 0.12, 0.02, 0.1, "#d98a6b", 1);
+        b.hoop(g, f.w * 0.12, radius * 2 + 0.12, 0.09, 0.055, 0.015, "#a85b3a");
+        for (const z of [-0.02, 0.06]) b.taper(g, f.w * 0.14 + 0.13, radius * 2 + 0.1, z, 0.009, 0.014, 0.11, "#ecd3a4", 5);
+      }
       break;
     }
     case "stump": {
       const r = f.w / 2;
-      b.cylinder(g, 0, f.h / 2, 0, r, f.h, "#6d4e33");
-      b.cylinder(g, 0, f.h - 0.01, 0, r * 0.92, 0.06, "#c2a273");
-      b.cylinder(g, 0, f.h + 0.012, 0, r * 0.52, 0.02, "#a8875c");
-      for (const side of [-1, 0, 1]) {
-        b.box(g, side * r * 0.6, 0.07, r * 0.8, 0.16, 0.14, 0.34, "#5e4129");
-      }
+      b.taper(g, 0, f.h / 2, 0, r * 1.08, r * 0.92, f.h, "#7d5a3b", 12);
+      b.cylinder(g, 0, f.h + 0.004, 0, r * 0.86, 0.02, "#e0c08c");
+      for (const k of [0.62, 0.36, 0.14]) b.hoop(g, 0, f.h + 0.016, 0, r * k, 0.01, "#b98d5a").rotation.x = Math.PI / 2;
+      for (const a of [0.4, 1.9, 3.6, 5.1]) b.taper(g, Math.cos(a) * r * 1.02, 0.07, Math.sin(a) * r * 1.02, 0.13, 0.04, 0.2, "#64452e", 6).rotation.set(-Math.sin(a) * 0.8, 0, Math.cos(a) * 0.8);
+      if (roll(1) < 0.5) {
+        b.box(g, 0.08, f.h + 0.2, 0, 0.035, 0.46, 0.035, "#c99a5e").rotation.z = -0.5;
+        b.soft(g, -0.04, f.h + 0.06, 0, 0.2, 0.12, 0.05, "#c3cad0", 0.015).rotation.z = -0.5;
+      } else b.sphere(g, -r * 0.5, f.h * 0.9, r * 0.3, r * 0.34, "#7ba352", 0.5);
       break;
     }
     case "rock": {
-      b.sphere(g, 0, f.h * 0.42, 0, f.w * 0.55, "#8a8c83", 0.68);
-      b.sphere(g, f.w * 0.38, f.h * 0.28, f.w * 0.2, f.w * 0.3, "#777a72", 0.7);
-      b.sphere(g, -f.w * 0.3, f.h * 0.24, -f.w * 0.24, f.w * 0.26, "#9a9c92", 0.65);
-      b.sphere(g, 0, f.h * 0.62, 0, f.w * 0.22, "#6f8a4a", 0.25);
+      // Piedra tallada en facetas, con musgo o compañía según el sitio.
+      const tone = pick([["#9a9a92", "#b3b2a8", "#7d7d77"], ["#a89a8a", "#c1b3a1", "#877a6d"], ["#8f9aa0", "#abb5b9", "#727c82"]], 1);
+      const w = f.w;
+      b.taper(g, 0, f.h * 0.42, 0, w * 0.54, w * 0.36, f.h * 0.9, tone[0], 7);
+      b.taper(g, 0, f.h * 0.92, 0, w * 0.36, w * 0.19, f.h * 0.22, tone[1], 7);
+      const small = b.taper(g, w * 0.44, f.h * 0.25, w * 0.24, w * 0.26, w * 0.15, f.h * 0.54, tone[2], 6);
+      small.rotation.y = 0.6;
+      const extra = roll(2);
+      if (extra < 0.45) {
+        b.sphere(g, -w * 0.12, f.h * 0.93, w * 0.1, w * 0.2, "#7ba352", 0.4);
+        b.sphere(g, w * 0.4, f.h * 0.5, w * 0.24, w * 0.12, "#93b45f", 0.45);
+      } else if (extra < 0.7) {
+        for (const [x, z] of [[-0.46, 0.34], [-0.3, 0.5]]) {
+          b.taper(g, x * w, 0.1, z * w, 0.012, 0.01, 0.2, "#6f9a4c", 5);
+          b.sphere(g, x * w, 0.22, z * w, 0.06, "#fff4ea", 0.6);
+          b.sphere(g, x * w, 0.25, z * w, 0.03, "#f2c94c", 0.6);
+        }
+      } else if (extra < 0.85) {
+        // Mariquita tomando el sol.
+        b.sphere(g, 0.02, f.h * 1.05, w * 0.06, 0.07, "#dd4f3e", 0.7);
+        b.sphere(g, 0.06, f.h * 1.05, w * 0.06 + 0.05, 0.035, "#33292a", 0.8);
+      }
       break;
     }
     case "tent": {
@@ -400,8 +227,15 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         for (const side of [-1, 1]) {
           const panel = b.box(g, side * halfW * 0.5, eaveY + roofH / 2, 0, slope, 0.07, f.d + 0.34, side > 0 ? green : cream);
           panel.rotation.z = -side * angle;
-          const trim = b.box(g, side * halfW * 0.5 - side * 0.02, eaveY + roofH + 0.04, 0, slope + 0.06, 0.09, f.d + 0.42, gold);
-          trim.rotation.z = -side * angle;
+          // Ribete dorado solo en los bordes: antes una losa tapaba todo el techo.
+          for (const s of [-1, 1]) {
+            const trim = b.box(g, side * halfW * 0.5, eaveY + roofH / 2 + 0.02, s * (f.d / 2 + 0.15), slope + 0.04, 0.1, 0.1, gold);
+            trim.rotation.z = -side * angle;
+          }
+          for (const z of [-0.45, 0.45]) {
+            const band = b.box(g, side * halfW * 0.5, eaveY + roofH / 2 + 0.012, z, slope, 0.075, 0.26, side > 0 ? cream : green);
+            band.rotation.z = -side * angle;
+          }
         }
         const ridge = b.cylinder(g, 0, eaveY + roofH + 0.06, 0, 0.07, f.d + 0.46, gold);
         ridge.rotation.x = Math.PI / 2;
@@ -437,40 +271,83 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       }
       // Tienda de campaña tipo A: dos faldones inclinados que suben desde el
       // suelo hasta la cumbrera.
-      const fabric = ["#4f7f5e", "#c9744c", "#c9483a", "#f4f1e8"][f.variant % 4];
-      const fabricDark = ["#3f6b4e", "#a85b3a", "#a5342b", "#d9d3c4"][f.variant % 4];
+      const service = f.variant % 4 >= 2;
+      const [fabric, fabricDark, trim] = service
+        ? [["#d0493c", "#ac372d", "#f5d25a"], ["#f7f2e4", "#ddd5c2", "#d0493c"]][(f.variant % 4) - 2]
+        : pick([["#5f9a72", "#4a7f5c", "#f5e3b0"], ["#dd8450", "#bd6a3c", "#fff0d0"], ["#5f93b0", "#497a96", "#f7d98a"], ["#e0b04a", "#c0923a", "#fff6df"], ["#a97fae", "#8d6592", "#fbe3ea"]], 1);
       const halfW = f.w / 2;
       const slope = Math.hypot(halfW, f.h);
       const angle = Math.atan2(f.h, halfW);
+      const nx = f.h / slope;
+      const ny = halfW / slope;
+      const strip = (side: number, z: number, depth: number, color: string) => {
+        b.box(g, side * (f.w * 0.25 + nx * 0.035), f.h * 0.5 + ny * 0.035, z, slope * 0.985, 0.03, depth, color).rotation.z = -side * angle;
+      };
+      const pattern = Math.floor(roll(2) * 3);
       for (const side of [-1, 1]) {
         const panel = b.box(g, side * f.w * 0.25, f.h * 0.5, 0, slope, 0.06, f.d, side > 0 ? fabric : fabricDark);
         panel.rotation.z = -side * angle;
-      }
-      // Cumbrera y faldones triangulares en las dos bocas. Sin ellos la tienda
-      // se veía como una lona inclinada.
-      const ridge = b.cylinder(g, 0, f.h + 0.02, 0, 0.055, f.d + 0.16, "#6e5a44");
-      ridge.rotation.x = Math.PI / 2;
-      b.gable(g, 0, 0, f.d / 2, f.w, f.h, 0.07, fabric);
-      b.gable(g, 0, 0, -f.d / 2, f.w, f.h, 0.07, fabricDark);
-      // Puerta oscura en la cara delantera y felpudo a la entrada.
-      b.box(g, 0, f.h * 0.26, f.d / 2 + 0.06, f.w * 0.3, f.h * 0.52, 0.03, "#241c14");
-      b.box(g, 0, f.h * 0.53, f.d / 2 + 0.075, f.w * 0.34, 0.04, 0.03, fabricDark);
-      b.flat(g, 0, 0.032, f.d / 2 + 0.38, f.w * 0.42, 0.55, fabricDark);
-      // Estacas y vientos.
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          b.cylinder(g, sx * halfW * 0.92, 0.08, sz * f.d * 0.46, 0.022, 0.16, "#2c2b29");
-          b.box(g, sx * halfW * 0.55, 0.02, sz * f.d * 0.6, 0.02, 0.015, f.d * 0.22, "#d9cbb0", false);
+        for (const s of [-1, 1]) strip(side, s * (f.d / 2 - 0.05), 0.12, trim);
+        if (service || pattern === 0) strip(side, 0, 0.26, trim);
+        else if (pattern === 1) for (const z of [-0.45, 0, 0.45]) strip(side, z, 0.13, trim);
+        else {
+          // Remiendos cosidos por su dueño.
+          for (const [k, z, c] of [[0.32, 0.4, "#e2806a"], [0.62, -0.35, "#8fb0cf"], [0.5, 0.05, "#f0c668"]] as const) {
+            const patch = b.box(g, side * (halfW * (1 - k) + nx * 0.036), f.h * k + ny * 0.036, z, 0.3, 0.02, 0.28, c, false);
+            patch.rotation.z = -side * angle;
+          }
         }
       }
+      b.cylinder(g, 0, f.h + 0.02, 0, 0.05, f.d + 0.2, "#8a6242").rotation.x = Math.PI / 2;
+      for (const s of [-1, 1]) b.sphere(g, 0, f.h + 0.02, s * (f.d / 2 + 0.11), 0.075, trim);
+      b.gable(g, 0, 0, f.d / 2, f.w, f.h, 0.07, fabric);
+      b.gable(g, 0, 0, -f.d / 2, f.w, f.h, 0.07, fabricDark);
+      // Entrada triangular con las solapas recogidas y luz dentro.
+      b.gable(g, 0, 0.02, f.d / 2 + 0.03, f.w * 0.46, f.h * 0.74, 0.05, "#3a2a20");
+      b.gable(g, 0, 0.02, f.d / 2 + 0.045, f.w * 0.27, f.h * 0.4, 0.05, "#e59a4a");
+      for (const s of [-1, 1]) {
+        const flap = b.soft(g, s * f.w * 0.2, f.h * 0.3, f.d / 2 + 0.08, 0.15, f.h * 0.62, 0.07, trim, 0.03);
+        flap.rotation.z = s * 0.42;
+      }
+      b.taper(g, 0, 0.03, f.d / 2 + 0.38, 0.4, 0.4, 0.025, trim, 16).scale.z = 0.62;
+      b.taper(g, 0, 0.036, f.d / 2 + 0.38, 0.31, 0.31, 0.025, fabricDark, 16).scale.z = 0.62;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        b.taper(g, sx * halfW * 1.02, 0.08, sz * f.d * 0.44, 0.02, 0.03, 0.18, "#8a6242", 6).rotation.z = sx * 0.3;
+      }
       if (f.variant % 4 === 2) {
-        // Carpa de bomberos: franja amarilla y emblema.
-        b.box(g, 0, f.h * 0.45, f.d / 2 + 0.05, f.w * 0.55, 0.12, 0.03, "#f5d25a");
-        b.sphere(g, 0, f.h * 0.78, f.d / 2 + 0.04, 0.11, "#f5d25a", 0.55);
+        // Bomberos: escudo dorado y manguera enrollada.
+        b.sphere(g, 0, f.h * 0.85, f.d / 2 + 0.05, 0.12, "#f5d25a", 1.1).scale.z = 0.05;
+        for (const r of [0.2, 0.13]) b.hoop(g, f.w * 0.38, 0.06, f.d / 2 + 0.32, r, 0.045, "#e6d2a8").rotation.x = Math.PI / 2;
+        b.taper(g, f.w * 0.38 + 0.24, 0.07, f.d / 2 + 0.42, 0.045, 0.03, 0.16, "#e0b24c", 8).rotation.z = Math.PI / 2;
       } else if (f.variant % 4 === 3) {
-        // Puesto de primeros auxilios: cruz roja en la lona.
-        b.box(g, 0, f.h * 0.6, f.d / 2 + 0.05, 0.11, 0.34, 0.03, "#c1272d");
-        b.box(g, 0, f.h * 0.6, f.d / 2 + 0.06, 0.34, 0.11, 0.03, "#c1272d");
+        // Primeros auxilios: cruz grande en la lona y botiquín.
+        for (const side of [-1, 1]) for (const [a, c] of [[0.46, 0.16], [0.16, 0.46]]) {
+          b.box(g, side * (f.w * 0.25 + nx * 0.056), f.h * 0.5 + ny * 0.056, 0, a, 0.02, c, side > 0 ? "#fffaf0" : "#fffaf0", false).rotation.z = -side * angle;
+        }
+        b.soft(g, f.w * 0.38, 0.16, f.d / 2 + 0.32, 0.36, 0.26, 0.2, "#fffaf0", 0.04);
+        b.box(g, f.w * 0.38, 0.16, f.d / 2 + 0.425, 0.05, 0.15, 0.01, "#d0493c", false);
+        b.box(g, f.w * 0.38, 0.16, f.d / 2 + 0.425, 0.15, 0.05, 0.01, "#d0493c", false);
+        b.hoop(g, f.w * 0.38, 0.29, f.d / 2 + 0.32, 0.07, 0.014, "#d0493c", Math.PI);
+      } else {
+        // Lo que dejó fuera quien duerme aquí.
+        const x = f.w * 0.36;
+        const z = f.d / 2 + 0.3;
+        const owner = Math.floor(roll(3) * 3);
+        if (owner === 0) {
+          for (const s of [-1, 1]) {
+            b.soft(g, x + s * 0.08, 0.05, z + 0.04, 0.12, 0.09, 0.24, "#7a4a34", 0.035);
+            b.soft(g, x + s * 0.08, 0.15, z - 0.03, 0.12, 0.17, 0.12, "#8f5d3b", 0.035);
+          }
+        } else if (owner === 1) {
+          b.soft(g, x, 0.23, z, 0.36, 0.42, 0.24, "#4f8a92", 0.08);
+          b.soft(g, x, 0.17, z + 0.14, 0.26, 0.2, 0.08, "#3f7078", 0.03);
+          b.cylinder(g, x, 0.49, z, 0.075, 0.42, "#e59a6a").rotation.z = Math.PI / 2;
+        } else {
+          b.taper(g, x, 0.04, z, 0.1, 0.08, 0.06, "#3d4247");
+          b.taper(g, x, 0.16, z, 0.075, 0.075, 0.18, "#ffe08a");
+          b.taper(g, x, 0.28, z, 0.1, 0.03, 0.07, "#3d4247");
+          b.hoop(g, x, 0.31, z, 0.065, 0.01, "#3d4247", Math.PI);
+        }
       }
       break;
     }
@@ -561,7 +438,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.gable(g, 0, wallTop, -f.d / 2, f.w, roofH, 0.1, "#a67c4e");
       // Chimenea de piedra.
       b.box(g, -f.w * 0.28, wallTop + roofH * 0.62, -f.d * 0.14, 0.48, roofH + 0.5, 0.48, "#8f8b80");
-      b.box(g, -f.w * 0.28, wallTop + roofH + 0.9, -f.d * 0.14, 0.58, 0.12, 0.58, "#6f6b62");
+      b.box(g, -f.w * 0.28, wallTop + roofH * 1.12 + 0.3, -f.d * 0.14, 0.58, 0.12, 0.58, "#6f6b62");
       // Puerta y ventanas en la fachada delantera (+z).
       b.box(g, 0, 0.2 + 0.58, f.d / 2 + 0.05, 0.86, 1.16, 0.06, "#5a3d26");
       b.box(g, 0, 0.2 + 1.19, f.d / 2 + 0.06, 1.02, 0.08, 0.08, "#3f2a1a");
@@ -576,6 +453,25 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       // Ventana lateral visible (+x).
       b.box(g, f.w / 2 + 0.03, 0.2 + 0.78, 0, 0.05, 0.6, 0.86, "#3f2a1a");
       b.box(g, f.w / 2 + 0.055, 0.2 + 0.78, 0, 0.03, 0.44, 0.7, "#f5d47a");
+      // Vida de la casona: jardineras, tejas, corona en la puerta y leña.
+      for (const sx of [-1, 1]) {
+        const wx = sx * f.w * 0.27;
+        b.soft(g, wx, 0.2 + 0.36, f.d / 2 + 0.14, 0.78, 0.13, 0.17, "#7a4b35", 0.03);
+        for (let k = 0; k < 5; k++) b.sphere(g, wx - 0.29 + k * 0.145, 0.2 + 0.47, f.d / 2 + 0.15, 0.08, k % 2 ? "#75a050" : ["#f08a8a", "#f7cf5b", "#fff6ea"][k / 2], 0.85);
+        const side = sx;
+        for (let k = 1; k < 5; k++) {
+          const u = k / 5;
+          const tile = b.box(g, side * halfW * (1 - u) + side * 0.045, wallTop + roofH * u + 0.06, 0, 0.07, 0.05, f.d + 0.46, k % 2 ? "#935c42" : "#5f3626");
+          tile.rotation.z = -side * angle;
+        }
+      }
+      b.hoop(g, 0, 0.2 + 0.86, f.d / 2 + 0.1, 0.13, 0.04, "#5f8a45");
+      b.sphere(g, 0, 0.2 + 0.73, f.d / 2 + 0.13, 0.045, "#d9483b");
+      for (let k = 0; k < 6; k++) {
+        const log = b.cylinder(g, f.w / 2 + 0.16, 0.12 + Math.floor(k / 3) * 0.19, -f.d * 0.3 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.1, 0.42, k % 2 ? "#8c6846" : "#7a5638");
+        log.rotation.z = Math.PI / 2;
+        b.cylinder(g, f.w / 2 + 0.375, 0.12 + Math.floor(k / 3) * 0.19, -f.d * 0.3 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.08, 0.012, "#e9cf9f").rotation.z = Math.PI / 2;
+      }
       // Porche: tejadillo, postes, suelo y escalón.
       b.box(g, 0, 0.2 + 1.34, f.d / 2 + 0.5, f.w * 0.62, 0.08, 1.0, "#7a4b35");
       for (const sx of [-1, 1]) {
@@ -586,42 +482,75 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "grill": {
-      // Asador de campamento: parrilla metálica con brasas y chimenea.
-      const metal = "#3d4347";
-      b.box(g, 0, 0.5, 0, f.w * 0.82, 0.42, f.d * 0.72, metal);
-      b.box(g, 0, 0.73, 0, f.w * 0.86, 0.05, f.d * 0.76, "#555c62");
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          b.box(g, sx * f.w * 0.34, 0.2, sz * f.d * 0.26, 0.07, 0.4, 0.07, "#2c3033");
+      // Asador de barril: brasas, parrilla con comida, tapa y utensilios.
+      const paint = pick(["#c9573f", "#4b6d78", "#5b5a4c"], 1);
+      const y = 0.62;
+      const barrel = b.cylinder(g, 0, y, 0, f.d * 0.36, f.w * 0.76, paint);
+      barrel.rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) {
+        b.cylinder(g, s * f.w * 0.385, y, 0, f.d * 0.38, 0.05, "#3d4247").rotation.z = Math.PI / 2;
+        for (const z of [-1, 1]) b.taper(g, s * f.w * 0.29, 0.26, z * f.d * 0.24, 0.028, 0.035, 0.52, "#3d4247", 7).rotation.x = -z * 0.16;
+      }
+      b.soft(g, 0, y + 0.16, 0.02, f.w * 0.72, 0.17, f.d * 0.68, "#3d4247", 0.03);
+      b.box(g, 0, y + 0.25, 0.02, f.w * 0.66, 0.02, f.d * 0.6, "#e8743b");
+      for (let i = 0; i < 9; i++) b.box(g, -f.w * 0.3 + i * f.w * 0.075, y + 0.275, 0.02, 0.018, 0.018, f.d * 0.62, "#c9ced3");
+      // Zanahorias, brochetas y mazorcas.
+      const menu = roll(2) < 0.5;
+      for (let i = 0; i < 4; i++) {
+        const x = -f.w * 0.22 + i * f.w * 0.145;
+        if (menu) {
+          b.taper(g, x, y + 0.32, 0.03, 0.012, 0.045, 0.3, "#ee8434", 8).rotation.x = Math.PI / 2;
+          b.sphere(g, x, y + 0.325, -0.14, 0.045, "#7bab55", 0.7);
+        } else {
+          b.cylinder(g, x, y + 0.31, 0.04, 0.009, 0.46, "#c99a5e").rotation.x = Math.PI / 2;
+          for (const [z, c] of [[-0.09, "#d9573f"], [0.0, "#f0c668"], [0.09, "#7bab55"], [0.18, "#b5714a"]] as const) b.sphere(g, x, y + 0.32, z, 0.05, c, 0.9);
         }
       }
-      // Brasas y rejilla.
-      for (let i = 0; i < 5; i++) {
-        b.sphere(g, -f.w * 0.3 + i * (f.w * 0.15), 0.76, (i % 2 ? 0.1 : -0.08), 0.07, i % 2 ? "#e8822f" : "#f2b632", 0.55);
-      }
-      for (let i = 0; i < 7; i++) {
-        b.box(g, -f.w * 0.34 + i * (f.w * 0.113), 0.82, 0, 0.025, 0.03, f.d * 0.66, "#c9ced3");
-      }
-      b.box(g, f.w * 0.2, 1.06, -f.d * 0.24, 0.16, 0.56, 0.16, metal);
-      b.box(g, 0, 0.74, f.d * 0.42, f.w * 0.5, 0.04, 0.18, "#5a3d26");
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * f.w * 0.4, 0.66, f.d * 0.42, 0.05, 0.05, 0.05, "#6d5138");
-      }
+      // Tapa abierta por detrás, chimenea y balda lateral.
+      const lid = b.soft(g, 0, y + 0.42, -f.d * 0.42, f.w * 0.72, 0.36, 0.08, paint, 0.035);
+      lid.rotation.x = -0.35;
+      b.soft(g, 0, y + 0.6, -f.d * 0.38, f.w * 0.24, 0.035, 0.05, "#e6d2a8", 0.015);
+      b.cylinder(g, f.w * 0.3, y + 0.5, -f.d * 0.34, 0.055, 0.55, "#3d4247");
+      b.taper(g, f.w * 0.3, y + 0.8, -f.d * 0.34, 0.1, 0.02, 0.08, "#3d4247", 10);
+      b.soft(g, 0, y + 0.1, f.d * 0.46, f.w * 0.7, 0.045, 0.2, "#d3a26c", 0.015);
+      b.taper(g, -f.w * 0.24, y + 0.18, f.d * 0.46, 0.035, 0.03, 0.12, "#d9483b", 8);
+      b.taper(g, -f.w * 0.15, y + 0.18, f.d * 0.46, 0.035, 0.03, 0.12, "#f0c668", 8);
+      b.box(g, f.w * 0.12, y + 0.135, f.d * 0.46, 0.36, 0.018, 0.03, "#8d9296");
       break;
     }
     case "crate": {
-      // Caja de madera de verdad: tablas, esquinas metálicas y tapa.
-      const plank = f.variant % 2 ? "#b98f61" : "#a88157";
-      const plankDark = f.variant % 2 ? "#8f6a44" : "#7c5c3c";
-      b.box(g, 0, f.h * 0.45, 0, f.w * 0.88, f.h * 0.86, f.d * 0.86, plank);
+      // Caja de leña de listones separados, con carga a la vista.
+      const [plank, dark] = pick([["#cda06b", "#a87a4b"], ["#b98a5a", "#8f6540"], ["#d8b684", "#b08a58"]], 1);
+      const w = f.w * 0.9;
+      const d = f.d * 0.88;
+      const h = f.h * 0.82;
+      b.box(g, 0, h * 0.45, 0, w - 0.1, h * 0.86, d - 0.1, "#6b4a33");
       for (let i = 0; i < 3; i++) {
-        b.box(g, 0, f.h * (0.2 + i * 0.26), f.d * 0.44, f.w * 0.8, f.h * 0.18, 0.03, plankDark);
+        const y = h * (0.18 + i * 0.31);
+        for (const s of [-1, 1]) {
+          b.soft(g, 0, y, s * (d / 2 - 0.02), w, h * 0.24, 0.05, i % 2 ? plank : dark, 0.012);
+          b.soft(g, s * (w / 2 - 0.02), y, 0, 0.05, h * 0.24, d - 0.04, i % 2 ? dark : plank, 0.012);
+        }
       }
-      b.box(g, 0, f.h * 0.9, 0, f.w * 0.92, 0.06, f.d * 0.9, "#8a6844");
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * f.w * 0.4, f.h * 0.45, f.d * 0.44, 0.06, f.h * 0.8, 0.035, "#5d5348");
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        b.soft(g, sx * (w / 2 - 0.02), h / 2, sz * (d / 2 - 0.02), 0.1, h, 0.1, dark, 0.02);
+        b.sphere(g, sx * (w / 2 - 0.02), h * 0.8, sz * (d / 2 + 0.03), 0.018, "#e6d2a8");
       }
-      b.box(g, 0, f.h * 0.5, f.d * 0.445, f.w * 0.22, f.h * 0.14, 0.025, "#f2e8d4");
+      // Leña asomando y una herramienta o una manta encima.
+      for (let i = 0; i < 4; i++) {
+        const x = -w * 0.3 + i * w * 0.2;
+        b.cylinder(g, x, h + 0.03 + (i % 2) * 0.05, 0, 0.095, d * 0.84, i % 2 ? "#8c6846" : "#7a5638").rotation.x = Math.PI / 2;
+        for (const s of [-1, 1]) b.cylinder(g, x, h + 0.03 + (i % 2) * 0.05, s * d * 0.425, 0.075, 0.012, "#e9cf9f").rotation.x = Math.PI / 2;
+      }
+      if (roll(2) < 0.5) {
+        b.box(g, 0.04, h + 0.2, 0.02, 0.62, 0.035, 0.04, "#c99a5e").rotation.set(0, 0.5, 0.06);
+        b.soft(g, 0.27, h + 0.2, -0.11, 0.14, 0.05, 0.22, "#d9573f", 0.015).rotation.y = 0.5;
+      } else {
+        const cloth = pick(["#d9573f", "#5f8fa8", "#e0b35a"], 3);
+        b.soft(g, -w * 0.12, h + 0.14, 0, w * 0.46, 0.05, d * 0.94, cloth, 0.02);
+        b.soft(g, -w * 0.12, h - 0.02, d / 2 + 0.03, w * 0.46, 0.3, 0.03, cloth, 0.012);
+        b.box(g, -w * 0.12, h - 0.02, d / 2 + 0.048, w * 0.46, 0.05, 0.006, "#fff3da", false);
+      }
       break;
     }
     case "arch": {
@@ -638,7 +567,13 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         const by = beamY - 0.1;
         const brace = b.box(g, (ax + bx) / 2, (ay + by) / 2, 0, Math.hypot(bx - ax, by - ay), 0.12, 0.16, "#8a6844");
         brace.rotation.z = Math.atan2(by - ay, bx - ax);
-        b.sphere(g, side * postX, beamY - 0.02, 0, 0.12, "#d8b25a");
+        b.sphere(g, side * postX, beamY + 0.24, 0, 0.12, "#d8b25a");
+        // Farolillo y enredadera en cada poste.
+        b.box(g, side * (postX - 0.3), beamY - 0.2, 0.2, 0.014, 0.2, 0.014, "#3f2a1a");
+        b.taper(g, side * (postX - 0.3), beamY - 0.37, 0.2, 0.08, 0.1, 0.16, pick(["#ffd27a", "#f7a58a", "#bfe0a8"], 1), 8);
+        for (let k = 0; k < 6; k++) b.sphere(g, side * postX + Math.cos(k * 1.9) * 0.13, 0.25 + k * 0.24, Math.sin(k * 1.9) * 0.13, 0.085, k % 2 ? "#75a050" : "#5f8a45", 0.8);
+        const petal = pick(["#f08a8a", "#fff6ea", "#c3a0e6", "#f7cf5b"], 2);
+        for (const [y, a] of [[0.55, 0.9], [1.05, 0.5], [1.45, 1.2]]) b.sphere(g, side * postX + Math.sin(a) * 0.19, y, Math.cos(a) * 0.19, 0.05, petal, 0.7);
       }
       b.box(g, 0, beamY, 0, f.w + 0.34, 0.2, 0.3, "#8a6844");
       b.box(g, 0, beamY + 0.14, 0, f.w + 0.12, 0.08, 0.36, "#6d5138");
@@ -675,60 +610,131 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "undergrowth": {
-      // Maleza atravesable: matas bajas que decoran sin bloquear.
-      const tones = ["#5f7f45", "#6f8f4d", "#4f7040", "#7a9a58"];
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + f.variant * 0.7;
-        const r = f.w * (0.14 + (i % 3) * 0.08);
-        b.sphere(g, Math.cos(a) * f.w * 0.28, f.h * 0.42, Math.sin(a) * f.w * 0.28, r, tones[(i + f.variant) % tones.length], 0.62);
+      // Maleza atravesable: arbusto, helecho, hierba alta, setas o bayas.
+      const tones = ["#5f8a45", "#75a050", "#4f7a40", "#8bb060"];
+      const kind = roll(1);
+      const tone = (i: number) => tones[(i + f.variant) % tones.length];
+      if (kind < 0.34) {
+        b.sphere(g, 0, f.h * 0.5, 0, f.w * 0.28, tone(0), 0.78);
+        b.sphere(g, f.w * 0.24, f.h * 0.4, f.w * 0.1, f.w * 0.19, tone(1), 0.75);
+        if (roll(2) < 0.45) {
+          const berry = pick(["#d9483b", "#7a5ea8", "#f2c94c"], 3);
+          for (const [x, y, z] of [[0.08, 0.95, 0.2], [-0.13, 0.85, 0.2], [0.3, 0.72, 0.22], [0.2, 0.9, 0.02]]) b.sphere(g, x * f.w, y * f.h, z * f.w, 0.035, berry);
+        } else b.sphere(g, -f.w * 0.2, f.h * 0.38, f.w * 0.14, f.w * 0.17, tone(3), 0.75);
+      } else if (kind < 0.62) {
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.785 + f.variant;
+          const frond = b.taper(g, Math.cos(a) * f.w * 0.2, f.h * 0.5, Math.sin(a) * f.w * 0.2, 0.07, 0.006, f.w * 0.56, tone(i % 2), 4);
+          frond.rotation.set(Math.sin(a) * 0.95, 0, -Math.cos(a) * 0.95);
+        }
+      } else if (kind < 0.88) {
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.4;
+          const d = f.w * 0.05 * Math.sqrt(i) * 1.6;
+          const h = f.h * (1.35 - (i % 3) * 0.25);
+          b.taper(g, Math.cos(a) * d, h / 2, Math.sin(a) * d, 0.035, 0.004, h, tone(i % 3), 4).rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
+        }
+      } else {
+        const cap = pick(["#dd5a45", "#d9a05a", "#b79ad8"], 3);
+        for (const [x, z, s] of [[0, 0, 1], [0.2, 0.1, 0.7], [-0.15, 0.16, 0.6]]) {
+          b.taper(g, x * f.w, 0.09 * s, z * f.w, 0.045 * s, 0.035 * s, 0.18 * s, "#fbf0da", 7);
+          b.taper(g, x * f.w, 0.21 * s, z * f.w, 0.14 * s, 0.03 * s, 0.12 * s, cap, 10);
+          b.sphere(g, x * f.w + 0.05 * s, 0.23 * s, z * f.w + 0.05 * s, 0.022, "#fff6e8", 0.8);
+        }
       }
-      b.sphere(g, 0, f.h * 0.55, 0, f.w * 0.26, tones[f.variant % tones.length], 0.7);
       break;
     }
     case "flower": {
-      // Flores silvestres atravesables: tallo corto y corola de color.
-      const petals = ["#f2c94c", "#f08a8a", "#f4f1e8", "#c9a6e0"];
-      const petal = petals[f.variant % petals.length];
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2 + f.variant * 0.8;
-        const ox = Math.cos(a) * f.w * 0.34;
-        const oz = Math.sin(a) * f.w * 0.34;
-        b.cylinder(g, ox, f.h * 0.4, oz, 0.015, f.h * 0.8, "#5f8a4a");
-        b.sphere(g, ox, f.h * 0.85, oz, f.w * 0.13, petal, 0.6);
-        b.sphere(g, ox, f.h * 0.92, oz, f.w * 0.055, "#f5d25a", 0.7);
+      // Flores silvestres atravesables: margaritas, tulipanes o campanillas.
+      const petal = ["#f7cf5b", "#f08a8a", "#fff6ea", "#c3a0e6"][f.variant % 4];
+      const kind = Math.floor(roll(1) * 3);
+      const count = 3 + Math.floor(roll(2) * 2);
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + f.variant * 0.8;
+        const x = Math.cos(a) * f.w * 0.32;
+        const z = Math.sin(a) * f.w * 0.32;
+        const h = f.h * (1 - (i % 2) * 0.22);
+        b.taper(g, x, h * 0.45, z, 0.012, 0.01, h * 0.9, "#5f8a4a", 4);
+        if (kind === 0) {
+          for (let k = 0; k < 5; k++) b.sphere(g, x + Math.cos(k * 1.257) * 0.045, h * 0.92, z + Math.sin(k * 1.257) * 0.045, 0.034, petal, 0.5);
+          b.sphere(g, x, h * 0.96, z, 0.028, "#f0a83e", 0.7);
+        } else if (kind === 1) b.taper(g, x, h * 0.95, z, 0.03, 0.055, 0.1, petal, 6);
+        else for (const [dy, s] of [[0, 1], [-0.05, -1], [-0.1, 1]]) b.taper(g, x + s * 0.03, h * 0.98 + dy, z, 0.035, 0.012, 0.05, petal, 6);
+        b.sphere(g, x * 0.7, 0.03, z * 0.7, 0.05, "#75a050", 0.4);
       }
       break;
     }
     case "campfire": {
-      // Fogata: anillo de piedras, leños quemados y ceniza.
-      const stones = 8;
-      for (let i = 0; i < stones; i++) {
-        const a = (i / stones) * Math.PI * 2;
-        b.sphere(g, Math.cos(a) * f.w * 0.46, 0.1, Math.sin(a) * f.d * 0.46, 0.16, i % 2 ? "#8a8c83" : "#777a72", 0.7);
+      // Fogata: piedras irregulares, leña en pirámide y algo en el fuego.
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const s = 0.13 + roll(20 + i) * 0.06;
+        b.taper(g, Math.cos(a) * f.w * 0.46, s * 0.4, Math.sin(a) * f.d * 0.46, s * 1.1, s * 0.75, s * 0.8, i % 3 ? "#a19e94" : "#86847c", 6).rotation.y = i;
       }
-      b.flat(g, 0, 0.03, 0, f.w * 0.62, f.d * 0.62, "#5d5a52");
-      for (const rot of [0.4, -0.6, 1.2]) {
-        const log = b.box(g, 0, 0.13, 0, f.w * 0.6, 0.11, 0.14, "#3e2c1e");
-        log.rotation.y = rot;
+      b.taper(g, 0, 0.03, 0, f.w * 0.4, f.w * 0.36, 0.03, "#4f4840", 14);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257;
+        const stick = b.taper(g, Math.cos(a) * 0.16, 0.17, Math.sin(a) * 0.16, 0.055, 0.045, 0.46, i % 2 ? "#6b4a33" : "#4a3325", 7);
+        stick.rotation.set(-Math.sin(a) * 0.85, 0, Math.cos(a) * 0.85);
       }
-      for (const [dx, dz] of [[-0.12, 0.08], [0.16, -0.1], [0.02, -0.2]] as const) {
-        b.sphere(g, dx, 0.1, dz, 0.05, "#d97b32");
+      for (const [x, z] of [[-0.14, 0.12], [0.18, -0.08], [0.04, 0.2], [-0.05, -0.18]]) b.sphere(g, x, 0.06, z, 0.055, "#f08a3c", 0.7);
+      const cook = Math.floor(roll(1) * 3);
+      if (cook === 0) { // Marmita colgada de un trípode.
+        for (let i = 0; i < 3; i++) {
+          const a = i * 2.094 + 0.3;
+          b.taper(g, Math.cos(a) * 0.23, 0.45, Math.sin(a) * 0.23, 0.02, 0.016, 0.98, "#8a6242", 6).rotation.set(-Math.sin(a) * 0.48, 0, Math.cos(a) * 0.48);
+        }
+        b.taper(g, 0, 0.46, 0, 0.12, 0.16, 0.18, "#3f4349", 14);
+        b.cylinder(g, 0, 0.552, 0, 0.14, 0.01, "#e59a4a");
+        b.box(g, 0, 0.7, 0, 0.012, 0.32, 0.012, "#3f4349");
+      } else if (cook === 1) { // Nubes de azúcar clavadas alrededor.
+        for (const a of [0.7, 2.3, 4.4]) {
+          b.taper(g, Math.cos(a) * 0.44, 0.27, Math.sin(a) * 0.44, 0.013, 0.01, 0.62, "#a8794f", 5).rotation.set(-Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75);
+          b.soft(g, Math.cos(a) * 0.24, 0.49, Math.sin(a) * 0.24, 0.1, 0.09, 0.1, "#fff6ea", 0.035);
+        }
+      } else { // Tetera sobre una losa.
+        b.taper(g, f.w * 0.27, 0.13, f.w * 0.23, 0.17, 0.15, 0.05, "#86847c", 7);
+        b.sphere(g, f.w * 0.27, 0.25, f.w * 0.23, 0.115, "#5f8fa8", 0.85);
+        b.hoop(g, f.w * 0.27, 0.32, f.w * 0.23, 0.075, 0.012, "#3f4349", Math.PI);
+        b.taper(g, f.w * 0.27 + 0.13, 0.27, f.w * 0.23, 0.028, 0.016, 0.11, "#5f8fa8", 7).rotation.z = -0.8;
       }
       break;
     }
     case "picnic": {
-      // Mesa de picnic de campamento: tablero, bancos y patas de madera.
-      const board = f.variant % 2 ? "#b98f61" : "#a88157";
-      b.box(g, 0, f.h - 0.06, 0, f.w, 0.1, f.d * 0.5, board);
+      // Mesa de picnic de tablas, cada una con su merienda.
+      const [board, dark] = pick([["#d3a26c", "#a87a4b"], ["#b98a5a", "#87603e"], ["#c9b18a", "#98805d"]], 1);
+      for (let i = 0; i < 4; i++) b.soft(g, 0, f.h - 0.05, (i - 1.5) * f.d * 0.128, f.w, 0.07, f.d * 0.12, i % 2 ? board : dark, 0.018);
       for (const sz of [-1, 1]) {
-        b.box(g, 0, 0.44, sz * f.d * 0.38, f.w, 0.09, f.d * 0.22, "#a67c4e");
-        for (const sx of [-1, 1]) {
-          const leg = b.box(g, sx * (f.w / 2 - 0.3), (f.h - 0.1) / 2, sz * f.d * 0.28, 0.14, f.h - 0.1, 0.16, "#6d5138");
-          leg.rotation.x = sz * 0.32;
-        }
+        for (const k of [0, 1]) b.soft(g, 0, 0.42, sz * f.d * (0.335 + k * 0.105), f.w, 0.06, f.d * 0.095, k ? board : dark, 0.018);
+        for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.3), f.h * 0.47, sz * f.d * 0.2, 0.09, f.h * 1.02, 0.1, "#6d5138").rotation.x = -sz * 0.5;
       }
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * (f.w / 2 - 0.3), (f.h - 0.1) / 2, 0, 0.14, f.h - 0.1, f.d * 0.44, "#6d5138");
+      for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.3), 0.36, 0, 0.08, 0.08, f.d * 0.86, "#6d5138");
+      const top = f.h - 0.01;
+      const cloth = pick(["#d9573f", "#5f8fa8", "#7ba352", "#e0a63f"], 2);
+      b.box(g, 0, top + 0.006, 0, 0.62, 0.012, f.d * 0.53, "#fff6e4");
+      for (let i = 0; i < 3; i++) b.box(g, (i - 1) * 0.21, top + 0.014, 0, 0.09, 0.006, f.d * 0.53, cloth, false);
+      for (const z of [-0.22, 0.04, 0.3]) b.box(g, 0, top + 0.018, z, 0.62, 0.004, 0.08, cloth, false);
+      const meal = Math.floor(roll(3) * 3);
+      if (meal === 0) { // Cesta con asa.
+        b.taper(g, 0, top + 0.12, 0, 0.17, 0.21, 0.2, "#c9945a", 12);
+        b.hoop(g, 0, top + 0.21, 0, 0.18, 0.018, "#a06f3f", Math.PI);
+        for (const [x, z, c] of [[-0.06, 0.05, "#e0503f"], [0.08, -0.03, "#ee8434"], [0.03, 0.1, "#8fb56b"]] as const) b.sphere(g, x, top + 0.23, z, 0.075, c);
+      } else if (meal === 1) { // Sandía y rodajas.
+        b.sphere(g, -0.05, top + 0.15, -0.05, 0.17, "#4f8a4a");
+        for (const [x, z, a] of [[0.2, 0.18, 0.4], [-0.2, 0.24, -0.5]]) {
+          const slice = b.taper(g, x, top + 0.04, z, 0.13, 0.13, 0.04, "#6fa55a", 3);
+          slice.rotation.y = a;
+          b.taper(g, x, top + 0.065, z, 0.105, 0.105, 0.02, "#ec6a5c", 3).rotation.y = a;
+        }
+      } else { // Pastel y limonada.
+        b.taper(g, -0.08, top + 0.05, 0, 0.18, 0.15, 0.08, "#e3b06a", 14);
+        b.cylinder(g, -0.08, top + 0.095, 0, 0.125, 0.014, "#b5445a");
+        b.taper(g, 0.2, top + 0.11, 0.05, 0.07, 0.085, 0.2, "#f7e27a");
+        b.hoop(g, 0.29, top + 0.12, 0.05, 0.05, 0.012, "#fff6d0");
+      }
+      for (const [x, z] of [[-0.68, 0.18], [0.7, -0.16], [0.66, 0.2]]) {
+        b.taper(g, x, top + 0.016, z, 0.07, 0.11, 0.022, "#fff8ec", 14);
+        b.sphere(g, x, top + 0.04, z, 0.045, x < 0 ? "#ee8434" : "#d9a05a", 0.7);
       }
       break;
     }
@@ -772,69 +778,98 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "target": {
-      // Diana de tiro con arco: pie de madera y círculos de colores.
-      const rings: Array<[number, string]> = [
-        [0.52, "#f4efe0"],
-        [0.41, "#c9483a"],
-        [0.29, "#f4efe0"],
-        [0.17, "#c9483a"],
-        [0.08, "#f2c94c"],
-      ];
-      rings.forEach(([r, color], index) => {
-        const disc = b.cylinder(g, 0, f.h * 0.68, 0.04 + index * 0.015, r, 0.04, color);
-        disc.rotation.x = Math.PI / 2;
+      // Diana de paja sobre caballete, con las flechas de quien practicó.
+      const y = f.h * 0.66;
+      b.cylinder(g, 0, y, 0, 0.56, 0.15, "#d9b56b").rotation.x = Math.PI / 2;
+      b.hoop(g, 0, y, 0, 0.55, 0.05, "#b98f4b");
+      const accent = pick(["#d9483b", "#4f8fb5", "#7a5ea8"], 1);
+      ([[0.47, "#fff6e4"], [0.37, accent], [0.26, "#fff6e4"], [0.16, accent], [0.075, "#f7cf4b"]] as const).forEach(([r, color], i) => {
+        b.taper(g, 0, y, 0.08 + i * 0.012, r, r, 0.014, color, 20).rotation.x = Math.PI / 2;
       });
-      for (const side of [-1, 1]) {
-        const leg = b.box(g, side * f.w * 0.3, f.h * 0.34, 0, 0.09, f.h * 0.68, 0.1, "#6d5138");
-        leg.rotation.z = side * 0.14;
-        b.box(g, side * f.w * 0.38, 0.04, 0.12, 0.2, 0.08, 0.5, "#5a412c");
+      const shots = 1 + Math.floor(roll(2) * 3);
+      for (let i = 0; i < shots; i++) {
+        const a = roll(5 + i) * 6.28;
+        const r = 0.07 + roll(9 + i) * 0.3;
+        const x = Math.cos(a) * r;
+        const ay = y + Math.sin(a) * r;
+        b.cylinder(g, x, ay, 0.32, 0.012, 0.42, "#c99a5e").rotation.x = Math.PI / 2;
+        for (const t of [0, Math.PI / 2]) b.box(g, x, ay, 0.5, 0.075, 0.008, 0.1, ["#7ba352", "#e0a63f", "#5f8fa8"][i], false).rotation.z = t;
       }
-      b.box(g, 0, f.h * 0.34, -0.06, f.w * 0.62, 0.07, 0.08, "#8a6844");
+      for (const side of [-1, 1]) {
+        b.soft(g, side * f.w * 0.34, f.h * 0.42, -0.1, 0.085, f.h * 0.86, 0.09, "#8a6242", 0.02).rotation.z = side * 0.17;
+        b.soft(g, side * f.w * 0.42, 0.05, 0.02, 0.14, 0.09, 0.56, "#6d5138", 0.025);
+      }
+      b.soft(g, 0, 0.42, -0.1, f.w * 0.72, 0.07, 0.07, "#8a6242", 0.02);
+      b.box(g, 0, f.h * 0.4, -0.3, 0.075, f.h * 0.84, 0.075, "#6d5138").rotation.x = 0.26;
       break;
     }
     case "canoe": {
-      // Canoa de madera junto al río: casco ovalado, asientos y borde.
-      const hull = new THREE.Mesh(b.unitSphere, b.mat("#a67c4e"));
-      hull.position.set(0, 0.2, 0);
-      hull.scale.set(f.w, 0.44, f.d);
-      hull.castShadow = true;
-      hull.receiveShadow = true;
-      g.add(hull);
-      b.flat(g, 0, 0.415, 0, f.w * 0.78, f.d * 0.6, "#5a3d26");
-      for (const sx of [-0.34, 0.34]) {
-        b.box(g, sx * f.w, 0.41, 0, 0.16, 0.05, f.d * 0.72, "#c79a63");
+      // Canoa de proas levantadas, pintada por su dueño, con remos dentro.
+      const [hull, trim] = pick([["#c9574a", "#fff3da"], ["#4f8a92", "#f5d79a"], ["#d9a24a", "#7a4a34"]], f.variant + 1);
+      const w = f.w;
+      const body = b.sphere(g, 0, 0.2, 0, 0.5, hull);
+      body.scale.set(w * 0.98, 0.42, f.d);
+      const line = b.sphere(g, 0, 0.27, 0, 0.5, trim);
+      line.scale.set(w * 0.99, 0.13, f.d * 1.02);
+      const inside = b.sphere(g, 0, 0.36, 0, 0.5, "#8a5f3d");
+      inside.scale.set(w * 0.86, 0.1, f.d * 0.8);
+      const floor = b.sphere(g, 0, 0.385, 0, 0.5, "#5a3d28");
+      floor.scale.set(w * 0.76, 0.07, f.d * 0.64);
+      for (const s of [-1, 1]) {
+        b.taper(g, s * w * 0.455, 0.37, 0, 0.1, 0.035, 0.34, hull, 8).rotation.z = -s * 0.42;
+        b.sphere(g, s * w * 0.485, 0.53, 0, 0.05, trim);
+        b.soft(g, s * w * 0.2, 0.435, 0, 0.18, 0.045, f.d * 0.74, "#d3a26c", 0.015);
+        b.cylinder(g, s * 0.08, 0.47, s * 0.1, 0.022, w * 0.42, "#c99a5e").rotation.set(0, s * 0.12, Math.PI / 2);
+        const blade = b.sphere(g, s * w * 0.27, 0.47, s * 0.07, 0.06, trim);
+        blade.scale.set(0.36, 0.04, 0.17);
       }
-      b.box(g, 0, 0.36, 0, f.w * 0.3, 0.05, 0.05, "#c9483a");
+      if (roll(2) < 0.6) {
+        b.soft(g, 0, 0.5, -0.02, 0.26, 0.15, 0.2, "#e08a3c", 0.05);
+        b.box(g, 0, 0.5, 0.084, 0.05, 0.13, 0.01, "#fff3da", false);
+      }
       break;
     }
     case "fishing": {
-      // Caña de pescar clavada en la orilla, con sedal y cubo.
-      const rod = b.cylinder(g, 0, 0.58, 0, 0.022, 1.15, "#6d5138");
+      // Caña apoyada en una horquilla, con cebo, cubo y a veces un pez.
+      const rod = b.taper(g, 0, 0.6, 0.02, 0.028, 0.01, 1.3, "#a8714a", 7);
       rod.rotation.x = 0.42;
-      const tipY = 1.08;
-      const tipZ = 0.46;
-      b.cylinder(g, 0, tipY, tipZ, 0.006, 0.72, "#e8e2d2", false);
-      b.box(g, 0.24, 0.16, 0.1, 0.26, 0.3, 0.26, "#7d93a8");
-      b.box(g, 0.24, 0.32, 0.1, 0.28, 0.05, 0.28, "#9bb0c2");
+      b.cylinder(g, 0, 0.2, -0.17, 0.05, 0.24, "#e2674a").rotation.x = 0.42;
+      b.cylinder(g, 0.04, 0.3, -0.12, 0.055, 0.045, "#c3cad0").rotation.z = Math.PI / 2;
+      b.box(g, 0, 0.8, 0.29, 0.006, 0.78, 0.006, "#fff8ea", false);
+      b.sphere(g, 0, 0.42, 0.29, 0.05, "#e2543f");
+      b.sphere(g, 0, 0.45, 0.29, 0.042, "#fff8ea");
+      b.taper(g, 0.27, 0.14, 0.08, 0.11, 0.145, 0.26, pick(["#7fa8c4", "#e0a63f", "#8fb59d"], 1));
+      b.hoop(g, 0.27, 0.27, 0.08, 0.14, 0.012, "#5f6b73", Math.PI);
+      b.cylinder(g, 0.27, 0.262, 0.08, 0.125, 0.01, "#a9dbe2");
+      if (roll(2) < 0.6) {
+        const fish = b.sphere(g, 0.27, 0.34, 0.08, 0.06, "#f0934a");
+        fish.scale.set(0.1, 0.22, 0.06);
+        b.taper(g, 0.27, 0.46, 0.08, 0.01, 0.075, 0.09, "#e2743d", 4).scale.z = 0.3;
+      }
       break;
     }
     case "paddle": {
-      // Paleta de madera para jugar, tumbada en el suelo.
-      const shaft = b.box(g, 0, 0.06, 0, f.w * 0.62, 0.06, 0.08, "#b08555");
-      shaft.rotation.y = 0.1;
-      const blade = b.sphere(g, -f.w * 0.4, 0.07, 0.02, 0.22, "#c79a63", 0.16);
-      blade.scale.x *= 1.25;
-      blade.scale.z *= 0.8;
-      b.box(g, f.w * 0.32, 0.06, -0.02, 0.14, 0.07, 0.12, "#8a6844");
+      // Pala de playa con dibujo y su pelotita.
+      const color = pick(["#e2674a", "#5f9cb5", "#e8b54a", "#7ba352"], 1);
+      const face = b.taper(g, -f.w * 0.22, 0.045, 0, 0.23, 0.23, 0.05, "#e3bd84", 18);
+      face.scale.x = 1.15;
+      b.taper(g, -f.w * 0.22, 0.074, 0, 0.18, 0.18, 0.012, color, 18).scale.x = 1.15;
+      b.sphere(g, -f.w * 0.22, 0.08, 0, 0.055, "#fff6e4", 0.3);
+      b.soft(g, f.w * 0.16, 0.05, 0, 0.34, 0.055, 0.075, "#e3bd84", 0.02);
+      b.soft(g, f.w * 0.26, 0.052, 0, 0.17, 0.07, 0.09, color, 0.03);
+      b.sphere(g, f.w * 0.2, 0.065, 0.2, 0.064, "#fff6e4");
       break;
     }
     case "ball": {
-      // Pelota de colores para los niños campistas.
-      const colors = ["#e8822f", "#5fa8d3", "#d95c5c", "#f2c94c"];
-      const color = colors[f.variant % colors.length];
-      b.sphere(g, 0, 0.19, 0, 0.19, color);
-      b.box(g, 0, 0.19, 0.185, 0.32, 0.05, 0.02, "#fdf8ea", false);
-      b.box(g, 0.185, 0.19, 0, 0.02, 0.05, 0.32, "#fdf8ea", false);
+      // Pelota de playa: gajos de color de verdad, no bandas flotando.
+      const [a, c] = [["#e8643f", "#fff6e4"], ["#4f9cc9", "#f7e27a"], ["#d95c7a", "#fff6e4"], ["#6fae6a", "#f7cf5b"]][f.variant % 4];
+      b.sphere(g, 0, 0.2, 0, 0.195, c);
+      for (let i = 0; i < 3; i++) {
+        const stripe = b.sphere(g, 0, 0.2, 0, 0.199, a);
+        stripe.scale.x = 0.13;
+        stripe.rotation.y = (i / 3) * Math.PI;
+      }
+      for (const s of [-1, 1]) b.sphere(g, 0, 0.2 + s * 0.185, 0, 0.055, a, 0.35);
       break;
     }
   }

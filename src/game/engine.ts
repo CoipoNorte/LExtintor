@@ -14,6 +14,7 @@ import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { animateRat, createRat, type RatRig, type MouseColorId } from "./rat";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
+import { CAMPER_CAST, CREW_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
 import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
@@ -200,8 +201,6 @@ export interface EngineCallbacks {
   onScenarioExit: (info: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
   onAutoPause: () => void;
-  /** Se llama una sola vez al llegar al piso 99 y desbloquear el extintor Tipo X. */
-  onXUnlocked?: () => void;
 }
 
 type NpcState = "panic" | "walk" | "safe";
@@ -239,6 +238,8 @@ interface GameNpc {
   homeRadius: number;
   /** Personalidad de los conejos campistas (índice en CAMPER_TRAITS). */
   camperTrait?: number;
+  /** Frase de agradecimiento al calmarlo (oficinistas). */
+  thanks?: string;
 }
 
 interface DebrisEntity {
@@ -321,10 +322,7 @@ const EXTINGUISHER_SFX_MAP: Record<ExtinguisherType, ExtinguisherSfx> = {
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Nombres y personalidades de los conejos campistas. */
-const CAMPER_NAMES = [
-  "Miga", "Tomás", "Nube", "Pipo", "Maní", "Lola", "Bruno", "Ceniza",
-  "Pepa", "Tino", "Rita", "Boni", "Trufa", "Chispa", "Bruma", "Coco",
-];
+/** Oficio de cada campista: el de CAMPER_CAST[i] es CAMPER_TRAITS[(i * 3 + 1) % 8]. */
 const CAMPER_TRAITS: string[][] = [
   [
     "¡Hola, soy senderista! Conozco cada sendero de este bosque, hasta los que no están en el mapa.",
@@ -914,12 +912,9 @@ export class GameEngine {
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
-    // El extintor Tipo X se desbloquea al completar el piso 99. Hasta
-    // entonces no aparece en ningún piso (ni en el 99 al llegar). Tras
-    // desbloquear (o con modo debug) está disponible en todos los pisos.
-    const showXStation = this.xEnabled || this.debugMode;
-    const xAvailableHere = this.xUnlocked || this.debugMode;
-    if (!demo && !tutorial && !scenario && showXStation && xAvailableHere && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
+    // El extintor Tipo X es el premio por terminar el juego: hasta ver el final
+    // no aparece en ningún piso, tampoco en el 99 ni con el modo debug.
+    if (!demo && !tutorial && !scenario && this.xAvailable() && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
       level.extinguisherStations.push(xStationForLevel(level));
     }
     this.player.x = level.playerStart.x;
@@ -947,7 +942,7 @@ export class GameEngine {
       b.box(g, wall.x, wallH + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
     }
     for (const item of level.furniture) {
-      buildFurniture(b, g, item);
+      buildFurniture(b, g, item, level.seed);
     }
     this.colliders = levelColliders(level);
     if (!scenario) {
@@ -1040,7 +1035,7 @@ export class GameEngine {
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
       stations: level.extinguisherStations
-        .filter((st) => st.extinguisher !== "X" || this.xEnabled || this.debugMode)
+        .filter((st) => st.extinguisher !== "X" || this.xAvailable())
         .map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
       layoutName: level.layoutName,
       npcSpots: level.npcSpots,
@@ -1052,7 +1047,6 @@ export class GameEngine {
 
   /** Framed pictures, hung only on wall segments the generator validated. */
   private buildWallArt() {
-    const b = this.builder;
     const g = this.levelGroup;
     for (const art of this.level.wallArt) {
       const orientation = art.orientation ?? 0;
@@ -1063,10 +1057,55 @@ export class GameEngine {
       const group = new THREE.Group();
       group.position.set(art.x, 0, art.z);
       group.rotation.y = rotY;
-      b.box(group, 0, 0.66, 0, art.w, 0.5, 0.03, "#6b4a2f", false);
-      b.box(group, 0, 0.66, 0.019, art.w - 0.12, 0.38, 0.012, art.color, false);
-      b.box(group, -art.w * 0.12, 0.62, 0.028, art.w * 0.3, 0.16, 0.006, "#9fb79a", false);
+      this.paintWallArt(group, art);
       g.add(group);
+    }
+  }
+
+  /** Motivo de cada cuadro; los carteles enseñan una clase de fuego y su color. */
+  private paintWallArt(group: THREE.Group, art: LevelDef["wallArt"][number]) {
+    const b = this.builder;
+    const pick = Math.abs(Math.floor(art.x * 37 + art.z * 53));
+    const w = art.w - 0.12;
+    const frame = ["#8a6242", "#fbf3e0", "#5f8a82", "#d9a14f"][pick % 4];
+    b.soft(group, 0, 0.66, 0, art.w, 0.52, 0.045, frame, 0.015);
+    b.box(group, 0, 0.66, 0.021, w, 0.4, 0.012, art.color, false);
+    const y = 0.66;
+    const disc = (x: number, dy: number, r: number, color: string, stretch = 1) => {
+      b.sphere(group, x, y + dy, 0.03, r, color, stretch).scale.z = 0.014;
+    };
+    if (art.isPoster && art.posterType) {
+      const v = FIRE_VISUALS[art.posterType];
+      b.box(group, 0, y - 0.15, 0.029, w, 0.1, 0.006, v.background, false);
+      disc(-w * 0.2, 0.03, 0.09, "#f08a3c", 1.25);
+      disc(-w * 0.2, 0.0, 0.05, "#ffd86b", 1.2);
+      b.soft(group, w * 0.18, y + 0.01, 0.034, 0.11, 0.2, 0.02, v.background, 0.008);
+      b.box(group, w * 0.18, y + 0.13, 0.034, 0.05, 0.04, 0.012, "#2b2522", false);
+      return;
+    }
+    switch (Math.floor(pick / 4) % 4) {
+      case 0: // Montañas al atardecer.
+        disc(w * 0.22, 0.08, 0.06, "#f2a04e");
+        b.gable(group, -w * 0.16, y - 0.2, 0.03, w * 0.55, 0.28, 0.008, "#7f9fb0");
+        b.gable(group, w * 0.2, y - 0.2, 0.036, w * 0.5, 0.19, 0.008, "#6f9a7c");
+        break;
+      case 1: // Retrato del conejo fundador.
+        for (const s of [-1, 1]) disc(s * 0.05, 0.12, 0.035, "#fffaf0", 2.1);
+        disc(0, 0.01, 0.105, "#fffaf0");
+        for (const s of [-1, 1]) disc(s * 0.04, 0.02, 0.014, "#2b2522", 1.3);
+        disc(0, -0.02, 0.016, "#e07f90");
+        b.box(group, 0, y - 0.15, 0.032, 0.24, 0.1, 0.008, "#5f6fa0", false);
+        break;
+      case 2: { // Bodegón de zanahoria.
+        const carrot = b.taper(group, 0, y - 0.03, 0.032, 0.008, 0.07, 0.25, "#ee8434", 8);
+        carrot.scale.z = 0.12;
+        for (const s of [-1, 0, 1]) disc(s * 0.05, 0.14, 0.032, "#7bab55", 1.5);
+        break;
+      }
+      default: // Abstracto de colores.
+        disc(-w * 0.2, 0.04, 0.12, "#e2806a");
+        disc(w * 0.06, -0.05, 0.1, "#5f9c96");
+        b.box(group, w * 0.27, y + 0.03, 0.03, 0.12, 0.2, 0.006, "#f0c25a", false);
     }
   }
 
@@ -1309,7 +1348,7 @@ export class GameEngine {
     if (!tower) return;
     // Vigía: conejo con binoculares que mira siempre al campamento, barriendo
     // el horizonte despacio de un lado a otro.
-    const rig = createRabbit(this.mobile, { costume: "campero" });
+    const rig = createRabbit(this.mobile, { costume: "campero", look: CREW_LOOKS.vigia });
     rig.root.position.set(tower.x, TOWER_PLATFORM_Y, tower.z);
     rig.root.scale.setScalar(0.95);
     const binoMat = new THREE.MeshLambertMaterial({ color: "#2d2f33" });
@@ -2612,7 +2651,7 @@ export class GameEngine {
           homeZ: rabbit.z,
           homeRadius: rabbit.role === "nino" ? 1.0 : Math.min(2.2, def.center.radius * 0.35),
           scale: rabbit.scale,
-        }));
+        }, rabbit.look));
       }
       // Conejos campistas repartidos por todo el mapa (no solo los primeros).
       const total = this.level.npcSpots.length;
@@ -2620,14 +2659,27 @@ export class GameEngine {
       for (let i = 0; i < count; i++) {
         const spot = this.level.npcSpots[Math.floor((i * total) / count)];
         if (this.npcs.some((n) => n.id === spot.id)) continue;
-        const npc = this.makeNpc(spot, def.costume);
-        npc.name = `Conejo ${CAMPER_NAMES[i % CAMPER_NAMES.length]}`;
-        npc.camperTrait = (i * 3 + 1) % CAMPER_TRAITS.length;
-        this.npcs.push(npc);
+        this.npcs.push(this.makeCamper(spot, def.costume, i % CAMPER_CAST.length));
       }
       return;
     }
-    for (const spot of this.level.npcSpots) this.npcs.push(this.makeNpc(spot));
+    // Oficinistas: salen de la semilla del piso, así al recargar son los mismos.
+    const cast = pickCast(this.level.seed, this.level.npcSpots.length, OFFICE_CAST.length);
+    this.level.npcSpots.forEach((spot, i) => {
+      const character = OFFICE_CAST[cast[i]];
+      const npc = this.makeNpc(spot, undefined, undefined, character.look);
+      npc.name = character.name;
+      npc.thanks = character.thanks;
+      this.npcs.push(npc);
+    });
+  }
+
+  /** Campista con su nombre, su aspecto y el oficio del que habla. */
+  private makeCamper(spot: { id: string; roomId: number; x: number; z: number }, costume: RabbitCostume, index: number): GameNpc {
+    const npc = this.makeNpc(spot, costume, undefined, CAMPER_CAST[index].look);
+    npc.name = `Conejo ${CAMPER_CAST[index].name}`;
+    npc.camperTrait = (index * 3 + 1) % CAMPER_TRAITS.length;
+    return npc;
   }
 
   /** Crea un conejo (rig, señal de pánico y estado inicial) en un punto libre. */
@@ -2635,8 +2687,9 @@ export class GameEngine {
     spot: { id: string; roomId: number; x: number; z: number },
     costume?: RabbitCostume,
     center?: { role: ScenarioRabbitRole; name: string; homeX: number; homeZ: number; homeRadius: number; scale?: number },
+    look?: RabbitLook,
   ): GameNpc {
-    const rig = createRabbit(this.mobile, costume ? { costume } : undefined);
+    const rig = createRabbit(this.mobile, { costume, look });
     rig.root.position.set(spot.x, 0, spot.z);
     if (center?.scale) rig.root.scale.setScalar(center.scale);
     rig.root.rotation.y = Math.random() * Math.PI * 2;
@@ -2685,11 +2738,11 @@ export class GameEngine {
     );
     if (!free.length) return;
     const spot = free[Math.floor(Math.random() * free.length)];
-    const npc = this.makeNpc(spot, def.costume);
-    const wild = this.npcs.filter((n) => !n.role).length;
-    npc.name = `Conejo ${CAMPER_NAMES[(wild + Math.floor(Math.random() * 3)) % CAMPER_NAMES.length]}`;
-    npc.camperTrait = (wild + Math.floor(Math.random() * CAMPER_TRAITS.length)) % CAMPER_TRAITS.length;
-    this.npcs.push(npc);
+    // Llega alguien que no esté ya en el campamento: nunca hay dos iguales.
+    const present = new Set(this.npcs.map((n) => n.name));
+    const absent = CAMPER_CAST.map((_, i) => i).filter((i) => !present.has(`Conejo ${CAMPER_CAST[i].name}`));
+    const index = absent.length ? absent[Math.floor(Math.random() * absent.length)] : 0;
+    this.npcs.push(this.makeCamper(spot, def.costume, index));
     audio.sfx("rabbit-chatter", 0.4);
     this.callbacks.onToast("UN CONEJO CAMPISTA LLEGA AL CLARO", "info");
   }
@@ -2893,7 +2946,7 @@ export class GameEngine {
       { id: "ext:A", label: `Agua (${EXTINGUISHER_NAMES.A})` },
       { id: "ext:ABC", label: `Polvo (${EXTINGUISHER_NAMES.ABC})` },
     ];
-    if ((this.xUnlocked && this.xEnabled) || this.debugMode) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
+    if (this.xAvailable()) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
     options.push({ id: "bombero-menu", label: "Volver" });
     this.openScenarioDialogue(npc, npc.name, "Elige el extintor que quieras llevar.", options);
   }
@@ -3009,7 +3062,7 @@ export class GameEngine {
     if (optionId.startsWith("ext:")) {
       const type = parseExtinguisherType(optionId.slice(4));
       if (!type) return;
-      if (type === "X" && !(this.xUnlocked && this.xEnabled) && !this.debugMode) return;
+      if (type === "X" && !this.xAvailable()) return;
       if (type !== "A" && type !== "ABC" && type !== "X") return;
       this.equipScenarioExtinguisher(type, npc);
       return;
@@ -3173,7 +3226,7 @@ export class GameEngine {
     const angle = Math.atan2(-fire.spawn.z, -fire.spawn.x) + (Math.random() - 0.5) * 0.8;
     const hx = clamp(fire.spawn.x + Math.cos(angle) * 1.9, -this.level.width / 2 + 1.4, this.level.width / 2 - 1.4);
     const hz = clamp(fire.spawn.z + Math.sin(angle) * 1.9, -this.level.depth / 2 + 1.4, this.level.depth / 2 - 1.4);
-    const rig = createRabbit(this.mobile, { costume: "overol" });
+    const rig = createRabbit(this.mobile, { costume: "overol", look: HELPER_LOOKS[this.scenarioHelpers.length % HELPER_LOOKS.length] });
     rig.root.position.set(hx, -1.1, hz);
     this.actorsGroup.add(rig.root);
     const hole = this.makeScenarioHole(hx, hz);
@@ -3852,6 +3905,11 @@ export class GameEngine {
     this.emitHud();
   }
 
+  /** El Tipo X está en juego: ya se terminó el juego y el jugador lo tiene activado. */
+  private xAvailable(): boolean {
+    return this.xUnlocked && this.xEnabled;
+  }
+
   /** Fija si el extintor Tipo X está desbloqueado (se guarda fuera del motor). */
   setXUnlocked(unlocked: boolean) {
     this.xUnlocked = unlocked;
@@ -3869,7 +3927,7 @@ export class GameEngine {
     this.emitHud();
   }
 
-  /** Activa o desactiva el modo debug en el motor (muestra el Tipo X en todos los pisos). */
+  /** Activa o desactiva el modo debug en el motor (el panel permite equipar cualquier extintor). */
   setDebugMode(enabled: boolean) {
     this.debugMode = enabled;
     this.emitLevelInfo();
@@ -3929,7 +3987,7 @@ export class GameEngine {
     const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
       : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xEnabled || this.debugMode);
+    ).filter((s) => s.extinguisher !== "X" || this.xAvailable());
     const px = this.player.x;
     const pz = this.player.z;
     for (const st of stations) {
@@ -3947,7 +4005,7 @@ export class GameEngine {
     const stations = (playerRoom
       ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
       : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xEnabled || this.debugMode);
+    ).filter((s) => s.extinguisher !== "X" || this.xAvailable());
     const px = this.player.x;
     const pz = this.player.z;
     let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
@@ -4163,9 +4221,6 @@ export class GameEngine {
     // occupied, drop Momo back at the floor entrance and keep everything else.
     const spotBlocked = blocksPoint(levelColliders(level), save.player.x, save.player.z);
     if (spotBlocked) save = { ...save, player: { ...level.playerStart, facing: save.player.facing } };
-    // Desbloquear el Tipo X si la partida guardada ya completó el piso 99.
-    const unlockXFromSave = !this.xUnlocked && save.floorClear?.floor === 99;
-    if (unlockXFromSave) this.xUnlocked = true;
     this.resetInput();
     this.buildLevel(save.floor, false, level);
     this.runId = save.runId;
@@ -4218,8 +4273,10 @@ export class GameEngine {
         }
       }
     }
-    if (save.extinguisher) this.setExtinguisher(parseExtinguisherType(save.extinguisher));
-    if (unlockXFromSave) this.callbacks.onXUnlocked?.();
+    if (save.extinguisher) {
+      const type = parseExtinguisherType(save.extinguisher);
+      this.setExtinguisher(type === "X" && !this.xAvailable() && !this.debugMode ? "ABC" : type);
+    }
     this.cleared = save.cleared;
     this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.updateStairState();
@@ -4414,6 +4471,7 @@ export class GameEngine {
     this.updateCombat(dt);
     this.updateNpcs(dt);
     this.updateInteractables(dt);
+    if (this.phase !== "playing") return;
 
     this.updateTutorialGuide(dt);
     this.updatePlayerFall(dt);
@@ -5309,8 +5367,8 @@ export class GameEngine {
     npc.path = path ?? [{ x: npc.x, z: npc.z }, { x: this.level.stairs.x, z: this.level.stairs.z }];
     npc.pathCursor = 1;
     npc.path[0] = { x: npc.x, z: npc.z };
-    this.emitPopup(`+${savedPoints}`, npc.x, 1.5, npc.z, "¡GRACIAS!", "score");
-    this.callbacks.onToast("Conejito en marcha hacia la escalera", "good");
+    this.emitPopup(`+${savedPoints}`, npc.x, 1.5, npc.z, `¡${npc.name.toUpperCase()} A SALVO!`, "score");
+    this.callbacks.onToast(`${npc.name}: «${npc.thanks ?? "¡Gracias!"}»`, "good");
     audio.sfx("rescue");
     navigator.vibrate?.([12, 18, 12]);
     this.checkpoint();
@@ -5546,7 +5604,12 @@ export class GameEngine {
     } else if (!this.scenarioId && this.cleared && stairsDist < STAIRS_RANGE) {
       kind = "stairs";
       target = { x: s.x, z: s.z };
-      if (this.interactQueued) this.enterStairs();
+      if (this.interactQueued) {
+        this.interactQueued = false;
+        this.enterStairs();
+        // Al salir puede haberse montado otro nivel: no seguir con datos viejos.
+        return;
+      }
     } else {
       let bestCheese = Infinity;
       for (const c of this.cheeses) {
@@ -5619,11 +5682,6 @@ export class GameEngine {
   private enterStairs() {
     // Un escenario de Supervivencia nunca sube pisos del Edificio.
     if (this.scenarioId) return;
-    // El extintor Tipo X se desbloquea al completar el piso 99.
-    if (!this.demo && !this.tutorial && !this.xUnlocked && this.floor === 99) {
-      this.xUnlocked = true;
-      this.callbacks.onXUnlocked?.();
-    }
     const s = this.level.stairs;
     if (this.tutorial) {
       this.resetInput();

@@ -368,7 +368,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
     if (room.id === startId) {
       level.firstSpawnId = add("printer", 0.6, 0.7, 1.1, 0.8, 0.9);
-      add("desk", 0.15, -0.65, 2.5, 0.85, 0.76);
+      add("desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
       add("chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
     } else {
       switch (Math.floor(rng() * 6)) {

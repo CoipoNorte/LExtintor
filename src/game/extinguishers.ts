@@ -28,7 +28,7 @@ export type FireType = "A" | "B" | "C" | "D" | "K";
 
 /** Los 6 tipos normales que se reparten por piso y ciclan con la tecla B. */
 export const EXTINGUISHER_ORDER: ExtinguisherType[] = ["A", "B", "ABC", "BC", "D", "K"];
-/** Todos los tipos, incluido el especial X (se desbloquea en el piso 99). */
+/** Todos los tipos, incluido el especial X (se desbloquea al terminar el juego). */
 export const EXTINGUISHER_TYPES: ExtinguisherType[] = [...EXTINGUISHER_ORDER, "X"];
 export const FIRE_TYPES: FireType[] = ["A", "B", "C", "D", "K"];
 

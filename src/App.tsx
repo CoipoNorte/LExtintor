@@ -130,6 +130,9 @@ export default function App() {
   const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
   const [scenarioBest, setScenarioBest] = useState<number | null>(() => loadScenarioRecord("forest")?.score ?? null);
+  const [newReward, setNewReward] = useState(false);
+  const shortcutUsed = useRef(false);
+  const inTutorial = hud.tutorial !== null;
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -148,11 +151,6 @@ export default function App() {
     if (!el) return;
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
-      onXUnlocked: () => {
-        setXUnlocked(true);
-        saveXUnlocked(true);
-        addToast("EXTINTOR TIPO X DESBLOQUEADO · DISPONIBLE EN TODOS LOS PISOS", "good");
-      },
       onAutoPause: () => { setScreen("paused"); },
       onHud: setHud,
       onLevel: setLevel,
@@ -176,7 +174,7 @@ export default function App() {
         setToasts([]);
         setRecordsOpen(false);
         setMapOpen(false);
-        setLevelsOpen(false);
+        setLevelsOpen(true);
         setDebugOpen(false);
         setResult(null);
         setClearInfo(null);
@@ -454,8 +452,10 @@ export default function App() {
   }, [ready, savedRun, addToast]);
 
   useEffect(() => {
-    if (!ready || !savedRun || !new URLSearchParams(window.location.search).has("action")) return;
+    if (!ready || !savedRun || shortcutUsed.current) return;
     if (new URLSearchParams(window.location.search).get("action") === "continue" && screen === "menu") {
+      // Solo al abrir la app: si no, volver al menú reanudaría la partida otra vez.
+      shortcutUsed.current = true;
       continueSavedGame();
     }
   }, [ready, savedRun, screen, continueSavedGame]);
@@ -465,9 +465,13 @@ export default function App() {
       startScenario(activeScenario);
       return;
     }
+    if (inTutorial) {
+      startTutorial();
+      return;
+    }
     audio.init();
     launchIntro("restart");
-  }, [activeScenario, startScenario, launchIntro]);
+  }, [activeScenario, startScenario, inTutorial, startTutorial, launchIntro]);
 
   const pauseGame = useCallback(() => {
     if (screen !== "playing") return;
@@ -492,6 +496,10 @@ export default function App() {
       setToasts([]);
       setRecordsOpen(false);
       setMapOpen(false);
+      // El Tipo X se gana aquí, al ver el final, y no antes.
+      setNewReward(!xUnlocked);
+      setXUnlocked(true);
+      saveXUnlocked(true);
       setScreen("victory");
       return;
     }
@@ -504,7 +512,7 @@ export default function App() {
       const fires = Math.min(5, 3 + Math.floor((next - 1) / 2));
       addToast(`PISO ${String(next).padStart(2, "0")} · ${fires} FOCOS. MÁS RÁPIDO.`, "info");
     }
-  }, [clearInfo, addToast, persist]);
+  }, [clearInfo, addToast, persist, xUnlocked]);
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
@@ -519,7 +527,7 @@ export default function App() {
     setLeaving(false);
   }, []);
 
-  /** Supervivencia: se sale al menú de Niveles, sin guardar ni tocar partidas. */
+  /** Supervivencia y tutorial: se sale al menú de Niveles, sin guardar ni tocar partidas. */
   const returnToLevels = useCallback(() => {
     returnToMenu();
     setLevelsOpen(true);
@@ -821,7 +829,7 @@ export default function App() {
           )}
 
           {screen === "victory" && (
-            <RoofFinale skin={mouseColor} onRestart={restartGame} onMenu={returnToMenu} />
+            <RoofFinale skin={mouseColor} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
           {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && (
@@ -830,7 +838,7 @@ export default function App() {
               muted={muted}
               onResume={resumeGame}
               onRestart={restartGame}
-              onMenu={activeScenario ? returnToLevels : goMenu}
+              onMenu={activeScenario || inTutorial ? returnToLevels : goMenu}
               onRecords={openRecords}
               onToggleSound={toggleMute}
               music={music}
@@ -841,7 +849,7 @@ export default function App() {
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
-              onExitWithoutSaving={activeScenario ? returnToLevels : returnToMenu}
+              onExitWithoutSaving={activeScenario || inTutorial ? returnToLevels : returnToMenu}
               leaving={leaving}
               onControls={() => setControlsOpen(true)}
               fullscreenSupported={fullscreenSupported}

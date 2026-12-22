@@ -1,6 +1,7 @@
 import type { Palette } from "./level";
 import type { ExtinguisherType, FireType } from "./extinguishers";
 import type { RabbitCostume } from "./npc";
+import { CREW_LOOKS, type RabbitLook } from "./rabbitCast";
 
 /**
  * Modos de escenario (supervivencia).
@@ -30,6 +31,7 @@ export interface ScenarioCenterRabbit {
   x: number;
   z: number;
   costume: RabbitCostume;
+  look: RabbitLook;
   /** Escala del conejo (los niños campistas son más pequeños). */
   scale?: number;
 }
@@ -93,12 +95,12 @@ export const SCENARIO_FOREST: ScenarioDef = {
     z: 0,
     radius: 9,
     rabbits: [
-      { id: "forest-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.8, z: 1.2, costume: "overol" },
-      { id: "forest-center-rescatista", role: "rescatista", name: "Conejo Rescatista", x: 2.8, z: 1.2, costume: "rescatista" },
-      { id: "forest-center-instructor", role: "instructor", name: "Conejo Instructor", x: 0, z: 2.4, costume: "lentes" },
-      { id: "forest-center-nino-1", role: "nino", name: "Conejito Campista", x: -3.4, z: 5.0, costume: "campero", scale: 0.6 },
-      { id: "forest-center-nino-2", role: "nino", name: "Conejita Campista", x: 4.0, z: 5.8, costume: "campero", scale: 0.58 },
-      { id: "forest-center-nino-3", role: "nino", name: "Conejito Campista", x: -3.4, z: -2.6, costume: "campero", scale: 0.62 },
+      { id: "forest-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.8, z: 1.2, costume: "overol", look: CREW_LOOKS.bombero },
+      { id: "forest-center-rescatista", role: "rescatista", name: "Conejo Rescatista", x: 2.8, z: 1.2, costume: "rescatista", look: CREW_LOOKS.rescatista },
+      { id: "forest-center-instructor", role: "instructor", name: "Conejo Instructor", x: 0, z: 2.4, costume: "lentes", look: CREW_LOOKS.instructor },
+      { id: "forest-center-nino-1", role: "nino", name: "Conejito Campista", x: -3.4, z: 5.0, costume: "campero", scale: 0.6, look: CREW_LOOKS["nino-1"] },
+      { id: "forest-center-nino-2", role: "nino", name: "Conejita Campista", x: 4.0, z: 5.8, costume: "campero", scale: 0.58, look: CREW_LOOKS["nino-2"] },
+      { id: "forest-center-nino-3", role: "nino", name: "Conejito Campista", x: -3.4, z: -2.6, costume: "campero", scale: 0.62, look: CREW_LOOKS["nino-3"] },
     ],
   },
   waves: [10, 20, 30, 40],

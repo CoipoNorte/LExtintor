@@ -277,6 +277,40 @@ export function generateTutorialLevel(): LevelDef {
     });
   });
 
+  // Ambientación: cada sala cuenta de qué va su clase de fuego. Va pegada a la
+  // pared norte y a las esquinas del sur, fuera del camino del científico.
+  const decorate = (room: RoomDef, kind: FurnitureKind, dx: number, dz: number, variant: number) => {
+    level.furniture.push({
+      id: `tut-${room.id}-decor-${kind}-${dx}`,
+      kind,
+      x: (room.x0 + room.x1) / 2 + dx,
+      z: dz < 0 ? room.z0 - dz : room.z1 - dz,
+      ...dims[kind],
+      variant,
+      rot: 0,
+      room: room.id,
+      burnable: false,
+    });
+  };
+  const themes: Array<[FurnitureKind, number]> = [["shelf", 0], ["cart", 0], ["printer", 0], ["cabinet", 3], ["fridge", 0], ["shelf", 1]];
+  rooms.forEach((room, index) => {
+    const [kind, variant] = themes[index];
+    const exit = index === TUTORIAL_STAGES.length;
+    decorate(room, kind, exit ? -2.2 : -1.0, kind === "shelf" ? -0.38 : -0.62, variant);
+    decorate(room, "plant", 3.05, 0.6, 1 + (index % 3));
+    if (index % 2 === 1) decorate(room, "box", -3.0, 0.6, index % 4);
+    if (exit) return;
+    level.wallArt.push({
+      x: (room.x0 + room.x1) / 2 + 0.3,
+      z: room.z0 + 0.17,
+      w: 0.8,
+      color: "#f7ecd2",
+      isPoster: true,
+      posterType: TUTORIAL_STAGES[index].fireType,
+      orientation: 0,
+    });
+  });
+
   return level;
 }
 

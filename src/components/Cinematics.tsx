@@ -53,10 +53,13 @@ export function IntroCinematic({
 /** Final 3D: Momo encuentra el queso gigante en la azotea y baila. */
 export function RoofFinale({
   skin,
+  newReward,
   onRestart,
   onMenu,
 }: {
   skin: MouseColorId;
+  /** Primera vez que se termina el juego: se anuncia el extintor Tipo X. */
+  newReward: boolean;
   onRestart: () => void;
   onMenu: () => void;
 }) {
@@ -70,6 +73,7 @@ export function RoofFinale({
           <p>PISO 99 · AZOTEA</p>
           <h2>¡QUESO <span>GIGANTE!</span></h2>
           <b className="cine-roof-sub">Momo llegó a la cima y encontró su premio.</b>
+          {newReward && <b className="cine-roof-sub">Extintor Tipo X desbloqueado: búscalo junto a la escalera de cada piso.</b>}
         </div>
       </div>
       <div className="cine-roof-actions">

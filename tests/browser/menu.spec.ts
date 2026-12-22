@@ -1,0 +1,130 @@
+import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test } from "./helpers";
+
+test("reasignar una tecla funciona al momento y se conserva", async ({ page }) => {
+  await startRun(page);
+  await pause(page);
+  await button(page, "Controles").click();
+  const dialog = page.getByRole("dialog", { name: "Controles" });
+  await dialog.getByRole("button", { name: "Espacio" }).click();
+  await page.keyboard.press("KeyK");
+  await dialog.getByRole("button", { name: "Listo" }).click();
+  await button(page, /^Reanudar partida/).click();
+  await page.evaluate(() => {
+    const e = window.__engine;
+    // Sin focos cerca, nada impide rociar (el calor bloquea el extintor).
+    e.fires.forEach((f) => { f.age = -1000; });
+  });
+  const spraying = () => page.evaluate(() => window.__engine.spraying);
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(400);
+  expect(await spraying()).toBe(false);
+  await page.keyboard.up("Space");
+  await page.keyboard.down("KeyK");
+  await expect.poll(spraying).toBe(true);
+  await page.keyboard.up("KeyK");
+  await expect.poll(spraying).toBe(false);
+  await page.reload();
+  await button(page, "Controles").click();
+  await expect(dialog.getByRole("button", { name: "K", exact: true })).toBeVisible();
+});
+
+test("la música suena, se apaga por separado y recuerda su volumen", async ({ page }) => {
+  // Escucha la salida final de audio sin tocar el código del juego.
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect as (...args: unknown[]) => unknown;
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+      if (args[0] === this.context.destination) {
+        const analyser = this.context.createAnalyser();
+        connect.call(this, analyser);
+        (window as unknown as { __salida: AnalyserNode }).__salida = analyser;
+      }
+      return connect.apply(this, args);
+    } as typeof AudioNode.prototype.connect;
+  });
+  await openMenu(page);
+  const music = page.getByRole("button", { name: "Música" });
+  const volume = page.getByRole("slider", { name: "Volumen" });
+  const peak = () => page.evaluate(async () => {
+    const analyser = (window as unknown as { __salida: AnalyserNode }).__salida;
+    const data = new Float32Array(analyser.fftSize);
+    let max = 0;
+    for (let i = 0; i < 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      analyser.getFloatTimeDomainData(data);
+      for (const v of data) max = Math.max(max, Math.abs(v));
+    }
+    return max;
+  });
+  await music.click(); // apagar: también inicia el audio, que exige un gesto
+  await expect(music).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(peak).toBeLessThan(0.0001);
+  await music.click();
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await volume.fill("25");
+  await music.click();
+  await page.reload();
+  await expect(music).toHaveAttribute("aria-pressed", "false");
+  await expect(volume).toHaveValue("25");
+});
+
+test("el color de Momo se conserva al recargar", async ({ page }) => {
+  await openMenu(page);
+  await page.getByTestId("skin-cocoa").click();
+  await page.reload();
+  await expect(page.getByTestId("skin-cocoa")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("skin-cream")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("el mapa pausa la partida y se cierra con Tab", async ({ page }) => {
+  await startRun(page);
+  await button(page, "Abrir mapa").click();
+  await expect(page.getByRole("dialog", { name: "Mapa del piso" })).toBeVisible();
+  const elapsed = (await savedRun(page))!.elapsed;
+  await page.waitForTimeout(600);
+  expect((await savedRun(page))!.elapsed).toBe(elapsed);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("dialog", { name: "Mapa del piso" })).toHaveCount(0);
+  await expect(pauseButton(page)).toBeVisible();
+});
+
+for (const mode of [/^Forestal/, /^Tipos de Extintores/]) {
+  test(`el modo ${mode.source.slice(1)} arranca sin crear una partida guardada`, async ({ page }) => {
+    await openMenu(page);
+    await button(page, "Iniciar turno").click();
+    await button(page, mode).click();
+    await expect(pauseButton(page)).toBeVisible();
+    await page.waitForTimeout(2500); // el autoguardado es cada 2 s
+    expect(await savedRun(page)).toBeNull();
+  });
+}
+
+test.describe("con dibujo real", () => {
+  test.use({ dibujar: true, viewport: { width: 960, height: 540 } });
+
+  test("el escenario 3D y las fotos de Momo se dibujan de verdad", async ({ page }) => {
+    await openMenu(page);
+    const photos = page.getByRole("group", { name: "Bombero Momo" }).locator("img");
+    await expect(photos).toHaveCount(3, { timeout: 40000 });
+    const sources = await photos.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src));
+    expect(new Set(sources).size, "una foto distinta por color").toBe(3);
+    // Se lee en el mismo fotograma en que se dibuja: después el lienzo se vacía.
+    const colors = await page.evaluate(() => new Promise<number>((resolve) => {
+      const wait = () => requestAnimationFrame(() => {
+        const canvas = document.querySelector("main canvas") as HTMLCanvasElement;
+        const copy = document.createElement("canvas");
+        copy.width = 64;
+        copy.height = 36;
+        const g = copy.getContext("2d")!;
+        g.drawImage(canvas, 0, 0, 64, 36);
+        const data = g.getImageData(0, 0, 64, 36).data;
+        const seen = new Set<number>();
+        for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) seen.add((data[i] >> 4 << 8) | (data[i + 1] >> 4 << 4) | (data[i + 2] >> 4));
+        if (seen.size > 20 || ++tries > 60) resolve(seen.size);
+        else wait();
+      });
+      let tries = 0;
+      wait();
+    }));
+    expect(colors, "colores distintos en el escenario").toBeGreaterThan(20);
+  });
+});

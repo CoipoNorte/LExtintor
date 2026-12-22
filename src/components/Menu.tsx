@@ -1,6 +1,20 @@
-import type { ComponentType, ReactNode } from "react";
+import { useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { CloseIcon } from "./Icons";
+
+/**
+ * Punteros pulsados ahora mismo. Los botones del juego actúan al tocar, así que
+ * un menú puede abrirse con el dedo aún apoyado; al soltarlo, el navegador manda
+ * ese clic al menú nuevo y elegiría lo que hubiera debajo.
+ */
+const pressed = new Set<number>();
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", (event) => pressed.add(event.pointerId), true);
+  // El clic llega justo después de pointerup: se olvida el dedo un poco más tarde.
+  const release = (event: PointerEvent) => window.setTimeout(() => pressed.delete(event.pointerId), 60);
+  window.addEventListener("pointerup", release, true);
+  window.addEventListener("pointercancel", release, true);
+}
 
 type IconComponent = ComponentType<{ className?: string }>;
 
@@ -13,8 +27,21 @@ export function Modal({
   wide?: boolean;
   label?: string;
 }) {
+  // Ignora el toque que ya estaba en curso al abrirse; el siguiente ya vale.
+  const strayTouch = useRef<boolean | null>(null);
+  if (strayTouch.current === null) strayTouch.current = pressed.size > 0;
+  const blockStrayClick = (event: MouseEvent) => {
+    if (!strayTouch.current || event.detail === 0) return;
+    strayTouch.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
   return (
-    <div className="modal-screen overlay-in fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px]">
+    <div
+      className="modal-screen overlay-in fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-y-auto scroll-thin bg-ink/70 px-3 py-4 backdrop-blur-[3px]"
+      onPointerDownCapture={() => { strayTouch.current = false; }}
+      onClickCapture={blockStrayClick}
+    >
       <div
         role="dialog"
         aria-modal="true"
