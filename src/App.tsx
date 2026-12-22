@@ -157,10 +157,10 @@ export default function App() {
 
   const addToast = useCallback((message: string, kind: ToastItem["kind"] = "info") => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev.slice(-2), { id, message, kind }]);
+    setToasts((prev) => [...prev.slice(-1), { id, message, kind }]);
     const timer = window.setTimeout(() => {
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    }, 4100);
+    }, 2600);
     timersRef.current.push(timer);
   }, []);
 
@@ -790,12 +790,12 @@ export default function App() {
   ]);
 
   return (
-    <div className="scene-bg relative h-[100dvh] w-full overflow-hidden p-0 text-cream md:p-3">
+    <div className="scene-bg relative h-[100dvh] w-full overflow-hidden text-cream">
       <div className="pointer-events-none absolute -left-24 top-1/4 h-[340px] w-[340px] rounded-full bg-fire/8 blur-[110px]" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-[280px] w-[280px] rounded-full bg-sage/8 blur-[100px]" />
 
       <main className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col">
-        <div className="grain relative flex-1 overflow-hidden border-ink/35 bg-[#14100c] md:rounded-[26px] md:border-2 md:shadow-[0_24px_70px_rgba(0,0,0,0.55),0_2px_0_rgba(255,240,215,0.12)_inset]">
+        <div className="grain relative flex-1 overflow-hidden border-ink/35 bg-[#14100c]">
           <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
 
           {/* atmosphere so the HUD stays legible over the diorama */}
@@ -973,12 +973,6 @@ export default function App() {
 
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 
-          {/* tiny corner credit while playing */}
-          {screen === "playing" && (
-            <div className="pointer-events-none absolute bottom-1 right-3 z-[9] hidden text-[7px] font-bold uppercase tracking-[0.16em] text-cream/25 md:block">
-              CoipoNorte · Edificio X
-            </div>
-          )}
         </div>
       </main>
 

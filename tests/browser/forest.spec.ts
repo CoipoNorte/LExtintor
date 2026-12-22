@@ -45,7 +45,7 @@ test("Nickolai acompaña si se le pide y se despide; hablar esconde el resto de 
   await answer(page, "Pedir ayuda");
   await expect.poll(() => engine(page, (e) => e.fox!.ally.mode)).toBe("follow");
   await expect(async () => { await page.keyboard.press("KeyE"); await expect(talk(page)).toHaveCount(0, { timeout: 300 }); }).toPass();
-  await expect(page.getByText("Nickolai te acompaña", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Nickolai te acompaña")).toBeVisible();
   // Se le deja lejos: viene.
   await engine(page, (e) => { e.player.x = 0; e.player.z = 14; });
   await expect.poll(() => engine(page, (e) => Math.hypot(e.fox!.npc.x - e.player.x, e.fox!.npc.z - e.player.z))).toBeLessThan(3);

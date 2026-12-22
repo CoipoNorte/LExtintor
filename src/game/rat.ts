@@ -179,7 +179,7 @@ export function createOutline() {
   return new THREE.ShaderMaterial({
     vertexShader: OUTLINE_VERT,
     fragmentShader: OUTLINE_FRAG,
-    uniforms: { uThick: { value: 0.013 }, uColor: { value: new THREE.Color("#2a1a12") } },
+    uniforms: { uThick: { value: 0.0075 }, uColor: { value: new THREE.Color("#6b4a38") } },
     side: THREE.BackSide,
   });
 }
@@ -257,7 +257,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   bodyKit.add(geo.sphere, C.band, [0, 0.19, 0.21], [0.018, 0.018, 0.012]);
   // scarf
   bodyKit.add(geo.torus, C.scarf, [0, 0.5, 0.0], [0.15, 0.135, 0.42], [Math.PI / 2, 0, 0]);
-  bodyKit.add(geo.sphere, C.scarf, [0.07, 0.48, 0.12], [0.045, 0.04, 0.035]);
+  bodyKit.add(geo.sphere, C.scarf, [0.08, 0.455, 0.13], [0.04, 0.036, 0.03]);
   bodyKit.add(geo.box, C.scarf, [0.09, 0.42, 0.13], [0.05, 0.1, 0.02], [0.2, 0, 0.35]);
   // extinguisher tank
   bodyKit.add(geo.cylinder, C.tank, [0, 0.34, -0.235], [0.085, 0.3, 0.085], [0.12, 0, 0]);
@@ -388,12 +388,14 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   body.add(head);
   const headKit = new Kit();
   headKit.add(geo.sphere, P.fur, [0, 0, 0], [0.25, 0.23, 0.235]);
-  headKit.add(geo.sphere, P.furLight, [0, -0.075, 0.15], [0.15, 0.11, 0.13]);
-  headKit.add(geo.sphere, P.nose, [0, -0.04, 0.28], [0.045, 0.036, 0.036]);
-  headKit.add(geo.box, C.white, [0, -0.155, 0.235], [0.06, 0.045, 0.014], [-0.35, 0, 0]);
-  headKit.add(geo.box, C.eye, [0, -0.155, 0.243], [0.004, 0.044, 0.004], [-0.35, 0, 0]);
+  // Morrito corto y nariz de botón: nada de mofletes.
+  headKit.add(geo.sphere, P.furLight, [0, -0.072, 0.168], [0.075, 0.052, 0.076]);
+  const fineKit = new Kit(); // sin contorno: nariz, dientes y rubor
+  fineKit.add(geo.sphere, P.nose, [0, -0.052, 0.242], [0.022, 0.017, 0.015]);
+  fineKit.add(geo.box, C.white, [0, -0.122, 0.206], [0.03, 0.026, 0.01], [-0.35, 0, 0]);
+  fineKit.add(geo.box, C.eye, [0, -0.122, 0.212], [0.003, 0.025, 0.003], [-0.35, 0, 0]);
   for (const sx of [-1, 1]) {
-    headKit.add(geo.sphere, P.cheek, [sx * 0.15, -0.07, 0.15], [0.05, 0.034, 0.03], [0, sx * 0.6, 0]);
+    fineKit.add(geo.sphere, P.cheek, [sx * 0.155, -0.068, 0.168], [0.028, 0.015, 0.008], [0, sx * 0.72, 0]);
   }
   // helmet
   headKit.add(geo.hemi, C.helmet, [0, 0.075, -0.02], [0.258, 0.225, 0.272]);
@@ -401,17 +403,16 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   headKit.add(geo.arc, C.helmetDark, [0, 0.075, -0.02], [0.262, 0.235, 0.4], [0, Math.PI / 2, 0]);
   headKit.add(geo.box, C.shield, [0, 0.18, 0.226], [0.12, 0.1, 0.02], [-0.5, 0, 0]);
   headKit.add(geo.sphere, C.emblem, [0, 0.182, 0.238], [0.032, 0.032, 0.012], [-0.5, 0, 0]);
-  head.add(mesh(headKit.bake(), true));
+  head.add(mesh(headKit.bake(), true), mesh(fineKit.bake(), false));
 
   // eyes (blink + shock)
   const eyes = new THREE.Group();
-  eyes.position.set(0, 0.0, 0.195);
+  eyes.position.set(0, -0.025, 0.21);
   head.add(eyes);
   const eyeKit = new Kit();
   for (const sx of [-1, 1]) {
-    eyeKit.add(geo.sphere, C.eye, [sx * 0.09, 0, 0], [0.058, 0.072, 0.04]);
-    eyeKit.add(geo.sphere, C.white, [sx * 0.088 - 0.016, 0.022, 0.03], [0.018, 0.018, 0.01]);
-    eyeKit.add(geo.sphere, C.white, [sx * 0.088 + 0.016, -0.02, 0.03], [0.008, 0.008, 0.006]);
+    eyeKit.add(geo.sphere, C.eye, [sx * 0.105, 0, 0], [0.027, 0.036, 0.018], [0, sx * 0.4, 0]);
+    eyeKit.add(geo.sphere, C.white, [sx * 0.105 + 0.008, 0.013, 0.016], [0.008, 0.009, 0.005]);
   }
   eyes.add(mesh(eyeKit.bake(), false));
 
@@ -436,8 +437,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const whiskerMat = new THREE.LineBasicMaterial({ color: "#c9a888", transparent: true, opacity: 0.9 });
   const pts: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) {
-    pts.push(new THREE.Vector3(sx * 0.07, -0.05, 0.25), new THREE.Vector3(sx * 0.3, -0.02, 0.29));
-    pts.push(new THREE.Vector3(sx * 0.07, -0.08, 0.25), new THREE.Vector3(sx * 0.29, -0.11, 0.28));
+    pts.push(new THREE.Vector3(sx * 0.07, -0.062, 0.215), new THREE.Vector3(sx * 0.2, -0.05, 0.23));
+    pts.push(new THREE.Vector3(sx * 0.07, -0.08, 0.215), new THREE.Vector3(sx * 0.195, -0.1, 0.222));
   }
   const whiskerGeo = new THREE.BufferGeometry().setFromPoints(pts);
   head.add(new THREE.LineSegments(whiskerGeo, whiskerMat));

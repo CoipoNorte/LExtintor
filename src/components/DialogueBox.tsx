@@ -28,33 +28,32 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
       {!options && <button type="button" className="talk-catcher" aria-label="Seguir la conversación" onClick={onAdvance} />}
       <button type="button" className="hud-btn talk-pause" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       <div className="talk-stage">
-        {options && (
-          <div ref={list} className="talk-options" role="group" aria-label="Respuestas">
-            {options.map((option, index) => (
-              <button
-                key={option.id}
-                type="button"
-                data-cursor={index === dialogue.cursor}
-                className={cn("talk-option", index === dialogue.cursor && "is-current")}
-                style={{ animationDelay: `${index * 45}ms` }}
-                onClick={() => onChoose(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="talk-box">
           <div className="talk-name" style={{ background: dialogue.tone }}>
-            <b>{dialogue.speaker}</b>
+            <b>{dialogue.speaker}</b> <span className="talk-role">{dialogue.role}</span>
           </div>
-          <span className="talk-role">{dialogue.role}</span>
           {/* El texto completo reserva el alto: la caja no salta al escribirse. */}
           <p className="talk-text">
             <span aria-hidden="true">{dialogue.text.slice(0, dialogue.revealed)}</span>
             <span aria-hidden="true" className="invisible">{dialogue.text.slice(dialogue.revealed)}</span>
             <span className="sr-only" aria-live="polite">{written ? dialogue.text : ""}</span>
           </p>
+        {options && (
+            <div ref={list} className="talk-options" role="group" aria-label="Respuestas">
+              {options.map((option, index) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-cursor={index === dialogue.cursor}
+                  className={cn("talk-option", index === dialogue.cursor && "is-current")}
+                  style={{ animationDelay: `${index * 45}ms` }}
+                  onClick={() => onChoose(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="talk-foot">
             {dialogue.pages > 1 && (
               <span className="talk-pages" aria-label={`Página ${dialogue.page} de ${dialogue.pages}`}>

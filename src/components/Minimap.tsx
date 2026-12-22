@@ -4,8 +4,8 @@ import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_NAMES } from "@/game/extinguisher
 const INK = "#3a2c21";
 
 /**
- * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera y
- * tú); ampliado añade nombres de sala, extintores y muebles.
+ * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
+ * los extintores); ampliado añade nombres de sala y muebles.
  */
 export default function Minimap({ hud, level, heroColor, expanded = false }: {
   hud: HudState;
@@ -21,7 +21,10 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
   const X = (x: number) => (x + width / 2) * k;
   const Y = (z: number) => (z + depth / 2) * k;
   // Los símbolos miden lo mismo en cualquier mapa; en pequeño, el doble.
-  const u = expanded ? 1 : 1.75;
+  const u = expanded ? 1 : 1.5;
+  const size = expanded ? 1 : 1.85;
+  /** Una etiqueta junto al muro no debe cortarse con el borde del plano. */
+  const inside = (v: number, half: number, max: number) => Math.min(max - half, Math.max(half, v));
   const here = level?.rooms.find((r) => hud.playerX >= r.x0 && hud.playerX < r.x1 && hud.playerZ >= r.z0 && hud.playerZ < r.z1);
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
@@ -50,13 +53,17 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           <path d="M-3 2.4 L-1.4 -1.6 L0.4 0.4 L1.8 -2.2 L3.2 2.4 Z" fill="#a87a4b" stroke={INK} strokeWidth="0.8" strokeLinejoin="round" />
         </g>
       ))}
-      {expanded && level?.stations.map((st, i) => (
-        <g key={i} transform={at(st.x, st.z)}>
-          <title>{`Extintor ${EXTINGUISHER_NAMES[st.extinguisher]}`}</title>
-          <rect x="-5.6" y="-4.6" width="11.2" height="9.2" rx="3" fill={EXTINGUISHER_MAP_COLORS[st.extinguisher]} stroke={INK} strokeWidth="1" />
-          <text textAnchor="middle" dominantBaseline="central" fontSize={st.extinguisher.length > 1 ? 4.6 : 6.4} fontWeight="800" fill={st.extinguisher === "ABC" ? "#fff" : "#1c150f"}>{st.extinguisher}</text>
-        </g>
-      ))}
+      {/* Los extintores se ven siempre: color y letra, como sus carteles. */}
+      {level?.stations.map((st, i) => {
+        const w = st.extinguisher.length > 2 ? 15 : st.extinguisher.length > 1 ? 12.5 : 10.5;
+        return (
+          <g key={i} transform={`translate(${inside(X(st.x), (w * size) / 2, W).toFixed(1)} ${inside(Y(st.z), 5.2 * size, H).toFixed(1)}) scale(${size})`}>
+            <title>{`Extintor ${EXTINGUISHER_NAMES[st.extinguisher]}`}</title>
+            <rect x={-w / 2} y="-5.2" width={w} height="10.4" rx="3" fill={EXTINGUISHER_MAP_COLORS[st.extinguisher]} stroke={INK} strokeWidth="1" />
+            <text textAnchor="middle" y="0.4" dominantBaseline="central" fontSize="7.6" fontWeight="800" letterSpacing="-0.3" fill={st.extinguisher === "ABC" ? "#fff" : "#1c150f"}>{st.extinguisher}</text>
+          </g>
+        );
+      })}
       {!hud.tutorial && (
         <g transform={at(hud.stairs.x, hud.stairs.z)}>
           <title>{hud.cleared ? "Escalera abierta" : "Escalera cerrada"}</title>

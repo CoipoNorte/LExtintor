@@ -415,7 +415,7 @@ function TouchControls({
             data-testid="rescue"
             disabled={disabled}
             className={cn(
-              "rescue-btn pointer-events-auto grid h-[74px] w-[74px] place-items-center rounded-full",
+              "rescue-btn pointer-events-auto grid h-[62px] w-[62px] place-items-center rounded-full",
               promptKind === "debris" && "rescue-btn--debris",
               promptKind === "stairs" && "rescue-btn--stairs",
               promptKind === "cheese" && "rescue-btn--cheese",
@@ -478,7 +478,7 @@ function TouchControls({
           transform: "translate(-50%, -50%)",
         }}
         className={cn(
-          "spray-btn pointer-events-auto absolute z-[3] grid h-[92px] w-[92px] place-items-center rounded-full",
+          "spray-btn pointer-events-auto absolute z-[3] grid h-[78px] w-[78px] place-items-center rounded-full",
           (spraying || nearHeat) && "pressed",
           nearHeat && "!bg-gradient-to-b !from-[#c9412a] !to-[#9e301d]"
         )}

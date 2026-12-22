@@ -2966,7 +2966,6 @@ export class GameEngine {
     const index = absent.length ? absent[Math.floor(Math.random() * absent.length)] : 0;
     this.npcs.push(this.makeCamper(spot, def.costume, index));
     audio.sfx("rabbit-chatter", 0.4);
-    this.callbacks.onToast("UN CONEJO CAMPISTA LLEGA AL CLARO", "info");
   }
 
   private spawnScenarioFire() {
@@ -3058,7 +3057,7 @@ export class GameEngine {
     const pages: string[] = [];
     let page = "";
     for (const sentence of text.match(/[^.!?…]+[.!?…]+["»]?\s*|.+$/g) ?? [text]) {
-      if (page && (page + sentence).length > 125) {
+      if (page && (page + sentence).length > 92) {
         pages.push(page.trim());
         page = "";
       }
@@ -4979,10 +4978,10 @@ export class GameEngine {
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
       this.cameraTarget.z += (goalZ - this.cameraTarget.z) * k;
       const f = this.talkFocus * this.talkFocus * (3 - 2 * this.talkFocus);
-      const close = portrait ? 3.5 / 2 / aspect : 3.5 / 2;
+      const close = portrait ? 3.3 / 2 / aspect : 3.3 / 2;
       halfH = (halfH * (1 - f) + close * f) / (1 - f + this.pinchScale * f);
       this.cameraTarget.y = 0.5 * f;
-      talkShift = f * (portrait ? 0.2 : 0.26);
+      talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
     halfH *= this.pinchScale;
@@ -5810,7 +5809,7 @@ export class GameEngine {
         py = clamp(oy + uy * k, cy - halfH, cy + halfH);
       }
       // Nunca encima del marcador ni del mapa.
-      if (py < 175 && px < 235) py = 175;
+      if (py < 104 && px < 235) py = 104;
       else if (py < (this.scenarioId ? 80 : 205) && px > W - (this.scenarioId ? 130 : 185)) py = this.scenarioId ? 80 : 205;
       for (let i = 0; i < 6; i++) {
         const other = placed.find((q) => Math.hypot(q.x - px, q.y - py) < 40);
@@ -6267,6 +6266,8 @@ export class GameEngine {
           debris = d;
         }
       }
+      // Un conejo asustado va antes que la merienda.
+      if (this.promptNpc) cheese = null;
       if (cheese) {
         kind = "cheese";
         target = { x: cheese.x, z: cheese.z };

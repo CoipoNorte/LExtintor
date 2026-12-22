@@ -37,9 +37,11 @@ const PINK = "#e59aa8";
 const NOSE = "#d9707f";
 const DARK = "#24191a";
 /** Altura de los ojos: eje del parpadeo. */
-const EYE_Y = 0.672;
+const EYE_Y = 0.67;
+const EYE_X = 0.098;
 
 const sphere = new THREE.SphereGeometry(1, 14, 10);
+const round = new THREE.SphereGeometry(1, 22, 16);
 const dot = new THREE.SphereGeometry(1, 8, 6);
 const capsule = new THREE.CapsuleGeometry(1, 2, 4, 10);
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -94,60 +96,73 @@ function restArm(holding: RabbitRig["holding"], side: number): [number, number] 
 
 type Add = (geometry: THREE.BufferGeometry, color: string, pos: V3, scale: V3, rot?: V3) => void;
 
-function addFace(add: Add, eye: Add, l: RabbitLook) {
+const HEAD = { y: 0.65, z: 0.015, rx: 0.232, ry: 0.208, rz: 0.205 };
+/** Profundidad de la cara en un punto: los rasgos se apoyan en la piel, nunca abultan. */
+function skin(x: number, y: number): number {
+  return HEAD.z + HEAD.rz * Math.sqrt(Math.max(0.05, 1 - (x / HEAD.rx) ** 2 - ((y - HEAD.y) / HEAD.ry) ** 2));
+}
+
+/**
+ * Cara mínima: una cabeza lisa como un guijarro, dos ojos pequeños, bajos y
+ * separados, y una nariz diminuta. Sin hocico abultado ni mofletes: la
+ * personalidad la ponen las orejas, las manchas y la ropa.
+ */
+function addFace(add: Add, eye: Add, fine: Add, l: RabbitLook) {
+  add(round, l.fur, [0, HEAD.y, HEAD.z], [HEAD.rx, HEAD.ry, HEAD.rz]);
   if (l.species === "fox") {
-    addFoxFace(add, eye, l);
-    return;
-  }
-  add(sphere, l.fur, [0, 0.65, 0.02], [0.235, 0.215, 0.205]);
-  if (l.marking === "mask") add(sphere, l.mark, [0, 0.7, 0.028], [0.232, 0.168, 0.202]);
-  if (l.marking === "patch") add(sphere, l.mark, [0.105, 0.7, 0.115], [0.105, 0.105, 0.108]);
-  if (l.marking === "blaze") add(sphere, l.light, [0, 0.745, 0.11], [0.045, 0.125, 0.115]);
-  if (l.marking === "spots") {
-    add(sphere, l.mark, [-0.12, 0.79, 0.05], [0.08, 0.06, 0.08]);
-    add(sphere, l.mark, [0.15, 0.7, -0.07], [0.095, 0.09, 0.1]);
-    add(sphere, l.mark, [0.1, 0.26, -0.12], [0.1, 0.1, 0.09]);
-  }
-  add(sphere, l.light, [0, 0.57, 0.155], [0.125, 0.09, 0.09]);
-  add(dot, NOSE, [0, 0.612, 0.242], [0.036, 0.026, 0.024]);
-  if (l.gear.includes("teeth")) add(box, "#fffdf6", [0, 0.545, 0.24], [0.05, 0.045, 0.02]);
-  for (const sx of [-1, 1]) {
-    add(dot, PINK, [sx * 0.155, 0.575, 0.142], [0.045, 0.028, 0.03], [0, sx * 0.6, 0]);
-    if (l.gear.includes("freckles")) {
-      for (const [fx, fy] of [[0.1, 0.6], [0.125, 0.585], [0.115, 0.612]]) add(dot, l.mark, [sx * fx, fy, 0.212], [0.009, 0.009, 0.008]);
+    // Antifaz claro en la mitad baja y un morrito corto.
+    add(round, l.light, [0, 0.594, 0.036], [0.2, 0.124, 0.186]);
+    add(round, l.light, [0, 0.618, 0.2], [0.052, 0.036, 0.05]);
+    fine(dot, "#33262a", [0, 0.632, 0.249], [0.019, 0.014, 0.012]);
+  } else {
+    if (l.marking === "mask") add(round, l.mark, [0, 0.705, HEAD.z + 0.004], [0.228, 0.158, 0.203]);
+    if (l.marking === "patch") add(round, l.mark, [0.1, 0.69, 0.09], [0.1, 0.1, 0.112]);
+    if (l.marking === "blaze") add(round, l.light, [0, 0.75, 0.09], [0.036, 0.11, 0.115]);
+    if (l.marking === "spots") {
+      add(sphere, l.mark, [-0.12, 0.785, 0.04], [0.075, 0.056, 0.075]);
+      add(sphere, l.mark, [0.15, 0.7, -0.07], [0.09, 0.085, 0.1]);
+      add(sphere, l.mark, [0.1, 0.26, -0.12], [0.1, 0.1, 0.09]);
     }
-    const ex = sx * 0.09;
-    addEye(add, eye, l, sx, ex, 0.672, 0.196);
-    if (l.brows !== undefined) add(box, l.mark, [ex, 0.758, 0.198], [0.066, 0.017, 0.02], [-0.3, sx * 0.3, sx * l.brows * (l.brows > 0 ? 0.14 : 0.32)]);
+    fine(dot, NOSE, [0, 0.642, skin(0, 0.642)], [0.017, 0.012, 0.01]);
+  }
+  if (l.gear.includes("teeth")) fine(box, "#fffdf6", [0, 0.614, skin(0, 0.614) + 0.002], [0.024, 0.022, 0.008]);
+  // Rubor: apenas un tono más cálido que el pelaje, plano sobre la piel.
+  const blush = `#${new THREE.Color(l.species === "fox" ? l.light : l.fur).lerp(new THREE.Color(PINK), 0.42).getHexString()}`;
+  for (const sx of [-1, 1]) {
+    const cx = sx * 0.148;
+    fine(dot, blush, [cx, 0.632, skin(cx, 0.632) - (l.species === "fox" ? -0.006 : 0.004)], [0.026, 0.014, 0.008], [0, sx * 0.72, 0]);
+    if (l.gear.includes("freckles")) for (const [fx, fy] of [[0.125, 0.646], [0.152, 0.652], [0.138, 0.63]]) fine(dot, l.mark, [sx * fx, fy, skin(fx, fy) + 0.002], [0.006, 0.006, 0.005]);
+    const x = sx * EYE_X;
+    addEye(fine, eye, l, sx, x, EYE_Y, skin(x, EYE_Y));
+    if (l.brows !== undefined) fine(box, l.mark, [x * 0.98, 0.734, skin(x, 0.734) + 0.002], [0.036, 0.008, 0.01], [-0.2, sx * 0.4, sx * l.brows * (l.brows > 0 ? 0.16 : 0.34)]);
   }
 }
 
 /** Un ojo. Lo que parpadea va en `eye`, con el origen a la altura de los ojos. */
 function addEye(add: Add, eye: Add, l: RabbitLook, sx: number, x: number, y: number, z: number) {
-  if (l.eyes === "happy") {
-    add(smile, DARK, [x, y - 0.01, z + 0.018], [0.036, 0.034, 0.05], [-0.1, sx * 0.3, 0]);
+  const turn = sx * 0.42;
+  // Contento: arco hacia arriba. Con sueño: el mismo arco, del revés.
+  if (l.eyes === "happy" || l.eyes === "sleepy") {
+    const up = l.eyes === "happy";
+    add(smile, DARK, [x, y + (up ? -0.01 : 0.012), z + 0.004], [0.03, 0.025, 0.026], [0, turn, up ? 0 : Math.PI]);
     return;
   }
-  const big = l.eyes === "wide" ? 1.24 : 1;
-  eye(dot, DARK, [x, y - EYE_Y, z], [0.036 * big, 0.052 * big, 0.034], [0, sx * 0.3, 0]);
-  eye(dot, "#ffffff", [x + 0.012, y - EYE_Y + 0.02, z + 0.03], [0.013 * big, 0.016 * big, 0.009]);
-  const lid = l.marking === "mask" ? l.mark : l.fur;
-  if (l.eyes === "sleepy") add(sphere, lid, [x, y + 0.034, z], [0.05, 0.036, 0.046], [0.25, 0, 0]);
-  // Mirada astuta: párpado recto que baja hacia la nariz.
-  if (l.eyes === "sly") add(sphere, lid, [x + sx * 0.004, y + 0.046, z - 0.002], [0.056, 0.03, 0.044], [0.2, 0, sx * 0.3]);
-  if (l.eyes === "lashes") {
-    for (const k of [0, 1]) add(box, DARK, [x + sx * (0.034 + k * 0.009), y + 0.032 - k * 0.022, z + 0.01], [0.034, 0.009, 0.012], [0, sx * 0.4, sx * (0.6 - k * 0.35)]);
-  }
+  const big = l.eyes === "wide" ? 1.22 : 1;
+  eye(dot, DARK, [x, y - EYE_Y, z - 0.002], [0.025 * big, 0.034 * big, 0.014], [0, turn, 0]);
+  eye(dot, "#ffffff", [x + 0.007, y - EYE_Y + 0.011 * big, z + 0.011], [0.006 * big, 0.007 * big, 0.004]);
+  if (l.eyes === "sly") add(box, l.fur, [x, y + 0.026, z + 0.004], [0.062, 0.02, 0.026], [-0.15, turn, sx * 0.2]);
+  if (l.eyes === "lashes") add(box, DARK, [x + sx * 0.024, y + 0.022, z - 0.002], [0.024, 0.007, 0.008], [0, sx * 0.6, sx * 0.55]);
 }
 
 function addGlasses(add: Add, l: RabbitLook) {
-  if (l.gear.includes("glasses")) {
-    for (const sx of [-1, 1]) {
-      add(ring, "#3a2c2a", [sx * 0.09, 0.668, 0.235], [0.064, 0.064, 0.05], [0, sx * 0.2, 0]);
-      add(box, "#3a2c2a", [sx * 0.19, 0.685, 0.15], [0.014, 0.014, 0.15], [0, sx * -0.35, 0]);
-    }
-    add(box, "#3a2c2a", [0, 0.675, 0.246], [0.05, 0.014, 0.014]);
-  }}
+  if (!l.gear.includes("glasses")) return;
+  for (const sx of [-1, 1]) {
+    const x = sx * EYE_X;
+    add(ring, "#5a4238", [x, EYE_Y, skin(x, EYE_Y) + 0.014], [0.049, 0.049, 0.03], [0, sx * 0.4, 0]);
+    add(box, "#5a4238", [sx * 0.196, EYE_Y + 0.012, 0.085], [0.009, 0.009, 0.13], [0, sx * -0.3, 0]);
+  }
+  add(box, "#5a4238", [0, EYE_Y + 0.006, skin(0, EYE_Y) + 0.012], [0.1, 0.009, 0.01]);
+}
 
 /** Diadema de cartulina: se nota la cinta, las orejas van algo torcidas y así debe ser. */
 function addCosplay(add: Add, l: RabbitLook) {
@@ -171,26 +186,8 @@ function addCosplay(add: Add, l: RabbitLook) {
     add(sphere, "#fff3e2", [0.07, 0.4, -0.39], [0.062, 0.08, 0.062]);
     add(box, "#c9d2d8", [0.0, 0.22, -0.228], [0.11, 0.022, 0.018], [0, 0, 0.3]);
     // Mancha de rotulador en la nariz: el detalle que lo vende.
-    add(dot, "#2b211f", [0, 0.624, 0.262], [0.03, 0.022, 0.018]);
+    add(dot, "#33262a", [0, 0.642, 0.222], [0.024, 0.018, 0.012]);
   }
-}
-
-function addFoxFace(add: Add, eye: Add, l: RabbitLook) {
-  add(sphere, l.fur, [0, 0.655, 0.01], [0.235, 0.2, 0.2]);
-  // Máscara clara que sube por las mejillas y termina en mechones.
-  for (const sx of [-1, 1]) {
-    add(sphere, l.light, [sx * 0.105, 0.578, 0.098], [0.12, 0.092, 0.112]);
-    add(spike, l.light, [sx * 0.232, 0.552, 0.03], [0.055, 0.12, 0.05], [0, 0, sx * -2.05]);
-    add(spike, l.fur, [sx * 0.236, 0.615, 0.0], [0.05, 0.1, 0.05], [0, 0, sx * -1.75]);
-    add(dot, PINK, [sx * 0.158, 0.572, 0.172], [0.036, 0.022, 0.022], [0, sx * 0.6, 0]);
-    addEye(add, eye, l, sx, sx * 0.092, 0.678, 0.188);
-    if (l.brows !== undefined) add(box, l.mark, [sx * 0.096, 0.768, 0.176], [0.066, 0.017, 0.02], [-0.3, sx * 0.3, sx * l.brows * 0.16]);
-  }
-  // Hocico afilado: puente del color del pelaje y mandíbula clara.
-  add(cone, l.light, [0, 0.585, 0.232], [0.082, 0.15, 0.062], [Math.PI / 2 + 0.12, 0, 0]);
-  add(sphere, l.fur, [0, 0.632, 0.2], [0.055, 0.045, 0.112], [0.3, 0, 0]);
-  add(dot, "#2b211f", [0, 0.606, 0.318], [0.034, 0.027, 0.026]);
-  add(dot, "#ffffff", [0.01, 0.616, 0.338], [0.009, 0.007, 0.006]);
 }
 
 function addClothes(add: Add, l: RabbitLook) {
@@ -460,14 +457,16 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   add(sphere, l.light, [0, 0.3, 0.1], [0.135, 0.15, 0.108]);
   if (!l.species || l.species === "rabbit") add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
   addClothes(add, l);
+  const fineParts: THREE.BufferGeometry[] = [];
+  const fineAdd: Add = (geometry, color, pos, scale, rot = [0, 0, 0]) => { fineParts.push(transform(colorize(geometry, color), pos, scale, rot)); };
   const eyeParts: THREE.BufferGeometry[] = [];
   if (l.cosplay) addCosplay(add, l);
   if (l.species === "mouse") {
     // Colita fina de ratón y dientes: el disfraz no engaña a nadie.
     if (l.cosplay !== "fox") add(sphere, PINK, [0.03, 0.12, -0.27], [0.022, 0.022, 0.12], [0.5, 0.2, 0]);
-    add(box, "#fffdf6", [0, 0.543, 0.24], [0.05, 0.04, 0.02]);
+    add(box, "#fffdf6", [0, 0.616, skin(0, 0.616) + 0.002], [0.026, 0.024, 0.008]);
   }
-  addFace(add, (geometry, color, pos, scale, rot = [0, 0, 0]) => { eyeParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, l);
+  addFace(add, (geometry, color, pos, scale, rot = [0, 0, 0]) => { eyeParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, fineAdd, l);
   // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
@@ -499,9 +498,8 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   }
   else addHeadgear(add, l);
 
-  // Las gafas van aparte: con contorno se convertirían en un antifaz.
-  const fineParts: THREE.BufferGeometry[] = [];
-  addGlasses((geometry, color, pos, scale, rot = [0, 0, 0]) => { fineParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, l);
+  // Gafas, nariz y rubor van aparte: el contorno se los comería.
+  addGlasses(fineAdd, l);
   const merged = mergeGeometries(parts, false)!;
   for (const part of parts) part.dispose();
   merged.computeBoundingSphere();
@@ -530,7 +528,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   const fox = l.species === "fox";
   const mouthMat = new THREE.MeshBasicMaterial({ color: "#6e2430" });
   const mouth = new THREE.Mesh(dot, mouthMat);
-  mouth.position.set(0, fox ? 0.553 : 0.545, fox ? 0.268 : 0.237);
+  mouth.position.set(0, fox ? 0.592 : 0.61, fox ? 0.232 : skin(0, 0.61));
   mouth.scale.setScalar(0.01);
   mouth.visible = false;
   body.add(mouth);
@@ -693,7 +691,7 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   rig.eyes.scale.y = action === "heat" ? 1.25 : cheering && !fox ? 0.5 : beat < 0.035 ? 0.12 : 1;
   const open = action === "talk" ? energy : action === "eat" ? 0.35 + nib * 0.35 : 0;
   rig.mouth.visible = open > 0.04;
-  rig.mouth.scale.set(0.034 - open * 0.006, 0.006 + open * 0.03, 0.016);
+  rig.mouth.scale.set(0.018, 0.004 + open * 0.016, 0.008);
 
   // Cola del zorro: timón al correr, abanico al celebrar, látigo lento en reposo.
   rig.tail.forEach((link, i) => {

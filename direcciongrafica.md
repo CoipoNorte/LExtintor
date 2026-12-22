@@ -196,7 +196,9 @@ Regla principal: **no hay conejos clon**. Todos comparten esqueleto, pero cada
 uno es un personaje escrito a mano en el reparto, con nombre, oficio y frase.
 
 - **Alto**: ~1.1, entre 0.86 y 1.1 veces según el personaje.
-- **Cabeza**: esfera 0.47 × 0.43 × 0.41. **Cuerpo**: 0.43 × 0.48 × 0.4.
+- **Cara mínima**: cabeza lisa como un guijarro, dos ojos pequeños y separados,
+  nariz diminuta y un rubor casi invisible. Sin hocico abultado, sin mofletes y sin
+  brillos grandes. La personalidad la ponen las orejas, las manchas y la ropa.
 - **Lo que distingue a cada uno** (`RabbitLook`): pelaje y manchas, tipo de
   oreja (recta, larga, corta, caída o media), mirada, cejas, anchura y altura,
   ropa, tocado, objeto en la mano y carácter al moverse (ritmo, salto, balanceo).
@@ -346,8 +348,9 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 - **Texto**: nunca por debajo de 11 px; lo que se lee en partida, 13 px o más.
   Frases normales, no mayúsculas.
 - **Botones**: mínimo 44 px de alto. Uno naranja por ventana: la acción principal.
-- **Zonas de la partida** (`GameHud.tsx`): izquierda, estado → objetivo → avisos en
-  una sola columna; derecha, mapa y botones; abajo, la acción. Nada se superpone.
+- **La pantalla es para el juego** (`GameHud.tsx`): una barra de una línea, un solo
+  mensaje a la vez que se retira solo, y el mapa con los extintores siempre visibles.
+- **Conversación**: franja baja, máximo un quinto de la pantalla, respuestas en fila.
 - **Textos flotantes**: puntos y combos suben desde el lugar donde ocurrieron y se
   apilan si coinciden. No se repiten como aviso.
 

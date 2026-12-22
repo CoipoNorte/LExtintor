@@ -662,13 +662,13 @@ button:disabled {
 @media (max-width: 380px) {
   .joystick-base { width: 96px; height: 96px; }
   .joystick-knob { width: 36px; height: 36px; }
-  .spray-btn { width: 80px; height: 80px; }
-  .rescue-btn { width: 64px; height: 64px; }
+  .spray-btn { width: 74px; height: 74px; }
+  .rescue-btn { width: 60px; height: 60px; }
 }
 @media (max-height: 520px) {
   .joystick-base { width: 92px; height: 92px; }
-  .spray-btn { width: 78px; height: 78px; }
-  .rescue-btn { width: 62px; height: 62px; }
+  .spray-btn { width: 74px; height: 74px; }
+  .rescue-btn { width: 60px; height: 60px; }
 }
 @media (min-width: 1500px) {
 }
@@ -688,8 +688,8 @@ button:disabled {
 @media (orientation: portrait) and (max-height: 600px) {
   .joystick-base { width: 108px; height: 108px; }
   .joystick-knob { width: 48px; height: 48px; }
-  .spray-btn { width: 100px; height: 100px; }
-  .rescue-btn { width: 72px; height: 72px; }
+  .spray-btn { width: 74px; height: 74px; }
+  .rescue-btn { width: 60px; height: 60px; }
 }
 
 /* ============================================================
@@ -924,35 +924,28 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 }
 
 /* --- partida: izquierda estado, derecha mapa, abajo acción --- */
-.hud-column { position: absolute; z-index: 30; left: var(--safe-l); top: var(--safe-t); display: flex; flex-direction: column; align-items: flex-start; gap: 7px; pointer-events: none; }
-.hud-card, .hud-goal, .hud-chip, .hud-toast, .hud-prompt { color: var(--color-ink); background: rgba(255, 249, 236, 0.95); box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); }
-.hud-card { padding: 9px 14px 10px; border-radius: 22px; }
-.hud-title { display: flex; align-items: baseline; gap: 12px; font-family: var(--font-display); }
-.hud-title b { font-size: 18px; font-weight: 800; line-height: 1.1; }
-.hud-title span { font-size: 16px; font-weight: 800; color: var(--color-fire-deep); }
-.hud-title small { font-size: 12px; }
-.hud-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 5px; font-size: 15px; }
-.hud-stats span { display: inline-flex; align-items: center; gap: 4px; }
-.hud-stats .is-hurry { color: var(--color-danger); }
-.hud-ext { justify-content: center; min-width: 34px; padding: 2px 8px; border-width: 2px; border-radius: 9px; font-size: 13px; font-weight: 800; line-height: 1.2; }
-.hud-goal { max-width: 330px; padding: 8px 14px; border-radius: 18px; font-size: 14px; font-weight: 600; line-height: 1.35; }
-.hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-.hud-toasts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.hud-toast { display: flex; max-width: 330px; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 18px; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.hud-toast.is-fire { background: #fbd9c6; color: #7d2a10; }
-.hud-toast.is-good { background: #d8ebcf; color: #2f4a34; }
-.hud-duel { display: grid; gap: 7px; }
-.hud-duel-row { display: grid; grid-template-columns: minmax(58px, auto) auto auto; align-items: center; gap: 2px 10px; font-size: 14px; }
-.hud-duel-row b { font-family: var(--font-display); font-weight: 800; }
-.hud-duel-row span { display: inline-flex; align-items: center; gap: 3px; }
-.hud-duel-row em { font-style: normal; font-weight: 700; }
-.hud-meter { grid-column: 1 / -1; display: block !important; height: 7px; overflow: hidden; border-radius: 99px; background: rgba(58, 44, 33, 0.14); }
-.hud-meter i { display: block; height: 100%; border-radius: 99px; transition: width 300ms; }
+.hud-column { position: absolute; z-index: 30; left: var(--safe-l); top: var(--safe-t); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
+.hud-bar, .hud-line p, .hud-prompt { color: var(--color-ink); background: rgba(255, 249, 236, 0.9); }
+.hud-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-height: 30px; padding: 4px 11px; border-radius: 15px; font-size: 14px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.hud-bar b { font-family: var(--font-display); font-weight: 800; }
+.hud-bar span { display: inline-flex; align-items: center; gap: 3px; }
+.hud-bar .is-hurry { color: var(--color-danger); }
+.hud-ext { justify-content: center; min-width: 24px; padding: 2px 6px; border-width: 2px; border-radius: 8px; font-size: 12px; font-weight: 800; }
+.hud-friend { color: var(--color-fire-deep); font-size: 12px; }
+.hud-duel { flex-direction: column; align-items: stretch; gap: 3px; padding: 6px 11px; font-size: 13px; }
+.hud-duel div { display: grid; grid-template-columns: minmax(56px, auto) auto auto; gap: 9px; align-items: center; }
+.hud-line p { width: fit-content; max-width: 280px; padding: 5px 11px; border-radius: 13px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.hud-line .is-fire { background: #fbd9c6; color: #7d2a10; }
+.hud-line .is-good { background: #d8ebcf; color: #2f4a34; }
 .hud-map { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; transform: translate(-50%, -50%); }
-.hud-map-card { padding: 3px; border-radius: 20px; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
+.hud-map-card { padding: 2px; border-radius: 14px; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
+/* Con poca altura, los botones van al lado del mapa y dejan libre el de acción. */
+@media (max-height: 520px) { .hud-map .hud-buttons { position: absolute; top: 0; right: calc(100% + 7px); flex-direction: column-reverse; } }
 .hud-corner { position: absolute; z-index: 30; top: var(--safe-t); right: var(--safe-r); }
 .hud-buttons { display: flex; gap: 6px; }
-.hud-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff9ec; color: var(--color-ink); box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
+.hud-btn { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff9ec; color: var(--color-ink); box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
+/* El dedo acierta aunque el botón sea pequeño. */
+.hud-btn::after { content: ""; position: absolute; inset: -6px -3px; }
 .hud-btn:active { transform: translateY(2px); }
 .hud-prompt { position: absolute; z-index: 30; left: 50%; bottom: 26px; display: flex; align-items: center; gap: 9px; padding: 8px 18px 8px 9px; border-radius: 999px; font-family: var(--font-display); font-size: 17px; font-weight: 700; transform: translateX(-50%); }
 .hud-prompt kbd { min-width: 32px; padding: 4px 9px; border-radius: 12px; background: var(--color-ink); color: #fff8ea; text-align: center; font-family: inherit; font-size: 15px; }
@@ -974,35 +967,26 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 @keyframes engineFade { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
 
 /* --- conversación --- */
-.talk-layer { position: absolute; inset: 0; z-index: 45; display: flex; align-items: flex-end; justify-content: center; padding: 0 var(--safe-r) calc(var(--safe-b) + 6px) var(--safe-l); }
-.talk-layer::before { content: ""; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(0deg, rgba(40, 28, 19, 0.45), transparent); pointer-events: none; }
+.talk-layer { position: absolute; inset: 0; z-index: 45; display: flex; align-items: flex-end; justify-content: center; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); }
 .talk-catcher { position: absolute; inset: 0; cursor: pointer; }
 .talk-catcher:focus-visible { outline: none; }
-.talk-pause { position: absolute; top: var(--safe-t); right: var(--safe-r); }
-.talk-stage { position: relative; width: min(660px, 100%); pointer-events: none; animation: talkIn 260ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.talk-box { position: relative; min-height: 142px; padding: 32px 30px 30px; border-radius: 48px 44px 52px 42px / 46px 52px 42px 50px; background: #fff9ea; box-shadow: 0 6px 0 rgba(58, 44, 33, 0.22); color: #4a3729; }
-.talk-name { position: absolute; left: 26px; top: -19px; padding: 7px 20px 8px; border-radius: 22px 18px 24px 16px; color: #fff; font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.15; text-shadow: 0 1px 2px rgba(30, 18, 10, 0.55); transform: rotate(-2.2deg); }
-.talk-name b { font-weight: 800; }
-.talk-role { position: absolute; right: 32px; top: 11px; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; opacity: 0.68; }
-.talk-text { font-size: clamp(17px, 2.3vw, 20px); font-weight: 600; line-height: 1.42; text-wrap: pretty; }
-.talk-foot { position: absolute; left: 0; right: 0; bottom: 11px; display: flex; align-items: center; justify-content: center; gap: 12px; height: 12px; }
-.talk-pages { display: flex; gap: 5px; }
-.talk-pages i { width: 7px; height: 7px; border-radius: 50%; background: rgba(74, 55, 41, 0.2); }
+.talk-pause.hud-btn { position: absolute; top: var(--safe-t); right: var(--safe-r); }
+.talk-stage { position: relative; width: min(520px, 100%); pointer-events: none; animation: talkIn 220ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.talk-box { position: relative; padding: 21px 18px 13px; border-radius: 26px; background: rgba(255, 249, 234, 0.97); color: #4a3729; }
+.talk-name { position: absolute; left: 16px; top: -13px; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; padding: 4px 13px 5px; border-radius: 14px; color: #fff; white-space: nowrap; font-family: var(--font-display); font-size: 15px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 2px rgba(30, 18, 10, 0.55); }
+.talk-role { margin-left: 5px; font-family: var(--font-body); font-size: 12px; font-weight: 600; opacity: 0.92; }
+.talk-text { min-height: 2.6em; font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.talk-foot { position: absolute; right: 14px; bottom: 7px; display: flex; align-items: center; gap: 8px; height: 9px; }
+.talk-pages { display: flex; gap: 4px; }
+.talk-pages i { width: 5px; height: 5px; border-radius: 50%; background: rgba(74, 55, 41, 0.22); }
 .talk-pages i.on { background: var(--color-fire); }
-.talk-next { width: 0; height: 0; border: 9px solid transparent; border-top-color: var(--color-fire); border-bottom: 0; animation: nudge 700ms ease-in-out infinite alternate; }
-.talk-options { display: flex; width: fit-content; max-width: 100%; max-height: 46dvh; flex-direction: column; gap: 7px; margin: 0 6px 28px auto; padding: 4px 4px 6px; overflow-y: auto; pointer-events: auto; }
-.talk-option { position: relative; min-height: 48px; padding: 9px 22px 9px 38px; border-radius: 24px; background: #fff9ea; color: #4a3729; box-shadow: 0 4px 0 rgba(58, 44, 33, 0.22); text-align: left; font-family: var(--font-display); font-size: 17px; font-weight: 700; line-height: 1.2; cursor: pointer; animation: talkIn 220ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.talk-option.is-current, .talk-option:hover { background: #ffdf94; }
-.talk-option.is-current::before { content: ""; position: absolute; left: 15px; top: 50%; width: 0; height: 0; margin-top: -7px; border: 7px solid transparent; border-left: 10px solid var(--color-fire); border-right: 0; }
-.talk-option:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(58, 44, 33, 0.22); }
+.talk-next { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--color-fire); border-bottom: 0; animation: nudge 700ms ease-in-out infinite alternate; }
+.talk-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; pointer-events: auto; }
+.talk-option { flex: 1 1 auto; min-height: 40px; padding: 6px 13px; border-radius: 14px; background: #f3e4c4; color: #4a3729; font-family: var(--font-display); font-size: 14.5px; font-weight: 700; line-height: 1.15; cursor: pointer; animation: talkIn 180ms ease-out both; }
+.talk-option.is-current, .talk-option:hover { background: #ffd27a; }
+.talk-option:active { transform: translateY(2px); }
 @keyframes talkIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes nudge { to { transform: translateY(4px); } }
-@media (orientation: landscape) and (max-height: 480px) {
-  .talk-box { min-height: 104px; padding: 25px 28px 24px; }
-  .talk-stage { display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 12px; width: min(840px, 100%); }
-  .talk-box { flex: 1; }
-  .talk-options { margin: 0; max-height: 82dvh; }
-}
 @media (prefers-reduced-motion: reduce) {
   .talk-stage, .talk-option, .talk-next, .hud-countdown { animation: none; }
 }

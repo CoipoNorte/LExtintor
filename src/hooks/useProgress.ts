@@ -16,7 +16,14 @@ export function useProgress() {
     mounted.current = true;
     let cancelled = false;
     const rev = revision.current;
-    void readProgress().then((snapshot) => {
+    // Si el arranque tiene ocupado al dispositivo, la primera lectura puede agotar
+    // su tiempo: se reintenta antes de dar la partida por perdida.
+    const read = (left: number): ReturnType<typeof readProgress> => readProgress().catch(async (reason: unknown) => {
+      if (left <= 0 || cancelled) throw reason;
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
+      return read(left - 1);
+    });
+    void read(3).then((snapshot) => {
       if (cancelled || rev !== revision.current) return;
       setSavedRun(snapshot);
       setStatus(snapshot ? "saved" : "empty");
