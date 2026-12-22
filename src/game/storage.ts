@@ -7,9 +7,12 @@ export interface ScoreEntry {
 }
 
 const SCORES_KEY = "raton-bombero:scores:v1";
+const SCENARIO_RECORDS_KEY = "raton-bombero:scenario-records:v1";
 const MUTE_KEY = "raton-bombero:muted:v1";
 const TILT_KEY = "raton-bombero:tilt:v1";
 const DEBUG_KEY = "raton-bombero:debug:v1";
+const X_UNLOCK_KEY = "raton-bombero:x-unlock:v1";
+const X_ENABLED_KEY = "raton-bombero:x-enabled:v1";
 
 export function loadScores(): ScoreEntry[] {
   try {
@@ -49,6 +52,49 @@ export function clearScores(): ScoreEntry[] {
     /* ignore */
   }
   return [];
+}
+
+export interface ScenarioRecord {
+  id: string;
+  score: number;
+  time: number;
+  extinguished: number;
+  calmed: number;
+  date: string;
+}
+
+/** Mejor marca de cada escenario de supervivencia. */
+export function loadScenarioRecords(): Record<string, ScenarioRecord> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SCENARIO_RECORDS_KEY) ?? "null") as Record<string, ScenarioRecord> | null;
+    if (!raw || typeof raw !== "object") return {};
+    const clean: Record<string, ScenarioRecord> = {};
+    for (const [id, record] of Object.entries(raw)) {
+      if (record && typeof record.score === "number" && Number.isFinite(record.score)) clean[id] = record;
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function loadScenarioRecord(id: string): ScenarioRecord | null {
+  return loadScenarioRecords()[id] ?? null;
+}
+
+/** Guarda la marca solo si mejora la anterior. Devuelve la marca vigente. */
+export function saveScenarioRecord(entry: Omit<ScenarioRecord, "date">): ScenarioRecord {
+  const records = loadScenarioRecords();
+  const previous = records[entry.id];
+  if (previous && previous.score >= entry.score) return previous;
+  const next: ScenarioRecord = { ...entry, date: new Date().toISOString() };
+  records[entry.id] = next;
+  try {
+    localStorage.setItem(SCENARIO_RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    /* storage may be unavailable */
+  }
+  return next;
 }
 
 export function loadMuted(): boolean {
@@ -94,6 +140,38 @@ export function loadDebugMode(): boolean {
 export function saveDebugMode(on: boolean) {
   try {
     localStorage.setItem(DEBUG_KEY, on ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadXUnlocked(): boolean {
+  try {
+    return localStorage.getItem(X_UNLOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveXUnlocked(on: boolean) {
+  try {
+    localStorage.setItem(X_UNLOCK_KEY, on ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadXEnabled(): boolean {
+  try {
+    return localStorage.getItem(X_ENABLED_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function saveXEnabled(on: boolean) {
+  try {
+    localStorage.setItem(X_ENABLED_KEY, on ? "1" : "0");
   } catch {
     /* ignore */
   }

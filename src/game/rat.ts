@@ -36,6 +36,7 @@ export interface RatPose {
   cheer: boolean;
   blocked: boolean;
   dancing: boolean;
+  eating?: boolean;
 }
 
 const OUTLINE_VERT = /* glsl */ `
@@ -275,6 +276,36 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   bandKit.add(geo.cylinder, EXTINGUISHER_VISUALS.ABC.band, [0, 0.36, -0.237], [0.09, 0.13, 0.09], [0.12, 0, 0]);
   const tankBand = new THREE.Mesh(bandKit.bake(), toon);
   body.add(tankBand);
+  // Manchas redondas (agujeros de queso) que solo se ven con el extintor Tipo X.
+  const xSpots = new THREE.Group();
+  xSpots.position.set(0, 0.34, -0.235);
+  xSpots.rotation.x = 0.12;
+  xSpots.visible = false;
+  const spotKit = new Kit();
+  const spotAngles = [-0.9, -0.45, 0, 0.45, 0.9, 1.35, 1.8, 2.4];
+  const spotRows: Array<[number, number[]]> = [
+    [-0.09, [0, 1, 3, 5, 7]],
+    [-0.02, [2, 4, 6]],
+    [0.05, [0, 2, 4, 6]],
+    [0.12, [1, 3, 5, 7]],
+  ];
+  for (const [sy, idxs] of spotRows) {
+    for (const i of idxs) {
+      const a = spotAngles[i % spotAngles.length];
+      const r = 0.082;
+      spotKit.add(
+        geo.sphere,
+        "#c98a18",
+        [Math.sin(a) * r, sy, Math.cos(a) * r],
+        [0.026, 0.026, 0.012],
+        [0, a, 0]
+      );
+    }
+  }
+  const xSpotsGeo = spotKit.bake();
+  disposables.push(xSpotsGeo);
+  xSpots.add(new THREE.Mesh(xSpotsGeo, toon));
+  body.add(xSpots);
   // Small type label on the front face of the tank
   const labelY = 0.38;
   const labelText = "ABC"; // initial label on the front face of the tank
@@ -439,6 +470,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     });
     recolor(bodyMesh);
     currentTankColor = visual.body;
+    xSpots.visible = type === "X";
     const bandColors = tankBand.geometry.getAttribute("color") as THREE.BufferAttribute;
     const bc = new THREE.Color(visual.band);
     for (let i = 0; i < bandColors.count; i++) bandColors.setXYZ(i, bc.r, bc.g, bc.b);
@@ -578,6 +610,22 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.arm.rotation.z = pose.spraying
     ? Math.sin(t * 23) * 0.025
     : Math.sin(t * 2.3) * 0.05 * (1 - w * 0.5) + cw * 0.06 * w;
+
+  // Comiendo queso: cabeza y patas cerca de la boca, mordisqueando rápido.
+  if (pose.eating) {
+    const nib = Math.sin(t * 19);
+    rig.head.rotation.x = 0.2 + nib * 0.06;
+    rig.head.rotation.z = nib * 0.05;
+    rig.head.position.y = 0.62 + Math.abs(nib) * 0.02;
+    rig.arm.position.y = 0.55;
+    rig.arm.rotation.x = -1.05 + nib * 0.14;
+    rig.arm.rotation.y = -0.2;
+    rig.arm.rotation.z = -0.35 + nib * 0.07;
+    rig.body.rotation.x = 0.12 + nib * 0.025;
+    rig.body.position.y += Math.abs(nib) * 0.018;
+    rig.earL.rotation.z += Math.sin(t * 9) * 0.08;
+    rig.earR.rotation.z -= Math.sin(t * 9) * 0.08;
+  }
 
   // Animación de baile cuando el jugador se queda quieto demasiado tiempo
   if (pose.dancing) {

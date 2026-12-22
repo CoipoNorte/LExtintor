@@ -1,0 +1,680 @@
+import { blocksPoint, clearLine, type Rect } from "./geometry";
+import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
+import {
+  furnitureCollider,
+  levelColliders,
+  type FurnitureDef,
+  type FurnitureKind,
+  type LevelDef,
+  type RoomDef,
+  type SpawnPoint,
+  type WallDef,
+} from "./level";
+import { getScenario, type ScenarioId } from "./scenarios";
+
+/**
+ * Generador del escenario Forestal: un campamento abierto con un centro
+ * seguro en medio. Desde el centro salen caminos anchos a todas las zonas,
+ * un río cruza el mapa de oeste a este con dos puentes, y al otro lado está
+ * la zona de acampada. Fuera de la valla hay pinos altos para dar profundidad.
+ */
+
+interface SpotSpec {
+  x: number;
+  z: number;
+  kind: FurnitureKind;
+  objectName: string;
+  w: number;
+  d: number;
+  h: number;
+  variant: number;
+  rot: number;
+}
+
+const WIDTH = 64;
+const DEPTH = 46;
+
+/** Río: banda horizontal en el sur del mapa. Cruza de oeste a este. */
+const RIVER_Z = -14;
+const RIVER_W = 4.6;
+/** Centros (eje x) de los tres puentes de madera que cruzan el río. */
+const BRIDGES = [-15, 0, 15];
+const BRIDGE_W = 5.2;
+const BRIDGE_D = 6.6;
+/** Puentes de cuerda delgados en los extremos lejanos del río. */
+const ROPE_BRIDGES = [-29.2, 29.2];
+const ROPE_BRIDGE_W = 2.2;
+const ROPE_BRIDGE_D = 5.8;
+
+/** Puntos donde puede nacer un foco. Todos quedan fuera del centro seguro. */
+const SPOTS: SpotSpec[] = [
+  // Zona norte (z positiva).
+  { x: -26, z: 17, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.2 },
+  { x: -18, z: 19, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.3 },
+  { x: -8, z: 18.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
+  { x: 3, z: 18.5, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
+  { x: 12, z: 17.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.1 },
+  { x: 22, z: 17, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 2.0 },
+  { x: 27, z: 14.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 1, rot: 0.4 },
+  // Zona oeste (x negativa).
+  { x: -26, z: 8, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.6 },
+  { x: -17, z: 11, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 1.1 },
+  { x: -22, z: 2, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0.4 },
+  { x: -15, z: -4, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 1, rot: 0 },
+  { x: -25, z: -6, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 1.1 },
+  // Zona este (x positiva).
+  { x: 26, z: 7, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
+  { x: 18, z: 11, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 2.0 },
+  { x: 11.5, z: 8.8, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.15 },
+  { x: 15, z: -5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 1, rot: 0.2 },
+  { x: 26, z: -5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: -0.8 },
+  // Zona sur, al otro lado del río: zona de acampada.
+  { x: -26.5, z: -19, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.3 },
+  { x: -23.5, z: -18, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.3 },
+  { x: -8, z: -20, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 1, rot: 0 },
+  { x: 4, z: -20.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
+  { x: 13, z: -20.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 0, rot: 0.1 },
+  { x: 24, z: -19.5, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: -0.4 },
+];
+
+/** Puntos libres para que deambulen los conejos nerviosos, fuera del centro. */
+const RABBIT_SPOTS = [
+  // Norte del campamento.
+  { x: -28, z: 16.8 },
+  { x: -21, z: 15 },
+  { x: -14, z: 13.5 },
+  { x: -9, z: 14 },
+  { x: -3, z: 12.5 },
+  { x: 4, z: 13 },
+  { x: 11, z: 14 },
+  { x: 17, z: 13.5 },
+  { x: 21.6, z: 15.3 },
+  { x: 27.5, z: 11 },
+  { x: 29, z: 5 },
+  { x: -29, z: 6.5 },
+  { x: -23.5, z: 10.5 },
+  { x: -11, z: 4 },
+  { x: 12, z: 5 },
+  { x: -27.5, z: 20 },
+  { x: 27, z: 19 },
+  { x: 17.4, z: 20.4 },
+  { x: -17, z: 20.5 },
+  { x: 0, z: 21 },
+  { x: 7.5, z: 9 },
+  { x: -7.5, z: 9.2 },
+  // Orillas del río (sin meterse en el agua).
+  { x: -24, z: -9.5 },
+  { x: 24, z: -9.5 },
+  { x: -8.5, z: -8.5 },
+  { x: 8.5, z: -8.5 },
+  // Zona de acampada al sur del río.
+  { x: -30.6, z: -20.2 },
+  { x: -22, z: -19.5 },
+  { x: -20, z: -21.2 },
+  { x: -14.5, z: -18.5 },
+  { x: -10, z: -21.5 },
+  { x: -5.8, z: -19.6 },
+  { x: 2, z: -21.5 },
+  { x: 7.3, z: -17.8 },
+  { x: 15, z: -21.5 },
+  { x: 20, z: -17.6 },
+  { x: 24, z: -21.5 },
+  { x: 28.5, z: -18 },
+];
+
+const PLAYER_START = { x: 0, z: 4.8 };
+
+/** Rutas principales del campamento: nadie ni nada debe cortarlas. */
+const ROUTES: Array<[number, number, number, number]> = [
+  [0, 8, 0, 22],
+  [0, -8, 0, -22],
+  [8, 0, 31, 0],
+  [-8, 0, -31, 0],
+  ...BRIDGES.flatMap((bx): Array<[number, number, number, number]> => [
+    [0, -8, bx, -10.4],
+    [bx, -17.5, bx, -22],
+    [bx, -22, bx - 8, -21],
+    [bx, -22, bx + 8, -21],
+  ]),
+  ...ROPE_BRIDGES.flatMap((bx): Array<[number, number, number, number]> => [
+    [bx, 0, bx, -22],
+    [bx, -22, bx + (bx < 0 ? 7 : -7), -21],
+  ]),
+];
+
+function distanceToRoute(x: number, z: number): number {
+  let best = Infinity;
+  for (const [ax, az, bx, bz] of ROUTES) {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+    const px = ax + dx * t;
+    const pz = az + dz * t;
+    const d = Math.hypot(x - px, z - pz);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Setos interiores: tramos cortos junto a los bordes, fuera de los caminos. */
+const HEDGES: Array<{ x: number; z: number; w: number; d: number }> = [
+  { x: -24, z: 13, w: 4.5, d: 0.6 },
+  { x: 24, z: 13, w: 4.5, d: 0.6 },
+  { x: -24, z: -8, w: 4, d: 0.6 },
+  { x: 24, z: -8, w: 4, d: 0.6 },
+];
+
+/** Arcos en las cuatro entradas del centro. Son decorativos (no bloquean). */
+const ARCH_GAPS = [
+  { x: 0, z: -7.6, w: 3.8, rot: 0 },
+  { x: 8, z: 0, w: 3.8, rot: Math.PI / 2 },
+  { x: 0, z: 7.6, w: 3.8, rot: 0 },
+  { x: -8, z: 0, w: 3.8, rot: Math.PI / 2 },
+];
+
+function random(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function insideRect(rect: Rect, x: number, z: number, margin: number) {
+  return Math.abs(x - rect.x) <= rect.w / 2 + margin && Math.abs(z - rect.z) <= rect.d / 2 + margin;
+}
+
+export function generateScenarioLevel(id: ScenarioId): LevelDef {
+  const def = getScenario(id);
+  if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
+
+  const rng = random(0x51f0a2 + 7);
+  const rooms: RoomDef[] = [{
+    id: 0,
+    name: def.name,
+    x0: -WIDTH / 2,
+    x1: WIDTH / 2,
+    z0: -DEPTH / 2,
+    z1: DEPTH / 2,
+    rug: def.ground.dirt,
+    accent: def.ground.grass,
+  }];
+
+  const walls: WallDef[] = [
+    { x: 0, z: -DEPTH / 2, w: WIDTH + 0.3, d: 0.6 },
+    { x: 0, z: DEPTH / 2, w: WIDTH + 0.3, d: 0.6 },
+    { x: -WIDTH / 2, z: 0, w: 0.6, d: DEPTH },
+    { x: WIDTH / 2, z: 0, w: 0.6, d: DEPTH },
+  ];
+  for (const hedge of HEDGES) walls.push({ x: hedge.x, z: hedge.z, w: hedge.w, d: hedge.d });
+
+  const furniture: FurnitureDef[] = [];
+  const spawns: SpawnPoint[] = [];
+
+  const cx = def.center.x;
+  const cz = def.center.z;
+  const safeRadius = def.center.radius;
+
+  // Centro seguro: carpas de bomberos y primeros auxilios, y una casona de
+  // madera donde antes estaba la carpa naranja de entrenamiento.
+  const centerTents: FurnitureDef[] = [
+    { id: "forest-center-tent-bomberos", kind: "tent", x: cx - 6.8, z: cz + 5.0, w: 2.9, d: 2.3, h: 1.6, rot: 0.15, room: 0, burnable: false, variant: 2 },
+    { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 6.8, z: cz - 5.7, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
+    { id: "forest-center-cabin", kind: "cabin", x: cx - 5.8, z: cz - 4.9, w: 4.2, d: 3.0, h: 2.2, rot: 0, room: 0, burnable: false, variant: 0 },
+  ];
+  // Carpa de salida (sin letreros) en el centro seguro. La puerta mira hacia
+  // el sureste, a la vista de la cámara y del jugador.
+  const exitTent: FurnitureDef = {
+    id: "forest-exit-tent",
+    kind: "tent",
+    x: def.exitTent.x,
+    z: def.exitTent.z,
+    w: 2.0,
+    d: 1.8,
+    h: 1.5,
+    rot: def.exitTent.rot,
+    room: 0,
+    burnable: false,
+    variant: 4,
+  };
+  // Vida del centro: mesas, asadores y solo 4 troncos. Todo queda separado
+  // entre sí para que se pueda rodear cada pieza sin quedar atrapado.
+  const centerLife: FurnitureDef[] = [
+    { id: "forest-center-picnic-0", kind: "picnic", x: cx - 3.4, z: cz + 3.6, w: 2.1, d: 1.5, h: 0.74, rot: 0.12, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-picnic-1", kind: "picnic", x: cx + 3.5, z: cz - 3.3, w: 2.1, d: 1.5, h: 0.74, rot: -0.1, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-grill-0", kind: "grill", x: cx - 4.2, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 0.25, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: -0.25, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-log-0", kind: "log", x: cx + 4.4, z: cz + 2.6, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-log-1", kind: "log", x: cx - 7.2, z: cz + 2.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-log-2", kind: "log", x: cx + 6.8, z: cz - 2.8, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-log-3", kind: "log", x: cx - 4.4, z: cz - 7.9, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
+  ];
+  furniture.push(...centerTents, exitTent, ...centerLife);
+
+  // Torre de observación en la parte sur: un conejo vigía con binoculares
+  // mira siempre desde lo alto y un banderín verde ondea en el mástil.
+  furniture.push({
+    id: "forest-tower",
+    kind: "tower",
+    x: cx - 3.4,
+    z: cz - 18.6,
+    w: 2.4,
+    d: 2.4,
+    h: 4.2,
+    rot: 0,
+    room: 0,
+    burnable: false,
+    variant: 0,
+  });
+
+  // Río: tramos de agua entre los bordes y todos los puentes. El agua bloquea
+  // el paso; solo se cruza por los puentes (madera o cuerda).
+  const crossings = [
+    ...BRIDGES.map((bx) => ({ bx, w: BRIDGE_W })),
+    ...ROPE_BRIDGES.map((bx) => ({ bx, w: ROPE_BRIDGE_W })),
+  ].sort((a, b) => a.bx - b.bx);
+  const waterEdges = [-WIDTH / 2, ...crossings.flatMap((c) => [c.bx - c.w / 2, c.bx + c.w / 2]), WIDTH / 2];
+  for (let i = 0; i < waterEdges.length; i += 2) {
+    const x0 = waterEdges[i];
+    const x1 = waterEdges[i + 1];
+    furniture.push({
+      id: `forest-river-${i / 2}`,
+      kind: "water",
+      x: (x0 + x1) / 2,
+      z: RIVER_Z,
+      w: x1 - x0,
+      d: RIVER_W,
+      h: 0.08,
+      rot: 0,
+      room: 0,
+      burnable: false,
+      variant: i / 2,
+    });
+  }
+  // Puentes de madera (anchos) y puentes de cuerda delgados en los extremos.
+  BRIDGES.forEach((bx, index) => {
+    furniture.push({
+      id: `forest-bridge-${index}`,
+      kind: "bridge",
+      x: bx,
+      z: RIVER_Z,
+      w: BRIDGE_W,
+      d: BRIDGE_D,
+      h: 1.0,
+      rot: 0,
+      room: 0,
+      burnable: false,
+      variant: index,
+    });
+  });
+  ROPE_BRIDGES.forEach((bx, index) => {
+    furniture.push({
+      id: `forest-rope-bridge-${index}`,
+      kind: "bridge",
+      x: bx,
+      z: RIVER_Z,
+      w: ROPE_BRIDGE_W,
+      d: ROPE_BRIDGE_D,
+      h: 0.9,
+      rot: 0,
+      room: 0,
+      burnable: false,
+      variant: 3 + index,
+    });
+  });
+
+  // Objetos quemables de cada punto de foco.
+  SPOTS.forEach((spot, index) => {
+    const item: FurnitureDef = {
+      id: `forest-spot-${index}`,
+      kind: spot.kind,
+      x: spot.x,
+      z: spot.z,
+      w: spot.w,
+      d: spot.d,
+      h: spot.h,
+      rot: spot.rot,
+      room: 0,
+      burnable: true,
+      variant: spot.variant,
+    };
+    furniture.push(item);
+    spawns.push({
+      x: spot.x,
+      y: spot.h,
+      z: spot.z,
+      room: 0,
+      roomName: def.name,
+      objectName: spot.objectName,
+      furnitureId: item.id,
+      fireType: def.fireType,
+    });
+  });
+
+  // Arcos de madera en las entradas del centro. No tienen colisión.
+  ARCH_GAPS.forEach((gap, index) => {
+    furniture.push({
+      id: `forest-arch-${index}`,
+      kind: "arch",
+      x: gap.x,
+      z: gap.z,
+      w: gap.w,
+      d: 0.5,
+      h: 2.2,
+      rot: gap.rot,
+      room: 0,
+      burnable: false,
+      variant: index % 2,
+    });
+  });
+
+  // Mesas de picnic repartidas por las zonas de acampada (decorativas, bloquean).
+  const picnicSpots: Array<{ x: number; z: number; rot: number }> = [
+    { x: -21, z: 16.5, rot: 0.15 },
+    { x: 17, z: 19, rot: -0.2 },
+    { x: -27, z: 12.5, rot: 0.5 },
+    { x: 21, z: 3, rot: 0.1 },
+    { x: -20, z: -18, rot: 0.3 },
+    { x: 9, z: -18.5, rot: -0.15 },
+    { x: 22.5, z: -17.5, rot: 0.25 },
+  ];
+  picnicSpots.forEach((spot, index) => {
+    furniture.push({
+      id: `forest-picnic-${index}`,
+      kind: "picnic",
+      x: spot.x,
+      z: spot.z,
+      w: 2.1,
+      d: 1.5,
+      h: 0.74,
+      rot: spot.rot,
+      room: 0,
+      burnable: false,
+      variant: index % 2,
+    });
+  });
+
+  // Elementos campistas en los claros y junto al río: dianas de tiro con arco,
+  // canoas, cañas de pescar, paletas y pelotas. Nunca sobre los caminos.
+  const campDecor: Array<{ kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; rot: number; variant: number }> = [
+    { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.35, variant: 0 },
+    { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -0.5, variant: 1 },
+    { kind: "target", x: -26.0, z: 21.0, w: 1.2, d: 0.6, h: 1.9, rot: 0.4, variant: 2 },
+    { kind: "canoe", x: -8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: 0.05, variant: 0 },
+    { kind: "canoe", x: 8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: -0.05, variant: 1 },
+    { kind: "canoe", x: -7.5, z: -17.45, w: 3.2, d: 0.95, h: 0.45, rot: 0.06, variant: 2 },
+    { kind: "fishing", x: -5.2, z: -11.0, w: 0.5, d: 1.2, h: 1.1, rot: Math.PI, variant: 0 },
+    { kind: "fishing", x: 5.2, z: -11.0, w: 0.5, d: 1.2, h: 1.1, rot: Math.PI, variant: 1 },
+    { kind: "fishing", x: -11.2, z: -16.95, w: 0.5, d: 1.2, h: 1.1, rot: 0, variant: 0 },
+    { kind: "fishing", x: 4.6, z: -16.95, w: 0.5, d: 1.2, h: 1.1, rot: 0, variant: 1 },
+    { kind: "paddle", x: -6.8, z: -10.0, w: 1.1, d: 0.45, h: 0.2, rot: 0.5, variant: 0 },
+    { kind: "paddle", x: 8.0, z: -10.1, w: 1.1, d: 0.45, h: 0.2, rot: -0.4, variant: 1 },
+    { kind: "paddle", x: -6.2, z: -17.0, w: 1.1, d: 0.45, h: 0.2, rot: 0.25, variant: 0 },
+    { kind: "paddle", x: 5.8, z: -17.05, w: 1.1, d: 0.45, h: 0.2, rot: -0.3, variant: 1 },
+    { kind: "ball", x: 4.5, z: 6.2, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 0 },
+    { kind: "ball", x: -3.0, z: 5.1, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 1 },
+    { kind: "ball", x: 10.6, z: -17.0, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 2 },
+  ];
+  campDecor.forEach((item, index) => {
+    furniture.push({
+      id: `forest-decor-${item.kind}-${index}`,
+      ...item,
+      room: 0,
+      burnable: false,
+    });
+  });
+
+  const centerRabbits = def.center.rabbits;
+  const blockers: Rect[] = [
+    ...walls,
+    ...furniture.map((f) => ({ x: f.x, z: f.z, w: f.w, d: f.d })),
+    ...SPOTS.map((s) => ({ x: s.x, z: s.z, w: s.w + 1.8, d: s.d + 1.8 })),
+    ...ARCH_GAPS.map((g) => ({ x: g.x, z: g.z, w: 2, d: 2 })),
+    ...BRIDGES.map((bx) => ({ x: bx, z: RIVER_Z, w: BRIDGE_W + 1.8, d: BRIDGE_D + 4 })),
+    ...ROPE_BRIDGES.map((bx) => ({ x: bx, z: RIVER_Z, w: ROPE_BRIDGE_W + 1.8, d: ROPE_BRIDGE_D + 4 })),
+    { x: exitTent.x, z: exitTent.z, w: 2.2, d: 2.2 },
+    ...RABBIT_SPOTS.map((s) => ({ x: s.x, z: s.z, w: 2.0, d: 2.0 })),
+    ...centerRabbits.map((r) => ({ x: r.x, z: r.z, w: 1.6, d: 1.6 })),
+    { x: PLAYER_START.x, z: PLAYER_START.z, w: 2.2, d: 2.2 },
+  ];
+  const trees: Rect[] = [];
+  const inCenter = (x: number, z: number, margin = 0) =>
+    Math.hypot(x - cx, z - cz) < safeRadius + margin;
+
+  // Árboles decorativos con colisión, repartidos por todo el mapa fuera del
+  // centro seguro. Se deja espacio ancho entre ellos para caminar en línea recta.
+  const treeCols = 15;
+  const treeRowsZ: number[] = [];
+  for (let z = -(DEPTH / 2 - 3.5); z <= DEPTH / 2 - 3.5; z += 4.8) treeRowsZ.push(z);
+  const stepX = (WIDTH - 7) / (treeCols - 1);
+  for (const row of treeRowsZ) {
+    for (let col = 0; col < treeCols; col++) {
+      if (rng() < 0.16) continue;
+      const x = -WIDTH / 2 + 3.5 + col * stepX + (rng() - 0.5) * 1.6;
+      const z = row + (rng() - 0.5) * 1.4;
+      if (inCenter(x, z, 2.2)) continue;
+      if (distanceToRoute(x, z) < 1.6) continue;
+      const tooClose =
+        blockers.some((rect) => insideRect(rect, x, z, 1.45)) ||
+        trees.some((rect) => insideRect(rect, x, z, 1.15));
+      if (tooClose) continue;
+      const size = 0.75 + rng() * 0.45;
+      furniture.push({
+        id: `forest-tree-${row.toFixed(1)}-${col}`,
+        kind: "tree",
+        x,
+        z,
+        w: size,
+        d: size,
+        h: 2.4 + rng() * 1.2,
+        rot: rng() * Math.PI * 2,
+        room: 0,
+        burnable: false,
+        variant: Math.floor(rng() * 4),
+      });
+      trees.push({ x, z, w: size + 2.0, d: size + 2.0 });
+    }
+  }
+
+  // Pinos fuera de la valla, en el borde oscuro de la escena: dan profundidad
+  // de bosque sin estorbar el paso. Su altura sigue a los árboles del
+  // campamento (solo un poco más altos), para que no parezcan montañas.
+  let pineIndex = 0;
+  const pineRings = [2.2, 5.0, 8.2];
+  for (const off of pineRings) {
+    const spanX = WIDTH + off * 2 + 4;
+    const spanZ = DEPTH + off * 2 + 4;
+    const step = 3.5;
+    const addPine = (x: number, z: number) => {
+      if (rng() < 0.22) return;
+      const jx = x + (rng() - 0.5) * 1.4;
+      const jz = z + (rng() - 0.5) * 1.4;
+      const w = 0.85 + rng() * 0.45;
+      furniture.push({
+        id: `forest-pine-${pineIndex++}`,
+        kind: "pine",
+        x: jx,
+        z: jz,
+        w,
+        d: w,
+        h: 3.5 + rng() * 1.3,
+        rot: rng() * Math.PI * 2,
+        room: 0,
+        burnable: false,
+        variant: Math.floor(rng() * 4),
+      });
+    };
+    for (let x = -spanX / 2; x <= spanX / 2; x += step) {
+      addPine(x, DEPTH / 2 + off);
+      addPine(x, -(DEPTH / 2 + off));
+    }
+    for (let z = -spanZ / 2; z <= spanZ / 2; z += step) {
+      addPine(WIDTH / 2 + off, z);
+      addPine(-(WIDTH / 2 + off), z);
+    }
+  }
+
+  // Rocas: pocas y siempre fuera del centro y de los pasos principales.
+  for (let placed = 0, tries = 0; placed < 22 && tries < 900; tries++) {
+    const x = -WIDTH / 2 + 2.4 + rng() * (WIDTH - 4.8);
+    const z = -DEPTH / 2 + 2.4 + rng() * (DEPTH - 4.8);
+    if (inCenter(x, z, 2.0)) continue;
+    if (distanceToRoute(x, z) < 1.5) continue;
+    if (blockers.some((rect) => insideRect(rect, x, z, 1.45))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 1.25))) continue;
+    if (Math.abs(z - RIVER_Z) < RIVER_W / 2 + 1.4) continue;
+    const size = 0.8 + rng() * 0.6;
+    furniture.push({
+      id: `forest-rock-${placed}`,
+      kind: "rock",
+      x,
+      z,
+      w: size,
+      d: size,
+      h: 0.35 + rng() * 0.22,
+      rot: rng() * Math.PI * 2,
+      room: 0,
+      burnable: false,
+      variant: Math.floor(rng() * 4),
+    });
+    trees.push({ x, z, w: size + 1.4, d: size + 1.4 });
+    placed++;
+  }
+
+  // Maleza atravesable: mucha más densidad para vestir el campamento sin
+  // estorbar el paso. El centro queda despejado.
+  for (let placed = 0, tries = 0; placed < 380 && tries < 5200; tries++) {
+    const x = -WIDTH / 2 + 1.8 + rng() * (WIDTH - 3.6);
+    const z = -DEPTH / 2 + 1.8 + rng() * (DEPTH - 3.6);
+    if (inCenter(x, z, -1.5)) continue;
+    if (distanceToRoute(x, z) < 1.25) continue;
+    if (blockers.some((rect) => insideRect(rect, x, z, 0.15))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 0.1))) continue;
+    const size = 0.75 + rng() * 0.8;
+    furniture.push({
+      id: `forest-undergrowth-${placed}`,
+      kind: "undergrowth",
+      x,
+      z,
+      w: size,
+      d: size,
+      h: 0.26 + rng() * 0.18,
+      rot: rng() * Math.PI * 2,
+      room: 0,
+      burnable: false,
+      variant: Math.floor(rng() * 4),
+    });
+    placed++;
+  }
+
+  // Flores silvestres: decoración diminuta sin colisión, también en el centro.
+  for (let placed = 0, tries = 0; placed < 150 && tries < 1800; tries++) {
+    const x = -WIDTH / 2 + 1.8 + rng() * (WIDTH - 3.6);
+    const z = -DEPTH / 2 + 1.8 + rng() * (DEPTH - 3.6);
+    if (blockers.some((rect) => insideRect(rect, x, z, 0.1))) continue;
+    if (trees.some((rect) => insideRect(rect, x, z, 0.05))) continue;
+    furniture.push({
+      id: `forest-flower-${placed}`,
+      kind: "flower",
+      x,
+      z,
+      w: 0.45 + rng() * 0.35,
+      d: 0.45 + rng() * 0.35,
+      h: 0.18 + rng() * 0.12,
+      rot: rng() * Math.PI * 2,
+      room: 0,
+      burnable: false,
+      variant: Math.floor(rng() * 4),
+    });
+    placed++;
+  }
+
+  const npcSpots = RABBIT_SPOTS.map((spot, index) => ({ id: `forest-rabbit-${index}`, roomId: 0, x: spot.x, z: spot.z }));
+
+  return {
+    floor: 0,
+    seed: 0xf0e57,
+    layoutName: def.name,
+    scenario: def.id,
+    rooms,
+    walls,
+    portals: [],
+    furniture,
+    wallArt: [],
+    debris: [],
+    npcSpots,
+    spawns,
+    extinguisherStations: [],
+    playerStart: { ...PLAYER_START },
+    stairs: { x: 0, z: 0 },
+    palette: def.palette,
+    width: WIDTH,
+    depth: DEPTH,
+    firstSpawnId: spawns[0].furnitureId,
+  };
+}
+
+/** Comprueba que el jugador y todos los puntos de foco tengan una posición de tiro. */
+export function checkScenarioNavigation(level: LevelDef) {
+  const step = 0.5;
+  const cols = Math.ceil(level.width / step);
+  const rows = Math.ceil(level.depth / step);
+  const cells = new Uint8Array(cols * rows);
+  const colliders = levelColliders(level);
+  const pos = (index: number) => ({
+    x: (index % cols + 0.5) * step - level.width / 2,
+    z: (Math.floor(index / cols) + 0.5) * step - level.depth / 2,
+  });
+  const indexAt = (x: number, z: number) =>
+    Math.floor((z + level.depth / 2) / step) * cols + Math.floor((x + level.width / 2) / step);
+  for (let i = 0; i < cells.length; i++) {
+    const p = pos(i);
+    if (blocksPoint(colliders, p.x, p.z, 0.34)) cells[i] = 1;
+  }
+  const start = indexAt(level.playerStart.x, level.playerStart.z);
+  const startClear = cells[start] === 0;
+  const queue = startClear ? [start] : [];
+  if (startClear) cells[start] = 2;
+  for (let i = 0; i < queue.length; i++) {
+    const n = queue[i];
+    for (const next of [n - 1, n + 1, n - cols, n + cols]) {
+      if (next < 0 || next >= cells.length || cells[next] !== 0) continue;
+      if ((next % cols === 0 || next % cols === cols - 1) && Math.abs(next - n) === 1) continue;
+      cells[next] = 2;
+      queue.push(next);
+    }
+  }
+  const reachable: Array<{ x: number; z: number }> = queue.map(pos);
+  const unreachableSpawns = level.spawns.filter((spawn) => !reachable.some((p) => {
+    const d = Math.hypot(p.x - spawn.x, p.z - spawn.z);
+    return d >= SAFE_SHOT_MIN && d <= SAFE_SHOT_MAX && clearLine(level.walls, p.x, p.z, spawn.x, spawn.z);
+  })).map((spawn) => spawn.furnitureId);
+  return { startClear, reachableCells: reachable.length, unreachableSpawns };
+}
+
+/**
+ * Comprueba que cada par de elementos sólidos del campamento tenga un hueco
+ * transitable entre ellos (el jugador mide 0.6 de ancho). El agua, los puentes
+ * y los pinos decorativos del borde quedan fuera por ser terreno o fondo.
+ */
+export function checkScenarioClearance(level: LevelDef, minGap = 1.5) {
+  const items = level.furniture
+    .filter((f) => f.kind !== "water" && f.kind !== "bridge" && f.kind !== "pine")
+    .map((f) => ({ f, c: furnitureCollider(f) }))
+    .filter((x): x is { f: FurnitureDef; c: Rect } => x.c !== null);
+  const violations: Array<{ a: string; b: string; gap: number }> = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i].c;
+      const b = items[j].c;
+      const dx = Math.max(Math.abs(a.x - b.x) - (a.w + b.w) / 2, 0);
+      const dz = Math.max(Math.abs(a.z - b.z) - (a.d + b.d) / 2, 0);
+      const gap = Math.hypot(dx, dz);
+      if (gap < minGap) violations.push({ a: items[i].f.id, b: items[j].f.id, gap });
+    }
+  }
+  return { violations, count: items.length };
+}

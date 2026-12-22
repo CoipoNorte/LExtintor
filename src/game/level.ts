@@ -1,9 +1,10 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
+import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge";
 
 export interface FurnitureDef {
   id: string;
@@ -136,12 +137,32 @@ export function stairsBounds(level: LevelDef): Rect {
   };
 }
 
+/**
+ * Estación especial del extintor Tipo X. Se coloca en la esquina superior
+ * derecha visible de la sala de la escalera (x máxima, z mínima), para que
+ * Momo pueda recogerlo en cada piso.
+ */
+export function xStationForLevel(level: LevelDef): ExtinguisherStation {
+  const room = level.rooms.find((r) =>
+    level.stairs.x >= r.x0 && level.stairs.x <= r.x1 && level.stairs.z >= r.z0 && level.stairs.z <= r.z1,
+  ) ?? level.rooms[0];
+  return {
+    id: "station-X",
+    x: room.x1 - 0.6,
+    z: room.z0 + 0.6,
+    room: room.id,
+    extinguisher: "X",
+  };
+}
+
 export interface LevelDef {
   floor: number;
   seed: number;
   layoutName: string;
   /** Nivel especial "Tipos de Extintores" (sin escalera ni colisión de escalera). */
   tutorial?: boolean;
+  /** Escenario de supervivencia: mapa abierto, sin escalera ni salas. */
+  scenario?: ScenarioId;
   rooms: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
@@ -178,8 +199,11 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
-  rack: "servidor", counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
+  rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
   mug: "taza", papers: "papeles", box: "caja",
+  tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", cabin: "casona de madera", grill: "asador", campfire: "fogata",
+  crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
+  picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -748,11 +772,45 @@ export function furnitureBounds(item: FurnitureDef): Rect {
   return { x: item.x, z: item.z, w: item.w * c + item.d * s, d: item.d * c + item.w * s };
 }
 
+/** Elementos que se pueden atravesar o sentar: no bloquean el paso. */
+const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
+  "chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf",
+  "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
+  "log", "stump",
+]);
+
+/**
+ * La colisión del mobiliario es más pequeña que el modelo para dejar aire
+ * alrededor y evitar que dos objetos vecinos cierren el paso.
+ */
+const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
+  tree: 0.5,
+  pine: 0.5,
+  rock: 0.72,
+  tent: 0.78,
+  cabin: 0.88,
+  picnic: 0.45,
+  grill: 0.72,
+  campfire: 0.76,
+  crate: 0.78,
+  target: 0.65,
+  canoe: 0.7,
+  tower: 0.68,
+};
+
+/** Rectángulo de colisión real de un mueble, o null si es atravesable. */
+export function furnitureCollider(f: FurnitureDef): Rect | null {
+  if (PASSABLE_KINDS.has(f.kind)) return null;
+  const bounds = furnitureBounds(f);
+  const scale = COLLIDER_SCALE[f.kind] ?? 1;
+  return { x: bounds.x, z: bounds.z, w: bounds.w * scale, d: bounds.d * scale };
+}
+
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
-    ...level.furniture.filter((f) => !["chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
-    ...(level.tutorial ? [] : [stairsBounds(level)]),
+    ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
+    ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),
   ];
 }
 

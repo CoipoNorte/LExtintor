@@ -52,7 +52,7 @@ export function validSave(v: unknown): v is RunSave {
   if (!number(v.streak, 1, 5) || !number(v.lastExtinguish, -100) || !number(v.initialFires, 1, 8)) return fail("streak");
   if (!number(v.spreadTotal, 1, 300) || !number(v.spreadRemaining, 0, v.spreadTotal)) return fail("spread");
   if (!record(v.player) || !number(v.player.x, -14, 14) || !number(v.player.z, -10.5, 10.5) || !number(v.player.facing, -10000, 10000)) return fail("player");
-  if (!Array.isArray(v.fires) || v.fires.length > 8) return fail("fires");
+  if (!Array.isArray(v.fires) || v.fires.length > 12) return fail("fires");
   if (!v.fires.every((f: unknown) => record(f) && typeof f.id === "string" && number(f.hp, 0.001) && number(f.maxHp, 1) && f.hp <= f.maxHp && number(f.age, -1) && number(f.seed, 0, 1))) return fail("fire fields");
   if (new Set(v.fires.map((f) => f.id)).size !== v.fires.length) return fail("fire dupes");
   if (v.extinguisher !== undefined && parseExtinguisherType(String(v.extinguisher)) !== v.extinguisher) return fail("extinguisher");

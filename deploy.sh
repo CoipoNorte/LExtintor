@@ -58,16 +58,17 @@ if [ ! -f "dist/index.html" ]; then
 fi
 
 echo "[4/5] Publicando dist en la rama $BRANCH..."
-npx --yes gh-pages -d dist -b "$BRANCH" -r "$REPO" -m "Deploy Raton Bombero"
+npx --yes gh-pages -d dist -b "$BRANCH" -r "$REPO" -m "Deploy Raton Bombero" -f
 echo "[5/5] Guardando cambios del codigo (opcional)..."
 git add .
 if git diff --cached --quiet; then
   echo "       Sin cambios nuevos en el codigo."
 else
   git commit -m "Actualiza Raton Bombero" >/dev/null
-  if ! git push -u -f origin main 2>/dev/null; then
-    echo "       Aviso: no se pudieron subir los fuentes; la build si se publico."
-  fi
+fi
+# Publica los fuentes aunque no haya cambios nuevos.
+if ! git push -u -f origin main 2>/dev/null; then
+  echo "       Aviso: no se pudieron subir los fuentes; la build si se publico."
 fi
 
 echo ""

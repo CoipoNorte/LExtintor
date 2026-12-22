@@ -3,6 +3,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** Rescuees are excitable office conejitos in little worker vests. */
 
+/** Disfraz según el escenario de supervivencia. */
+export type RabbitCostume = "campero" | "overol" | "lentes" | "cocinero" | "fundidor" | "rescatista";
+
 export interface RabbitRig {
   root: THREE.Group;
   body: THREE.Group;
@@ -56,11 +59,24 @@ function transform(geometry: THREE.BufferGeometry, pos: [number, number, number]
   return geometry;
 }
 
-export function createRabbit(mobile: boolean, options?: { scientist?: boolean }): RabbitRig {
+const COSTUMES: Record<RabbitCostume, { vest: string; vestTrim: string; fur?: string }> = {
+  campero: { vest: "#5f8a52", vestTrim: "#e8e0b4" },
+  rescatista: { vest: "#d9483b", vestTrim: "#fff3d6" },
+  overol: { vest: "#4f6f9e", vestTrim: "#cdd8e8" },
+  lentes: { vest: "#eef2ee", vestTrim: "#7f97a8" },
+  cocinero: { vest: "#f4f1e8", vestTrim: "#c9c2b2" },
+  fundidor: { vest: "#c97a3d", vestTrim: "#f2d8b0", fur: "#efe4d2" },
+};
+
+export function createRabbit(mobile: boolean, options?: { scientist?: boolean; costume?: RabbitCostume }): RabbitRig {
   const scientist = options?.scientist === true;
+  const costume = options?.costume;
+  const costumePal = costume ? COSTUMES[costume] : null;
   const pal = scientist
     ? { ...C, vest: "#eef2ee", vestTrim: "#7f97a8", fur: "#f6f0e6" }
-    : C;
+    : costumePal
+      ? { ...C, ...costumePal }
+      : C;
   const disposables: THREE.Material[] = [];
   const toon = new THREE.MeshToonMaterial({ vertexColors: true });
   disposables.push(toon);
@@ -96,7 +112,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean })
     add(sphere, pal.eye, [sx * 0.085, 0.67, 0.18], [0.038, 0.048, 0.028]);
     add(sphere, "#ffffff", [sx * 0.085 - 0.012, 0.69, 0.206], [0.013, 0.013, 0.009]);
   }
-  if (scientist) {
+  if (scientist || costume === "lentes") {
     // Lentes redondos de científico.
     const rimGeo = new THREE.TorusGeometry(0.064, 0.013, 8, 18);
     for (const sx of [-1, 1]) {
@@ -107,6 +123,36 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean })
     }
     rimGeo.dispose();
     add(box, "#1d1d22", [0, 0.675, 0.212], [0.05, 0.014, 0.014]);
+  }
+  if (costume === "campero") {
+    // Sombrero de explorador: ala ancha y copa.
+    const brimGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.022, 18);
+    const brim = transform(colorize(brimGeo, "#8a6b45"), [0, 0.845, 0.015], [1, 1, 1]);
+    brimGeo.dispose();
+    parts.push(brim);
+    const crown = transform(colorize(capsule, "#9a7850"), [0, 0.9, 0.015], [0.09, 0.05, 0.09]);
+    parts.push(crown);
+    add(box, "#6e5233", [0, 0.86, 0.015], [0.3, 0.018, 0.3]);
+  } else if (costume === "cocinero") {
+    // Gorro de cocinero: banda y pompón.
+    const bandGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.1, 14);
+    add(bandGeo, "#f7f4ea", [0, 0.86, 0.005], [1, 1, 1]);
+    bandGeo.dispose();
+    add(sphere, "#fdfbf4", [0, 0.96, 0.005], [0.17, 0.12, 0.16]);
+  } else if (costume === "fundidor") {
+    // Casco de fundición amarillo con visera.
+    add(sphere, "#f2c14e", [0, 0.88, 0.01], [0.2, 0.13, 0.19]);
+    add(box, "#d9a33a", [0, 0.83, 0.22], [0.3, 0.03, 0.12]);
+  } else if (costume === "rescatista") {
+    // Casco blanco de rescate con cruz roja en la frente.
+    add(sphere, "#f4f1e8", [0, 0.87, 0.01], [0.2, 0.125, 0.19]);
+    add(box, "#f4f1e8", [0, 0.83, 0.21], [0.32, 0.035, 0.16]);
+    add(box, "#c1272d", [0, 0.88, 0.2], [0.07, 0.17, 0.04]);
+    add(box, "#c1272d", [0, 0.88, 0.2], [0.19, 0.06, 0.04]);
+  } else if (costume === "overol") {
+    // Gorra de trabajo azul.
+    add(sphere, "#3d5c86", [0, 0.86, 0.01], [0.18, 0.08, 0.17]);
+    add(box, "#31496b", [0, 0.82, 0.19], [0.26, 0.026, 0.12]);
   }
   // arms
   add(capsule, pal.fur, [0.22, 0.35, 0.08], [0.048, 0.055, 0.048], [0.7, 0, 0.25]);

@@ -17,6 +17,9 @@ export const STAIRS_RANGE = 1.8;
 /** Seconds of holding Action 1 to clear a rubble pile. */
 export const DEBRIS_CLEAR_TIME = 1.6;
 
+/** Segundos extra que da calmar un conejo en un escenario de supervivencia. */
+export const SCENARIO_CALM_BONUS_TIME = 5;
+
 /** Inner/outer bounds of a valid firing position around a burning object. */
 export const SAFE_SHOT_MIN = DANGER_RADIUS + 0.5;
 export const SAFE_SHOT_MAX = SPRAY_RANGE - 0.1;

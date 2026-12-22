@@ -15,8 +15,6 @@
  *   BC  Apaga B y C (CO2), pero NO la clase A.
  *   D   Solo metales combustibles.
  *   K   Solo aceites y grasas vegetales.
- *   X   Comodín máximo: queso derretido, apaga todos los fuegos. Se
-desbloquea al llegar al piso final y solo se instala en la Sala de Escaleras.
  *
  * No hay cargas ni recarga: lo que decide si un foco se apaga es el tipo
  * elegido. El generador reparte los 6 tipos de extintor (A, B, ABC, BC, D, K)
@@ -28,13 +26,13 @@ desbloquea al llegar al piso final y solo se instala en la Sala de Escaleras.
 export type ExtinguisherType = "A" | "B" | "ABC" | "BC" | "D" | "K" | "X";
 export type FireType = "A" | "B" | "C" | "D" | "K";
 
-/** Los 6 tipos base que reparte el generador en cada piso. */
+/** Los 6 tipos normales que se reparten por piso y ciclan con la tecla B. */
 export const EXTINGUISHER_ORDER: ExtinguisherType[] = ["A", "B", "ABC", "BC", "D", "K"];
-/** Todos los tipos elegibles (incluye el Tipo X desbloqueable). */
-export const ALL_EXTINGUISHER_TYPES: ExtinguisherType[] = [...EXTINGUISHER_ORDER, "X"];
+/** Todos los tipos, incluido el especial X (se desbloquea en el piso 99). */
+export const EXTINGUISHER_TYPES: ExtinguisherType[] = [...EXTINGUISHER_ORDER, "X"];
 export const FIRE_TYPES: FireType[] = ["A", "B", "C", "D", "K"];
 
-/** Qué fuegos apaga cada extintor. */
+/** Qué fuegos apaga cada extintor. X sirve para todas las clases. */
 export const EXTINGUISHER_COVERS: Record<ExtinguisherType, FireType[]> = {
   A: ["A"],
   B: ["B"],
@@ -85,7 +83,7 @@ export function parseFireType(value: string | null | undefined): FireType {
 
 export function parseExtinguisherType(value: string | null | undefined): ExtinguisherType {
   const v = (value ?? "").trim().toUpperCase();
-  return (ALL_EXTINGUISHER_TYPES as string[]).includes(v) ? (v as ExtinguisherType) : "ABC";
+  return (EXTINGUISHER_TYPES as string[]).includes(v) ? (v as ExtinguisherType) : "ABC";
 }
 
 export const EXTINGUISHER_NAMES: Record<ExtinguisherType, string> = {
@@ -136,8 +134,8 @@ export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> 
   D: { body: "#e3a008", band: "#3b3832", bandText: "#2a2119" },
   // Tipo K: cuerpo blanco.
   K: { body: "#f5f0e6", band: "#17171a", bandText: "#2a2119" },
-  // Tipo X: queso con agujeros, banda de corteza oscura.
-  X: { body: "#f6c445", band: "#b9821f", bandText: "#3a2508" },
+  // Tipo X: cuerpo amarillo queso con manchas redondas más oscuras. Apaga todas las clases.
+  X: { body: "#f7c948", band: "#c98a18", bandText: "#3a2508" },
 };
 
 /** Insignia que se muestra sobre cada fuego: fondo por clase, letra del fuego. */

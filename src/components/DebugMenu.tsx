@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import type { HudState, LevelInfo } from "@/game/engine";
 import {
   EXTINGUISHER_NAMES,
-  EXTINGUISHER_ORDER,
+  EXTINGUISHER_TYPES,
   EXTINGUISHER_VISUALS,
   FIRE_NAMES,
   FIRE_TYPES,
@@ -66,7 +66,7 @@ export default function DebugMenu({
     setMessage(
       ok
         ? `Foco ${fireType} generado en ${room?.name ?? "esta sala"}.`
-        : "No hay muebles libres en esta sala (o ya hay 8 focos).",
+        : "No hay muebles libres en esta sala (o ya hay 12 focos).",
     );
   };
 
@@ -150,8 +150,8 @@ export default function DebugMenu({
         </div>
 
         <MenuSection title="Tipo de extintor actual" icon={ExtinguisherIcon}>
-          <div className="grid grid-cols-6 gap-1.5">
-            {EXTINGUISHER_ORDER.map((type) => {
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+            {EXTINGUISHER_TYPES.map((type) => {
               const visual = EXTINGUISHER_VISUALS[type];
               const active = hud.extinguisher === type;
               return (
@@ -160,7 +160,7 @@ export default function DebugMenu({
                   type="button"
                   onClick={() => onExtinguisher(type)}
                   aria-pressed={active}
-                  title={EXTINGUISHER_NAMES[type]}
+                  title={`${EXTINGUISHER_NAMES[type]} · disponible en modo debug`}
                   className={cn(
                     "rounded-xl border-2 px-1 py-2 font-display text-[12px] font-extrabold leading-none transition-transform active:scale-95",
                     active ? "scale-[1.04] shadow-[0_0_0_2px_#f3b04a]" : "opacity-85 hover:opacity-100",
@@ -177,7 +177,7 @@ export default function DebugMenu({
             })}
           </div>
           <p className="mt-1.5 px-1 text-[9.5px] text-ink-soft/65">
-            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante.
+            Actual: {EXTINGUISHER_NAMES[hud.extinguisher]} · se aplica al instante. El Tipo X está siempre disponible en modo debug.
           </p>
         </MenuSection>
 

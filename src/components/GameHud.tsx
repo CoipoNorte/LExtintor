@@ -39,11 +39,23 @@ interface GameHudProps {
   debugMode: boolean;
   onOpenDebug: () => void;
   onAdvanceTutorial: () => void;
+  onScenarioDialogueAction?: (optionId?: string) => void;
 }
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
+
+/** Color de letra legible sobre cada color de estación del minimapa. */
+const MAP_INK: Record<string, string> = {
+  A: "#1c150f",
+  B: "#1c150f",
+  ABC: "#ffffff",
+  BC: "#1c150f",
+  D: "#1c150f",
+  K: "#1c150f",
+  X: "#1c150f",
+};
 
 /** Carita del Conejo Científico para la nube de diálogo. */
 function ScientistFace() {
@@ -160,86 +172,143 @@ export function Minimap({
           />
         ))}
 
-        <rect
-          x={toX(hud.stairs.x) - 5}
-          y={toY(hud.stairs.z) - 5}
-          width="10"
-          height="10"
-          rx="2"
-          fill={hud.cleared ? "#f3b04a" : "#5d5245"}
-          stroke={hud.cleared ? "#ffe6b0" : "rgba(245,236,218,0.28)"}
-          strokeWidth="1"
-        />
-        <polygon
-          points={`${toX(hud.stairs.x) - 3},${toY(hud.stairs.z) + 2} ${toX(hud.stairs.x) + 3},${toY(hud.stairs.z) + 2} ${toX(hud.stairs.x)},${toY(hud.stairs.z) - 3}`}
-          fill={hud.cleared ? "#2b2119" : "#b9ad99"}
-        />
-        {level?.debris.map((debris, index) => (
+        {/* Escalera: icono de escalones, dorado cuando está abierta. */}
+        <g transform={`translate(${toX(hud.stairs.x)} ${toY(hud.stairs.z)})`}>
+          <title>{hud.cleared ? "Escalera abierta" : "Escalera bloqueada"}</title>
           <rect
+            x="-7"
+            y="-7"
+            width="14"
+            height="14"
+            rx="3"
+            fill={hud.cleared ? "#f3b04a" : "#5d5245"}
+            stroke={hud.cleared ? "#2b2119" : "#d8cebb"}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M-4 3.6 H-1.4 V1.2 H1.2 V-1.2 H4"
+            fill="none"
+            stroke={hud.cleared ? "#2b2119" : "#efe6d6"}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+        {level?.debris.map((debris, index) => (
+          <g
             key={`d-${index}`}
-            x={toX(debris.x - debris.w / 2)}
-            y={toY(debris.z - debris.d / 2)}
-            width={(debris.w / width) * 184}
-            height={(debris.d / depth) * 136}
-            rx="0.8"
-            fill="#4a4038"
-            stroke="#d8a24a"
-            strokeWidth="0.5"
-          />
-        ))}
-        {hud.npcs.map((npc, index) => (
-          <circle
-            key={`npc-${index}`}
-            cx={toX(npc.x)}
-            cy={toY(npc.z)}
-            r="2.4"
-            fill={npc.state === "panic" ? "#f0e3d0" : npc.state === "safe" ? "#88c78e" : "#65d9c3"}
-            stroke="#2b2119"
-            strokeWidth="0.8"
-            opacity={npc.state === "panic" ? 0.95 : 0.7}
-          />
-        ))}
-
-        {/* Puntos de colores: extintores repartidos por el piso. */}
-        {level?.stations.map((station, index) => (
-          <g key={`station-${station.room}-${index}`} >
-            <title>{`Extintor ${EXTINGUISHER_NAMES[station.extinguisher]}`}</title>
-            <circle
-              cx={toX(station.x)}
-              cy={toY(station.z)}
-              r={expanded ? 4.8 : 5}
-              fill={EXTINGUISHER_MAP_COLORS[station.extinguisher]}
-              stroke="#fff8ea"
-              strokeWidth="1.2"
+            transform={`translate(${toX(debris.x)} ${toY(debris.z)})`}
+          >
+            <title>Escombros</title>
+            <rect
+              x={-Math.max(4, (debris.w / width) * 184 / 2)}
+              y={-Math.max(4, (debris.d / depth) * 136 / 2)}
+              width={Math.max(8, (debris.w / width) * 184)}
+              height={Math.max(8, (debris.d / depth) * 136)}
+              rx="2"
+              fill="#4a4038"
+              stroke="#e6a23c"
+              strokeWidth="1.1"
             />
+            <path d="M-2.5 -2.5 L2.5 2.5 M2.5 -2.5 L-2.5 2.5" stroke="#e6a23c" strokeWidth="1.1" strokeLinecap="round" />
           </g>
         ))}
+        {hud.npcs.map((npc, index) => {
+          const color = npc.state === "panic" ? "#ffd9b0" : npc.state === "safe" ? "#88c78e" : "#65d9c3";
+          return (
+            <g
+              key={`npc-${index}`}
+              transform={`translate(${toX(npc.x)} ${toY(npc.z)})`}
+              opacity={npc.state === "panic" ? 1 : 0.9}
+            >
+              <title>
+                {npc.state === "panic" ? "Conejito en pánico" : npc.state === "safe" ? "Conejito a salvo" : "Conejito en camino"}
+              </title>
+              <ellipse cx="-1.7" cy="-4.2" rx="1" ry="3" fill={color} stroke="#2b2119" strokeWidth="0.8" />
+              <ellipse cx="1.7" cy="-4.2" rx="1" ry="3" fill={color} stroke="#2b2119" strokeWidth="0.8" />
+              <circle r="3.2" fill={color} stroke="#2b2119" strokeWidth="0.9" />
+              {npc.state === "panic" ? (
+                <path d="M-1 -0.2 H1 M0 -1.2 V1.8" stroke="#2b2119" strokeWidth="0.9" strokeLinecap="round" />
+              ) : (
+                <>
+                  <circle cx="-1.1" cy="-0.3" r="0.5" fill="#241b14" />
+                  <circle cx="1.1" cy="-0.3" r="0.5" fill="#241b14" />
+                </>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Extintores: ficha con la letra del tipo y su color característico. */}
+        {level?.stations.map((station, index) => {
+          const sx = toX(station.x);
+          const sy = toY(station.z);
+          const half = expanded ? 7 : 6;
+          const label = station.extinguisher === "X" ? "X" : station.extinguisher;
+          return (
+            <g key={`station-${station.room}-${index}`} transform={`translate(${sx} ${sy})`}>
+              <title>{`Extintor ${EXTINGUISHER_NAMES[station.extinguisher]}`}</title>
+              <rect
+                x={-half}
+                y={-half}
+                width={half * 2}
+                height={half * 2}
+                rx="3"
+                fill={EXTINGUISHER_MAP_COLORS[station.extinguisher]}
+                stroke="#16120d"
+                strokeWidth="1.4"
+              />
+              <text
+                x="0"
+                y="0.4"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={label.length > 1 ? 5.8 : 8.5}
+                fontWeight="800"
+                fill={MAP_INK[station.extinguisher] ?? "#1c150f"}
+                style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
 
         {hud.fires.map((fire, index) => (
-          <g key={`${fire.x}-${fire.z}-${index}`}>
-            <circle cx={toX(fire.x)} cy={toY(fire.z)} r="5.4" fill="#ed6a36" opacity="0.28">
-              <animate attributeName="r" values="4.4;6.4;4.4" dur="1.1s" repeatCount="infinite" />
-              <animate attributeName="opacity" values="0.38;0.1;0.38" dur="1.1s" repeatCount="infinite" />
+          <g
+            key={`${fire.x}-${fire.z}-${index}`}
+            transform={`translate(${toX(fire.x)} ${toY(fire.z)})`}
+          >
+            <title>{`Fuego ${fire.fireType}`}</title>
+            <circle r="8" fill="#ed6a36" opacity="0.25">
+              <animate attributeName="r" values="6.5;9;6.5" dur="1.1s" repeatCount="infinite" />
+              <animate attributeName="opacity" values="0.34;0.08;0.34" dur="1.1s" repeatCount="infinite" />
             </circle>
-            <circle
-              cx={toX(fire.x)}
-              cy={toY(fire.z)}
-              r="2.5"
+            <path
+              d="M0.4 -6.4 C2.6 -3.3 4.4 -1.6 4.4 1.2 A4.4 4.4 0 0 1 -4.4 1.2 C-4.4 -1.2 -2.4 -2.8 -1 -5.2 C-0.4 -3.8 0.2 -3 1 -2.6 C1.2 -4 1.1 -5.4 0.4 -6.4 Z"
               fill="#ff8a4b"
               stroke="#2b2119"
-              strokeWidth="0.8"
+              strokeWidth="1"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M0.2 -1.6 C1.4 0 2 0.9 2 1.8 A2 2 0 0 1 -2 1.8 C-2 0.8 -1.2 -0.1 -0.2 -1.4 Z"
+              fill="#ffd66b"
             />
           </g>
         ))}
-        <circle cx={toX(hud.playerX)} cy={toY(hud.playerZ)} r="4.6" fill="#f5ecda" opacity="0.18" />
-        <circle
-          cx={toX(hud.playerX)}
-          cy={toY(hud.playerZ)}
-          r="2.6"
-          fill="#f5ecda"
-          stroke="#241b14"
-          strokeWidth="1.1"
-        />
+
+        {/* Momo: ratón con casco amarillo para distinguirlo de los conejitos. */}
+        <g transform={`translate(${toX(hud.playerX)} ${toY(hud.playerZ)})`}>
+          <title>Momo</title>
+          <circle r="7" fill="#f5ecda" opacity="0.16" />
+          <circle cx="-2.8" cy="-3.4" r="1.9" fill="#f5ecda" stroke="#241b14" strokeWidth="1" />
+          <circle cx="2.8" cy="-3.4" r="1.9" fill="#f5ecda" stroke="#241b14" strokeWidth="1" />
+          <circle r="3.7" fill="#f5ecda" stroke="#241b14" strokeWidth="1.2" />
+          <path d="M-3.4 -0.6 A3.4 3.4 0 0 1 3.4 -0.6 Z" fill="#f4b63b" stroke="#241b14" strokeWidth="0.8" />
+          <circle cx="-1.2" cy="0.6" r="0.6" fill="#241b14" />
+          <circle cx="1.2" cy="0.6" r="0.6" fill="#241b14" />
+        </g>
       </svg>
     </div>
   );
@@ -258,11 +327,14 @@ export default function GameHud({
   debugMode,
   onOpenDebug,
   onAdvanceTutorial,
+  onScenarioDialogueAction,
 }: GameHudProps) {
   const seconds = Math.max(0, Math.ceil(hud.spreadRemaining));
   const danger = hud.nearHeat;
   const extinguisherVisual = EXTINGUISHER_VISUALS[hud.extinguisher];
   const tutorial = hud.tutorial;
+  const scenario = hud.scenario;
+  const scenarioTime = scenario ? Math.max(0, scenario.time) : 0;
   const cloudInner = tutorial ? (
     <>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -309,11 +381,11 @@ export default function GameHud({
           <div className="flex min-w-0 flex-col items-start gap-1">
             <div className="hud-glass flex items-center gap-2 px-2.5 py-1.5">
               <span className="font-display text-[11px] font-extrabold uppercase leading-none tracking-[0.08em] text-cream/90">
-                {tutorial ? "Tutorial" : `Piso ${pad(hud.floor)}`}
+                {tutorial ? "Tutorial" : scenario ? scenario.name : `Piso ${pad(hud.floor)}`}
               </span>
               <span className="h-3 w-px bg-cream/20" />
               <span className="tabular font-display text-[13px] font-extrabold leading-none text-ember">
-                {formatScore(hud.score)}
+                {formatScore(scenario ? scenario.points : hud.score)}
               </span>
               <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-cream/50">pts</span>
             </div>
@@ -330,6 +402,22 @@ export default function GameHud({
               {tutorial ? (
                 <span className="tabular text-[10px] font-semibold leading-none text-cream/90">
                   Sala {tutorial.room}/{tutorial.total}
+                </span>
+              ) : scenario ? (
+                <span className="flex items-center gap-1">
+                  <ClockIcon className={cn("h-3 w-3", scenario.waveActive && scenarioTime <= 5 ? "text-fire animate-flicker" : "text-ember/90")} />
+                  <span
+                    className={cn(
+                      "tabular text-[10px] font-semibold leading-none",
+                      scenario.waveActive && scenarioTime <= 5 ? "text-fire" : "text-cream/90",
+                    )}
+                  >
+                    {scenario.timedOut
+                      ? "Conejos bomberos"
+                      : scenario.waveActive
+                        ? `${scenarioTime.toFixed(1)} s`
+                        : "En calma"}
+                  </span>
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
@@ -357,30 +445,100 @@ export default function GameHud({
                 {hud.extinguisher}
               </span>
             </div>
+
+            {scenario && (
+              <div className="hud-glass flex items-center gap-2 px-2 py-1">
+                <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-cream/55">Intensidad</span>
+                <span className="flex gap-0.5" aria-label={`Intensidad ${scenario.intensity.toFixed(1)} de 5`}>
+                  {[1, 2, 3, 4, 5].map((step) => (
+                    <span
+                      key={step}
+                      className={cn(
+                        "h-2 w-2.5 rounded-sm",
+                        scenario.intensity >= step
+                          ? scenario.intensity >= 4
+                            ? "bg-fire"
+                            : "bg-ember"
+                          : "bg-cream/15",
+                      )}
+                    />
+                  ))}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
-        <div
-          className="pointer-events-auto absolute flex flex-col items-end gap-1"
-          style={{
-            left: `${layout.minimap.x * 100}%`,
-            top: `${layout.minimap.y * 100}%`,
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onOpenMap}
-            aria-label="Abrir mapa"
-            title="Abrir mapa (Tab)"
-            className="hud-minimap-card"
+        {!scenario && (
+          <div
+            className="pointer-events-auto absolute flex flex-col items-end gap-1"
             style={{
-              width: `min(45vw, calc(clamp(82px, 12vw, 112px) * ${layout.minimapScale}))`,
+              left: `${layout.minimap.x * 100}%`,
+              top: `${layout.minimap.y * 100}%`,
+              transform: "translate(-50%, -50%)",
             }}
           >
-            <Minimap hud={hud} level={level} compact />
-          </button>
-          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={onOpenMap}
+              aria-label="Abrir mapa"
+              title="Abrir mapa (Tab)"
+              className="hud-minimap-card"
+              style={{
+                width: `min(45vw, calc(clamp(82px, 12vw, 112px) * ${layout.minimapScale}))`,
+              }}
+            >
+              <Minimap hud={hud} level={level} compact />
+            </button>
+            <div className="flex items-center justify-end gap-1">
+              {fullscreenSupported && (
+                <button
+                  type="button"
+                  className="hud-mini-btn"
+                  onClick={onToggleFullscreen}
+                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                  title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                >
+                  {isFullscreen ? (
+                    <ExitFullscreenIcon className="h-3.5 w-3.5" />
+                  ) : (
+                    <FullscreenIcon className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                className="hud-mini-btn"
+                onClick={onPause}
+                aria-label="Pausa"
+                title="Pausa (Esc)"
+              >
+                <PauseIcon className="h-3.5 w-3.5" />
+              </button>
+              {debugMode && (
+                <button
+                  type="button"
+                  className="hud-mini-btn"
+                  style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
+                  onClick={onOpenDebug}
+                  aria-label="Abrir menú debug"
+                  title="Debug"
+                >
+                  <BugIcon className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {scenario && (
+          <div
+            className="pointer-events-auto absolute z-30 flex items-center justify-end gap-1"
+            style={{
+              top: "max(8px, env(safe-area-inset-top))",
+              right: "max(8px, env(safe-area-inset-right))",
+            }}
+          >
             {fullscreenSupported && (
               <button
                 type="button"
@@ -405,20 +563,20 @@ export default function GameHud({
             >
               <PauseIcon className="h-3.5 w-3.5" />
             </button>
+            {debugMode && (
+              <button
+                type="button"
+                className="hud-mini-btn"
+                style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
+                onClick={onOpenDebug}
+                aria-label="Abrir menú debug"
+                title="Debug"
+              >
+                <BugIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-          {debugMode && (
-            <button
-              type="button"
-              className="hud-mini-btn"
-              style={{ borderColor: "rgba(243,176,74,0.7)", color: "#f3b04a" }}
-              onClick={onOpenDebug}
-              aria-label="Abrir menú debug"
-              title="Debug"
-            >
-              <BugIcon className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* toasts */}
@@ -448,6 +606,67 @@ export default function GameHud({
           );
         })}
       </div>
+
+      {/* Diálogo de los conejos: texto letra a letra, voz y opciones. */}
+      {scenario?.dialogue && (() => {
+        const dialogue = scenario.dialogue!;
+        const complete = dialogue.revealed >= dialogue.text.length;
+        const options = complete ? dialogue.options : null;
+        const inner = (
+          <>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-sage/40 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] text-ink">
+                {dialogue.speaker}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] font-semibold leading-snug">
+              {dialogue.text.slice(0, dialogue.revealed)}
+            </p>
+            {options && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {options.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onScenarioDialogueAction?.(option.id);
+                    }}
+                    className="rounded-lg border-2 border-ink/75 bg-ember px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.04em] text-ink shadow-[2px_2px_0_rgba(24,16,10,0.35)] transition-transform active:scale-[0.97]"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!options && complete && (
+              <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-fire-deep">
+                Toca aquí o pulsa Acción para seguir ▸
+              </p>
+            )}
+          </>
+        );
+        return (
+          <div className="pointer-events-none absolute left-2 top-[110px] z-40 w-[min(330px,calc(100vw-130px))] md:left-4 md:top-[128px]">
+            {!options ? (
+              <button
+                type="button"
+                onClick={() => onScenarioDialogueAction?.()}
+                aria-label="Seguir el diálogo del conejo"
+                className="pointer-events-auto relative block w-full rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-left text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)] transition-transform active:scale-[0.99]"
+              >
+                {inner}
+                <ScientistFace />
+              </button>
+            ) : (
+              <div className="pointer-events-auto relative rounded-2xl border-2 border-ink/80 bg-cream px-3 py-2.5 text-ink shadow-[4px_5px_0_rgba(24,16,10,0.45)]">
+                {inner}
+                <ScientistFace />
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Nube de diálogo del Conejo Científico en el tutorial. */}
       {tutorial && (

@@ -8,7 +8,7 @@ import MousePicker from "./MousePicker";
 import InstallButton from "./InstallButton";
 import AudioSection from "./AudioSection";
 import SaveIndicator from "./SaveIndicator";
-import { MenuAction, MenuHeader, MenuSection, Modal } from "./Menu";
+import { MenuAction, MenuHeader, MenuSection, Modal, ToggleRow } from "./Menu";
 import {
   ArrowRightIcon,
   ExitFullscreenIcon,
@@ -48,6 +48,9 @@ interface StartScreenProps {
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onExit: () => void;
+  xUnlocked: boolean;
+  xEnabled: boolean;
+  onToggleXEnabled: () => void;
 }
 
 const guideItems = [
@@ -81,6 +84,9 @@ export default function StartScreen({
   isFullscreen,
   onToggleFullscreen,
   onExit,
+  xUnlocked,
+  xEnabled,
+  onToggleXEnabled,
 }: StartScreenProps) {
   const portraits = useRatPortraits();
   const heroSrc = portraits?.[mouseColor];
@@ -245,6 +251,21 @@ export default function StartScreen({
             </div>
           </MenuSection>
 
+          {xUnlocked && (
+            <MenuSection title="Extintor Tipo X">
+              <ToggleRow
+                title="Extintor Tipo X"
+                subtitle={
+                  xEnabled
+                    ? "Activado: puedes recogerlo en la sala de la escalera."
+                    : "Desactivado: no aparece en los pisos."
+                }
+                checked={xEnabled}
+                onChange={onToggleXEnabled}
+              />
+            </MenuSection>
+          )}
+
           <footer className="mt-1 flex items-center justify-between gap-2 border-t border-ink/12 pt-2.5 text-[9.5px] text-ink-soft/60">
             <span className="eyebrow !opacity-50">CoipoNorte · Arcade 1.2</span>
             <span className="flex items-center gap-1 font-semibold">
@@ -347,6 +368,8 @@ export function LevelsModal({
   onContinue,
   onStart,
   onTutorial,
+  onScenario,
+  scenarioBest,
 }: {
   open: boolean;
   savedRun: RunSave | null;
@@ -354,6 +377,8 @@ export function LevelsModal({
   onContinue: () => void;
   onStart: () => void;
   onTutorial: () => void;
+  onScenario: () => void;
+  scenarioBest: number | null;
 }) {
   if (!open) return null;
   return (
@@ -361,7 +386,7 @@ export function LevelsModal({
       <MenuHeader
         eyebrow="Empezar turno"
         title="Niveles"
-        subtitle="Elige el turno normal o aprende con el nivel especial de extintores."
+        subtitle="Elige el turno normal, Forestal o el nivel de extintores."
         icon={PlayIcon}
         onClose={onClose}
       />
@@ -400,6 +425,19 @@ export function LevelsModal({
             }}
           />
         )}
+        <MenuAction
+          title="Forestal"
+          subtitle={
+            scenarioBest !== null
+              ? `Centro seguro, oleadas y mejora de control. Récord: ${formatScore(scenarioBest)} pts`
+              : "Centro seguro, oleadas de focos y mejora de control."
+          }
+          icon={FlameIcon}
+          onClick={() => {
+            onClose();
+            onScenario();
+          }}
+        />
         <MenuAction
           title="Tipos de Extintores"
           subtitle="Nivel especial: aprende cada clase de fuego con el Conejo Científico."

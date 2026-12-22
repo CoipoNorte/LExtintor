@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
  * Tiny helper for building the office out of primitive shapes.
@@ -12,10 +13,18 @@ export class Builder {
   readonly unitCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
   readonly unitCone = new THREE.ConeGeometry(0.5, 1, 12);
   readonly unitPlane = new THREE.PlaneGeometry(1, 1);
+  readonly unitGable: THREE.BufferGeometry;
   private cache = new Map<string, THREE.Material>();
 
   constructor(mobile: boolean) {
     this.mobile = mobile;
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+    this.unitGable = mergeVertices(new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }));
+    this.unitGable.translate(0, 0, -0.5);
   }
 
   mat(color: string, opts: { basic?: boolean; transparent?: boolean; opacity?: number } = {}) {
@@ -91,6 +100,26 @@ export class Builder {
     return mesh;
   }
 
+  /** Triángulo vertical (faldón frontal de una tienda de campaña). */
+  gable(
+    parent: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    thickness: number,
+    color: string
+  ) {
+    const mesh = new THREE.Mesh(this.unitGable, this.mat(color));
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, thickness);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
   flat(
     parent: THREE.Object3D,
     x: number,
@@ -121,5 +150,6 @@ export class Builder {
     this.unitCylinder.dispose();
     this.unitCone.dispose();
     this.unitPlane.dispose();
+    this.unitGable.dispose();
   }
 }

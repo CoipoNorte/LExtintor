@@ -26,10 +26,17 @@ import {
   type ScoreEntry,
   loadScores,
   loadTilt,
+  loadXEnabled,
+  loadXUnlocked,
   saveMuted,
   saveScore,
   saveTilt,
+  saveXEnabled,
+  saveXUnlocked,
+  loadScenarioRecord,
+  saveScenarioRecord,
 } from "@/game/storage";
+import type { ScenarioId } from "@/game/scenarios";
 import StartScreen, { LevelsModal } from "@/components/StartScreen";
 import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
@@ -75,6 +82,7 @@ const DEFAULT_HUD: HudState = {
   extinguisher: "ABC",
   targetType: null,
   tutorial: null,
+  scenario: null,
 };
 
 export default function App() {
@@ -118,6 +126,10 @@ export default function App() {
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
+  const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
+  const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
+  const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
+  const [scenarioBest, setScenarioBest] = useState<number | null>(() => loadScenarioRecord("forest")?.score ?? null);
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -136,6 +148,11 @@ export default function App() {
     if (!el) return;
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
+      onXUnlocked: () => {
+        setXUnlocked(true);
+        saveXUnlocked(true);
+        addToast("EXTINTOR TIPO X DESBLOQUEADO · DISPONIBLE EN TODOS LOS PISOS", "good");
+      },
       onAutoPause: () => { setScreen("paused"); },
       onHud: setHud,
       onLevel: setLevel,
@@ -165,7 +182,47 @@ export default function App() {
         setClearInfo(null);
         setScreen("menu");
       },
+      onScenarioExit: (info) => {
+        if (info.scenario) {
+          const record = saveScenarioRecord({
+            id: info.scenario.id,
+            score: info.score,
+            time: info.scenario.time,
+            extinguished: info.extinguished,
+            calmed: info.scenario.calmed,
+          });
+          setScenarioBest(record.score);
+        }
+        engineRef.current?.toMenu();
+        setActiveScenario(null);
+        setToasts([]);
+        setRecordsOpen(false);
+        setMapOpen(false);
+        setDebugOpen(false);
+        setResult(null);
+        setClearInfo(null);
+        setScreen("menu");
+        setLevelsOpen(true);
+        addToast("SALISTE DEL CAMPAMENTO · ¡HASTA PRÓXIMA!", "good");
+      },
       onGameOver: (info) => {
+        if (info.scenario) {
+          const previous = loadScenarioRecord(info.scenario.id);
+          const record = saveScenarioRecord({
+            id: info.scenario.id,
+            score: info.score,
+            time: info.scenario.time,
+            extinguished: info.extinguished,
+            calmed: info.scenario.calmed,
+          });
+          setScenarioBest(record.score);
+          setIsRecord(info.score > (previous?.score ?? 0) && info.score > 0);
+          setResult(info);
+          setRecordsOpen(false);
+          setMapOpen(false);
+          setScreen("gameover");
+          return;
+        }
         const previous = loadScores();
         const previousBest = previous[0]?.score ?? 0;
         const saved = saveScore({
@@ -181,6 +238,7 @@ export default function App() {
       },
     });
     engineRef.current = engine;
+    engine.setDebugMode(debugMode);
     engine.setFps(controls.fps ?? 60);
     return () => {
       engine.dispose();
@@ -197,6 +255,19 @@ export default function App() {
   useEffect(() => {
     saveDebugMode(debugMode);
   }, [debugMode]);
+
+  useEffect(() => {
+    engineRef.current?.setXUnlocked(xUnlocked);
+  }, [xUnlocked]);
+
+  useEffect(() => {
+    engineRef.current?.setDebugMode(debugMode);
+  }, [debugMode]);
+
+  useEffect(() => {
+    engineRef.current?.setXEnabled(xEnabled);
+    saveXEnabled(xEnabled);
+  }, [xEnabled]);
 
   useEffect(() => {
     audio.setMuted(muted);
@@ -308,6 +379,7 @@ export default function App() {
   }, [muted, ready, launchIntro]);
 
   const finishIntro = useCallback(() => {
+    setActiveScenario(null);
     engineRef.current?.startRun();
     setScreen("playing");
     addToast(
@@ -321,8 +393,29 @@ export default function App() {
     else startGame();
   }, [savedRun, startGame]);
 
+  const startScenario = useCallback((id: ScenarioId) => {
+    if (!ready) return;
+    audio.init();
+    engineRef.current?.setMutedState(muted);
+    setToasts([]);
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setNewRunOpen(false);
+    setMapOpen(false);
+    setLevelsOpen(false);
+    setDebugOpen(false);
+    setActiveScenario(id);
+    setScenarioBest(loadScenarioRecord(id)?.score ?? null);
+    engineRef.current?.startScenario(id);
+    setScreen("playing");
+    addToast("FORESTAL · EL CENTRO ES SEGURO. HABLA CON EL CONEJO INSTRUCTOR", "info");
+  }, [ready, muted, addToast]);
+
   const startTutorial = useCallback(() => {
     if (!ready) return;
+    setActiveScenario(null);
     audio.init();
     engineRef.current?.setMutedState(muted);
     setToasts([]);
@@ -368,9 +461,13 @@ export default function App() {
   }, [ready, savedRun, screen, continueSavedGame]);
 
   const restartGame = useCallback(() => {
+    if (activeScenario) {
+      startScenario(activeScenario);
+      return;
+    }
     audio.init();
     launchIntro("restart");
-  }, [launchIntro]);
+  }, [activeScenario, startScenario, launchIntro]);
 
   const pauseGame = useCallback(() => {
     if (screen !== "playing") return;
@@ -411,6 +508,7 @@ export default function App() {
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
+    setActiveScenario(null);
     setDebugOpen(false);
     setScreen("menu");
     setRecordsOpen(false);
@@ -420,6 +518,12 @@ export default function App() {
     setToasts([]);
     setLeaving(false);
   }, []);
+
+  /** Supervivencia: se sale al menú de Niveles, sin guardar ni tocar partidas. */
+  const returnToLevels = useCallback(() => {
+    returnToMenu();
+    setLevelsOpen(true);
+  }, [returnToMenu]);
 
   const goMenu = useCallback(async () => {
     if (leaving) return;
@@ -460,6 +564,10 @@ export default function App() {
   }, [screen]);
 
   const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
+  const toggleXEnabled = useCallback(() => {
+    audio.init();
+    setXEnabled((prev) => !prev);
+  }, []);
 
   const closeMap = useCallback(() => {
     setMapOpen(false);
@@ -562,7 +670,7 @@ export default function App() {
         closeMap();
         return;
       }
-      if (event.code === "Tab" && screen === "playing") {
+      if (event.code === "Tab" && screen === "playing" && !hud.scenario) {
         event.preventDefault();
         openMap();
         return;
@@ -615,6 +723,7 @@ export default function App() {
     debugOpen,
     closeDebug,
     levelsOpen,
+    hud.scenario,
   ]);
 
   return (
@@ -646,6 +755,10 @@ export default function App() {
               debugMode={debugMode}
               onOpenDebug={openDebug}
               onAdvanceTutorial={() => engineRef.current?.advanceTutorialDialogue()}
+              onScenarioDialogueAction={(optionId) => {
+                if (optionId) engineRef.current?.chooseScenarioDialogue(optionId);
+                else engineRef.current?.advanceScenarioDialogue();
+              }}
             />
           )}
 
@@ -697,6 +810,9 @@ export default function App() {
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
               onExit={exitGame}
+              xUnlocked={xUnlocked}
+              xEnabled={xEnabled}
+              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
@@ -714,7 +830,7 @@ export default function App() {
               muted={muted}
               onResume={resumeGame}
               onRestart={restartGame}
-              onMenu={goMenu}
+              onMenu={activeScenario ? returnToLevels : goMenu}
               onRecords={openRecords}
               onToggleSound={toggleMute}
               music={music}
@@ -725,7 +841,7 @@ export default function App() {
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
-              onExitWithoutSaving={returnToMenu}
+              onExitWithoutSaving={activeScenario ? returnToLevels : returnToMenu}
               leaving={leaving}
               onControls={() => setControlsOpen(true)}
               fullscreenSupported={fullscreenSupported}
@@ -733,6 +849,9 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onToggleDebug={toggleDebugMode}
+              xUnlocked={xUnlocked}
+              xEnabled={xEnabled}
+              onToggleXEnabled={toggleXEnabled}
             />
           )}
 
@@ -748,7 +867,7 @@ export default function App() {
               scores={scores}
               isRecord={isRecord}
               onRestart={restartGame}
-              onMenu={goMenu}
+              onMenu={activeScenario ? returnToLevels : goMenu}
               onRecords={openRecords}
             />
           )}
@@ -805,6 +924,8 @@ export default function App() {
           onContinue={continueSavedGame}
           onStart={requestNewGame}
           onTutorial={startTutorial}
+          onScenario={() => startScenario("forest")}
+          scenarioBest={scenarioBest}
         />
       )}
     </div>
