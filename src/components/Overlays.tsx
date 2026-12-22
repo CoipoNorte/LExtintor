@@ -286,11 +286,12 @@ export function PauseOverlay({
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
           ]}
         />
-        {(goal || hud.scenario) && (
+        {(goal || hud.scenario || hud.xUsed) && (
           <ul className="pause-notes">
             {goal && <li><GoalIcon className="h-4 w-4" />{goal}</li>}
             {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
             {hud.scenario?.companion && <li><FoxIcon className="h-4 w-4" />{hud.scenario.companion} te acompaña.</li>}
+            {hud.xUsed && <li><TrophyIcon className="h-4 w-4" />Usaste el Tipo X: este turno no cuenta para los récords.</li>}
           </ul>
         )}
       </div>
@@ -442,11 +443,13 @@ export function GameOverOverlay({
   result,
   scores,
   isRecord,
+  usedX,
   onRestart,
   onMenu,
   onRecords,
 }: {
   result: GameOverInfo;
+  usedX: boolean;
   scores: ScoreEntry[];
   isRecord: boolean;
   onRestart: () => void;
@@ -495,7 +498,7 @@ export function GameOverOverlay({
                   {formatScore(result.score)}
                 </p>
                 <p className="mt-1 text-[12px] font-semibold text-ink-soft/70">
-                  {isRecord ? "¡Nuevo récord!" : "Sigue intentándolo"}
+                  {usedX ? "No cuenta" : isRecord ? "¡Nuevo récord!" : "Sigue intentándolo"}
                 </p>
                 <p className="mt-1 text-[12px] leading-snug text-ink-soft/65">
                   Intensidad final {result.scenario.intensity.toFixed(1)} de 5.
@@ -508,6 +511,7 @@ export function GameOverOverlay({
         </div>
       </div>
 
+      {usedX && <p className="debug-note mt-3">Usaste el extintor Tipo X: este turno no cuenta para los récords.</p>}
       <div className="mt-3 space-y-1.5">
         <MenuAction
           variant="primary"

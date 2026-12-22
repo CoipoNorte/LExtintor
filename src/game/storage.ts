@@ -1,4 +1,4 @@
-import { heroInfo, isHeroId, type HeroId } from "./hero";
+import { heroInfo, isHeroId, isUnlocked, type HeroId } from "./hero";
 
 export interface ScoreEntry {
   id: string;
@@ -15,8 +15,9 @@ const SCENARIO_RECORDS_KEY = "raton-bombero:scenario-records:v1";
 const MUTE_KEY = "raton-bombero:muted:v1";
 const TILT_KEY = "raton-bombero:tilt:v1";
 const DEBUG_KEY = "raton-bombero:debug:v1";
-const X_UNLOCK_KEY = "raton-bombero:x-unlock:v1";
-const X_ENABLED_KEY = "raton-bombero:x-enabled:v1";
+// La v1 podía quedar marcada sin haber terminado el juego: ya no se lee.
+const X_UNLOCK_KEY = "raton-bombero:x-unlock:v2";
+const X_ENABLED_KEY = "raton-bombero:x-enabled:v2";
 
 export function loadScores(): ScoreEntry[] {
   try {
@@ -167,9 +168,9 @@ export function saveXUnlocked(on: boolean) {
 
 export function loadXEnabled(): boolean {
   try {
-    return localStorage.getItem(X_ENABLED_KEY) !== "0";
+    return localStorage.getItem(X_ENABLED_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -203,7 +204,7 @@ export function saveUnlockedHeroes(heroes: ReadonlySet<HeroId>) {
 export function loadHero(): HeroId {
   try {
     const value = localStorage.getItem(HERO_KEY);
-    if (isHeroId(value) && (!heroInfo(value).unlock || loadUnlockedHeroes().has(value))) return value;
+    if (isHeroId(value) && isUnlocked(heroInfo(value), loadUnlockedHeroes())) return value;
   } catch { /* sin almacenamiento */ }
   return "cream";
 }
@@ -227,6 +228,34 @@ export function saveDuelTime(level: string, time: number): boolean {
   times[level] = time;
   try { localStorage.setItem(DUELS_KEY, JSON.stringify(times)); } catch { /* sin almacenamiento */ }
   return true;
+}
+
+/** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
+export function clearGameKeys() {
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY];
+  try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
+}
+
+/** Tamaño y transparencia de lo que se ve durante la partida, de 0 a 1. */
+export interface HudPrefs { size: number; opacity: number; mapSize: number; mapOpacity: number }
+export const DEFAULT_HUD_PREFS: HudPrefs = { size: 0.85, opacity: 0.7, mapSize: 0.75, mapOpacity: 0.6 };
+export const HUD_LIMITS: Record<keyof HudPrefs, [number, number]> = { size: [0.7, 1.3], opacity: [0.2, 1], mapSize: [0.5, 1.4], mapOpacity: [0.2, 1] };
+const HUD_KEY = "raton-bombero:hud:v1";
+
+export function loadHudPrefs(): HudPrefs {
+  const prefs = { ...DEFAULT_HUD_PREFS };
+  try {
+    const raw = JSON.parse(localStorage.getItem(HUD_KEY) ?? "{}") as Partial<Record<keyof HudPrefs, unknown>>;
+    for (const key of Object.keys(prefs) as Array<keyof HudPrefs>) {
+      const value = raw?.[key];
+      if (typeof value === "number" && Number.isFinite(value)) prefs[key] = Math.min(HUD_LIMITS[key][1], Math.max(HUD_LIMITS[key][0], value));
+    }
+  } catch { /* valores de fábrica */ }
+  return prefs;
+}
+
+export function saveHudPrefs(prefs: HudPrefs) {
+  try { localStorage.setItem(HUD_KEY, JSON.stringify(prefs)); } catch { /* sin almacenamiento */ }
 }
 
 export interface MusicSettings { enabled: boolean; volume: number }

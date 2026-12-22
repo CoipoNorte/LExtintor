@@ -8,12 +8,17 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "fox";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual";
+/** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
+export type WhoId = "momo" | "scientist" | "fox";
 export type HeroKind = "mouse" | "rabbit" | "fox";
 
 export interface HeroInfo {
   id: HeroId;
+  who: WhoId;
   kind: HeroKind;
+  /** Nombre del traje o pelaje. */
+  outfit: string;
   name: string;
   title: string;
   about: string;
@@ -26,20 +31,25 @@ export interface HeroInfo {
 
 const CHEESE = { one: "¡Queso!", eaten: "¡Queso comido!", finale: "¡Queso gigante!", finaleSub: "Momo llegó a la cima y encontró su premio." };
 export const HEROES: HeroInfo[] = [
-  { id: "cream", kind: "mouse", name: "Momo", title: "Pelaje crema", about: "Pequeño, valiente y con buen olfato para el queso.", treat: CHEESE, color: "#f4b63b" },
-  { id: "gray", kind: "mouse", name: "Momo", title: "Pelaje gris", about: "El mismo Momo, con ceniza de más de un rescate.", treat: CHEESE, color: "#9da5ab" },
-  { id: "cocoa", kind: "mouse", name: "Momo", title: "Pelaje cacao", about: "El mismo Momo, versión chocolate caliente.", treat: CHEESE, color: "#8b6044" },
+  { id: "cream", who: "momo", outfit: "Crema", kind: "mouse", name: "Momo", title: "Pelaje crema", about: "Pequeño, valiente y con buen olfato para el queso.", treat: CHEESE, color: "#f4b63b" },
+  { id: "gray", who: "momo", outfit: "Gris", kind: "mouse", name: "Momo", title: "Pelaje gris", about: "El mismo Momo, con ceniza de más de un rescate.", treat: CHEESE, color: "#9da5ab" },
+  { id: "cocoa", who: "momo", outfit: "Cacao", kind: "mouse", name: "Momo", title: "Pelaje cacao", about: "El mismo Momo, versión chocolate caliente.", treat: CHEESE, color: "#8b6044" },
   {
-    id: "scientist", kind: "rabbit", name: "Conejo Científico", title: "Profesor de extintores",
+    id: "scientist", who: "scientist", outfit: "Bata de laboratorio", kind: "rabbit", name: "Conejo Científico", title: "Profesor de extintores",
     about: "Avanza a saltitos y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».",
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "La cosecha del siglo: suficiente para todo el laboratorio." }, color: "#7f97a8",
   },
   {
-    id: "fox", kind: "fox", name: "Nickolai", title: "Zorro bombero",
+    id: "fox", who: "fox", outfit: "Uniforme de bombero", kind: "fox", name: "Nickolai", title: "Zorro bombero",
     about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.",
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
 ];
+const suit = (from: HeroId, extra: Pick<HeroInfo, "id" | "outfit" | "title" | "about">): HeroInfo => ({ ...HEROES.find((hero) => hero.id === from)!, ...extra });
+HEROES.splice(4, 0, suit("scientist", { id: "scientist-fire", outfit: "Uniforme de bombero", title: "Profesor de guardia", about: "De la pizarra al pasillo: hoy la clase es práctica." }));
+HEROES.push(suit("fox", { id: "fox-casual", outfit: "Tarde libre", title: "Zorro fuera de turno", about: "Camisa de hojas y corbata floja. El extintor, siempre a mano." }));
+
+export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.who);
 export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
 export const isHeroId = (value: unknown): value is HeroId => HEROES.some((hero) => hero.id === value);
 
@@ -148,7 +158,9 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
 
 export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "scientist") return createCritterHero(mobile, id, CREW_LOOKS.cientifico);
+  if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
+  if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   const rig = createRat(mobile, id);
   return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
 }

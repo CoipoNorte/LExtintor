@@ -4,9 +4,11 @@
  */
 
 export type EarStyle = "up" | "long" | "short" | "lop" | "half" | "fox" | "mouse";
-export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly";
+export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bear" | "koala" | "beaver" | "komodo";
+export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly" | "stern";
 export type Marking = "none" | "patch" | "blaze" | "spots" | "mask" | "socks";
-export type Outfit = "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron";
+export type Outfit = "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron"
+  | "office" | "tropic" | "jumpsuit" | "chef";
 export type Headgear =
   | "none" | "bow" | "flower" | "headphones" | "beret" | "beanie" | "cap" | "pencil"
   | "nightcap" | "explorer" | "bandana" | "straw" | "crown" | "leaf";
@@ -16,7 +18,7 @@ export type Gear =
 
 export interface RabbitLook {
   /** Especie: cambia cabeza, cola y forma de andar. Conejo si se omite. */
-  species?: "rabbit" | "fox" | "mouse";
+  species?: Species;
   /** Disfraz: diadema con orejas (y cola prendida) de otra especie. */
   cosplay?: "fox" | "rabbit";
   fur: string;
@@ -37,6 +39,9 @@ export interface RabbitLook {
   /** Color principal y secundario de la ropa. */
   cloth: string;
   trim: string;
+  /** Color del pantalón y largo extra de piernas, para los más altos. */
+  pants?: string;
+  legs?: number;
   head: Headgear;
   headColor: string;
   gear: Gear[];
@@ -55,12 +60,12 @@ export interface RabbitCharacter {
   look: RabbitLook;
 }
 
-const base: RabbitLook = {
+export const BASE_LOOK: RabbitLook = {
   fur: "#f4eee3", light: "#fffaf0", mark: "#c99a6b", marking: "none", ears: "up", eyes: "round",
   girth: 1, height: 1, outfit: "vest", cloth: "#7fae85", trim: "#e2f0cd", head: "none", headColor: "#d9694f",
   gear: [], tempo: 1, bounce: 1, sway: 1,
 };
-const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...base, ...part });
+const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 
 /** Plantilla del Edificio X. En un mismo piso nunca se repite nadie. */
 export const OFFICE_CAST: RabbitCharacter[] = [
@@ -133,7 +138,8 @@ export const CREW_LOOKS = {
 
 /** Zorros del campamento. */
 export const FOX_LOOKS = {
-  nickolai: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.1, outfit: "coat", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
+  nickolai: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.94, height: 1.06, legs: 0.05, pants: "#2f5066", outfit: "coat", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
+  nickolaiPaseo: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
   anya: look({ species: "fox", fur: "#d9643a", light: "#fff6ea", mark: "#4a2f2a", marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
 } satisfies Record<string, RabbitLook>;
 

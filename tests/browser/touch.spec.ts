@@ -35,7 +35,7 @@ test("joystick y rociado responden a dedos distintos sin interferirse", async ({
   await touch("touchStart", [stick, finger]);
   await expect(spray).toHaveAttribute("aria-pressed", "true");
   await expect(knob).toHaveAttribute("style", held);
-  await touch("touchEnd", [stick]); // queda solo el dedo del joystick
+  await touch("touchEnd", [finger]); // se levanta solo el dedo del rociado
   await expect(spray).toHaveAttribute("aria-pressed", "false");
   await expect(knob).toHaveAttribute("style", held);
 

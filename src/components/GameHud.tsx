@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { bindings, keyLabel, type LayoutProfile } from "@/game/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
+import type { HudPrefs } from "@/game/storage";
 import { EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS } from "@/game/extinguishers";
 import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
@@ -21,6 +22,7 @@ interface GameHudProps {
   toasts: ToastItem[];
   layout: LayoutProfile;
   heroColor: string;
+  prefs: HudPrefs;
   onPause: () => void;
   onOpenMap: () => void;
   fullscreenSupported: boolean;
@@ -119,7 +121,7 @@ function DuelScore({ duel }: { duel: DuelHud }) {
 }
 
 export default function GameHud({
-  hud, level, isTouch, toasts, layout, heroColor, onPause, onOpenMap, fullscreenSupported, isFullscreen, onToggleFullscreen,
+  hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, fullscreenSupported, isFullscreen, onToggleFullscreen,
   debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
 }: GameHudProps) {
   const goalText = objective(hud);
@@ -145,7 +147,7 @@ export default function GameHud({
     hurry = scenario.waveActive && !scenario.duel && scenario.time <= 5;
   }
 
-  const mapWidth = `min(45vw, calc(clamp(112px, 15vw, 140px) * ${layout.minimapScale}))`;
+  const mapWidth = `min(45vw, calc(clamp(112px, 15vw, 140px) * ${(layout.minimapScale * prefs.mapSize).toFixed(3)}))`;
   const buttons = (
     <div className="hud-buttons">
       {debugMode && (
@@ -168,7 +170,10 @@ export default function GameHud({
       )}
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
-      <div className="hud-column" style={{ maxWidth: scenario ? "calc(100% - 108px)" : `calc(100% - ${mapWidth} - 28px)` }}>
+      <div className="hud-column" style={{
+        maxWidth: `calc((100% - ${scenario ? "108px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
+        transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
+      }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : !scenario?.indoors && (
           <div className="hud-bar">
               <>
@@ -193,6 +198,7 @@ export default function GameHud({
           className="hud-map"
           // Respeta el sitio elegido, pero sin salirse por ningún borde.
           style={{
+            ["--map-alpha" as string]: prefs.mapOpacity,
             left: `clamp(calc(${mapWidth} / 2 + 10px), ${layout.minimap.x * 100}%, calc(100% - ${mapWidth} / 2 - 10px))`,
             top: `clamp(calc(${mapWidth} * 0.4 + 34px), ${layout.minimap.y * 100}%, calc(100% - ${mapWidth} * 0.4 - 34px))`,
           }}

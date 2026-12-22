@@ -30,10 +30,10 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
 
   return (
     <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
-      <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" />
+      <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {level?.rooms.map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
-          fill={room.rug} opacity={room === here ? 1 : 0.5} />
+          fill={room.rug} className="map-paper" fillOpacity={room === here ? 1 : 0.5} />
       ))}
       {expanded && level?.obstacles.map((o, i) => (
         <rect key={i} x={X(o.x - o.w / 2)} y={Y(o.z - o.d / 2)} width={o.w * k} height={o.d * k} rx="1.2" fill="#fffaf0" opacity="0.6" />

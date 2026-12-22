@@ -20,7 +20,11 @@ import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
 import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
+import { lifeVest } from "./critterShapes";
 import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
+import { FramePacer, MAX_STEP } from "./framePacer";
+import { FUTURE_CAST } from "./futureCast";
+import { officeActors, pickMenuScene, type MenuActor, type MenuScene } from "./menuScene";
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
 import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
 import { generateScenarioLevel } from "./scenarioLevel";
@@ -186,6 +190,8 @@ export interface HudState {
   activity: ActivityHud | null;
   /** Qué golosina busca este personaje. */
   treat: HeroKind;
+  /** El turno ya no cuenta para los récords. */
+  xUsed: boolean;
 }
 
 export interface LevelInfo {
@@ -291,6 +297,8 @@ interface GameNpc {
   y?: number;
   /** Farolillo de luciérnagas, solo de noche. */
   lantern?: THREE.Group;
+  /** Tarea en el fondo de la portada. */
+  menu?: MenuActor;
 }
 
 interface DebrisEntity {
@@ -494,7 +502,7 @@ export class GameEngine {
   private builder: Builder;
   private mobile: boolean;
   private raf = 0;
-  private clockLast = performance.now();
+  private pacer = new FramePacer(performance.now());
   private resizeObserver: ResizeObserver | null = null;
   private resizePending = false;
   private disposed = false;
@@ -565,6 +573,9 @@ export class GameEngine {
 
   private rig: HeroRig;
   private heroId: HeroId = "cream";
+  private get who() { return heroInfo(this.heroId).who; }
+  /** Con el inspector abierto no hace falta dibujar el mundo. */
+  suspended = false;
   private player = { x: 0, z: 0, vx: 0, vz: 0, facing: 0 };
 
   private pressedKeys = new Set<string>();
@@ -583,6 +594,9 @@ export class GameEngine {
   private floorClearInfo: FloorClearInfo | null = null;
   private lastCheckpoint = 0;
   private demo = true;
+  private menu: MenuScene = { place: "office", fire: false, floor: 3 };
+  private menuStops: Array<{ x: number; z: number }> = [{ x: 0, z: 0 }];
+  private menuTime = 0;
   private tutorial = false;
   private scenarioId: ScenarioId | null = null;
   private scenarioTime = 0;
@@ -694,8 +708,10 @@ export class GameEngine {
   private lastStairNudge = -100;
   private gameOverSent = false;
   private xUnlocked = false;
-  private xEnabled = true;
-  private debugMode = false;
+  private xEnabled = false;
+  private xStation: THREE.Group | null = null;
+  /** Se usó el Tipo X en este turno: ya no cuenta para los récords. */
+  private xUsed = false;
   private cheer = 0;
   private idleTimer = 0;
   private fireAmbientTimer = 0;
@@ -725,7 +741,6 @@ export class GameEngine {
   private rippleAccum = 0;
   private stepAccum = 0;
   private switchAnim = 0;
-  private frameInterval = 1000 / 60;
 
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
@@ -852,7 +867,7 @@ export class GameEngine {
     this.overlay.appendChild(this.fadeEl);
     container.appendChild(this.overlay);
 
-    this.buildLevel(3, true);
+    this.buildMenu();
     void this.refreshGlobalExtinguishSpeed();
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -1026,11 +1041,6 @@ export class GameEngine {
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
-    // El extintor Tipo X es el premio por terminar el juego: hasta ver el final
-    // no aparece en ningún piso, tampoco en el 99 ni con el modo debug.
-    if (!demo && !tutorial && !scenario && this.xAvailable() && !level.extinguisherStations.some((st) => st.extinguisher === "X")) {
-      level.extinguisherStations.push(xStationForLevel(level));
-    }
     this.player.x = level.playerStart.x;
     this.player.z = level.playerStart.z;
     this.player.vx = 0;
@@ -1073,6 +1083,8 @@ export class GameEngine {
     }
     this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    this.xStation = null;
+    this.syncXStation();
     if (scenario && !cabin) {
       this.buildRiverFlow();
       this.buildTowerActors();
@@ -1119,7 +1131,7 @@ export class GameEngine {
       this.spreadRemaining = 999;
       this.cleared = false;
     } else {
-      const fireCount = demo ? 5 : Math.min(3 + Math.floor((floor - 1) / 2), 5);
+      const fireCount = demo ? (this.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5);
       this.initialFires = fireCount;
       this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
       this.spreadTotal = 75; // máximo de referencia (1 foco)
@@ -1546,10 +1558,9 @@ export class GameEngine {
   }
 
   /** Estaciones decorativas: cuerpo y banda con los colores reales de cada tipo. Se hornean en el batch estático. */
-  private buildExtinguisherStations() {
+  private buildExtinguisherStations(g: THREE.Object3D = this.levelGroup, stations = this.level.extinguisherStations) {
     const b = this.builder;
-    const g = this.levelGroup;
-    for (const st of this.level.extinguisherStations) {
+    for (const st of stations) {
       const v = EXTINGUISHER_VISUALS[st.extinguisher];
       b.cylinder(g, st.x, 0.03, st.z, 0.19, 0.06, "#3a3a36", false); // base
       b.cylinder(g, st.x, 0.26, st.z, 0.155, 0.42, v.body, false); // cuerpo
@@ -1652,7 +1663,7 @@ export class GameEngine {
     const spot = tutorialScientistSpots(this.level)[0];
     if (!spot) return;
     // Si el jugador ya es el Científico, la clase la da Momo con bata prestada.
-    const rig = createRabbit(this.mobile, { scientist: true, look: this.heroId === "scientist" ? COSPLAY_LOOKS.scientist : undefined });
+    const rig = createRabbit(this.mobile, { scientist: true, look: this.who === "scientist" ? COSPLAY_LOOKS.scientist : undefined });
     rig.root.position.set(spot.x, 0, spot.z);
     rig.root.rotation.y = Math.PI * 0.25;
     this.actorsGroup.add(rig.root);
@@ -1700,7 +1711,7 @@ export class GameEngine {
     this.tutorialRoom = roomIndex;
     this.tutorialPhase = "talk";
     this.tutorialPages = [...stage.pages];
-    if (roomIndex === 0 && this.heroId === "scientist") {
+    if (roomIndex === 0 && this.who === "scientist") {
       this.tutorialPages[0] = "¡Hola! Hoy el Conejo Científico soy yo. Lo dice la bata. Tú haz como que no sabes nada, profe. ¿Para qué sirve un extintor? Para apagar un fuego pequeño antes de que crezca.";
     }
     this.tutorialPage = 0;
@@ -2482,37 +2493,39 @@ export class GameEngine {
     g.add(sign);
     this.levelDisposables.push(texture, signMat);
 
-    // Baliza de interacción en la entrada de la escalera.
-    const beaconX = s.x + baseX - 0.15;
+    // Halo dorado donde de verdad se sube: el descansillo, junto al botón.
+    // En el tutorial la salida es una puerta a ras de suelo.
+    const beaconX = this.tutorial ? s.x + baseX - 0.15 : s.x - 0.95;
+    const beaconY = this.tutorial ? 0 : 1.92;
     const ringGeo = new THREE.RingGeometry(0.62, 0.8, 40);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x9b978c, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffce6b, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
     this.stairsRing = new THREE.Mesh(ringGeo, ringMat);
     this.stairsRing.rotation.x = -Math.PI / 2;
-    this.stairsRing.position.set(beaconX, 0.065, s.z);
+    this.stairsRing.position.set(beaconX, beaconY + 0.065, s.z);
     this.stairsRing.userData.dynamic = true;
     g.add(this.stairsRing);
-    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xa5a196 });
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xf8c15e });
     this.stairsArrow = new THREE.Mesh(this.builder.unitCone, arrowMat);
-    this.stairsArrow.position.set(beaconX, 1.4, s.z);
+    this.stairsArrow.position.set(beaconX, beaconY + 1.4, s.z);
+    this.stairsArrow.userData.base = beaconY + 1.35;
     this.stairsArrow.rotation.x = Math.PI;
     this.stairsArrow.scale.set(0.36, 0.55, 0.36);
     this.stairsArrow.userData.dynamic = true;
     g.add(this.stairsArrow);
     const beamMat = new THREE.MeshBasicMaterial({ color: 0xf4c56a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     this.stairsBeam = new THREE.Mesh(this.builder.unitCylinder, beamMat);
-    this.stairsBeam.position.set(beaconX, 1.6, s.z);
+    this.stairsBeam.position.set(beaconX, beaconY + 1.6, s.z);
     this.stairsBeam.scale.set(1.0, 3.2, 1.0);
     this.stairsBeam.userData.dynamic = true;
     g.add(this.stairsBeam);
     this.stairsMats = [ringMat, arrowMat, beamMat];
     this.levelDisposables.push(ringGeo, ringMat, arrowMat, beamMat);
+    this.updateStairState();
   }
 
   private updateStairState() {
-    const [ringMat, arrowMat] = this.stairsMats;
-    if (!ringMat || !arrowMat) return;
-    ringMat.color.set(this.cleared ? 0xffce6b : 0x9b978c);
-    arrowMat.color.set(this.cleared ? 0xf8c15e : 0xa5a196);
+    // Solo se enciende cuando ya se puede subir.
+    for (const part of [this.stairsRing, this.stairsArrow, this.stairsBeam]) if (part) part.visible = this.cleared;
   }
 
   /** Bake every static office mesh into one vertex-coloured batch. */
@@ -2848,6 +2861,10 @@ export class GameEngine {
       }
       return;
     }
+    if (this.demo && !this.menu.fire) {
+      this.spawnMenuOffice();
+      return;
+    }
     // Oficinistas: salen de la semilla del piso, así al recargar son los mismos.
     const cast = pickCast(this.level.seed, this.level.npcSpots.length, OFFICE_CAST.length);
     this.level.npcSpots.forEach((spot, i) => {
@@ -2863,7 +2880,7 @@ export class GameEngine {
 
   /** Nickolai, o Momo disfrazado de él si el jugador ya es Nickolai. */
   private spawnFox(x: number, z: number) {
-    const cosplay = this.heroId === "fox";
+    const cosplay = this.who === "fox";
     const npc = this.makeNpc({ id: "camp-fox", roomId: 0, x, z }, cosplay ? undefined : "overol", {
       role: "zorro", name: cosplay ? "Momo" : "Nickolai", homeX: x, homeZ: z, homeRadius: 0,
     }, cosplay ? COSPLAY_LOOKS.fox : FOX_LOOKS.nickolai);
@@ -2998,6 +3015,47 @@ export class GameEngine {
     npc.rig.root.add(npc.panicSign);
     this.actorsGroup.add(rig.root);
     return npc;
+  }
+
+  /** Un día normal en la oficina: conejos y los animales de los próximos niveles. */
+  private spawnMenuOffice() {
+    const actors = officeActors(this.level, levelColliders(this.level), this.mobile ? 16 : 20);
+    const looks = [...FUTURE_CAST.map((c) => ({ look: c.look, costume: c.costume })), ...OFFICE_CAST.map((c) => ({ look: c.look, costume: undefined }))];
+    const order = pickCast(Math.floor(Math.random() * 1e6), Math.min(actors.length, looks.length), looks.length);
+    order.forEach((pick, i) => {
+      const actor = actors[i];
+      const npc = this.makeNpc({ id: `portada-${i}`, roomId: 0, x: actor.x, z: actor.z }, looks[pick].costume, undefined, looks[pick].look);
+      npc.state = "safe";
+      npc.facing = actor.facing;
+      npc.menu = actor;
+      this.npcs.push(npc);
+    });
+  }
+
+  /** Los personajes de la portada viven solos: el juego no se está simulando. */
+  private animateMenuNpc(npc: GameNpc, t: number, dt: number) {
+    const actor = npc.menu;
+    const clock = t + npc.seed * 60;
+    npc.panicSign.visible = false;
+    let walk = 0;
+    if (actor?.path) {
+      // Va, se para un momento y vuelve.
+      const [a, b] = actor.path;
+      const lap = (clock / 9) % 2;
+      const k = Math.min(1, (lap % 1) * 1.6);
+      const go = lap < 1 ? k : 1 - k;
+      npc.x = a.x + (b.x - a.x) * go;
+      npc.z = a.z + (b.z - a.z) * go;
+      walk = k < 1 ? 0.75 : 0;
+      const heading = Math.atan2(b.x - a.x, b.z - a.z) + (lap < 1 ? 0 : Math.PI);
+      npc.facing = this.angleLerp(npc.facing, heading, dt * 8);
+    }
+    const act = actor?.act ?? (npc.role ? "talk" : "rest");
+    const speaking = act === "talk" && Math.sin(clock * 0.55) > -0.2;
+    npc.rig.root.position.set(npc.x, npc.y ?? 0, npc.z);
+    npc.rig.root.rotation.y = npc.facing + (act === "rest" ? Math.sin(clock * 0.4) * 0.25 : 0);
+    animateRabbit(npc.rig, "walk", false, walk, t + npc.seed * 9, dt, act === "work" && Math.sin(clock * 0.31) > -0.75 ? "work" : speaking ? "talk" : undefined,
+      speaking ? Math.max(0, Math.sin(clock * 12) * 0.6 + Math.sin(clock * 7.1) * 0.4) : 0);
   }
 
   private spawnScenarioRabbit(def: ScenarioDef) {
@@ -3390,6 +3448,14 @@ export class GameEngine {
 
   private startScenarioWave(def: ScenarioDef, npc: GameNpc, size: number) {
     if (this.scenarioTimedOut) return;
+    this.beginScenarioWave(def, size);
+    this.openScenarioDialogue(
+      npc,
+      npc.name,
+      `¡Oleada ${this.scenarioWave + 1} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
+  }
+
+  private beginScenarioWave(def: ScenarioDef, size: number) {
     const waveNumber = this.scenarioWave + 1;
     this.scenarioWaveActive = true;
     this.camp?.douse();
@@ -3402,10 +3468,6 @@ export class GameEngine {
     this.scenarioTick = -1;
     audio.sfx("clear", 0.45);
     this.callbacks.onToast(`¡OLEADA ${waveNumber}! ${size} FOCOS · ¡A TRABAJAR!`, "fire");
-    this.openScenarioDialogue(
-      npc,
-      npc.name,
-      `¡Oleada ${waveNumber} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
   }
 
   /** Elige una respuesta de la conversación. */
@@ -3493,7 +3555,7 @@ export class GameEngine {
     const following = this.fox?.ally.mode === "follow";
     const text = following
       ? "Aquí sigo, cubriéndote la espalda. ¿Qué necesitas?"
-      : this.heroId === "fox" ? this.nextLine("cosplay-hello", COSPLAY_HELLO) : this.nextLine("fox-hello", [
+      : this.who === "fox" ? this.nextLine("cosplay-hello", COSPLAY_HELLO) : this.nextLine("fox-hello", [
         "Vaya, el de los extintores. ¿Vienes a aprender o a que te salve el pellejo?",
         "¿Otra vez tú? Bien. Me estaba aburriendo de contar pinos.",
         "Dime que hay fuego. O una pregunta. Me sirven las dos cosas.",
@@ -3506,7 +3568,7 @@ export class GameEngine {
   }
 
   private openAnyaMenu(npc: GameNpc) {
-    const rival = this.heroId === "fox" ? "Momo, que hoy va de Nickolai" : "Nickolai";
+    const rival = this.who === "fox" ? "Momo, que hoy va de Nickolai" : "Nickolai";
     this.openScenarioDialogue(npc, npc.name, this.talkCounts.has("anya")
       ? "¿Qué va a ser? El té está caliente y el cronómetro también."
       : `Bienvenido a la casona. Soy Anya, la Líder Campista. Tengo un desafío para ti: una carrera contra ${rival}. ¿Te atreves?`, [
@@ -3525,7 +3587,7 @@ export class GameEngine {
       // Un comentario personal cada tres consejos.
       const turn = this.talkCounts.get("fox-turn") ?? 0;
       this.talkCounts.set("fox-turn", turn + 1);
-      this.openScenarioDialogue(npc, npc.name, turn % 4 === 3 ? this.heroId === "fox" ? this.nextLine("cosplay-chat", COSPLAY_CHAT) : this.nextLine("fox-chat", FOX_CHAT) : this.nextLine("fox-tips", FOX_TIPS), again);
+      this.openScenarioDialogue(npc, npc.name, turn % 4 === 3 ? this.who === "fox" ? this.nextLine("cosplay-chat", COSPLAY_CHAT) : this.nextLine("fox-chat", FOX_CHAT) : this.nextLine("fox-tips", FOX_TIPS), again);
     } else if (id === "fox-help") {
       this.fox?.ally.setMode("follow");
       this.openScenarioDialogue(npc, npc.name, this.nextLine("fox-join", [
@@ -3686,9 +3748,9 @@ export class GameEngine {
     this.paused = false;
     this.resetInput();
     this.actionCooldown = 0.5;
-    this.clockLast = performance.now();
+    this.pacer.reset(performance.now());
     // Si acaba de convertirse en Nickolai, Momo se pone el disfraz y toma el relevo.
-    if (this.heroId === "fox" && this.fox?.npc.name === "Nickolai") this.changePlace("camp");
+    if (this.who === "fox" && this.fox?.npc.name === "Nickolai") this.changePlace("camp");
     this.emitHud();
   }
 
@@ -3697,7 +3759,7 @@ export class GameEngine {
     const level = DUEL_LEVELS.find((item) => item.id === levelId);
     if (!level || !this.scenarioId) return;
     this.paused = false;
-    this.clockLast = performance.now();
+    this.pacer.reset(performance.now());
     this.startDuel(level);
   }
 
@@ -4205,7 +4267,7 @@ export class GameEngine {
       this.zoomPunch = 1;
       this.emitPopup(`+${points}`, x, y + 1.1, z, by ? `Con ${by}` : this.streak > 1 ? `Combo ×${this.streak}` : isIdeal ? "¡Extintor ideal!" : "¡Apagado!", "score");
     } else {
-      this.emitPopup("¡APAGADO!", x, y + 1.1, z, this.heroId === "scientist" ? "por Momo" : "por el Conejo Científico", "info");
+      this.emitPopup("¡APAGADO!", x, y + 1.1, z, this.who === "scientist" ? "por Momo" : "por el Conejo Científico", "info");
     }
     // Efectos de rociado y residuo según el tipo de extintor usado
     switch (this.extinguisherType) {
@@ -4514,7 +4576,7 @@ export class GameEngine {
 
   private onVisibility = () => {
     if (document.hidden) this.onPageHide();
-    else this.clockLast = performance.now();
+    else this.pacer.reset(performance.now());
   };
 
   private onPageHide = () => {
@@ -4568,72 +4630,126 @@ export class GameEngine {
     this.emitHud();
   }
 
-  /** El Tipo X está en juego: ya se terminó el juego y el jugador lo tiene activado. */
+  /** El Tipo X está en juego: se ganó al terminar y el jugador lo tiene activado. */
   private xAvailable(): boolean {
     return this.xUnlocked && this.xEnabled;
   }
 
-  /** Fija si el extintor Tipo X está desbloqueado (se guarda fuera del motor). */
-  setXUnlocked(unlocked: boolean) {
+  get usedX() { return this.xUsed; }
+
+  /** Fija si se ganó el Tipo X y si se quiere usar. Surte efecto en el acto, también a mitad de piso. */
+  setX(unlocked: boolean, enabled: boolean) {
     this.xUnlocked = unlocked;
-  }
-
-  /** Activa o desactiva el Tipo X ya desbloqueado (menú principal y de pausa). */
-  setXEnabled(enabled: boolean) {
     this.xEnabled = enabled;
-    if (!enabled && this.extinguisherType === "X" && !this.debugMode) {
-      this.extinguisherType = "ABC";
-      this.rig.setExtinguisher("ABC");
-      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP.ABC);
-    }
+    this.syncXStation();
     this.emitLevelInfo();
     this.emitHud();
   }
 
-  /** Activa o desactiva el modo debug en el motor (el panel permite equipar cualquier extintor). */
-  setDebugMode(enabled: boolean) {
-    this.debugMode = enabled;
-    this.emitLevelInfo();
-    this.emitHud();
+  /** Pone o retira la estación del Tipo X y quita el extintor de las manos si ya no toca. */
+  private syncXStation() {
+    if (!this.level) return;
+    const wanted = this.xAvailable() && !this.demo && !this.tutorial && !this.scenarioId;
+    if (wanted && !this.xStation) {
+      const station = xStationForLevel(this.level);
+      this.level.extinguisherStations = [...this.level.extinguisherStations.filter((st) => st.extinguisher !== "X"), station];
+      this.xStation = new THREE.Group();
+      this.buildExtinguisherStations(this.xStation, [station]);
+      this.levelGroup.add(this.xStation);
+    } else if (!wanted) {
+      this.level.extinguisherStations = this.level.extinguisherStations.filter((st) => st.extinguisher !== "X");
+      this.xStation?.removeFromParent();
+      this.xStation = null;
+    }
+    if (this.extinguisherType === "X" && !this.xAvailable()) {
+      const type = (this.scenarioId && getScenario(this.scenarioId)?.extinguisher) || "ABC";
+      this.extinguisherType = type;
+      this.rig.setExtinguisher(type);
+      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]);
+    }
+  }
+
+  private markXUsed() {
+    if (this.xUsed || this.tutorial || this.extinguisherType !== "X") return;
+    this.xUsed = true;
+    this.callbacks.onToast("Usaste el Tipo X: este turno no contará para los récords.", "info");
   }
 
   // ===================================================================== debug
-  /** Debug: salta al piso indicado (1-99) dentro del turno actual. */
+  /** Debug: salta al piso indicado (1-99). Solo en el Edificio. */
   debugJumpToFloor(floor: number): boolean {
-    if (this.demo) return false;
-    const target = clamp(Math.round(floor), 1, 99);
+    if (this.demo || this.tutorial || this.scenarioId) return false;
     const wasPaused = this.paused;
-    this.buildLevel(target, false);
+    this.phase = "playing";
+    this.buildLevel(clamp(Math.round(floor), 1, 99), false);
     this.paused = wasPaused;
-    this.emitHud();
     this.checkpoint();
     return true;
   }
 
-  /** Debug: fija el tiempo restante de propagación en segundos. */
-  debugSetSpreadTime(seconds: number): void {
-    if (this.demo) return;
-    this.spreadRemaining = clamp(seconds, 0, this.spreadTotal);
+  /** Debug: tiempo que queda para la propagación, o para que acabe la oleada. */
+  debugSetTime(seconds: number): void {
+    if (this.demo || this.tutorial) return;
+    if (this.scenarioId) this.scenarioTime = Math.max(1, seconds);
+    else this.spreadRemaining = clamp(seconds, 0, this.spreadTotal);
     this.emitHud();
   }
 
-  /** Debug: genera un foco del tipo pedido en un mueble libre de la sala actual. */
-  debugSpawnFireInCurrentRoom(fireType: FireType): boolean {
-    if (this.demo || this.fires.length >= MAX_FIRES) return false;
-    const room = this.level.rooms.find((r) =>
-      this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1);
-    if (!room) return false;
-    const free = this.level.spawns.filter(
-      (s) => s.room === room.id && !this.fires.some((f) => f.id === s.furnitureId));
-    if (!free.length) return false;
-    const spawn = free[Math.floor(Math.random() * free.length)];
-    this.addFire({ ...spawn, fireType }, 0.5);
-    this.cleared = false;
-    this.floorClearInfo = null;
-    this.updateStairState();
+  /** Debug: prende el sitio libre más cercano al jugador. Devuelve qué pasó, para contarlo. */
+  debugSpawnFire(fireType: FireType): { ok: boolean; message: string } {
+    if (this.demo || this.tutorial || this.phase !== "playing") return { ok: false, message: "Aquí no se pueden generar focos." };
+    if (this.fires.length >= MAX_FIRES) return { ok: false, message: `Ya hay ${MAX_FIRES} focos: es el máximo.` };
+    const { x, z } = this.player;
+    const distance = (s: SpawnPoint) => Math.hypot(s.x - x, s.z - z);
+    const free = this.level.spawns.filter((s) => !this.fires.some((f) => f.id === s.furnitureId));
+    // Cerca, pero no encima; y antes a la vista que al otro lado de un muro.
+    const cost = (s: SpawnPoint) => distance(s) + (distance(s) < DANGER_RADIUS + 0.3 ? 8 : 0) + (clearLine(this.level.walls, x, z, s.x, s.z) ? 0 : 5);
+    const spawn = free.sort((a, b) => cost(a) - cost(b))[0];
+    if (!spawn) return { ok: false, message: this.place === "cabin" ? "En la casona no hay focos: sal al campamento." : "No queda ningún sitio libre." };
+    const type = this.scenarioId ? spawn.fireType : fireType;
+    this.addFire({ ...spawn, fireType: type }, 0);
+    if (!this.scenarioId) {
+      this.cleared = false;
+      this.floorClearInfo = null;
+      this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
+      this.updateStairState();
+      this.checkpoint();
+    }
     this.emitHud();
-    this.checkpoint();
-    return true;
+    return { ok: true, message: `Foco ${type} a ${distance(spawn).toFixed(1)} m de ti.` };
+  }
+
+  /** Debug: deja el campamento en calma, listo para una oleada o un desafío. */
+  private debugCalmCamp() {
+    this.closeScenarioDialogue();
+    if (this.camp?.active) this.camp.finish();
+    if (this.place === "cabin") this.changePlace("camp");
+    this.duel = null;
+    this.fires = [];
+    this.scenarioWaveActive = false;
+    this.scenarioTimedOut = false;
+    for (const helper of this.scenarioHelpers) {
+      this.actorsGroup.remove(helper.rig.root);
+      helper.rig.dispose();
+    }
+    this.scenarioHelpers = [];
+    this.actionCooldown = 0.5;
+  }
+
+  debugStartWave(size: number) {
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (!def) return;
+    this.debugCalmCamp();
+    if (this.fox?.ally.mode === "rival") this.fox.ally.setMode("roam");
+    this.beginScenarioWave(def, size);
+    this.emitHud();
+  }
+
+  debugStartDuel(levelId: string) {
+    const level = DUEL_LEVELS.find((item) => item.id === levelId);
+    if (!level || !this.scenarioId) return;
+    this.debugCalmCamp();
+    this.startDuel(level);
   }
 
   setSprayButton(down: boolean) {
@@ -4712,8 +4828,8 @@ export class GameEngine {
   }
 
   setFps(fps: number) {
-    this.frameInterval = 1000 / fps;
-    this.clockLast = performance.now();
+    this.pacer.setFps(fps, performance.now());
+    this.frameAccum = this.frameCount = 0;
   }
 
   setInsets(top: number, bottom: number, side = 18) {
@@ -4756,6 +4872,7 @@ export class GameEngine {
     this.streak = 1;
     this.extinguished = 0;
     this.lastExtinguish = -100;
+    this.xUsed = false;
     this.setExtinguisher("ABC");
     this.phase = "playing";
     this.paused = false;
@@ -4767,6 +4884,7 @@ export class GameEngine {
     audio.init();
     this.foxWaits = false;
     this.night = false;
+    this.xUsed = false;
     this.talkCounts.clear();
     this.resetInput();
     this.runId = "";
@@ -4829,6 +4947,7 @@ export class GameEngine {
     this.streak = 1;
     this.extinguished = 0;
     this.lastExtinguish = -100;
+    this.xUsed = false;
     this.setExtinguisher("ABC");
     this.phase = "playing";
     this.paused = false;
@@ -4846,7 +4965,7 @@ export class GameEngine {
   resume() {
     audio.init();
     this.paused = false;
-    this.clockLast = performance.now();
+    this.pacer.reset(performance.now());
   }
 
   toMenu() {
@@ -4856,7 +4975,36 @@ export class GameEngine {
     this.score = 0;
     this.panic = 0;
     this.streak = 1;
-    this.buildLevel(3, true);
+    this.buildMenu();
+  }
+
+  /** Fondo de la portada: un rincón vivo, distinto en cada visita. */
+  private buildMenu() {
+    this.menu = pickMenuScene();
+    this.night = false;
+    if (this.menu.place === "forest") this.buildLevel(0, true, undefined, false, "forest");
+    else this.buildLevel(this.menu.floor, true);
+    const { fire, place } = this.menu;
+    if (place === "forest") {
+      this.fires = [];
+      this.scenarioWaveActive = fire;
+      // Los focos, juntos y con campistas cerca: se ve la acción de un vistazo.
+      if (fire) {
+        const center = this.level.spawns[Math.floor(Math.random() * this.level.spawns.length)];
+        const near = [...this.level.spawns].sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z)).slice(0, 5);
+        near.forEach((spawn) => this.addFire(spawn, 1));
+      }
+    }
+    this.rig.root.visible = false;
+    // Puntos de interés que la cámara recorre despacio.
+    const points = fire ? this.fires.map((f) => ({ x: f.spawn.x, z: f.spawn.z })) : this.npcs.map((n) => ({ x: n.x, z: n.z }));
+    // Mejor donde hay gente junta y lejos del borde del edificio, que da al vacío.
+    const crowd = (p: { x: number; z: number }) => points.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2).length
+      + Math.min(0, p.x + this.level.width / 2 - 6) * 0.6 + Math.min(0, p.z + this.level.depth / 2 - 6) * 0.6;
+    this.menuStops = points.sort((a, b) => crowd(b) - crowd(a)).filter((p, i, all) => all.slice(0, i).every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 3)).slice(0, 5);
+    if (!this.menuStops.length) this.menuStops = [{ x: 0, z: 0 }];
+    this.menuTime = 0;
+    this.updateCamera(0, true);
   }
 
   nextFloor() {
@@ -4884,7 +5032,7 @@ export class GameEngine {
       fires: this.fires.map((f) => ({ id: f.id, hp: f.hp, maxHp: f.maxHp, age: f.age, seed: f.seed })),
       npcs: this.npcs.map((n) => ({ id: n.id, x: n.x, z: n.z, state: n.state })),
       debris: this.debris.map((d) => ({ id: d.id, cleared: d.cleared, progress: d.progress })),
-      extinguisher: this.extinguisherType,
+      extinguisher: this.extinguisherType, xUsed: this.xUsed,
       cleared: this.cleared, floorClear: this.floorClearInfo ? { ...this.floorClearInfo } : null,
     };
   }
@@ -4913,6 +5061,7 @@ export class GameEngine {
     this.panic = save.panic;
     this.elapsed = save.elapsed;
     this.extinguished = save.extinguished;
+    this.xUsed = save.xUsed === true;
     this.streak = save.streak;
     this.lastExtinguish = save.lastExtinguish;
     this.initialFires = save.initialFires;
@@ -4958,14 +5107,14 @@ export class GameEngine {
     }
     if (save.extinguisher) {
       const type = parseExtinguisherType(save.extinguisher);
-      this.setExtinguisher(type === "X" && !this.xAvailable() && !this.debugMode ? "ABC" : type);
+      this.setExtinguisher(type === "X" && !this.xAvailable() ? "ABC" : type);
     }
     this.cleared = save.cleared;
     this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.updateStairState();
     this.emitLevelInfo();
     this.updateCamera(0, true);
-    this.clockLast = performance.now();
+    this.pacer.reset(performance.now());
     this.emitHud();
     this.checkpoint();
     return true;
@@ -5013,23 +5162,6 @@ export class GameEngine {
     this.updateCamera(0, true);
   }
 
-  private overviewHalfH(aspect: number) {
-    this.camera.position.copy(this.cameraDir).multiplyScalar(40);
-    this.camera.lookAt(0, 0, 0);
-    this.camera.updateMatrixWorld();
-    const inv = this.camera.matrixWorldInverse;
-    let maxX = 0;
-    let maxY = 0;
-    for (const sx of [-1, 1])
-      for (const sy of [0, 1])
-        for (const sz of [-1, 1]) {
-          this.tmpV2.set(sx * (this.level.width / 2 + 1), sy * 3.8 - 0.4, sz * (this.level.depth / 2 + 1)).applyMatrix4(inv);
-          maxX = Math.max(maxX, Math.abs(this.tmpV2.x));
-          maxY = Math.max(maxY, Math.abs(this.tmpV2.y));
-        }
-    return Math.max(maxY * 1.12, (maxX * 1.12) / aspect);
-  }
-
   private climbView = 0;
   private campFocus = 0;
   /** Altura del jugador: peldaños, bancos, canoa o torre. */
@@ -5042,11 +5174,25 @@ export class GameEngine {
     let halfH: number;
     let shiftX = 0;
     let talkShift = 0;
-    if (this.demo) this.cameraTarget.y = 0;
+    let yaw = 0;
     if (this.demo) {
-      halfH = this.overviewHalfH(aspect);
-      this.cameraTarget.set(0, 0, 0.2);
-      if (aspect > 1.18) shiftX = -halfH * aspect * 0.2;
+      // Portada: de cerca, de un rincón a otro y con un vaivén lento. El encuadre
+      // deja la escena en el hueco que no tapa el papel del menú.
+      this.menuTime += dt;
+      const stay = 13;
+      const n = this.menuStops.length;
+      const at = this.menuTime / stay;
+      const from = this.menuStops[Math.floor(at) % n];
+      const to = this.menuStops[(Math.floor(at) + 1) % n];
+      const k = clamp(((at % 1) - 0.62) / 0.38, 0, 1);
+      const ease = k * k * (3 - 2 * k);
+      this.cameraTarget.set(from.x + (to.x - from.x) * ease, 0.35, from.z + (to.z - from.z) * ease);
+      yaw = Math.sin(this.menuTime * 0.11) * 0.2;
+      const wide = aspect > 1;
+      halfH = wide ? 3.5 : Math.min(6.4, 3.4 / aspect);
+      // En el teléfono tumbado el papel va a la derecha; en pantallas altas, a la izquierda.
+      if (wide) shiftX = halfH * aspect * (this.viewH <= 480 ? 0.48 : -0.42);
+      else talkShift = 0.24;
     } else {
       const portrait = aspect < 1;
       const landscapeMobile = this.mobile && aspect >= 1;
@@ -5089,8 +5235,10 @@ export class GameEngine {
     }
     halfH *= 1 - this.zoomPunch * 0.045;
     halfH *= this.pinchScale;
-    this.camera.position.copy(this.cameraTarget).addScaledVector(this.cameraDir, 40);
+    const dir = yaw ? this.tmpV.copy(this.cameraDir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw) : this.cameraDir;
+    this.camera.position.copy(this.cameraTarget).addScaledVector(dir, 40);
     this.camera.lookAt(this.cameraTarget);
+    if (this.demo) this.fx.setBillboard(this.camera.quaternion);
     const halfW = halfH * aspect;
     const sx = (Math.random() - 0.5) * this.shake * 0.3;
     const sy = (Math.random() - 0.5) * this.shake * 0.24;
@@ -5109,10 +5257,10 @@ export class GameEngine {
     this.confetti.setScale(pxPerUnit);
 
     if (this.dirLight.castShadow) {
-      const focus = this.demo ? this.tmpV2.set(0, 0, 0) : this.cameraTarget;
+      const focus = this.cameraTarget;
       this.dirLight.position.copy(focus).add(this.lightOffset);
       this.dirLight.target.position.copy(focus);
-      const size = this.demo ? 17 : 11;
+      const size = 11;
       const cam = this.dirLight.shadow.camera;
       if (cam.right !== size) {
         cam.left = -size;
@@ -5128,13 +5276,9 @@ export class GameEngine {
   private tick = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.tick);
-    // Cap frame rate to save battery and keep steady performance.
-    const elapsed = now - this.clockLast;
-    if (elapsed < this.frameInterval) return;
-    // Fixed dt based on target fps so simulation speed stays constant
-    // regardless of frame timing (prevents speed-up/slow-down).
-    const dt = Math.min(0.05, this.frameInterval / 1000);
-    this.clockLast = now - (elapsed % this.frameInterval);
+    if (this.suspended) return;
+    const dt = this.pacer.step(now);
+    if (dt === null) return;
     this.simTime += dt;
     this.eatAnim = Math.max(0, this.eatAnim - dt);
     this.shake = Math.max(0, this.shake - dt * 2.4);
@@ -5143,7 +5287,8 @@ export class GameEngine {
     const running = this.phase === "playing" && !this.paused;
     if (running) {
       if (!this.inDialogue) this.elapsed += dt;
-      this.simulate(dt);
+      const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
+      for (let i = 0; i < steps && this.phase === "playing" && !this.paused; i++) this.simulate(dt / steps);
       if (now - this.lastCheckpoint > 2000) this.checkpoint();
     }
     this.animate(dt, running);
@@ -5167,13 +5312,14 @@ export class GameEngine {
     this.frameAccum += dt;
     this.frameCount++;
     if (this.frameCount < 90) return;
-    const avg = this.frameAccum / this.frameCount;
+    // Se compara con el límite elegido: a 30 fps, 33 ms por fotograma es ir perfecto.
+    const load = this.pacer.load(this.frameAccum / this.frameCount);
     this.frameAccum = 0;
     this.frameCount = 0;
-    if (avg > 1 / 48 && this.pixelRatio > 1) {
+    if (load > 1.25 && this.pixelRatio > 1) {
       this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
       this.resize();
-    } else if (avg < 1 / 58 && this.pixelRatio < Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75)) {
+    } else if (load < 1.04 && this.pixelRatio < Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75)) {
       this.pixelRatio = Math.min(this.maxPixelRatio, this.pixelRatio + 0.1);
       this.resize();
     }
@@ -5360,6 +5506,24 @@ export class GameEngine {
     this.fadeEl.classList.add("run");
   }
 
+  private vests: THREE.Mesh[] = [];
+  /** Chaleco salvavidas naranja, para el jugador y quien lo acompaña. */
+  private wearVests(on: boolean) {
+    for (const vest of this.vests) {
+      vest.removeFromParent();
+      vest.geometry.dispose();
+      (vest.material as THREE.Material).dispose();
+    }
+    this.vests = [];
+    if (!on) return;
+    const bodies = [this.rig.body, ...(this.fox?.ally.mode === "follow" ? [this.fox.npc.rig.body] : [])];
+    for (const body of bodies) {
+      const vest = new THREE.Mesh(lifeVest(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      body.add(vest);
+      this.vests.push(vest);
+    }
+  }
+
   private createCampLife(): CampLife {
     return new CampLife({
       level: this.level, builder: this.builder, mobile: this.mobile, world: this.levelGroup, scene: this.scene, audio,
@@ -5372,6 +5536,7 @@ export class GameEngine {
       fade: () => this.runFade(),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
       buildTreat: (group) => this.buildTreat(group),
+      vests: (on) => this.wearVests(on),
       speak: (ch, voice) => {
         this.voicePitch = voice;
         this.speak(ch);
@@ -5664,6 +5829,7 @@ export class GameEngine {
       return;
     }
     this.spraying = true;
+    this.markXUsed();
     audio.spray(true);
     if (target && this.targetInRange) {
       const fireType = target.fireType;
@@ -5731,7 +5897,7 @@ export class GameEngine {
     }
     const free = this.camp?.active ? this.camp.pose() : null;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
-    this.rig.root.visible = !free?.hidden;
+    this.rig.root.visible = !free?.hidden && !this.demo;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     if (this.cheer > 0) this.cheer -= dt;
     if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
@@ -5894,6 +6060,10 @@ export class GameEngine {
 
     // --- NPC rabbits
     for (const npc of this.npcs) {
+      if (this.demo && !this.menu.fire) {
+        this.animateMenuNpc(npc, t, dt);
+        continue;
+      }
       npc.rig.root.position.set(npc.x, npc.y ?? 0, npc.z);
       const speed = Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
@@ -5968,12 +6138,12 @@ export class GameEngine {
 
     // --- stairs beacon
     if (this.stairsArrow && this.stairsRing && this.stairsBeam) {
-      this.stairsArrow.position.y = 1.35 + Math.sin(t * 3) * 0.12;
-      this.stairsArrow.rotation.y += dt * (this.cleared ? 2.4 : 0.3);
+      this.stairsArrow.position.y = this.stairsArrow.userData.base + Math.sin(t * 3) * 0.12;
+      this.stairsArrow.rotation.y += dt * 2.4;
       const [ringMat, , beamMat] = this.stairsMats;
-      ringMat.opacity = this.cleared ? 0.65 + Math.sin(t * 4) * 0.3 : 0.45;
-      beamMat.opacity = this.cleared ? 0.14 + Math.sin(t * 2.4) * 0.05 : 0;
-      this.stairsRing.scale.setScalar(this.cleared ? 1 + Math.sin(t * 4) * 0.08 : 1);
+      ringMat.opacity = 0.65 + Math.sin(t * 4) * 0.3;
+      beamMat.opacity = 0.14 + Math.sin(t * 2.4) * 0.05;
+      this.stairsRing.scale.setScalar(1 + Math.sin(t * 4) * 0.08);
     }
 
     fx.end();
@@ -6793,7 +6963,7 @@ export class GameEngine {
           room: total,
           total,
           fireType: "K",
-          speaker: this.heroId === "scientist" ? "Momo" : "Conejo Científico",
+          speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
           message: TUTORIAL_COMPLETE_MESSAGE,
           revealed: this.tutorialRevealActive
             ? Math.min(this.tutorialReveal, TUTORIAL_COMPLETE_MESSAGE.length)
@@ -6812,7 +6982,7 @@ export class GameEngine {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
-            speaker: this.heroId === "scientist" ? "Momo" : "Conejo Científico",
+            speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
             message: text,
             revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: 1,
@@ -6827,7 +6997,7 @@ export class GameEngine {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
-            speaker: this.heroId === "scientist" ? "Momo" : "Conejo Científico",
+            speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
             message: text,
             revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: this.tutorialPage + 1,
@@ -6870,9 +7040,10 @@ export class GameEngine {
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
       tutorial,
       activity: this.camp?.hud() ?? null,
+      xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {
-        speaker: tutorial.speaker, role: this.heroId === "scientist" ? "Profe suplente (disfrazado)" : `Clase de fuego ${tutorial.fireType}`, tone: "#6d8fa3", text: tutorial.message, revealed: tutorial.revealed,
+        speaker: tutorial.speaker, role: this.who === "scientist" ? "Profe suplente (disfrazado)" : `Clase de fuego ${tutorial.fireType}`, tone: "#6d8fa3", text: tutorial.message, revealed: tutorial.revealed,
         page: tutorial.page, pages: tutorial.pages, options: null, cursor: 0,
       } : null),
       scenario: this.scenarioId && scenarioDef

@@ -44,8 +44,12 @@ test("salir por la puerta con el teclado abre el menú de niveles", async ({ pag
   await expectLevelsMenu(page);
   await button(page, "Cerrar").click();
   await button(page, /^Personaje/).click();
-  await page.getByTestId("skin-scientist").click();
+  await button(page, "Siguiente").click();
+  await button(page, "Elegir a Conejo Científico").click();
   await expect(page.getByTestId("skin-scientist")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Personaje" }).click();
+  await button(page, "Siguiente").click();
+  await page.getByRole("tab", { name: "Traje" }).click();
   await page.getByTestId("skin-fox").click();
   await expect(page.getByTestId("skin-fox")).toHaveAttribute("aria-pressed", "false");
 });

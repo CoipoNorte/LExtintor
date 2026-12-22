@@ -65,6 +65,8 @@ export const COSPLAY_CHAT = [
 ];
 
 export const ANYA_CHAT = [
+  "Aquí se pesca, se rema y se tira con arco. Todo tiene su riesgo y todo tiene su manera. Enseñar la manera es mi trabajo.",
+  "A los que llegan con miedo les doy una tarea pequeña. Atar un nudo, llenar un cubo. El miedo se hace más chico cuando las manos saben qué hacer.",
   "Llevo ocho veranos dirigiendo este campamento. Cero tiendas quemadas. Bueno, una. Fue Nickolai, y fue haciendo tostadas.",
   "Los campistas aprenden jugando. Yo les digo que es un juego; en realidad es un simulacro muy bien disfrazado.",
   "La chimenea lleva pantalla, el cubo de arena está lleno y el extintor, junto a la puerta. En mi casa se predica con el ejemplo.",
@@ -96,23 +98,40 @@ export const CAMP_NIGHT_ASK = {
 /** Comentarios de Nickolai (o de Momo disfrazado) en los ratos libres. */
 export const PAL_LINES = {
   fire: ["Fogata con piedras alrededor y agua a mano. Así, sí.", "Ah, fuego del bueno. Del que no hay que apagar todavía.", "Yo vigilo las chispas. Tú vigila la merienda."],
+  roast: ["Cubo de agua al lado. Comprobado. Ahora sí, a merendar.", "Palo largo, mangas recogidas y nadie corriendo cerca del fuego.", "Sin prisa. Lo caliente se respeta y luego se disfruta."],
+  douse: ["Agua, remover y tocar la ceniza con el dorso de la pata. Fría. Ya podemos irnos.", "Fuego apagado, cabeza tranquila. Es mi parte favorita."],
+  fishStart: ["Mira detrás antes de lanzar. Listo, no hay nadie.", "Pies firmes, lejos del borde. El río no se va a ir.", "Si resbalas, me agarras. Para eso venimos dos."],
   roastGood: ["¡Bum! Justo a tiempo. Eso es oído de bombero.", "Huele de maravilla. ¿Se comparte o cómo va esto?", "Te doy un diez. Un nueve, si no me das un trozo."],
   roastRaw: ["Eso está más frío que un extintor de CO2.", "Paciencia. El humo te avisa."],
   roastBurnt: ["Técnicamente, eso ya es clase A.", "He apagado cosas con mejor cara."],
   fishGood: ["¡Mira eso! ¿Qué clase de río es este?", "Nunca he visto un río tan bien surtido.", "¡Buen tirón! Yo ya estaba abriendo la servilleta."],
   fishMiss: ["Tranquilo. El río tiene toda la tarde.", "Se rio de ti. Lo he oído.", "Ojos en el corcho, orejas en el agua."],
-  bowStart: ["Respira hondo y suelta al vaciar el aire.", "Yo me pongo detrás. Muy detrás."],
+  bowStart: ["Respira hondo y suelta al vaciar el aire.", "Yo me pongo detrás. Muy detrás.", "Nadie delante, nadie cruzando. Campo libre.", "Si alguien se acerca, bajas el arco. Así de fácil."],
   bowGood: ["¡Menudo pulso! ¿Has pensado en ser zorro?", "Eso ha sido precioso. Hasta el blanco aplaude.", "Recuérdame que no te apueste la merienda."],
   bowBad: ["Las flechas también necesitan explorar mundo.", "La hierba no se lo esperaba. Bien jugado."],
-  sit: ["Qué bien se está sin que arda nada.", "Un rato sentado vale por dos cafés.", "¿Oyes? Pájaros, río y nadie gritando. Perfecto.", "Mi hermana diría que estamos vagueando. Yo lo llamo guardia sentada.", "Si cierras los ojos, el viento suena como el mar.", "Cinco minutos más. O diez. No llevo reloj."],
-  sail: ["Yo no remo, yo doy ánimos. ¡Ánimo!", "El agua nos lleva. No pelees con ella.", "Mantén la cola dentro de la canoa. Consejo de amigo."],
+  sit: ["Qué bien se está sin que arda nada.", "Un rato sentado vale por dos cafés.", "¿Oyes? Pájaros, río y nadie gritando. Perfecto.", "Mi hermana diría que estamos vagueando. Yo lo llamo guardia sentada.", "No podemos evitarlo todo. Sí prepararnos, y pedir ayuda. Con eso duermo bien.", "A veces a mí también me asusta lo que puede pasar. Respiro, miro quién está cerca y sigo.", "Si cierras los ojos, el viento suena como el mar.", "Cinco minutos más. O diez. No llevo reloj."],
+  sail: ["Chaleco abrochado, el tuyo y el mío. Ahora sí, a disfrutar.", "Sentados y al centro: la canoa va contenta.", "Yo no remo, yo doy ánimos. ¡Ánimo!", "El agua nos lleva. No pelees con ella.", "Mantén la cola dentro de la canoa. Consejo de amigo."],
   arrive: ["Tierra firme. Mis patas la echaban de menos.", "Mira, el otro mirador. Desde aquí se ve todo del revés."],
-  night: ["Noche cerrada. Mira las luciérnagas, ya encienden los faroles.", "De noche el humo no se ve: se huele."],
+  night: ["El fuego se queda fuera de la tienda. Dentro, linterna y cuentos.", "Noche cerrada. Mira las luciérnagas, ya encienden los faroles.", "De noche el humo no se ve: se huele."],
   morning: ["Buenos días. Roncas. Poquito, pero roncas.", "Sol nuevo, bosque nuevo. ¿Desayunamos?"],
+} satisfies Record<string, string[]>;
+
+/** Sin compañía, el propio personaje repasa lo importante antes de empezar. */
+export const CARE_LINES = {
+  fire: ["Piedras alrededor y agua cerca. Ahora sí, a encender.", "Nada seco cerca y el cubo lleno. Todo listo."],
+  roast: ["El cubo, a mano. El palo, largo. Yo, tranquilo.", "Despacio y sin correr cerca del fuego."],
+  douse: ["Agua, remover y comprobar que está fría. Listo.", "Apagada del todo. Me voy tranquilo."],
+  fishStart: ["Miro detrás antes de lanzar. Nadie. Allá va.", "Pies firmes en el muelle y sin prisa."],
+  bowStart: ["Nadie delante, nadie detrás del blanco. Puedo tirar.", "Respiro, miro el camino libre y apunto."],
+  sail: ["Chaleco abrochado. Que me lleve la corriente.", "Sentado, al centro y con chaleco. Así da gusto."],
 } satisfies Record<string, string[]>;
 
 /** Charla de los guardabosques. */
 export const RANGER_LINES = [
+  "En la escalera, siempre tres apoyos: dos patas y una mano, o al revés. Llevo años sin un susto.",
+  "Nadie puede vigilarlo todo, ni desde aquí arriba. Por eso somos muchos mirando.",
+  "Hay días en que el bosque da respeto. Miro el mapa, reviso la radio y se me pasa: saber qué hacer calma mucho.",
+  "¿Que si pasan cosas malas? Alguna. Y cada vez ha aparecido alguien a ayudar. Eso también lo apunto.",
   "Me toca mirar el bosque ocho horas al día. Y todavía me sorprende.",
   "El humo blanco suele ser vapor. El gris que se retuerce y crece, ese es el que me hace tocar la campana.",
   "Una vez avisé de un incendio y era un campista haciendo pompas de jabón. Pompas enormes, eso sí.",

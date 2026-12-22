@@ -251,7 +251,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const bodyKit = new Kit();
   bodyKit.add(geo.sphere, C.jacket, [0, 0.31, 0], [0.235, 0.25, 0.22]);
   bodyKit.add(geo.cylinder, C.jacketDark, [0, 0.16, 0], [0.205, 0.12, 0.19]);
-  bodyKit.add(geo.sphere, P.furLight, [0, 0.31, 0.115], [0.13, 0.16, 0.12]);
+  bodyKit.add(geo.sphere, P.furLight, [0, 0.3, 0.1], [0.125, 0.15, 0.145]);
   bodyKit.add(geo.torus, C.band, [0, 0.21, 0], [0.228, 0.212, 0.3], [Math.PI / 2, 0, 0]);
   bodyKit.add(geo.torus, C.silver, [0, 0.36, 0], [0.222, 0.206, 0.22], [Math.PI / 2, 0, 0]);
   // buttons
@@ -393,9 +393,10 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   // Morrito corto y nariz de botón: nada de mofletes.
   headKit.add(geo.sphere, P.furLight, [0, -0.072, 0.168], [0.075, 0.052, 0.076]);
   const fineKit = new Kit(); // sin contorno: nariz, dientes y rubor
-  fineKit.add(geo.sphere, P.nose, [0, -0.052, 0.242], [0.022, 0.017, 0.015]);
-  fineKit.add(geo.box, C.white, [0, -0.122, 0.206], [0.03, 0.026, 0.01], [-0.35, 0, 0]);
-  fineKit.add(geo.box, C.eye, [0, -0.122, 0.212], [0.003, 0.025, 0.003], [-0.35, 0, 0]);
+  headKit.add(geo.sphere, P.furLight, [0, -0.062, 0.205], [0.052, 0.038, 0.058]);
+  fineKit.add(geo.sphere, P.nose, [0, -0.046, 0.262], [0.024, 0.019, 0.016]);
+  // Dos palas rectas de ratón, bien visibles.
+  for (const sx of [-1, 1]) fineKit.add(geo.box, C.white, [sx * 0.0175, -0.128, 0.222], [0.031, 0.062, 0.014], [-0.12, 0, 0]);
   for (const sx of [-1, 1]) {
     fineKit.add(geo.sphere, P.cheek, [sx * 0.155, -0.068, 0.168], [0.028, 0.015, 0.008], [0, sx * 0.72, 0]);
   }

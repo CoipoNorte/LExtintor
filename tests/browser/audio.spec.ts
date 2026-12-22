@@ -17,6 +17,17 @@ test("los volúmenes de fábrica son los nuevos y respetan lo que ya eligió el 
   await expect.poll(read).toEqual(own);
 });
 
+test("la música de la portada arranca sola o con el primer toque, sin entrar en ningún menú", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor() { super(); (window as unknown as { __ctx: AudioContext }).__ctx = this; } };
+  });
+  await page.goto("./?debug");
+  await expect(page.getByRole("button", { name: "Iniciar turno" })).toBeEnabled();
+  await page.mouse.click(5, 5);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __ctx: AudioContext }).__ctx.state)).toBe("running");
+});
+
 test("pasos ajenos y fuego solo se oyen de cerca y sin paredes en medio", async ({ page }) => {
   await startRun(page);
   const heard = await page.evaluate(() => {

@@ -240,11 +240,15 @@ export function SliderRow({
   value,
   onChange,
   disabled,
+  min = 0,
+  max = 1,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  min?: number;
+  max?: number;
 }) {
   const percent = Math.round(value * 100);
   return (
@@ -257,8 +261,8 @@ export function SliderRow({
       <span className="w-16 shrink-0 font-semibold text-ink-soft/80">{label}</span>
       <input
         type="range"
-        min="0"
-        max="100"
+        min={Math.round(min * 100)}
+        max={Math.round(max * 100)}
         step="5"
         value={percent}
         disabled={disabled}

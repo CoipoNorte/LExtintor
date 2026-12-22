@@ -7,7 +7,7 @@ import type { HeroKind } from "./hero";
 import type { FurnitureDef, LevelDef } from "./level";
 import type { ParticlePool } from "./particles";
 import { ARCHERY_RANGE, STREAM } from "./scenarioLevel";
-import { CAMP_NIGHT_ASK, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
+import { CAMP_NIGHT_ASK, CARE_LINES, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
 import { SCENE_NAMES } from "./moreLines";
 
 /**
@@ -60,6 +60,8 @@ export interface CampHost {
   fade: () => void;
   ripple: (x: number, z: number, size: number) => void;
   buildTreat: (group: THREE.Group) => void;
+  /** Chalecos salvavidas para quien sube a la canoa. */
+  vests: (on: boolean) => void;
   speak: (ch: string, voice: number) => void;
   /** Conversación con el guardabosques de esa torre. */
   talkRanger: (towerId: string, text: string, options: Array<{ id: string; label: string }>) => void;
@@ -120,6 +122,7 @@ export class CampLife {
   private phase: Phase | null = null;
   private spot: CampSpot | null = null;
   private time = 0;
+  private step = 0;
   private held = false;
   private pressed = false;
   private released = false;
@@ -246,7 +249,7 @@ export class CampLife {
       this.lit.add(spot.item.id);
       host.audio.sfx("spread", 0.3);
       for (let i = 0; i < 12; i++) host.embers.spawn(spot.x + rand(-0.2, 0.2), 0.3, spot.z + rand(-0.2, 0.2), rand(-0.6, 0.6), rand(0.8, 2), rand(-0.6, 0.6), 0.9, 0xffb347, 0.09, 0.02, 1);
-      this.say("fire");
+      this.care("fire");
       return;
     }
     if (spot.kind === "tent") {
@@ -321,7 +324,11 @@ export class CampLife {
       this.standOnTower();
       this.set("perch");
       this.rangerMenu(false);
-    } else if (this.phase && ["roast", "taste", "bow", "fish", "sit"].includes(this.phase)) this.finish();
+    } else if (this.phase && ["roast", "taste", "bow", "fish", "sit"].includes(this.phase)) {
+      const fire = (this.phase === "roast" || this.phase === "taste") && this.spot?.kind === "fire" ? this.spot : null;
+      this.finish();
+      if (fire) this.putOut(fire);
+    }
   }
 
   /** Vuelve al suelo y a la vida normal. */
@@ -338,6 +345,7 @@ export class CampLife {
       friend.y = 0;
     }
     this.lift = 0;
+    this.host.vests(false);
     this.phase = null;
     this.spot = null;
     this.back = this.palBack = null;
@@ -346,6 +354,19 @@ export class CampLife {
     this.joy = 0;
     this.nibble = 0;
     this.clearProps();
+  }
+
+  /** Al irse, la fogata se apaga con agua: nunca se deja sola. */
+  private putOut(spot: CampSpot) {
+    const { host } = this;
+    if (!this.lit.delete(spot.item.id)) return;
+    host.audio.sfx("splash", 0.6);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      host.water.spawn(spot.x + Math.cos(a) * 0.35, 0.7, spot.z + Math.sin(a) * 0.35, Math.cos(a) * -0.5, 0.6, Math.sin(a) * -0.5, 0.5, 0xbfe8f5, 0.12, 0.05, 6);
+      host.puffs.spawn(spot.x, 0.3, spot.z, rand(-0.4, 0.4), rand(0.7, 1.6), rand(-0.4, 0.4), rand(0.9, 1.5), 0xf3efe6, 0.24, 0.8, 0.4);
+    }
+    this.care("douse");
   }
 
   /** Apaga las fogatas: antes de una oleada no queda ni una brasa. */
@@ -420,6 +441,12 @@ export class CampLife {
     if (friend) this.comment(friend.name, this.next(topic, PAL_LINES[topic]), 1);
   }
 
+  /** Repaso de seguridad: lo dice quien acompaña o, a solas, el propio personaje. */
+  private care(topic: keyof typeof CARE_LINES) {
+    if (this.host.pal()) this.say(topic);
+    else this.comment(this.host.heroName(), this.next(`care-${topic}`, CARE_LINES[topic]), 1);
+  }
+
   private next(key: string, list: readonly string[]) {
     const turn = this.lines.get(key) ?? Math.floor(Math.random() * list.length);
     this.lines.set(key, turn + 1);
@@ -472,6 +499,7 @@ export class CampLife {
   update(dt: number, move: { x: number; y: number }) {
     if (!this.phase) return;
     this.time += dt;
+    this.step = dt;
     this.joy = Math.max(0, this.joy - dt);
     this.nibble = Math.max(0, this.nibble - dt);
     if (this.phase !== "watch") this.actionTap = false;
@@ -511,7 +539,7 @@ export class CampLife {
     player.facing = Math.PI;
     player.x = item.x;
     player.z = item.z + item.d / 2 + 0.42 - (up > 0.9 ? (up - 0.9) * 6 : 0);
-    if (Math.floor(k * 7) !== Math.floor(((this.time - 0.017) / total) * 7)) audio.sfx("step", 0.7);
+    if (Math.floor(k * 7) !== Math.floor(((this.time - this.step) / total) * 7)) audio.sfx("step", 0.7);
     if (k < 1) return;
     if (dir > 0) {
       this.standOnTower();
@@ -588,6 +616,15 @@ export class CampLife {
     this.food = new THREE.Group();
     this.stick = this.mesh(this.props, new THREE.CylinderGeometry(0.014, 0.018, 1, 6), "#a8794f");
     this.newFood();
+    if (kind === "fire") {
+      // El cubo de agua, siempre a mano.
+      const spot = this.beside(x, z, 0.95, front + 0.5);
+      const bucket = this.mesh(this.props, new THREE.CylinderGeometry(0.13, 0.1, 0.22, 14), "#5f8fb0");
+      bucket.position.set(spot.x, 0.12, spot.z);
+      const water = this.mesh(bucket, new THREE.CylinderGeometry(0.115, 0.115, 0.01, 14), "#bfe8f5", true);
+      water.position.y = 0.107;
+    }
+    this.care("roast");
   }
 
   private newFood() {
@@ -713,6 +750,7 @@ export class CampLife {
     this.cast = "throw";
     this.result = null;
     this.set("fish");
+    this.care("fishStart");
     this.host.audio.sfx("bow", 0.4);
   }
 
@@ -826,7 +864,7 @@ export class CampLife {
     this.eye.add(this.bow);
     this.arrow = this.makeArrow();
     this.bow.add(this.arrow);
-    this.say("bowStart");
+    this.care("bowStart");
   }
 
   private makeArrow() {
@@ -987,7 +1025,8 @@ export class CampLife {
     host.fade();
     host.audio.sfx("splash", 0.7);
     this.set("sail");
-    this.say("sail");
+    host.vests(true);
+    this.care("sail");
   }
 
   private sail(dt: number) {

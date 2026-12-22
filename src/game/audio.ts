@@ -45,7 +45,8 @@ export class AudioEngine {
 
   init() {
     if (this.ctx) {
-      if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+      // «interrupted» es el estado de iOS al volver de otra app o de una llamada.
+      if (this.ctx.state !== "running") void this.ctx.resume().catch(() => undefined);
       return;
     }
     const Ctor =

@@ -51,7 +51,22 @@ export async function loadModeProgress(id: ScenarioId): Promise<ModeProgress | n
   }
 }
 
+let sealed = false;
+
+/** Borra puntos y mejoras de todos los modos; después ya no se guarda nada más. */
+export async function wipeModeProgress(): Promise<void> {
+  const db = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error("No se pudieron borrar los modos."));
+  });
+  sealed = true;
+}
+
 export async function saveModeProgress(entry: ModeProgress): Promise<void> {
+  if (sealed) return;
   try {
     const db = await openDatabase();
     await new Promise<void>((resolve, reject) => {

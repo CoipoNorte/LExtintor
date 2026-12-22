@@ -36,6 +36,9 @@ import {
   saveTilt,
   saveXEnabled,
   saveXUnlocked,
+  loadHudPrefs,
+  saveHudPrefs,
+  type HudPrefs,
   loadScenarioRecord,
   saveScenarioRecord,
 } from "@/game/storage";
@@ -95,6 +98,7 @@ const DEFAULT_HUD: HudState = {
   promptCamp: null,
   activity: null,
   treat: "mouse",
+  xUsed: false,
   scenario: null,
 };
 
@@ -143,6 +147,7 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
+  const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
   const [mapOpen, setMapOpen] = useState(false);
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
@@ -177,6 +182,14 @@ export default function App() {
     setReward(id);
   }, []);
 
+  /** Apunta un turno en los récords. Con el Tipo X no cuenta. Devuelve si es la mejor marca. */
+  const recordScore = useCallback((info: { score: number; floor: number; extinguished: number }) => {
+    if (engineRef.current?.usedX) return false;
+    const best = loadScores()[0]?.score ?? 0;
+    setScores(saveScore({ score: info.score, floor: info.floor, extinguished: info.extinguished, hero: heroInfo(heroRef.current).name }));
+    return info.score > best && info.score > 0;
+  }, []);
+
   // create the engine once
   useEffect(() => {
     const el = containerRef.current;
@@ -202,7 +215,7 @@ export default function App() {
         unlockHero("scientist");
       },
       onDuelEnd: (result) => {
-        setDuel({ ...result, record: result.won && saveDuelTime(result.levelId, result.time) });
+        setDuel({ ...result, record: result.won && !engineRef.current?.usedX && saveDuelTime(result.levelId, result.time) });
         if (result.won) unlockHero("fox");
       },
       onTutorialFall: () => {
@@ -217,7 +230,7 @@ export default function App() {
         setScreen("menu");
       },
       onScenarioExit: (info) => {
-        if (info.scenario) {
+        if (info.scenario && !engineRef.current?.usedX) {
           const record = saveScenarioRecord({
             id: info.scenario.id,
             score: info.score,
@@ -241,45 +254,38 @@ export default function App() {
       },
       onGameOver: (info) => {
         if (info.scenario) {
-          const previous = loadScenarioRecord(info.scenario.id);
-          const record = saveScenarioRecord({
-            id: info.scenario.id,
-            score: info.score,
-            time: info.scenario.time,
-            extinguished: info.extinguished,
-            calmed: info.scenario.calmed,
-          });
-          setScenarioBest(record.score);
-          setIsRecord(info.score > (previous?.score ?? 0) && info.score > 0);
+          if (engineRef.current?.usedX) setIsRecord(false);
+          else {
+            const previous = loadScenarioRecord(info.scenario.id);
+            const record = saveScenarioRecord({
+              id: info.scenario.id,
+              score: info.score,
+              time: info.scenario.time,
+              extinguished: info.extinguished,
+              calmed: info.scenario.calmed,
+            });
+            setScenarioBest(record.score);
+            setIsRecord(info.score > (previous?.score ?? 0) && info.score > 0);
+          }
           setResult(info);
           setRecordsOpen(false);
           setMapOpen(false);
           setScreen("gameover");
           return;
         }
-        const previous = loadScores();
-        const previousBest = previous[0]?.score ?? 0;
-        const saved = saveScore({
-          score: info.score,
-          floor: info.floor,
-          extinguished: info.extinguished,
-          hero: heroInfo(heroRef.current).name,
-        });
-        setScores(saved);
-        setIsRecord(info.score > previousBest && info.score > 0);
+        setIsRecord(recordScore(info));
         setResult(info);
         setScreen("gameover");
         setRecordsOpen(false);
       },
     });
     engineRef.current = engine;
-    engine.setDebugMode(debugMode);
     engine.setFps(controls.fps ?? 60);
     return () => {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [addToast, persist, unlockHero]);
+  }, [addToast, persist, unlockHero, recordScore]);
 
   useEffect(() => {
     return () => {
@@ -292,17 +298,16 @@ export default function App() {
   }, [debugMode]);
 
   useEffect(() => {
-    engineRef.current?.setXUnlocked(xUnlocked);
-  }, [xUnlocked]);
-
-  useEffect(() => {
-    engineRef.current?.setDebugMode(debugMode);
-  }, [debugMode]);
-
-  useEffect(() => {
-    engineRef.current?.setXEnabled(xEnabled);
+    engineRef.current?.setX(xUnlocked, xEnabled);
     saveXEnabled(xEnabled);
-  }, [xEnabled]);
+  }, [xUnlocked, xEnabled]);
+
+  useEffect(() => saveHudPrefs(hudPrefs), [hudPrefs]);
+
+  // Con el vestuario abierto, el fondo descansa: el dibujo es para el escaparate.
+  useEffect(() => {
+    if (engineRef.current) engineRef.current.suspended = heroOpen;
+  }, [heroOpen]);
 
   useEffect(() => {
     audio.setMuted(muted);
@@ -342,6 +347,16 @@ export default function App() {
   useEffect(() => {
     audio.setTheme(activeScenario === "forest" ? "forest" : "main");
   }, [activeScenario]);
+
+  // La música empieza con la portada. Si el navegador la retiene hasta que se toque
+  // la pantalla, arranca con el primer toque, sea donde sea.
+  useEffect(() => {
+    const wake = () => audio.init();
+    wake();
+    const events = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+    for (const name of events) window.addEventListener(name, wake, { capture: true, passive: true });
+    return () => { for (const name of events) window.removeEventListener(name, wake, { capture: true }); };
+  }, []);
 
   useEffect(() => {
     const visibility = () => audio.setForeground(!document.hidden);
@@ -530,6 +545,8 @@ export default function App() {
 
   const continueFloor = useCallback(() => {
     if (clearInfo?.floor === 99) {
+      const final = engineRef.current?.getSnapshot();
+      if (final) recordScore(final);
       engineRef.current?.toMenu();
       void persist(null, true);
       setClearInfo(null);
@@ -552,7 +569,7 @@ export default function App() {
       const fires = Math.min(5, 3 + Math.floor((next - 1) / 2));
       addToast(`PISO ${String(next).padStart(2, "0")} · ${fires} FOCOS. MÁS RÁPIDO.`, "info");
     }
-  }, [clearInfo, addToast, persist, xUnlocked]);
+  }, [clearInfo, addToast, persist, xUnlocked, recordScore]);
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
@@ -819,6 +836,7 @@ export default function App() {
               isTouch={isTouch}
               toasts={toasts}
               heroColor={heroInfo(hero).color}
+              prefs={hudPrefs}
               layout={controls.layout[portrait ? "portrait" : "landscape"]}
               onPause={pauseGame}
               onOpenMap={openMap}
@@ -912,6 +930,7 @@ export default function App() {
               result={result}
               scores={scores}
               isRecord={isRecord}
+              usedX={hud.xUsed}
               onRestart={restartGame}
               onMenu={activeScenario ? returnToLevels : goMenu}
               onRecords={openRecords}
@@ -927,15 +946,22 @@ export default function App() {
           {debugOpen && (
             <DebugMenu
               hud={hud}
-              level={level}
+              xUnlocked={xUnlocked}
               onClose={closeDebug}
               onFloor={(floor) => {
-                engineRef.current?.debugJumpToFloor(floor);
-                addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
+                if (engineRef.current?.debugJumpToFloor(floor)) addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
               }}
-              onTime={(seconds) => engineRef.current?.debugSetSpreadTime(seconds)}
-              onExtinguisher={(type) => engineRef.current?.setExtinguisher(type)}
-              onSpawnFire={(type) => engineRef.current?.debugSpawnFireInCurrentRoom(type) ?? false}
+              onTime={(seconds) => engineRef.current?.debugSetTime(seconds)}
+              onExtinguisher={(type) => {
+                if (type === "X" && !xEnabled) {
+                  setXEnabled(true);
+                  engineRef.current?.setX(true, true);
+                }
+                engineRef.current?.setExtinguisher(type);
+              }}
+              onSpawnFire={(type) => engineRef.current?.debugSpawnFire(type) ?? { ok: false, message: "El juego aún no está listo." }}
+              onWave={(size) => { engineRef.current?.debugStartWave(size); closeDebug(); }}
+              onDuel={(id) => { engineRef.current?.debugStartDuel(id); closeDebug(); }}
             />
           )}
 
@@ -963,6 +989,8 @@ export default function App() {
               onToggleXEnabled={toggleXEnabled}
               debugMode={debugMode}
               onToggleDebug={toggleDebugMode}
+              hudPrefs={hudPrefs}
+              onHudPrefs={setHudPrefs}
               onControls={() => setControlsOpen(true)}
               onClose={() => setSettingsOpen(false)}
             />

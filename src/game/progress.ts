@@ -24,6 +24,8 @@ export interface RunSave {
   debris: Array<{ id: string; cleared: boolean; progress: number }> | null;
   fires: Array<{ id: string; hp: number; maxHp: number; age: number; seed: number }>;
   extinguisher?: ExtinguisherType;
+  /** Se usó el Tipo X: el turno no cuenta para los récords. */
+  xUsed?: boolean;
   cleared: boolean;
   floorClear: FloorClearInfo | null;
 }
@@ -171,7 +173,29 @@ export async function forceWriteProgress(save: RunSave): Promise<void> {
   await writeProgress(save);
 }
 
+/** Tras borrar los datos nadie vuelve a guardar: la página está a punto de recargarse. */
+let sealed = false;
+
+export async function wipeProgress(): Promise<void> {
+  sealed = true;
+  try {
+    await enqueue(async () => {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite", { durability: "strict" });
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error ?? new Error("No se pudo borrar la partida."));
+      });
+    });
+  } catch (error) {
+    sealed = false;
+    throw error;
+  }
+}
+
 export function writeProgress(save: RunSave | null) {
+  if (sealed) return Promise.resolve();
   if (save && !validSave(save)) return Promise.reject(new Error("La partida no pudo validarse para guardar."));
   return enqueue(async () => {
     const db = await openDatabase();

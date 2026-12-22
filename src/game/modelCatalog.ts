@@ -1,0 +1,107 @@
+import * as THREE from "three";
+import { Builder } from "./builder";
+import { CABIN_FURNITURE_KINDS, FURNITURE_LABELS } from "./furnitureLabels";
+import { buildFurniture } from "./furniture";
+import { FUTURE_CAST } from "./futureCast";
+import { createHero, HEROES, type HeroId } from "./hero";
+import { generateLevel, type FurnitureDef } from "./level";
+import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
+import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
+import { generateCabinLevel } from "./cabinLevel";
+import { generateScenarioLevel } from "./scenarioLevel";
+
+/** Todo lo que se puede ver en el inspector, con lo que sabe hacer cada cosa. */
+export type StageAction = "idle" | "walk" | "run" | "talk" | "spray" | "cheer" | "dance" | "eat" | "sit" | "panic";
+export const ACTION_LABELS: Record<StageAction, string> = {
+  idle: "Quieto", walk: "Caminar", run: "Correr", talk: "Hablar", spray: "Rociar", cheer: "Celebrar", dance: "Bailar", eat: "Comer", sit: "Sentarse", panic: "Asustarse",
+};
+export interface StageModel {
+  object: THREE.Object3D;
+  update: (action: StageAction, t: number, dt: number) => void;
+  dispose: () => void;
+}
+export interface CatalogItem {
+  id: string;
+  name: string;
+  note: string;
+  actions: StageAction[];
+  build: (mobile: boolean) => StageModel;
+}
+export interface CatalogGroup { id: string; label: string; items: CatalogItem[] }
+
+const SPEED: Partial<Record<StageAction, number>> = { walk: 0.4, run: 1 };
+
+export function heroModel(id: HeroId, mobile: boolean): StageModel {
+  const rig = createHero(mobile, id);
+  rig.marker.visible = false;
+  return {
+    object: rig.root,
+    update: (action, t, dt) => rig.animate({
+      speed: SPEED[action] ?? 0, spraying: action === "spray", heat: action === "panic", cheer: action === "cheer",
+      blocked: false, dancing: action === "dance", eating: action === "eat", sit: action === "sit",
+    }, t, dt),
+    dispose: rig.dispose,
+  };
+}
+
+function critter(id: string, name: string, note: string, look: RabbitLook, costume?: RabbitCostume): CatalogItem {
+  return {
+    id, name, note, actions: ["idle", "walk", "run", "talk", "cheer", "dance", "eat", "sit", "panic"],
+    build: (mobile) => {
+      const rig = createRabbit(mobile, { look, costume });
+      rig.root.scale.setScalar(1.24);
+      return {
+        object: rig.root,
+        update: (action, t, dt) => {
+          const act: CritterAction | undefined = action === "talk" || action === "cheer" || action === "dance" || action === "eat" || action === "sit" ? action : undefined;
+          const voice = action === "talk" ? Math.max(0, Math.sin(t * 13) * 0.6 + Math.sin(t * 7.3) * 0.4) : 0;
+          animateRabbit(rig, action === "panic" ? "panic" : "walk", action === "panic", (SPEED[action] ?? 0) * 3.6, t, dt, act, voice);
+        },
+        dispose: rig.dispose,
+      };
+    },
+  };
+}
+
+function furniture(def: FurnitureDef): CatalogItem {
+  return {
+    id: `mueble-${def.kind}`, name: FURNITURE_LABELS[def.kind] ?? def.kind, note: "Gíralo para verlo por todos lados.", actions: [],
+    build: (mobile) => {
+      const builder = new Builder(mobile);
+      const object = new THREE.Group();
+      buildFurniture(builder, object, { ...def, x: 0, z: 0, rot: 0, elevation: 0 });
+      return { object, update: () => {}, dispose: () => builder.dispose() };
+    },
+  };
+}
+
+let cache: CatalogGroup[] | null = null;
+export function modelCatalog(): CatalogGroup[] {
+  if (cache) return cache;
+  const seen = new Set<string>();
+  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel()].flatMap((level) => level.furniture)
+    .filter((f) => FURNITURE_LABELS[f.kind] && !seen.has(f.kind) && !!seen.add(f.kind));
+  const home = new Set<string>(CABIN_FURNITURE_KINDS);
+  cache = [
+    { id: "heroes", label: "Protagonistas", items: HEROES.map((hero) => ({
+      id: hero.id, name: `${hero.name} · ${hero.outfit}`, note: hero.about,
+      actions: ["idle", "walk", "run", "spray", "cheer", "dance", "eat", "sit", "panic"], build: (mobile) => heroModel(hero.id, mobile),
+    })) },
+    { id: "future", label: "Próximos niveles", items: FUTURE_CAST.map((c) => critter(c.id, c.name, `${c.job}. ${c.about}`, c.look, c.costume)) },
+    { id: "office", label: "Oficina", items: OFFICE_CAST.map((c) => critter(`oficina-${c.name}`, c.name, c.job[0].toUpperCase() + c.job.slice(1), c.look)) },
+    { id: "camp", label: "Campamento", items: [
+      critter("anya", "Anya", "Líder Campista", FOX_LOOKS.anya, "campero"),
+      critter("bombero", "Conejo Bombero", "Apaga lo que otros no ven", CREW_LOOKS.bombero, "overol"),
+      critter("rescatista", "Conejo Rescatista", "Botiquín y calma", CREW_LOOKS.rescatista, "rescatista"),
+      critter("instructor", "Conejo Instructor", "Organiza las oleadas", CREW_LOOKS.instructor, "lentes"),
+      critter("olmo", "Olmo", "Guardabosques del mirador sur", CREW_LOOKS.vigia, "campero"),
+      critter("sabina", "Sabina", "Guardabosques del mirador norte", CREW_LOOKS.vigiaNorte, "campero"),
+      ...CAMPER_CAST.map((c) => critter(`campista-${c.name}`, c.name, "Campista", c.look, "campero")),
+      critter("momo-zorro", "Momo de Nickolai", "Disfraz de cartulina", COSPLAY_LOOKS.fox, "overol"),
+      critter("momo-conejo", "Momo de Científico", "Profe suplente", COSPLAY_LOOKS.scientist),
+    ] },
+    { id: "objects", label: "Oficina y casona", items: pieces.filter((f) => home.has(f.kind)).map(furniture) },
+    { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind)).map(furniture) },
+  ];
+  return cache;
+}

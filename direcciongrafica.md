@@ -448,3 +448,10 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 - Toda la pantalla es el mando: mantener y soltar (asar), tocar a tiempo (pescar), arrastrar (arco y binoculares).
 - Quien acompaña participa y comenta sin parar la escena.
 - De noche la luz es azul y fría; el calor lo ponen las fogatas y los faroles de luciérnagas de cada personaje.
+
+## Portada, modelos y fluidez (0.18)
+
+- El fondo de la portada es una escena viva y cercana: oficina o campamento, en calma o con focos. Nunca el laboratorio.
+- Cada especie conserva los rasgos que la hacen reconocible (hocico, orejas, cola). Dientes rectos en ratones, redondeados en conejos y boca cerrada en quienes tienen colmillos.
+- El halo dorado de la escalera está arriba, donde se pulsa el botón, y solo aparece con el piso despejado.
+- El límite de fotogramas mide tiempo real (`src/game/framePacer.ts`): a 24, 30 o 40 fps el juego va a la misma velocidad.

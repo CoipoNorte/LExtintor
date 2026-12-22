@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { RunSave } from "@/game/progress";
 import type { SaveStatus } from "@/hooks/useProgress";
 import type { InstallOptions } from "@/pwa";
 import type { HeroInfo } from "@/game/hero";
 import { formatScore } from "@/game/storage";
 import InstallButton from "./InstallButton";
+import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
 import { MenuAction, MenuHeader, Modal } from "./Menu";
 import {
@@ -88,8 +89,11 @@ const STEPS = [
 ];
 
 export function HelpModal({ install, onClose }: { install: InstallOptions; onClose: () => void }) {
+  // Para pruebas: cinco toques fuera del instalador descubren el borrado de datos.
+  const [taps, setTaps] = useState(0);
   return (
     <Modal label="Cómo jugar">
+      <div onClick={() => setTaps((n) => n + 1)}>
       <MenuHeader icon={HelpIcon} tone="bg-[#b9c9e6]" title="Cómo jugar" subtitle="Lo justo para tu primer turno." onClose={onClose} />
       <ol className="mt-4 space-y-2">
         {STEPS.map((step) => (
@@ -99,7 +103,9 @@ export function HelpModal({ install, onClose }: { install: InstallOptions; onClo
           </li>
         ))}
       </ol>
+      </div>
       <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />
+      {taps >= 5 && <ResetData />}
     </Modal>
   );
 }

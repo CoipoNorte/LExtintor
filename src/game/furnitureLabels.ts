@@ -1,0 +1,13 @@
+import type { FurnitureKind } from "./level";
+
+/** Nombres de los muebles que merece la pena ver de cerca en el inspector. */
+export const FURNITURE_LABELS: Partial<Record<FurnitureKind, string>> = {
+  desk: "Escritorio", chair: "Silla", table: "Mesa", sofa: "Sofá", shelf: "Estantería", cabinet: "Archivador", plant: "Planta", cooler: "Dispensador de agua",
+  printer: "Impresora", rack: "Servidores", counter: "Cocina", fridge: "Nevera", cart: "Carrito", tank: "Tanque de combustible", ingot: "Taller de metal", lamp: "Lámpara",
+  fireplace: "Chimenea", bunk: "Litera", trophies: "Vitrina de trofeos", campmap: "Mapa del campamento",
+  tree: "Árbol", pine: "Pino", log: "Tronco", stump: "Tocón", rock: "Roca", tent: "Carpa", cabin: "Casona", grill: "Asador", campfire: "Fogata", crate: "Cajas", arch: "Arco de entrada",
+  picnic: "Mesa de pícnic", target: "Diana", canoe: "Canoa", fishing: "Puesto de pesca", tower: "Mirador",
+};
+export const CABIN_FURNITURE_KINDS: FurnitureKind[] = [
+  "desk", "chair", "table", "sofa", "shelf", "cabinet", "plant", "cooler", "printer", "rack", "counter", "fridge", "cart", "tank", "ingot", "lamp", "fireplace", "bunk", "trophies", "campmap",
+];

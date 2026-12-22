@@ -32,7 +32,7 @@ export default defineConfig({
   ],
   // Se prueba la versión compilada: es la que reciben los jugadores.
   webServer: {
-    command: "npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: "npm run build && node tests/serve.mjs",
     url: URL,
     timeout: 180000,
     reuseExistingServer: false,

@@ -1307,6 +1307,17 @@ export class Cinematic3D {
     }
   }
 
+  /** Foto del momento. Se dibuja y se copia seguido: después el lienzo se vacía. */
+  snapshot(): HTMLCanvasElement {
+    this.renderer.render(this.scene, this.camera);
+    const source = this.renderer.domElement;
+    const copy = document.createElement("canvas");
+    copy.width = source.width;
+    copy.height = source.height;
+    copy.getContext("2d")!.drawImage(source, 0, 0);
+    return copy;
+  }
+
   // ------------------------------------------------------------------- loop
   private tick = () => {
     if (this.disposed) return;

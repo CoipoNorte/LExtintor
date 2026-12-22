@@ -81,11 +81,49 @@ test("la música suena, se apaga por separado y recuerda su volumen", async ({ p
 test("el color de Momo se conserva al recargar", async ({ page }) => {
   await openMenu(page);
   await button(page, /^Personaje/).click();
+  await button(page, "Ver sus trajes").click();
   await page.getByTestId("skin-cocoa").click();
   await page.reload();
   await button(page, /^Personaje/).click();
+  await page.getByRole("tab", { name: "Traje" }).click();
   await expect(page.getByTestId("skin-cocoa")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("skin-cream")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("el inspector enseña todas las colecciones y sus animaciones", async ({ page }) => {
+  await openMenu(page);
+  await button(page, /^Personaje/).click();
+  await page.getByRole("tab", { name: "Modelos" }).click();
+  for (const name of ["Protagonistas", "Próximos niveles", "Oficina", "Campamento", "Oficina y casona", "Bosque"]) {
+    await page.getByRole("group", { name: "Colecciones" }).getByRole("button", { name, exact: true }).click();
+    expect(await page.locator(".cast-select option").count(), name).toBeGreaterThan(5);
+  }
+  await page.getByRole("group", { name: "Colecciones" }).getByRole("button", { name: "Próximos niveles" }).click();
+  await expect(page.locator(".cast-info > b")).toHaveText("Felipe");
+  await page.getByRole("group", { name: "Animaciones" }).getByRole("button", { name: "Hablar" }).click();
+  await button(page, "Siguiente").click();
+  await expect(page.locator(".cast-info > b")).not.toHaveText("Felipe");
+});
+
+test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de cero", async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => localStorage.setItem("raton-bombero:heroes:v1", '["fox"]'));
+  await page.reload();
+  await expect(button(page, "Continuar turno")).toBeEnabled();
+  await button(page, "Cómo jugar").click();
+  const title = page.getByRole("heading", { name: "Cómo jugar" });
+  const erase = button(page, "Borrar datos y empezar de cero");
+  await title.click({ clickCount: 4 });
+  await expect(erase).toHaveCount(0);
+  await title.click();
+  await erase.click();
+  await button(page, "Cancelar").click();
+  expect(await savedRun(page)).not.toBeNull();
+  await erase.click();
+  await button(page, "BORRAR").click();
+  await expect(button(page, "Iniciar turno")).toBeEnabled();
+  expect(await savedRun(page)).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toBeNull();
 });
 
 test("el mapa pausa la partida y se cierra con Tab", async ({ page }) => {
@@ -117,10 +155,12 @@ test.describe("con dibujo real", () => {
   test("el escenario 3D y las fotos de Momo se dibujan de verdad", async ({ page }) => {
     await openMenu(page);
     await button(page, /^Personaje/).click();
-    const photos = page.getByRole("group", { name: "Personajes" }).locator("img");
-    await expect(photos).toHaveCount(5, { timeout: 40000 });
+    await page.getByRole("tab", { name: "Traje" }).click();
+    const photos = page.getByRole("group", { name: "Trajes" }).locator("img");
+    await expect(photos).toHaveCount(3, { timeout: 40000 });
     const sources = await photos.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src));
-    expect(new Set(sources).size, "una foto distinta por personaje").toBe(5);
+    expect(new Set(sources).size, "una foto distinta por traje").toBe(3);
+    await button(page, "Cerrar").click();
     // Se lee en el mismo fotograma en que se dibuja: después el lienzo se vacía.
     const colors = await page.evaluate(() => new Promise<number>((resolve) => {
       const wait = () => requestAnimationFrame(() => {
