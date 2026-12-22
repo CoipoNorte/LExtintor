@@ -8,7 +8,7 @@ export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bea
 export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly" | "stern";
 export type Marking = "none" | "patch" | "blaze" | "spots" | "mask" | "socks";
 export type Outfit = "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron"
-  | "office" | "tropic" | "jumpsuit" | "chef";
+  | "office" | "tropic" | "jumpsuit" | "chef" | "sheet";
 export type Headgear =
   | "none" | "bow" | "flower" | "headphones" | "beret" | "beanie" | "cap" | "pencil"
   | "nightcap" | "explorer" | "bandana" | "straw" | "crown" | "leaf";
@@ -122,6 +122,13 @@ export const CAMPER_CAST: Array<{ name: string; look: RabbitLook }> = [
   // músico
   { name: "Coco", look: look({ fur: "#a86f48", light: "#fbe8cf", mark: "#fbe8cf", marking: "patch", ears: "half", eyes: "happy", girth: 1.06, height: 0.98, outfit: "stripes", cloth: "#fbf0d8", trim: "#3f8f7d", head: "crown", headColor: "#f3a0b4", gear: ["drum"], tempo: 1.15, sway: 1.9 }) },
 ];
+
+/** Buu: alguien bajo una sábana. No se sabe quién. Tiene orejas, eso sí. */
+export const BUU_LOOK = look({ fur: "#f6f3fb", light: "#f6f3fb", mark: "#d9d2ea", ears: "half", eyes: "wide", outfit: "sheet", cloth: "#f6f3fb", trim: "#e3dcf2", gear: [], tempo: 0.7, bounce: 0.6, sway: 1.5 });
+export const BUU_FLORAL = look({ ...BUU_LOOK, fur: "#f7d9d5", light: "#f7d9d5", cloth: "#f7d9d5", trim: "#f0bdb8", mark: "#e58a86" });
+
+/** Si ya juegas como Buu, debajo de la sábana se le ve la cara a Momo. */
+export const BUU_COSPLAY = look({ ...BUU_LOOK, species: "mouse", ears: "mouse", fur: "#f3dfbd", light: "#fff4e0", eyes: "happy" });
 
 /** Conejos con papel fijo: llevan uniforme, pero cara y pelaje propios. */
 export const CREW_LOOKS = {

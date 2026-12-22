@@ -12,13 +12,17 @@ import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, 
 import { bindings } from "./controls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
+import { BUU_AFTER, buuCorner } from "./buu";
+import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
+import { OfficeLife, type OfficeSpot } from "./officeLife";
+import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, RANGER_LINES, type DuelLevel } from "./campLines";
 import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
-import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
+import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
 import { lifeVest } from "./critterShapes";
 import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -151,7 +155,9 @@ export interface ScenarioHud {
   timedOut: boolean;
 }
 
-export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | "camp";
+/** Segundos quieto en un piso despejado antes de que se abra el agujero. */
+const HOLE_AFTER = 60;
+export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | "camp" | "office";
 
 export interface HudState {
   floor: number;
@@ -246,6 +252,10 @@ export interface EngineCallbacks {
   onGameOver: (info: GameOverInfo) => void;
   onTutorialDone: () => void;
   onTutorialFall: () => void;
+  /** Cayó por el agujero tras quedarse quieto en un piso despejado. La partida ya está guardada. */
+  onRabbitHole: () => void;
+  /** Buu se marchó atravesando el muro después de hacerle caso. */
+  onBuuGone: () => void;
   /** El jugador salió del modo Forestal por la carpa EXIT. */
   onScenarioExit: (info: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
@@ -255,6 +265,8 @@ export interface EngineCallbacks {
 
 type NpcState = "panic" | "walk" | "safe";
 interface GameNpc {
+  /** Con las patas en la faena, de vuelta en su puesto. */
+  busy?: boolean;
   id: string;
   spot: SpawnPoint;
   rig: RabbitRig;
@@ -516,6 +528,13 @@ export class GameEngine {
   private towerFlags: Array<{ geometry: THREE.BufferGeometry; base: Float32Array; width: number }> = [];
   private camp: CampLife | null = null;
   private promptSpot: CampSpot | null = null;
+  private office: OfficeLife | null = null;
+  private promptOffice: OfficeSpot | null = null;
+  /** Tiempo quieto y tiempo remoloneando en un piso ya despejado. */
+  private stillTime = 0;
+  private lingerTime = 0;
+  private buu: { npc: GameNpc; outX: number; outZ: number; age: number; leaving: boolean; talks: number } | null = null;
+  private buuSeen = false;
   private night = false;
   private hemiLight!: THREE.HemisphereLight;
   private ambientLight!: THREE.AmbientLight;
@@ -907,6 +926,12 @@ export class GameEngine {
   private clearLevel() {
     this.camp?.dispose();
     this.camp = null;
+    this.office?.dispose();
+    this.office = null;
+    this.promptOffice = null;
+    this.clearBuu();
+    this.stillTime = this.lingerTime = 0;
+    this.buuSeen = false;
     this.promptSpot = null;
     this.climbY = 0;
     this.setHorizon(false);
@@ -1095,7 +1120,10 @@ export class GameEngine {
     this.applyLight();
     if (!tutorial && !scenario) {
       this.spawnDebris();
-      if (!demo) this.spawnCheeses();
+      if (!demo) {
+        this.spawnCheeses();
+        this.office = this.createOfficeLife();
+      }
     }
 
     if (tutorial) {
@@ -1557,54 +1585,19 @@ export class GameEngine {
     // Intentionally left empty to remove room name plates
   }
 
-  /** Estaciones decorativas: cuerpo y banda con los colores reales de cada tipo. Se hornean en el batch estático. */
+  /** Estaciones: cada extintor con su forma real y su cartel de cara a la cámara. */
   private buildExtinguisherStations(g: THREE.Object3D = this.levelGroup, stations = this.level.extinguisherStations) {
-    const b = this.builder;
     for (const st of stations) {
-      const v = EXTINGUISHER_VISUALS[st.extinguisher];
-      b.cylinder(g, st.x, 0.03, st.z, 0.19, 0.06, "#3a3a36", false); // base
-      b.cylinder(g, st.x, 0.26, st.z, 0.155, 0.42, v.body, false); // cuerpo
-      b.cylinder(g, st.x, 0.30, st.z, 0.162, 0.13, v.band, false); // banda de clase
-      b.sphere(g, st.x, 0.47, st.z, 0.155, v.body, 0.55); // cúpula
-      if (st.extinguisher === "X") {
-        // Diseño de queso agujereado: manchas redondas más oscuras en el cuerpo.
-        const spots: Array<[number, number, number]> = [
-          [0.55, 0.14, 0.03], [0.95, 0.17, 0.022], [0.35, 0.24, 0.026],
-          [0.75, 0.27, 0.034], [1.15, 0.32, 0.024], [0.15, 0.36, 0.028],
-          [0.55, 0.42, 0.03], [0.95, 0.44, 0.02],
-        ];
-        for (const [angle, y, r] of spots) {
-          b.sphere(g, st.x + Math.cos(angle) * 0.133, y, st.z + Math.sin(angle) * 0.133, r, "#c98a18");
-        }
-      }
-      b.cylinder(g, st.x, 0.55, st.z, 0.05, 0.08, "#2c2b29", false); // válvula
-      b.box(g, st.x, 0.62, st.z, 0.16, 0.035, 0.05, "#2c2b29", false); // manija
-      // Cartel sobre el extintor: la LETRA de su tipo con sus colores característicos
-      // (fondo del cuerpo, marco de la banda y letra en contraste). Mira hacia la cámara.
-      const signY = 1.05;
-      const canvas = document.createElement("canvas");
-      canvas.width = 160;
-      canvas.height = 160;
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = v.band;
-      ctx.fillRect(0, 0, 160, 160);
-      ctx.fillStyle = v.body;
-      ctx.fillRect(10, 10, 140, 140);
-      ctx.fillStyle = v.bandText;
-      const stationLabel = st.extinguisher === "X" ? "X" : EXTINGUISHER_NAMES[st.extinguisher];
-      ctx.font = `bold ${stationLabel.length > 1 ? 64 : 92}px 'Trebuchet MS', sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(stationLabel, 80, 84);
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
+      buildExtinguisher(this.builder, g, st.extinguisher).position.set(st.x, 0, st.z);
+      const texture = extinguisherSign(st.extinguisher);
       const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), mat);
-      sign.position.set(st.x, signY, st.z);
+      const geometry = new THREE.PlaneGeometry(0.56, 0.56);
+      const sign = new THREE.Mesh(geometry, mat);
+      sign.position.set(st.x, 1.14, st.z);
       sign.rotation.y = Math.PI / 4; // de frente a la cámara isométrica
       sign.userData.dynamic = true;
       g.add(sign);
-      this.levelDisposables.push(texture, mat);
+      this.levelDisposables.push(texture, mat, geometry);
     }
   }
 
@@ -2095,7 +2088,7 @@ export class GameEngine {
 
   /** Agujero bajo Momo cuando no avanza de sala a tiempo. */
   private startPlayerFall() {
-    if (this.playerFallPhase !== "none" || !this.tutorial) return;
+    if (this.playerFallPhase !== "none") return;
     this.clearPlayerFall();
     const group = new THREE.Group();
     group.position.set(this.player.x, 0, this.player.z);
@@ -2166,7 +2159,8 @@ export class GameEngine {
       this.playerFallY = -1.15 * ease;
       if (k >= 1) {
         this.clearPlayerFall();
-        this.callbacks.onTutorialFall();
+        if (this.tutorial) this.callbacks.onTutorialFall();
+        else this.callbacks.onRabbitHole();
       }
     }
   }
@@ -3480,6 +3474,10 @@ export class GameEngine {
       return;
     }
     if (optionId !== "close" && !npc) return;
+    if (optionId === "buu-more") {
+      this.talkToBuu();
+      return;
+    }
     if (optionId === "more" && npc) {
       this.talkToRescued(npc);
       return;
@@ -3544,8 +3542,12 @@ export class GameEngine {
 
   /** Charla con un oficinista ya a salvo junto a la escalera. */
   private talkToRescued(npc: GameNpc) {
-    const lines = npc.lines ?? [npc.thanks ?? "¡Gracias por venir a buscarme!"];
-    this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, lines), [
+    let lines: readonly string[] = npc.lines ?? [npc.thanks ?? "¡Gracias por venir a buscarme!"];
+    // De vuelta al trabajo, entre charla y charla se cuela lo pendiente.
+    const busy = this.settled && (this.talkCounts.get("work-turn") ?? 0) % 2 === 0;
+    this.talkCounts.set("work-turn", (this.talkCounts.get("work-turn") ?? 0) + 1);
+    if (busy) lines = WORK_LINES;
+    this.openScenarioDialogue(npc, npc.name, this.nextLine(busy ? "work" : npc.name, lines), [
       { id: "more", label: "Cuéntame más" },
       { id: "close", label: "¡Hasta luego!" },
     ]);
@@ -5166,7 +5168,7 @@ export class GameEngine {
   private campFocus = 0;
   /** Altura del jugador: peldaños, bancos, canoa o torre. */
   private get playerHeight(): number {
-    return this.climbY + (this.camp?.lift ?? 0);
+    return this.climbY + (this.camp?.lift ?? 0) + (this.office?.lift ?? 0);
   }
 
   private updateCamera(dt: number, snap = false) {
@@ -5338,6 +5340,10 @@ export class GameEngine {
       this.updateCampLife(dt);
       return;
     }
+    if (this.office?.playing) {
+      this.updateOfficePlay(dt);
+      return;
+    }
     if (this.scenarioId) this.updateScenario(dt);
     if (this.gameOverSent || this.phase !== "playing") return;
     this.updateMovement(dt);
@@ -5349,6 +5355,7 @@ export class GameEngine {
 
     this.updateTutorialGuide(dt);
     this.updatePlayerFall(dt);
+    this.updateLinger(dt);
 
     // El jugador y el científico ya están en el siguiente cuarto: retoma la clase.
     if (this.tutorial && this.tutorialPhase === "guide" && this.guideHolePhase === "none") {
@@ -5444,6 +5451,117 @@ export class GameEngine {
       if (this.padInteract && !this.padInteractPrev) this.interactQueued = true;
       this.padInteractPrev = this.padInteract;
     }
+  }
+
+  // ------------------------------------------------------------------ oficina en calma
+  private createOfficeLife(): OfficeLife {
+    return new OfficeLife({
+      level: this.level, world: this.levelGroup, audio, fx: this.fx, water: this.water, puffs: this.puffs, confetti: this.confetti, player: this.player,
+      heroKind: () => heroInfo(this.heroId).kind,
+      colliders: () => this.getActiveColliders(),
+      hearing: (x, z, range) => this.hearing(x, z, range),
+    });
+  }
+
+  /** Nada arde y todos están a salvo: se vuelve al trabajo. */
+  private get settled(): boolean {
+    return !!this.office && this.cleared && this.fires.length === 0 && this.npcs.every((npc) => npc.state === "safe");
+  }
+
+  /** Un gesto con un mueble: andar o volver a pulsar lo termina. */
+  private updateOfficePlay(dt: number) {
+    const office = this.office!;
+    const input = this.readInput();
+    this.player.vx = this.player.vz = 0;
+    this.spraying = false;
+    this.stillTime = 0;
+    this.updateNpcs(dt);
+    this.promptKind = null;
+    this.promptTarget = null;
+    this.promptOffice = null;
+    this.safeTalk = null;
+    if (this.actionCooldown === 0 && (this.interactQueued || Math.hypot(input.x, input.y) > 0.35)) office.leave();
+    this.interactQueued = false;
+    office.update(dt);
+    if (!office.playing) this.actionCooldown = 0.35;
+  }
+
+  /** En un piso despejado, remolonear trae a Buu y quedarse quieto abre un agujero. */
+  private updateLinger(dt: number) {
+    if (!this.office || !this.cleared || this.phase !== "playing" || this.playerFallPhase !== "none") return;
+    const moving = Math.hypot(this.player.vx, this.player.vz) > 0.25;
+    this.stillTime = moving || this.interactHeld ? 0 : this.stillTime + dt;
+    if (moving) this.lingerTime += dt;
+    if (this.stillTime > HOLE_AFTER && this.climbY === 0) {
+      this.stillTime = 0;
+      this.checkpoint();
+      this.startPlayerFall();
+      return;
+    }
+    if (!this.buuSeen && this.lingerTime > BUU_AFTER) this.summonBuu();
+    this.updateBuu(dt);
+  }
+
+  private summonBuu() {
+    const spot = buuCorner(this.level, this.player, this.getActiveColliders());
+    this.lingerTime = BUU_AFTER - 8;
+    if (!spot) return;
+    this.buuSeen = true;
+    const npc = this.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Buu", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.who === "buu" ? BUU_COSPLAY : BUU_LOOK);
+    npc.role = null;
+    npc.job = "Fantasma (dice)";
+    this.buu = { npc, outX: spot.outX, outZ: spot.outZ, age: 0, leaving: false, talks: 0 };
+    npc.facing = Math.atan2(-spot.outX || 0.01, -spot.outZ);
+    audio.office("boo", 0.7);
+    for (let i = 0; i < 10; i++) this.puffs.spawn(spot.x, 0.3, spot.z, rand(-0.7, 0.7), rand(0.3, 1.3), rand(-0.7, 0.7), rand(0.7, 1.2), 0xf6f3ff, 0.24, 0.6, 0.3);
+  }
+
+  private updateBuu(dt: number) {
+    const { buu } = this;
+    if (!buu?.leaving) return;
+    // Se va flotando a través del muro de fuera, sin tropezar con nada.
+    buu.age += dt;
+    const { npc } = buu;
+    npc.vx = buu.outX * 1.1;
+    npc.vz = buu.outZ * 1.1;
+    npc.x += npc.vx * dt;
+    npc.z += npc.vz * dt;
+    npc.y = Math.min(0.35, buu.age * 0.3);
+    npc.rig.root.scale.setScalar(clamp((3 - buu.age) * 1.4, 0.01, 1));
+    if (buu.age > 3) {
+      this.clearBuu();
+      this.callbacks.onBuuGone();
+    }
+  }
+
+  private animateBuu(t: number, dt: number) {
+    const { npc, leaving } = this.buu!;
+    const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
+    npc.rig.root.position.set(npc.x, (npc.y ?? 0) + (leaving ? Math.sin(t * 5) * 0.05 : 0), npc.z);
+    npc.panicSign.visible = false;
+    const goal = talking ? this.talkAngle(npc, this.player) : leaving ? Math.atan2(npc.vx, npc.vz) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z);
+    npc.facing = this.angleLerp(npc.facing, goal, dt * 6);
+    npc.rig.root.rotation.y = npc.facing;
+    animateRabbit(npc.rig, "walk", false, 0, t, dt, talking ? "talk" : "cheer", talking ? this.voiceEnergy : 0);
+  }
+
+  private clearBuu() {
+    if (!this.buu) return;
+    this.actorsGroup.remove(this.buu.npc.rig.root);
+    this.buu.npc.rig.dispose();
+    this.buu = null;
+  }
+
+  private talkToBuu() {
+    const { buu } = this;
+    if (!buu) return;
+    const last = buu.talks >= BUU_LINES.length - 1;
+    this.openScenarioDialogue(buu.npc, "Buu", BUU_LINES[Math.min(buu.talks, BUU_LINES.length - 1)], last
+      ? [{ id: "close", label: "…Adiós, Buu" }]
+      : [{ id: "buu-more", label: buu.talks ? "Te veo los pies" : "¿Hola?" }, { id: "close", label: "Dejarlo tranquilo" }]);
+    buu.talks += 1;
+    audio.office("boo", 0.6);
+    if (last) buu.leaving = true;
   }
 
   /** Rato libre: el campamento sigue a lo suyo y los mandos son de la actividad. */
@@ -5896,6 +6014,7 @@ export class GameEngine {
       this.idleTimer = 0;
     }
     const free = this.camp?.active ? this.camp.pose() : null;
+    const deed = this.office?.pose() ?? null;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
@@ -5904,13 +6023,13 @@ export class GameEngine {
     this.rig.animate(
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
-        sit: free?.sit,
-        spraying: running && this.spraying,
+        sit: free?.sit || deed?.sit,
+        spraying: running && (this.spraying || !!deed?.reach),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
-        dancing: this.idleTimer > 8 && !this.inDialogue && !free,
-        eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating),
+        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.inDialogue && !free && !deed,
+        eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
       dt
@@ -5970,6 +6089,7 @@ export class GameEngine {
       const holding = this.interactHeld || this.padInteract;
       fx.decal(DECAL_RING, d.x, 0.048, d.z, Math.max(d.w, d.d) * 1.15, holding ? 0.75 : 0.4, 0xd8a24a, 0.4);
     }
+    if (this.promptOffice) fx.decal(DECAL_RING, this.promptOffice.x, 0.052, this.promptOffice.z, 1.35, 0.4 + Math.sin(t * 5) * 0.15, 0xf7d774, 0.4);
     if (this.promptKind === "camp" && this.promptSpot) {
       const { x, z, kind } = this.promptSpot;
       fx.decal(DECAL_RING, x, 0.052, z, kind === "tent" || kind === "canoe" ? 2.1 : 1.6, 0.5 + Math.sin(t * 5) * 0.2, 0xf7d774, 0.4);
@@ -6079,7 +6199,7 @@ export class GameEngine {
       }
       npc.rig.root.rotation.y = npc.facing;
       const scared = npc.state === "panic" && !talking && !calmWild;
-      const mood = talking || npc === this.safeTalk ? "walk" : calmWild ? "safe" : npc.state === "safe" ? "safe" : npc.state === "walk" ? "walk" : "panic";
+      const mood = talking || npc === this.safeTalk ? "walk" : calmWild ? "safe" : npc.state === "safe" ? (this.office && speed > 0.3 && this.settled ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
       npc.button = Math.max(0, npc.button - dt);
       npc.blink -= dt;
       if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
@@ -6087,7 +6207,7 @@ export class GameEngine {
         this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
-      const action = talking ? "talk" as const : isFox && this.camp?.active ? this.camp.palPose() : isFox && this.fox!.ally.spraying ? "spray" as const : undefined;
+      const action = talking ? "talk" as const : isFox && this.camp?.active ? this.camp.palPose() : isFox && this.fox!.ally.spraying ? "spray" as const : npc.busy ? "work" as const : undefined;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
@@ -6097,7 +6217,9 @@ export class GameEngine {
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
     }
 
+    if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
+    if (running) this.office?.ambient(dt);
     if (this.night) this.animateNight(t);
 
     // --- water stream
@@ -6465,7 +6587,13 @@ export class GameEngine {
     if (dp < 1.5 && ahead > 0.55 && this.actionCooldown === 0) {
       npc.vx = dampSimple(npc.vx, 0, dt * 3);
       npc.vz = dampSimple(npc.vz, 0, dt * 3);
+      npc.busy = false;
       if (!this.safeTalk || dp < Math.hypot(this.player.x - this.safeTalk.x, this.player.z - this.safeTalk.z)) this.safeTalk = npc;
+      return;
+    }
+    npc.busy = false;
+    if (this.settled) {
+      npc.busy = this.office!.work(npc.id, npc, dt);
       return;
     }
     if (npc.safePause > 0) {
@@ -6744,8 +6872,19 @@ export class GameEngine {
     const near = calm ? this.camp!.near(this.player.x, this.player.z) : null;
     const chatty = this.promptNpc && !(this.promptNpc === this.fox?.npc && this.fox.ally.mode === "follow") && npcDist < 1.15;
     this.promptSpot = null;
+    this.promptOffice = null;
+    const ghost = this.buu && !this.buu.leaving && Math.hypot(this.player.x - this.buu.npc.x, this.player.z - this.buu.npc.z) < 1.6 ? this.buu.npc : null;
 
-    if (this.safeTalk && !this.scenarioId) {
+    if (ghost) {
+      kind = "talk";
+      label = "¿Un fantasma?";
+      target = { x: ghost.x, z: ghost.z };
+      if (this.interactQueued && this.actionCooldown === 0) {
+        this.interactQueued = false;
+        this.talkToBuu();
+        return;
+      }
+    } else if (this.safeTalk && !this.scenarioId) {
       kind = "talk";
       label = this.safeTalk.name;
       target = { x: this.safeTalk.x, z: this.safeTalk.z };
@@ -6828,6 +6967,22 @@ export class GameEngine {
       } else if (debris) {
         kind = "debris";
         target = { x: debris.x, z: debris.z };
+      } else if (this.office && this.cleared && this.fires.length === 0 && this.climbY === 0) {
+        const found = this.office.near(this.player.x, this.player.z);
+        if (found) {
+          kind = "office";
+          label = found.label;
+          target = { x: found.spot.x, z: found.spot.z };
+          this.promptOffice = found.spot;
+          if (this.interactQueued && this.actionCooldown === 0) {
+            this.interactQueued = false;
+            this.office.start(found.spot);
+            this.actionCooldown = 0.4;
+            this.stillTime = 0;
+            this.emitHud();
+            return;
+          }
+        }
       }
     }
 
@@ -7039,7 +7194,9 @@ export class GameEngine {
       nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
       tutorial,
-      activity: this.camp?.hud() ?? null,
+      activity: this.camp?.hud() ?? (this.office?.caption
+        ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: this.office.caption, arrows: null, aim: null }
+        : null),
       xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {

@@ -1,0 +1,50 @@
+/** Textos de la oficina en calma: libros, tareas, pequeños gestos y el fantasma. */
+
+/** Clásicos de todo el mundo: título, autoría y lugar. */
+export const BOOKS: Array<[title: string, author: string, place: string]> = [
+  ["Sueño en el pabellón rojo", "Cao Xueqin", "China"], ["Viaje al Oeste", "Wu Cheng'en", "China"], ["Diario de un loco", "Lu Xun", "China"],
+  ["La historia de Genji", "Murasaki Shikibu", "Japón"], ["Kokoro", "Natsume Sōseki", "Japón"], ["Gitanjali", "Rabindranath Tagore", "India"],
+  ["El Ramayana", "Valmiki", "India"], ["Las mil y una noches", "Anónimo", "Oriente Medio"], ["El libro de los reyes", "Ferdousí", "Persia"],
+  ["Poema de Gilgamesh", "Anónimo", "Mesopotamia"], ["El callejón de los milagros", "Naguib Mahfuz", "Egipto"], ["Todo se desmorona", "Chinua Achebe", "Nigeria"],
+  ["Mi carta más larga", "Mariama Bâ", "Senegal"], ["Epopeya de Sundiata", "Tradición oral", "Mali"], ["La Odisea", "Homero", "Grecia"],
+  ["La divina comedia", "Dante Alighieri", "Italia"], ["Don Quijote de la Mancha", "Miguel de Cervantes", "España"], ["Hamlet", "William Shakespeare", "Inglaterra"],
+  ["Frankenstein", "Mary Shelley", "Inglaterra"], ["Los miserables", "Victor Hugo", "Francia"], ["El principito", "Antoine de Saint-Exupéry", "Francia"],
+  ["Fausto", "J. W. von Goethe", "Alemania"], ["La metamorfosis", "Franz Kafka", "Chequia"], ["Crimen y castigo", "Fiódor Dostoyevski", "Rusia"],
+  ["Anna Karénina", "León Tolstói", "Rusia"], ["Libro del desasosiego", "Fernando Pessoa", "Portugal"], ["Pippi Calzaslargas", "Astrid Lindgren", "Suecia"],
+  ["Moby Dick", "Herman Melville", "Estados Unidos"], ["Mujercitas", "Louisa May Alcott", "Estados Unidos"], ["Beloved", "Toni Morrison", "Estados Unidos"],
+  ["Ana de las Tejas Verdes", "L. M. Montgomery", "Canadá"], ["Popol Vuh", "Pueblo k'iche'", "Guatemala"], ["Pedro Páramo", "Juan Rulfo", "México"],
+  ["Cien años de soledad", "Gabriel García Márquez", "Colombia"], ["Rayuela", "Julio Cortázar", "Argentina"], ["Ficciones", "Jorge Luis Borges", "Argentina"],
+  ["Martín Fierro", "José Hernández", "Argentina"], ["Desolación", "Gabriela Mistral", "Chile"], ["Canto general", "Pablo Neruda", "Chile"],
+  ["Los ríos profundos", "José María Arguedas", "Perú"], ["Trilce", "César Vallejo", "Perú"], ["Raza de bronce", "Alcides Arguedas", "Bolivia"],
+  ["Huasipungo", "Jorge Icaza", "Ecuador"], ["Doña Bárbara", "Rómulo Gallegos", "Venezuela"], ["Memorias póstumas de Blas Cubas", "Machado de Assis", "Brasil"],
+  ["Cuentos de la selva", "Horacio Quiroga", "Uruguay"], ["Yo el Supremo", "Augusto Roa Bastos", "Paraguay"], ["El reino de este mundo", "Alejo Carpentier", "Cuba"],
+];
+
+export const MAILS = [
+  "Asunto: Simulacro del jueves. Traed zapatos cómodos.", "Asunto: ¿Quién se comió mi zanahoria? Tercer aviso.",
+  "Asunto: Gracias. Solo eso. Gracias.", "Asunto: Revisión de extintores al día. Firmado, Olga.",
+  "Asunto: Hoy se sale a la hora. Es una orden bonita.", "Tienes 312 correos sin leer. Pueden esperar.",
+];
+export const CALM_THOUGHTS = [
+  "Un peón también cruza el tablero, paso a paso.", "Respirar. Mirar. Mover. En ese orden.",
+  "No hace falta ver toda la partida. Basta con la próxima jugada.", "Hay silencio. Hoy, eso ya es ganar.",
+];
+export const SIT_THOUGHTS = [
+  "Un minuto sentado también es parte del trabajo.", "Qué silla tan buena. Con razón nadie quería irse.", "Todo apagado. Todos bien. Puedo aflojar los hombros.",
+];
+export const FRIDGE_NOTES = [
+  "Una nota: «El yogur es de Vera. El valor, de quien lo toque».", "Luz, frío y media tarta. Nada que apagar aquí.", "Tres zanahorias con nombre y apellido.",
+];
+
+/** Lo que dicen al volver al puesto: el trabajo pendiente no espera a nadie. */
+export const WORK_LINES = [
+  "Mucho incendio, mucho incendio, pero este informe no se escribe solo.", "Voy con dos horas de retraso. Tengo excusa, eso sí. Y de las buenas.",
+  "¿Ves esa pila de papeles? Esta mañana era el doble. Lo digo con pena y con alivio.", "Reviso esto, archivo aquello y saludo a la planta. En ese orden.",
+  "Aún queda trabajo pendiente. Por suerte, también quedamos nosotros.", "Mi lista decía «apagar el ordenador». Casi se nos va la mano.",
+  "Hoy trabajo con la puerta despejada y la salida a la vista. Se piensa mejor.", "Vuelvo a mi puesto. El café está frío, y mira, me alegro.",
+  "Si me concentro mucho, no me tiemblan las patas. Funciona.", "He desenchufado lo que no uso. Me siento la persona más responsable del piso.",
+  "¡Sube tranquilo! Nosotros nos ocupamos de que esto vuelva a parecer una oficina.", "Un paso, una carpeta, otro paso. Así se vuelve a la normalidad.",
+];
+
+/** El tipo de la sábana. Cada aparición, tres intentos de asustar. */
+export const BUU_LINES = ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me voy."];

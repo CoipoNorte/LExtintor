@@ -1,5 +1,6 @@
 import type { HudState, LevelInfo } from "@/game/engine";
-import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_NAMES } from "@/game/extinguishers";
+import { EXTINGUISHER_NAMES } from "@/game/extinguishers";
+import ExtinguisherMark from "./ExtinguisherMark";
 
 const INK = "#3a2c21";
 
@@ -53,14 +54,15 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           <path d="M-3 2.4 L-1.4 -1.6 L0.4 0.4 L1.8 -2.2 L3.2 2.4 Z" fill="#a87a4b" stroke={INK} strokeWidth="0.8" strokeLinejoin="round" />
         </g>
       ))}
-      {/* Los extintores se ven siempre: color y letra, como sus carteles. */}
+      {/* Los extintores se ven siempre: su silueta de verdad y su letra. */}
       {level?.stations.map((st, i) => {
-        const w = st.extinguisher.length > 2 ? 15 : st.extinguisher.length > 1 ? 12.5 : 10.5;
+        const w = st.extinguisher.length > 2 ? 24 : st.extinguisher.length > 1 ? 20 : 16;
         return (
-          <g key={i} transform={`translate(${inside(X(st.x), (w * size) / 2, W).toFixed(1)} ${inside(Y(st.z), 5.2 * size, H).toFixed(1)}) scale(${size})`}>
+          <g key={i} transform={`translate(${inside(X(st.x), (w * size) / 2, W).toFixed(1)} ${inside(Y(st.z), 6.4 * size, H).toFixed(1)}) scale(${size})`}>
             <title>{`Extintor ${EXTINGUISHER_NAMES[st.extinguisher]}`}</title>
-            <rect x={-w / 2} y="-5.2" width={w} height="10.4" rx="3" fill={EXTINGUISHER_MAP_COLORS[st.extinguisher]} stroke={INK} strokeWidth="1" />
-            <text textAnchor="middle" y="0.4" dominantBaseline="central" fontSize="7.6" fontWeight="800" letterSpacing="-0.3" fill={st.extinguisher === "ABC" ? "#fff" : "#1c150f"}>{st.extinguisher}</text>
+            <rect x={-w / 2} y="-6.4" width={w} height="12.8" rx="4" fill="#fffaf0" stroke={INK} strokeWidth="0.9" />
+            <g transform={`translate(${-w / 2 + 5} 0) scale(0.92)`}><ExtinguisherMark type={st.extinguisher} /></g>
+            <text textAnchor="middle" x={4.6} y="0.4" dominantBaseline="central" fontSize="7.4" fontWeight="800" letterSpacing="-0.4" fill="#1c150f">{st.extinguisher}</text>
           </g>
         );
       })}

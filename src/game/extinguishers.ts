@@ -111,29 +111,19 @@ export interface ExtinguisherVisual {
   band: string;
   bandText: string;
 }
-export const EXTINGUISHER_MAP_COLORS: Record<ExtinguisherType, string> = {
-  A: "#d8dee6",
-  B: "#ff8a3d",
-  ABC: "#ff4d4d",
-  BC: "#b088ff",
-  D: "#f5c542",
-  K: "#4fd1e8",
-  X: "#f6c445",
-};
-
 export const EXTINGUISHER_VISUALS: Record<ExtinguisherType, ExtinguisherVisual> = {
-  // Tipo A: cuerpo plateado (acero inoxidable).
-  A: { body: "#b8bfc6", band: "#f5f0e6", bandText: "#2a2119" },
-  // Tipo ABC: cuerpo rojo con banda azul.
+  // Tipo A (agua): acero inoxidable, con la banda verde de su clase.
+  A: { body: "#c3cad0", band: "#2e7d46", bandText: "#ffffff" },
+  // Tipo ABC (polvo): rojo con banda azul, como en la norma europea.
   ABC: { body: "#c1272d", band: "#2456a6", bandText: "#ffffff" },
-  // Tipo BC: cuerpo rojo con banda negra.
+  // Tipo BC (CO₂): rojo con banda negra.
   BC: { body: "#c1272d", band: "#1b1b1d", bandText: "#ffffff" },
-  // Tipo B: cuerpo rojo con banda negra.
-  B: { body: "#c1272d", band: "#1b1b1d", bandText: "#ffffff" },
+  // Tipo B (espuma): rojo con banda crema.
+  B: { body: "#c1272d", band: "#f0dfae", bandText: "#2a2119" },
   // Tipo D: cuerpo amarillo.
   D: { body: "#e3a008", band: "#3b3832", bandText: "#2a2119" },
-  // Tipo K: cuerpo blanco.
-  K: { body: "#f5f0e6", band: "#17171a", bandText: "#2a2119" },
+  // Tipo K (acetato de potasio): acero inoxidable con banda amarilla.
+  K: { body: "#dde2e4", band: "#f0c419", bandText: "#2a2119" },
   // Tipo X: cuerpo amarillo queso con manchas redondas más oscuras. Apaga todas las clases.
   X: { body: "#f7c948", band: "#c98a18", bandText: "#3a2508" },
 };

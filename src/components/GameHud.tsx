@@ -1,3 +1,4 @@
+import { usePeel } from "./peel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { bindings, keyLabel, type LayoutProfile } from "@/game/controls";
@@ -45,6 +46,12 @@ function sentence(text: string) {
     .replace(/\b(abc|bc|co2)\b/gi, (code) => code.toUpperCase());
 }
 
+/** Aviso que se pega arriba y se despega al caducar. */
+function Note({ children, className, sound = 0 }: { children: ReactNode; className?: string; sound?: number }) {
+  const ref = usePeel<HTMLParagraphElement>({ sound, pop: 0 });
+  return <p ref={ref} className={className}>{children}</p>;
+}
+
 /** Qué hará el botón de acción ahora mismo. */
 export function promptText(hud: HudState): string | null {
   const name = hud.promptLabel?.replace(/^Conejo /, "");
@@ -54,7 +61,7 @@ export function promptText(hud: HudState): string | null {
     case "stairs": return hud.tutorial ? "Salir por la puerta" : "Subir la escalera";
     case "debris": return "Mantén para apartar";
     case "cheese": return "Comer";
-    case "camp": return hud.promptLabel;
+    case "camp": case "office": return hud.promptLabel;
     case "exit": return "Salir del campamento";
     case "door": return hud.promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona";
     default: return hud.nearExtinguisher ? "Cambiar de extintor" : null;
@@ -188,7 +195,7 @@ export default function GameHud({
           </div>
         )}
         <div className="hud-line" aria-live="polite">
-          {toast ? <p key={toast.id} className={cn("toast-in", `is-${toast.kind}`)}>{sentence(toast.message)}</p> : goal ? <p key="goal">{goal}</p>
+          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : goal ? <Note key="goal">{goal}</Note>
             : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><GoalIcon className="h-4 w-4" /></button> : null}
         </div>
       </div>

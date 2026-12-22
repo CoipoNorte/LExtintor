@@ -44,6 +44,7 @@ import {
 } from "@/game/storage";
 import type { ScenarioId } from "@/game/scenarios";
 import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
+import { BUU_GOAL, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
 import SettingsModal from "@/components/SettingsModal";
 import { heroInfo, type HeroId } from "@/game/hero";
@@ -217,6 +218,21 @@ export default function App() {
       onDuelEnd: (result) => {
         setDuel({ ...result, record: result.won && !engineRef.current?.usedX && saveDuelTime(result.levelId, result.time) });
         if (result.won) unlockHero("fox");
+      },
+      onRabbitHole: () => {
+        engineRef.current?.toMenu();
+        setToasts([]);
+        setRecordsOpen(false);
+        setMapOpen(false);
+        setDebugOpen(false);
+        setResult(null);
+        setClearInfo(null);
+        setScreen("menu");
+      },
+      onBuuGone: () => {
+        const seen = countBuu();
+        if (seen >= BUU_GOAL) unlockHero("buu");
+        if (seen <= BUU_GOAL) addToast(seen < BUU_GOAL ? `Buu atravesó el muro… (${seen} de ${BUU_GOAL})` : "Buu quiere venir contigo.", "good");
       },
       onTutorialFall: () => {
         engineRef.current?.toMenu();

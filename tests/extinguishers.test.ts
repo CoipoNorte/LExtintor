@@ -64,12 +64,13 @@ describe("extinguisher covers", () => {
     expect(st.z).toBeGreaterThan(room.z0)
     expect(st.z).toBeLessThan(room.z1)
   })
-  it("visuales fieles: D amarillo con banda oscura y K negro mate, resto rojo", () => {
+  it("visuales fieles: cada extintor lleva el cuerpo y la banda de su agente, y no hay dos iguales", () => {
     expect(EXTINGUISHER_VISUALS.D.body).toBe("#e3a008")
     expect(EXTINGUISHER_VISUALS.D.band).toBe("#3b3832")
-    expect(EXTINGUISHER_VISUALS.K.body).toBe("#f5f0e6")
-    expect(EXTINGUISHER_VISUALS.K.band).toBe("#17171a")
+    expect(EXTINGUISHER_VISUALS.K.body).toBe("#dde2e4")
+    expect(EXTINGUISHER_VISUALS.K.band).toBe("#f0c419")
     expect(EXTINGUISHER_VISUALS.ABC.body).toBe("#c1272d")
+    expect(new Set(Object.values(EXTINGUISHER_VISUALS).map((v) => v.body + v.band)).size).toBe(7)
   })
 })
 

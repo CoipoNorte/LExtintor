@@ -4,7 +4,8 @@ import type { DuelResult, FloorClearInfo, GameOverInfo, HudState, LevelInfo } fr
 import type { ScoreEntry } from "@/game/storage";
 import type { SaveStatus } from "@/hooks/useProgress";
 import { formatScore } from "@/game/storage";
-import { EXTINGUISHER_MAP_COLORS, EXTINGUISHER_ORDER } from "@/game/extinguishers";
+import { EXTINGUISHER_ORDER } from "@/game/extinguishers";
+import ExtinguisherMark from "./ExtinguisherMark";
 import SaveIndicator from "./SaveIndicator";
 import Minimap from "./Minimap";
 import { objective } from "./GameHud";
@@ -92,10 +93,7 @@ export function RouteMapOverlay({
         <span className="uppercase tracking-[0.08em] text-ink-soft/55">Extintores:</span>
         {EXTINGUISHER_ORDER.map((type) => (
           <span key={type} className="flex items-center gap-1">
-            <span
-              className="h-2.5 w-2.5 rounded-full border border-ink/35"
-              style={{ background: EXTINGUISHER_MAP_COLORS[type] }}
-            />
+            <svg viewBox="-5 -6.4 11 12.8" className="h-5 w-4" aria-hidden="true"><ExtinguisherMark type={type} /></svg>
             {type}
           </span>
         ))}

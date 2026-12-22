@@ -232,7 +232,7 @@ export function saveDuelTime(level: string, time: number): boolean {
 
 /** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
 export function clearGameKeys() {
-  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY];
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:buu:v1"];
   try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
 }
 

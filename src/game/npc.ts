@@ -74,8 +74,8 @@ function addFace(add: Add, eye: Add, fine: Add, l: RabbitLook) {
       add(sphere, l.mark, [0.15, 0.7, -0.07], [0.09, 0.085, 0.1]);
     }
     // Hociquito partido: lo justo para que se lea como conejo.
-    for (const sx of [-1, 1]) add(sphere, l.light, [sx * 0.026, 0.614, 0.192], [0.036, 0.026, 0.028]);
-    fine(dot, NOSE, [0, 0.64, 0.222], [0.018, 0.013, 0.01]);
+    if (l.outfit !== "sheet") for (const sx of [-1, 1]) add(sphere, l.light, [sx * 0.026, 0.614, 0.192], [0.036, 0.026, 0.028]);
+    if (l.outfit !== "sheet") fine(dot, NOSE, [0, 0.64, 0.222], [0.018, 0.013, 0.01]);
     // Dientes de conejo: dos palas con la punta redondeada.
     if (l.gear.includes("teeth")) for (const sx of [-1, 1]) {
       fine(box, "#fffdf6", [sx * 0.0115, 0.59, 0.215], [0.021, 0.022, 0.009]);
@@ -232,6 +232,21 @@ function addClothes(add: Add, l: RabbitLook) {
       for (const sx of [-1, 1]) add(box, l.cloth, [sx * 0.075, 0.445, 0.142], [0.028, 0.12, 0.014], [-0.75, 0, sx * 0.16]);
       add(box, l.trim, [0, 0.225, 0.229], [0.13, 0.06, 0.012], [0.28, 0, 0]);
       break;
+  }
+  if (l.outfit === "sheet") {
+    // Sábana hasta el suelo, con el bajo ondulado y un remiendo.
+    add(torso, l.cloth, at, [0.232, 0.27, 0.216]);
+    add(cone, l.cloth, [0, 0.21, 0], [0.29, 0.3, 0.27]);
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      add(sphere, i % 2 ? l.cloth : l.trim, [Math.sin(a) * 0.268, 0.075, Math.cos(a) * 0.25], [0.074, 0.05, 0.07]);
+    }
+    const spots: Array<[number, number, number]> = l.trim === "#e3dcf2" ? [[0.75, 0.22, 0.3]] : [[0.6, 0.3, 0], [-0.5, 0.2, 1], [-0.95, 0.35, 2], [1.4, 0.2, 1], [2.3, 0.3, 0], [-2.2, 0.24, 2], [3.1, 0.2, 1], [0.1, 0.17, 2]];
+    for (const [a, y, turn] of spots) {
+      const [spot, angle] = onTorso([0.262, 0.32, 0.246], a, y, 0.004, turn);
+      if (spots.length === 1) add(box, l.mark, spot, [0.07, 0.062, 0.01], angle);
+      else for (let k = 0; k < 4; k++) add(dot, k % 2 ? "#fffaf2" : l.mark, [spot[0] + Math.cos(k * 1.57) * 0.017, spot[1] + Math.sin(k * 1.57) * 0.017, spot[2]], [0.014, 0.014, 0.007], angle);
+    }
   }
   if (l.outfit === "office") {
     // Camisa de vestir con cuello, cinturón y pantalón de tela.
@@ -446,7 +461,7 @@ function earGeometry(l: RabbitLook, side: number): THREE.BufferGeometry {
   };
   const parts = [
     place(colorize(capsule, l.fur), center, 0, [0.06 * wide, 0.07 * len, 0.036]),
-    place(colorize(capsule, PINK), center, 0.02, [0.037 * wide, 0.052 * len, 0.024]),
+    place(colorize(capsule, l.outfit === "sheet" ? l.trim : PINK), center, 0.02, [0.037 * wide, 0.052 * len, 0.024]),
   ];
   if (l.earTips) parts.push(place(colorize(sphere, l.mark), center + 0.095 * len, 0.002, [0.063 * wide, 0.06, 0.042]));
   return merge(parts);

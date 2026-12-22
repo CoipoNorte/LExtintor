@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
-import { CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_FLORAL, BUU_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
 
 /**
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox";
+export type WhoId = "momo" | "scientist" | "fox" | "buu";
 export type HeroKind = "mouse" | "rabbit" | "fox";
 
 export interface HeroInfo {
@@ -44,10 +44,17 @@ export const HEROES: HeroInfo[] = [
     about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.",
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
+  {
+    id: "buu", who: "buu", outfit: "Sábana blanca", kind: "rabbit", name: "Buu", title: "Fantasma (dice)",
+    about: "Nadie sabe quién hay debajo. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.",
+    treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Un fantasma que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
+  },
 ];
 const suit = (from: HeroId, extra: Pick<HeroInfo, "id" | "outfit" | "title" | "about">): HeroInfo => ({ ...HEROES.find((hero) => hero.id === from)!, ...extra });
 HEROES.splice(4, 0, suit("scientist", { id: "scientist-fire", outfit: "Uniforme de bombero", title: "Profesor de guardia", about: "De la pizarra al pasillo: hoy la clase es práctica." }));
-HEROES.push(suit("fox", { id: "fox-casual", outfit: "Tarde libre", title: "Zorro fuera de turno", about: "Camisa de hojas y corbata floja. El extintor, siempre a mano." }));
+HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tarde libre", title: "Zorro fuera de turno", about: "Camisa de hojas y corbata floja. El extintor, siempre a mano." }));
+
+HEROES.push(suit("buu", { id: "buu-floral", outfit: "Sábana de flores", title: "Fantasma de primavera", about: "La sábana buena, la de las visitas." }));
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.who);
 export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
@@ -161,6 +168,8 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
+  if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
+  if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);
   const rig = createRat(mobile, id);
   return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
 }

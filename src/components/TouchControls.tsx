@@ -256,7 +256,7 @@ function TouchControls({
               ? "Hablar"
               : promptKind === "exit"
                 ? "Salir"
-                : promptKind === "door" || promptKind === "camp"
+                : promptKind === "door" || promptKind === "camp" || promptKind === "office"
                   ? promptLabel ?? "Entrar"
                   : "Calmar";
 
@@ -280,6 +280,11 @@ function TouchControls({
       <CheeseGlyph treat={treat} />
     ) : promptKind === "camp" && promptCamp ? (
       <CampGlyph kind={promptCamp} />
+    ) : promptKind === "office" ? (
+      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 12.500V6.200a1.500 1.500 0 0 1 3 0V11l5.200 1.100a2 2 0 0 1 1.600 2.200l-.5 3.500A3.700 3.700 0 0 1 14.600 21h-2.200a4 4 0 0 1-3.200-1.600L5.800 15a1.500 1.500 0 0 1 2.300-1.900z" />
+        <path d="M6.500 6.500a4 4 0 0 1 8 0M17.500 4l1.500-1.500M19 7.500h2" />
+      </svg>
     ) : promptKind === "talk" ? (
       <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 4V16H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
@@ -448,7 +453,7 @@ function TouchControls({
                         ? "Hablar con el conejo"
                         : promptKind === "door"
                           ? promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona"
-                        : promptKind === "camp"
+                        : promptKind === "camp" || promptKind === "office"
                           ? promptLabel ?? "Usar"
                         : promptKind === "exit"
                           ? "Salir del campamento"
@@ -462,7 +467,7 @@ function TouchControls({
               promptKind === "debris" && "rescue-btn--debris",
               promptKind === "stairs" && "rescue-btn--stairs",
               promptKind === "cheese" && "rescue-btn--cheese",
-              (promptKind === "talk" || promptKind === "camp") && "rescue-btn--talk",
+              (promptKind === "talk" || promptKind === "camp" || promptKind === "office") && "rescue-btn--talk",
               (promptKind === "door" || promptKind === "exit") && "rescue-btn--stairs",
               calming && "pressed"
             )}
@@ -495,7 +500,7 @@ function TouchControls({
                   ? "bg-[#8a6a48]"
                   : promptKind === "cheese"
                     ? "bg-[#f7c948] text-ink"
-                    : promptKind === "talk" || promptKind === "camp"
+                    : promptKind === "talk" || promptKind === "camp" || promptKind === "office"
                       ? "bg-[#e2c06a] text-ink"
                       : promptKind === "exit"
                         ? "bg-[#7fb38b] text-ink"

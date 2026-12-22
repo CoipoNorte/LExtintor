@@ -1081,3 +1081,10 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-caption b { display: block; color: #b9481f; font-family: var(--font-display); font-size: 13px; }
 .act-low .act-caption { position: static; transform: none; }
 @media (prefers-reduced-motion: reduce) { .hud-score, .act-result { animation: none; } }
+
+/* Papelitos que se despegan: copia muda que se levanta por una esquina. */
+.peeling { z-index: 120; pointer-events: none; animation: peelOff 0.24s cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important; transform-origin: 85% 0; }
+.modal-screen.peeling { animation: peelVeil 0.24s ease-in forwards !important; }
+.modal-screen.peeling > * { animation: peelOff 0.24s cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important; transform-origin: 85% 0; }
+@keyframes peelOff { 25% { transform: rotate(-0.8deg) translateY(2px); opacity: 1; } to { transform: translateY(-26px) rotate(2.4deg) scale(0.94); opacity: 0; } }
+@keyframes peelVeil { to { background-color: transparent; backdrop-filter: none; } }

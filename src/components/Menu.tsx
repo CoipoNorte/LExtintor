@@ -1,3 +1,4 @@
+import { usePeel } from "./peel";
 import { useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { CloseIcon } from "./Icons";
@@ -28,6 +29,7 @@ export function Modal({
   label?: string;
 }) {
   // Ignora el toque que ya estaba en curso al abrirse; el siguiente ya vale.
+  const sheet = usePeel<HTMLDivElement>();
   const strayTouch = useRef<boolean | null>(null);
   if (strayTouch.current === null) strayTouch.current = pressed.size > 0;
   const blockStrayClick = (event: MouseEvent) => {
@@ -38,6 +40,7 @@ export function Modal({
   };
   return (
     <div
+      ref={sheet}
       className="modal-screen overlay-in"
       onPointerDownCapture={() => { strayTouch.current = false; }}
       onClickCapture={blockStrayClick}

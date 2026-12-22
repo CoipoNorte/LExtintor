@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { DialogueHud } from "@/game/engine";
 import { cn } from "@/utils/cn";
 import { PauseIcon } from "./Icons";
+import { usePeel } from "./peel";
 
 interface Props {
   dialogue: DialogueHud;
@@ -18,6 +19,7 @@ interface Props {
 export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: Props) {
   const written = dialogue.revealed >= dialogue.text.length;
   const { options } = dialogue;
+  const box = usePeel<HTMLDivElement>();
   const list = useRef<HTMLDivElement>(null);
   // El toque que abrió la charla termina aquí encima: ese clic no cuenta. Sin
   // esto el texto salía entero de golpe y nadie llegaba a oír la voz.
@@ -38,7 +40,7 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
         />}
       <button type="button" className="hud-btn talk-pause" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       <div className="talk-stage">
-        <div className="talk-box">
+        <div ref={box} className="talk-box">
           <div className="talk-name" style={{ background: dialogue.tone }}>
             <b>{dialogue.speaker}</b> <span className="talk-role">{dialogue.role}</span>
           </div>

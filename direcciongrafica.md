@@ -455,3 +455,11 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 - Cada especie conserva los rasgos que la hacen reconocible (hocico, orejas, cola). Dientes rectos en ratones, redondeados en conejos y boca cerrada en quienes tienen colmillos.
 - El halo dorado de la escalera está arriba, donde se pulsa el botón, y solo aparece con el piso despejado.
 - El límite de fotogramas mide tiempo real (`src/game/framePacer.ts`): a 24, 30 o 40 fps el juego va a la misma velocidad.
+
+## Oficina en calma y extintores (0.19)
+
+- Con el piso despejado y todos a salvo, los conejos vuelven a sus puestos (`src/game/officeLife.ts`): sala cercana primero, después cualquiera, 15 segundos por puesto.
+- Casi todos los muebles tienen un gesto corto para el jugador. Andar lo interrumpe siempre.
+- Buu aparece en una esquina junto al muro de fuera y se va atravesándolo. Tres visitas lo desbloquean.
+- Cada extintor tiene la forma del real (`src/game/extinguisherModel.ts`): banda por agente, bocina ancha y sin manómetro en el CO₂, lanza larga en metales. El mapa usa la misma silueta y los mismos colores (`ExtinguisherMark`).
+- Menús, diálogos y avisos se despegan como un papelito, con un sonido suave (`usePeel`).

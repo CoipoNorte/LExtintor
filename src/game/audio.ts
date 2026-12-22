@@ -2,6 +2,7 @@ import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
 type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
+export type OfficeSfx = "page" | "flip" | "bubbles" | "bowl" | "disco" | "boo" | "pop" | "peel";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
 export const EXTINGUISHER_SOUND_OPTS: Record<ExtinguisherSfx, { freq: number; vol: number }> = {
@@ -324,6 +325,26 @@ export class AudioEngine {
     src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
     src.start(t);
     src.stop(t + dur + 0.05);
+  }
+
+  /** Sonidos suaves de la oficina en calma y de la interfaz. */
+  office(name: OfficeSfx, volume = 1) {
+    if (!this.ctx || volume < 0.02) return;
+    const v = volume;
+    if (name === "page") this.burst(0.13, 2600, "bandpass", 0.1 * v, 1400);
+    else if (name === "flip") {
+      this.burst(0.2, 900, "bandpass", 0.1 * v, 900);
+      this.droplet(this.ctx.currentTime + 0.12, 520, 0.05 * v, 0);
+    } else if (name === "bubbles") for (let i = 0; i < 7; i++) this.droplet(this.ctx.currentTime + i * 0.17 + Math.random() * 0.07, 190 + Math.random() * 230, 0.13 * v, (Math.random() - 0.5) * 0.5);
+    else if (name === "bowl") for (const [f, g] of [[262, 0.1], [524, 0.05], [787, 0.022]]) this.tone(f, 0, 3.4, "sine", g * v);
+    else if (name === "disco") for (let i = 0; i < 24; i++) {
+      this.tone([131, 131, 196, 156][i % 4], i * 0.24, 0.18, "triangle", 0.09 * v);
+      if (i % 2) this.tone([523, 622, 784, 932][(i >> 1) % 4], i * 0.24, 0.12, "triangle", 0.045 * v);
+    }
+    else if (name === "boo") for (const [f, at] of [[330, 0], [294, 0.16], [247, 0.34]]) this.tone(f, at, 0.42, "sine", 0.09 * v);
+    // Papelito que se pega y se despega.
+    else if (name === "pop") { this.tone(440, 0, 0.07, "sine", 0.05 * v); this.tone(660, 0.045, 0.09, "sine", 0.045 * v); }
+    else { this.burst(0.09, 1900, "bandpass", 0.05 * v, 1500); this.tone(560, 0.02, 0.08, "sine", 0.045 * v); this.tone(390, 0.07, 0.1, "sine", 0.035 * v); }
   }
 
   sfx(name: Sfx, volume?: number) {
