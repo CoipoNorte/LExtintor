@@ -18,8 +18,8 @@
     { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "./screenshots/mobile.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "Apaga un foco y ayuda a un conejo a evacuar." },
-    { "src": "./screenshots/wide.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Recorre el circuito y lleva al equipo a la escalera." }
+    { "src": "./screenshots/mobile.png", "sizes": "887x1774", "type": "image/png", "form_factor": "narrow", "label": "Apaga un foco y ayuda a un conejo a evacuar." },
+    { "src": "./screenshots/wide.png", "sizes": "1672x941", "type": "image/png", "form_factor": "wide", "label": "Recorre el circuito y lleva al equipo a la escalera." }
   ],
   "shortcuts": [
     {

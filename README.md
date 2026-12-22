@@ -119,7 +119,7 @@ Stack: **React 19 + TypeScript + Vite + Tailwind CSS 4 + Three.js**.
 
 ```bash
 npx tsc --noEmit
-npx tsx --test tests/*.test.ts
+npm test          # todas las pruebas de lógica (Vitest)
 npx playwright install --with-deps chromium
 npx playwright test
 npm run build

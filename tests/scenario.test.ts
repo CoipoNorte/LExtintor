@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { blocksPoint } from "../src/game/geometry";
 import { levelColliders } from "../src/game/level";

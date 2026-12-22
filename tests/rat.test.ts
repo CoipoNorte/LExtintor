@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { vi, test } from "vitest";
 import * as THREE from "three";
 import { animateRat, createRat, type RatPose } from "../src/game/rat";
+
+// createRat dibuja la etiqueta del extintor en un canvas 2D; en Node basta con uno simulado.
+vi.stubGlobal("document", {
+  createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {}, clearRect() {}, fillText() {} }) }),
+});
 
 const idle: RatPose = { speed: 0, spraying: false, heat: false, cheer: false, blocked: false };
 

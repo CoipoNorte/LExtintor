@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -24,6 +24,8 @@ test("manifest icons and screenshots exist with the declared sizes", () => {
     assert.equal(pngSize(path), icon.sizes, `${path} size mismatch`);
   }
   for (const shot of manifest.screenshots) {
-    assert.ok(existsSync(`public/${shot.src.replace("./", "")}`), `missing screenshot ${shot.src}`);
+    const path = `public/${shot.src.replace("./", "")}`;
+    assert.ok(existsSync(path), `missing screenshot ${shot.src}`);
+    assert.equal(pngSize(path), shot.sizes, `${path} size mismatch`);
   }
 });

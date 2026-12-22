@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { generateLevel, GENERATOR_VERSION } from "../src/game/level";
 import { readProgress, writeProgress, validSave, type RunSave } from "../src/game/progress";
