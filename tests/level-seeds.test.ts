@@ -5,9 +5,10 @@ import { SAFE_SHOT_MAX, SAFE_SHOT_MIN, SPRAY_RANGE } from "../src/game/balance";
 import { blocksPoint, clearLine } from "../src/game/geometry";
 
 // En archivo aparte: es la prueba más lenta y así corre en paralelo con level.test.ts.
-test("300 seeded arcade floors have safe fires, connected doors and no dead-end sectors", () => {
+// 300 semillas en tres tramos, para poder ejecutarlos en paralelo.
+test.each([[0, 100], [100, 200], [200, 300]])("seeded arcade floors %i-%i have safe fires, connected doors and no dead-end sectors", (from, to) => {
   const topologies = new Set<string>();
-  for (let seed = 0; seed < 300; seed++) {
+  for (let seed = from; seed < to; seed++) {
     const level = generateLevel(seed % 25 + 1, seed);
     const nav = inspectNavigation(level);
     assert.equal(nav.playerClear, true, `spawn ${seed}`);

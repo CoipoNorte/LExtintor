@@ -1,4 +1,4 @@
-import { MusicTransport, type MusicScene } from "./music";
+import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
 type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese";
@@ -33,11 +33,12 @@ class AudioEngine {
   private dropActive = false;
   private music: MusicTransport | null = null;
   private musicEnabled = true;
-  private musicVolume = 0.45;
-  private stepVolume = 0.5;
-  private fireVolume = 0.3;
+  private musicVolume = 0.4;
+  private stepVolume = 1;
+  private fireVolume = 1;
   private voiceVolume = 0.5;
   private scene: MusicScene = "menu";
+  private theme: MusicTheme = "main";
   private foreground = true;
   muted = false;
   private currentSfx: ExtinguisherSfx = "water";
@@ -80,6 +81,7 @@ class AudioEngine {
     soften.connect(echo).connect(echoGain).connect(master);
     this.sprayGain = gain;
     this.music = new MusicTransport(ctx, master);
+    this.music.setTheme(this.theme);
     this.music.setScene(this.scene);
     this.music.setForeground(this.foreground);
     this.music.configure(this.musicEnabled && !this.muted, this.musicVolume);
@@ -101,9 +103,8 @@ class AudioEngine {
   }
 
   setStepVolume(volume: number) {
-    this.stepVolume = Math.max(0, Math.min(1, volume));
-    // Ensure audible minimum when at max
-    if (this.stepVolume > 0.5) this.stepVolume = Math.min(1, this.stepVolume * 2);
+    // Curva continua: el 75 % de fábrica es el volumen nominal, con margen por encima.
+    this.stepVolume = Math.max(0, Math.min(1, volume)) / 0.75;
   }
 
   setFireVolume(volume: number) {
@@ -127,6 +128,11 @@ class AudioEngine {
     const long = Math.random() < 0.25;
     this.tone(base, 0, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", vol);
     if (long) this.tone(base * (1.15 + Math.random() * 0.25), 0.042, 0.045, "sine", vol * 0.58);
+  }
+
+  setTheme(theme: MusicTheme) {
+    this.theme = theme;
+    this.music?.setTheme(theme);
   }
 
   setScene(scene: MusicScene) {
@@ -357,7 +363,8 @@ class AudioEngine {
         break;
       case "step":
         // Footstep sound: soft thud with impact and slight noise
-        const stepVol = 0.1 * this.stepVolume;
+        if (vol <= 0.01) break;
+        const stepVol = 0.1 * this.stepVolume * vol;
         this.tone(120 + Math.random() * 30, 0, 0.06, "triangle", stepVol);
         this.tone(80 + Math.random() * 20, 0, 0.08, "sine", stepVol * 0.75);
         if (this.ctx && this.master && this.noise) {
@@ -368,7 +375,7 @@ class AudioEngine {
           filter.type = "lowpass";
           filter.frequency.value = 400;
           const gain = this.ctx.createGain();
-          gain.gain.setValueAtTime(0.05 * this.stepVolume, t);
+          gain.gain.setValueAtTime(0.05 * this.stepVolume * vol, t);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
           src.connect(filter).connect(gain).connect(this.master);
           src.start(t);
@@ -405,10 +412,9 @@ class AudioEngine {
         this.burst(0.05, 2400, "highpass", 0.14);
         break;
       case "fire-ambient":
-        // Fire ambient: only occasional sparks, like a campfire
-        // Only play a spark occasionally (1 in 3 chance)
-        if (Math.random() < 0.33) {
-          const sparkVol = 0.2 * this.fireVolume;
+        // Chisporroteo de hoguera; el motor decide cuándo y a qué distancia.
+        if (vol > 0.01) {
+          const sparkVol = 0.12 * this.fireVolume * vol;
           // High-frequency spark/crack sound
           this.tone(800 + Math.random() * 400, 0, 0.04, "triangle", sparkVol);
           this.tone(1200 + Math.random() * 300, 0.02, 0.03, "square", sparkVol * 0.5);
@@ -421,7 +427,7 @@ class AudioEngine {
             filter.type = "highpass";
             filter.frequency.value = 2000;
             const gain = this.ctx.createGain();
-            gain.gain.setValueAtTime(0.04 * this.fireVolume, t);
+            gain.gain.setValueAtTime(0.06 * this.fireVolume * vol, t);
             gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
             src.connect(filter).connect(gain).connect(this.master);
             src.start(t);

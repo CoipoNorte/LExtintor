@@ -42,7 +42,7 @@ test("the sleeve stays compact, colored and attached to the original nozzle", ()
   animateRat(rig, idle, 0.8, 1 / 60);
   rig.root.updateMatrixWorld(true);
   const idleTip = rig.nozzleTip.getWorldPosition(new THREE.Vector3());
-  animateRat(rig, { ...idle, spraying: true }, 0.8, 1 / 60);
+  for (let i = 0; i < 20; i++) animateRat(rig, { ...idle, spraying: true }, 0.8, 1 / 60);
   rig.root.updateMatrixWorld(true);
   const sprayTip = rig.nozzleTip.getWorldPosition(new THREE.Vector3());
   assert.ok(idleTip.y > 0.15 && sprayTip.y > 0.2, "the water starts above the floor");
@@ -54,7 +54,7 @@ test("the sleeve stays compact, colored and attached to the original nozzle", ()
 test("both paws follow the selected fur without changing the other skin palettes", () => {
   const gray = createRat(false, "gray");
   const arm = visibleArm(gray).geometry;
-  const body = ((gray.body.children[0] as THREE.Group).children[0] as THREE.Mesh<THREE.BufferGeometry>).geometry;
+  const body = ((gray.armL.children[0] as THREE.Group).children[0] as THREE.Mesh<THREE.BufferGeometry>).geometry; // pata izquierda
   assert.ok(colorCount(arm, "#9da5ab") > 0);
   assert.ok(colorCount(body, "#9da5ab") > 0);
 

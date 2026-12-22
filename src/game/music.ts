@@ -1,4 +1,5 @@
 export type MusicScene = "menu" | "playing" | "paused" | "floorclear" | "gameover";
+export type MusicTheme = "main" | "forest";
 type Instrument = "mallet" | "bass" | "chord" | "hat" | "snare" | "kick";
 
 const MELODY = [
@@ -15,20 +16,60 @@ const CHORDS = [[60, 64, 67, 69], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 6
 const ROOTS = [36, 33, 29, 31];
 const SIXTEENTH = 60 / 112 / 4;
 
+/**
+ * "Claro escondido", el tema del bosque. Lento y abierto, en re lidio: primero
+ * solo arpa y colchón, luego una flauta que se asoma y, al final, el acorde
+ * prestado (sib - do - re) que abre el paisaje de golpe.
+ */
+const EIGHTH = 60 / 69 / 2;
+type ForestChord = { root: number; notes: [number, number, number, number] };
+const F: Record<string, ForestChord> = {
+  D: { root: 38, notes: [57, 61, 64, 66] },
+  E: { root: 38, notes: [56, 59, 64, 68] },
+  Bm: { root: 35, notes: [57, 61, 62, 66] },
+  G: { root: 43, notes: [59, 62, 66, 69] },
+  Dfs: { root: 42, notes: [57, 62, 66, 69] },
+  Fsm: { root: 42, notes: [57, 61, 64, 69] },
+  Em: { root: 40, notes: [59, 62, 66, 67] },
+  A: { root: 45, notes: [57, 61, 64, 69] },
+  As: { root: 45, notes: [57, 62, 64, 69] },
+  Bb: { root: 34, notes: [57, 62, 65, 70] },
+  C: { root: 36, notes: [60, 64, 67, 74] },
+};
+const FOREST_CHORDS: ForestChord[] = [
+  F.D, F.D, F.E, F.E, F.Bm, F.G, F.D, F.As,
+  F.D, F.D, F.E, F.E, F.Bm, F.G, F.D, F.As,
+  F.G, F.A, F.Fsm, F.Bm, F.G, F.Dfs, F.Em, F.As,
+  F.Bb, F.C, F.D, F.D, F.Bb, F.C, F.G, F.As,
+];
+/** Melodía desde el compás 9: [corchea, nota, duración en corcheas]. */
+const FOREST_MELODY: Array<Array<[number, number, number]>> = [
+  [[0, 69, 2], [2, 74, 6]], [[2, 76, 2], [4, 78, 4]], [[0, 80, 3], [3, 78, 1], [4, 76, 4]], [[0, 71, 4], [4, 76, 4]],
+  [[0, 78, 2], [2, 81, 6]], [[0, 83, 3], [3, 81, 1], [4, 78, 4]], [[0, 76, 2], [2, 74, 6]], [[4, 76, 4]],
+  [[0, 83, 4], [4, 81, 2], [6, 79, 2]], [[0, 81, 3], [3, 76, 5]], [[0, 78, 2], [2, 81, 2], [4, 85, 4]], [[0, 83, 7]],
+  [[0, 86, 4], [4, 83, 4]], [[0, 81, 6], [6, 78, 2]], [[0, 79, 3], [3, 78, 1], [4, 76, 4]], [[0, 74, 2], [2, 76, 5]],
+  [[0, 77, 2], [2, 82, 6]], [[0, 84, 3], [3, 79, 5]], [[0, 81, 2], [2, 86, 6]], [[4, 90, 4]],
+  [[0, 89, 2], [2, 86, 2], [4, 82, 4]], [[0, 84, 4], [4, 88, 4]], [[0, 86, 4], [4, 83, 4]], [[0, 81, 7]],
+];
+const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
 /** Original "Turno de Momo": a lightly swung mallet-and-bass arcade loop. */
 export class MusicTransport {
   private output: GainNode;
   private filter: BiquadFilterNode;
   private samples = new Map<string, AudioBuffer>();
-  private voices = new Set<AudioBufferSourceNode>();
+  private voices = new Set<AudioScheduledSourceNode>();
   private timer: number | null = null;
   private nextTime = 0;
   private step = 0;
   private enabled = true;
   private foreground = true;
-  private volume = 0.45;
+  private volume = 0.4;
   private scene: MusicScene = "menu";
   private intensity = 0;
+  private theme: MusicTheme = "main";
+  /** Eco amplio del bosque; se crea la primera vez que suena. */
+  private hall: AudioNode | null = null;
 
   constructor(private context: AudioContext, destination: AudioNode) {
     this.output = context.createGain();
@@ -50,6 +91,16 @@ export class MusicTransport {
     this.sync();
   }
 
+  setTheme(theme: MusicTheme) {
+    if (theme === this.theme) return;
+    this.theme = theme;
+    this.step = 0;
+    // El tema anterior se apaga y el nuevo entra desde el principio.
+    this.output.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
+    this.stop(0.2);
+    this.sync(0.3);
+  }
+
   setForeground(visible: boolean) {
     this.foreground = visible;
     this.sync();
@@ -59,12 +110,12 @@ export class MusicTransport {
     this.intensity = Math.max(0, Math.min(1, value));
   }
 
-  private sync() {
+  private sync(delay = 0) {
     const active = this.enabled && this.foreground && this.volume > 0 && this.scene !== "gameover";
-    const t = this.context.currentTime;
-    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? 0.58 : 0.85;
-    this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, 0.08);
-    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : 5200, t, 0.2);
+    const t = this.context.currentTime + delay;
+    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? 0.58 : this.theme === "forest" ? 0.62 : 0.85;
+    this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, delay ? 0.35 : 0.08);
+    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.theme === "forest" ? 7500 : 5200, t, 0.2);
     if (active && this.timer === null) {
       this.nextTime = t + 0.06;
       this.schedule();
@@ -74,11 +125,11 @@ export class MusicTransport {
     }
   }
 
-  private stop() {
+  private stop(fade = 0.02) {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
     for (const voice of this.voices) {
-      try { voice.stop(this.context.currentTime + 0.02); } catch { /* already ended */ }
+      try { voice.stop(this.context.currentTime + fade); } catch { /* already ended */ }
     }
     this.voices.clear();
   }
@@ -89,9 +140,14 @@ export class MusicTransport {
     // Skip stale beats instead of emitting a burst after a busy frame or tab restore.
     if (this.nextTime < now - 0.15) this.nextTime = now + 0.025;
     while (this.nextTime < now + 0.14) {
-      this.playStep(this.step, this.nextTime);
+      if (this.theme === "forest") {
+        this.playForestStep(this.step, this.nextTime);
+        this.nextTime += EIGHTH;
+      } else {
+        this.playStep(this.step, this.nextTime);
+        this.nextTime += SIXTEENTH;
+      }
       this.step = (this.step + 1) % 256;
-      this.nextTime += SIXTEENTH;
     }
   };
 
@@ -123,6 +179,159 @@ export class MusicTransport {
       if (beat % 2 === 0 || (this.intensity > 0.55 && beat % 4 === 3)) {
         this.play("hat", 0, swingTime, beat % 4 === 2 ? 0.12 : 0.06, 0.3);
       }
+    }
+  }
+
+  private playForestStep(step: number, time: number) {
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    const section = Math.floor(bar / 8); // 0 amanecer, 1 flauta, 2 camino, 3 el claro
+    const chord = FOREST_CHORDS[bar];
+    const open = section === 3;
+
+    if (beat === 0) {
+      // Colchón de cuerdas que respira; en el claro se abre una octava más.
+      chord.notes.forEach((note, i) => this.tone("sawtooth", hz(note), time, {
+        attack: 1.1, hold: 1.6, release: 1.9, gain: open ? 0.03 : 0.022, pan: (i - 1.5) * 0.4, wet: 0.7, cutoff: open ? 1500 : 850, spread: 7,
+      }));
+      if (open) this.tone("sawtooth", hz(chord.notes[2] + 12), time, { attack: 1.3, hold: 1.4, release: 1.8, gain: 0.014, pan: 0.2, wet: 0.9, cutoff: 2200, spread: 9 });
+      this.tone("sine", hz(chord.root), time, { attack: 0.25, hold: 2.2, release: 1.2, gain: section ? 0.2 : 0.14, pan: 0, wet: 0.1 });
+    }
+
+    // Arpa: sube y baja por el acorde, con un pulso humano.
+    if (section > 0 || beat % 2 === 0) {
+      const index = [0, 1, 2, 3, 4, 3, 2, 1][beat];
+      const note = index === 4 ? chord.notes[0] + 12 : chord.notes[index];
+      const late = ((step * 7) % 5) * 0.004;
+      this.tone("triangle", hz(note + (section === 2 ? 0 : 12)), time + late, {
+        attack: 0.006, hold: 0, release: 1.5, gain: beat === 0 ? 0.1 : 0.066, pan: Math.sin(step * 0.8) * 0.45, wet: 0.5,
+      });
+    }
+
+    // Flauta con vibrato que llega tarde, como al soplar de verdad.
+    if (section > 0) {
+      for (const [at, note, length] of FOREST_MELODY[bar - 8]) {
+        if (at !== beat) continue;
+        const long = length * EIGHTH;
+        this.tone("sine", hz(note), time, { attack: 0.09, hold: long * 0.7, release: 0.45, gain: 0.105, pan: -0.12, wet: 0.65, vibrato: true });
+        this.tone("triangle", hz(note), time, { attack: 0.13, hold: long * 0.65, release: 0.4, gain: 0.022, pan: -0.12, wet: 0.65, vibrato: true });
+        if (open) this.tone("sine", hz(note - 12), time, { attack: 0.2, hold: long * 0.7, release: 0.6, gain: 0.05, pan: 0.25, wet: 0.8, vibrato: true });
+      }
+    }
+
+    // Destellos y pájaros: puntuales, para que el bosque parezca vivo.
+    if ((open && beat % 4 === 2) || (section === 0 && bar % 4 === 3 && beat === 6)) {
+      const note = chord.notes[(bar + beat) % 4] + 24;
+      this.tone("sine", hz(note), time, { attack: 0.004, hold: 0, release: 2.2, gain: 0.032, pan: beat === 2 ? 0.55 : -0.55, wet: 0.9 });
+    }
+    if ((bar % 8 === 1 && beat === 3) || (bar % 8 === 5 && beat === 5)) {
+      const side = bar % 16 < 8 ? 0.7 : -0.7;
+      [0, 0.11, 0.2].forEach((offset, i) => this.tone("sine", 2350 + i * 260 + (bar % 3) * 140, time + offset, {
+        attack: 0.012, hold: 0.015, release: 0.07, gain: 0.014, pan: side, wet: 0.8, slide: 1.22,
+      }));
+    }
+    // Durante las oleadas, un latido grave da urgencia sin romper la calma.
+    if (this.intensity > 0.15 && this.scene === "playing" && (beat === 0 || beat === 3 || beat === 4)) {
+      this.tone("sine", beat === 3 ? 62 : 74, time, { attack: 0.005, hold: 0.02, release: 0.32, gain: 0.12 + this.intensity * 0.14, pan: 0, wet: 0.25, slide: 0.6 });
+    }
+  }
+
+  /**
+   * Eco con cuatro retardos en anillo que pierden brillo en cada vuelta. Suena
+   * a espacio abierto y cuesta una fracción de una convolución en el móvil.
+   */
+  private getHall(): AudioNode {
+    if (this.hall) return this.hall;
+    const ctx = this.context;
+    const input = ctx.createGain();
+    input.gain.value = 0.34;
+    const lines = [0.113, 0.173, 0.241, 0.317].map((seconds, i) => {
+      const delay = ctx.createDelay(0.5);
+      delay.delayTime.value = seconds;
+      const damp = ctx.createBiquadFilter();
+      damp.type = "lowpass";
+      damp.frequency.value = 3200;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.76;
+      const side = ctx.createStereoPanner();
+      side.pan.value = i % 2 ? 0.75 : -0.75;
+      input.connect(delay);
+      delay.connect(damp).connect(feedback);
+      damp.connect(side).connect(this.filter);
+      return { delay, feedback };
+    });
+    lines.forEach((line, i) => line.feedback.connect(lines[(i + 1) % lines.length].delay));
+    this.hall = input;
+    return input;
+  }
+
+  private tone(type: OscillatorType, frequency: number, at: number, o: {
+    attack: number; hold: number; release: number; gain: number; pan: number;
+    /** Parte que va al eco (0 a 1). */
+    wet: number;
+    cutoff?: number;
+    /** Desafinado entre dos osciladores, en cents. */
+    spread?: number;
+    vibrato?: boolean;
+    /** Multiplicador de frecuencia al final de la nota. */
+    slide?: number;
+  }) {
+    const ctx = this.context;
+    const time = Math.max(at, ctx.currentTime);
+    const end = time + o.attack + o.hold + o.release;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(o.gain, time + o.attack);
+    gain.gain.setValueAtTime(o.gain, time + o.attack + o.hold);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = o.pan;
+    const send = ctx.createGain();
+    send.gain.value = o.wet;
+    const nodes: AudioNode[] = [gain, stereo, send];
+    let input: AudioNode = gain;
+    if (o.cutoff) {
+      const tone = ctx.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.setValueAtTime(o.cutoff * 0.55, time);
+      tone.frequency.linearRampToValueAtTime(o.cutoff, time + o.attack + o.hold * 0.5);
+      tone.connect(gain);
+      nodes.push(tone);
+      input = tone;
+    }
+    gain.connect(stereo).connect(this.filter);
+    stereo.connect(send).connect(this.getHall());
+    const sources: OscillatorNode[] = [];
+    for (const cents of o.spread ? [-o.spread, o.spread] : [0]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, time);
+      if (o.slide) osc.frequency.exponentialRampToValueAtTime(frequency * o.slide, end);
+      osc.detune.value = cents;
+      osc.connect(input);
+      sources.push(osc);
+    }
+    if (o.vibrato) {
+      const wobble = ctx.createOscillator();
+      const depth = ctx.createGain();
+      wobble.frequency.value = 5.1;
+      depth.gain.setValueAtTime(0, time);
+      depth.gain.linearRampToValueAtTime(11, time + 0.7);
+      wobble.connect(depth);
+      for (const osc of sources) depth.connect(osc.detune);
+      nodes.push(depth);
+      sources.push(wobble);
+    }
+    let left = sources.length;
+    for (const source of sources) {
+      this.voices.add(source);
+      source.onended = () => {
+        this.voices.delete(source);
+        source.disconnect();
+        if (--left === 0) nodes.forEach((node) => node.disconnect());
+      };
+      source.start(time);
+      source.stop(end + 0.02);
     }
   }
 

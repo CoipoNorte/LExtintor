@@ -286,14 +286,13 @@ export default function App() {
 
   useEffect(() => {
     audio.setMusic(music.enabled, music.volume);
-    saveAudioSettings(audioSettings);
+    saveAudioSettings({ ...audioSettings, music });
   }, [music, audioSettings]);
 
   useEffect(() => {
     audio.setStepVolume(audioSettings.stepVolume);
     audio.setFireVolume(audioSettings.fireVolume);
     audio.setVoiceVolume(audioSettings.voiceVolume);
-    saveAudioSettings(audioSettings);
   }, [audioSettings]);
 
   useEffect(() => {
@@ -301,6 +300,11 @@ export default function App() {
       screen === "intro" ? "playing" : screen === "victory" ? "floorclear" : screen,
     );
   }, [screen]);
+
+  // El bosque tiene su propia música; menú, Edificio y tutorial comparten la principal.
+  useEffect(() => {
+    audio.setTheme(activeScenario === "forest" ? "forest" : "main");
+  }, [activeScenario]);
 
   useEffect(() => {
     const visibility = () => audio.setForeground(!document.hidden);

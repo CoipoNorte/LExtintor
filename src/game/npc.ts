@@ -14,8 +14,16 @@ export interface RabbitRig {
   earL: THREE.Object3D;
   earR: THREE.Object3D;
   eyes: THREE.Object3D;
-  arms: THREE.Object3D;
-  bag: THREE.Object3D;
+  armL: THREE.Object3D;
+  armR: THREE.Object3D;
+  footL: THREE.Object3D;
+  footR: THREE.Object3D;
+  /** Qué ocupa las patas: nada, un objeto en la derecha, algo entre las dos o binoculares. */
+  holding: "none" | "right" | "both" | "eyes";
+  /** Paso suavizado, fase de la zancada y postura actual de los brazos [x, z] por lado. */
+  gait: number;
+  phase: number;
+  pose: [number, number, number, number];
   look: RabbitLook;
   dispose: () => void;
 }
@@ -64,6 +72,16 @@ function transform(geometry: THREE.BufferGeometry, pos: V3, scale: V3, rot: V3 =
   );
   geometry.applyMatrix4(m);
   return geometry;
+}
+
+const SHOULDER = { x: 0.19, y: 0.42, z: 0.02 };
+
+/** Postura de reposo del brazo: giro adelante (x) y hacia fuera (z). */
+function restArm(holding: RabbitRig["holding"], side: number): [number, number] {
+  if (holding === "eyes") return [-2.25, side * -0.35];
+  if (holding === "both") return [-1.15, side * -0.5];
+  if (holding === "right" && side > 0) return [-1.35, 0.12];
+  return [-0.2, side * 0.38];
 }
 
 type Add = (geometry: THREE.BufferGeometry, color: string, pos: V3, scale: V3, rot?: V3) => void;
@@ -169,7 +187,7 @@ function addClothes(add: Add, l: RabbitLook) {
   }
 }
 
-function addGear(add: Add, l: RabbitLook) {
+function addGear(add: Add, hand: (side: number) => Add, l: RabbitLook) {
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   if (has("badge")) {
     add(box, "#fffaf0", [-0.105, 0.35, 0.195], [0.062, 0.075, 0.014], [-0.2, -0.45, 0]);
@@ -185,12 +203,13 @@ function addGear(add: Add, l: RabbitLook) {
     add(drum, "#8fb9c9", [0, 0.33, 0.275], [0.032, 0.03, 0.032], [Math.PI / 2, 0, 0]);
     add(box, "#e8743b", [0.04, 0.38, 0.235], [0.03, 0.02, 0.03]);
   }
-  // Objetos en la mano derecha.
+  // Objetos en la mano derecha: se mueven con ella.
+  const right = hand(1);
   const hx = 0.215;
   if (has("mug")) {
-    add(drum, "#fff8ea", [hx, 0.45, 0.19], [0.05, 0.085, 0.05]);
-    add(drum, "#5b3a24", [hx, 0.494, 0.19], [0.041, 0.005, 0.041]);
-    add(ring, "#fff8ea", [hx + 0.06, 0.45, 0.19], [0.026, 0.026, 0.03]);
+    right(drum, "#fff8ea", [hx, 0.45, 0.19], [0.05, 0.085, 0.05]);
+    right(drum, "#5b3a24", [hx, 0.494, 0.19], [0.041, 0.005, 0.041]);
+    right(ring, "#fff8ea", [hx + 0.06, 0.45, 0.19], [0.026, 0.026, 0.03]);
   }
   if (has("book")) {
     add(box, "#b5483a", [0, 0.36, 0.255], [0.2, 0.15, 0.022], [-0.5, 0, 0]);
@@ -198,23 +217,23 @@ function addGear(add: Add, l: RabbitLook) {
     add(box, "#c9b79a", [0, 0.368, 0.279], [0.01, 0.13, 0.006], [-0.5, 0, 0]);
   }
   if (has("clipboard")) {
-    add(box, "#a06f43", [hx - 0.02, 0.4, 0.2], [0.13, 0.17, 0.018], [-0.35, 0.3, 0]);
-    add(box, "#fffaf0", [hx - 0.016, 0.396, 0.212], [0.105, 0.135, 0.01], [-0.35, 0.3, 0]);
-    add(box, "#9aa0a6", [hx - 0.02, 0.468, 0.185], [0.05, 0.022, 0.03], [-0.35, 0.3, 0]);
+    right(box, "#a06f43", [hx - 0.02, 0.4, 0.2], [0.13, 0.17, 0.018], [-0.35, 0.3, 0]);
+    right(box, "#fffaf0", [hx - 0.016, 0.396, 0.212], [0.105, 0.135, 0.01], [-0.35, 0.3, 0]);
+    right(box, "#9aa0a6", [hx - 0.02, 0.468, 0.185], [0.05, 0.022, 0.03], [-0.35, 0.3, 0]);
   }
   if (has("brush")) {
-    add(drum, "#c99a5e", [hx, 0.49, 0.185], [0.012, 0.23, 0.012], [0.2, 0, -0.2]);
-    add(dot, "#e2543f", [hx + 0.028, 0.615, 0.21], [0.022, 0.04, 0.022], [0.2, 0, -0.2]);
+    right(drum, "#c99a5e", [hx, 0.49, 0.185], [0.012, 0.23, 0.012], [0.2, 0, -0.2]);
+    right(dot, "#e2543f", [hx + 0.028, 0.615, 0.21], [0.022, 0.04, 0.022], [0.2, 0, -0.2]);
   }
   if (has("ladle")) {
-    add(drum, "#b9bec2", [hx, 0.5, 0.185], [0.012, 0.25, 0.012], [0.2, 0, -0.15]);
-    add(sphere, "#d5d9db", [hx + 0.02, 0.635, 0.22], [0.05, 0.036, 0.05]);
+    right(drum, "#b9bec2", [hx, 0.5, 0.185], [0.012, 0.25, 0.012], [0.2, 0, -0.15]);
+    right(sphere, "#d5d9db", [hx + 0.02, 0.635, 0.22], [0.05, 0.036, 0.05]);
   }
   if (has("drum")) {
     add(drum, l.cloth, [0, 0.27, 0.27], [0.115, 0.12, 0.115]);
     add(drum, "#fff3da", [0, 0.334, 0.27], [0.11, 0.014, 0.11]);
     add(drum, l.trim, [0, 0.215, 0.27], [0.12, 0.018, 0.12]);
-    for (const sx of [-1, 1]) add(drum, "#c99a5e", [sx * 0.13, 0.42, 0.24], [0.01, 0.17, 0.01], [0.6, 0, sx * 0.7]);
+    for (const sx of [-1, 1]) hand(sx)(drum, "#c99a5e", [sx * 0.1, 0.4, 0.27], [0.01, 0.17, 0.01], [0.9, 0, sx * 0.6]);
   }
 }
 
@@ -356,15 +375,29 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
   addClothes(add, l);
   addFace(add, l);
-  // Brazos con manga y patitas; los pies llevan calcetín si le corresponde.
+  // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
+  const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
+  const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
+    : has("mug") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
   const sleeve = l.outfit === "vest" ? l.fur : l.outfit === "overalls" || l.outfit === "apron" ? l.trim : l.cloth;
   const paw = l.marking === "socks" ? l.mark : l.fur;
-  for (const sx of [-1, 1]) {
-    add(capsule, sleeve, [sx * 0.22, 0.35, 0.08], [0.052, 0.055, 0.052], [0.7, 0, sx * 0.25]);
-    add(sphere, paw, [sx * 0.2, 0.42, 0.138], [0.05, 0.048, 0.05]);
-    add(sphere, paw, [sx * 0.09, 0.055, 0.08], [0.074, 0.052, 0.115]);
-  }
-  addGear(add, l);
+  const armParts = new Map([-1, 1].map((side) => [side, [
+    transform(colorize(capsule, sleeve), [0, -0.075, 0], [0.053, 0.052, 0.053]),
+    transform(colorize(sphere, paw), [0, -0.175, 0.004], [0.052, 0.05, 0.052]),
+  ]]));
+  // Los objetos se colocan en coordenadas del cuerpo y se pasan a las del brazo en reposo.
+  const hand = (side: number): Add => {
+    const [rx, rz] = restArm(holding, side);
+    const toArm = new THREE.Matrix4().compose(
+      new THREE.Vector3(side * SHOULDER.x, SHOULDER.y, SHOULDER.z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)),
+      new THREE.Vector3(1, 1, 1),
+    ).invert();
+    return (geometry, color, pos, scale, rot = [0, 0, 0]) => {
+      armParts.get(side)!.push(transform(colorize(geometry, color), pos, scale, rot).applyMatrix4(toArm));
+    };
+  };
+  addGear(add, hand, l);
   // Los campistas llevan su propio sombrero; el resto de uniformes manda.
   if (costume && costume !== "campero" && costume !== "lentes") addUniform(add, costume);
   else addHeadgear(add, l);
@@ -393,20 +426,48 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
 
   const eyes = new THREE.Object3D();
   eyes.position.set(0, 0.68, 0.18);
-  const arms = new THREE.Object3D();
-  const bag = new THREE.Group();
-  body.add(eyes, arms, bag);
+  body.add(eyes);
+  const limb = (geometries: THREE.BufferGeometry[]) => {
+    const geometry = mergeGeometries(geometries, false)!;
+    geometries.forEach((part) => part.dispose());
+    return geometry;
+  };
+  const armGeo = [-1, 1].map((side) => limb(armParts.get(side)!));
+  const [armL, armR] = [-1, 1].map((side, i) => {
+    const arm = new THREE.Mesh(armGeo[i], toon);
+    arm.castShadow = !mobile;
+    arm.position.set(side * SHOULDER.x, SHOULDER.y, SHOULDER.z);
+    const [rx, rz] = restArm(holding, side);
+    arm.rotation.set(rx, 0, rz);
+    body.add(arm);
+    return arm;
+  });
+  // Los pies cuelgan de la raíz: así pisan el suelo aunque el cuerpo rebote.
+  const footGeo = limb([
+    transform(colorize(sphere, paw), [0, 0, 0.03], [0.074, 0.052, 0.112]),
+    transform(colorize(capsule, l.fur), [0, 0.05, -0.02], [0.05, 0.03, 0.05]),
+  ]);
+  const [footL, footR] = [-1, 1].map((side) => {
+    const foot = new THREE.Mesh(footGeo, toon);
+    foot.castShadow = !mobile;
+    foot.position.set(side * 0.09 * l.girth, 0.052, 0.05);
+    root.add(foot);
+    return foot;
+  });
   body.scale.set(l.girth, l.height, l.girth);
 
   const dispose = () => {
     merged.dispose();
     earGeoL.dispose();
     earGeoR.dispose();
+    armGeo.forEach((geometry) => geometry.dispose());
+    footGeo.dispose();
     shadowGeo.dispose();
     toon.dispose();
     shadowMat.dispose();
   };
-  return { root, body, ears, earL, earR, eyes, arms, bag, look: l, dispose };
+  return { root, body, ears, earL, earR, eyes, armL, armR, footL, footR, holding,
+    gait: 0, phase: 0, pose: [...restArm(holding, -1), ...restArm(holding, 1)], look: l, dispose };
 }
 
 export type RabbitMood = "panic" | "walk" | "safe";
@@ -415,21 +476,63 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   // El carácter cambia el ritmo, el salto y el balanceo de cada conejo.
   const { tempo, bounce, sway, girth, height } = rig.look;
   const t = time * tempo;
-  const dance = mood === "safe";
-  const cheerHop = dance ? Math.abs(Math.sin(t * 7.5)) * 0.2 * bounce : 0;
-  const step = Math.abs(Math.sin(t * 9)) * 0.1 * bounce;
-  const hop = walk > 0 ? Math.max(step, cheerHop) : cheerHop;
-  const breathe = 1 + Math.sin(t * 5.2) * 0.04;
-  const tremble = panicked ? Math.sin(time * 24) * 0.025 : 0;
-  rig.body.position.set(tremble, hop, 0);
-  rig.body.rotation.z = tremble * 0.5 + (dance ? Math.sin(t * 7.5) * 0.13 * sway : walk > 0 ? Math.sin(t * 9) * 0.07 * sway : Math.sin(t * 1.6) * 0.025 * sway);
-  rig.body.rotation.x = mood === "safe" ? -0.08 + Math.sin(t * 3) * 0.06 : walk > 0 ? 0.12 : 0;
-  rig.body.scale.set(girth / breathe, height * breathe, girth / breathe);
-  // Las orejas caídas apenas se levantan: solo se balancean.
-  const drop = rig.look.ears === "lop" ? 0.3 : 1;
-  const dropR = rig.look.ears === "half" ? 0.3 : drop;
-  rig.earL.rotation.z = drop * (0.12 + Math.sin(t * 2.8) * 0.08 + (panicked ? Math.sin(t * 15) * 0.14 : 0) + (walk > 0 ? 0.3 : mood === "safe" ? 0.24 : 0));
-  rig.earR.rotation.z = -dropR * (0.12 + Math.sin(t * 3.1 + 1) * 0.08 + (panicked ? Math.sin(t * 15 + 1.3) * 0.14 : 0) + (walk > 0 ? 0.3 : mood === "safe" ? 0.24 : 0));
-  rig.ears.rotation.x = drop * (panicked ? -0.18 : walk > 0 ? 0.45 : mood === "safe" ? -0.25 : -0.06);
-  void dt;
+  // La zancada crece con la velocidad real, y entra y sale poco a poco.
+  rig.gait += (Math.min(1, walk / 1.5) - rig.gait) * Math.min(1, dt * 9);
+  const g = rig.gait < 0.01 ? 0 : rig.gait;
+  if (g > 0) rig.phase += dt * (5.5 + Math.min(3.2, walk) * 2.4) * (0.7 + tempo * 0.3);
+  const s = Math.sin(rig.phase);
+  const c = Math.cos(rig.phase);
+
+  const dance = mood === "safe" ? 1 - g : 0;
+  const hopWave = Math.abs(Math.sin(t * 5));
+  const cheerHop = dance * hopWave * hopWave * 0.16 * bounce;
+  const bob = c * c * 0.065 * bounce * g;
+  const breathe = 1 + Math.sin(t * 3.4) * 0.022 + (c * c - 0.5) * 0.05 * g - dance * (1 - hopWave) * 0.05;
+  const tremble = panicked ? Math.sin(time * 24) * 0.02 : 0;
+  rig.body.position.set(tremble + c * 0.012 * g, bob + cheerHop, 0);
+  rig.body.rotation.x = 0.13 * g - 0.05 * dance;
+  rig.body.rotation.y = -s * 0.13 * g;
+  rig.body.rotation.z = tremble * 0.5 + dance * Math.sin(t * 5) * 0.1 * sway - c * 0.06 * sway * g + Math.sin(t * 1.6) * 0.02 * sway * (1 - g);
+  rig.body.scale.set(girth / Math.sqrt(breathe), height * breathe, girth / Math.sqrt(breathe));
+
+  // Pies: suben mientras avanzan y pisan planos al retroceder.
+  const step = (foot: THREE.Object3D, side: number, fs: number, fc: number) => {
+    const air = Math.max(0, fc);
+    foot.position.set(side * 0.09 * girth, 0.052 + air * air * 0.085 * bounce * g + cheerHop * 0.85, 0.05 + fs * 0.12 * g);
+    foot.rotation.x = (air * 0.2 - air * fs * 0.5 - (1 - air) * fs * 0.1) * g + cheerHop * 2.2;
+    foot.rotation.y = side * 0.14;
+  };
+  step(rig.footL, -1, s, c);
+  step(rig.footR, 1, -s, -c);
+
+  // Brazos: se balancean contra el pie de su lado; sujetan, saludan o piden ayuda.
+  const arm = (side: number, fs: number): [number, number] => {
+    const [rx, rz] = restArm(rig.holding, side);
+    const busy = rig.holding === "both" || rig.holding === "eyes" || (rig.holding === "right" && side > 0);
+    if (busy) {
+      const drum = rig.look.gear.includes("drum") && mood !== "panic" ? Math.max(0, Math.sin(t * 6 + (side > 0 ? 0 : Math.PI))) * 0.3 : 0;
+      return [rx - drum + fs * 0.1 * g + Math.sin(t * 2 + side) * 0.03, rz];
+    }
+    if (panicked) return [-2.55 + Math.sin(time * 11 + side) * 0.28, side * (0.42 + Math.sin(time * 9) * 0.12)];
+    const idle = rx + Math.sin(t * 1.8 + side) * 0.05;
+    const wave = -2.3 + Math.sin(t * 5 + side * 0.9) * 0.4;
+    return [
+      idle * (1 - dance) + wave * dance + (fs * 0.85 - 0.1) * g,
+      rz + side * (dance * 0.15 + Math.abs(fs) * 0.08 * g),
+    ];
+  };
+  const goal = [...arm(-1, s), ...arm(1, -s)];
+  const follow = Math.min(1, dt * 13);
+  for (let i = 0; i < 4; i++) rig.pose[i] += (goal[i] - rig.pose[i]) * follow;
+  rig.armL.rotation.set(rig.pose[0], 0, rig.pose[1]);
+  rig.armR.rotation.set(rig.pose[2], 0, rig.pose[3]);
+
+  // Las orejas llegan un poco tarde a cada rebote. Las caídas apenas se levantan.
+  const flop = Math.cos(rig.phase * 2 - 1.1) * 0.14 * g;
+  const drop = rig.look.ears === "lop" ? 0.35 : 1;
+  const dropR = rig.look.ears === "half" ? 0.35 : drop;
+  const open = 0.12 + 0.16 * g + 0.14 * dance + flop;
+  rig.earL.rotation.z = drop * (open + Math.sin(t * 2.8) * 0.06 + (panicked ? Math.sin(t * 15) * 0.12 : 0));
+  rig.earR.rotation.z = -dropR * (open + Math.sin(t * 3.1 + 1) * 0.06 + (panicked ? Math.sin(t * 15 + 1.3) * 0.12 : 0));
+  rig.ears.rotation.x = drop * (panicked ? -0.18 : -0.06 - 0.32 * g - 0.12 * dance + flop * 0.6);
 }

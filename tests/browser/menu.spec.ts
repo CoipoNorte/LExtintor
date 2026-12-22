@@ -42,7 +42,7 @@ test("la música suena, se apaga por separado y recuerda su volumen", async ({ p
     } as typeof AudioNode.prototype.connect;
   });
   await openMenu(page);
-  const music = page.getByRole("button", { name: "Música" });
+  const music = page.getByRole("switch", { name: "Música" });
   const volume = page.getByRole("slider", { name: "Volumen" });
   const peak = () => page.evaluate(async () => {
     const analyser = (window as unknown as { __salida: AnalyserNode }).__salida;

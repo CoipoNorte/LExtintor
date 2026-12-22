@@ -80,8 +80,3 @@ echo "  Si es la primera vez, abre:"
 echo "  GitHub - Settings - Pages - Branch: $BRANCH - /root"
 echo "=========================================="
 echo ""
-
-# Abrir la pagina en xfce/Debian (no bloquea si no hay navegador grafico).
-if command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$SITE" >/dev/null 2>&1 &
-fi

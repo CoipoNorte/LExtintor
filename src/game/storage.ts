@@ -203,20 +203,34 @@ export interface AudioSettings {
   voiceVolume: number;
 }
 
+export const DEFAULT_AUDIO: AudioSettings = {
+  music: { enabled: true, volume: 0.4 },
+  stepVolume: 0.75,
+  fireVolume: 1,
+  voiceVolume: 0.5,
+};
+
+/** Valores de fábrica hasta la 0.13: quien no los tocó pasa a los nuevos. */
+const isOldDefault = (s: AudioSettings) =>
+  s.music.volume === 0.45 && s.stepVolume === 0.5 && s.fireVolume === 0.3 && s.voiceVolume === 0.5;
+
 export function loadAudioSettings(): AudioSettings {
   try {
     const raw = JSON.parse(localStorage.getItem("raton-bombero:audio:v1") ?? "null");
     if (typeof raw?.music?.enabled === "boolean" && Number.isFinite(raw?.music?.volume) && Number.isFinite(raw?.stepVolume) && Number.isFinite(raw?.fireVolume)) {
       const voiceVolume = Number.isFinite(raw?.voiceVolume) ? Math.max(0, Math.min(1, raw.voiceVolume)) : 0.5;
-      return {
+      const saved: AudioSettings = {
         music: { enabled: raw.music.enabled, volume: Math.max(0, Math.min(1, raw.music.volume)) },
         stepVolume: Math.max(0, Math.min(1, raw.stepVolume)),
         fireVolume: Math.max(0, Math.min(1, raw.fireVolume)),
         voiceVolume,
       };
+      return isOldDefault(saved)
+        ? { ...DEFAULT_AUDIO, music: { ...DEFAULT_AUDIO.music, enabled: saved.music.enabled } }
+        : saved;
     }
   } catch { /* unavailable or invalid preferences */ }
-  return { music: { enabled: true, volume: 0.45 }, stepVolume: 0.5, fireVolume: 0.3, voiceVolume: 0.5 };
+  return { ...DEFAULT_AUDIO, music: { ...DEFAULT_AUDIO.music } };
 }
 
 export function saveAudioSettings(settings: AudioSettings) {

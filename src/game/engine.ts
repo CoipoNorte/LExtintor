@@ -379,6 +379,9 @@ const MAX_CHEESES = 3;
 const CHEESE_RANGE = 2.0;
 const WALL_H = 1.0;
 const GRAVITY = -9.5;
+/** Distancia (m) a la que dejan de oírse los pasos ajenos y el fuego. */
+const STEP_HEARING = 2.4;
+const FIRE_HEARING = 3.6;
 
 /** Tiempo para el siguiente foco según cuántos focos hay: 1 → 75 s, 10 o más → 10 s. */
 export function spreadDelayForFireCount(count: number): number {
@@ -623,7 +626,6 @@ export class GameEngine {
   private splashAccum = 0;
   private rippleAccum = 0;
   private stepAccum = 0;
-  private npcStepAccum: Record<string, number> = {};
   private switchAnim = 0;
   private frameInterval = 1000 / 60;
 
@@ -1349,6 +1351,7 @@ export class GameEngine {
     // Vigía: conejo con binoculares que mira siempre al campamento, barriendo
     // el horizonte despacio de un lado a otro.
     const rig = createRabbit(this.mobile, { costume: "campero", look: CREW_LOOKS.vigia });
+    rig.holding = "eyes"; // las dos patas en los binoculares
     rig.root.position.set(tower.x, TOWER_PLATFORM_Y, tower.z);
     rig.root.scale.setScalar(0.95);
     const binoMat = new THREE.MeshLambertMaterial({ color: "#2d2f33" });
@@ -3325,7 +3328,7 @@ export class GameEngine {
               const sp = rand(0.6, 1.8);
               this.puffs.spawn(fire.spawn.x, 0.4 + rand(0, 0.8), fire.spawn.z, Math.cos(a) * sp, rand(0.8, 2), Math.sin(a) * sp, rand(0.6, 1.1), 0xf6f4ee, 0.25, 0.9, 0.6);
             }
-            audio.sfx("sizzle", 0.5);
+            { const heard = this.hearing(h.x, h.z, 6); if (heard > 0) audio.sfx("sizzle", 0.5 * heard); }
           }
           h.phase = "return";
           h.timer = 0;
@@ -4361,9 +4364,11 @@ export class GameEngine {
       // Anchura visible de mundo; en retrato móvil no encoger ni
       // reutilizar el insets del escritorio, sino dar aire vertical.
       let span: number;
-      if (portrait) span = this.mobile ? 9.2 : 8.8;
-      else if (landscapeMobile) span = 8.4;
-      else span = aspect > 1 ? 8.8 : 8.0;
+      // Una sala (6.5 × 6.5) ocupa unas 7 unidades de alto y 9 de ancho en
+      // esta vista: se encuadra una habitación con un poco de las vecinas.
+      if (portrait) span = 7.9;
+      else if (landscapeMobile) span = 7.0;
+      else span = 7.2;
       halfH = portrait ? span / 2 / aspect : span / 2;
       if (portrait && this.mobile) halfH = Math.max(halfH, span / 2 * 1.15);
       const lead = 0.42;
@@ -4529,27 +4534,15 @@ export class GameEngine {
     if (this.fires.length === 0) this.panic -= 4.5 * dt;
     this.panic = clamp(this.panic, 0, 100);
 
-    // Fire ambient sound based on proximity
-    if (this.fires.length > 0) {
-      let nearest = Infinity;
-      for (const fire of this.fires) {
-        if (fire.age < 0) continue;
-        const d = Math.hypot(this.player.x - fire.spawn.x, this.player.z - fire.spawn.z);
-        if (!clearLine(this.level.walls, this.player.x, this.player.z, fire.spawn.x, fire.spawn.z)) continue;
-        nearest = Math.min(nearest, d);
-      }
-      if (nearest < 8 && nearest > 0) {
-      this.fireAmbientTimer -= dt;
-      // Volume: louder when closer (1.0 when very close, 0.3 when far)
-      const ambientVol = Math.max(0.3, 1.0 - nearest / 8);
-      // Only play when timer expires (every ~3-5 seconds)
-      if (this.fireAmbientTimer <= 0) {
-        audio.sfx("fire-ambient", ambientVol);
-        this.fireAmbientTimer = 3 + Math.random() * 2;
-      }
-    } else {
-      this.fireAmbientTimer = 0;
+    // El fuego solo se oye de cerca, y chisporrotea más cuanto más cerca.
+    let crackle = 0;
+    for (const fire of this.fires) {
+      if (fire.age >= 0) crackle = Math.max(crackle, this.hearing(fire.spawn.x, fire.spawn.z, FIRE_HEARING));
     }
+    this.fireAmbientTimer -= dt;
+    if (crackle > 0 && this.fireAmbientTimer <= 0) {
+      audio.sfx("fire-ambient", crackle);
+      this.fireAmbientTimer = 0.35 + Math.random() * (1.6 - crackle);
     }
 
     const s = this.level.stairs;
@@ -4626,8 +4619,8 @@ export class GameEngine {
       this.stepAccum += dt * moving;
       if (this.stepAccum > 1.15) {
         this.stepAccum = 0;
-        // Volume based on moving speed: louder when faster (0.05 when stopped, 0.14 when moving fast)
-        const stepVol = 0.05 + 0.1 * moving;
+        // Volume based on moving speed: louder when faster
+        const stepVol = 0.55 + 0.45 * Math.min(1, moving / 3.9);
         audio.sfx("step", stepVol);
         this.puffs.spawn(this.player.x, 0.06, this.player.z, rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 0.5, 0xe8dcc6, 0.18, 0.4, 0.45);
       }
@@ -4655,6 +4648,13 @@ export class GameEngine {
       if (x > d.x - d.w / 2 - r && x < d.x + d.w / 2 + r && z > d.z - d.d / 2 - r && z < d.z + d.d / 2 + r) return true;
     }
     return false;
+  }
+
+  /** Volumen (0 a 1) de algo en ese punto: cae rápido y las paredes lo cortan. */
+  private hearing(x: number, z: number, range: number): number {
+    const distance = Math.hypot(this.player.x - x, this.player.z - z);
+    if (distance >= range || !clearLine(this.level.walls, this.player.x, this.player.z, x, z)) return 0;
+    return (1 - distance / range) ** 1.4;
   }
 
   private angleLerp(a: number, b: number, t: number) {
@@ -4939,20 +4939,12 @@ export class GameEngine {
       if (npc.state === "panic" && Math.random() < dt * 0.8) {
         this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
       }
-      // Rabbit footstep sounds based on proximity and movement
-      if (npc.state === "walk" && speed > 0.1) {
-        this.npcStepAccum[npc.id] = (this.npcStepAccum[npc.id] || 0) + dt;
-        if (this.npcStepAccum[npc.id] > 0.5) {
-          this.npcStepAccum[npc.id] = 0;
-          // Volume based on distance to player: louder when closer (0.5 when at 0, 0.2 when at 5+ units)
-          const distToPlayer = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
-          const stepVol = Math.max(0.2, 1 - distToPlayer / 5);
-          audio.sfx("step", stepVol);
-        }
-      } else if (npc.state === "panic") {
-        this.npcStepAccum[npc.id] = 0;
-      }
+      const stride = Math.floor(npc.rig.phase / Math.PI);
       animateRabbit(npc.rig, mood, scared, speed, t, dt);
+      // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
+      if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
+        audio.sfx("step", 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
+      }
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
     }

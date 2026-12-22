@@ -38,10 +38,10 @@ aspecto en otros proyectos.
 - **Distancia**: 40 unidades sobre el objetivo.
 - **Objetivo**: el jugador, con adelanto de 0.42 s según su velocidad.
 - **Ancho visible** (unidades de mundo):
-  - Escritorio: 8.8
-  - Móvil horizontal: 8.4
-  - Móvil vertical: 9.2
-  - Escritorio vertical: 8.0
+  - Escritorio: 7.2 de alto
+  - Móvil horizontal: 7.0 de alto
+  - Vertical (móvil o escritorio): 7.9 de ancho
+  - Objetivo: una sala entera en pantalla y un poco de las vecinas
 - **Zoom**: `0.4` a `2.2` con pellizco o rueda.
 - **Sacudida**: hasta 0.55 unidades en golpes fuertes.
 - **Vista de menú**: encuadra el piso completo con `overviewHalfH`.
@@ -209,8 +209,8 @@ uno es un personaje escrito a mano en el reparto, con nombre, oficio y frase.
 - Un personaje nuevo debe reconocerse solo por la silueta o por el color.
 
 - **Estados**: `panic` (nervioso), `walk` (camina), `safe` (a salvo).
-- **Animación**: salto al andar, orejas que se mueven, temblor en pánico y
-  baile de celebración.
+- **Animación**: brazos y pies articulados. El pie sube mientras avanza y el
+  brazo se balancea contra el pie de su lado; todo entra y sale con suavidad.
 
 ---
 
