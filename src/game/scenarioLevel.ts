@@ -47,6 +47,9 @@ const ROPE_BRIDGES = [-29.2, 29.2];
 const ROPE_BRIDGE_W = 2.2;
 const ROPE_BRIDGE_D = 7.4;
 
+/** Puente de troncos hacia el sendero, sobre el arroyo del norte. */
+export const CROSSING = { x: 0, z: RIVER.north };
+
 /** Distancia a la que se dispara con arco, medida desde la diana. */
 export const ARCHERY_RANGE = 5.2;
 
@@ -214,7 +217,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
 
   const walls: WallDef[] = [
     { x: 0, z: -DEPTH / 2, w: WIDTH + 0.3, d: 0.6 },
-    { x: 0, z: DEPTH / 2, w: WIDTH + 0.3, d: 0.6 },
+    // Al norte la cerca se abre para el puente de troncos del sendero.
+    { x: -(WIDTH / 4 + 0.6), z: DEPTH / 2, w: WIDTH / 2 - 1.2, d: 0.6 },
+    { x: WIDTH / 4 + 0.6, z: DEPTH / 2, w: WIDTH / 2 - 1.2, d: 0.6 },
     { x: -WIDTH / 2, z: 0, w: 0.6, d: DEPTH },
     { x: WIDTH / 2, z: 0, w: 0.6, d: DEPTH },
   ];
@@ -629,7 +634,9 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     placed++;
   }
 
-  const npcSpots = RABBIT_SPOTS.map((spot, index) => ({ id: `forest-rabbit-${index}`, roomId: 0, x: spot.x, z: spot.z }));
+  // Se añade al final para no mover ni un árbol del campamento.
+  furniture.push({ id: "forest-crossing", kind: "crossing", x: CROSSING.x, z: CROSSING.z, w: 2.2, d: 3.6, h: 1.6, rot: 0, room: 0, burnable: false, variant: 0 });
+  const npcSpots = RABBIT_SPOTS.filter((s) => Math.hypot(s.x - CROSSING.x, s.z - CROSSING.z) > 3).map((spot, index) => ({ id: `forest-rabbit-${index}`, roomId: 0, x: spot.x, z: spot.z }));
 
   return {
     floor: 0,

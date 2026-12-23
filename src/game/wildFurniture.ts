@@ -1,0 +1,239 @@
+import * as THREE from "three";
+import type { Builder } from "./builder";
+import type { FurnitureDef, LevelDef } from "./level";
+import { mergeSolid } from "./mergeSolid";
+import { groundPatches, groundRandom, archDeck } from "./surfaces";
+import type { Line } from "./waterways";
+
+type Roll = (salt: number) => number;
+
+/** Puente de troncos sobre el arroyo, con un arco de ramas en la entrada. */
+export function buildCrossing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
+  const half = f.d / 2;
+  const deck = (z: number) => archDeck(Math.abs(z) / half);
+  const planks = 13;
+  const step = f.d / planks;
+  for (let i = 0; i < planks; i++) {
+    const z = -half + (i + 0.5) * step;
+    const turn = -Math.atan((deck(z + 0.05) - deck(z - 0.05)) / 0.1);
+    const long = step / Math.cos(turn);
+    const log = b.cylinder(g, 0, deck(z) - 0.05, z, 0.075 + (i % 3) * 0.008, f.w, ["#a67c4e", "#b58a58", "#96703f"][i % 3]);
+    log.rotation.z = Math.PI / 2;
+    log.scale.z = long * 1.05;
+    for (const sx of [-1, 1]) b.box(g, sx * (f.w / 2 - 0.08), deck(z) + 0.6, z, 0.08, 0.08, long + 0.02, "#8a6844").rotation.x = turn;
+  }
+  for (const sx of [-1, 1]) for (let i = 0; i <= 4; i++) {
+    const z = -half + 0.12 + i * ((f.d - 0.24) / 4);
+    b.taper(g, sx * (f.w / 2 - 0.08), deck(z) + 0.28, z, 0.055, 0.045, 0.7, "#6d5138", 7);
+    b.sphere(g, sx * (f.w / 2 - 0.08), deck(z) + 0.66, z, 0.07, i % 2 ? "#7ba352" : "#93b45f", 0.6);
+  }
+}
+
+/** Aro gigante de piedra, con grecas talladas, musgo y cintas de quien lo visitó. */
+export function buildRing(b: Builder, g: THREE.Object3D, _f: FurnitureDef) {
+  const cy = 1.78;
+  const radius = 1.92;
+  const stones = 22;
+  for (let i = 0; i < stones; i++) {
+    const a = (i / stones) * Math.PI * 2;
+    const x = Math.cos(a) * radius;
+    const y = cy + Math.sin(a) * radius;
+    const block = b.soft(g, x, y, 0, 0.5, 0.56, 0.52 + (i % 3) * 0.05, ["#8d8f86", "#9b9c90", "#7f827b"][i % 3], 0.07);
+    block.rotation.z = a;
+    // Greca en zigzag por las dos caras.
+    for (const s of [-1, 1]) for (const k of [-1, 1]) {
+      const mark = b.box(g, Math.cos(a + k * 0.055) * radius, cy + Math.sin(a + k * 0.055) * radius, s * 0.315, 0.05, 0.24, 0.03, i % 2 ? "#e6c069" : "#cf6b45", false);
+      mark.rotation.z = a + k * 0.75;
+    }
+    if (Math.sin(a) > 0.25 && i % 2) b.sphere(g, Math.cos(a) * (radius + 0.24), cy + Math.sin(a) * (radius + 0.24), 0.05, 0.2, i % 4 === 1 ? "#6f9a4c" : "#8bb060", 0.5);
+  }
+  for (const [x, z, s] of [[-1.7, 0.4, 0.34], [-2.15, -0.1, 0.3], [1.8, 0.35, 0.36], [2.2, -0.2, 0.28], [-1.5, -0.45, 0.24], [1.45, -0.42, 0.26]]) b.taper(g, x, s * 0.42, z, s, s * 0.65, s * 0.9, "#8a8c83", 7).rotation.y = x;
+  // Cintas y plumas que cuelgan por dentro.
+  for (const [i, a] of [0.75, 1.15, 1.57, 1.99, 2.39].entries()) {
+    const x = Math.cos(a) * 1.62;
+    const y = cy + Math.sin(a) * 1.62;
+    const len = 0.3 + (i % 2) * 0.16;
+    b.box(g, x, y - len / 2, 0.1, 0.014, len, 0.014, "#e9dcc0", false);
+    b.sphere(g, x, y - len, 0.1, 0.045, ["#d9573f", "#5f8fa8", "#e6c069"][i % 3]);
+    b.taper(g, x, y - len - 0.13, 0.1, 0.008, 0.035, 0.2, "#f7efdd", 5);
+  }
+  for (let i = 0; i < 9; i++) b.taper(g, -1 + i * 0.25, 0.02, 0.45 + (i % 2) * 0.14, 0.13, 0.12, 0.04, i % 2 ? "#a3a498" : "#8d8f86", 7);
+}
+
+/** Piedras planas para cruzar el río a saltitos. */
+export function buildStones(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * f.w / 6.4;
+    b.taper(g, x, 0.08, (roll(i) - 0.5) * 0.5, 0.27, 0.22, 0.12, i % 2 ? "#9b9c90" : "#868a82", 8).rotation.y = i;
+    if (i % 3 === 0) b.sphere(g, x + 0.16, 0.12, 0.2, 0.09, "#7ba352", 0.4);
+  }
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** Tumba una pieza vertical hacia el rumbo `a`, `tilt` radianes desde la vertical. */
+function lean(mesh: THREE.Mesh, a: number, tilt: number) {
+  const flat = Math.sin(tilt);
+  mesh.quaternion.setFromUnitVectors(UP, new THREE.Vector3(Math.cos(a) * flat, Math.cos(tilt), Math.sin(a) * flat));
+}
+
+function roots(b: Builder, g: THREE.Object3D, r: number, color: string, count = 7) {
+  for (let i = 0; i < count; i++) {
+    const a = i * (Math.PI * 2 / count) + 0.4;
+    lean(b.taper(g, Math.cos(a) * r * 1.35, 0.17, Math.sin(a) * r * 1.35, r * 0.42, r * 0.1, r * 1.5, color, 7), a, 1.85);
+    if (i % 2) b.sphere(g, Math.cos(a) * r * 1.35, 0.1, Math.sin(a) * r * 1.35, r * 0.32, "#6f9a4c", 0.45);
+  }
+}
+
+/** Araucaria: tronco recto de corteza en placas y un paraguas de brazos en lo alto. */
+export function buildAraucaria(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
+  const r = f.w * 0.36;
+  b.taper(g, 0, f.h * 0.46, 0, r, r * 0.55, f.h * 0.92, "#7c6a5c", 11);
+  for (let i = 0; i < 15; i++) {
+    const y = 0.5 + i * f.h * 0.045;
+    const a = i * 2.4;
+    const at = r * (1 - 0.45 * (y / (f.h * 0.92)));
+    b.taper(g, Math.cos(a) * at * 0.9, y, Math.sin(a) * at * 0.9, at * 0.38, at * 0.34, 0.24, i % 2 ? "#8f7d6d" : "#6a594d", 6);
+  }
+  roots(b, g, r, "#6a594d", 6);
+  const greens = ["#35583c", "#3f6845", "#4b7850"];
+  for (let tier = 0; tier < 5; tier++) {
+    const y = f.h * (0.68 + tier * 0.072);
+    const long = [2.5, 2.75, 2.45, 1.85, 1.1][tier];
+    const arms = tier === 4 ? 6 : 9;
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * Math.PI * 2 + tier * 0.35 + roll(tier) * 0.4;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      // Cada brazo sale casi horizontal y levanta la punta.
+      lean(b.taper(g, c * long * 0.32, y, s * long * 0.32, 0.13, 0.17, long * 0.64, greens[tier % 3], 6), a, 1.5);
+      lean(b.taper(g, c * long * 0.8, y + long * 0.1, s * long * 0.8, 0.2, 0.05, long * 0.5, greens[(tier + 1) % 3], 6), a, 1.1);
+      if (i % 4 === 0 && tier < 3) b.sphere(g, c * long * 0.6, y - 0.12, s * long * 0.6, 0.16, "#9a7b45", 1.1);
+    }
+  }
+  b.taper(g, 0, f.h * 1.02, 0, 0.42, 0.04, f.h * 0.14, greens[2], 8);
+}
+
+/** Pino gigante: fuste limpio y copa en pisos que se pierde arriba. */
+export function buildBigPine(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
+  const r = f.w * 0.38;
+  b.taper(g, 0, f.h * 0.45, 0, r, r * 0.4, f.h * 0.9, "#75492f", 11);
+  for (let i = 0; i < 10; i++) b.box(g, Math.cos(i * 2.4) * r * 0.86, 0.6 + i * 0.5, Math.sin(i * 2.4) * r * 0.86, 0.09, 0.62, 0.09, i % 2 ? "#5f3a25" : "#8b5a3c", false).rotation.y = -i * 2.4;
+  roots(b, g, r, "#5f3a25");
+  const greens = ["#2c4f3a", "#386047", "#487356"];
+  for (let i = 0; i < 6; i++) {
+    const hh = f.h * 0.17;
+    const tier = b.taper(g, 0, f.h * (0.5 + i * 0.095), 0, 2.25 - i * 0.33 + roll(i) * 0.2, 0.12, hh, greens[i % 3], 10);
+    tier.rotation.y = i * 0.5;
+  }
+  for (const [y, a] of [[0.34, 0.6], [0.4, 3.4]]) lean(b.taper(g, Math.cos(a) * 0.6, f.h * y, Math.sin(a) * 0.6, 0.07, 0.04, 1, "#5f3a25", 6), a, 1.3);
+}
+
+/** Roble: tronco retorcido que se abre en brazos y nubes de hojas. */
+export function buildOak(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
+  const r = f.w * 0.44;
+  b.taper(g, 0, f.h * 0.27, 0, r, r * 0.66, f.h * 0.54, "#6b5240", 11);
+  roots(b, g, r, "#5a4434", 8);
+  for (const [y, a] of [[0.12, 0.7], [0.2, 2.6], [0.3, 4.4], [0.38, 1.4]]) b.sphere(g, Math.cos(a) * r * 0.8, f.h * y, Math.sin(a) * r * 0.8, r * 0.3, y > 0.25 ? "#6f9a4c" : "#7b6250", 0.8);
+  const leaf = ["#55803f", "#688f49", "#7ea256", "#4a7239"];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 + roll(1);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const len = 2.1 + roll(i + 2) * 0.5;
+    lean(b.taper(g, c * len * 0.42, f.h * 0.6, s * len * 0.42, r * 0.36, r * 0.16, len * 1.15, "#5a4434", 7), a, 0.85);
+    b.sphere(g, c * len * 0.86, f.h * (0.72 + (i % 2) * 0.07), s * len * 0.86, 1.05 + roll(i + 9) * 0.35, leaf[i % 4], 0.78);
+  }
+  b.sphere(g, 0, f.h * 0.88, 0, 1.7, leaf[2], 0.75);
+  b.sphere(g, 0.7, f.h * 0.95, 0.4, 1.1, leaf[1], 0.8);
+  // Barbas de liquen que cuelgan de los brazos.
+  for (let i = 0; i < 6; i++) b.taper(g, Math.cos(i * 1.05 + 0.4) * 1.5, f.h * 0.58, Math.sin(i * 1.05 + 0.4) * 1.5, 0.015, 0.06, 0.55 + (i % 3) * 0.2, "#b9c79a", 5);
+}
+
+export const GIANT_KINDS = new Set(["araucaria", "bigpine", "oak"]);
+const BUILD = { araucaria: buildAraucaria, bigpine: buildBigPine, oak: buildOak } as const;
+
+/** Suelo del sendero y del bosque: manchas de hierba, tierra y el camino. */
+export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) {
+  const map = level.wild!;
+  const dark = map.kind === "ancient";
+  const rng = groundRandom(level.seed);
+  const patches = groundPatches(level.width, level.depth, rng);
+  const [grass, grassDark, dirt, path] = dark ? ["#5f7a42", "#4c6637", "#5b4d36", "#8d7a56"] : ["#7a9650", "#688544", "#7d6d48", "#b09a70"];
+  patches.grass.forEach((p, i) => b.cylinder(g, p.x, 0.02 + i * 0.00012, p.z, p.r * 1.25, 0.008, i % 3 ? grass : grassDark, false));
+  patches.dirt.forEach((p, i) => { if (i % 2) b.cylinder(g, p.x, 0.041 + i * 0.00012, p.z, p.r * 0.8, 0.007, dirt, false); });
+  let layer = 0;
+  const trace = (line: Line) => {
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1];
+      const [bx, bz] = line[i];
+      const steps = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.8));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        b.cylinder(g, ax + (bx - ax) * t + (rng() - 0.5) * 0.3, 0.056 + layer++ * 0.00002, az + (bz - az) * t + (rng() - 0.5) * 0.3, 0.44 + rng() * 0.2, 0.006, path, false);
+      }
+    }
+  };
+  map.paths.forEach(trace);
+}
+
+/**
+ * Los gigantes van sueltos: el que se cruza entre la cámara y quien juega se
+ * vuelve casi transparente, y vuelve al pasar de largo.
+ */
+export class Giants {
+  readonly trees: Array<{ mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; f: FurnitureDef; seed: number; alpha: number }> = [];
+
+  constructor(b: Builder, parent: THREE.Object3D, level: LevelDef, mobile: boolean) {
+    for (const [i, f] of level.furniture.filter((item) => GIANT_KINDS.has(item.kind)).entries()) {
+      const group = new THREE.Group();
+      BUILD[f.kind as keyof typeof BUILD](b, group, f, (salt) => { const v = Math.sin((i + 1) * 91.7 + salt * 37.3) * 4375.5; return v - Math.floor(v); });
+      group.updateMatrixWorld(true);
+      const parts: THREE.Mesh[] = [];
+      group.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      const geometry = mergeSolid(parts);
+      if (!geometry) continue;
+      geometry.computeBoundingSphere();
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.set(f.x, 0, f.z);
+      mesh.rotation.y = f.rot;
+      mesh.castShadow = mesh.receiveShadow = !mobile;
+      mesh.userData.dynamic = true;
+      parent.add(mesh);
+      this.trees.push({ mesh, mat, f, seed: i * 1.7, alpha: 1 });
+    }
+  }
+
+  /** `dir` apunta de la escena a la cámara. Con `open`, la cámara va a ras de suelo y no estorba nadie; con `close`, está encima de una charla. */
+  update(dt: number, t: number, player: { x: number; z: number }, dir: THREE.Vector3, sway: number, open: boolean, close: boolean) {
+    const flat = Math.hypot(dir.x, dir.z);
+    const [ux, uz] = [dir.x / flat, dir.z / flat];
+    const slope = dir.y / flat;
+    for (const tree of this.trees) {
+      const dx = tree.f.x - player.x;
+      const dz = tree.f.z - player.z;
+      const along = dx * ux + dz * uz;
+      const side = Math.abs(dx * uz - dz * ux);
+      // Altura a la que la vista de quien juega cruzaría este árbol.
+      const cross = along * slope;
+      const crown = cross > tree.f.h * 0.38;
+      const hides = !open && along > -0.6 && cross < tree.f.h * 1.1 + 2 && side < (crown ? 5 : 1.7);
+      tree.alpha += ((hides ? (close ? 0 : 0.13) : 1) - tree.alpha) * Math.min(1, dt * 5);
+      const solid = tree.alpha > 0.985;
+      if (tree.mat.transparent === solid) {
+        tree.mat.transparent = !solid;
+        tree.mat.depthWrite = solid;
+        tree.mat.needsUpdate = true;
+      }
+      tree.mesh.visible = tree.alpha > 0.02;
+      tree.mat.opacity = solid ? 1 : tree.alpha;
+      const bend = (0.004 + sway * 0.022) * Math.sin(t * (0.8 + sway) + tree.seed);
+      tree.mesh.rotation.set(bend, tree.f.rot, bend * 0.7);
+    }
+  }
+
+  dispose() {
+    for (const { mesh, mat } of this.trees) { mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); }
+    this.trees.length = 0;
+  }
+}

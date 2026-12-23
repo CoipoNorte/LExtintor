@@ -6,9 +6,11 @@ import { FUTURE_CAST } from "./futureCast";
 import { createHero, HEROES, type HeroId } from "./hero";
 import { generateLevel, type FurnitureDef } from "./level";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
-import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
+import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
 import { generateCabinLevel } from "./cabinLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
+import { generateAncientLevel, generateTrailLevel } from "./wildPlaces";
+import { ANCIENT_FOLK, TRAIL_FOLK } from "./natureLines";
 
 /** Todo lo que se puede ver en el inspector, con lo que sabe hacer cada cosa. */
 export type StageAction = "idle" | "walk" | "run" | "talk" | "spray" | "cheer" | "dance" | "eat" | "sit" | "panic";
@@ -79,7 +81,7 @@ let cache: CatalogGroup[] | null = null;
 export function modelCatalog(): CatalogGroup[] {
   if (cache) return cache;
   const seen = new Set<string>();
-  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel()].flatMap((level) => level.furniture)
+  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateTrailLevel(), generateAncientLevel()].flatMap((level) => level.furniture)
     .filter((f) => FURNITURE_LABELS[f.kind] && !seen.has(f.kind) && !!seen.add(f.kind));
   const home = new Set<string>(CABIN_FURNITURE_KINDS);
   cache = [
@@ -100,6 +102,7 @@ export function modelCatalog(): CatalogGroup[] {
       critter("momo-zorro", "Momo de Nickolai", "Disfraz de cartulina", COSPLAY_LOOKS.fox, "overol"),
       critter("momo-conejo", "Momo de Científico", "Profe suplente", COSPLAY_LOOKS.scientist),
     ] },
+    { id: "wild", label: "Sendero y bosque antiguo", items: Object.entries({ ...TRAIL_FOLK, ...ANCIENT_FOLK }).map(([name, { job }]) => critter(`salvaje-${name}`, name, job, WILD_LOOKS[name])) },
     { id: "objects", label: "Oficina y casona", items: pieces.filter((f) => home.has(f.kind)).map(furniture) },
     { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind)).map(furniture) },
   ];

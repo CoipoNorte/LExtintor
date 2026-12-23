@@ -288,7 +288,7 @@ export function PauseOverlay({
           <ul className="pause-notes">
             {goal && <li><GoalIcon className="h-4 w-4" />{goal}</li>}
             {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
-            {hud.scenario?.companion && <li><FoxIcon className="h-4 w-4" />{hud.scenario.companion} te acompaña.</li>}
+            {hud.scenario?.companion && <li>{hud.scenario.companionKind === "lola" ? <RabbitIcon className="h-4 w-4" /> : <FoxIcon className="h-4 w-4" />}{hud.scenario.companion} te acompaña.</li>}
             {hud.xUsed && <li><TrophyIcon className="h-4 w-4" />Usaste el Tipo X: este turno no cuenta para los récords.</li>}
           </ul>
         )}

@@ -62,6 +62,16 @@ export const HABITS: Record<string, Custom[]> = {
   "Dora": [["think", "Eso pide un dobladillo."], ["dust", "Un hilito. Ya está."], ["count", "Dos botones, tres, y uno de sorpresa."]],
   "Hugo": [["yawn", "Buenos… ¿días?"], ["nap", "Zzz… no, no, si estoy de guardia…"], ["stretch"]],
   "Pía": [["photo", "Clic. Esa luz no vuelve.", "No te muevas. Perfecto."], ["lookout"], ["laugh"]],
+  "Alba": [["photo", "Clic… casi.", "Shhh. Se está peinando las plumas."], ["listen", "Ese es un rayadito."], ["lookout"], ["write", "Zorzal, 10:42. Con prisa."]],
+  "Fermín": [["photo", "Sonríe, seta. Perfecta."], ["sniff", "Huele a bosque mojado. O sea, a gloria."], ["dust", "Barro en las rodillas. Buen día."], ["think"]],
+  "Luz": [["lookout", "Diez minutos más y la luz será esa."], ["photo", "Ahora. Ahora no. Ahora."], ["think", "¿Y si hoy solo miro?"], ["stretch"]],
+  "Nilo": [["photo", "¡Clic! Ay, el dedo.", "¡Clic, clic, clic!"], ["hop", "¡Se ha movido la hoja!"], ["count", "Hormiga una, hormiga dos…"], ["laugh"]],
+  "Risco": [["stretch", "Otra cumbre. Mañana. U hoy."], ["lookout", "Desde aquí no se ve el final."], ["listen"], ["nod"]],
+  "Brinca": [["hop", "¡Qué suelo tan blandito!"], ["sniff", "Huele a muy antiguo."], ["lookout"], ["laugh"]],
+  "Presa": [["write", "Hoja en espiral. No sale en ningún libro."], ["sniff"], ["count", "Mil ciento uno, mil ciento dos…"], ["think", "¿Y si esta semilla es de mañana?"]],
+  "Dique": [["count", "Este reloj dice las tres. Y este, abril."], ["write", "«Qué raro.» Subrayado."], ["think"], ["scratch"]],
+  "Canelo": [["photo", "¡Clic! ¿Has visto qué rayo?"], ["hop"], ["lookout", "Arriba, arriba del todo."], ["dance"]],
+  "Moka": [["photo", "Esta es para quien no puede venir."], ["shy"], ["lookout"], ["listen", "Escucha qué callado está todo."]],
 };
 const ANYONE: Custom[] = [["stretch"], ["scratch"], ["lookout"], ["yawn"], ["think"]];
 

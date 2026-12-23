@@ -2,6 +2,7 @@ import type { LevelDef } from "./level";
 import { riverAt, riverNear } from "./river";
 import { distanceToTrail } from "./scenarioLevel";
 import { getScenario } from "./scenarios";
+import { pathDistance, waterDistance } from "./wildPlaces";
 
 /** Lo que se pisa. Cada superficie tiene su propio sonido. */
 export type Surface = "interior" | "dirt" | "wood" | "stone" | "grass" | "wet";
@@ -41,12 +42,14 @@ export class SurfaceMap {
   private bridges: LevelDef["furniture"];
   private plants: LevelDef["furniture"];
   private logs: LevelDef["furniture"];
+  private stones: LevelDef["furniture"];
 
   constructor(private level: LevelDef, private indoor: "interior" | "wood" = "interior") {
     const forest = !!level.scenario && indoor === "interior";
-    this.bridges = level.furniture.filter((f) => f.kind === "bridge");
+    this.bridges = level.furniture.filter((f) => f.kind === "bridge" || f.kind === "crossing");
     this.plants = level.furniture.filter((f) => f.kind === "undergrowth");
     this.logs = level.furniture.filter((f) => f.kind === "log" || f.kind === "stump");
+    this.stones = level.furniture.filter((f) => f.kind === "stones");
     if (forest) this.ground = groundPatches(level.width, level.depth, groundRandom(level.seed));
   }
 
@@ -54,11 +57,17 @@ export class SurfaceMap {
   at(x: number, z: number): Surface {
     if (!this.ground) return this.indoor;
     if (this.bridge(x, z) || this.log(x, z)) return "wood";
+    const inside = (p: Patch) => Math.hypot(p.x - x, p.z - z) < p.r;
+    const { wild } = this.level;
+    if (wild) {
+      if (this.stones.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3)) return "stone";
+      if (waterDistance(wild, x, z) < 0.6) return "wet";
+      return pathDistance(wild, x, z) < 0.6 ? "dirt" : "grass";
+    }
     const river = riverAt(riverNear(x, z));
     if (Math.hypot(river.x - x, river.z - z) < river.width / 2 + 0.75) return "wet";
     const center = getScenario(this.level.scenario!)?.center;
     if (center && Math.hypot(x - center.x, z - center.z) < center.radius * 0.6) return "stone";
-    const inside = (p: Patch) => Math.hypot(p.x - x, p.z - z) < p.r;
     if (distanceToTrail(x, z) < 0.55 || this.ground.dirt.some(inside)) return "dirt";
     return this.ground.grass.some(inside) || this.rustles(x, z) ? "grass" : "dirt";
   }

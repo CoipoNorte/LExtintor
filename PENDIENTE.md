@@ -8,13 +8,7 @@ Nombre nuevo elegido el 23-12-2026: **Patitas al Rescate** (las claves internas 
 
 Hecho en 0.22: vuelos de entrada, sugerencia del tutorial, carpas por dentro, casona, flores, personalidad y gestos.
 
-## E. Forestal: Lola y naturaleza
-- [ ] Lola, compañera: fauna pequeña, peces, árboles, cuidado y preservación; el centro de datos que quiere quemar el bosque y robar el agua.
-- [ ] Anya acompaña solo a Nickolai; hace todo lo de Nickolai y lo de Lola.
-- [ ] Exterior mayor pasando el río chico: zona para recorrer sin actividades, con conejos fotógrafos; diálogos espontáneos y animaciones de apreciar la naturaleza.
-- [ ] Sendero abajo y aro gigante nativo que lleva al bosque antiguo.
-- [ ] Bosque antiguo circular: araucarias, pinos y robles gigantes, lago con tres ríos, rayos de luz; cabras excursionistas, castores investigadores, capuchinos fotógrafos.
-- [ ] Ciclos en 60 min (neblina, llovizna, viento, atardecer, luciérnagas, primavera) con resplandor blanco; diálogos sobre lo místico y el tiempo extraño.
+Hecho en 0.23: Lola y Anya como compañeras, sendero al otro lado del arroyo, aro de piedra y bosque antiguo con sus seis momentos por hora.
 
 ## F. Laboratorio secreto
 - [ ] Mejor aspecto de laboratorio.

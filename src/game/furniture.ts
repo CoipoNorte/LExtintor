@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
+import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildRing, buildStones } from "./wildFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
@@ -887,6 +888,14 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     case "water":
       // Solo corta el paso: el río entero se dibuja de una vez (ver buildRiver en engine).
       break;
+    case "barrier":
+      break;
+    case "crossing": buildCrossing(b, g, f); break;
+    case "ring": buildRing(b, g, f); break;
+    case "stones": buildStones(b, g, f, roll); break;
+    case "araucaria": buildAraucaria(b, g, f, roll); break;
+    case "bigpine": buildBigPine(b, g, f, roll); break;
+    case "oak": buildOak(b, g, f, roll); break;
     case "bridge": {
       const half = f.d / 2;
       if (f.variant >= 3) {

@@ -4,7 +4,7 @@
  */
 
 export type EarStyle = "up" | "long" | "short" | "lop" | "half" | "fox" | "mouse";
-export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bear" | "koala" | "beaver" | "komodo";
+export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bear" | "koala" | "beaver" | "komodo" | "goat" | "monkey";
 export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly" | "stern";
 export type Marking = "none" | "patch" | "blaze" | "spots" | "mask" | "socks";
 export type Outfit = "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron"
@@ -149,6 +149,20 @@ export const FOX_LOOKS = {
   nickolaiPaseo: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
   anya: look({ species: "fox", fur: "#d9643a", light: "#fff6ea", mark: "#4a2f2a", marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
 } satisfies Record<string, RabbitLook>;
+
+/** Quienes se encuentran al otro lado del arroyo y en el bosque antiguo. */
+export const WILD_LOOKS: Record<string, RabbitLook> = {
+  Alba: look({ fur: "#efe4d2", mark: "#b98f66", earTips: true, ears: "long", eyes: "lashes", height: 1.06, girth: 0.92, outfit: "vest", cloth: "#8a7a4e", trim: "#f0d58c", head: "explorer", headColor: "#7a6a46", gear: ["camera"], tempo: 0.8, bounce: 0.6 }),
+  Fermín: look({ fur: "#8a5f45", light: "#ead2b8", mark: "#5f3d2a", marking: "socks", ears: "lop", eyes: "round", girth: 1.12, height: 0.96, outfit: "overalls", cloth: "#6b7f4a", trim: "#e8d9a8", head: "beanie", headColor: "#c1603f", gear: ["camera"], tempo: 0.8 }),
+  Luz: look({ fur: "#f0c9a0", light: "#fff4e2", mark: "#d39a63", marking: "blaze", ears: "half", eyes: "sleepy", girth: 0.98, outfit: "coat", cloth: "#5f86a0", trim: "#f3e2b4", head: "straw", headColor: "#dcb964", gear: ["camera", "scarf"], tempo: 0.75, bounce: 0.6 }),
+  Nilo: look({ fur: "#a9a39b", light: "#f1ece4", mark: "#75706a", marking: "patch", ears: "up", eyes: "wide", height: 0.8, girth: 0.96, outfit: "stripes", cloth: "#f6e6a4", trim: "#3f8f7d", head: "cap", headColor: "#3f8f7d", gear: ["camera", "teeth"], tempo: 1.4, bounce: 1.5 }),
+  Risco: look({ species: "goat", fur: "#d9d2c4", light: "#f7f2e8", mark: "#8a7a66", eyes: "sly", brows: 0, girth: 0.98, height: 1.08, legs: 0.07, outfit: "vest", cloth: "#b5523c", trim: "#f0d58c", pants: "#5b5348", head: "none", gear: ["scarf", "satchel"], tempo: 0.85, bounce: 0.8 }),
+  Brinca: look({ species: "goat", fur: "#8d6a4c", light: "#ecd9bf", mark: "#4f3b2b", marking: "blaze", eyes: "lashes", girth: 0.92, height: 1.02, legs: 0.05, outfit: "sweater", cloth: "#4f8a8a", trim: "#f5e3b0", pants: "#6b5a44", gear: ["satchel"], tempo: 1.25, bounce: 1.4 }),
+  Presa: look({ species: "beaver", fur: "#7b4f34", light: "#dfb88c", mark: "#46301f", eyes: "lashes", girth: 1.08, height: 0.94, outfit: "coat", cloth: "#e9efe2", trim: "#6f9a5c", head: "leaf", headColor: "#6f9c4e", gear: ["glasses", "clipboard"], tempo: 0.9 }),
+  Dique: look({ species: "beaver", fur: "#96673f", light: "#ecca9f", mark: "#5a3b26", eyes: "round", brows: -1, girth: 1.14, height: 0.98, outfit: "coat", cloth: "#e9e6da", trim: "#5f86a0", head: "explorer", headColor: "#8a6b45", gear: ["glasses", "clipboard"], tempo: 0.95 }),
+  Canelo: look({ species: "monkey", fur: "#7a5136", light: "#f3ddc0", mark: "#3a2a22", eyes: "wide", girth: 0.88, height: 0.96, outfit: "vest", cloth: "#d08a3c", trim: "#fff0d0", gear: ["camera"], tempo: 1.35, bounce: 1.3, sway: 1.5 }),
+  Moka: look({ species: "monkey", fur: "#54382c", light: "#f0d3b4", mark: "#271c18", eyes: "lashes", girth: 0.86, height: 0.92, outfit: "vest", cloth: "#8b6fae", trim: "#f4e6f4", gear: ["camera", "scarf"], tempo: 1.15, bounce: 1.1, sway: 1.4 }),
+};
 
 /**
  * Momo disfrazado. Cuando el jugador elige a otro personaje, Momo ocupa el

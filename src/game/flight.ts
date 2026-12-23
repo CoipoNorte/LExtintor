@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** Vuelos de cámara que presentan un modo con su propio escenario. */
-export type FlightKind = "forest" | "tutorial";
+export type FlightKind = "forest" | "tutorial" | "ancient";
 interface Shot { at: number; eye: [number, number, number]; look: [number, number, number] }
 
 /** Desde lo alto del claro hasta la puerta de la casona. */
@@ -10,7 +10,13 @@ const FOREST: Shot[] = [
   { at: 0.45, eye: [-0.6, 13, 14.5], look: [-2.4, 0.6, -3.2] },
   { at: 1, eye: [-4.4, 2.3, 4.4], look: [-5.8, 1.55, -4.9] },
 ];
-const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7 };
+/** De las copas al agua: primero se mira hacia arriba, como pasa de verdad. */
+const ANCIENT: Shot[] = [
+  { at: 0, eye: [1.5, 1, 7.6], look: [-4.5, 11, -9] },
+  { at: 0.5, eye: [-3.4, 2.6, 7.4], look: [1.5, 5, -10] },
+  { at: 1, eye: [-1.6, 4.2, 4.6], look: [0, 0.8, -13] },
+];
+const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5 };
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
 export class Flight {
@@ -23,6 +29,7 @@ export class Flight {
   /** `rooms`: centros de las salas del tutorial, de la primera a la última. */
   constructor(readonly kind: FlightKind, rooms: Array<{ x: number; z: number }> = []) {
     if (kind === "forest") this.shots = FOREST;
+    else if (kind === "ancient") this.shots = ANCIENT;
     else {
       // Recorre el laboratorio del final al principio y aterriza junto al profesor.
       const last = rooms[rooms.length - 1];

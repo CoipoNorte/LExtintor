@@ -11,6 +11,7 @@ import { ARCHERY_RANGE } from "./scenarioLevel";
 import { RIVER_LENGTH, riverAt, riverNear } from "./river";
 import { CAMP_NIGHT_ASK, CARE_LINES, OLMO_SIGHT, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
 import { SCENE_NAMES } from "./moreLines";
+import { PAL_VOICES } from "./natureLines";
 
 /**
  * Ratos libres del Forestal: asar en la fogata, pescar, tirar con arco,
@@ -506,7 +507,7 @@ export class CampLife {
   /** Quien acompaña comenta la jugada; sin compañía, silencio. */
   private say(topic: keyof typeof PAL_LINES) {
     const friend = this.host.pal();
-    if (friend) this.comment(friend.name, this.next(topic, PAL_LINES[topic]), 1);
+    if (friend) this.comment(friend.name, this.next(`${friend.name}-${topic}`, (PAL_VOICES[friend.name] ?? PAL_LINES)[topic]), 1);
   }
 
   /** Repaso de seguridad: lo dice quien acompaña o, a solas, el propio personaje. */

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { LevelDef } from "./level";
 import type { ParticlePool } from "./particles";
 import { RIVER_LENGTH, riverAt } from "./river";
+import { CAMP_RIVER, type Waterway } from "./waterways";
 
 /**
  * Vida suelta del Forestal: bichitos en las rocas, ranas en la orilla, peces
@@ -21,6 +22,8 @@ export interface WildHost {
   isNight: () => boolean;
   /** Durante una oleada los animales se esconden y callan. */
   busy: () => boolean;
+  /** Aguas propias (sendero y bosque antiguo). Sin ellas, el río del campamento. */
+  ways?: Waterway[];
 }
 
 interface Flyer {
@@ -28,7 +31,9 @@ interface Flyer {
   state: "rest" | "fly" | "away"; t: number; wait: number; bird: boolean; seed: number; perch: number;
 }
 interface Frog { root: THREE.Group; throat: THREE.Object3D; x: number; z: number; tx: number; tz: number; state: "rest" | "jump" | "away"; t: number; croak: number }
-interface Fish { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; at: number; speed: number; side: number; seed: number }
+/** Caracoles y escarabajos: van a lo suyo, y el caracol se esconde si te acercas mucho. */
+export interface Crawler { root: THREE.Group; body: THREE.Object3D; x: number; z: number; y: number; snail: boolean; seed: number; hide: number; loop: number }
+interface Fish { way: Waterway; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; at: number; speed: number; side: number; seed: number }
 
 const SEEN = 13;
 const BUGS = ["#f08a4b", "#f7cf5b", "#8fb8e8", "#e88fb0", "#fff4e2", "#b79be0"];
@@ -39,6 +44,7 @@ export class Wildlife {
   readonly flyers: Flyer[] = [];
   readonly frogs: Frog[] = [];
   readonly fish: Fish[] = [];
+  readonly crawlers: Crawler[] = [];
   private trash: Array<{ dispose: () => void }> = [];
   private group = new THREE.Group();
   private perches: THREE.Vector3[] = [];
@@ -103,15 +109,18 @@ export class Wildlife {
     // Ranas en la orilla, mirando al agua.
     const green = lambert("#79a84a");
     const pale = lambert("#dfe8a6");
+    const ways = host.ways ?? [CAMP_RIVER];
     for (let i = 0; i < 60 && this.frogs.length < 9; i++) {
-      const p = riverAt((i * 0.381966 % 1) * RIVER_LENGTH);
-      const inner = p.z < -10 ? (i % 2 ? 1 : -1) : -1;
+      const way = ways[i % ways.length];
+      const p = host.ways ? way.at((i * 0.381966 % 1) * way.length) : riverAt((i * 0.381966 % 1) * RIVER_LENGTH);
+      const inner = host.ways || p.z < -10 ? (i % 2 ? 1 : -1) : -1;
       // La izquierda de la corriente da al campamento.
       const nx = Math.cos(p.facing) * -inner;
       const nz = -Math.sin(p.facing) * -inner;
       const x = p.x + nx * (p.width / 2 + 0.42);
       const z = p.z + nz * (p.width / 2 + 0.42);
-      if (host.blocked(x, z, 0.16) || furniture.some((f) => f.kind === "bridge" && Math.hypot(f.x - x, f.z - z) < 4)) continue;
+      if (Math.abs(x) > host.level.width / 2 || Math.abs(z) > host.level.depth / 2) continue;
+      if (host.blocked(x, z, 0.16) || furniture.some((f) => (f.kind === "bridge" || f.kind === "crossing" || f.kind === "stones") && Math.hypot(f.x - x, f.z - z) < 4)) continue;
       if (this.frogs.some((f) => Math.hypot(f.x - x, f.z - z) < 5)) continue;
       const root = new THREE.Group();
       part(root, ball, green, [0, 0.07, 0], [0.1, 0.07, 0.12]);
@@ -125,6 +134,8 @@ export class Wildlife {
       this.group.add(root);
       this.frogs.push({ root, throat, x, z, tx: p.x + nx * p.width * 0.2, tz: p.z + nz * p.width * 0.2, state: "rest", t: 0, croak: rand(2, 12) });
     }
+
+    this.addCrawlers(part, ball, lambert);
 
     // Siluetas de peces.
     const shape = new THREE.Shape();
@@ -142,7 +153,63 @@ export class Wildlife {
       mesh.renderOrder = 1;
       mesh.scale.setScalar(rand(0.8, 1.5));
       this.group.add(mesh);
-      this.fish.push({ mesh, mat, at: (i / 11) * RIVER_LENGTH, speed: rand(0.5, 1.1) * (i % 3 ? 1 : -1), side: rand(-0.3, 0.3), seed: i * 1.7 });
+      const way = ways[i % ways.length];
+      this.fish.push({ way, mesh, mat, at: (i / 11) * way.length, speed: rand(0.5, 1.1) * (i % 3 ? 1 : -1), side: rand(-0.3, 0.3), seed: i * 1.7 });
+    }
+  }
+
+  /** Bichos del suelo, junto a rocas, troncos y flores. */
+  private addCrawlers(part: (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, p: number[], s: number[]) => THREE.Mesh, ball: THREE.BufferGeometry, lambert: (color: string) => THREE.Material) {
+    const homes = this.host.level.furniture.filter((f) => (f.kind === "rock" || f.kind === "log" || f.kind === "flower") && Math.abs(f.x) < this.host.level.width / 2 - 2);
+    const flesh = lambert("#e8cfa2");
+    const shells = ["#d98a6b", "#b9784a", "#e0b264"].map(lambert);
+    const swirl = lambert("#9a5a38");
+    const wings = ["#2f6f5c", "#7a3b6b", "#c1452f", "#33507a"].map(lambert);
+    const dark = lambert("#2b2222");
+    const step = Math.max(1, Math.floor(homes.length / 20));
+    for (let i = 0; i < Math.min(20, homes.length); i++) {
+      const home = homes[i * step];
+      const snail = home.kind !== "flower" || i % 3 === 0;
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+      if (snail) {
+        part(body, ball, flesh, [0, 0.02, 0.02], [0.03, 0.02, 0.1]);
+        part(body, ball, flesh, [0, 0.05, 0.1], [0.024, 0.036, 0.026]);
+        for (const s of [-1, 1]) part(body, ball, flesh, [s * 0.014, 0.1, 0.115], [0.005, 0.026, 0.005]);
+        part(root, ball, shells[i % 3], [0, 0.075, -0.015], [0.042, 0.062, 0.062]);
+        for (const s of [-1, 1]) part(root, ball, swirl, [s * 0.036, 0.075, -0.012], [0.012, 0.03, 0.03]);
+      } else {
+        part(body, ball, wings[i % 4], [0, 0.034, -0.012], [0.038, 0.03, 0.055]);
+        part(body, ball, dark, [0, 0.028, 0.045], [0.026, 0.02, 0.022]);
+        part(body, ball, dark, [0, 0.055, -0.012], [0.003, 0.012, 0.05]);
+        for (const s of [-1, 1]) for (const z of [-0.035, 0, 0.032]) part(body, ball, dark, [s * 0.046, 0.012, z], [0.022, 0.006, 0.006]);
+      }
+      const a = i * 2.4;
+      const r = home.kind === "rock" ? home.w * 0.62 + 0.12 : home.kind === "log" ? home.d * 0.5 + 0.16 : 0.42;
+      this.group.add(root);
+      root.scale.setScalar(1.25);
+      this.crawlers.push({ root, body, x: home.x, z: home.z, y: 0.045, snail, seed: a, hide: 0, loop: r });
+    }
+  }
+
+  private crawl(dt: number, time: number) {
+    const { player } = this.host;
+    for (const c of this.crawlers) {
+      const pace = c.snail ? 0.035 : 0.34;
+      // Avanza un rato y se para otro.
+      const go = time * pace + c.seed + Math.sin(time * (c.snail ? 0.3 : 1.3) + c.seed) * (c.snail ? 0.04 : 0.24);
+      const x = c.x + Math.cos(go) * c.loop;
+      const z = c.z + Math.sin(go) * c.loop;
+      const d = Math.hypot(x - player.x, z - player.z);
+      c.root.visible = d < SEEN;
+      if (!c.root.visible) continue;
+      c.root.position.set(x, c.y, z);
+      c.root.rotation.y = -go;
+      if (c.snail) {
+        c.hide += ((d < 0.75 ? 1 : 0) - c.hide) * Math.min(1, dt * 5);
+        c.body.scale.set(1, 1 - c.hide * 0.5, 1 - c.hide * 0.75);
+      }
     }
   }
 
@@ -182,6 +249,7 @@ export class Wildlife {
   }
 
   update(dt: number, time: number) {
+    this.crawl(dt, time);
     const { host } = this;
     const { player } = host;
     const night = host.isNight();
@@ -261,7 +329,7 @@ export class Wildlife {
 
     for (const f of this.fish) {
       // Huyen de quien se asoma y a ratos bajan al fondo y no se ven.
-      const p = riverAt(f.at);
+      const p = f.way.at(f.at);
       const close = Math.hypot(p.x - player.x, p.z - player.z);
       f.at += dt * f.speed * (close < 2.4 ? 3.2 : 1);
       f.mesh.visible = close < SEEN;

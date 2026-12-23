@@ -21,7 +21,7 @@ export interface ScenarioGround {
   path: string;
 }
 
-export type ScenarioRabbitRole = "bombero" | "rescatista" | "instructor" | "nino" | "zorro" | "lider";
+export type ScenarioRabbitRole = "bombero" | "rescatista" | "instructor" | "nino" | "zorro" | "lider" | "paseante";
 
 /** Conejo fijo del centro seguro, con su función al hablarle. */
 export interface ScenarioCenterRabbit {

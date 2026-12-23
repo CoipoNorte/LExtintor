@@ -2,9 +2,11 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 import type { ScenarioId } from "./scenarios";
+import type { WildMap } from "./wildPlaces";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
+  | "crossing" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak";
 
 export interface FurnitureDef {
   id: string;
@@ -167,6 +169,8 @@ export interface LevelDef {
   tutorial?: boolean;
   /** Escenario de supervivencia: mapa abierto, sin escalera ni salas. */
   scenario?: ScenarioId;
+  /** Sendero o bosque antiguo: aguas y caminos propios. */
+  wild?: WildMap;
   rooms: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
@@ -209,6 +213,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
   picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente", fireplace: "chimenea", bunk: "litera", trophies: "vitrina", campmap: "mapa del bosque",
   cot: "catre", nightstand: "mesita", gear: "equipo", dream: "atrapasueños", terrarium: "terrario",
+  crossing: "puente de troncos", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -781,7 +786,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "mug", "papers",
   "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump",
+  "log", "stump", "crossing", "ring", "stones",
 ]);
 
 /**
@@ -796,6 +801,9 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
   cooler: 0.5,
   shelf: 0.62,
   tree: 0.5,
+  araucaria: 0.72,
+  bigpine: 0.72,
+  oak: 0.8,
   pine: 0.5,
   rock: 0.72,
   tent: 0.78,
