@@ -156,6 +156,10 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
   Fermín: look({ fur: "#8a5f45", light: "#ead2b8", mark: "#5f3d2a", marking: "socks", ears: "lop", eyes: "round", girth: 1.12, height: 0.96, outfit: "overalls", cloth: "#6b7f4a", trim: "#e8d9a8", head: "beanie", headColor: "#c1603f", gear: ["camera"], tempo: 0.8 }),
   Luz: look({ fur: "#f0c9a0", light: "#fff4e2", mark: "#d39a63", marking: "blaze", ears: "half", eyes: "sleepy", girth: 0.98, outfit: "coat", cloth: "#5f86a0", trim: "#f3e2b4", head: "straw", headColor: "#dcb964", gear: ["camera", "scarf"], tempo: 0.75, bounce: 0.6 }),
   Nilo: look({ fur: "#a9a39b", light: "#f1ece4", mark: "#75706a", marking: "patch", ears: "up", eyes: "wide", height: 0.8, girth: 0.96, outfit: "stripes", cloth: "#f6e6a4", trim: "#3f8f7d", head: "cap", headColor: "#3f8f7d", gear: ["camera", "teeth"], tempo: 1.4, bounce: 1.5 }),
+  Encino: look({ fur: "#a8825f", light: "#efdcc2", mark: "#6e4f37", marking: "mask", ears: "half", eyes: "happy", brows: 0, girth: 1.12, height: 1.04, outfit: "vest", cloth: "#6b7f4a", trim: "#f0d58c", head: "flower", headColor: "#d9483b", gear: ["scarf", "clipboard"], tempo: 0.75, bounce: 0.6 }),
+  Guisante: look({ fur: "#dfe3c6", light: "#fbfbee", mark: "#a9b583", marking: "spots", ears: "lop", eyes: "sleepy", girth: 1.06, height: 0.9, outfit: "overalls", cloth: "#8fb56b", trim: "#fff6d8", head: "leaf", headColor: "#6f9c4e", tempo: 0.7, bounce: 0.6 }),
+  Violeta: look({ fur: "#cdbbe0", light: "#f8f2fc", mark: "#9a83bb", earTips: true, ears: "up", eyes: "lashes", girth: 0.94, outfit: "dress", cloth: "#7b5ea0", trim: "#f7e3b2", head: "none", gear: ["glasses", "book"], tempo: 1.1 }),
+  Bellota: look({ fur: "#a86f43", light: "#f4dcb9", mark: "#6e4426", marking: "blaze", ears: "half", eyes: "wide", brows: 1, girth: 0.98, outfit: "vest", cloth: "#5f7a4a", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["satchel", "teeth"], tempo: 1.4, bounce: 1.4 }),
   Risco: look({ species: "goat", fur: "#d9d2c4", light: "#f7f2e8", mark: "#8a7a66", eyes: "sly", brows: 0, girth: 0.98, height: 1.08, legs: 0.07, outfit: "vest", cloth: "#b5523c", trim: "#f0d58c", pants: "#5b5348", head: "none", gear: ["scarf", "satchel"], tempo: 0.85, bounce: 0.8 }),
   Brinca: look({ species: "goat", fur: "#8d6a4c", light: "#ecd9bf", mark: "#4f3b2b", marking: "blaze", eyes: "lashes", girth: 0.92, height: 1.02, legs: 0.05, outfit: "sweater", cloth: "#4f8a8a", trim: "#f5e3b0", pants: "#6b5a44", gear: ["satchel"], tempo: 1.25, bounce: 1.4 }),
   Presa: look({ species: "beaver", fur: "#7b4f34", light: "#dfb88c", mark: "#46301f", eyes: "lashes", girth: 1.08, height: 0.94, outfit: "coat", cloth: "#e9efe2", trim: "#6f9a5c", head: "leaf", headColor: "#6f9c4e", gear: ["glasses", "clipboard"], tempo: 0.9 }),
@@ -164,12 +168,17 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
   Moka: look({ species: "monkey", fur: "#54382c", light: "#f0d3b4", mark: "#271c18", eyes: "lashes", girth: 0.86, height: 0.92, outfit: "vest", cloth: "#8b6fae", trim: "#f4e6f4", gear: ["camera", "scarf"], tempo: 1.15, bounce: 1.1, sway: 1.4 }),
 };
 
+/** Flora: rosada, con vestido claro y flores por todas partes. */
+export const FLORA_LOOK = look({ fur: "#f3b3c1", light: "#fff1f1", mark: "#dd8ba0", earTips: true, ears: "long", eyes: "lashes", girth: 0.94, height: 1.05, outfit: "dress", cloth: "#fff6ec", trim: "#f5b8a8", head: "flower", headColor: "#f7c64f", gear: ["freckles"], tempo: 1, bounce: 1.05, sway: 1.3 });
+export const FLORA_GARDEN = look({ ...FLORA_LOOK, outfit: "overalls", cloth: "#9cc4a4", trim: "#fff3da", head: "straw", headColor: "#e8c878" });
+
 /**
  * Momo disfrazado. Cuando el jugador elige a otro personaje, Momo ocupa el
  * puesto de ese personaje con diadema de orejas y mucha convicción.
  */
 export const COSPLAY_LOOKS = {
   fox: look({ species: "mouse", cosplay: "fox", fur: "#f4e4cd", light: "#fffaf0", mark: "#eda395", ears: "mouse", eyes: "wide", brows: 1, girth: 1.04, height: 0.98, outfit: "coat", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1.1, bounce: 0.9, sway: 1.2 }),
+  flora: look({ species: "mouse", cosplay: "rabbit", fur: "#f4e4cd", light: "#fffaf0", mark: "#eda395", ears: "mouse", eyes: "happy", girth: 1.04, height: 0.98, outfit: "dress", cloth: "#fff6ec", trim: "#f5b8a8", head: "flower", headColor: "#f7c64f", tempo: 1.1, sway: 1.3 }),
   scientist: look({ species: "mouse", cosplay: "rabbit", fur: "#f4e4cd", light: "#fffaf0", mark: "#eda395", ears: "mouse", eyes: "round", brows: -1, girth: 1.04, height: 0.96, outfit: "coat", cloth: "#eef2ee", trim: "#7f97a8", gear: ["glasses", "bowtie", "badge"], tempo: 1.1 }),
 } satisfies Record<string, RabbitLook>;
 

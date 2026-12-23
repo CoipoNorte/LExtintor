@@ -111,6 +111,16 @@ export function SoundOffIcon(props: IconProps) {
   );
 }
 
+export function GyroIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12Z" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M8.6 2.9c2.2-.8 4.6-.8 6.8 0M15.4 21.1c-2.2.8-4.6.8-6.8 0" />
+    </svg>
+  );
+}
+
 export function TiltIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

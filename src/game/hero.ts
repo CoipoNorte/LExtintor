@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
-import { BUU_FLORAL, BUU_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
 
 /**
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora";
 export type HeroKind = "mouse" | "rabbit" | "fox";
 
 export interface HeroInfo {
@@ -24,6 +24,8 @@ export interface HeroInfo {
   about: string;
   /** Cómo se consigue. Sin texto, está disponible desde el principio. */
   unlock?: string;
+  /** Trajes que se ganan aparte de su dueño: qué hay que tener. */
+  key?: string;
   /** Su golosina: la que encuentra por los pisos y la gigante de la azotea. */
   treat: { one: string; eaten: string; finale: string; finaleSub: string };
   color: string;
@@ -56,7 +58,16 @@ HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tar
 
 HEROES.push(suit("buu", { id: "buu-floral", outfit: "Sábana de flores", title: "Fantasma de primavera", about: "La sábana buena, la de las visitas." }));
 
-export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.who);
+HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
+Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", key: "wood", color: "#b5824f" });
+HEROES.push({
+  id: "flora", who: "flora", outfit: "Vestido claro", kind: "rabbit", name: "Flora", title: "Florista del sendero",
+  about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.",
+  treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias en flor!", finaleSub: "Nadie sabía que florecían así. Ella sí." }, color: "#f2a3b5",
+});
+HEROES.push(suit("flora", { id: "flora-garden", outfit: "Día de huerto", title: "Jardinera con sombrero", about: "Peto, sombrero de paja y tierra hasta los codos." }));
+
+export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
 export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
 export const isHeroId = (value: unknown): value is HeroId => HEROES.some((hero) => hero.id === value);
 
@@ -169,6 +180,8 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
+  if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
+  if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);
   const rig = createRat(mobile, id);
   return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };

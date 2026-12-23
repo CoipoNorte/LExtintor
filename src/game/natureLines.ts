@@ -1,3 +1,4 @@
+import { RANGER_LIFE } from "./trailLines";
 import type { PAL_LINES } from "./campLines";
 import type { Gesture } from "./habits";
 
@@ -159,6 +160,11 @@ export const TRAIL_FOLK: Record<string, { job: string; lines: string[] }> = {
   Fermín: { job: "Fotógrafo de hongos", lines: ["Mira qué sombrero. No se arranca ni se patea: debajo hay kilómetros de hilitos trabajando.", "Los hongos reciclan el bosque. Sin ellos, las hojas nos llegarían a las orejas.", "Me tumbo en el suelo para las fotos. Mi madre dice que por eso toda mi ropa es marrón.", "¿Sabes cuál es mi mejor foto? Una seta con una gota encima. Dentro de la gota se veía el bosque entero.", "No te comas nunca una seta que no conozcas. Ni aunque te lo pida con carita."] },
   Luz: { job: "Fotógrafa de paisajes", lines: ["Espero la luz. Siempre llega. La gente es la que se va antes.", "El árbol más viejo de por aquí está pasado el aro. No hay foto que lo cuente. Tienes que ir.", "Si limpiáramos cada uno lo que ve tirado, no quedaría nada por limpiar.", "Hoy no he hecho ninguna foto. He mirado. Ha sido un día muy bueno.", "El agua de este arroyo nace en el bosque antiguo. Lo que le pase a uno le pasa al otro."] },
   Nilo: { job: "Peque con cámara prestada", lines: ["¡He hecho doscientas fotos! Ciento noventa son de mi oreja.", "Vi un ciempiés y lo conté. Tiene treinta. ¡Nos han mentido!", "Alba dice que si espero quieto vienen los animales. Vino una hormiga. ¡Vino!", "De mayor quiero ser guardabosques. O rana. Depende de las vacaciones.", "El aro de abajo hace «mmmmm» si pegas la oreja. Te lo juro."] },
+  // La clase de Encino, frente a la carpa de Flora.
+  Encino: { job: "Guardabosques del sendero", lines: RANGER_LIFE },
+  Guisante: { job: "Aprendiz de caracol", lines: ["De mayor quiero ser caracol. Llevas la casa, no hay deberes y nadie te mete prisa.", "Encino dice que el plástico no se come. Yo ya lo sabía. Se lo estaba explicando a una hormiga.", "He plantado una pepita. Ahora solo hay que esperar… ¿ya?", "¿Sabes que los caracoles tienen miles de dientes? Yo tengo doce. Voy perdiendo."] },
+  Violeta: { job: "Futura bióloga", lines: ["Tengo un cuaderno con cuarenta y dos hojas distintas. Todas del suelo, ninguna arrancada.", "Las abejas bailan para decir dónde hay flores. Yo bailo para decir que hay merienda.", "Si levantas una piedra, la dejas como estaba. Es el tejado de alguien.", "Le pregunté a Flora por qué huelen las flores. Me dijo: «para que te pares». Funciona."] },
+  Bellota: { job: "Guardabosques en prácticas", lines: ["Llevo silbato, libreta y una tirita. Estoy listísima para lo que sea.", "Hoy recogí tres envoltorios. Encino me ascendió a guardabosques de primera.", "Si ves humo, no vas sin avisar. Eso es la lección uno. La dos es merendar.", "Una fogata se apaga con agua, se remueve y se toca con el dorso. Lo digo hasta dormida."] },
 };
 
 /** Quienes han llegado al bosque antiguo, cada especie con su afición. */

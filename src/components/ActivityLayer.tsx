@@ -57,7 +57,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   activity: ActivityHud; isTouch: boolean; controls: ActivityControls; onPause: () => void;
 }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
-  const { result, arrows, aim, caption, hint } = activity;
+  const { result, arrows, aim, caption, hint, stats, meter } = activity;
   // En primera persona lo que se dice va a una esquina: el centro es para mirar.
   const firstPerson = activity.view !== "world";
   const release = (id: number) => {
@@ -95,12 +95,23 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           {arrows.score}
         </div>
       )}
+      {stats && stats.length > 0 && (
+        <dl className="act-stats">
+          {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+      )}
       <button type="button" className="hud-btn act-top" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       {caption && firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
       <div className="act-low">
         {caption && !firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
         {result && <p key={result.text} className={cn("act-result", result.tone === "good" && "is-good")} role="status">{result.text}</p>}
         {hint && <p className={cn("act-hint", hint === "¡AHORA!" && "is-now")}>{isTouch ? hint : hint.replace(/^Toca\b/, `Pulsa ${keyLabel(bindings.interact)}`)}</p>}
+        {meter && (
+          <div className="act-meter" role="img" aria-label={meter.label ?? "Compás"}>
+            {meter.to > meter.from && <i style={{ left: `${meter.from * 100}%`, width: `${(meter.to - meter.from) * 100}%` }} />}
+            {meter.to > meter.from ? <b style={{ left: `${meter.value * 100}%` }} /> : <span style={{ width: `${meter.value * 100}%` }} />}
+          </div>
+        )}
         <div className="act-buttons">
           {activity.leave && <button type="button" className="act-btn" onClick={controls.onLeave}>{activity.leave}</button>}
           {activity.action && <button type="button" className="act-btn is-main" onClick={controls.onAction}>{activity.action}</button>}

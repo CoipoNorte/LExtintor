@@ -14,6 +14,7 @@ import {
   KeyboardIcon,
   MapIcon,
   RestartIcon,
+  GyroIcon,
   TiltIcon,
 } from "./Icons";
 
@@ -24,6 +25,8 @@ interface Props {
   canTilt: boolean;
   onChange: (controls: ControlBindings) => void;
   onToggleTilt: () => void;
+  gyroOn: boolean;
+  onToggleGyro: () => void;
   onClose: () => void;
 }
 
@@ -51,6 +54,8 @@ export default function ControlsMenu({
   canTilt,
   onChange,
   onToggleTilt,
+  gyroOn,
+  onToggleGyro,
   onClose,
 }: Props) {
   const [capture, setCapture] = useState<Capture>(null);
@@ -193,6 +198,14 @@ export default function ControlsMenu({
               subtitle={canTilt ? "Mueve a Momo inclinando el dispositivo." : "No disponible en este dispositivo."}
               checked={tiltOn}
               onChange={onToggleTilt}
+              disabled={!canTilt}
+            />
+            <ToggleRow
+              icon={GyroIcon}
+              title="Mirar con el giroscopio"
+              subtitle={canTilt ? "En los binoculares, el arco, las nubes y las vistas en primera persona, mueve el teléfono para mirar. Arrastrar sigue funcionando." : "No disponible en este dispositivo."}
+              checked={gyroOn}
+              onChange={onToggleGyro}
               disabled={!canTilt}
             />
           </div>

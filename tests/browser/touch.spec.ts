@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, savedRun, standByScaredRabbit, startRun, test } from "./helpers";
+import { button, enterMode, expect, openMenu, savedRun, standByScaredRabbit, startRun, test } from "./helpers";
 
 type Touch = { id: number; x: number; y: number };
 
@@ -92,3 +92,44 @@ for (const size of [
     });
   });
 }
+
+test("el giroscopio mueve la vista en primera persona y en ningún otro sitio", async ({ page }) => {
+  type Inner = {
+    camp: { firstPerson: boolean; act: { yaw: number } | null; spots: Array<{ kind: string; x: number; z: number }>; start(s: object): void };
+    player: { x: number; z: number }; changePlace(to: string): void; helpers: unknown[];
+  };
+  const run = <T,>(fn: (e: Inner) => T) => page.evaluate(`(${fn.toString()})(window.__engine)`) as Promise<T>;
+  const turn = (from: number, to: number) => page.evaluate(([a, b]) => {
+    for (let i = 0; i <= 10; i++) window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: a + (b - a) * i / 10, beta: 60, gamma: 0 }));
+  }, [from, to]);
+  // El navegador de pruebas no tiene sensor: se concede solo tras el primer toque, como en iOS.
+  await page.addInitScript(() => {
+    let touched = false;
+    window.addEventListener("click", () => { touched = true; }, true);
+    Object.defineProperty(DeviceOrientationEvent, "requestPermission", { configurable: true, value: () => touched ? Promise.resolve("granted") : Promise.reject(new Error("falta un toque")) });
+  });
+  await openMenu(page);
+  await button(page, /^Ajustes/).click();
+  await page.getByRole("tab", { name: "Juego y pantalla" }).click();
+  await button(page, /^Controles/).click();
+  const toggle = page.getByRole("switch", { name: /giroscopio/i });
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem("raton-bombero:gyro:v1"))).toBe("1");
+  // Al recargar sigue puesto.
+  await page.reload();
+  await button(page, /^Iniciar turno/).click();
+  await enterMode(page, /^Forestal/);
+  await expect.poll(() => run((e) => e.helpers.length)).toBeGreaterThan(1);
+  await run((e) => { e.changePlace("trail"); const s = e.camp.spots.find((o) => o.kind === "clouds")!; e.player.x = s.x - 0.45; e.player.z = s.z + 1; });
+  const still = await run((e) => e.player.x);
+  await turn(90, 60);
+  expect(await run((e) => e.player.x)).toBeCloseTo(still, 1);
+  await run((e) => e.camp.start(e.camp.spots.find((o) => o.kind === "clouds")!));
+  await expect.poll(() => run((e) => e.camp.firstPerson), { timeout: 40_000 }).toBe(true);
+  const before = await run((e) => e.camp.act!.yaw);
+  await turn(60, 30);
+  // Treinta grados a la derecha con el teléfono, treinta en la mirada.
+  await expect.poll(() => run((e) => e.camp.act!.yaw)).toBeGreaterThan(before + 0.45);
+  expect(await run((e) => e.camp.act!.yaw)).toBeLessThan(before + 0.6);
+});

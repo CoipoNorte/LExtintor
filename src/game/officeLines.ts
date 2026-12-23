@@ -85,4 +85,5 @@ export const GEAR_LINES: Record<TentTheme, string[]> = {
   auxilios: ["Vendas, suero, manta térmica y un cartel: «Primero, respira. Tú también».", "Botiquín revisado esta semana. Nada caducado, salvo un caramelo."],
   bomberos: ["Cascos, chaquetas y manguera enrollada. Todo listo para salir en un minuto.", "La aguja del extintor está en verde y el seguro, puesto. Da gusto verlo."],
   natura: ["Láminas de hojas, frascos con semillas y una lupa enorme. Aquí se mira despacio.", "En el cuaderno pone: «Escarabajo rinoceronte, 9:15. Me ha ignorado con mucha educación»."],
+  flora: ["Pétalos secándose entre las páginas de un libro. Huele a mayo entero."],
 };

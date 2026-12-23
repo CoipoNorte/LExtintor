@@ -4,10 +4,14 @@ import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildRing, buildStones } from "./wildFurniture";
+import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
 export const TOWER_PLATFORM_Y = 2.36;
+/** Variantes propias del sendero: tronco tallado y carpa de Flora. */
+export const CARVED = 9;
+export const FLORAL = 5;
 /** Rincón de lectura de la casona: medidas de la esquina hueca de atrás. */
 export const CABIN_NOOK = { w: 1.4, d: 1.35 };
 
@@ -23,6 +27,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     return;
   }
   const { roll, pick } = dice;
+  const trail = TRAIL_FURNITURE[f.kind];
+  if (trail) { trail(b, g, f); return; }
   switch (f.kind) {
     case "tank": {
       // Tanque de gasolina (fuego clase B): cisterna con zunchos, válvula,
@@ -125,6 +131,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "log": {
+      if (f.variant === CARVED) { buildCarvedLog(b, g, f); break; }
       // Tronco caído: corteza con nudos, anillos en los cortes y vida encima.
       const radius = f.d / 2;
       const bark = pick(["#7d5a3b", "#8c6846", "#6b4b34"], 1);
@@ -197,6 +204,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       break;
     }
     case "tent": {
+      if (f.variant === FLORAL) { buildFloralTent(b, g, f, roll); break; }
       if (f.variant === 4) {
         // Carpa de salida rehecha desde cero, sin ningún letrero: pabellón
         // verde y crema con pasos dorados de escalera en el techo, farolillos

@@ -1,3 +1,4 @@
+import { askMotion, resumeMotion } from "@/utils/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GameEngine,
@@ -28,11 +29,13 @@ import {
   type MusicSettings,
   type ScoreEntry,
   loadScores,
+  loadGyro,
   loadTilt,
   loadXEnabled,
   loadXUnlocked,
   saveMuted,
   saveScore,
+  saveGyro,
   saveTilt,
   saveXEnabled,
   saveXUnlocked,
@@ -137,6 +140,7 @@ export default function App() {
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
   const [tiltOn, setTiltOn] = useState(false);
+  const [gyroOn, setGyroOn] = useState(false);
   const [canTilt, setCanTilt] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
   const [portrait, setPortrait] = useState(window.matchMedia("(orientation: portrait)").matches);
@@ -225,6 +229,7 @@ export default function App() {
         setDuel({ ...result, record: result.won && !engineRef.current?.usedX && saveDuelTime(result.levelId, result.time) });
         if (result.won) unlockHero("fox");
       },
+      onUnlock: unlockHero,
       onRabbitHole: () => {
         engineRef.current?.toMenu();
         setToasts([]);
@@ -402,18 +407,14 @@ export default function App() {
     return () => window.removeEventListener("resize", detect);
   }, []);
 
+  // Se recuerda lo elegido la última vez.
+  useEffect(() => {
+    if (!loadGyro()) return;
+    return resumeMotion(() => { engineRef.current?.setGyro(true); setGyroOn(true); });
+  }, []);
   useEffect(() => {
     if (!loadTilt()) return;
-    const orientationCtor = (
-      window as unknown as {
-        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
-      }
-    ).DeviceOrientationEvent;
-    if (orientationCtor && typeof orientationCtor.requestPermission === "function") return;
-    const engine = engineRef.current;
-    if (!engine) return;
-    engine.enableTilt();
-    setTiltOn(true);
+    return resumeMotion(() => { engineRef.current?.enableTilt(); setTiltOn(true); });
   }, []);
 
   useEffect(() => {
@@ -708,28 +709,28 @@ export default function App() {
       addToast("Inclinación desactivada. Usa el joystick.", "info");
       return;
     }
-    const orientationCtor = (
-      window as unknown as {
-        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
-      }
-    ).DeviceOrientationEvent;
-    if (orientationCtor && typeof orientationCtor.requestPermission === "function") {
-      try {
-        const permission = await orientationCtor.requestPermission();
-        if (permission !== "granted") {
-          addToast("Permiso denegado. El joystick sigue disponible.", "fire");
-          return;
-        }
-      } catch {
-        addToast("No se pudo activar la inclinación. Usa el joystick.", "fire");
-        return;
-      }
+    if (!await askMotion()) {
+      addToast("Permiso denegado. El joystick sigue disponible.", "fire");
+      return;
     }
     engine.enableTilt();
     setTiltOn(true);
     saveTilt(true);
     addToast("Inclinación activada. Mantén esta postura para calibrar.", "good");
   }, [tiltOn, addToast]);
+
+  const toggleGyro = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (!gyroOn && !await askMotion()) {
+      addToast("Permiso denegado. Puedes seguir arrastrando para mirar.", "fire");
+      return;
+    }
+    engine.setGyro(!gyroOn);
+    setGyroOn(!gyroOn);
+    saveGyro(!gyroOn);
+    addToast(gyroOn ? "Giroscopio desactivado." : "Giroscopio activado: en primera persona, mueve el teléfono para mirar.", gyroOn ? "info" : "good");
+  }, [gyroOn, addToast]);
 
   const toggleTiltSafe = useCallback(() => {
     void toggleTilt();
@@ -1038,6 +1039,8 @@ export default function App() {
               canTilt={canTilt}
               onChange={setControls}
               onToggleTilt={toggleTiltSafe}
+              gyroOn={gyroOn}
+              onToggleGyro={() => void toggleGyro()}
               onClose={() => setControlsOpen(false)}
             />
           )}

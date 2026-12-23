@@ -14,6 +14,7 @@ const SCORES_KEY = "raton-bombero:scores:v1";
 const SCENARIO_RECORDS_KEY = "raton-bombero:scenario-records:v1";
 const MUTE_KEY = "raton-bombero:muted:v1";
 const TILT_KEY = "raton-bombero:tilt:v1";
+const GYRO_KEY = "raton-bombero:gyro:v1";
 const DEBUG_KEY = "raton-bombero:debug:v1";
 // La v1 podía quedar marcada sin haber terminado el juego: ya no se lee.
 const X_UNLOCK_KEY = "raton-bombero:x-unlock:v2";
@@ -126,6 +127,14 @@ export function loadTilt(): boolean {
   }
 }
 
+/** Mirar moviendo el teléfono en primera persona. */
+export function loadGyro(): boolean {
+  try { return localStorage.getItem(GYRO_KEY) === "1"; } catch { return false; }
+}
+export function saveGyro(on: boolean) {
+  try { localStorage.setItem(GYRO_KEY, on ? "1" : "0"); } catch { /* sin almacenamiento */ }
+}
+
 export function saveTilt(on: boolean) {
   try {
     localStorage.setItem(TILT_KEY, on ? "1" : "0");
@@ -232,7 +241,7 @@ export function saveDuelTime(level: string, time: number): boolean {
 
 /** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
 export function clearGameKeys() {
-  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:welcome:v1", "raton-bombero:buu:v1"];
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:trail:v1", "raton-bombero:welcome:v1", "raton-bombero:buu:v1"];
   try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
 }
 

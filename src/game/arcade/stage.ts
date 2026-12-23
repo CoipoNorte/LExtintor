@@ -1,0 +1,213 @@
+import * as THREE from "three";
+import type { ActivityHud } from "../campActivities";
+import type { Builder } from "../builder";
+import type { HeroId, HeroKind } from "../hero";
+import { mergeSolid } from "../mergeSolid";
+import type { RabbitCostume } from "../npc";
+import type { RabbitLook } from "../rabbitCast";
+
+/**
+ * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
+ * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
+ */
+export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees";
+export interface ArcadeHost {
+  mobile: boolean;
+  builder: Builder;
+  heroId: HeroId;
+  heroKind: HeroKind;
+  heroName: string;
+  pal: { name: string; look: RabbitLook; costume?: RabbitCostume } | null;
+  best: Readonly<Record<string, number>>;
+  /** Apunta una marca y dice si es la mejor. */
+  keep: (id: string, value: number, low?: boolean) => boolean;
+  sfx: (name: "click" | "pickup" | "thud" | "hit" | "bow" | "splash" | "cheese" | "clear" | "boom" | "rescue", volume?: number) => void;
+  nature: (name: "chirp" | "flutter" | "plop" | "gust", volume?: number) => void;
+  bell: () => void;
+  buzz: (pattern: number | number[]) => void;
+  speak: (ch: string) => void;
+}
+export interface ArcadeStat { label: string; value: string }
+
+export const rand = (a: number, b: number) => a + Math.random() * (b - a);
+export const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+export const PETALS = ["#f4a6b8", "#fff3ea", "#f7cf6b", "#c9a7e4", "#f08a8a", "#8fc0e0"];
+
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color; fall: number }
+
+export abstract class Arcade {
+  abstract readonly id: ArcadeId;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 190);
+  readonly input = { held: false, pressed: false, released: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 } };
+  time = 0;
+  over = false;
+  /** Pide otra partida desde cero. */
+  again = false;
+  protected result: ActivityHud["result"] = null;
+  protected hint: string | null = null;
+  protected overAt = 0;
+  private flash = 0;
+  private trash: Array<{ dispose: () => void }> = [];
+  private bits: Bit[] = [];
+  private bitMesh: THREE.InstancedMesh;
+  private voice: { name: string; text: string; revealed: number; acc: number; hold: number } | null = null;
+  /** Encuadre: ángulo vertical deseado y horizontal mínimo, en grados. */
+  protected frame = { v: 42, h: 52 };
+
+  constructor(protected host: ArcadeHost, sky: string, fog: [number, number]) {
+    this.scene.background = new THREE.Color(sky);
+    this.scene.fog = new THREE.Fog(sky, fog[0], fog[1]);
+    this.scene.add(new THREE.HemisphereLight(0xfff6e4, 0xb5b394, 1.9), new THREE.AmbientLight(0xffeed8, 0.4));
+    const sun = new THREE.DirectionalLight(0xffe6c2, 2);
+    sun.position.set(6, 11, 8);
+    this.scene.add(sun);
+    const geometry = this.keep(new THREE.IcosahedronGeometry(1, 0));
+    const material = this.keep(new THREE.MeshBasicMaterial());
+    this.bitMesh = new THREE.InstancedMesh(geometry, material, 90);
+    this.bitMesh.frustumCulled = false;
+    this.bitMesh.count = 0;
+    this.scene.add(this.bitMesh);
+  }
+
+  protected abstract play(dt: number): void;
+  protected abstract stats(): ArcadeStat[];
+  protected action(): string | null { return null; }
+  protected meter(): ActivityHud["meter"] { return null; }
+  protected aim(): ActivityHud["aim"] { return null; }
+
+  update(dt: number) {
+    this.time += dt;
+    this.flash = Math.max(0, this.flash - dt);
+    if (this.flash === 0 && !this.over) this.result = null;
+    this.play(dt);
+    this.updateBits(dt);
+    this.updateVoice(dt);
+    const { input } = this;
+    input.pressed = input.released = false;
+    input.drag.x = input.drag.y = 0;
+  }
+
+  press(down: boolean) {
+    if (down && !this.input.held) this.input.pressed = true;
+    if (!down && this.input.held) this.input.released = true;
+    this.input.held = down;
+  }
+  drop() { this.input.held = this.input.pressed = this.input.released = false; }
+  /** Botón principal: al acabar, otra partida. */
+  tap() {
+    if (this.over && this.time > this.overAt + 0.5) this.again = true;
+    else if (!this.over) this.input.pressed = true;
+  }
+
+  resize(aspect: number) {
+    const v = (this.frame.v * Math.PI) / 360;
+    const h = (this.frame.h * Math.PI) / 360;
+    this.camera.fov = (Math.max(v, Math.atan(Math.tan(h) / aspect)) * 360) / Math.PI;
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  hud(): ActivityHud {
+    const { voice } = this;
+    return {
+      kind: "arcade", active: true, view: "bow",
+      hint: this.over ? null : this.hint,
+      action: this.over ? "Otra vez" : this.action(),
+      leave: this.over ? "Volver al sendero" : "Dejarlo",
+      result: this.result, arrows: null, aim: this.over ? null : this.aim(),
+      caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
+      stats: this.stats(), meter: this.over ? null : this.meter(),
+    };
+  }
+
+  /** Aviso corto que se quita solo. */
+  protected note(text: string, good = true, seconds = 1.3) {
+    this.result = { text, tone: good ? "good" : "soft" };
+    this.flash = seconds;
+  }
+  protected finish(text: string, good: boolean) {
+    this.over = true;
+    this.overAt = this.time;
+    this.result = { text, tone: good ? "good" : "soft" };
+    this.host.sfx(good ? "clear" : "rescue", 0.7);
+  }
+
+  /** Comenta quien acompaña; a solas, silencio o el propio personaje. */
+  protected say(text: string, alone = false) {
+    const name = this.host.pal?.name ?? (alone ? this.host.heroName : null);
+    if (name) this.voice = { name, text, revealed: 0, acc: 0, hold: 1.8 + text.length * 0.025 };
+  }
+  skipCaption() { this.voice = null; }
+  private updateVoice(dt: number) {
+    const { voice } = this;
+    if (!voice) return;
+    voice.acc += dt;
+    while (voice.revealed < voice.text.length && voice.acc >= 0.034) {
+      voice.acc -= 0.034;
+      const ch = voice.text[voice.revealed++];
+      if (ch !== " ") this.host.speak(ch);
+    }
+    if (voice.revealed >= voice.text.length && (voice.hold -= dt) <= 0) this.voice = null;
+  }
+
+  protected keep<T extends { dispose: () => void }>(item: T): T { this.trash.push(item); return item; }
+
+  /** Une un grupo quieto en una sola malla con sus colores. */
+  protected bake(build: (g: THREE.Group) => void, parent: THREE.Object3D = this.scene): THREE.Group {
+    const holder = new THREE.Group();
+    const group = new THREE.Group();
+    build(group);
+    group.updateMatrixWorld(true);
+    const parts: THREE.Mesh[] = [];
+    group.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+    const geometry = mergeSolid(parts);
+    if (geometry) {
+      geometry.computeBoundingSphere();
+      holder.add(new THREE.Mesh(this.keep(geometry), this.keep(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+    }
+    parent.add(holder);
+    return holder;
+  }
+
+  protected burst(x: number, y: number, z: number, colors: readonly string[], count: number, speed = 2, size = 0.07, fall = 6) {
+    for (let i = 0; i < count && this.bits.length < 90; i++) {
+      const life = rand(0.45, 0.95);
+      this.bits.push({ x, y, z, vx: rand(-speed, speed), vy: rand(0.2, 1.2) * speed, vz: rand(-speed, speed), life, total: life, size: size * rand(0.7, 1.3), color: new THREE.Color(pick(colors)), fall });
+    }
+  }
+  private updateBits(dt: number) {
+    const m = new THREE.Matrix4();
+    this.bits = this.bits.filter((b) => (b.life -= dt) > 0);
+    this.bits.forEach((b, i) => {
+      b.vy -= b.fall * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      const s = b.size * Math.min(1, b.life / b.total * 1.8);
+      this.bitMesh.setMatrixAt(i, m.makeScale(s, s, s).setPosition(b.x, b.y, b.z));
+      this.bitMesh.setColorAt(i, b.color);
+    });
+    this.bitMesh.count = this.bits.length;
+    this.bitMesh.instanceMatrix.needsUpdate = true;
+    if (this.bitMesh.instanceColor) this.bitMesh.instanceColor.needsUpdate = true;
+  }
+
+  dispose() {
+    this.bitMesh.dispose();
+    for (const item of this.trash) item.dispose();
+    this.trash = [];
+  }
+}
+
+/** Árboles, arbustos y flores de fondo: la misma paleta que el sendero. */
+export function plantTree(b: Builder, g: THREE.Object3D, x: number, y: number, z: number, s: number, i: number) {
+  const pine = i % 3 === 0;
+  b.taper(g, x, y + 0.55 * s, z, 0.14 * s, 0.1 * s, 1.1 * s, "#7a5638", 7);
+  if (pine) for (let k = 0; k < 3; k++) b.taper(g, x, y + (1.2 + k * 0.62) * s, z, (0.85 - k * 0.2) * s, 0.03, 0.95 * s, ["#3f6845", "#4b7850", "#5a8a58"][k], 8);
+  else {
+    const [dark, light] = [["#6f9a4c", "#8bb060"], ["#7ba352", "#a3bf6a"], ["#5f8a45", "#7fa857"]][i % 3];
+    b.sphere(g, x, y + 1.75 * s, z, 0.78 * s, dark, 0.92);
+    b.sphere(g, x + 0.42 * s, y + 1.5 * s, z + 0.25 * s, 0.5 * s, light, 0.9);
+    b.sphere(g, x - 0.42 * s, y + 1.42 * s, z + 0.2 * s, 0.46 * s, light, 0.9);
+  }
+}

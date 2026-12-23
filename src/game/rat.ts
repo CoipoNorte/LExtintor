@@ -58,10 +58,11 @@ const OUTLINE_FRAG = /* glsl */ `
   void main() { gl_FragColor = vec4(uColor, 1.0); }
 `;
 
-export type MouseColorId = "cream" | "gray" | "cocoa";
+export type MouseColorId = "cream" | "gray" | "cocoa" | "wood";
 const SKINS: Record<MouseColorId, { fur: string; furLight: string; pink: string; nose: string; cheek: string }> = {
   cream: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
   gray: { fur: "#9da5ab", furLight: "#ded8cf", pink: "#c28887", nose: "#b86b76", cheek: "#cd9291" },
+  wood: { fur: "#b5824f", furLight: "#dcb580", pink: "#8f6039", nose: "#5a3b26", cheek: "#c9945f" },
   cocoa: { fur: "#8b6044", furLight: "#e2c9ab", pink: "#c07d6f", nose: "#cf6f79", cheek: "#cd846e" },
 };
 
@@ -97,6 +98,17 @@ const geo = {
   arc: new THREE.TorusGeometry(1, 0.12, 8, 20, Math.PI),
 };
 
+/** Con el traje de madera, cada color se cambia por su tono de veta. */
+let grain = false;
+const [KNOT, SAP] = [new THREE.Color("#5a3823"), new THREE.Color("#e2bd86")];
+const AMBER = "#ffc65c";
+function tone(color: string) {
+  const c = new THREE.Color(color);
+  if (!grain || color === AMBER) return c;
+  const light = Math.sqrt(c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
+  return KNOT.clone().lerp(SAP, light);
+}
+
 class Kit {
   parts: THREE.BufferGeometry[] = [];
   private m = new THREE.Matrix4();
@@ -124,7 +136,7 @@ class Kit {
     const clone = g.index ? g.clone() : g.clone();
     if (matrix) clone.applyMatrix4(matrix);
     clone.deleteAttribute("uv");
-    const c = new THREE.Color(color);
+    const c = tone(color);
     const count = clone.attributes.position.count;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -188,6 +200,7 @@ export function createOutline() {
 
 export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig {
   const P = { ...SKINS[skin] };
+  grain = skin === "wood";
   const disposables: Array<{ dispose: () => void }> = [];
   const grad = gradientMap();
   const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
@@ -279,6 +292,11 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const hoseGeo = new THREE.TubeGeometry(hosePath, 14, 0.022, 6, false);
   bodyKit.push(hoseGeo, C.hose);
   hoseGeo.dispose();
+  if (grain) {
+    // Anillos del tronco en la barriga y la veta encendida del rayo.
+    for (const r of [0.034, 0.066, 0.098]) bodyKit.add(geo.torus, C.boot, [0, 0.3, 0.243 - r * r * 3.2], [r, r * 1.15, 0.04]);
+    for (const [x, y, a] of [[0.13, 0.42, 0.5], [0.155, 0.34, -0.5], [0.14, 0.26, 0.4]]) bodyKit.add(geo.box, AMBER, [x, y, 0.172], [0.014, 0.1, 0.02], [0, 0.65, a]);
+  }
   const bodyMesh = mesh(bodyKit.bake(), true);
   body.add(bodyMesh);
   // Banda de clase intercambiable sobre el depósito (colores reales por tipo).
@@ -448,6 +466,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   disposables.push(whiskerGeo, whiskerMat);
 
   root.scale.setScalar(1.28);
+  grain = false;
   const applySkin = (next: MouseColorId) => {
     const nextP = SKINS[next];
     const keys: Array<keyof typeof nextP> = ["fur", "furLight", "pink", "nose", "cheek"];

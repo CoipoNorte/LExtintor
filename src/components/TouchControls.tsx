@@ -52,6 +52,15 @@ const CAMP_PATHS: Record<CampSpotKind, string> = {
   tower: "M8 21l2-11M16 21l-2-11M7 10h10V5H7zM8.500 17h7M9.200 13.500h5.600",
   canoe: "M2.500 12c3 5.500 16 5.500 19 0-5 2-14 2-19 0zM15 3 9 15M16 2l-2 4",
   tent: "M12 4 2.500 20h19zM12 4v0M12 11l-4 9M12 11l4 9",
+  arcade: "M4 9h16v8H4zM8 11v4M6 13h4M16 12h.1M18 14h.1",
+  gallery: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h9",
+  race: "M3 18h15c2 0 3-1.500 3-3.500V9M3 18c0-3 1-5 3-6M12 6a6 6 0 0 1 0 12 6 6 0 0 1 0-12zM12 10a2 2 0 1 0 2 2M20 9l1-3M22 9l0-2",
+  birds: "M3 13c4 0 5-6 10-6 3 0 5 2 5 5 0 4-4 6-8 6-3 0-5-2-7-5zM18 10l3 1-3 1.500M14 10h.1M8 13c2 2 4 2 6 0",
+  bees: "M7 13a5 4 0 0 0 10 0 5 4 0 0 0-10 0zM10 9.500v7M14 9.500v7M10 9C7 3 3 6 8 9.500M14 9c3-6 7-3 2 .500",
+  picnic: "M4 11h16l-2 9H6zM8 11a4 5 0 0 1 8 0M9 11v9M15 11v9M5 15.500h14",
+  paddles: "M9 3a5 5 0 0 1 3 9l-1.500 1.500-3-1.500A5 5 0 0 1 9 3zM9.500 13.500 7 21M17.500 15a2 2 0 1 0 .1 0",
+  clouds: "M7 18a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1A3.500 3.500 0 0 1 17.500 18z",
+  altar: "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM10 11l-1 5h6l-1-5M5 20h14M7 16h10v4",
 };
 
 function CampGlyph({ kind }: { kind: CampSpotKind }) {
@@ -261,7 +270,7 @@ function TouchControls({
               ? "Hablar"
               : promptKind === "exit"
                 ? "Salir"
-                : promptKind === "door" || promptKind === "camp" || promptKind === "office"
+                : promptKind === "door" || promptKind === "camp" || (promptKind === "office" || promptKind === "quest")
                   ? promptLabel ?? "Entrar"
                   : "Calmar";
 
@@ -285,7 +294,7 @@ function TouchControls({
       <CheeseGlyph treat={treat} />
     ) : promptKind === "camp" && promptCamp ? (
       <CampGlyph kind={promptCamp} />
-    ) : promptKind === "office" ? (
+    ) : (promptKind === "office" || promptKind === "quest") ? (
       <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 12.500V6.200a1.500 1.500 0 0 1 3 0V11l5.200 1.100a2 2 0 0 1 1.600 2.200l-.5 3.500A3.700 3.700 0 0 1 14.600 21h-2.200a4 4 0 0 1-3.200-1.600L5.800 15a1.500 1.500 0 0 1 2.300-1.900z" />
         <path d="M6.500 6.500a4 4 0 0 1 8 0M17.500 4l1.500-1.500M19 7.500h2" />
@@ -478,7 +487,7 @@ function TouchControls({
                         ? "Hablar con el conejo"
                         : promptKind === "door"
                           ? promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona"
-                        : promptKind === "camp" || promptKind === "office"
+                        : promptKind === "camp" || (promptKind === "office" || promptKind === "quest")
                           ? promptLabel ?? "Usar"
                         : promptKind === "exit"
                           ? "Salir del campamento"
@@ -492,7 +501,7 @@ function TouchControls({
               promptKind === "debris" && "rescue-btn--debris",
               promptKind === "stairs" && "rescue-btn--stairs",
               promptKind === "cheese" && "rescue-btn--cheese",
-              (promptKind === "talk" || promptKind === "camp" || promptKind === "office") && "rescue-btn--talk",
+              (promptKind === "talk" || promptKind === "camp" || (promptKind === "office" || promptKind === "quest")) && "rescue-btn--talk",
               (promptKind === "door" || promptKind === "exit") && "rescue-btn--stairs",
               calming && "pressed"
             )}
@@ -526,7 +535,7 @@ function TouchControls({
                   ? "bg-[#8a6a48]"
                   : promptKind === "cheese"
                     ? "bg-[#f7c948] text-ink"
-                    : promptKind === "talk" || promptKind === "camp" || promptKind === "office"
+                    : promptKind === "talk" || promptKind === "camp" || (promptKind === "office" || promptKind === "quest")
                       ? "bg-[#e2c06a] text-ink"
                       : promptKind === "exit"
                         ? "bg-[#7fb38b] text-ink"

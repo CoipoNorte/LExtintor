@@ -67,6 +67,8 @@ test("los escombros se apartan manteniendo E y no reaparecen al recargar", async
         const x = pile.x + Math.cos(a) * 1.25;
         const z = pile.z + Math.sin(a) * 1.25;
         if (e.blocked(x, z, 0.32)) continue;
+        // Junto a una estación, el aviso de cambiar de extintor va primero.
+        if (e.level.extinguisherStations.some((s) => Math.hypot(s.x - x, s.z - z) < 2.5)) continue;
         e.npcs.length = 0; // que ningún conejo cercano tenga prioridad
         e.player.x = x;
         e.player.z = z;

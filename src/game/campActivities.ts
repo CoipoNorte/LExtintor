@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ArcadeId } from "./arcade";
 import type { AudioEngine } from "./audio";
 import type { Builder } from "./builder";
 import { buildFurniture, TOWER_PLATFORM_Y } from "./furniture";
@@ -12,14 +13,16 @@ import { RIVER_LENGTH, riverAt, riverNear } from "./river";
 import { CAMP_NIGHT_ASK, CARE_LINES, OLMO_SIGHT, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
 import { SCENE_NAMES } from "./moreLines";
 import { PAL_VOICES } from "./natureLines";
+import { actPlaces, AltarLook, CloudWatch, Paddles, Picnic, type Act, type ActKit } from "./trailActs";
+import { DERBY_LINES, GUEST_NAMES } from "./trailLines";
 
 /**
  * Ratos libres del Forestal: asar en la fogata, pescar, tirar con arco,
  * sentarse, subir a los miradores, navegar en canoa y acampar.
  * Este módulo lleva la lógica y sus objetos; el motor le presta el mundo.
  */
-export type CampSpotKind = "fire" | "grill" | "archery" | "fishing" | "sit" | "tower" | "canoe" | "tent";
-type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "sleep" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop";
+export type CampSpotKind = "fire" | "grill" | "archery" | "fishing" | "sit" | "tower" | "canoe" | "tent" | "arcade" | "gallery" | "race" | "birds" | "bees" | "picnic" | "paddles" | "clouds" | "altar";
+type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "sleep" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop" | "act";
 
 export interface ActivityHud {
   kind: CampSpotKind;
@@ -38,6 +41,10 @@ export interface ActivityHud {
   arrows: { left: number; total: number; score: number } | null;
   /** Punto de mira, de 0 a 1 en cada eje de la pantalla. */
   aim: { x: number; y: number } | null;
+  /** Marcador de los minijuegos: puesto, metros, puntos… */
+  stats?: Array<{ label: string; value: string }> | null;
+  /** Barra de 0 a 1; `from`–`to` es la zona buena, si la hay. */
+  meter?: { value: number; from: number; to: number; label?: string } | null;
 }
 
 interface Body { x: number; z: number; y?: number; facing: number }
@@ -79,6 +86,13 @@ export interface CampHost {
   toggleNight: () => void;
   enterTent: (tent: FurnitureDef) => void;
   isNight: () => boolean;
+  /** Abre un minijuego con escenario propio. */
+  arcade?: (id: ArcadeId) => void;
+  /** Un vecino se une cuando se va sin compañía; null lo devuelve a lo suyo. */
+  invite?: (name: string | null) => void;
+  /** Lo guardado del sendero. */
+  trail?: { statues: () => ReadonlySet<number>; best: (id: string) => number | undefined; keep: (id: string, value: number) => boolean };
+  tell: (name: string, text: string) => void;
 }
 
 export interface CampSpot { kind: CampSpotKind; x: number; z: number; reach: number; item: FurnitureDef }
@@ -87,7 +101,7 @@ interface Seat { x: number; z: number; y: number; facing: number; foot: NavPoint
 interface Walker { body: Body; path: NavPoint[]; facing: number; stride: number; stuck: number }
 /** Segundos que arde una fogata sin que nadie la use. */
 export const FIRE_LASTS = 60;
-export interface CampPose { eating: boolean; cheer: boolean; sit: boolean; hidden: boolean; walk: number; /** Las dos patas delante, sujetando algo. */ hold: boolean }
+export interface CampPose { eating: boolean; cheer: boolean; sit: boolean; hidden: boolean; walk: number; /** Las dos patas delante, sujetando algo. */ hold: boolean; /** Tumbado boca arriba. */ lie?: boolean }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -118,6 +132,14 @@ export function campSpots(level: LevelDef): CampSpot[] {
     else if (item.kind === "log" && !level.furniture.some((f) => f.variant === 4 && f.kind === "tent" && Math.hypot(f.x - item.x, f.z - item.z) < 3.4)) spots.push({ kind: "sit", x: item.x, z: item.z, reach: item.w / 2 + 0.35, item });
     else if (item.kind === "fishing") spots.push({ kind: "fishing", x: item.x, z: item.z, reach: 1.25, item });
     else if (item.kind === "canoe") spots.push({ kind: "canoe", x: item.x, z: item.z, reach: 1.75, item });
+    else if (item.kind === "gallery") spots.push({ kind: "gallery", ...front(0.9), reach: 1.6, item });
+    else if (item.kind === "snailtrack") spots.push({ kind: "race", x: item.x, z: item.z, reach: 2, item });
+    else if (item.kind === "birdhouse") spots.push({ kind: "birds", x: item.x, z: item.z, reach: 1.5, item });
+    else if (item.kind === "hive") spots.push({ kind: "bees", x: item.x, z: item.z, reach: 1.7, item });
+    else if (item.kind === "blanket") spots.push({ kind: "picnic", x: item.x, z: item.z, reach: 1.6, item });
+    else if (item.kind === "court") spots.push({ kind: "paddles", x: item.x, z: item.z, reach: 2.9, item });
+    else if (item.kind === "quilt") spots.push({ kind: "clouds", x: item.x, z: item.z, reach: 1.6, item });
+    else if (item.kind === "altar") spots.push({ kind: "altar", ...front(0.9), reach: 1.5, item });
     else if (item.kind === "tower") spots.push({ kind: "tower", ...front(item.d / 2 + 0.5), reach: 1.05, item });
     else if (item.kind === "tent" && item.variant !== 4) spots.push({ kind: "tent", ...front(item.d / 2), reach: 1.45, item });
   }
@@ -199,12 +221,15 @@ export class CampLife {
   }
 
   get active() { return this.phase !== null; }
-  get firstPerson() { return this.phase === "bow" || this.phase === "watch"; }
+  get firstPerson() { return this.phase === "bow" || this.phase === "watch" || this.phase === "act" && !!this.act?.firstPerson; }
+  private act: Act | null = null;
+  private derby: { left: number; me: number; them: number; next: number; over: boolean } | null = null;
   /** Mientras se charla en la torre, el diálogo manda. */
   get perched() { return this.phase === "perch"; }
   private get ranger() { return SCENE_NAMES[this.spot?.item.id ?? ""] ?? "Guardabosques"; }
 
   pose(): CampPose {
+    if (this.phase === "act" && this.act) return { eating: false, cheer: false, sit: false, hidden: this.firstPerson, walk: 0, hold: false, ...this.act.pose() };
     return {
       eating: this.phase === "taste" && this.time < 1.3 || this.nibble > 0,
       cheer: this.joy > 0 && !(this.phase === "taste" && this.time < 1.3),
@@ -218,11 +243,13 @@ export class CampLife {
   /** Cuánto se acerca la cámara: lo que se hace con las manos se mira más de cerca. */
   get closeness(): number {
     if (!this.phase) return 0;
+    if (this.phase === "act") return this.act?.closeness ?? 0;
     return ["fire", "grill", "fishing"].includes(this.spot?.kind ?? "") ? 0.46 : this.spot?.kind === "canoe" ? 0.16 : 0.3;
   }
 
   /** Centro de la escena: entre quien juega y lo que tiene entre manos. */
   get focus(): NavPoint | null {
+    if (this.phase === "act") return this.act?.focus ?? null;
     if (!this.phase || !this.spot || !["fire", "grill", "fishing", "sit"].includes(this.spot.kind)) return null;
     const { player } = this.host;
     const f = this.spot.kind === "fishing" ? this.forward() : { x: 0, z: 0 };
@@ -233,8 +260,9 @@ export class CampLife {
   get palStride() { return this.phase === "walk" && this.walkers[1]?.path.length ? 0.72 : 0; }
 
   /** Lo que hace quien acompaña mientras tanto. */
-  palPose(): "sit" | "cheer" | "dance" | "talk" | undefined {
+  palPose(): "sit" | "cheer" | "dance" | "talk" | "work" | undefined {
     if (!this.phase) return undefined;
+    if (this.phase === "act" && this.act) return this.act.palPose();
     if (this.caption && this.caption.name === this.host.pal()?.name && this.caption.revealed < this.caption.text.length) return "talk";
     if (this.joy > 0 && this.phase !== "sail") return "cheer";
     return this.phase === "sit" || this.phase === "slide" || this.phase === "sail" ? "sit" : undefined;
@@ -255,8 +283,17 @@ export class CampLife {
       case "fishing": return "Pescar";
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
-      case "canoe": return "Navegar";
-      case "tent": return "Carpa";
+      case "canoe": return this.host.level.wild ? "Carrera de canoas" : "Navegar";
+      case "tent": return spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
+      case "gallery": return "Galería de arco";
+      case "race": return "Carrera de caracoles";
+      case "birds": return "Vuelo de pájaros";
+      case "bees": return "Salto de abejas";
+      case "picnic": return "Hacer un pícnic";
+      case "paddles": return "Jugar a las paletas";
+      case "clouds": return "Mirar las nubes";
+      case "altar": return "Ver las tallas";
+      case "arcade": return "Jugar";
     }
   }
 
@@ -278,10 +315,20 @@ export class CampLife {
     this.drag.y += dy;
   }
 
+  /** Se está mirando con los ojos del personaje y se puede girar la vista. */
+  get gazing() { return this.firstPerson && (this.phase !== "act" || !!this.act?.gaze); }
+  /** Giro de la mirada en radianes (derecha y arriba): lo manda el giroscopio. */
+  turnGaze(yaw: number, pitch: number) {
+    if (!this.gazing) return;
+    // El arco sigue al dedo; en las vistas, el dedo arrastra el paisaje.
+    if (this.phase === "bow") return this.look(yaw / 2.1, -pitch / 2.1);
+    const turn = this.phase === "act" ? this.act!.gaze! : (this.eye.fov * Math.PI) / 180;
+    this.look(-yaw / turn, pitch / turn);
+  }
+
   // ------------------------------------------------------------------ empezar
   start(spot: CampSpot) {
     const { host } = this;
-    const { player } = host;
     if (spot.kind === "fire" && !this.lit.has(spot.item.id)) {
       this.lit.set(spot.item.id, FIRE_LASTS);
       host.audio.sfx("spread", 0.3);
@@ -289,13 +336,39 @@ export class CampLife {
       this.care("fire");
       return;
     }
+    const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", canoe: host.level.wild ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
+    if (game) { host.arcade?.(game); return; }
+    if (spot.kind === "tent" && spot.item.variant === 5) { host.enterTent(spot.item); return; }
+    if (host.level.wild && ["fishing", "picnic", "paddles"].includes(spot.kind)) {
+      this.spot = spot;
+      const pal = host.pal()?.name;
+      const guest = GUEST_NAMES.map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
+      this.guest = guest ?? null;
+      if (spot.kind === "fishing") {
+        host.ask("El agua está clarísima. ¿Con calma, o a ver quién saca más?", [{ id: "act-solo", label: "Pescar con calma" }, { id: "act-derby", label: `Competir con ${pal ?? guest}` }, { id: "close", label: "Ahora no" }]);
+        return;
+      }
+      if (!pal) {
+        host.ask(spot.kind === "picnic" ? "Mantel puesto y tetera caliente. ¿A solas o en compañía?" : "Dos paletas y una pelota. Falta la otra mitad del equipo.", [...(spot.kind === "picnic" ? [{ id: "act-solo", label: "Un ratito a solas" }] : []), { id: "act-guest", label: `Invitar a ${guest}` }, { id: "close", label: "Ahora no" }]);
+        return;
+      }
+    }
     if (spot.kind === "tent") {
       this.spot = spot;
       host.ask(host.isNight() ? CAMP_NIGHT_ASK.night : CAMP_NIGHT_ASK.day, [{ id: "tent-enter", label: "Entrar a la carpa" }, { id: "camp-sleep", label: "Sí, acampar" }, { id: "close", label: "Ahora no" }]);
       return;
     }
     this.spot = spot;
+    this.launch();
+  }
+  private guest: string | null = null;
+
+  /** Empieza de verdad, ya elegido con quién. */
+  private launch() {
+    const { player } = this.host;
+    const spot = this.spot!;
     this.begin();
+    if (["picnic", "paddles", "clouds", "altar"].includes(spot.kind)) { this.startAct(spot); return; }
     if (spot.kind === "fire" || spot.kind === "grill") this.startRoast();
     else if (spot.kind === "archery") this.startBow();
     else if (spot.kind === "fishing") this.startFishing();
@@ -329,6 +402,13 @@ export class CampLife {
   /** Respuestas de las conversaciones propias. Devuelve true si la atendió. */
   choose(id: string): boolean {
     const { host } = this;
+    if (id === "act-solo" || id === "act-guest" || id === "act-derby") {
+      host.closeTalk();
+      if (id !== "act-solo" && !host.pal()) host.invite?.(this.guest);
+      this.derby = id === "act-derby" ? { left: DERBY_SECONDS, me: 0, them: 0, next: 5, over: false } : null;
+      this.launch();
+      return true;
+    }
     if (id === "tent-enter") {
       const { item } = this.spot!;
       this.spot = null;
@@ -361,7 +441,8 @@ export class CampLife {
 
   /** Deja la actividad. En la torre, soltar los binoculares vuelve a la charla. */
   leave() {
-    if (this.phase === "watch") {
+    if (this.phase === "act") this.finish();
+    else if (this.phase === "watch") {
       this.host.fade();
       this.standOnTower();
       this.set("perch");
@@ -378,6 +459,9 @@ export class CampLife {
   /** Vuelve al suelo y a la vida normal. */
   finish(at?: { x: number; z: number }) {
     const { player, pal } = this.host;
+    if (this.act?.pose().lie) { const { item } = this.spot!; at = this.beside(item.x, item.z, 1.7, 0); player.facing = 0; }
+    this.act = null;
+    this.derby = null;
     if (this.firstPerson) this.host.fade();
     // Lo que se hace a pie termina donde se está; solo se vuelve si no hay hueco.
     const stay = !at && !this.firstPerson && this.lift === 0 && !this.host.blocked(player.x, player.z, 0.3);
@@ -404,6 +488,7 @@ export class CampLife {
     this.joy = 0;
     this.nibble = 0;
     this.clearProps();
+    this.host.invite?.(null);
   }
 
   /** Tocar el comentario lo completa; otro toque lo quita. Nunca cuenta como jugada. */
@@ -522,7 +607,7 @@ export class CampLife {
     return list[turn % list.length];
   }
 
-  private comment(name: string, text: string, voice: number) {
+  comment(name: string, text: string, voice = 1) {
     this.caption = { name, text, revealed: 0, acc: 0, hold: 2.6 + text.length * 0.025, voice };
   }
 
@@ -598,12 +683,63 @@ export class CampLife {
         break;
       case "slide": this.slide(); break;
       case "hop": this.hop(dt); break;
+      case "act": this.act?.update(dt, { pressed: this.pressed, held: this.held, drag: this.drag, move }); if (this.act) this.lift = this.act.lift; break;
       case "watch": this.watch(dt, move); break;
       case "sail": this.sail(dt); break;
       case "sleep": this.sleep(dt); break;
     }
     this.pressed = this.released = false;
     this.drag.x = this.drag.y = 0;
+  }
+
+  // ------------------------------------------------------------------ recreo
+  private startAct(spot: CampSpot) {
+    const { host } = this;
+    const { me, pal } = actPlaces(spot.item);
+    const kit: ActKit = {
+      host, eye: this.eye, props: this.props,
+      mesh: (parent, geometry, color, basic) => this.mesh(parent, geometry, color, basic),
+      pal: (text) => { const friend = host.pal(); if (friend) this.comment(friend.name, text); },
+      me: (text) => this.comment(host.heroName(), text),
+      talking: () => !!this.caption,
+      cheer: (text) => { this.result = { text, tone: "good" }; host.audio.sfx("cheese"); },
+      note: (text, good = true) => { this.result = text ? { text, tone: good ? "good" : "soft" } : null; },
+      close: () => { this.finish(); this.joy = 2; },
+    };
+    this.walkTo(me, pal, () => {
+      const Scene = { picnic: Picnic, paddles: Paddles, clouds: CloudWatch, altar: AltarLook }[spot.kind as "picnic"];
+      if (this.firstPerson || spot.kind === "altar") host.fade();
+      this.act = new Scene(kit, spot.item);
+      this.lift = this.act.lift;
+      const friend = host.pal();
+      if (friend) friend.y = this.act.lift;
+      this.set("act");
+    });
+  }
+
+  /** Competencia de pesca: un minuto y gana quien saque más peso. */
+  private race(dt: number) {
+    const { derby, host } = this;
+    if (!derby) return;
+    if (derby.over) { if (this.time > 1 && this.pressed) this.finish(); return; }
+    derby.left = Math.max(0, derby.left - dt);
+    const friend = host.pal();
+    if ((derby.next -= dt) <= 0 && derby.left > 0) {
+      derby.next = rand(6.5, 11.5);
+      derby.them += catchWeight();
+      if (friend) { this.splash(friend.x + this.forward().x * 1.6, friend.z + this.forward().z * 1.6, 14); host.audio.sfx("splash", 0.4); }
+    }
+    if (derby.left > 0) return;
+    derby.over = true;
+    this.cast = "rest";
+    this.time = 0;
+    const [me, them] = [Math.round(derby.me * 10), Math.round(derby.them * 10)];
+    const kind = me > them ? "win" : me < them ? "lose" : "tie";
+    if (me) host.trail?.keep("derby", me / 10);
+    this.result = { text: `${kilos(derby.me)} contra ${kilos(derby.them)}. ${kind === "win" ? "¡Ganas la competencia!" : kind === "lose" ? `Gana ${friend?.name ?? "el río"}.` : "¡Empate!"}`, tone: kind === "lose" ? "soft" : "good" };
+    host.audio.sfx(kind === "win" ? "clear" : "rescue", 0.7);
+    if (kind === "win") this.joy = 3;
+    if (friend) this.comment(friend.name, this.next(`derby-${kind}`, DERBY_LINES[kind]));
   }
 
   // ------------------------------------------------------------------ torre
@@ -846,11 +982,13 @@ export class CampLife {
     this.cast = "throw";
     this.result = null;
     this.set("fish");
-    this.care("fishStart");
+    if (!this.derby) this.care("fishStart");
     this.host.audio.sfx("bow", 0.4);
   }
 
   private fish(dt: number) {
+    this.race(dt);
+    if (!this.phase) return;
     const { host } = this;
     const { player } = host;
     const f = this.forward();
@@ -900,7 +1038,7 @@ export class CampLife {
         this.food.rotation.y += dt * 3;
       }
       bobber.position.set(tip.x, tip.y - 0.35, tip.z);
-      if (this.time > 1 && this.pressed || this.time > (this.food ? 5.5 : 2.2)) this.throwLine();
+      if (!this.derby?.over && (this.time > 1 && this.pressed || this.time > (this.derby ? 1.5 : this.food ? 5.5 : 2.2))) this.throwLine();
     }
     this.span(this.stick, hand, tip);
     const points = this.line.geometry.attributes.position as THREE.BufferAttribute;
@@ -920,6 +1058,14 @@ export class CampLife {
     const big = Math.random() < 0.25;
     this.food.scale.setScalar(big ? 1.5 : 0.95);
     this.splash(from.x, from.z, 18);
+    if (this.derby) {
+      const weight = catchWeight();
+      this.derby.me += weight;
+      this.food.scale.setScalar(0.7 + weight * 0.4);
+      this.result = { text: `¡${kilos(weight)}!`, tone: "good" };
+      this.host.audio.sfx("cheese");
+      return;
+    }
     this.celebrate(`¡Pescaste ${TREAT[this.host.heroKind()].fish}${big ? " enorme" : ""}!`, "fishGood");
   }
 
@@ -928,7 +1074,7 @@ export class CampLife {
     this.time = 0;
     this.result = { text, tone: "soft" };
     this.host.audio.sfx("splash", 0.25);
-    this.say("fishMiss");
+    if (!this.derby) this.say("fishMiss");
   }
 
   // ------------------------------------------------------------------ arco
@@ -1329,8 +1475,9 @@ export class CampLife {
       case "roast":
         return { ...base, hint: this.heat > 0.2 ? "Suelta en cuanto el humo haga ¡bum!" : "Mantén pulsado para ponerlo al fuego.", leave: "Dejarlo" };
       case "taste": return { ...base, hint: this.time > 1.2 ? "Toca para asar otra vez." : null, leave: "Dejarlo" };
+      case "act": return { ...base, ...this.act?.hud() };
       case "fish":
-        return { ...base, hint: this.cast === "wait" ? "Espera… y toca justo al chapotear." : this.cast === "bite" ? "¡AHORA!" : null, leave: "Recoger" };
+        return { ...base, ...(this.derby ? { stats: [{ label: "Tiempo", value: `${Math.ceil(this.derby.left)} s` }, { label: "Tú", value: kilos(this.derby.me) }, { label: this.host.pal()?.name ?? "Rival", value: kilos(this.derby.them) }] } : {}), hint: this.derby?.over ? "Toca para volver." : this.cast === "wait" ? "Espera… y toca justo al chapotear." : this.cast === "bite" ? "¡AHORA!" : null, leave: "Recoger" };
       case "bow": {
         const point = this.aimPoint?.clone().project(this.eye);
         const done = this.arrowsLeft === 0 && !this.flight;
@@ -1351,6 +1498,10 @@ export class CampLife {
   }
 }
 
+/** Segundos de una competencia de pesca. */
+export const DERBY_SECONDS = 60;
+const catchWeight = () => 0.3 + Math.random() ** 1.7 * 2.1;
+const kilos = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString("es")} kg`;
 const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
 const GOLD = new THREE.Color("#b8691f");
 const CHAR = new THREE.Color("#241b17");

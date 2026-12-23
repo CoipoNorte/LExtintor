@@ -157,9 +157,9 @@ test.describe("con dibujo real", () => {
     await button(page, /^Personaje/).click();
     await page.getByRole("tab", { name: "Traje" }).click();
     const photos = page.getByRole("group", { name: "Trajes" }).locator("img");
-    await expect(photos).toHaveCount(3, { timeout: 40000 });
+    await expect(photos).toHaveCount(4, { timeout: 40000 });
     const sources = await photos.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src));
-    expect(new Set(sources).size, "una foto distinta por traje").toBe(3);
+    expect(new Set(sources).size, "una foto distinta por traje").toBe(4);
     await button(page, "Cerrar").click();
     // Se lee en el mismo fotograma en que se dibuja: después el lienzo se vacía.
     const colors = await page.evaluate(() => new Promise<number>((resolve) => {

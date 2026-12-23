@@ -68,7 +68,7 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
     } else {
       const next = outfits[wrap(outfits.indexOf(hero) + by, outfits.length)];
       setShown(next.id);
-      if (open) onChange(next.id);
+      if (isUnlocked(next, unlocked)) onChange(next.id);
     }
   };
   const pickGroup = (id: string) => {
@@ -115,7 +115,7 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
 
           {step === "outfit" && (
             <div className="hero-row" role="group" aria-label="Trajes">
-              {outfits.map((outfit) => (
+              {outfits.map((outfit) => ({ outfit, open: isUnlocked(outfit, unlocked) })).map(({ outfit, open }) => (
                 <button key={outfit.id} type="button" data-testid={`skin-${outfit.id}`} aria-pressed={value === outfit.id}
                   aria-label={open ? `${outfit.name}, ${outfit.outfit}` : `Bloqueado. ${outfit.unlock}`}
                   className={cn("hero-pick", shown === outfit.id && "is-shown", value === outfit.id && "is-on", !open && "is-locked")}
@@ -154,16 +154,17 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
 /** Celebración al ganar un personaje nuevo. */
 export function RewardModal({ id, portrait, onUse, onClose }: { id: HeroId; portrait?: string; onUse: () => void; onClose: () => void }) {
   const hero = heroInfo(id);
+  const suit = !!hero.key;
   return (
-    <Modal label="Personaje nuevo">
+    <Modal label={suit ? "Traje nuevo" : "Personaje nuevo"}>
       <div className="reward">
-        <p><SparkIcon className="h-5 w-5" /> ¡Personaje nuevo!</p>
+        <p><SparkIcon className="h-5 w-5" /> {suit ? "¡Traje nuevo!" : "¡Personaje nuevo!"}</p>
         <span className="hero-stage portrait-in" style={{ background: `radial-gradient(circle at 50% 70%, #fffaf0, ${hero.color}88)` }}>
           {portrait && <img src={portrait} alt={hero.name} draggable={false} />}
         </span>
-        <h2>{hero.name}</h2>
+        <h2>{suit ? hero.outfit : hero.name}</h2>
         <i>{hero.title}</i>
-        <small>{hero.about} Viene con dos trajes, sus propios andares y su propio final en la azotea.</small>
+        <small>{hero.about}{!suit && " Viene con dos trajes, sus propios andares y su propio final en la azotea."}</small>
         <div className="mt-4 grid w-full grid-cols-2 gap-3">
           <button type="button" className="pill" onClick={onClose}>Más tarde</button>
           <button type="button" className="pill is-main" onClick={onUse}>Usar ahora</button>

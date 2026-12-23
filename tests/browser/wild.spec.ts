@@ -52,7 +52,7 @@ test("Lola enseña, acompaña por el sendero hasta el bosque antiguo y vuelve", 
   await closeTalk(page);
   await expect(page.getByLabel("Lola te acompaña")).toBeVisible();
   await cross(page, "trail");
-  expect(await engine(page, (e) => [e.pal?.kind, e.npcs.length])).toEqual(["lola", 5]);
+  expect(await engine(page, (e) => [e.pal?.kind, e.npcs.length])).toEqual(["lola", 9]);
   // Una parada para mirar: sale su texto y se corta al moverse.
   await engine(page, (e) => { e.guide!.stopAndLook("Lola"); });
   await expect(page.locator(".act-caption")).toContainText("Lola");

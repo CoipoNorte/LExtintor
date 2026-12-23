@@ -36,10 +36,15 @@ export const ANATOMY: Record<Species, Anatomy> = {
 };
 export const anatomy = (l: RabbitLook) => ANATOMY[l.species ?? "rabbit"];
 
+const MASK = { x: 0.07, y: 0.69, z: 0.092, r: [0.098, 0.094, 0.124] as V3 };
 /** Profundidad de la cara en un punto: los rasgos se apoyan en la piel. */
 export function skinAt(l: RabbitLook, x: number, y: number): number {
   const { skull } = anatomy(l);
-  return skull.z + skull.r[2] * Math.sqrt(Math.max(0.05, 1 - (x / skull.r[0]) ** 2 - ((y - skull.y) / skull.r[1]) ** 2));
+  const depth = skull.z + skull.r[2] * Math.sqrt(Math.max(0.05, 1 - (x / skull.r[0]) ** 2 - ((y - skull.y) / skull.r[1]) ** 2));
+  if (l.species !== "monkey") return depth;
+  // La careta del capuchino sobresale: sin contarla, los ojos quedan enterrados.
+  const { x: mx, y: my, z: mz, r } = MASK;
+  return Math.max(depth, mz + r[2] * Math.sqrt(Math.max(0, 1 - ((Math.abs(x) - mx) / r[0]) ** 2 - ((y - my) / r[1]) ** 2)));
 }
 
 /** Hocico en dos tonos, de la cara a la nariz. */
@@ -156,10 +161,18 @@ const FACES: Record<Exclude<Species, "rabbit">, (add: Add, fine: Add, l: RabbitL
   monkey(add, fine, l) {
     head(add, l);
     // Careta clara y gorro oscuro: lo que da nombre al capuchino.
-    for (const sx of [-1, 1]) add(round, l.light, [sx * 0.07, 0.69, 0.092], [0.098, 0.094, 0.124]);
+    for (const sx of [-1, 1]) add(round, l.light, [sx * MASK.x, MASK.y, MASK.z], MASK.r);
     add(round, l.light, [0, 0.602, 0.122], [0.106, 0.074, 0.104]);
     add(round, l.mark, [0, 0.79, -0.012], [0.19, 0.1, 0.172]);
-    fine(dot, "#4a332b", [0, 0.638, 0.224], [0.024, 0.014, 0.014]);
+    // Pico de pelo en la frente, copete despeinado y patillas.
+    add(spike, l.mark, [0, 0.752, 0.176], [0.05, 0.075, 0.024], [Math.PI - 0.42, 0, 0]);
+    for (const [x, z, tilt] of [[0, 0.05, 0.25], [-0.055, 0.02, 0.1], [0.055, 0.02, 0.1], [0, -0.03, -0.3]]) add(spike, l.mark, [x, 0.905, z], [0.038, 0.09, 0.036], [tilt, 0, -x * 6]);
+    for (const sx of [-1, 1]) {
+      add(spike, l.fur, [sx * 0.185, 0.592, 0.075], [0.046, 0.1, 0.05], [0.15, 0, -sx * 2.35]);
+      fine(dot, "#4a332b", [sx * 0.017, 0.63, 0.2235], [0.0085, 0.006, 0.006]);
+      fine(dot, l.mark, [sx * MASK.x, 0.748, skinAt(l, MASK.x, 0.748)], [0.03, 0.008, 0.008], [0, sx * 0.4, -sx * 0.16]);
+    }
+    fine(dot, "#8a5f4c", [0, 0.643, 0.222], [0.03, 0.015, 0.013]);
   },
   komodo(add, fine, l) {
     head(add, l);
@@ -209,10 +222,10 @@ export function animalEar(l: RabbitLook, side: number, at: (geometry: THREE.Buff
       ...[[0.21, -0.07], [0.235, -0.02], [0.17, -0.095]].map(([x, y]) => at(sphere, l.light, [side * x, y, 0.012], [0.036, 0.034, 0.028])),
     ]);
     case "goat": return merge([
-      at(sphere, l.fur, [side * 0.245, -0.03, -0.02], [0.105, 0.045, 0.03], [0, 0, side * -0.35]),
-      at(sphere, PINK, [side * 0.25, -0.034, 0.004], [0.07, 0.026, 0.02], [0, 0, side * -0.35]),
+      at(sphere, l.fur, [side * 0.185, -0.022, -0.02], [0.115, 0.047, 0.034], [0, 0, side * -0.35]),
+      at(sphere, PINK, [side * 0.2, -0.028, 0.008], [0.076, 0.028, 0.022], [0, 0, side * -0.35]),
     ]);
-    case "monkey": return merge([at(sphere, l.fur, [side * 0.225, 0, 0], [0.062, 0.07, 0.03]), at(sphere, l.light, [side * 0.23, -0.002, 0.018], [0.04, 0.047, 0.02])]);
+    case "monkey": return merge([at(sphere, l.fur, [side * 0.155, 0.01, 0], [0.078, 0.082, 0.036]), at(sphere, l.light, [side * 0.168, 0.007, 0.02], [0.05, 0.055, 0.024])]);
     case "mouse": return merge([
       at(sphere, l.fur, [side * 0.105, 0.02, 0], [0.115, 0.115, 0.038], [0, side * -0.3, 0]),
       at(sphere, PINK, [side * 0.105, 0.02, 0.022], [0.075, 0.075, 0.024], [0, side * -0.3, 0]),

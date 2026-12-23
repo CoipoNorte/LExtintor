@@ -6,7 +6,8 @@ import type { WildMap } from "./wildPlaces";
 
 export const GENERATOR_VERSION = 18;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
-  | "crossing" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak";
+  | "crossing" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
+  | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar";
 
 export interface FurnitureDef {
   id: string;
@@ -214,6 +215,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente", fireplace: "chimenea", bunk: "litera", trophies: "vitrina", campmap: "mapa del bosque",
   cot: "catre", nightstand: "mesita", gear: "equipo", dream: "atrapasueños", terrarium: "terrario",
   crossing: "puente de troncos", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
+  blanket: "manta de pícnic", court: "cancha de paletas", quilt: "colcha", gallery: "puesto de tiro con arco", snailtrack: "pista de caracoles", birdhouse: "casita de pájaros", hive: "colmena", plot: "bancal", tools: "herramienta de jardín", altar: "mesa de las tallas",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -786,7 +788,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "mug", "papers",
   "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "ring", "stones",
+  "log", "stump", "crossing", "ring", "stones", "blanket", "quilt",
 ]);
 
 /**
@@ -815,11 +817,16 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
   target: 0.65,
   canoe: 0.7,
   tower: 0.68,
+  snailtrack: 0.8,
+  hive: 0.8,
+  tools: 0.7,
 };
 
 /** Rectángulo de colisión real de un mueble, o null si es atravesable. */
 export function furnitureCollider(f: FurnitureDef): Rect | null {
   if (PASSABLE_KINDS.has(f.kind) || f.elevation !== undefined) return null;
+  // De la cancha solo estorba la red.
+  if (f.kind === "court") return { x: f.x, z: f.z, w: 0.16, d: f.d };
   const bounds = furnitureBounds(f);
   const scale = COLLIDER_SCALE[f.kind] ?? 1;
   return { x: bounds.x, z: bounds.z, w: bounds.w * scale, d: bounds.d * scale };

@@ -1,5 +1,6 @@
 import { blocksPoint, type Rect } from "./geometry";
 import { levelColliders, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
+import { CARVED, FLORAL } from "./furniture";
 import { Stream, type Line, type StreamDef } from "./waterways";
 
 /**
@@ -10,7 +11,7 @@ export type WildKind = "trail" | "ancient";
 export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; }
 export interface WildFolk { name: string; x: number; z: number }
 
-const TRAIL = { w: 48, d: 38 };
+const TRAIL = { w: 60, d: 38 };
 /** Puente de vuelta al campamento y aro de piedra. */
 export const TRAIL_BRIDGE = { x: 0, z: -15.6 };
 export const TRAIL_RING = { x: 1.5, z: 14.6 };
@@ -22,8 +23,20 @@ const RIVER_ANGLES = [-0.17, 1.75, 3.84];
 const WALK_R = 9.6;
 
 export const TRAIL_SPOTS: WildFolk[] = [
-  { name: "Alba", x: -10.4, z: -3.4 }, { name: "Fermín", x: -5.2, z: 7.4 }, { name: "Luz", x: 13.2, z: -4.4 }, { name: "Nilo", x: 7.4, z: 10.6 },
+  { name: "Alba", x: -10.4, z: -3.4 }, { name: "Fermín", x: -5.2, z: 7.4 }, { name: "Luz", x: 13.2, z: -4.4 }, { name: "Nilo", x: 6.4, z: 11.4 },
+  // El claro de Flora: el guarda y su clase, a un paso de la fogata.
+  { name: "Encino", x: 19.4, z: -7.4 }, { name: "Guisante", x: 18.1, z: -5.9 }, { name: "Violeta", x: 19.5, z: -5.4 }, { name: "Bellota", x: 17.4, z: -7.3 },
 ];
+export const TRAIL_TENT = { x: 24.2, z: -9.6 };
+export const TRAIL_FIRE = { x: 23.9, z: -4.2 };
+/** Junto al huerto, donde Flora da la clase de jardinería. */
+export const GARDEN_HOST = { x: 20, z: 3.4 };
+/** Bancales, en el orden de su dibujo: sol, luna, estrella, hoja, gota y corazón. */
+export const PLOTS = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 22 + (i % 3) * 2.5, z: i < 3 ? 3.9 : 6.5 }));
+/** Semillas, pala, regadera y cesta. */
+export const TOOL_STANDS = [0, 1, 2, 3].map((i) => ({ x: 21.4 + i * 1.7, z: 1.5 }));
+/** Sitios donde Encino ha visto humo alguna vez. */
+export const SMOKE_SPOTS = [{ x: -19.4, z: -3.2 }, { x: -7.6, z: 10.9 }, { x: 11.6, z: 5.2 }, { x: -6.2, z: -5.6 }, { x: -18.4, z: 9.6 }];
 export const ANCIENT_SPOTS: WildFolk[] = [
   { name: "Risco", x: -5.6, z: -10.6 }, { name: "Brinca", x: -4.2, z: -11.2 }, { name: "Presa", x: 11.4, z: 5 }, { name: "Dique", x: 4.4, z: 5.6 },
   { name: "Canelo", x: -9.4, z: 6.2 }, { name: "Moka", x: 7.4, z: -7.6 },
@@ -116,12 +129,17 @@ export function generateTrailLevel(): LevelDef {
   const { x: rx, z: rz } = TRAIL_RING;
   const map: WildMap = {
     kind: "trail",
-    streams: [{ points: [[-25, -14.6], [-15, -16.2], [-6, -15], [0, -15.6], [7, -16.3], [15, -14.8], [25, -15.8]], width: 1.7 }],
+    streams: [{ points: [[-31, -15.4], [-25, -14.6], [-15, -16.2], [-6, -15], [0, -15.6], [7, -16.3], [15, -14.8], [25, -15.8], [31, -15]], width: 1.7 }],
     lake: { x: -14.5, z: 5.2, r: 2.9 },
     paths: [
       [[0, -13.4], [-1.5, -10.6], [-6, -8.2], [-11.5, -6], [-14, -1.6], [-10.2, 2.4], [-5, 4.4], [0, 3.6], [4.8, 0.4], [9.6, -2.6], [15, -2], [17.4, 2.4], [15, 7], [10, 8.4], [5, 9.6], [rx, rz - 1.2]],
       // Atajo ancho por el medio y ramal al estanque.
       [[-1.5, -10.6], [0.6, -5.4], [0, 3.6]], [[-5, 4.4], [-8.4, 7.4], [-10.8, 8.6]],
+      // Al este, el claro de Flora, la fogata y el huerto.
+      [[15, -2], [18.6, -3.2], [21.4, -5.8], [24.2, -7]], [[18.6, -3.2], [19.4, 0.6], [19.6, 5.2], [18.6, 9], [15, 7]], [[18.6, 9], [21.6, 10.6]],
+      // Al oeste, la explanada de juegos y el prado.
+      [[-14, -1.6], [-18.4, -0.8], [-22.8, -2.2]], [[-18.4, -0.8], [-20.4, 3.2], [-20.6, 8], [-18, 11.2], [-10.8, 8.6]],
+      [[-11.5, -6], [-16.2, -7.4]], [[0, -13.4], [5, -12.6], [9.6, -12.8]], [[10, 8.4], [10.6, 11]],
     ],
   };
   const plant = new Planter(map, random(0x7a11e4), (x, z) => Math.abs(x) < w / 2 - 1.6 && z > -13 && z < d / 2 - 1.8);
@@ -129,13 +147,39 @@ export function generateTrailLevel(): LevelDef {
   plant.add("ring", rx, rz, 4.6, 0.7, 4.2, { variant: 0 });
   for (const side of [-1, 1]) plant.add("barrier", rx + side * 1.9, rz, 0.9, 0.8, 1);
   plant.solids.push({ x: rx, z: rz, r: 3 }, ...TRAIL_SPOTS.map((s) => ({ x: s.x, z: s.z, r: 1 })));
+  // Rincones de recreo: primero lo que tiene sitio fijo, luego crece el bosque.
+  const spot = (kind: FurnitureKind, x: number, z: number, [fw, fd, fh]: [number, number, number], air: number, extra: Partial<FurnitureDef> = {}) => {
+    plant.add(kind, x, z, fw, fd, fh, { variant: 0, ...extra });
+    if (air) plant.solids.push({ x, z, r: air });
+    // La cámara mira desde +x +z: ahí delante, sin copas que tapen la escena.
+    if (["blanket", "quilt", "court", "snailtrack", "fishing"].includes(kind)) for (const k of [1.9, 3.4]) plant.solids.push({ x: x + k, z: z + k, r: 1.5 });
+  };
+  spot("tent", TRAIL_TENT.x, TRAIL_TENT.z, [3.6, 3.2, 2.3], 3.4, { variant: FLORAL });
+  spot("campfire", TRAIL_FIRE.x, TRAIL_FIRE.z, [1.3, 1.3, 0.3], 3.6);
+  for (const [dx, dz, rot] of [[0, 2.15, Math.PI], [-2.3, 0.2, Math.PI / 2], [2.3, 0.2, -Math.PI / 2]]) spot("log", TRAIL_FIRE.x + dx, TRAIL_FIRE.z + dz, [1.9, 0.62, 0.5], 0, { variant: CARVED, rot });
+  PLOTS.forEach((p, i) => spot("plot", p.x, p.z, [1.7, 1.1, 0.25], 1.5, { variant: i }));
+  TOOL_STANDS.forEach((p, i) => spot("tools", p.x, p.z, [0.6, 0.6, 0.4], 0.9, { variant: i }));
+  plant.solids.push({ ...GARDEN_HOST, r: 1 });
+  spot("quilt", 22.4, 12.6, [2.2, 2, 0.1], 2.4);
+  spot("snailtrack", 10.6, 13, [3, 1.5, 0.9], 2.1);
+  spot("birdhouse", -17.6, -8.2, [0.5, 0.5, 2.2], 1.5);
+  spot("hive", -23.6, 9.4, [0.8, 0.7, 1.1], 1.6);
+  spot("court", -24.6, 3, [4.6, 2.6, 0.9], 3.2);
+  spot("gallery", -23.2, -4.2, [2.7, 0.6, 2.1], 1.7);
+  for (const dx of [-1.8, 0, 1.8]) plant.solids.push({ x: -23.2 + dx, z: -8.6, r: 1.6 }, { x: -23.2 + dx, z: -6.4, r: 1.2 });
+  spot("blanket", 4.4, -7.6, [2.2, 1.9, 0.1], 2.2, { variant: 0 });
+  spot("blanket", -15.2, 13, [2.2, 1.9, 0.1], 2.2, { variant: 1 });
+  spot("canoe", 10.4, -14, [3, 0.86, 0.45], 1.8, { rot: 0.12 });
+  spot("fishing", -14.5, 8.5, [0.5, 1.2, 1.1], 1.5, { rot: Math.PI });
+  spot("fishing", -11.1, 5.6, [0.5, 1.2, 1.1], 1.5, { rot: -Math.PI / 2 });
+  plant.solids.push(...SMOKE_SPOTS.map((s) => ({ ...s, r: 0.9 })));
   plant.flood([]);
-  plant.scatter("tree", 46, [0.75, 1.2], [2.6, 3.9], 1.7, 1.25);
+  plant.scatter("tree", 56, [0.75, 1.2], [2.6, 3.9], 1.7, 1.25);
   plant.scatter("rock", 17, [0.8, 1.4], [0.35, 0.56], 1.3, 0.95);
   plant.scatter("log", 6, [1.8, 2.2], [0.5, 0.55], 1.6, 1.1);
   for (const f of plant.furniture) if (f.kind === "log") f.d = 0.62;
-  plant.scatter("undergrowth", 230, [0.75, 1.5], [0.26, 0.46], 0.85, 0);
-  plant.scatter("flower", 130, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
+  plant.scatter("undergrowth", 270, [0.75, 1.5], [0.26, 0.46], 0.85, 0);
+  plant.scatter("flower", 190, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
   // Pinos detrás de la cerca, más lejos del lado de la cámara.
   const { rng } = plant;
   for (const off of [2, 4.8, 7.8]) for (const [near, far] of [[3.2, 0]]) {

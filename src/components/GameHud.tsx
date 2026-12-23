@@ -61,9 +61,9 @@ export function promptText(hud: HudState): string | null {
     case "stairs": return hud.tutorial ? "Salir por la puerta" : "Subir la escalera";
     case "debris": return "Mantén para apartar";
     case "cheese": return "Comer";
-    case "camp": case "office": return hud.promptLabel;
+    case "camp": case "office": case "quest": return hud.promptLabel;
     case "exit": return "Salir del campamento";
-    case "door": return hud.scenario?.wild || hud.promptLabel === "Cruzar el arroyo" ? hud.promptLabel : hud.promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona";
+    case "door": return hud.scenario?.wild || hud.promptLabel === "Cruzar el arroyo" ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
     default: return hud.nearExtinguisher ? "Cambiar de extintor" : null;
   }
 }
@@ -102,8 +102,9 @@ export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
   if (tutorial) return tutorial.message.slice(0, tutorial.revealed);
   if (scenario) {
+    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Habla con Flora o mira la mesa del fondo." : "Curiosea un poco. La salida está en la lona.";
     if (scenario.indoors) return "Habla con Anya, la Líder Campista.";
-    if (scenario.wild) return scenario.wild === "trail" ? "Pasea sin prisa. El aro de piedra está al final del sendero." : "Mira, escucha y respira.";
+    if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Pasea sin prisa. Al este, la carpa de Flora; al oeste, los juegos." : "Mira, escucha y respira.";
     if (scenario.duel) return null;
     if (scenario.timedOut) return "Los conejos bomberos están apagando lo que quedó.";
     if (scenario.waveActive) return scenario.remaining > 0 ? `Faltan ${scenario.remaining} focos por salir.` : "¡Últimos focos de la oleada!";

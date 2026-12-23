@@ -10,7 +10,7 @@ export interface TestEngine {
   fires: Array<{ id: string; hp: number; age: number; fireType: string; spawn: Point }>;
   npcs: Array<Point & { id: string; state: string }>;
   debris: Array<Point & { id: string; cleared: boolean; group: object }>;
-  level: { spawns: Array<Point & { furnitureId: string }>; stairs: Point };
+  level: { spawns: Array<Point & { furnitureId: string }>; stairs: Point; extinguisherStations: Point[] };
   levelGroup: { children: object[] };
   cleared: boolean;
   promptKind: string | null;
@@ -54,12 +54,22 @@ export async function openMenu(page: Page) {
   await expect(button(page, /^(Iniciar|Continuar) turno/)).toBeEnabled();
 }
 
+/** Salta la escena de entrada; en un equipo lento puede acabar sola antes del clic. */
+async function skipScene(page: Page) {
+  const skip = button(page, "Saltar");
+  await expect(skip.or(pauseButton(page)).first()).toBeVisible();
+  await expect(async () => {
+    if (await skip.count()) await skip.click({ timeout: 4000 });
+    await expect(skip).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 60000 });
+}
+
 /** Desde el menú sin partida guardada hasta estar jugando el piso 1. */
 export async function startRun(page: Page) {
   await openMenu(page);
   await button(page, "Iniciar turno").click();
   await button(page, /^Turno normal/).click();
-  await button(page, "Saltar").click();
+  await skipScene(page);
   await expect(pauseButton(page)).toBeVisible();
   await expect.poll(async () => !!await savedRun(page)).toBe(true);
 }
@@ -138,6 +148,6 @@ export function standByScaredRabbit(page: Page): Promise<string> {
 /** Elige un modo con vuelo de entrada (Forestal o tutorial) y se salta el vuelo. */
 export async function enterMode(page: Page, mode: RegExp) {
   await button(page, mode).click();
-  await button(page, "Saltar").click();
+  await skipScene(page);
   await expect(page.locator(".flight")).toHaveCount(0);
 }
