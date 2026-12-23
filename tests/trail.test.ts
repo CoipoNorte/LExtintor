@@ -9,8 +9,8 @@ import { shownStatues, STATUES, statuePool, statueTier } from "../src/game/haloS
 import { HEROES, isUnlocked } from "../src/game/hero";
 import { generateTentLevel } from "../src/game/tentLevel";
 import { altarSlot } from "../src/game/trailFurniture";
-import { GARDEN } from "../src/game/trailLines";
-import { DIG, digChance, GardenClass, tierJustDone, TrailQuests, type Tool } from "../src/game/trailQuests";
+import { beeRoute, bloomSpots, flowerPoints, GardenQuest, startBeds } from "../src/game/gardenQuest";
+import { DIG, digChance, tierJustDone, TrailQuests } from "../src/game/trailQuests";
 import type { TrailSave } from "../src/game/trailSave";
 import { GARDEN_HOST, generateTrailLevel, PLOTS, SMOKE_SPOTS, TOOL_STANDS, wildReach } from "../src/game/wildPlaces";
 
@@ -67,22 +67,68 @@ describe("sendero recreativo", () => {
     }
   });
 
-  it("las tres clases del huerto se completan siguiendo a Flora", () => {
-    const tools: Record<string, Tool> = { plant: "seeds", water: "can", take: "shovel", place: "shovel", pick: "basket" };
-    GARDEN.forEach((level, n) => {
-      const garden = new GardenClass(n);
-      for (const step of level.steps) {
-        garden.tool = tools[step.verb];
-        if (step.crop) garden.seed = step.crop;
-        const before = garden.beds[step.plot];
-        // Cada paso tiene sentido: no se planta sobre otra planta ni se riega la tierra.
-        expect(step.verb === "plant" || step.verb === "place" ? !before : !!before, `${level.name}: ${step.say}`).toBe(true);
-        expect(garden.use((step.plot + 1) % 6)).toBe(false);
-        expect(garden.use(step.plot), `${level.name}: ${step.say}`).toBe(true);
-      }
-      expect(garden.now).toBeNull();
-      expect(garden.carry).toBeNull();
-    });
+  /** Juega una flor entera: seguir a Zumba, desenterrar y plantar. */
+  const oneFlower = (quest: GardenQuest, pace: number) => {
+    const player = { ...GARDEN_HOST };
+    quest.lead(player, beeRoute(trail, player));
+    for (let t = 0; t < 400 && quest.phase === "follow"; t += 0.05) {
+      const dx = quest.bee.x - player.x;
+      const dz = quest.bee.z - player.z;
+      const d = Math.hypot(dx, dz);
+      const step = Math.min(Math.max(0, d - 1), pace * 0.05);
+      if (d > 0) { player.x += dx / d * step; player.z += dz / d * step; }
+      quest.fly(0.05, player);
+    }
+    expect(quest.phase).toBe("bloom");
+    quest.blooms = bloomSpots(quest.bee, quest.beds, () => true);
+    expect(quest.blooms).toHaveLength(3);
+    expect(new Set(quest.blooms.map((b) => b.kind)).size).toBe(3);
+    expect(quest.job({ x: 99, z: 99 })).toBeNull();
+    const up = quest.job(quest.blooms[1])!;
+    expect([up.verb, up.index]).toEqual(["lift", 1]);
+    quest.lift(up.index);
+    const hole = quest.beds.indexOf(null);
+    const down = quest.job(PLOTS[hole])!;
+    expect([down.verb, down.index]).toEqual(["plant", hole]);
+    return quest.plant(down.index);
+  };
+
+  it("las tres clases del huerto llenan los seis bancales y luego se repite la última", () => {
+    const beds = startBeds(0);
+    for (const [level, flowers] of [[0, 1], [1, 2], [2, 3], [3, 3], [3, 3]]) {
+      const quest = new GardenQuest(level, beds);
+      expect(quest.left).toBe(flowers);
+      for (let i = 1; i <= flowers; i++) expect(oneFlower(quest, 3.9)).toBe(i === flowers);
+      expect(quest.phase).toBe("done");
+    }
+    expect(beds.every((bed) => bed !== null)).toBe(true);
+    expect(startBeds(3).filter((bed) => bed !== null)).toHaveLength(6);
+  });
+
+  it("la ruta de la abeja gira, se aleja del huerto y pasa por sitios a los que se llega", () => {
+    for (let i = 0; i < 40; i++) {
+      const route = beeRoute(trail, GARDEN_HOST);
+      expect(route.length).toBeGreaterThanOrEqual(3);
+      for (const p of route) expect(beside(p.x, p.z, 0.6), `${p.x},${p.z}`).toBe(true);
+      const end = route[route.length - 1];
+      expect(Math.hypot(end.x - GARDEN_HOST.x, end.z - GARDEN_HOST.z)).toBeGreaterThan(6);
+    }
+  });
+
+  it("si se pierde a Zumba, vuelve, riñe y sigue por donde iba", () => {
+    const quest = new GardenQuest(0, startBeds(0));
+    quest.lead(GARDEN_HOST, beeRoute(trail, GARDEN_HOST));
+    const moods: string[] = [];
+    let scolds = 0;
+    for (let t = 0; t < 40 && scolds < 1; t += 0.05) { if (quest.fly(0.05, GARDEN_HOST) === "scold") scolds++; if (moods[moods.length - 1] !== quest.bee.mood) moods.push(quest.bee.mood); }
+    expect(scolds).toBe(1);
+    expect(quest.lost).toBe(1);
+    expect(moods).toContain("back");
+    expect(Math.hypot(quest.bee.x - GARDEN_HOST.x, quest.bee.z - GARDEN_HOST.z)).toBeLessThan(1.5);
+    const { leg } = quest;
+    for (let t = 0; t < 3; t += 0.05) quest.fly(0.05, GARDEN_HOST);
+    expect([quest.bee.mood, quest.leg]).toEqual(["guide", leg]);
+    expect(flowerPoints(1)).toBeLessThan(flowerPoints(0));
   });
 
   it("el traje de madera y Flora se desbloquean por separado", () => {

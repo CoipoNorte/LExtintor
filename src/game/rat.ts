@@ -31,6 +31,11 @@ export interface RatRig {
   walkPhase: number;
   blinkTimer: number;
   blinkLeft: number;
+  /** Pata izquierda y espalda, para llevar otras cosas. */
+  hand: THREE.Object3D;
+  back: THREE.Object3D;
+  /** Enseña o guarda el extintor entero. */
+  gear: (on: boolean) => void;
   dispose: () => void;
 }
 
@@ -295,14 +300,16 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   bodyKit.add(geo.torus, C.scarf, [0, 0.5, 0.0], [0.15, 0.135, 0.42], [Math.PI / 2, 0, 0]);
   bodyKit.add(geo.sphere, C.scarf, [0.08, 0.455, 0.13], [0.04, 0.036, 0.03]);
   bodyKit.add(geo.box, C.scarf, [0.09, 0.42, 0.13], [0.05, 0.1, 0.02], [0.2, 0, 0.35]);
+  // Extintor aparte del cuerpo: se puede dejar en el suelo.
+  const gearKit = new Kit();
   // extinguisher tank
-  bodyKit.add(geo.cylinder, C.tank, [0, 0.34, -0.235], [0.085, 0.3, 0.085], [0.12, 0, 0]);
-  bodyKit.add(geo.cylinder, C.silver, [0, 0.36, -0.237], [0.088, 0.035, 0.088], [0.12, 0, 0]);
-  bodyKit.add(geo.hemi, C.tank, [0, 0.49, -0.253], [0.085, 0.05, 0.085], [0.12, 0, 0]);
-  bodyKit.add(geo.cylinder, C.tankCap, [0, 0.53, -0.258], [0.04, 0.05, 0.04], [0.12, 0, 0]);
+  gearKit.add(geo.cylinder, C.tank, [0, 0.34, -0.235], [0.085, 0.3, 0.085], [0.12, 0, 0]);
+  gearKit.add(geo.cylinder, C.silver, [0, 0.36, -0.237], [0.088, 0.035, 0.088], [0.12, 0, 0]);
+  gearKit.add(geo.hemi, C.tank, [0, 0.49, -0.253], [0.085, 0.05, 0.085], [0.12, 0, 0]);
+  gearKit.add(geo.cylinder, C.tankCap, [0, 0.53, -0.258], [0.04, 0.05, 0.04], [0.12, 0, 0]);
   // straps
-  bodyKit.add(geo.box, C.hose, [0.12, 0.37, -0.11], [0.03, 0.26, 0.2], [0.2, 0, 0]);
-  bodyKit.add(geo.box, C.hose, [-0.12, 0.37, -0.11], [0.03, 0.26, 0.2], [0.2, 0, 0]);
+  gearKit.add(geo.box, C.hose, [0.12, 0.37, -0.11], [0.03, 0.26, 0.2], [0.2, 0, 0]);
+  gearKit.add(geo.box, C.hose, [-0.12, 0.37, -0.11], [0.03, 0.26, 0.2], [0.2, 0, 0]);
   // hose from the tank to the nozzle hand
   const hosePath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.02, 0.54, -0.26),
@@ -311,7 +318,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     new THREE.Vector3(0.27, 0.34, 0.1),
   ]);
   const hoseGeo = new THREE.TubeGeometry(hosePath, 14, 0.022, 6, false);
-  bodyKit.push(hoseGeo, C.hose);
+  gearKit.push(hoseGeo, C.hose);
   hoseGeo.dispose();
   if (grain) {
     // Anillos del tronco en la barriga y la veta encendida del rayo.
@@ -324,12 +331,15 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     for (const sx of [-1, 0, 1]) bodyKit.add(geo.sphere, sx ? "#f6c238" : DOWN, [sx * 0.085, 0.2 + (sx ? 0 : 0.035), -0.285], [0.045, 0.1, 0.045], [-0.75, 0, -sx * 0.45]);
   }
   const bodyMesh = mesh(bodyKit.bake(), true);
-  body.add(bodyMesh);
+  const gearMesh = mesh(gearKit.bake(), true);
+  const gear = new THREE.Group();
+  gear.add(gearMesh);
+  body.add(bodyMesh, gear);
   // Banda de clase intercambiable sobre el depósito (colores reales por tipo).
   const bandKit = new Kit();
   bandKit.add(geo.cylinder, EXTINGUISHER_VISUALS.ABC.band, [0, 0.36, -0.237], [0.09, 0.13, 0.09], [0.12, 0, 0]);
   const tankBand = new THREE.Mesh(bandKit.bake(), toon);
-  body.add(tankBand);
+  gear.add(tankBand);
   // Manchas redondas (agujeros de queso) que solo se ven con el extintor Tipo X.
   const xSpots = new THREE.Group();
   xSpots.position.set(0, 0.34, -0.235);
@@ -359,7 +369,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const xSpotsGeo = spotKit.bake();
   disposables.push(xSpotsGeo);
   xSpots.add(new THREE.Mesh(xSpotsGeo, toon));
-  body.add(xSpots);
+  gear.add(xSpots);
   // Small type label on the front face of the tank
   const labelY = 0.38;
   const labelText = "ABC"; // initial label on the front face of the tank
@@ -380,7 +390,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), mat);
   label.position.set(0, labelY, -0.15);
   label.rotation.y = -Math.PI / 6; // angled for readability
-  body.add(label);
+  gear.add(label);
   disposables.push(texture, mat);
   const labelGeo = label.geometry;
   disposables.push(labelGeo);
@@ -412,9 +422,11 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const armKit = new Kit();
   addSleeve(armKit, [0, 0, -0.01], [0.04, -0.1, 0.17]);
   armKit.add(geo.sphere, P.fur, [0.04, -0.1, 0.17], [0.055, 0.05, 0.055]);
-  armKit.add(geo.cylinder, C.nozzle, [0.04, -0.09, 0.26], [0.026, 0.17, 0.026], [Math.PI / 2, 0, 0]);
-  armKit.add(geo.cylinder, C.brass, [0.04, -0.09, 0.35], [0.036, 0.04, 0.036], [Math.PI / 2, 0, 0]);
-  arm.add(mesh(armKit.bake(), true));
+  const nozzleKit = new Kit();
+  nozzleKit.add(geo.cylinder, C.nozzle, [0.04, -0.09, 0.26], [0.026, 0.17, 0.026], [Math.PI / 2, 0, 0]);
+  nozzleKit.add(geo.cylinder, C.brass, [0.04, -0.09, 0.35], [0.036, 0.04, 0.036], [Math.PI / 2, 0, 0]);
+  const nozzle = mesh(nozzleKit.bake(), true);
+  arm.add(mesh(armKit.bake(), true), nozzle);
   const nozzleTip = new THREE.Object3D();
   nozzleTip.position.set(0.04, -0.09, 0.38);
   arm.add(nozzleTip);
@@ -426,7 +438,12 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const armLKit = new Kit();
   addSleeve(armLKit, [0, 0, 0], [-0.05, -0.16, 0.05]);
   armLKit.add(geo.sphere, P.fur, [-0.055, -0.18, 0.058], [0.055, 0.05, 0.055]);
-  armL.add(mesh(armLKit.bake(), true));
+  const hand = new THREE.Object3D();
+  hand.position.set(-0.055, -0.18, 0.058);
+  armL.add(mesh(armLKit.bake(), true), hand);
+  const back = new THREE.Object3D();
+  back.position.set(0, 0.36, -0.3);
+  body.add(back);
 
   // --- head
   const head = new THREE.Group();
@@ -545,7 +562,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
       colors.needsUpdate = true;
     });
     // En blanco y negro solo la banda dice qué extintor lleva.
-    if (!plain) recolor(bodyMesh);
+    if (!plain) recolor(gearMesh);
     currentTankColor = visual.body;
     xSpots.visible = type === "X";
     const bandColors = tankBand.geometry.getAttribute("color") as THREE.BufferAttribute;
@@ -579,6 +596,9 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     arm,
     armL,
     nozzleTip,
+    hand,
+    back,
+    gear: (on) => { gear.visible = nozzle.visible = on; },
     marker,
     gait: 0,
     armPose: { x: 0.14, y: 0, z: 0, lift: 0.42, left: -0.1, leftOut: 0 },

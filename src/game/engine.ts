@@ -60,10 +60,12 @@ import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, type WildKind } from "./wildPlaces";
 import { GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
-import { altarSlot, blossom, type Crop } from "./trailFurniture";
-import { COMPANION_GAMES, DIG_INTRO, FLORA_COSPLAY, FLORA_DIG_NO, FLORA_DIG_OK, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
+import { altarSlot, blossom } from "./trailFurniture";
+import { SeeThrough } from "./seeThrough";
+import { ViewCam, type ViewMode } from "./viewCam";
+import { COMPANION_GAMES, DIG_INTRO, FLORA_COSPLAY, FLORA_DIG_NO, FLORA_DIG_OK, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
 import { Gyro } from "./gyro";
-import { SEEDS, tierJustDone, TrailQuests } from "./trailQuests";
+import { tierJustDone, TrailQuests } from "./trailQuests";
 import { keepBest, loadTrail, storeTrail } from "./trailSave";
 import { CampLife, type ActivityHud, type CampSpot, type CampSpotKind } from "./campActivities";
 import { BOMBERO_CHAT, CAMPER_MORE, CAMPER_NIGHT, INSTRUCTOR_CHAT, KID_MORE, OFFICE_MORE, RESCUE_MORE, SCENE_NAMES } from "./moreLines";
@@ -233,6 +235,8 @@ export interface HudState {
   stairs: { x: number; z: number };
   elapsed: number;
   extinguisher: ExtinguisherType;
+  /** Lleva la pala de Flora en vez del extintor. */
+  shovel: boolean;
   targetType: FireType | null;
   nearExtinguisher: boolean;
   tutorial: TutorialHud | null;
@@ -884,6 +888,11 @@ export class GameEngine {
   private pinchPointers = new Map<number, { x: number; y: number }>();
   private pinchDistance = 0;
   private pinchAbort = new AbortController();
+  /** Cámara elegida en Ajustes y lo que se vuelve translúcido para no taparnos. */
+  private shovelHeld = false;
+  private viewCam = new ViewCam();
+  private seeThrough: SeeThrough | null = null;
+  private dragAt: { id: number; x: number; y: number } | null = null;
   private pixelRatio = 1;
   private maxPixelRatio = 1;
 
@@ -947,6 +956,16 @@ export class GameEngine {
         this.pinchDistance = d;
       }
     }, { signal: this.pinchAbort.signal });
+    // Arrastrar gira la vista cuando no es la isométrica.
+    canvas.addEventListener("pointerdown", (e) => { if (this.chasing) this.dragAt = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, { signal: this.pinchAbort.signal });
+    window.addEventListener("pointermove", (e) => {
+      const at = this.dragAt;
+      if (!at || at.id !== e.pointerId) return;
+      if (this.chasing && this.pinchPointers.size < 2 && !this.paused) this.viewCam.look(((e.clientX - at.x) / this.viewH) * 3.2, ((e.clientY - at.y) / this.viewH) * 2.2);
+      at.x = e.clientX;
+      at.y = e.clientY;
+    }, { signal: this.pinchAbort.signal });
+    for (const end of ["pointerup", "pointercancel"] as const) window.addEventListener(end, (e) => { if (this.dragAt?.id === e.pointerId) this.dragAt = null; }, { signal: this.pinchAbort.signal });
     const pinchEnd = (e: PointerEvent) => { this.pinchPointers.delete(e.pointerId); if (this.pinchPointers.size < 2) this.pinchDistance = 0; };
     canvas.addEventListener("pointerup", pinchEnd, { signal: this.pinchAbort.signal });
     canvas.addEventListener("pointercancel", pinchEnd, { signal: this.pinchAbort.signal });
@@ -956,8 +975,7 @@ export class GameEngine {
     }, { passive: true, signal: this.pinchAbort.signal });
 
     this.camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 120);
-    this.cameraRight.set(this.cameraDir.z, 0, -this.cameraDir.x).normalize();
-    this.cameraUp.set(-this.cameraDir.x, 0, -this.cameraDir.z).normalize();
+    this.syncAxes();
     this.camera.position.copy(this.cameraDir).multiplyScalar(40);
     this.camera.lookAt(0, 0, 0);
     this.fx.setBillboard(this.camera.quaternion);
@@ -1090,6 +1108,8 @@ export class GameEngine {
     this.promptSpot = null;
     this.climbY = 0;
     this.setHorizon(false);
+    this.seeThrough?.dispose();
+    this.seeThrough = null;
     for (const child of [...this.levelGroup.children]) this.levelGroup.remove(child);
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
@@ -1241,6 +1261,7 @@ export class GameEngine {
     this.player.facing = Math.PI * 0.25;
     this.rig.root.position.set(this.player.x, 0, this.player.z);
     this.rig.root.rotation.set(0, this.player.facing, 0);
+    this.viewCam.reset(this.player.facing);
 
     const b = this.builder;
     const g = this.levelGroup;
@@ -1264,11 +1285,16 @@ export class GameEngine {
     const wallH = scenario && !cabin ? 0.78 : cabin ? 1.15 : WALL_H;
     for (const wall of level.walls) {
       const tall = wall.h ?? wallH;
+      const from = g.children.length;
       b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
       b.box(g, wall.x, tall + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
+      this.markElement(from);
     }
     for (const item of level.furniture) {
-      if (item.kind !== "ball" && !(wild && GIANT_KINDS.has(item.kind))) buildFurniture(b, g, item, level.seed);
+      if (item.kind === "ball" || wild && GIANT_KINDS.has(item.kind)) continue;
+      const from = g.children.length;
+      buildFurniture(b, g, item, level.seed);
+      this.markElement(from);
     }
     this.colliders = levelColliders(level);
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
@@ -1351,7 +1377,10 @@ export class GameEngine {
       hero: () => heroInfo(this.heroId).name,
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.07, age: 0, size }); },
       toast: (text) => this.callbacks.onToast(text, "good"),
-      askSeeds: () => this.openScenarioDialogue(null, heroInfo(this.heroId).name, "¿Qué semillas tomo?", [{ id: "seed:rosa", label: "Rosas" }, { id: "seed:margarita", label: "Margaritas" }, { id: "seed:girasol", label: "Girasoles" }]),
+      free: (x, z) => !this.blocked(x, z, 0.45),
+      points: (count) => { this.scenarioPoints += count; this.saveScenarioProgress(); },
+      gear: (on) => this.rig.gear(on),
+      anchors: () => this.rig,
       classDone: (n) => this.finishClass(n),
       gloom: (k) => { this.gloom = k; this.applyLight(); },
     });
@@ -2972,6 +3001,12 @@ export class GameEngine {
     for (const part of [this.stairsRing, this.stairsArrow, this.stairsBeam]) if (part) part.visible = this.cleared;
   }
 
+  /** Todo lo añadido desde `from` es un mismo elemento: si tapa, se transparenta entero. */
+  private markElement(from: number) {
+    const id = `${from}`;
+    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) o.userData.element = id; });
+  }
+
   /** Bake every static office mesh into one vertex-coloured batch. */
   private mergeStaticLevel() {
     this.levelGroup.updateMatrixWorld(true);
@@ -2996,15 +3031,20 @@ export class GameEngine {
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
     const tile = this.level.brooks ? 17 : 0;
+    // Las piezas de un mismo elemento van seguidas y en la misma parcela.
+    const homes = new Map<string, string>();
     for (const mesh of solid) {
       const e = mesh.matrixWorld.elements;
       const wide = Math.hypot(e[0], e[1], e[2]) > tile || Math.hypot(e[8], e[9], e[10]) > tile;
-      const key = !tile || wide ? "" : `${Math.floor(e[12] / tile)},${Math.floor(e[14] / tile)}`;
+      const { element } = mesh.userData;
+      let key = !tile || wide ? "" : `${Math.floor(e[12] / tile)},${Math.floor(e[14] / tile)}`;
+      if (element !== undefined) { const home = homes.get(element); if (home === undefined) homes.set(element, key); else key = home; }
       const list = plots.get(key);
       if (list) list.push(mesh); else plots.set(key, [mesh]);
     }
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.levelDisposables.push(material);
+    this.seeThrough = new SeeThrough(this.levelGroup, !this.mobile);
     for (const list of plots.values()) {
       const merged = mergeSolid(list);
       if (!merged) continue;
@@ -3014,6 +3054,22 @@ export class GameEngine {
       mesh.receiveShadow = !this.mobile;
       this.levelGroup.add(mesh);
       this.levelDisposables.push(merged);
+      let at = 0;
+      for (let i = 0; i < list.length;) {
+        const { element } = list[i].userData;
+        const start = at;
+        const boxes: THREE.Box3[] = [];
+        do {
+          const { geometry, matrixWorld } = list[i];
+          if (element !== undefined) {
+            if (!geometry.boundingBox) geometry.computeBoundingBox();
+            boxes.push(geometry.boundingBox!.clone().applyMatrix4(matrixWorld));
+          }
+          at += geometry.index?.count ?? geometry.attributes.position.count;
+          i++;
+        } while (i < list.length && element !== undefined && list[i].userData.element === element);
+        if (boxes.length) this.seeThrough.add(merged, start, at - start, boxes);
+      }
     }
     for (const [material, list] of translucent) {
       const geo = mergeGeometries(list, false);
@@ -4019,13 +4075,6 @@ export class GameEngine {
       this.emitHud();
       return;
     }
-    if (optionId.startsWith("seed:")) {
-      const crop = SEEDS.find((name) => name === optionId.slice(5) as Crop);
-      if (crop) this.quests.seeds(crop);
-      this.closeScenarioDialogue();
-      this.emitHud();
-      return;
-    }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
       this.emitHud();
@@ -4147,7 +4196,7 @@ export class GameEngine {
     const { quests } = this;
     return [
       ...(statueTier(quests.save.statues) < 3 && !quests.dig ? [{ id: "flora-dig", label: "Buscar tallas antiguas" }] : []),
-      ...(quests.garden ? [] : [{ id: "flora-garden", label: "Clase de jardinería" }]),
+      ...(quests.garden ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
       { id: "flora-halo", label: "¿Qué es el Halo?" }, { id: "flora-life", label: "¿Y tú, qué tal?" }, { id: "close", label: "¡Hasta luego!" },
     ];
   }
@@ -4157,7 +4206,9 @@ export class GameEngine {
     const { save } = quests;
     const tier = tierJustDone(save);
     if (quests.garden && this.place === "trail") {
-      this.openScenarioDialogue(npc, npc.name, quests.garden.now?.say ?? "Listo.", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: "Dejarlo por hoy" }]);
+      const { garden } = quests;
+      if (garden.phase === "done") this.finishClass(garden.level);
+      else this.openScenarioDialogue(npc, npc.name, garden.phase === "tools" ? GARDEN_TOOLS : quests.tracker ?? "¡Ánimo!", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: garden.armed ? "Dejarlo y recuperar el extintor" : "Dejarlo por hoy" }]);
     } else if (tier) {
       save.told = tier;
       quests.digReport = null;
@@ -4187,20 +4238,16 @@ export class GameEngine {
     else if (id === "flora-halo") say(this.nextLine("flora-halo", HALO_LORE), [{ id: "flora-halo", label: "Cuéntame más" }, { id: "flora-menu", label: "Volver" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "flora-life") say(this.nextLine("flora-life", FLORA_LIFE), [{ id: "flora-life", label: "Cuéntame más" }, { id: "flora-menu", label: "Volver" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "flora-dig") {
-      quests.garden = null;
+      quests.stopGarden();
       quests.startDig(this.place === "trail" ? this.level : generateTrailLevel());
       say(`${DIG_INTRO[Math.min(2, statueTier(quests.save.statues))]} Tienes cuatro paladas. ¡Suerte!`);
     } else if (id === "flora-garden") {
-      const open = GARDEN.slice(0, quests.save.garden + 1);
-      say(quests.save.garden ? this.nextLine("garden-again", GARDEN_AGAIN) : "¿Clase? ¡Sí! Llevo toda la semana esperando que alguien lo diga.", [...open.map(({ name }, i) => ({ id: `garden:${i}`, label: `${i + 1} · ${name}` })), { id: "flora-menu", label: "Mejor luego" }]);
-    } else if (id.startsWith("garden:")) {
-      const n = Number(id.slice(7));
-      if (!GARDEN[n]) return false;
-      quests.dig = null;
-      quests.startGarden(n);
-      say(`${GARDEN[n].intro} ${this.place === "tent" ? "Nos vemos en el huerto, bajando desde la fogata." : ""}${this.place === "trail" ? GARDEN[n].steps[0].say : ""}`);
-    } else if (id === "flora-stop") { quests.garden = null; say("Sin prisa. Las plantas te esperan, que no tienen piernas."); }
-    else if (id === "flora-wood" || id === "flora-unlock") { this.closeScenarioDialogue(); this.callbacks.onUnlock(id === "flora-wood" ? "wood" : "flora"); }
+      quests.startGarden();
+      const { intro } = GARDEN[quests.garden!.level];
+      say(`${quests.save.garden && quests.save.garden < 3 ? `${this.nextLine("garden-again", GARDEN_AGAIN)} ` : ""}${intro} ${this.place === "tent" ? GARDEN_MEET : GARDEN_TOOLS}`, [{ id: "close", label: "¡Vamos!" }, { id: "flora-stop", label: "Mejor luego" }]);
+    } else if (id === "flora-more") { this.closeScenarioDialogue(); quests.startGarden(true); }
+    else if (id === "flora-stop") { const tools = quests.garden?.armed; quests.stopGarden(); say(tools ? GARDEN_STOP : "Sin prisa. Las plantas te esperan, que no tienen piernas."); }
+    else if (id === "flora-wood" || id === "flora-unlock") { this.closeScenarioDialogue(); if (id === "flora-unlock") quests.stopGarden(); this.callbacks.onUnlock(id === "flora-wood" ? "wood" : "flora"); }
     else if (id === "ranger-smoke") say(quests.save.rains ? RANGER_AGAIN : RANGER_ASK, [{ id: "ranger-go", label: "Voy a mirar" }, { id: "close", label: "Ahora no" }]);
     else if (id === "ranger-go") { quests.startSmoke(); this.closeScenarioDialogue(); audio.nature("gust", 0.6); }
     else if (id === "ranger-more") say(this.nextLine("ranger-why", ["No lo sé. Y me gusta no saberlo. Flora dice que es el Halo. Bellota, que son las nubes, que tienen vista.", "El bosque lleva aquí mucho más que nosotros. Algo habrá aprendido."]));
@@ -4250,12 +4297,13 @@ export class GameEngine {
   /** Flora se acerca a despedir la clase. */
   private finishClass(level: number) {
     const npc = this.npcs.find((n) => n.id === "flora");
+    if (!npc) { this.quests.stopGarden(); }
     if (!npc) { if (level === 2) this.callbacks.onUnlock("flora"); return; }
     const near = this.nav?.nearestFree(this.player.x + 1.1, this.player.z + 0.5);
     if (near) { npc.x = npc.homeX = near.x; npc.z = npc.homeZ = near.z; }
     this.burstConfetti(npc.x, 1, npc.z, 50);
     audio.sfx("clear");
-    this.openScenarioDialogue(npc, npc.name, GARDEN[level].done, level === 2 ? [{ id: "flora-unlock", label: "¡Qué ilusión!" }] : [{ id: `garden:${level + 1}`, label: "Siguiente clase" }, { id: "close", label: "Por hoy, basta" }]);
+    this.openScenarioDialogue(npc, npc.name, GARDEN[level].done, level === 2 ? [{ id: "flora-unlock", label: "¡Qué ilusión!" }] : [{ id: "flora-more", label: "Buscar más flores" }, { id: "flora-stop", label: "Recuperar el extintor" }]);
   }
 
   /** Abre un minijuego con su propio escenario. */
@@ -4486,6 +4534,8 @@ export class GameEngine {
     };
     const from = this.place;
     this.resetInput();
+    // Fuera del sendero hace falta el extintor.
+    if (this.quests.garden && place !== "trail" && place !== "tent") { if (this.quests.garden.armed) this.callbacks.onToast(GARDEN_LEFT, "good"); this.quests.stopGarden(); }
     // De dónde se sale: la puerta de la casona o la de la carpa.
     const left = this.tent;
     const inside = tent && tent.kind !== "lodge" ? tentTheme(tent, this.level) : null;
@@ -4505,6 +4555,7 @@ export class GameEngine {
       this.player.x = x;
       this.player.z = z;
       this.player.facing = facing;
+      this.viewCam.reset(facing);
       const { pal } = this;
       const near = pal && this.nav?.nearestFree(x + 1.2, z + 0.5 * Math.cos(facing));
       if (near) { pal.npc.x = near.x; pal.npc.z = near.z; pal.npc.facing = facing; }
@@ -5397,7 +5448,13 @@ export class GameEngine {
   }
 
   private project(x: number, y: number, z: number) {
-    this.tmpV.set(x, y, z).project(this.camera);
+    if (this.chasing) {
+      const { eye } = this.viewCam;
+      this.tmpV.set(x, y, z).applyMatrix4(eye.matrixWorldInverse);
+      // Lo que queda a la espalda se señala por abajo, a su lado.
+      if (this.tmpV.z > -0.2) return { x: this.viewW * (this.tmpV.x < 0 ? -1 : 2), y: this.viewH * 2 };
+      this.tmpV.applyMatrix4(eye.projectionMatrix);
+    } else this.tmpV.set(x, y, z).project(this.camera);
     return { x: ((this.tmpV.x + 1) / 2) * this.viewW, y: ((1 - this.tmpV.y) / 2) * this.viewH };
   }
 
@@ -5706,6 +5763,7 @@ export class GameEngine {
     next.root.position.copy(position);
     next.root.rotation.copy(rotation);
     next.setExtinguisher(this.extinguisherType);
+    next.gear(!this.quests.armed);
     this.actorsGroup.remove(this.rig.root);
     this.rig.dispose();
     this.rig = next;
@@ -5789,7 +5847,37 @@ export class GameEngine {
 
   /** Cámara en perspectiva, si la escena la pide. */
   private get lens(): THREE.PerspectiveCamera | null {
-    return this.flight?.eye ?? (this.camp?.firstPerson ? this.camp.eye : null);
+    return this.flight?.eye ?? (this.camp?.firstPerson ? this.camp.eye : this.chasing ? this.viewCam.eye : null);
+  }
+
+  /** La vista elegida no es la isométrica. Los ratos libres y minijuegos conservan su propia cámara. */
+  private get chasing(): boolean {
+    return this.viewCam.mode !== "iso" && !this.demo && !this.arcade && !this.flight && !this.camp?.active && !this.office?.playing;
+  }
+  setView(mode: ViewMode) {
+    if (mode === this.viewCam.mode) return;
+    this.viewCam.mode = mode;
+    this.viewCam.reset(this.player.facing);
+    this.updateView(0);
+  }
+  /** «Adelante» y «derecha» del mando, según la cámara. */
+  private syncAxes() {
+    if (this.chasing) { this.viewCam.axes(this.cameraRight, this.cameraUp); return; }
+    this.cameraRight.set(this.cameraDir.z, 0, -this.cameraDir.x).normalize();
+    this.cameraUp.set(-this.cameraDir.x, 0, -this.cameraDir.z).normalize();
+  }
+  private updateView(dt: number) {
+    if (this.chasing) {
+      // En una charla, la vista se vuelve hacia quien habla.
+      if (this.inDialogue && this.speakingActor) this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
+      this.viewCam.place(this.player, this.playerFallY + this.playerHeight, this.pinchScale, dt);
+    }
+    this.syncAxes();
+    const from = { x: this.player.x, y: this.playerHeight, z: this.player.z };
+    const { eye } = this.viewCam;
+    const sight = this.chasing ? this.tmpV2.set(eye.position.x - from.x, eye.position.y - from.y - 0.8, eye.position.z - from.z) : this.tmpV2.copy(this.cameraDir).multiplyScalar(40);
+    const reach = Math.max(0.01, sight.length());
+    this.seeThrough?.update(dt, from, sight.divideScalar(reach), reach, !this.demo && (this.chasing ? this.viewCam.mode !== "first" : !this.lens));
   }
 
   /** Inicia un escenario de supervivencia (no se guarda la partida). */
@@ -6267,6 +6355,7 @@ export class GameEngine {
     }
     this.animate(dt, running);
     this.updateCamera(dt);
+    this.updateView(running ? dt : 0);
     const view = this.lens;
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
@@ -6427,6 +6516,7 @@ export class GameEngine {
       const dz = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
       this.padInput.x += dz(pad.axes[0] ?? 0);
       this.padInput.y += dz(pad.axes[1] ?? 0);
+      if (this.chasing) this.viewCam.look(dz(pad.axes[2] ?? 0) * 0.045, dz(pad.axes[3] ?? 0) * 0.03);
       const pressed = (i: number) => pad.buttons[i]?.pressed ?? false;
       if (pressed(7) || pressed(0)) this.padSpray = true;
       this.padInteract = pressed(2) || pressed(3) || pressed(1);
@@ -6650,10 +6740,11 @@ export class GameEngine {
     this.gyro = on ? new Gyro((yaw, pitch) => {
       if (this.paused || this.inDialogue) return;
       if (this.arcade) { if (this.arcade.id !== "bow" && GAZED.includes(this.arcade.id)) { this.arcade.input.drag.x -= yaw / 0.6; this.arcade.input.drag.y += pitch / 0.6; } else if (this.arcade.id === "bow") { this.arcade.input.drag.x += yaw / 0.55; this.arcade.input.drag.y -= pitch / 0.55; } }
+      else if (this.chasing) this.viewCam.look(yaw, -pitch);
       else this.camp?.turnGaze(yaw, pitch);
     }) : null;
   }
-  private get gyroLook() { return !!this.gyro && (this.arcade ? GAZED.includes(this.arcade.id) : !!this.camp?.gazing); }
+  private get gyroLook() { return !!this.gyro && (this.arcade ? GAZED.includes(this.arcade.id) : this.chasing || !!this.camp?.gazing); }
 
   activityAction() {
     if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
@@ -6884,6 +6975,7 @@ export class GameEngine {
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
     const speed = 3.9 * this.field.pace;
+    if (this.chasing) { this.viewCam.steer(this.input.x, dt); this.syncAxes(); }
     const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
     const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
     const kv = 1 - Math.exp(-20 * dt);
@@ -6892,8 +6984,11 @@ export class GameEngine {
     this.tryMove(this.player.vx * dt, this.player.vz * dt);
     this.updateStep(dt);
     const moving = Math.hypot(this.player.vx, this.player.vz);
+    const locked = this.spraying && this.targetInRange;
+    const turned = this.chasing && this.viewCam.aims;
+    if (turned && !locked) this.player.facing = this.viewCam.yaw;
     if (moving > 0.25) {
-      if (!this.spraying || !this.targetInRange) this.player.facing = Math.atan2(this.player.vx, this.player.vz);
+      if (!locked && !turned) this.player.facing = Math.atan2(this.player.vx, this.player.vz);
       this.stepAccum += dt * moving;
       if (this.stepAccum > 1.15 && this.grounded) {
         this.stepAccum = 0;
@@ -7049,6 +7144,14 @@ export class GameEngine {
     this.targetInRange = !!target && best <= SPRAY_RANGE;
     this.nearHeat = best < DANGER_RADIUS;
     const wants = this.sprayHeld || this.sprayButton || this.padSpray;
+    // Con la pala en la pata no hay extintor: el mismo botón cava.
+    if (this.quests.armed) {
+      if (wants && !this.shovelHeld) this.quests.strike();
+      this.shovelHeld = wants;
+      this.spraying = false;
+      audio.spray(false);
+      return;
+    }
     if (!wants || this.nearHeat) {
       this.spraying = false;
       this.bloom?.dry();
@@ -7182,7 +7285,7 @@ export class GameEngine {
     const deed = this.office?.pose() ?? null;
     const chore = this.quests.pose ?? this.larder.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
-    this.rig.root.visible = !free?.hidden && !this.demo;
+    this.rig.root.visible = !free?.hidden && !this.demo && !(this.chasing && this.viewCam.mode === "first");
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     this.recline(this.rig.root, !!free?.lie, dt);
     if (this.cheer > 0) this.cheer -= dt;
@@ -7191,7 +7294,7 @@ export class GameEngine {
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
         sit: free?.sit || deed?.sit,
-        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore || !!this.quests.garden?.tool || !!this.larder.hands && calmHands || this.field.rescue?.phase === "carry"),
+        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || !!this.larder.hands && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
@@ -7209,6 +7312,8 @@ export class GameEngine {
       this.rig.root.position.y += s * 0.06;
     }
 
+    const shovel = this.quests.arm;
+    if (shovel !== null) this.rig.armL.rotation.set(shovel, 0, -0.12);
     if (chore) { this.rig.body.rotation.x += chore.dip; this.rig.body.position.y -= chore.dip * 0.08; }
     const awe = this.guide?.awe;
     if (awe) {
@@ -7358,7 +7463,7 @@ export class GameEngine {
     }
 
     // --- NPC rabbits
-    const farAway = !!this.level.brooks && !this.demo && !this.camp?.firstPerson && !this.flight;
+    const farAway = !!this.level.brooks && !this.demo && !this.lens;
     for (const npc of this.npcs) {
       if (this.demo && !this.menu.fire) {
         this.animateMenuNpc(npc, t, dt);
@@ -7639,7 +7744,7 @@ export class GameEngine {
     const halfH = Math.max(1, H / 2 - pad);
     const cx = W / 2;
     const cy = H / 2;
-    const playerP = this.project(this.player.x, 0, this.player.z);
+    const playerP = this.chasing ? { x: cx, y: cy } : this.project(this.player.x, 0, this.player.z);
     // Solo se muestra sobre el foco cuando la proximidad es mínima.
     const nearDistance = 2.4;
 
@@ -7696,9 +7801,14 @@ export class GameEngine {
     let used = 0;
     const lead = this.field.beacon;
     if (running && lead && this.place === "camp") place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
-    else if (this.fieldIndicator.el.style.display !== "none") this.fieldIndicator.el.style.display = "none";
+    else this.fieldIndicator.el.style.display = "none";
     const { beacon } = this.quests;
-    if (running && beacon && !this.quests.busy) place(this.indicators[used++], beacon.x, 0.5, beacon.z, Math.hypot(beacon.x - this.player.x, beacon.z - this.player.z));
+    if (running && beacon && !this.quests.busy) {
+      const away = Math.hypot(beacon.x - this.player.x, beacon.z - this.player.z);
+      // El humo lleva la llama; los recados de Flora, su propia señal, que no tapa lo que se busca.
+      if (this.quests.smoke?.phase === "fire") place(this.indicators[used++], beacon.x, 0.5, beacon.z, away);
+      else if (away > 2.4) place(this.fieldIndicator, beacon.x, 0.5, beacon.z, away);
+    }
     if (running) {
       for (const fire of this.fires) {
         if (used >= this.indicators.length || fire.age < 0) continue;
@@ -7896,7 +8006,8 @@ export class GameEngine {
       const a = Math.random() * Math.PI * 2;
       this.embers.spawn(ring.x + Math.cos(a) * 1.4, 1.78 + Math.sin(a) * 1.4, ring.z, -Math.cos(a) * 0.4, -Math.sin(a) * 0.4, rand(-0.2, 0.2), 1.3, 0xffe7a8, 0.06, 0.02, 0.9);
     }
-    this.giants?.update(dt, t, this.player, this.cameraDir, this.sky?.wind ?? 0, !!this.lens, this.talkFocus > 0.3 || !!this.guide?.awe);
+    const giantsView = this.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
+    this.giants?.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.lens && giantsView === this.cameraDir, this.talkFocus > 0.3 || !!this.guide?.awe);
     if (!this.sky?.update(dt, t, this.player) || !running) return;
     // Destello blanco: el bosque pasa la página y todo el mundo se queda mirando.
     this.runFade(true);
@@ -8563,6 +8674,7 @@ export class GameEngine {
       stairs: this.level.stairs,
       elapsed: this.elapsed,
       extinguisher: this.extinguisherType,
+      shovel: this.quests.armed,
       nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
       tutorial,

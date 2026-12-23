@@ -376,3 +376,12 @@ export function GoalIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function ShovelIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M15.500 3.500l5 5M18 6l-8.500 8.500" />
+      <path d="M7.500 11l5.500 5.500-2 2.500c-1.800 2-5.300 2-7.500 1.500-.5-2.200-.5-5.700 1.500-7.500z" fill="#c4ced6" />
+    </svg>
+  );
+}

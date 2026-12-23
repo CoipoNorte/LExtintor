@@ -192,9 +192,9 @@ export default function GameHud({
               <>
                 <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
-                <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
+                {!hud.shovel && <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
                   {hud.extinguisher}
-                </span>
+                </span>}
               </>
             {scenario?.companion && <span role="img" title={`${scenario.companion} te acompaña`} aria-label={`${scenario.companion} te acompaña`} className="hud-friend">{scenario.companionKind === "lola" ? <RabbitIcon className="h-5 w-5" /> : <FoxIcon className="h-5 w-5" />}</span>}
             <ScoreFlash value={hud.score} />

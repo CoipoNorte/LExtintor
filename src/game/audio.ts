@@ -384,6 +384,7 @@ export class AudioEngine {
       for (let i = 0; i < notes; i++) this.tone(base * [1, 1.19, 0.94, 1.33, 1.12][(i + notes) % 5], i * (0.1 + Math.random() * 0.04), 0.075, "sine", 0.045 * v);
     } else if (name === "cricket") for (let i = 0; i < 5; i++) this.tone(4100 + (i % 2) * 60, i * 0.065, 0.035, "sine", 0.016 * v);
     else if (name === "croak") for (let i = 0; i < 6; i++) this.tone(150 + (i % 3) * 16, i * 0.035 + (i > 2 ? 0.09 : 0), 0.045, "triangle", 0.085 * v);
+    else if (name === "buzz") for (let i = 0; i < 7; i++) this.tone(205 + (i % 2) * 34, i * 0.06, 0.07, "sawtooth", 0.028 * v);
     else if (name === "plop") { this.droplet(now, 260, 0.13 * v, 0); this.burst(0.12, 900, "bandpass", 0.07 * v, 600); }
     else if (name === "flutter") for (let i = 0; i < 5; i++) this.burst(0.05, 1300 + i * 160, "bandpass", 0.05 * v, 0, i * 0.065);
     else this.swell(4.4, 0.075 * v);

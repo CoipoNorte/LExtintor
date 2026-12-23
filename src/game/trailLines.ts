@@ -1,4 +1,3 @@
-import type { Crop } from "./trailFurniture";
 
 /** Lo que se dice en el sendero: Flora, Encino, su clase y los ratos de recreo. */
 export const FLORA_HELLO = [
@@ -37,43 +36,24 @@ export const TIER_DONE = [
 export const FLORA_DIG_OK = ["¡Una más! La limpio con un pincel y a la mesa.", "¡Qué maravilla! Trae, trae. Con cuidado, que tiene más años que el puente.", "¿Notas el cosquilleo? Eso es que le caes bien."];
 export const FLORA_DIG_NO = ["¿Nada? No pasa nada. Has aireado la tierra, y eso las lombrices lo agradecen.", "Hoy el sendero se ha guardado sus secretos. Mañana estará más hablador.", "Mi primera búsqueda dio dos cucharas y un calcetín. Persevera."];
 
-export type GardenVerb = "plant" | "water" | "take" | "place" | "pick";
-export interface GardenStep { verb: GardenVerb; plot: number; crop?: Crop; say: string }
-export interface GardenLevel { name: string; intro: string; done: string; start: Array<Crop | null>; steps: GardenStep[] }
-const plant = (plot: number, crop: Crop, say: string): GardenStep => ({ verb: "plant", plot, crop, say });
-const water = (plot: number, say: string): GardenStep => ({ verb: "water", plot, say });
-const pick = (plot: number, say: string): GardenStep => ({ verb: "pick", plot, say });
-/** De A a B: se saca con la pala y se coloca en otro bancal. */
-const move = (from: number, to: number, say: string, then: string): GardenStep[] => [{ verb: "take", plot: from, say }, { verb: "place", plot: to, say: then }];
-/** Bancales: 0 sol, 1 luna, 2 estrella, 3 hoja, 4 gota, 5 corazón. */
-export const GARDEN: GardenLevel[] = [
-  {
-    name: "Primeros brotes", intro: "Empezamos suave: dos semillas y un poco de agua. Yo te digo qué y dónde; tú, con calma, que las plantas huelen la prisa.",
-    done: "¿Ves? Ya tienes barro en la nariz: eres oficialmente jardinero. Cuando quieras, seguimos.",
-    start: [null, null, null, null, null, null],
-    steps: [plant(0, "rosa", "Siembra rosas en el bancal del sol."), water(0, "Dales agua: bancal del sol."), plant(1, "margarita", "Ahora margaritas, en el bancal de la luna."), water(1, "Y riega las margaritas de la luna.")],
-  },
-  {
-    name: "Cambio de aires", intro: "Hoy, mudanza. Una planta también se cansa del sitio: se saca con pala, con toda su tierra, y se la lleva como a un bebé.",
-    done: "Las has movido sin que se enteraran. Las raíces te lo van a agradecer toda la primavera.",
-    start: ["girasol", null, null, "rosa", null, null],
-    steps: [...move(3, 5, "Las rosas de la hoja tienen demasiada sombra. Sácalas con la pala.", "Llévalas al bancal del corazón."), water(5, "Agua para las recién mudadas, en el corazón."), plant(4, "girasol", "Siembra girasoles donde está la gota."), water(4, "Riégalos bien: el bancal de la gota."), ...move(0, 2, "Los girasoles del sol se han quedado pequeños de sitio. Sácalos.", "Colócalos en la estrella."), water(2, "Un último riego en la estrella.")],
-  },
-  {
-    name: "Día de cosecha", intro: "El día grande: hay fruta madura, sitios que cambiar y acertijos, que yo hoy hablo como mi abuela. Piensa en los dibujos de los banderines.",
-    done: "Hoy el huerto ha aplaudido. Yo lo he oído. Mi sombrero y mi vestido bueno son tuyos: a partir de ahora, si quieres, puedes ser Flora por un día.",
-    start: ["fresa", null, "tomate", null, "margarita", "fresa"],
-    steps: [pick(0, "Rojas y dulces, donde nunca se pone la noche. Cosecha."), pick(2, "Tomates maduros, donde se piden los deseos. A la cesta."), plant(1, "rosa", "Rosas para quien sale cuando el sol se acuesta."), water(1, "Y que esa dormilona no pase sed."), ...move(4, 3, "Las margaritas tienen las patas mojadas: viven donde cae la lluvia. Sácalas.", "Colócalas donde el árbol guarda su nombre."), water(3, "Agüita para que se agarren al sitio nuevo."), pick(5, "Quedan fresas donde late todo. Cosecha."), plant(5, "girasol", "En ese mismo latido, siembra girasoles."), water(5, "Riega el latido, y descansamos.")],
-  },
+/** Las tres clases del huerto, y una cuarta que se repite cuanto se quiera. */
+export const GARDEN: Array<{ name: string; intro: string; done: string }> = [
+  { name: "Primeros brotes", intro: "Mi huerto está pelado y yo solo sé decorar lo que ya existe. Ayúdame a llenarlo de flores de verdad, de las que paran a la gente. Empezamos por una.", done: "¡Mírala! Ya parece que lleva aquí toda la vida. Tienes barro en la nariz: eres oficialmente jardinero." },
+  { name: "Cambio de aires", intro: "Hoy, dos flores. Se sacan con toda su tierra y se llevan a la espalda, como a un bebé que pesa poco y huele bien.", done: "Ni se han enterado de la mudanza. Las raíces te lo van a agradecer toda la primavera." },
+  { name: "Primavera entera", intro: "El día grande: tres flores y el huerto estará completo. Zumba lleva desde el alba calentando las alas.", done: "Hoy el huerto ha aplaudido. Yo lo he oído. Mi sombrero y mi vestido bueno son tuyos: a partir de ahora, si quieres, puedes ser Flora por un día." },
+  { name: "Otra primavera", intro: "He regalado tres flores a los vecinos, así que quedan tres huecos. ¿Los llenamos?", done: "Otra vez lleno. Toma, para tus cosas, y vuelve cuando quieras: siempre acabo regalando alguna." },
 ];
-export const GARDEN_OOPS: Record<GardenVerb, string[]> = {
-  plant: ["Casi. Mira el dibujo del banderín y qué semillas llevas.", "Esas semillas soñaban con otro bancal."],
-  water: ["Ese bancal ya bebió. ¿Miramos el banderín otra vez?", "Guarda el agua para quien la pidió."],
-  take: ["Esa planta está a gusto ahí. Es otra la que se muda.", "Déjala dormir. Mira el banderín."],
-  place: ["Aquí no es. Llévala con calma, que no se marea.", "Ese no es su nuevo hogar. Sigue buscando."],
-  pick: ["Todavía está verde. Busca la madura.", "Esa fruta necesita más sol. Mira el banderín."],
-};
 export const GARDEN_AGAIN = ["¿Otra vez? Me encanta. La tierra no se cansa y yo tampoco.", "Repasamos, que las manos aprenden despacio y no olvidan nunca."];
+export const GARDEN_MEET = "Te espero en el huerto, bajando desde la fogata. Allí tienes la pala y la maceta.";
+export const GARDEN_TOOLS = "En los tocones están la pala y la maceta. Déjame el extintor, que yo te lo guardo. Mi amiga Zumba, la abeja, sabe dónde crecen las flores: síguela y no la pierdas de vista.";
+export const GARDEN_STOP = "Aquí tienes tu extintor, brillante y sin una mota de tierra. Las flores que has plantado se quedan. ¡Gracias!";
+export const GARDEN_LEFT = "Flora te devuelve el extintor. La pala y la maceta se quedan en el huerto.";
+export const BEE_GO = ["¡Bzz! Soy Zumba. ¡Sígueme, que las huelo desde aquí!", "¡Bzz, bzz! ¡Hay más! ¡Por aquí!", "¿Listo? ¡Esta vez voy en serio, bzz!"];
+export const BEE_TURN = ["¡Ahora por aquí!", "Mmm… no. ¡Hacia allá!", "¡Bzz! ¡El viento ha cambiado!", "¡Ya casi! Bueno, casi casi."];
+export const BEE_SCOLD = ["¡Bzz! ¿Dónde te habías metido? Tengo seis patas y ninguna toca el suelo, ¡y aun así espero yo!", "¡Qué lentitud! He visto caracoles con más prisa. ¡Venga, otra vez!", "¿Te has parado a oler algo? ¡Eso es cosa mía! ¡Vamos, vamos!"];
+export const BEE_FOUND = ["¡Aquí! ¿A que son una maravilla? Elige una y usa la pala.", "¡Bzzz! ¡Mira qué colores! Llévate la que más te guste."];
+export const FLOWER_UP = ["¡A la maceta! Con toda su tierra.", "Arriba. Ni una raíz rota.", "Pesa poco y huele muy bien. Al huerto."];
+export const FLOWER_IN = ["¡Preciosa! Queda como si la hubiera soñado. Zumba ya ha visto otra.", "¡Qué bien le sienta ese hueco! Vamos a por la siguiente."];
 
 export const RANGER_HELLO = [
   "Buenas. Encino, guardabosques. Estos tres son mi clase de cuidado ambiental, y yo soy su alumno en paciencia.",
@@ -141,11 +121,4 @@ export const DERBY_LINES = { win: ["Me has ganado. Exijo revancha y media tarta.
 /** Vecinos que se apuntan cuando se va sin compañía. */
 export const GUEST_NAMES = ["Alba", "Luz", "Fermín", "Nilo"];
 export const PICNIC_GUEST = ["¡Qué detalle! Yo traía dos nueces y una pera. Aportación oficial.", "Con el arroyo de fondo, hasta el pan sabe a domingo.", "Oye, gracias por hacerme un hueco en el mantel."];
-export const PLOT_SMELL: Record<Crop, string> = {
-  rosa: "Huelen a tarde larga. Una abeja me ha mirado mal: estaba antes que yo.",
-  margarita: "Se cierran de noche y se abren por la mañana. Qué buen horario.",
-  girasol: "Miran todos hacia el mismo sitio. Yo también miro, por si acaso.",
-  fresa: "Huelen dulce. Solo huelo. Solo… huelo.",
-  tomate: "La mata huele más a tomate que el tomate. Misterios del huerto.",
-};
 export const PLOT_EMPTY = "Tierra mullida, recién peinada. Aquí cabe una primavera.";

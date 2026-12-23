@@ -52,6 +52,7 @@ import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
 import { BUU_GOAL, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
 import SettingsModal from "@/components/SettingsModal";
+import { loadView, saveView, type ViewMode } from "@/game/viewCam";
 import { heroInfo, type HeroId } from "@/game/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
@@ -99,6 +100,7 @@ const DEFAULT_HUD: HudState = {
   stairs: { x: 11.55, z: 0 },
   elapsed: 0,
   extinguisher: "ABC",
+  shovel: false,
   targetType: null,
   tutorial: null,
   dialogue: null,
@@ -157,6 +159,7 @@ export default function App() {
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
   const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
+  const [view, setView] = useState<ViewMode>(() => loadView());
   const [mapOpen, setMapOpen] = useState(false);
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
@@ -308,6 +311,7 @@ export default function App() {
     });
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
+    engine.setView(loadView());
     return () => {
       engine.dispose();
       engineRef.current = null;
@@ -330,6 +334,11 @@ export default function App() {
   }, [xUnlocked, xEnabled]);
 
   useEffect(() => saveHudPrefs(hudPrefs), [hudPrefs]);
+
+  useEffect(() => {
+    saveView(view);
+    engineRef.current?.setView(view);
+  }, [view]);
 
   // Con el vestuario abierto, el fondo descansa: el dibujo es para el escaparate.
   useEffect(() => {
@@ -884,6 +893,7 @@ export default function App() {
               onCycleExtinguisher={() => engineRef.current?.cycleExtinguisher()}
               nearExtinguisher={hud.nearExtinguisher}
               extinguisher={hud.extinguisher}
+              shovel={hud.shovel}
               nearHeat={hud.nearHeat}
               promptKind={hud.promptKind}
               promptLabel={hud.promptLabel}
@@ -1023,6 +1033,8 @@ export default function App() {
               onToggleDebug={toggleDebugMode}
               hudPrefs={hudPrefs}
               onHudPrefs={setHudPrefs}
+              view={view}
+              onView={setView}
               onControls={() => setControlsOpen(true)}
               onClose={() => setSettingsOpen(false)}
             />

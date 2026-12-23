@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import type { JoystickMode, LayoutProfile } from "@/game/controls";
-import { ExtinguisherIcon, FlameIcon, JoystickIcon } from "./Icons";
+import { ExtinguisherIcon, FlameIcon, JoystickIcon, ShovelIcon } from "./Icons";
 
 import type { PromptKind } from "@/game/engine";
 import type { CampSpotKind } from "@/game/campActivities";
@@ -26,6 +26,8 @@ interface TouchControlsProps {
   onCycleExtinguisher?: () => void;
   nearExtinguisher?: boolean;
   extinguisher?: string;
+  /** Con la pala de Flora, el botón cava. */
+  shovel?: boolean;
   nearHeat: boolean;
   promptKind: PromptKind | null;
   /** Nombre de con quién se habla o a dónde lleva la puerta. */
@@ -136,6 +138,7 @@ function TouchControls({
   onCycleExtinguisher,
   nearExtinguisher = false,
   extinguisher = "ABC",
+  shovel,
   nearHeat,
   promptKind,
   promptLabel,
@@ -550,7 +553,7 @@ function TouchControls({
       <button
         type="button"
         aria-label={
-          "Rociar " + (nearHeat ? "calor" : extinguisherNames[extinguisher] ?? "agua")
+          shovel ? "Usar la pala" : "Rociar " + (nearHeat ? "calor" : extinguisherNames[extinguisher] ?? "agua")
         }
         aria-pressed={spraying}
         data-testid="spray"
@@ -588,9 +591,9 @@ function TouchControls({
           </>
         ) : (
           <>
-            <ExtinguisherIcon className="h-9 w-9" />
+            {shovel ? <ShovelIcon className="h-9 w-9" /> : <ExtinguisherIcon className="h-9 w-9" />}
             <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-ink/35 bg-paper px-2 py-0.5 text-[11px] font-extrabold leading-tight text-ink">
-              {extinguisher}
+              {shovel ? "Pala" : extinguisher}
             </span>
           </>
         )}

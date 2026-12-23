@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DEFAULT_HUD_PREFS, HUD_LIMITS, type AudioSettings, type HudPrefs, type MusicSettings } from "@/game/storage";
+import { VIEWS, type ViewMode } from "@/game/viewCam";
 import AudioSection from "./AudioSection";
 import { MenuAction, MenuHeader, Modal, SliderRow, Tabs, ToggleRow } from "./Menu";
 import { BugIcon, ClockIcon, ExitFullscreenIcon, ExtinguisherIcon, FlameIcon, FullscreenIcon, GearIcon, KeyboardIcon } from "./Icons";
@@ -22,6 +23,8 @@ export interface SettingsProps {
   onToggleDebug: () => void;
   hudPrefs: HudPrefs;
   onHudPrefs: (prefs: HudPrefs) => void;
+  view: ViewMode;
+  onView: (view: ViewMode) => void;
   onControls: () => void;
   onClose: () => void;
 }
@@ -42,6 +45,15 @@ export default function SettingsModal(props: SettingsProps) {
       ) : (
         <div className="space-y-2">
           <MenuAction icon={KeyboardIcon} title="Controles" subtitle="Teclas, joystick, mapa y fluidez." onClick={props.onControls} />
+          <div className="set-group">
+            <p className="px-1.5 text-[15px] font-bold">Vista</p>
+            <div className="view-picker" role="radiogroup" aria-label="Vista">
+              {VIEWS.map(({ id, label }) => (
+                <button key={id} type="button" role="radio" aria-checked={props.view === id} onClick={() => props.onView(id)}>{label}</button>
+              ))}
+            </div>
+            {props.view !== "iso" && <p className="px-1.5 text-[13px]">Arrastra la pantalla para mirar alrededor.</p>}
+          </div>
           <div className="set-group">
             <ToggleRow
               icon={props.isFullscreen ? ExitFullscreenIcon : FullscreenIcon} title="Pantalla completa"

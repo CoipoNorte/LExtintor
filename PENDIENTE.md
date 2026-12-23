@@ -18,15 +18,9 @@ Hecho en 0.26: actividades del Forestal. Hormigas en primera persona, álbum de 
 
 Hecho en 0.27: laboratorio secreto. Clases con aspecto de laboratorio, puerta oculta frente a la salida, pasillo con espejos de doble cara, seis salas con doce científicos y aparatos absurdos, planos del Extintor X, poder del queso y jaula con el Momo malvado (traje «Blanco y negro»).
 
-## G. Correcciones (pedido del 23-12-2026)
+Hecho en 0.28: lo que tapa al personaje se vuelve translúcido entero (árboles, casas, carpas, paredes). Vistas en Ajustes: isométrica, sobre el hombro izquierdo o derecho, 1.ª y 3.ª persona (arrastrar, giroscopio o palanca derecha para mirar). Huerto de Flora rehecho (G1): pala en la pata izquierda, maceta a la espalda, la abeja Zumba como guía, seis flores llamativas y puntos por cada una; la tercera clase desbloquea a Flora y después se puede repetir por puntos.
 
-### G1. Jardinería con Flora (empieza en el huerto)
-- [ ] Empieza como siempre: se habla con Flora y nos manda al huerto. Allí nos da una pala y una maceta para flores.
-- [ ] El extintor se cambia por la pala (mano izquierda) y la maceta (en la espalda).
-- [ ] Flora explica que su amiga abeja ayudará a buscar las flores. Hay que seguirla mientras vuela en varias direcciones; si la perdemos, vuelve, nos reclama por lentos y continúa.
-- [ ] Al llegar aparecen flores muy llamativas. Con el botón de acción A (el del extintor) se usa la pala y la flor pasa a la maceta.
-- [ ] Se lleva la flor al huerto y se replanta. Se repite las veces necesarias hasta la recompensa de Flora (comprobar en el código cuál es la actual).
-- [ ] Para dejarlo antes: hablar con Flora en la huerta y recuperar el extintor.
+## G. Correcciones (pedido del 23-12-2026)
 
 ### G2. Arqueología con Flora
 - [ ] Misma mecánica: seguimos a Flora y nos da la pala y, en vez de maceta, una caja de arqueólogo de madera reforzada, acolchada y equipada para preservación.

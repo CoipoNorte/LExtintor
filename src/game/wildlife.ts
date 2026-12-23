@@ -9,7 +9,7 @@ import { CAMP_RIVER, type Waterway } from "./waterways";
  * bajo el agua, pájaros en los árboles y rachas de viento. No bloquea nada ni
  * da puntos: solo reacciona a quien pasa.
  */
-export type NatureSfx = "chirp" | "croak" | "flutter" | "plop" | "gust" | "cricket";
+export type NatureSfx = "buzz" | "chirp" | "croak" | "flutter" | "plop" | "gust" | "cricket";
 export interface WildHost {
   level: LevelDef;
   world: THREE.Group;

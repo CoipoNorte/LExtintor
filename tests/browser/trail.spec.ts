@@ -11,7 +11,8 @@ type Inner = {
   quests: {
     save: { statues: Set<number>; garden: number; rains: number; told: number }; busy: boolean; tracker: string | null;
     dig: { shovels: number; mounds: Array<P & { dug: boolean }> } | null; smoke: (P & { phase: string }) | null;
-    garden: { now: { verb: string; plot: number; crop?: string } | null; tool: string | null } | null;
+    armed: boolean;
+    garden: { phase: string; left: number; beds: Array<number | null>; bee: P; route: P[]; blooms: P[] } | null;
   };
   promptKind: string | null; promptLabel: string | null; guest: Npc | null; night: boolean;
   changePlace(to: string, tent?: object): void; setMate(kind: string): void; talkToScenarioRabbit(npc: Npc): void;
@@ -95,34 +96,62 @@ test("con las diecinueve tallas, Flora entrega el traje de madera", async ({ pag
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toContain("wood");
 });
 
-test("la última clase de jardinería, paso a paso, desbloquea a Flora", async ({ page }) => {
+test("la última clase del huerto: pala, abeja, flores y Flora desbloqueada", async ({ page }) => {
   await trail(page, { statues: [], garden: 2, dry: 0, rains: 0, told: 0, best: {} });
   await tent(page);
   await chat(page, "Flora");
-  await answer(page, "Clase de jardinería");
-  await answer(page, /3 · Día de cosecha/);
-  await closeTalk(page);
+  await answer(page, "Ayudar en el huerto");
+  await answer(page, "¡Vamos!");
   await engine(page, (e) => e.changePlace("trail"));
   expect(await engine(page, (e) => e.npcs.some((n) => n.id === "flora"))).toBe(true);
-  const stands = await engine(page, (e) => e.level.furniture.filter((f) => f.kind === "tools").sort((a, b) => a.variant - b.variant));
-  const plots = await engine(page, (e) => e.level.furniture.filter((f) => f.kind === "plot").sort((a, b) => a.variant - b.variant));
-  const tools: Record<string, [string, number]> = { plant: ["seeds", 0], take: ["shovel", 1], place: ["shovel", 1], water: ["can", 2], pick: ["basket", 3] };
-  const seeds: Record<string, string> = { rosa: "Rosas", margarita: "Margaritas", girasol: "Girasoles" };
-  for (let i = 0; i < 13; i++) {
-    const now = await engine(page, (e) => e.quests.garden?.now ?? null);
-    if (!now) break;
-    const [tool, stand] = tools[now.verb];
-    if (now.crop || await engine(page, (e) => e.quests.garden!.tool) !== tool) {
-      await act(page, now.crop ? /Elegir semillas/ : /Tomar/, stands[stand].x, stands[stand].z - 0.75);
-      if (now.crop) await answer(page, seeds[now.crop]);
-    }
-    await act(page, /Plantar|Regar|Sacar|Colocar|Cosechar/, plots[now.plot].x, plots[now.plot].z + 1);
-    await expect.poll(() => engine(page, (e) => JSON.stringify(e.quests.garden?.now ?? null))).not.toBe(JSON.stringify(now));
+  // La pala se toma en los tocones y ocupa el sitio del extintor.
+  const stand = await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "tools" && o.variant === 1)!; return { x: f.x, z: f.z }; });
+  await act(page, /Tomar pala y maceta/, stand.x, stand.z - 0.8);
+  await expect.poll(() => engine(page, (e) => e.quests.armed)).toBe(true);
+  for (let flower = 1; flower <= 3; flower++) {
+    // Se sigue a Zumba de tramo en tramo.
+    await expect.poll(() => engine(page, (e) => {
+      const g = e.quests.garden!;
+      if (g.phase === "follow" && g.route.length) { e.player.x = g.bee.x; e.player.z = g.bee.z; }
+      return g.phase;
+    }), { timeout: 40_000, intervals: [100] }).toBe("bloom");
+    await expect(async () => {
+      await engine(page, (e) => { const f = e.quests.garden!.blooms[0]; if (f) { e.player.x = f.x + 0.5; e.player.z = f.z; } });
+      await page.keyboard.press("Space", { delay: 120 });
+      expect(await engine(page, (e) => e.quests.garden!.phase)).toBe("carry");
+    }).toPass();
+    expect(await engine(page, (e) => (e as unknown as { spraying: boolean }).spraying)).toBe(false);
+    await expect(async () => {
+      await engine(page, (e) => {
+        const g = e.quests.garden!;
+        const plots = e.level.furniture.filter((f) => f.kind === "plot").sort((a, b) => a.variant - b.variant);
+        const p = plots[g.beds.indexOf(null)];
+        if (g.phase === "carry") { e.player.x = p.x; e.player.z = p.z + 1; }
+      });
+      await page.keyboard.press("Space", { delay: 120 });
+      expect(await engine(page, (e) => e.quests.garden!.phase)).not.toBe("carry");
+    }).toPass();
+    expect(await engine(page, (e) => e.quests.garden!.left)).toBe(3 - flower);
   }
   await answer(page, "¡Qué ilusión!");
   await expect(page.getByText("¡Personaje nuevo!")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Flora" })).toBeVisible();
-  expect(await engine(page, (e) => e.quests.save.garden)).toBe(3);
+  expect(await engine(page, (e) => [e.quests.save.garden, e.quests.armed])).toEqual([3, false]);
+});
+
+test("hablar con Flora en el huerto devuelve el extintor", async ({ page }) => {
+  await trail(page);
+  await tent(page);
+  await chat(page, "Flora");
+  await answer(page, "Ayudar en el huerto");
+  await answer(page, "¡Vamos!");
+  await engine(page, (e) => e.changePlace("trail"));
+  const stand = await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "tools" && o.variant === 1)!; return { x: f.x, z: f.z }; });
+  await act(page, /Tomar pala y maceta/, stand.x, stand.z - 0.8);
+  await expect.poll(() => engine(page, (e) => e.quests.armed)).toBe(true);
+  await chat(page, "Flora");
+  await answer(page, "Dejarlo y recuperar el extintor");
+  await expect.poll(() => engine(page, (e) => [e.quests.armed, e.quests.garden])).toEqual([false, null]);
 });
 
 test("Encino avisa del humo, llueve solo sobre el foco y él lo encuentra normal", async ({ page }) => {

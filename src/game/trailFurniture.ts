@@ -19,42 +19,6 @@ export function blossom(b: Builder, g: THREE.Object3D, x: number, y: number, z: 
   return flower;
 }
 
-/** Planta del huerto según su especie; `grown` va de 0 (brote) a 1. */
-export type Crop = "rosa" | "margarita" | "girasol" | "fresa" | "tomate";
-export function buildCrop(b: Builder, g: THREE.Object3D, crop: Crop, grown: boolean) {
-  const leaf = (x: number, y: number, z: number, r: number, turn: number) => { const m = b.sphere(g, x, y, z, r, "#6f9c4e", 0.35); m.rotation.y = turn; m.scale.x *= 1.7; };
-  if (!grown) {
-    for (const [x, z] of [[-0.3, 0.08], [0, -0.1], [0.3, 0.1]]) { b.taper(g, x, 0.27, z, 0.016, 0.008, 0.12, "#7fae55", 5); leaf(x + 0.04, 0.33, z, 0.04, 0.4); leaf(x - 0.04, 0.32, z, 0.036, 2.4); }
-    return;
-  }
-  if (crop === "fresa" || crop === "tomate") {
-    for (const [x, z] of [[-0.32, 0.05], [0.02, -0.12], [0.34, 0.08]]) {
-      const tall = crop === "tomate" ? 0.5 : 0.18;
-      if (crop === "tomate") b.cylinder(g, x, 0.5, z, 0.014, 0.62, "#a87a4b");
-      b.sphere(g, x, 0.22 + tall * 0.7, z, 0.15, "#5f8f49", crop === "tomate" ? 1.35 : 0.6);
-      for (let i = 0; i < 4; i++) {
-        const a = i * 1.7 + x * 5;
-        const y = 0.24 + tall * (0.35 + (i % 3) * 0.38);
-        const fruit = b.sphere(g, x + Math.cos(a) * 0.14, y, z + Math.sin(a) * 0.14, crop === "tomate" ? 0.058 : 0.045, "#e2463a", crop === "fresa" ? 1.25 : 0.92);
-        b.sphere(g, fruit.position.x, y + 0.05, fruit.position.z, 0.028, "#7fae55", 0.4);
-      }
-    }
-    return;
-  }
-  const [color, tall, size] = crop === "rosa" ? ["#ef7f9c", 0.4, 0.085] as const : crop === "margarita" ? ["#fffaf0", 0.32, 0.08] as const : ["#f7c64f", 0.72, 0.13] as const;
-  for (const [x, z, k] of [[-0.34, 0.06, 0.9], [-0.12, -0.12, 1], [0.12, 0.12, 0.85], [0.34, -0.04, 1.05]]) {
-    b.taper(g, x, 0.2 + tall * k * 0.5, z, 0.018, 0.012, tall * k, "#5f8f49", 6);
-    leaf(x + 0.06, 0.25 + tall * k * 0.3, z, 0.05, 0.2);
-    leaf(x - 0.06, 0.25 + tall * k * 0.45, z, 0.045, 2.6);
-    if (crop === "rosa") { for (const [r, c, y] of [[size, color, 0], [size * 0.7, "#f6a5b8", 0.035], [size * 0.4, "#e2607f", 0.065]] as const) b.sphere(g, x, 0.22 + tall * k + y, z, r, c, 0.75); }
-    else {
-      const face = blossom(b, g, x, 0.22 + tall * k, z, size, color, -0.55);
-      face.rotation.y = Math.PI / 4;
-      if (crop === "girasol") b.sphere(face, 0, 0, 0.03, size * 0.5, "#6b452b").scale.z = 0.05;
-    }
-  }
-}
-
 /** Banderín con el dibujo que nombra cada bancal. */
 export const PLOT_SIGNS = ["sol", "luna", "estrella", "hoja", "gota", "corazón"] as const;
 function plotSign(b: Builder, g: THREE.Object3D, index: number, x: number, z: number) {
@@ -190,12 +154,11 @@ const plot: Build = (b, g, f) => {
 };
 
 const tools: Build = (b, g, f) => {
-  // Tocón con la herramienta encima: semillas, pala, regadera o cesta.
+  // Tocón con la herramienta encima: macetas, pala, regadera o cesta.
   b.taper(g, 0, 0.16, 0, 0.3, 0.26, 0.32, "#8c6846", 12);
   b.cylinder(g, 0, 0.325, 0, 0.25, 0.015, "#e0c08c");
   if (f.variant === 0) {
-    b.soft(g, 0, 0.4, 0, 0.44, 0.13, 0.3, "#c99a5e", 0.02);
-    ["#ef7f9c", "#fffaf0", "#f7c64f"].forEach((c, i) => { b.soft(g, -0.13 + i * 0.13, 0.5, 0, 0.1, 0.17, 0.03, "#fff6e4", 0.01); b.sphere(g, -0.13 + i * 0.13, 0.51, 0.02, 0.03, c).scale.z = 0.01; });
+    for (const [px, pz, k] of [[-0.08, 0, 1], [0.13, 0.07, 0.7]]) { b.taper(g, px, 0.33 + 0.11 * k, pz, 0.085 * k, 0.125 * k, 0.22 * k, "#c9693f", 14); b.taper(g, px, 0.33 + 0.22 * k, pz, 0.14 * k, 0.14 * k, 0.045 * k, "#de8152", 14); }
   } else if (f.variant === 1) {
     const stick = b.cylinder(g, 0.05, 0.72, 0, 0.022, 0.8, "#c99a5e"); stick.rotation.z = 0.12;
     b.soft(g, 0.095, 0.36, 0, 0.17, 0.2, 0.03, "#8d99a3", 0.05).rotation.z = 0.12; b.soft(g, 0.0, 1.12, 0, 0.16, 0.05, 0.05, "#d9483b", 0.02).rotation.z = 0.12;

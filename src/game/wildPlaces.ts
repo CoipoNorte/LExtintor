@@ -33,7 +33,7 @@ export const TRAIL_FIRE = { x: 23.9, z: -4.2 };
 export const GARDEN_HOST = { x: 20, z: 3.4 };
 /** Bancales, en el orden de su dibujo: sol, luna, estrella, hoja, gota y corazón. */
 export const PLOTS = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 22 + (i % 3) * 2.5, z: i < 3 ? 3.9 : 6.5 }));
-/** Semillas, pala, regadera y cesta. */
+/** Macetas, pala, regadera y cesta. */
 export const TOOL_STANDS = [0, 1, 2, 3].map((i) => ({ x: 21.4 + i * 1.7, z: 1.5 }));
 /** Sitios donde Encino ha visto humo alguna vez. */
 export const SMOKE_SPOTS = [{ x: -19.4, z: -3.2 }, { x: -7.6, z: 10.9 }, { x: 11.6, z: 5.2 }, { x: -6.2, z: -5.6 }, { x: -18.4, z: 9.6 }];

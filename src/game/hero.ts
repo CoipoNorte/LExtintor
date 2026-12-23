@@ -81,6 +81,12 @@ export interface HeroRig {
   body: THREE.Object3D;
   arm: THREE.Object3D;
   nozzleTip: THREE.Object3D;
+  armL: THREE.Object3D;
+  /** Pata izquierda y espalda, para llevar otras cosas. */
+  hand: THREE.Object3D;
+  back: THREE.Object3D;
+  /** Enseña o guarda el extintor entero. */
+  gear: (on: boolean) => void;
   marker: THREE.Mesh;
   setExtinguisher: (type: ExtinguisherType) => void;
   /** `pace` es la velocidad real en m/s; `pose.speed`, la misma de 0 a 1. */
@@ -110,23 +116,28 @@ export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: b
   const dark = toon("#2c2b29");
   const brass = toon("#d8b25a");
   const back = -0.285;
-  piece(rig.body, new THREE.CylinderGeometry(0.078, 0.078, 0.24, 14), tank, 0, 0.375, back, 0.1);
-  piece(rig.body, new THREE.SphereGeometry(0.078, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tank, 0, 0.493, back - 0.012, 0.1);
-  piece(rig.body, new THREE.CylinderGeometry(0.082, 0.082, 0.08, 14), band, 0, 0.385, back, 0.1);
-  piece(rig.body, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), brass, 0, 0.58, back - 0.02, 0.1);
-  for (const sx of [-1, 1]) piece(rig.body, new THREE.BoxGeometry(0.028, 0.2, 0.17), dark, sx * 0.11, 0.4, -0.17, 0.25);
+  const onBody = new THREE.Group();
+  const onArm = new THREE.Group();
+  rig.body.add(onBody);
+  rig.armR.add(onArm);
+  piece(onBody, new THREE.CylinderGeometry(0.078, 0.078, 0.24, 14), tank, 0, 0.375, back, 0.1);
+  piece(onBody, new THREE.SphereGeometry(0.078, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tank, 0, 0.493, back - 0.012, 0.1);
+  piece(onBody, new THREE.CylinderGeometry(0.082, 0.082, 0.08, 14), band, 0, 0.385, back, 0.1);
+  piece(onBody, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), brass, 0, 0.58, back - 0.02, 0.1);
+  for (const sx of [-1, 1]) piece(onBody, new THREE.BoxGeometry(0.028, 0.2, 0.17), dark, sx * 0.11, 0.4, -0.17, 0.25);
   const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.02, 0.6, back - 0.02), new THREE.Vector3(0.15, 0.62, -0.2), new THREE.Vector3(0.25, 0.5, -0.06), new THREE.Vector3(0.2, 0.43, 0.02),
   ]), 12, 0.019, 6);
-  piece(rig.body, hose, dark, 0, 0, 0);
+  piece(onBody, hose, dark, 0, 0, 0);
   // El brazo cuelga hacia -y: la boquilla lo prolonga y apunta al frente al levantarlo.
-  piece(rig.armR, new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), dark, 0, -0.26, 0);
-  piece(rig.armR, new THREE.CylinderGeometry(0.026, 0.036, 0.045, 10), brass, 0, -0.35, 0);
+  piece(onArm, new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), dark, 0, -0.26, 0);
+  piece(onArm, new THREE.CylinderGeometry(0.026, 0.036, 0.045, 10), brass, 0, -0.35, 0);
   const nozzleTip = new THREE.Object3D();
   nozzleTip.position.set(0, -0.385, 0);
   rig.armR.add(nozzleTip);
   return {
     nozzleTip,
+    show: (on: boolean) => { onBody.visible = onArm.visible = on; },
     setExtinguisher: (type: ExtinguisherType) => {
       tank.color.set(EXTINGUISHER_VISUALS[type].body);
       band.color.set(EXTINGUISHER_VISUALS[type].band);
@@ -145,6 +156,13 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
   solid.push(rig.footL as THREE.Mesh, rig.footR as THREE.Mesh);
   for (const mesh of solid) mesh.add(new THREE.Mesh(mesh.geometry, outline));
 
+  const hand = new THREE.Object3D();
+  hand.position.set(0, -0.26, 0);
+  rig.armL.add(hand);
+  const back = new THREE.Object3D();
+  back.position.set(0, 0.38, -0.32);
+  rig.body.add(back);
+
   const markerGeo = new THREE.RingGeometry(0.4, 0.47, 36);
   const markerMat = new THREE.MeshBasicMaterial({ color: "#fff1cf", transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   const marker = new THREE.Mesh(markerGeo, markerMat);
@@ -159,6 +177,10 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
     body: rig.body,
     arm: rig.armR,
     nozzleTip: kit.nozzleTip,
+    armL: rig.armL,
+    hand,
+    back,
+    gear: kit.show,
     marker,
     setExtinguisher: kit.setExtinguisher,
     animate: (pose, t, dt) => {

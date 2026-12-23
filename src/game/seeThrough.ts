@@ -1,0 +1,98 @@
+import * as THREE from "three";
+
+/**
+ * Lo que tapa a quien juega se vuelve translúcido entero: un árbol, una casa,
+ * una pared. El nivel está unido en pocas mallas, así que cada elemento guarda
+ * su tramo de triángulos: al taparnos, ese tramo se apaga en la malla grande y
+ * lo dibuja un «fantasma» que comparte los mismos vértices.
+ */
+export const GHOST_ALPHA = 0.2;
+/** Alturas del personaje que no deben quedar tapadas. */
+const SIGHT = [0.5, 0.95];
+const MARGIN = 0.1;
+export interface Tall { boxes: THREE.Box3[]; bound: THREE.Box3 }
+interface Item extends Tall {
+  geometry: THREE.BufferGeometry; start: number; index: THREE.TypedArray; alpha: number;
+  ghost: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | null;
+}
+interface Point { x: number; y: number; z: number }
+
+/** ¿Alguna pieza se cruza entre el personaje y la cámara? `reach`: distancia a la cámara. */
+export function covers(item: Tall, from: Point, dir: Point, reach: number): boolean {
+  return SIGHT.some((h) => {
+    const crosses = (box: THREE.Box3) => {
+      let enter = 0.05;
+      let leave = reach;
+      for (const axis of ["x", "y", "z"] as const) {
+        const o = from[axis] + (axis === "y" ? h : 0);
+        const lo = box.min[axis] - MARGIN - o;
+        const hi = box.max[axis] + MARGIN - o;
+        const d = dir[axis];
+        if (Math.abs(d) < 1e-5) { if (lo > 0 || hi < 0) return false; continue; }
+        enter = Math.max(enter, Math.min(lo / d, hi / d));
+        leave = Math.min(leave, Math.max(lo / d, hi / d));
+      }
+      return enter < leave;
+    };
+    return crosses(item.bound) && item.boxes.some(crosses);
+  });
+}
+
+export class SeeThrough {
+  private items: Item[] = [];
+  constructor(private parent: THREE.Object3D, private shadows: boolean) {}
+
+  /** `start` y `count`: tramo del índice de `geometry` que ocupa el elemento. */
+  add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[]) {
+    const bound = boxes.reduce((all, box) => all.union(box), new THREE.Box3());
+    if (bound.max.y < 1.05) return;
+    this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, ghost: null });
+  }
+
+  /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. */
+  update(dt: number, from: Point, dir: Point, reach: number, on: boolean) {
+    for (const item of this.items) {
+      const goal = on && covers(item, from, dir, reach) ? GHOST_ALPHA : 1;
+      if (goal === 1 && item.alpha === 1) continue;
+      item.alpha += (goal - item.alpha) * Math.min(1, dt * 9);
+      if (goal === 1 && item.alpha > 0.97) item.alpha = 1;
+      if (item.alpha === 1) { this.solid(item); continue; }
+      item.ghost ??= this.haunt(item);
+      item.ghost.material.opacity = item.alpha;
+    }
+  }
+
+  private write(item: Item, indices: THREE.TypedArray | null) {
+    const index = item.geometry.index!;
+    if (indices) index.array.set(indices, item.start); else index.array.fill(0, item.start, item.start + item.index.length);
+    index.addUpdateRange(item.start, item.index.length);
+    index.needsUpdate = true;
+  }
+  private haunt(item: Item) {
+    this.write(item, null);
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(item.geometry.attributes)) geometry.setAttribute(name, attribute);
+    geometry.setIndex(new THREE.BufferAttribute(item.index, 1));
+    geometry.boundingSphere = item.bound.getBoundingSphere(new THREE.Sphere());
+    const ghost = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+    ghost.castShadow = this.shadows;
+    ghost.renderOrder = 5;
+    this.parent.add(ghost);
+    return ghost;
+  }
+  private solid(item: Item) {
+    if (!item.ghost) return;
+    this.write(item, item.index);
+    item.ghost.removeFromParent();
+    item.ghost.material.dispose();
+    // Los vértices son de la malla grande: se sueltan antes de liberar.
+    for (const name of Object.keys(item.ghost.geometry.attributes)) item.ghost.geometry.deleteAttribute(name);
+    item.ghost.geometry.dispose();
+    item.ghost = null;
+  }
+
+  dispose() {
+    for (const item of this.items) this.solid(item);
+    this.items = [];
+  }
+}
