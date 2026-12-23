@@ -84,6 +84,9 @@ export interface WallArtDef {
   orientation?: number;
 }
 
+/** Motivo del cuadro (0 a 3): el mismo dibujo y la misma reflexión en cada visita. */
+export const artMotif = (art: WallArtDef) => Math.floor(Math.abs(Math.floor(art.x * 37 + art.z * 53)) / 4) % 4;
+
 /** Huella que ocupa un cuadro/cartel delante de su pared (incluye margen). */
 export function wallArtFootprint(art: WallArtDef): Rect {
   const orientation = art.orientation ?? 0;
@@ -774,7 +777,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 
 /** Elementos que se pueden atravesar o sentar: no bloquean el paso. */
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
-  "chair", "plant", "cart", "mug", "papers", "box", "cooler", "shelf",
+  "chair", "mug", "papers",
   "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
   "log", "stump",
 ]);
@@ -784,6 +787,12 @@ const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
  * alrededor y evitar que dos objetos vecinos cierren el paso.
  */
 const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
+  // Adornos: un corazón pequeño que se esquiva sin afinar.
+  plant: 0.34,
+  cart: 0.5,
+  box: 0.45,
+  cooler: 0.5,
+  shelf: 0.62,
   tree: 0.5,
   pine: 0.5,
   rock: 0.72,
@@ -800,14 +809,21 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
 
 /** Rectángulo de colisión real de un mueble, o null si es atravesable. */
 export function furnitureCollider(f: FurnitureDef): Rect | null {
-  if (PASSABLE_KINDS.has(f.kind)) return null;
+  if (PASSABLE_KINDS.has(f.kind) || f.elevation !== undefined) return null;
   const bounds = furnitureBounds(f);
   const scale = COLLIDER_SCALE[f.kind] ?? 1;
   return { x: bounds.x, z: bounds.z, w: bounds.w * scale, d: bounds.d * scale };
 }
 
+/** Barandillas de los puentes: por los lados no se sube ni se cae. */
+function bridgeRails(level: LevelDef): Rect[] {
+  return level.furniture.filter((f) => f.kind === "bridge").flatMap((f) => [-1, 1].map((side) => (
+    { x: f.x + side * (f.w / 2 - 0.06), z: f.z, w: 0.12, d: f.d - 1.5 })));
+}
+
 export function levelColliders(level: LevelDef): Rect[] {
   return [
+    ...bridgeRails(level),
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),

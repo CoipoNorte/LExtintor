@@ -224,12 +224,13 @@ export default function GameHud({
         </div>
       )}
 
-      {hud.activity?.caption && <Caption caption={hud.activity.caption} />}
+      {hud.activity?.caption && <Caption caption={hud.activity.caption} onSkip={activity.onSkip} />}
       {prompt && (
         <div className="hud-prompt">
           <kbd>{keyLabel(bindings.interact)}</kbd>
           {hud.promptKind === "stairs" && <StairsIcon className="h-4 w-4" />}
           {prompt}
+          {hud.promptAlt && <span className="hud-swap"><kbd>Q</kbd>{hud.promptAlt}</span>}
         </div>
       )}
       {scenario?.duel && scenario.duel.countdown > 0 && (

@@ -340,7 +340,7 @@ export class AudioEngine {
     this.hearth.set(level * this.fireVolume);
   }
 
-  /** Una pisada. Toda superficie desconocida suena a tierra: nunca se queda muda. */
+  /** Una pisada. La hierba y toda superficie desconocida suena a tierra: nunca se queda muda. */
   footstep(surface: Surface, volume = 1) {
     if (surface === "interior") { this.sfx("step", volume); return; }
     const v = this.stepVolume * volume;
@@ -357,10 +357,6 @@ export class AudioEngine {
         this.tone(410 * vary, 0, 0.03, "triangle", 0.045 * v);
         this.tone(130 * vary, 0, 0.05, "sine", 0.06 * v);
         break;
-      case "grass":
-        this.burst(0.13, 3000 * vary, "bandpass", 0.09 * v, -1300);
-        this.burst(0.07, 480, "lowpass", 0.07 * v);
-        break;
       case "wet":
         this.burst(0.12, 760 * vary, "bandpass", 0.13 * v, 1500);
         if (this.ctx) this.droplet(this.ctx.currentTime + 0.05, 330 + Math.random() * 160, 0.055 * v, 0);
@@ -376,8 +372,7 @@ export class AudioEngine {
   rustle(volume = 1) {
     const v = this.stepVolume * volume;
     if (v < 0.01) return;
-    this.burst(0.2, 3600 + Math.random() * 1200, "bandpass", 0.09 * v, -1700);
-    this.burst(0.11, 5600, "highpass", 0.03 * v);
+    this.burst(0.09, 1500 + Math.random() * 500, "bandpass", 0.03 * v, -700);
   }
 
   nature(name: NatureSfx, v = 1) {

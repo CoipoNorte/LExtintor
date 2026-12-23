@@ -3,7 +3,7 @@ import { generateLevel, xStationForLevel } from "../src/game/level.ts"
 import {
   canExtinguish, EXTINGUISHER_COVERS, EXTINGUISHER_ORDER, EXTINGUISHER_VISUALS,
   FIRE_COVERS, FIRE_TYPES, fireTypeForFurnitureKind, idealExtinguisherForFireType,
-  nextExtinguisher, parseExtinguisherType, parseFireType,
+  misuseOf, nextExtinguisher, parseExtinguisherType, parseFireType,
 } from "../src/game/extinguishers.ts"
 
 describe("extinguisher covers", () => {
@@ -130,4 +130,12 @@ describe("extinguisher showcase", () => {
     }
     expect(seen.size).toBeGreaterThanOrEqual(3)
   })
+})
+
+it("cada extintor equivocado tiene su consecuencia real y su explicación", () => {
+  for (const type of EXTINGUISHER_ORDER) for (const fire of FIRE_TYPES) if (!canExtinguish(fire, type)) expect(misuseOf(type, fire).lesson.length, `${type} en ${fire}`).toBeGreaterThan(20)
+  expect(misuseOf("A", "C")).toMatchObject({ effect: "shock", spreads: true })
+  expect(misuseOf("A", "K").effect).toBe("boil")
+  expect(misuseOf("BC", "D").effect).toBe("blast")
+  expect(misuseOf("BC", "A").spreads).toBe(false)
 })

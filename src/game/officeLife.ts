@@ -3,17 +3,18 @@ import type { AudioEngine } from "./audio";
 import type { FxLayer } from "./fx";
 import { blocksPoint, type Rect } from "./geometry";
 import type { HeroKind } from "./hero";
-import { findPath, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
+import { artMotif, findPath, type FurnitureDef, type FurnitureKind, type LevelDef, type WallArtDef } from "./level";
+import { Bubbles } from "./bubbles";
 import { furnitureDice } from "./officeFurniture";
-import { BOOKS, CALM_THOUGHTS, FRIDGE_NOTES, MAILS, SIT_THOUGHTS } from "./officeLines";
+import { ART_THOUGHTS, BOOKS, CALM_THOUGHTS, FRIDGE_NOTES, MAILS, POSTER_LESSONS, SIT_THOUGHTS } from "./officeLines";
 import type { ParticlePool } from "./particles";
 
 /**
  * La oficina cuando ya no arde nada: los conejos vuelven a sus puestos y el
  * jugador puede trastear con casi todo. Son gestos cortos; andar los corta.
  */
-export type OfficePlay = "chair" | "cook" | "disco" | "chess" | "cookie" | "read" | "plant" | "lamp" | "cooler" | "papers" | "files" | "mail" | "fridge";
-export interface OfficeSpot { kind: OfficePlay; item: FurnitureDef; x: number; z: number }
+export type OfficePlay = "chair" | "cook" | "disco" | "chess" | "cookie" | "read" | "plant" | "lamp" | "cooler" | "papers" | "files" | "mail" | "fridge" | "art";
+export interface OfficeSpot { kind: OfficePlay; /** Solo en los cuadros. */ art?: WallArtDef; item: FurnitureDef; x: number; z: number }
 export interface OfficePose { eating: boolean; sit: boolean; dancing: boolean; reach: boolean }
 
 interface Spot { x: number; z: number; lift: number; facing: number }
@@ -55,11 +56,11 @@ const PLAY: Partial<Record<FurnitureKind, OfficePlay>> = {
 };
 const LABELS: Record<OfficePlay, string> = {
   chair: "Sentarse", cook: "Hacer un panqueque", disco: "Encender luces", chess: "Meditar", cookie: "Comer una galleta", read: "Mirar libros", plant: "Regar",
-  lamp: "Lámpara", cooler: "Hacer burbujas", papers: "Imprimir", files: "Abrir cajones", mail: "Mirar el correo", fridge: "Abrir la nevera",
+  lamp: "Lámpara", cooler: "Hacer burbujas", papers: "Imprimir", files: "Abrir cajones", mail: "Mirar el correo", fridge: "Abrir la nevera", art: "Apreciar el cuadro",
 };
 /** Lo que dura cada gesto, en segundos. Sentarse no tiene fin: se deja al andar. */
 const SPAN: Record<OfficePlay, number> = {
-  chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.25, cooler: 2.2, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3,
+  chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.25, cooler: 3, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3, art: 5,
 };
 const DISCO = [0xff5f8a, 0x5fd0ff, 0xffd84d, 0x8fe08a, 0xc08bff];
 
@@ -73,6 +74,20 @@ const box = (item: FurnitureDef) => {
 function gap(item: FurnitureDef, x: number, z: number) {
   const { w, d } = box(item);
   return Math.hypot(Math.max(0, Math.abs(x - item.x) - w / 2), Math.max(0, Math.abs(z - item.z) - d / 2));
+}
+
+/** Asientos de una silla o un sofá, del más cercano al más lejano. */
+export function officeSeats(item: FurnitureDef, x: number, z: number): Spot[] {
+  const places = item.kind === "sofa" ? (item.w > 2.2 ? 3 : 2) : 1;
+  const inner = item.w - 0.44;
+  const out = item.kind === "sofa" ? 0.12 : 0.05;
+  return Array.from({ length: places }, (_, i) => {
+    const along = places === 1 ? 0 : -inner / 2 + (inner / places) * (i + 0.5);
+    return {
+      x: item.x + Math.cos(item.rot) * along + Math.sin(item.rot) * out, z: item.z - Math.sin(item.rot) * along + Math.cos(item.rot) * out,
+      lift: item.kind === "sofa" ? 0.46 : 0.43, facing: item.rot,
+    };
+  }).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
 }
 
 export class OfficeLife {
@@ -93,9 +108,14 @@ export class OfficeLife {
   private sheets: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; age: number; spin: number }> = [];
   private sheetGeo = new THREE.PlaneGeometry(0.2, 0.27);
   private lastBook = -1;
+  readonly bubbles: Bubbles;
+  /** Mueble en el que se está sentado, si lo hay. */
+  private seat: FurnitureDef | null = null;
+  private steady = false;
 
   constructor(private host: OfficeHost) {
     host.world.add(this.props);
+    this.bubbles = new Bubbles(host.world);
     this.spots = host.level.furniture.flatMap((item) => {
       if (item.elevation !== undefined) return [];
       let kind = PLAY[item.kind];
@@ -103,28 +123,44 @@ export class OfficeLife {
       if (item.kind === "table" && Math.floor(furnitureDice(item, host.level.seed).roll(2) * 4) === 1) kind = "chess";
       return [{ kind, item, x: item.x, z: item.z }];
     });
+    host.level.wallArt.forEach((art, i) => {
+      const rot = ((4 - (art.orientation ?? 0)) % 4) * (Math.PI / 2);
+      this.spots.push({ kind: "art", art, x: art.x, z: art.z, item: { id: `art-${i}`, kind: "partition", x: art.x, z: art.z, w: art.w, d: 0.1, h: 0.9, rot, room: -1, burnable: false, variant: 0 } });
+    });
   }
 
   get playing() { return this.spot !== null; }
   get caption() { return this.note && { name: this.note.name, text: this.note.text, revealed: this.note.text.length }; }
 
   // ---------------------------------------------------------------- jugador
-  near(x: number, z: number): { spot: OfficeSpot; label: string } | null {
-    let best: OfficeSpot | null = null;
-    let bestGap = 0.62;
+  /** Muebles al alcance, primero el que se tiene delante. */
+  near(x: number, z: number): Array<{ spot: OfficeSpot; label: string }> {
     const { facing } = this.host.player;
+    const found: Array<{ spot: OfficeSpot; score: number }> = [];
     for (const spot of this.spots) {
       const d = gap(spot.item, x, z);
-      if (d > 0.62) continue;
-      // Entre dos muebles pegados manda el que se tiene delante.
       const dx = spot.x - x;
       const dz = spot.z - z;
       const ahead = (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
-      const score = d - ahead * 0.22;
-      if (!best || score < bestGap) { best = spot; bestGap = score; }
+      // Un cuadro se mira desde su lado de la pared y de frente.
+      if (spot.kind === "art" ? d > 1.05 || dx * Math.sin(spot.item.rot) + dz * Math.cos(spot.item.rot) > 0 : d > 0.62) continue;
+      found.push({ spot, score: d - ahead * 0.22 + (spot.kind === "art" ? 0.3 : 0) });
     }
-    if (!best) return null;
-    return { spot: best, label: best.kind === "lamp" ? (this.lit.has(best.item.id) ? "Apagar lámpara" : "Encender lámpara") : LABELS[best.kind] };
+    return found.sort((a, b) => a.score - b.score).slice(0, 3).map(({ spot }) => ({ spot, label: this.label(spot) }));
+  }
+
+  private label(spot: OfficeSpot) {
+    if (spot.kind === "lamp") return this.lit.has(spot.item.id) ? "Apagar lámpara" : "Encender lámpara";
+    return spot.art?.isPoster ? "Leer el cartel" : LABELS[spot.kind];
+  }
+
+  /** Salto corto hasta un asiento. */
+  private sitOn(item: FurnitureDef, to: Spot) {
+    const { player, audio } = this.host;
+    this.seat = item;
+    this.steady = false;
+    this.hop = { from: { x: player.x, z: player.z, lift: this.lift, facing: player.facing }, to, t: 0, leaving: false };
+    audio.sfx("step", 0.8);
   }
 
   start(spot: OfficeSpot) {
@@ -136,12 +172,7 @@ export class OfficeLife {
     player.facing = Math.atan2(spot.x - player.x, spot.z - player.z);
     switch (spot.kind) {
       case "chair":
-        this.hop = {
-          from: { x: player.x, z: player.z, lift: 0, facing: player.facing },
-          to: { x: spot.x + Math.sin(spot.item.rot) * 0.06, z: spot.z + Math.cos(spot.item.rot) * 0.06, lift: spot.item.kind === "sofa" ? 0.34 : 0.42, facing: spot.item.rot },
-          t: 0, leaving: false,
-        };
-        audio.sfx("step", 0.8);
+        this.sitOn(spot.item, officeSeats(spot.item, player.x, player.z)[0]);
         this.say("Descanso", pick(SIT_THOUGHTS), 4);
         break;
       case "cook": {
@@ -165,7 +196,21 @@ export class OfficeLife {
         audio.office("page");
         break;
       }
-      case "chess": this.say("Ajedrez", pick(CALM_THOUGHTS), 5.5); audio.office("bowl"); break;
+      case "chess": {
+        // Se piensa sentado, pero solo si hay silla: nunca en el aire.
+        const chair = this.spots.filter((s) => s.item.kind === "chair" && Math.hypot(s.x - spot.x, s.z - spot.z) < 1.7)
+          .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
+        if (chair) this.sitOn(chair.item, officeSeats(chair.item, player.x, player.z)[0]);
+        this.say("Ajedrez", pick(CALM_THOUGHTS), 5.5);
+        audio.office("bowl");
+        break;
+      }
+      case "art": {
+        const { art } = spot;
+        if (art?.isPoster && art.posterType) this.say("Cartel", POSTER_LESSONS[art.posterType], 6);
+        else if (art) this.say("Cuadro", pick(ART_THOUGHTS[artMotif(art)]), 5);
+        break;
+      }
       case "mail": this.say("Correo", pick(MAILS), 4.4); break;
       case "fridge": this.say("Nevera", pick(FRIDGE_NOTES), 4); audio.sfx("thud", 0.4); break;
       case "disco": audio.office("disco"); break;
@@ -177,17 +222,43 @@ export class OfficeLife {
   }
 
   /** Pide dejarlo. De una silla se baja con un saltito, por delante si hay sitio. */
-  leave() {
-    if (this.spot?.kind !== "chair") { this.stop(); return; }
+  leave(toward?: { x: number; z: number }) {
+    if (!this.seat) { this.stop(); return; }
     if (this.hop) return;
     const { player } = this.host;
-    const to = this.exitFrom(this.spot.item);
+    const to = this.exitFrom(this.seat, toward);
     this.hop = { from: { x: player.x, z: player.z, lift: this.lift, facing: player.facing }, to: { ...to, lift: 0, facing: Math.atan2(to.x - player.x, to.z - player.z) }, t: 0, leaving: true };
     this.host.audio.sfx("step", 0.7);
   }
 
-  private exitFrom(item: FurnitureDef) {
+  /** Mando en el asiento: se corre al sitio de ese lado o, si no lo hay, se levanta. */
+  steer(dx: number, dz: number) {
+    const push = Math.hypot(dx, dz);
+    if (push < 0.25) { this.steady = true; return; }
+    if (!this.seat) { if (push > 0.35) this.leave(); return; }
+    if (this.hop || !this.steady || push < 0.45) return;
+    this.steady = false;
+    const { player, audio } = this.host;
+    const next = officeSeats(this.seat, player.x, player.z).find((seat) => {
+      const d = Math.hypot(seat.x - player.x, seat.z - player.z);
+      return d > 0.2 && d < 1.1 && ((seat.x - player.x) * dx + (seat.z - player.z) * dz) / (d * push) > 0.72;
+    });
+    if (!next) { this.leave({ x: dx / push, z: dz / push }); return; }
+    this.hop = { from: { x: player.x, z: player.z, lift: this.lift, facing: player.facing }, to: next, t: 0, leaving: false };
+    audio.sfx("thud", 0.2);
+  }
+
+  private exitFrom(item: FurnitureDef, toward?: { x: number; z: number }) {
     const colliders = this.host.colliders();
+    const { player } = this.host;
+    if (toward) for (const reach of [0.8, 0.95]) {
+      const at = { x: player.x + toward.x * reach, z: player.z + toward.z * reach };
+      if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
+    }
+    if (item.kind === "sofa") {
+      const at = { x: player.x + Math.sin(item.rot) * 0.85, z: player.z + Math.cos(item.rot) * 0.85 };
+      if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
+    }
     for (const reach of [0.62, 0.75, 0.9]) for (const turn of [0, 0.8, -0.8, Math.PI / 2, -Math.PI / 2, Math.PI]) {
       const at = { x: item.x + Math.sin(item.rot + turn) * reach, z: item.z + Math.cos(item.rot + turn) * reach };
       if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
@@ -197,7 +268,8 @@ export class OfficeLife {
 
   /** Suelta lo que se esté haciendo, sin más. */
   stop() {
-    if (this.spot?.kind === "chair" && (this.lift > 0 || this.hop)) Object.assign(this.host.player, this.exitFrom(this.spot.item));
+    if (this.seat && (this.lift > 0 || this.hop && !this.hop.leaving)) Object.assign(this.host.player, this.exitFrom(this.seat));
+    this.seat = null;
     this.hop = null;
     this.spot = null;
     this.lift = 0;
@@ -211,7 +283,7 @@ export class OfficeLife {
     if (!this.spot) return null;
     const { kind } = this.spot;
     return {
-      sit: kind === "chair" && !this.hop || kind === "chess",
+      sit: this.seat !== null && !this.hop?.leaving && this.lift > 0.3,
       dancing: kind === "disco",
       eating: kind === "cookie" && this.time > 0.5 || kind === "cook" && this.time > 3.1,
       reach: kind === "plant" || kind === "files" || kind === "mail" || kind === "cook" && this.time <= 3.1,
@@ -242,9 +314,12 @@ export class OfficeLife {
       player.facing = hop.from.facing + Math.atan2(Math.sin(turn), Math.cos(turn)) * k;
       if (hop.t < 1) return;
       this.hop = null;
-      if (!hop.leaving) audio.sfx("thud", 0.3);
-      else {
+      if (!hop.leaving) {
+        this.lift = hop.to.lift;
+        audio.sfx("thud", 0.3);
+      } else {
         this.lift = 0;
+        this.seat = null;
         this.stop();
         return;
       }
@@ -273,14 +348,14 @@ export class OfficeLife {
       if (time - dt <= 0) audio.office("bubbles");
     } else if (kind === "cooler") {
       if (time - dt <= 0) audio.office("bubbles");
-      if (beat(0.13)) host.puffs.spawn(x + rand(-0.12, 0.12), top * 0.72, z + rand(-0.12, 0.12), 0, rand(0.5, 0.9), 0, 0.8, 0xd6f3ff, 0.07, 0.12, 0);
+      if (beat(0.17)) this.bubbles.emit(x + rand(-0.14, 0.14), top * 0.85, z + rand(-0.14, 0.14));
     } else if (kind === "papers" || kind === "files") {
       if (beat(kind === "papers" ? 0.3 : 0.2)) {
         this.sheet(x, top + 0.1, z);
         audio.office("page");
       }
     } else if (kind === "mail" && beat(0.16)) audio.sfx("click", 0.25);
-    if (time >= SPAN[kind]) this.stop();
+    if (time >= SPAN[kind]) { if (this.seat) this.leave(); else this.stop(); }
   }
 
   private bite(dt: number, height: number) {
@@ -317,6 +392,7 @@ export class OfficeLife {
   /** Lo que sigue vivo aunque no se toque nada: lámparas encendidas y papeles. */
   ambient(dt: number) {
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
+    this.bubbles.update(dt);
     for (const { item } of this.spots) {
       if (!this.lit.has(item.id)) continue;
       this.host.fx.glow(item.x, 0.06, item.z, 4.2, 0.42, true);
@@ -440,7 +516,12 @@ export class OfficeLife {
     return null;
   }
 
+  /** Tocar la nota la cierra. */
+  skipCaption() { this.note = null; }
+
   dispose() {
+    this.bubbles.dispose();
+    this.seat = null;
     this.spot = null;
     this.stop();
     for (const { mesh } of this.sheets) (mesh.material as THREE.Material).dispose();

@@ -9,12 +9,14 @@ export interface ActivityControls {
   onLook: (dx: number, dy: number) => void;
   onAction: () => void;
   onLeave: () => void;
+  /** Tocar un comentario: lo completa o lo quita, sin jugar. */
+  onSkip: () => void;
 }
 
 /** Comentario de quien acompaña: se escribe solo y no detiene nada. */
-export function Caption({ caption }: { caption: NonNullable<ActivityHud["caption"]> }) {
+export function Caption({ caption, onSkip }: { caption: NonNullable<ActivityHud["caption"]>; onSkip: () => void }) {
   return (
-    <p className="act-caption">
+    <p className="act-caption" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); onSkip(); }}>
       <b>{caption.name}</b>
       <span aria-hidden="true">{caption.text.slice(0, caption.revealed)}</span>
       <span aria-hidden="true" className="invisible">{caption.text.slice(caption.revealed)}</span>
@@ -23,18 +25,26 @@ export function Caption({ caption }: { caption: NonNullable<ActivityHud["caption
   );
 }
 
-/** Dos lentes redondas sobre fondo oscuro, a la medida de la pantalla. */
-function Lenses() {
+/** Dos lentes redondas con su montura; tumbado, más separadas para que se lean como binoculares. */
+function Lenses({ wide }: { wide: boolean }) {
+  const id = wide ? "binoculars-wide" : "binoculars";
+  const [left, right, box] = wide ? [68, 172, "-8 0 256 130"] : [82, 118, "18 0 164 130"];
   return (
-    <svg className="act-lens" width="100%" height="100%" aria-hidden="true">
-      <mask id="binoculars">
+    <svg className={cn("act-lens", wide ? "is-wide" : "is-tall")} width="100%" height="100%" aria-hidden="true">
+      <mask id={id}>
         <rect width="100%" height="100%" fill="#fff" />
-        <svg viewBox="22 0 156 130" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-          <circle cx="85" cy="65" r="60" fill="#000" />
-          <circle cx="115" cy="65" r="60" fill="#000" />
+        <svg viewBox={box} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+          <circle cx={left} cy="65" r="61" fill="#000" />
+          <circle cx={right} cy="65" r="61" fill="#000" />
         </svg>
       </mask>
-      <rect width="100%" height="100%" fill="#1c1410" mask="url(#binoculars)" />
+      <rect width="100%" height="100%" fill="#1c1410" mask={`url(#${id})`} />
+      <g mask={`url(#${id})`}>
+        <svg viewBox={box} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+          {[left, right].map((x) => <circle key={x} cx={x} cy="65" r="62.5" fill="none" stroke="#4a3a2e" strokeWidth="3.5" />)}
+          {wide && <><rect x="112" y="8" width="16" height="15" rx="4" fill="#4a3a2e" /><circle cx="120" cy="112" r="9" fill="#4a3a2e" /><circle cx="120" cy="112" r="5" fill="#2b211a" /></>}
+        </svg>
+      </g>
     </svg>
   );
 }
@@ -48,14 +58,16 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
 }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
   const { result, arrows, aim, caption, hint } = activity;
+  // En primera persona lo que se dice va a una esquina: el centro es para mirar.
+  const firstPerson = activity.view !== "world";
   const release = (id: number) => {
     if (finger.current?.id !== id) return;
     finger.current = null;
     controls.onPress(false);
   };
   return (
-    <div className="act-layer" role="group" aria-label="Rato libre">
-      {activity.view === "binoculars" && <Lenses />}
+    <div className={cn("act-layer", firstPerson && "is-first")} role="group" aria-label="Rato libre">
+      {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
       <div
         className="act-pad"
         data-testid="activity-pad"
@@ -84,8 +96,9 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         </div>
       )}
       <button type="button" className="hud-btn act-top" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
+      {caption && firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
       <div className="act-low">
-        {caption && <Caption caption={caption} />}
+        {caption && !firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
         {result && <p key={result.text} className={cn("act-result", result.tone === "good" && "is-good")} role="status">{result.text}</p>}
         {hint && <p className={cn("act-hint", hint === "¡AHORA!" && "is-now")}>{isTouch ? hint : hint.replace(/^Toca\b/, `Pulsa ${keyLabel(bindings.interact)}`)}</p>}
         <div className="act-buttons">

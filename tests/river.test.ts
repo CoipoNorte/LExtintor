@@ -47,6 +47,22 @@ it("los puentes de cuerda cuelgan sobre el agua", () => {
   expect(ground.height(0, 0)).toBe(0);
 });
 
+it("por debajo de cada puente cabe la canoa con su gente", () => {
+  const ground = new SurfaceMap(level);
+  for (const bridge of level.furniture.filter((f) => f.kind === "bridge")) {
+    expect(ground.height(bridge.x, riverAt(riverNear(bridge.x, bridge.z)).z), bridge.id).toBeGreaterThan(1.4);
+    expect(ground.height(bridge.x, bridge.z + bridge.d / 2 - 0.05)).toBeLessThan(0.35);
+  }
+});
+
+it("a los troncos se puede subir y suenan a madera", () => {
+  const ground = new SurfaceMap(level);
+  const log = level.furniture.find((f) => f.kind === "log")!;
+  expect(ground.log(log.x, log.z)).toBeGreaterThan(0.4);
+  expect(ground.at(log.x, log.z)).toBe("wood");
+  expect(ground.log(log.x, log.z + 1.5)).toBe(0);
+});
+
 it("el fuego es un bucle sin costura ni saturación", () => {
   const loop = renderFireLoop(8000);
   const peak = loop.reduce((max, v) => Math.max(max, Math.abs(v)), 0);

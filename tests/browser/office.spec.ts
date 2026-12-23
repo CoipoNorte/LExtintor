@@ -4,7 +4,7 @@ import { button, expect, startRun, test } from "./helpers";
 interface Office {
   fires: unknown[]; cleared: boolean; npcs: Array<{ id: string; state: string; x: number; z: number; busy?: boolean }>;
   level: { stairs: { x: number; z: number } }; player: { x: number; z: number; facing: number };
-  office: { playing: boolean; lift: number; spots: Array<{ kind: string; x: number; z: number }>; near(x: number, z: number): { spot: object } | null };
+  office: { playing: boolean; lift: number; spots: Array<{ kind: string; x: number; z: number }>; near(x: number, z: number): Array<{ spot: object }> };
   buu: { npc: { x: number; z: number }; leaving: boolean } | null;
   lingerTime: number; stillTime: number; interactQueued: boolean; promptKind: string | null;
   blocked(x: number, z: number, r: number): boolean; updateStairState(): void; summonBuu(): void;
@@ -40,7 +40,7 @@ test("sentarse sube a la silla y andar vuelve a dejar los pies en el suelo", asy
       const [x, z] = [spot.x + Math.sin(a) * r, spot.z + Math.cos(a) * r];
       if (e.blocked(x, z, 0.3)) continue;
       Object.assign(e.player, { x, z, facing: Math.atan2(spot.x - x, spot.z - z) });
-      if (e.office.near(x, z)?.spot === spot) return;
+      if (e.office.near(x, z)[0]?.spot === spot) return;
     }
   });
   await expect.poll(() => page.evaluate(() => (window as unknown as Host).__engine.promptKind)).toBe("office");

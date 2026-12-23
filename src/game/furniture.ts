@@ -1,4 +1,4 @@
-import { ropeDeck } from "./surfaces";
+import { archDeck, ROPE_RAMP, ropeDeck } from "./surfaces";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
@@ -894,40 +894,56 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
             rope.rotation.x = Math.atan2(q[2] - p[2], q[1] - p[1]);
           }
         };
+        const ramp = half * ROPE_RAMP;
         const count = 15;
         for (let i = 0; i < count; i++) {
-          const z = -half + 0.3 + i * ((f.d - 0.6) / (count - 1));
+          const z = -ramp + 0.06 + i * ((ramp * 2 - 0.12) / (count - 1));
           const slope = (deck(z + 0.05) - deck(z - 0.05)) / 0.1;
           const plank = b.box(g, (roll(i) - 0.5) * 0.05, deck(z) - 0.035, z, edge * 2 + 0.12 + roll(i + 20) * 0.08, 0.055, 0.24, ["#c79a63", "#b08555", "#bd8f5a"][i % 3]);
-          plank.rotation.set(-Math.atan(slope), (roll(i + 40) - 0.5) * 0.07, 0);
+          plank.rotation.set(-Math.atan(Math.abs(slope) > 0.6 ? 0 : slope), (roll(i + 40) - 0.5) * 0.07, 0);
         }
-        const along = Array.from({ length: 11 }, (_, i) => -half + 0.12 + i * ((f.d - 0.24) / 10));
+        const along = Array.from({ length: 11 }, (_, i) => -ramp + i * (ramp * 2 / 10));
         for (const sx of [-1, 1]) {
           strand(along.map((z) => [sx * edge, deck(z) - 0.07, z]), 0.03, "#a98a55");
           // El pasamanos cuelga más que las tablas; los tirantes los unen.
-          const rail = (z: number) => deck(z) + 0.5 + 0.22 * (Math.abs(z) / half) ** 2;
+          const rail = (z: number) => deck(z) + 0.5 + 0.22 * (Math.abs(z) / ramp) ** 2;
           strand(along.map((z) => [sx * edge, rail(z), z]), 0.034, "#d8c08a");
           for (const z of along.slice(1, -1)) strand([[sx * edge, deck(z) - 0.06, z], [sx * edge, rail(z), z]], 0.016, "#cbb07a");
           for (const sz of [-1, 1]) {
-            b.taper(g, sx * edge, 0.66, sz * (half - 0.1), 0.095, 0.075, 1.32, "#6d5138", 9);
-            b.sphere(g, sx * edge, 1.33, sz * (half - 0.1), 0.085, "#8a6844", 0.6);
-            b.hoop(g, sx * edge, 1.2, sz * (half - 0.1), 0.09, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
-            b.hoop(g, sx * edge, 0.42, sz * (half - 0.1), 0.1, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
+            b.taper(g, sx * edge, 1.35, sz * ramp, 0.1, 0.08, 2.7, "#6d5138", 9);
+            b.sphere(g, sx * edge, 2.72, sz * ramp, 0.09, "#8a6844", 0.6);
+            for (const y of [2.55, 1.75]) b.hoop(g, sx * edge, y, sz * ramp, 0.095, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
+            strand([[sx * edge, 0.62, sz * (half - 0.05)], [sx * edge, 2.42, sz * ramp]], 0.03, "#d8c08a");
+            b.taper(g, sx * edge, 0.34, sz * (half - 0.05), 0.075, 0.06, 0.68, "#6d5138", 8);
           }
         }
-        // Escalón de tronco para subir a la primera tabla.
-        for (const sz of [-1, 1]) b.soft(g, 0, 0.13, sz * (half + 0.04), edge * 2 - 0.1, 0.26, 0.3, "#8a6844", 0.05);
+        // Escalera de troncos hasta la primera tabla.
+        const steps = 6;
+        for (const sz of [-1, 1]) for (let i = 0; i < steps; i++) {
+          const z = ramp + (half - ramp) * (1 - (i + 0.5) / steps);
+          const top = deck(z);
+          b.soft(g, 0, top / 2, sz * z, edge * 2 - 0.1, top, (half - ramp) / steps + 0.03, i % 2 ? "#8a6844" : "#9a7650", 0.04);
+        }
         break;
       }
-      // Puente de tablones sobre dos vigas, con barandilla.
-      const planks = 11;
+      // Puente en arco de tablones: por debajo pasa la canoa con su gente dentro.
+      const deck = (z: number) => archDeck(Math.abs(z) / half);
+      const tilt = (z: number) => -Math.atan((deck(z + 0.05) - deck(z - 0.05)) / 0.1);
+      const planks = 19;
+      const step = f.d / planks;
       for (let i = 0; i < planks; i++) {
-        b.box(g, 0, 0.13, -half + 0.32 + i * ((f.d - 0.64) / (planks - 1)), f.w, 0.09, 0.53, i % 2 ? "#b08555" : "#a67c4e");
+        const z = -half + (i + 0.5) * step;
+        const turn = tilt(z);
+        const long = step / Math.cos(turn) + 0.02;
+        b.box(g, 0, deck(z) - 0.03, z, f.w, 0.09, long, i % 2 ? "#b08555" : "#a67c4e").rotation.x = turn;
+        for (const sx of [-1, 1]) {
+          b.box(g, sx * (f.w / 2 - 0.3), deck(z) - 0.16, z, 0.22, 0.2, long + 0.03, "#6d5138").rotation.x = turn;
+          b.box(g, sx * (f.w / 2 - 0.1), deck(z) + 0.72, z, 0.13, 0.1, long + 0.02, "#8a6844").rotation.x = turn;
+        }
       }
-      for (const sx of [-1, 1]) {
-        b.box(g, sx * (f.w / 2 - 0.4), 0.05, 0, 0.24, 0.16, f.d, "#6d5138");
-        for (const sz of [-1, 0, 1]) b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (half - 0.25), 0.14, 0.9, 0.14, "#6d5138");
-        b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
+      for (const sx of [-1, 1]) for (let i = 0; i <= 6; i++) {
+        const z = -half + 0.12 + i * ((f.d - 0.24) / 6);
+        b.box(g, sx * (f.w / 2 - 0.1), deck(z) + 0.36, z, i % 6 ? 0.09 : 0.16, 0.84, i % 6 ? 0.09 : 0.16, "#6d5138");
       }
       break;
     }

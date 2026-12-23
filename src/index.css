@@ -1080,6 +1080,31 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-caption { position: absolute; z-index: 31; left: 50%; bottom: calc(var(--safe-b) + 6px); width: max-content; max-width: min(340px, calc(100% - 32px)); padding: 9px 15px; border-radius: 18px; background: rgba(255, 249, 234, 0.96); color: #4a3729; font-size: 14.5px; font-weight: 600; line-height: 1.3; transform: translateX(-50%); pointer-events: none; }
 .act-caption b { display: block; color: #b9481f; font-family: var(--font-display); font-size: 13px; }
 .act-low .act-caption { position: static; transform: none; }
+/* Tocar lo que se dice no juega: solo pasa el texto. */
+.act-caption { pointer-events: auto; cursor: pointer; }
+.is-first > .act-caption { left: var(--safe-l); top: calc(var(--safe-t) + 38px); bottom: auto; max-width: min(300px, 62vw); padding: 7px 12px; font-size: 13.5px; transform: none; }
+.act-lens.is-wide { display: none; }
+@media (orientation: landscape) {
+  .act-lens.is-wide { display: block; }
+  .act-lens.is-tall { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .is-first > .act-caption { top: var(--safe-t); max-width: min(230px, 27vw); font-size: 13px; }
+  .is-first > .act-arrows + .hud-btn ~ .act-caption { top: calc(var(--safe-t) + 38px); }
+  .is-first .act-low { align-items: flex-end; gap: 6px; }
+  .is-first .act-hint { padding: 5px 12px; font-size: 13px; }
+  .is-first .act-result { padding: 6px 13px; font-size: 14px; }
+  /* A mano y en vertical, los comentarios se apartan de la escena. */
+  .act-low .act-caption, .act-caption { position: absolute; left: 0; bottom: 0; max-width: 34vw; transform: none; }
+  .act-low ~ .act-caption, .hud-corner ~ .act-caption, .hud-map ~ .act-caption { left: var(--safe-l); bottom: var(--safe-b); }
+  .is-first > .act-caption { left: var(--safe-l); bottom: auto; }
+}
+.swap-btn { position: absolute; z-index: 2; left: -17px; top: -15px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #fff; color: #3a2c21; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.35), 0 0 0 2px rgba(58, 44, 33, 0.14); }
+.swap-btn::after { content: ""; position: absolute; inset: -7px 0 0 -7px; }
+.swap-btn:active { transform: scale(0.92); }
+@media (orientation: landscape) { .swap-btn { left: auto; top: auto; right: -19px; bottom: -13px; } .swap-btn::after { inset: 0 -7px -7px 0; } }
+.hud-swap { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 14px; opacity: 0.82; }
+.hud-swap kbd { min-width: 26px; padding: 3px 7px; background: #fff; color: #3a2c21; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .hud-score, .act-result { animation: none; } }
 
 /* Papelitos que se despegan: copia muda que se levanta por una esquina. */

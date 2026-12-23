@@ -41,11 +41,11 @@ const RIVER_W = RIVER.wide;
 /** Centros (eje x) de los tres puentes de madera que cruzan el río. */
 const BRIDGES = [-15, 0, 15];
 const BRIDGE_W = 5.2;
-const BRIDGE_D = 6.6;
+const BRIDGE_D = 7.6;
 /** Puentes de cuerda delgados en los extremos lejanos del río. */
 const ROPE_BRIDGES = [-29.2, 29.2];
 const ROPE_BRIDGE_W = 2.2;
-const ROPE_BRIDGE_D = 5.8;
+const ROPE_BRIDGE_D = 7.4;
 
 /** Distancia a la que se dispara con arco, medida desde la diana. */
 export const ARCHERY_RANGE = 5.2;
@@ -249,13 +249,14 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     burnable: false,
     variant: 4,
   };
+  // Los asadores quedan de perfil a la cámara: quien cocina se ve de lado.
   // Vida del centro: mesas, asadores y solo 4 troncos. Todo queda separado
   // entre sí para que se pueda rodear cada pieza sin quedar atrapado.
   const centerLife: FurnitureDef[] = [
     { id: "forest-center-picnic-0", kind: "picnic", x: cx - 3.4, z: cz + 3.6, w: 2.1, d: 1.5, h: 0.74, rot: 0.12, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-picnic-1", kind: "picnic", x: cx + 3.5, z: cz - 3.3, w: 2.1, d: 1.5, h: 0.74, rot: -0.1, room: 0, burnable: false, variant: 1 },
-    { id: "forest-center-grill-0", kind: "grill", x: cx - 4.2, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 0.25, room: 0, burnable: false, variant: 0 },
-    { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: -0.25, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-grill-0", kind: "grill", x: cx - 3.7, z: cz + 8.1, w: 1.5, d: 0.85, h: 0.95, rot: -0.9, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 2.47, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-log-0", kind: "log", x: cx + 4.4, z: cz + 2.6, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-log-1", kind: "log", x: cx - 7.2, z: cz + 2.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-log-2", kind: "log", x: cx + 6.8, z: cz - 2.8, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
@@ -466,6 +467,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     // Calles de tiro: nada crece entre el arquero y la diana.
     ...furniture.filter((f) => f.kind === "target").flatMap((f) => [1.4, 2.8, 4.2, 5.4].map((k) => (
       { x: f.x + Math.sin(f.rot) * k, z: f.z + Math.cos(f.rot) * k, w: 1.6, d: 1.6 }))),
+    // Delante de la parrilla se cocina: ahí no crece nada.
+    ...furniture.filter((f) => f.kind === "grill").map((f) => ({ x: f.x + Math.sin(f.rot) * 1.2, z: f.z + Math.cos(f.rot) * 1.2, w: 1.8, d: 1.8 })),
     // Pie de las torres, para llegar a la escalera de mano.
     ...furniture.filter((f) => f.kind === "tower").map((f) => ({ x: f.x, z: f.z + f.d / 2 + 0.8, w: 2.4, d: 1.8 })),
     ...RABBIT_SPOTS.map((s) => ({ x: s.x, z: s.z, w: 2.0, d: 2.0 })),

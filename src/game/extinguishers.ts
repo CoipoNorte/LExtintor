@@ -72,6 +72,31 @@ export function nextExtinguisher(current: ExtinguisherType): ExtinguisherType {
   return EXTINGUISHER_ORDER[(i + 1) % EXTINGUISHER_ORDER.length] ?? "ABC";
 }
 
+/** Qué pasa de verdad al usar el extintor que no toca. */
+export type MisuseEffect = "shock" | "splash" | "boil" | "blast" | "rekindle" | "useless";
+export interface Misuse {
+  effect: MisuseEffect;
+  /** Aviso corto sobre el foco. */
+  title: string;
+  /** Por qué ocurre, en una frase. */
+  lesson: string;
+  /** Si además nace un foco nuevo al insistir. */
+  spreads: boolean;
+}
+
+export function misuseOf(extinguisher: ExtinguisherType, fire: FireType): Misuse {
+  const wet = extinguisher === "A" || extinguisher === "B" || extinguisher === "K";
+  if (fire === "C" && wet) return { effect: "shock", title: "¡Cortocircuito!", lesson: "El líquido conduce la electricidad: saltan chispas y prenden otro foco.", spreads: true };
+  if (fire === "D" && (wet || extinguisher === "BC")) {
+    return { effect: "blast", title: "¡Reacción del metal!", lesson: extinguisher === "BC" ? "El metal ardiendo roba el oxígeno del CO₂ y arde con más fuerza." : "El metal ardiendo separa el hidrógeno del agua, y ese gas estalla.", spreads: true };
+  }
+  if (fire === "K" && (extinguisher === "A" || extinguisher === "B")) return { effect: "boil", title: "¡Llamarada de aceite!", lesson: "El agua hierve de golpe bajo el aceite y lo lanza en llamas.", spreads: true };
+  if (fire === "K") return { effect: "splash", title: "¡Salpica el aceite!", lesson: "El chorro a presión salpica y el aceite, aún caliente, vuelve a prender.", spreads: extinguisher === "BC" };
+  if (fire === "B" && wet) return { effect: "splash", title: "¡El líquido se esparce!", lesson: "El combustible flota sobre el agua y lleva las llamas a otra parte.", spreads: true };
+  if (fire === "A" && extinguisher === "BC") return { effect: "rekindle", title: "¡Vuelve a prender!", lesson: "El CO₂ ahoga la llama, pero no enfría la brasa: se reaviva.", spreads: false };
+  return { effect: "useless", title: "No hace efecto", lesson: "Este agente no está hecho para ese combustible: pierdes un tiempo valioso.", spreads: false };
+}
+
 export function canExtinguish(fireType: FireType, extinguisher: ExtinguisherType): boolean {
   return EXTINGUISHER_COVERS[extinguisher].includes(fireType);
 }

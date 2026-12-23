@@ -40,18 +40,20 @@ export class SurfaceMap {
   private ground: Ground | null = null;
   private bridges: LevelDef["furniture"];
   private plants: LevelDef["furniture"];
+  private logs: LevelDef["furniture"];
 
   constructor(private level: LevelDef, private indoor: "interior" | "wood" = "interior") {
     const forest = !!level.scenario && indoor === "interior";
     this.bridges = level.furniture.filter((f) => f.kind === "bridge");
     this.plants = level.furniture.filter((f) => f.kind === "undergrowth");
+    this.logs = level.furniture.filter((f) => f.kind === "log" || f.kind === "stump");
     if (forest) this.ground = groundPatches(level.width, level.depth, groundRandom(level.seed));
   }
 
   /** Siempre devuelve una superficie válida, esté donde esté el personaje. */
   at(x: number, z: number): Surface {
     if (!this.ground) return this.indoor;
-    if (this.bridge(x, z)) return "wood";
+    if (this.bridge(x, z) || this.log(x, z)) return "wood";
     const river = riverAt(riverNear(x, z));
     if (Math.hypot(river.x - x, river.z - z) < river.width / 2 + 0.75) return "wet";
     const center = getScenario(this.level.scenario!)?.center;
@@ -70,14 +72,29 @@ export class SurfaceMap {
     return this.bridges.find((f) => Math.abs(f.x - x) < f.w / 2 && Math.abs(f.z - z) < f.d / 2);
   }
 
-  /** Altura de las tablas: los puentes de cuerda cuelgan y se hunden en el centro. */
+  /** Lo alto del tronco que haya en ese punto, o 0. Se sube de un salto. */
+  log(x: number, z: number): number {
+    for (const f of this.logs) {
+      const dx = x - f.x;
+      const dz = z - f.z;
+      const along = Math.abs(dx * Math.cos(f.rot) - dz * Math.sin(f.rot));
+      const across = Math.abs(dx * Math.sin(f.rot) + dz * Math.cos(f.rot));
+      if (along < f.w / 2 + 0.05 && across < f.d / 2 + 0.04) return f.kind === "log" ? f.d * 0.96 : f.h;
+    }
+    return 0;
+  }
+
+  /** Altura de las tablas: arco en los de madera; los de cuerda cuelgan entre dos rampas. */
   height(x: number, z: number): number {
     const f = this.bridges.length ? this.bridge(x, z) : undefined;
     if (!f) return 0;
     const u = Math.abs(z - f.z) / (f.d / 2);
-    return f.variant >= 3 ? ropeDeck(u) * Math.min(1, (1 - u) / 0.12) : 0.13 * Math.min(1, (1 - u) / 0.06);
+    return f.variant >= 3 ? ropeDeck(u) : archDeck(u);
   }
 }
 
 /** Perfil del puente de cuerda: `u` es 0 en el centro y 1 en los postes. */
-export const ropeDeck = (u: number) => 0.26 + 0.24 * u * u;
+export const ropeDeck = (u: number) => u < ROPE_RAMP ? 1.5 + 0.36 * (u / ROPE_RAMP) ** 2 : 1.86 * Math.max(0, 1 - (u - ROPE_RAMP) / (1 - ROPE_RAMP));
+export const ROPE_RAMP = 0.6;
+/** Perfil del puente de madera: un arco alto para que la canoa pase por debajo. */
+export const archDeck = (u: number) => 0.78 * (1 + Math.cos(Math.PI * Math.min(1, u)));

@@ -83,6 +83,7 @@ const DEFAULT_HUD: HudState = {
   cleared: false,
   nearHeat: false,
   promptKind: null,
+  promptAlt: null,
   nearExtinguisher: false,
   promptAt: null,
   spraying: false,
@@ -667,6 +668,7 @@ export default function App() {
     onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
     onAction: () => engineRef.current?.activityAction(),
     onLeave: () => engineRef.current?.activityLeave(),
+    onSkip: () => engineRef.current?.skipCaption(),
   }), []);
 
   const toggleMute = useCallback(() => {
@@ -879,6 +881,8 @@ export default function App() {
               promptKind={hud.promptKind}
               promptLabel={hud.promptLabel}
               promptCamp={hud.promptCamp}
+              promptAlt={hud.promptAlt}
+              onSwap={() => engineRef.current?.swapPrompt()}
               treat={hud.treat}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}

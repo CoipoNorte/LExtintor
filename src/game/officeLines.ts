@@ -10,6 +10,8 @@ export const BOOKS: Array<[title: string, author: string, place: string]> = [
   ["La divina comedia", "Dante Alighieri", "Italia"], ["Don Quijote de la Mancha", "Miguel de Cervantes", "España"], ["Hamlet", "William Shakespeare", "Inglaterra"],
   ["Frankenstein", "Mary Shelley", "Inglaterra"], ["Los miserables", "Victor Hugo", "Francia"], ["El principito", "Antoine de Saint-Exupéry", "Francia"],
   ["Fausto", "J. W. von Goethe", "Alemania"], ["La metamorfosis", "Franz Kafka", "Chequia"], ["Crimen y castigo", "Fiódor Dostoyevski", "Rusia"],
+  ["Los hermanos Karamázov", "Fiódor Dostoyevski", "Rusia"], ["El túnel", "Ernesto Sabato", "Argentina"], ["Cuento de Navidad", "Charles Dickens", "Inglaterra"],
+  ["Una mujer a la antigua", "Louisa May Alcott", "Estados Unidos"],
   ["Anna Karénina", "León Tolstói", "Rusia"], ["Libro del desasosiego", "Fernando Pessoa", "Portugal"], ["Pippi Calzaslargas", "Astrid Lindgren", "Suecia"],
   ["Moby Dick", "Herman Melville", "Estados Unidos"], ["Mujercitas", "Louisa May Alcott", "Estados Unidos"], ["Beloved", "Toni Morrison", "Estados Unidos"],
   ["Ana de las Tejas Verdes", "L. M. Montgomery", "Canadá"], ["Popol Vuh", "Pueblo k'iche'", "Guatemala"], ["Pedro Páramo", "Juan Rulfo", "México"],
@@ -19,6 +21,22 @@ export const BOOKS: Array<[title: string, author: string, place: string]> = [
   ["Huasipungo", "Jorge Icaza", "Ecuador"], ["Doña Bárbara", "Rómulo Gallegos", "Venezuela"], ["Memorias póstumas de Blas Cubas", "Machado de Assis", "Brasil"],
   ["Cuentos de la selva", "Horacio Quiroga", "Uruguay"], ["Yo el Supremo", "Augusto Roa Bastos", "Paraguay"], ["El reino de este mundo", "Alejo Carpentier", "Cuba"],
 ];
+
+/** Lo que se piensa ante cada cuadro; el orden es el de `artMotif`. */
+export const ART_THOUGHTS: string[][] = [
+  ["Montañas al atardecer. Casi se siente el aire frío de la cumbre.", "El sol se va despacio, como quien no quiere molestar."],
+  ["El conejo fundador. Puso la primera piedra y el primer extintor.", "Qué mirada tan serena. Seguro que siempre sabía dónde estaba la salida."],
+  ["Bodegón con zanahoria. Sencillo, honesto y un poco apetitoso.", "La luz cae sobre la zanahoria como si fuera la única del mundo."],
+  ["Círculos y un cuadrado. No sé qué dice, pero me deja tranquilo.", "Mirándolo un rato, los colores parecen conversar."],
+];
+/** Los carteles enseñan una clase de fuego. */
+export const POSTER_LESSONS: Record<"A" | "B" | "C" | "D" | "K", string> = {
+  A: "Clase A: madera, papel y tela. Agua o polvo ABC, apuntando a la base.",
+  B: "Clase B: líquidos inflamables. Espuma, CO₂ o polvo. El agua los esparce.",
+  C: "Clase C: equipos eléctricos. CO₂ o polvo, y corta la corriente. Nunca agua: conduce.",
+  D: "Clase D: metales. Solo polvo especial. El agua los hace estallar.",
+  K: "Clase K: aceite de cocina. Agente húmedo K. Con agua, el aceite salta en llamas.",
+};
 
 export const MAILS = [
   "Asunto: Simulacro del jueves. Traed zapatos cómodos.", "Asunto: ¿Quién se comió mi zanahoria? Tercer aviso.",

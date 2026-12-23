@@ -123,7 +123,7 @@ test("se sube al mirador, se mira con binoculares y se baja al suelo", async ({ 
     await talk.getByRole("button", { name }).click();
   };
   await answer("Binoculares");
-  await expect(page.locator(".act-lens")).toBeVisible();
+  await expect(page.locator(".act-lens:visible")).toBeVisible();
   await button(page, "Acercar").click();
   await expect(button(page, "Alejar")).toBeVisible();
   await button(page, "Soltar").click();
