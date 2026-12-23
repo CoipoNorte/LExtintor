@@ -37,7 +37,7 @@ export const HABITS: Record<string, Custom[]> = {
   "Coco": [["drum", "Pum, pum… así bailaba mi abuela."], ["sing", "♪ La, la… uy, casi. ♪"], ["dance"]],
   // Centro
   "Conejo Bombero": [["dust", "Una brasa en la manga. Costumbre."], ["lookout", "Ni una columna de humo. Así me gusta."], ["count", "Aguja, seguro, manguera. Bien."], ["stretch"]],
-  "Conejo Rescatista": [["count", "Vendas, suero… ¿y mi zanahoria?"], ["sing", "♪ Mmm-mmm… ♪"], ["wave"], ["warm"]],
+  "Caléndula": [["count", "Vendas, suero… ¿y mi zanahoria?"], ["sing", "♪ Mmm-mmm… ♪"], ["wave"], ["warm"]],
   "Conejo Instructor": [["write", "Simulacro sesenta y tres… silbato nuevo."], ["think", "¿Y si lo explico con zanahorias?"], ["salute"], ["dance", "Uno, dos, tango. Nadie mira."]],
   "Conejito Campista": [["hop", "¡Mira cuánto salto!", "¡El suelo es lava!"], ["laugh"], ["sniff", "¡Una hormiga con mochila!"], ["dance"]],
   "Conejita Campista": [["hop", "¡Te gano hasta el tronco!"], ["dance", "Soy la reina del bosque. He dicho."], ["wave"], ["count", "Uno, dos, cinco… ¡diez!"]],

@@ -96,7 +96,7 @@ export const SCENARIO_FOREST: ScenarioDef = {
     radius: 9,
     rabbits: [
       { id: "forest-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.8, z: 1.2, costume: "overol", look: CREW_LOOKS.bombero },
-      { id: "forest-center-rescatista", role: "rescatista", name: "Conejo Rescatista", x: 2.8, z: 1.2, costume: "rescatista", look: CREW_LOOKS.rescatista },
+      { id: "forest-center-rescatista", role: "rescatista", name: "Caléndula", x: 2.8, z: 1.2, costume: "rescatista", look: CREW_LOOKS.rescatista },
       { id: "forest-center-instructor", role: "instructor", name: "Conejo Instructor", x: 0, z: 2.4, costume: "lentes", look: CREW_LOOKS.instructor },
       { id: "forest-center-nino-1", role: "nino", name: "Conejito Campista", x: -3.4, z: 5.0, costume: "campero", scale: 0.6, look: CREW_LOOKS["nino-1"] },
       { id: "forest-center-nino-2", role: "nino", name: "Conejita Campista", x: 4.0, z: 5.8, costume: "campero", scale: 0.58, look: CREW_LOOKS["nino-2"] },

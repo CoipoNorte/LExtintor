@@ -467,6 +467,11 @@ button:disabled {
   color: #241b14;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(243, 176, 74, 0.3);
 }
+.edge-indicator.field .ei-core {
+  background: radial-gradient(circle at 35% 30%, #a8d989, #5f9a55);
+  color: #fffdf4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(143, 201, 122, 0.32);
+}
 .edge-indicator .ei-arrow {
   position: absolute;
   left: 50%;

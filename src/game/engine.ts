@@ -43,6 +43,9 @@ import { brookStreams, CORE, CROSSING, LAND_PATHS, LAND_SPOTS, LANDMARKS, type L
 import { KidRange } from "./campKids";
 import { LAND_LINES, WINE } from "./landLines";
 import { Larder } from "./larder";
+import { CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TALK } from "./fieldLines";
+import { loadField } from "./fieldSave";
+import { FieldWork } from "./fieldwork";
 import { generateLodgeLevel, LODGE_FOLK } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
@@ -54,7 +57,7 @@ import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOL
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
 import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, type WildKind } from "./wildPlaces";
-import { GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom, type Crop } from "./trailFurniture";
 import { COMPANION_GAMES, DIG_INTRO, FLORA_COSPLAY, FLORA_DIG_NO, FLORA_DIG_OK, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
@@ -574,6 +577,8 @@ function liquidDropColors(type: ExtinguisherType): [number, number] {
 
 const FLAME_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.4 2.8c.9 4-2 5.3-2 7.5 0 1.4 1 2.4 2.3 2.4 1.7 0 2.6-1.5 2.5-3.2 2.1 1.7 3.3 4.3 3.3 6.6A6.5 6.5 0 0 1 12 22.5a6.5 6.5 0 0 1-6.5-6.4c0-4.9 4.6-7.4 6.9-13.3Z"/></svg>';
+/** Huella: hay algo de campo por allí. */
+const FIELD_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.4" cy="11" r="2.2"/><circle cx="9.6" cy="6.6" r="2.3"/><circle cx="14.4" cy="6.6" r="2.3"/><circle cx="18.6" cy="11" r="2.2"/></svg>`;
 const STAIRS_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h5v-4h4.5v-4H17v-4h4"/><path d="M19 3.5v5h-5"/></svg>';
 
@@ -612,6 +617,8 @@ export class GameEngine {
   private quests = new TrailQuests(loadTrail());
   /** Fruta, canastas y manteles: sigue igual al cambiar de sitio. */
   private larder = new Larder();
+  /** Aves, bichitos heridos y hormigas. */
+  private field = new FieldWork(loadField());
   private kids: KidRange | null = null;
   /** Vecino que se ha apuntado a un pícnic o a un partido. */
   private guest: GameNpc | null = null;
@@ -663,6 +670,7 @@ export class GameEngine {
   private overlay: HTMLDivElement;
   private indicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
   private stairsIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
+  private fieldIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
   private hpBar: HTMLDivElement;
   private hpFill: HTMLElement;
   private fireBadges: HTMLDivElement[] = [];
@@ -986,6 +994,7 @@ export class GameEngine {
     this.overlay.className = "engine-overlay";
     for (let i = 0; i < MAX_FIRES + 2; i++) this.indicators.push(this.makeIndicator("fire"));
     this.stairsIndicator = this.makeIndicator("stairs");
+    this.fieldIndicator = this.makeIndicator("field");
     this.hpBar = document.createElement("div");
     this.hpBar.className = "fire-hp";
     this.hpBar.innerHTML = "<i></i>";
@@ -1035,10 +1044,10 @@ export class GameEngine {
     this.raf = requestAnimationFrame(this.tick);
   }
 
-  private makeIndicator(kind: "fire" | "stairs") {
+  private makeIndicator(kind: "fire" | "stairs" | "field") {
     const el = document.createElement("div");
     el.className = `edge-indicator ${kind}`;
-    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : STAIRS_SVG}</span>`;
+    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : kind === "field" ? FIELD_SVG : STAIRS_SVG}</span>`;
     el.style.display = "none";
     this.overlay.appendChild(el);
     return { el, arrow: el.firstElementChild as HTMLSpanElement };
@@ -1050,6 +1059,7 @@ export class GameEngine {
     this.arcade = null;
     this.quests.detach();
     this.larder.detach();
+    this.field.detach();
     this.kids = null;
     this.guest = null;
     this.gloom = 0;
@@ -1314,6 +1324,16 @@ export class GameEngine {
       say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
       hero: () => heroInfo(this.heroId).name,
       arcade: () => this.playArcade("carrots"),
+    });
+    if (scenario && place === "camp" && level.brooks) this.field.attach({
+      level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, confetti: this.confetti, player: this.player,
+      say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
+      hero: () => heroInfo(this.heroId).name,
+      free: (x, z) => this.nav?.nearestFree(x, z) ?? null,
+      medic: () => this.npcs.find((n) => n.role === "rescatista") ?? null,
+      camera: (species) => this.playArcade("photo", species),
+      ants: () => this.playArcade("ants"),
+      points: (count) => { this.scenarioPoints += count; this.saveScenarioProgress(); },
     });
     if (place === "trail") this.quests.attach({
       level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, embers: this.embers, confetti: this.confetti, player: this.player,
@@ -3917,6 +3937,10 @@ export class GameEngine {
       return;
     }
     if (optionId !== "close" && !npc) return;
+    if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
+      this.emitHud();
+      return;
+    }
     if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.emitHud(); return; }
     if (optionId === "buu-more") {
       this.talkToBuu();
@@ -4145,7 +4169,7 @@ export class GameEngine {
   }
 
   /** Abre un minijuego con su propio escenario. */
-  private playArcade(id: ArcadeId) {
+  private playArcade(id: ArcadeId, subject?: number) {
     const pal = this.pal;
     if (GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.camp?.comment(heroInfo(this.heroId).name, NEED_GUIDE); return; }
     this.guide?.end();
@@ -4164,10 +4188,82 @@ export class GameEngine {
       bell: () => audio.office("bowl", 1),
       buzz: (pattern) => { navigator.vibrate?.(pattern); },
       speak: (ch) => this.speak(ch),
-      reward: (_id, count) => this.larder.harvest(count),
+      subject,
+      reward: (game, count) => {
+        if (game === "carrots") this.larder.harvest(count);
+        else if (game === "photo") this.photoTaken();
+      },
     });
     this.emitHud();
   }
+  /** Foto al álbum. Las etapas se celebran al volver con Lola o Anya. */
+  private photoTaken() {
+    const tier = this.field.snap();
+    const { size } = this.field.save.birds;
+    if (tier) this.callbacks.onToast(`¡${PHOTO_TIERS[tier - 1]} aves en el álbum! Cuéntaselo a Lola o a Anya.`, "good");
+    else this.callbacks.onToast(`Álbum de aves: ${size} de ${PHOTO_TIERS[2]}.`, "good");
+  }
+  /** Lola y Anya comparten el mismo álbum. */
+  private photoOption(): ScenarioDialogueOption[] {
+    return this.place === "camp" && this.level.brooks ? [{ id: "photo-menu", label: this.field.photo ? "Las fotos" : "Fotografiar aves" }] : [];
+  }
+  private choosePhotoDialogue(id: string, npc: GameNpc): boolean {
+    const { field } = this;
+    const by = npc.name === "Anya" ? "Anya" as const : "Lola" as const;
+    const lines = PHOTO_LINES[by];
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc.name, text, options);
+    if (id === "photo-menu") {
+      const tier = field.tierJustDone;
+      const { size } = field.save.birds;
+      if (tier) {
+        field.celebrate();
+        say(lines.tiers[tier - 1], tier === 3 ? [{ id: "photo-suit", label: "¡Gracias!" }] : [{ id: "photo-go", label: "¡A por la siguiente!" }, { id: "close", label: "Luego sigo" }]);
+      } else if (field.photo) say("La señal te lleva hasta ella. Al llegar, pasos cortos y mucha calma.", [{ id: "close", label: "¡Voy!" }, { id: "photo-stop", label: "Dejarlo por hoy" }]);
+      else say(size >= PHOTO_TIERS[2] ? this.nextLine("photo-again", PHOTO_AGAIN) : size ? `Llevamos ${size} de ${PHOTO_TIERS[2]}. ¿Seguimos?` : lines.ask, [{ id: "photo-go", label: "¡Vamos!" }, { id: "close", label: "Ahora no" }]);
+    } else if (id === "photo-go") { field.stop(); field.startPhotos(by, this.player); say(lines.go); }
+    else if (id === "photo-stop") { field.stop(); say("Las aves no se van a ninguna parte. Bueno, sí. Pero vuelven."); }
+    else if (id === "photo-suit") { this.closeScenarioDialogue(); this.callbacks.onUnlock("chick"); }
+    else return false;
+    return true;
+  }
+  /** Caléndula: el rescate, sus motivos y los consejos de siempre. */
+  private chooseRescueDialogue(id: string, npc: GameNpc): boolean {
+    const { field } = this;
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc.name, text, options);
+    const go = [{ id: "bug-go", label: "¡Vamos!" }, { id: "bug-why", label: "¿Por qué lo haces?" }, { id: "close", label: "Ahora no" }];
+    if (id === "bug-ask") say(CALENDULA.ask, go);
+    else if (id === "bug-why") say(this.nextLine("bug-why", CALENDULA.why), go);
+    else if (id === "bug-go") { field.stop(); field.startRescue(this.player); say(RESCUE_TALK(field.rescue!.bug)); }
+    else if (id === "bug-stop") { field.stop(); say(CALENDULA.stop); }
+    else if (id === "bug-tip") { say(this.rescueTip(npc), [{ id: "bug-tip", label: "Cuéntame más" }, { id: "close", label: "¡Gracias!" }]); }
+    else return false;
+    return true;
+  }
+
+  private rescueTip(npc: GameNpc): string {
+    const tips = [
+      "Cuando un conejo tiembla de pánico, acércate sin correr y mantén Acción cerca de él. Se calmará y se irá a un lugar seguro.",
+      "El pánico se contagia: si muchos focos arden a la vez, los conejos corren sin rumbo. Apaga primero el que esté junto a una salida.",
+      "Un lugar seguro es amplio, sin humo y con dos salidas despejadas. El centro del campamento es uno de ellos.",
+      "Si el humo te rodea, busca una zona abierta y agáchate. El aire fresco está cerca del suelo.",
+      "Calmar a un conejo también te da tiempo extra. A veces es mejor salvar a uno que apagar un foco lejano.",
+      "Los focos nacen en la maleza seca, los troncos y las cajas de leña. Revisa el perímetro del campamento.",
+      "Antes de apagar, mira la clase del fuego. El agua sirve para madera, papel y tela; en líquidos o electricidad puede ser peligrosa.",
+      "Un extintor se usa de cerca: quita el seguro, apunta a la base de la llama y barre de un lado a otro.",
+      "Si el fuego es más alto que tú o ya no puedes acercarte, aléjate y avisa. Tu seguridad va primero.",
+      "En primeros auxilios, recuerda el orden: proteger, avisar y socorrer. No muevas a nadie herido si no es necesario.",
+      "Para una quemadura leve, usa agua fresca durante varios minutos. No revientes las ampollas ni pongas hielo.",
+      "En una oleada, descansa entre tandas en el centro. Ahí no nacen focos y puedes hablar con nosotros.",
+      "Los conejos bomberos del campamento conocen cada sendero. Si te pierdes, vuelve al centro y sigue los arcos de madera.",
+      "El Control Contra Focos te ayuda a apagar más rápido los fuegos de madera. Pídeselo al Conejo Bombero cuando tengas puntos.",
+      ...RESCUE_MORE,
+      ...(PERSONAL[npc.name] ?? []),
+    ];
+    const text = tips[this.scenarioTipIndex % tips.length];
+    this.scenarioTipIndex += 1;
+    return text;
+  }
+
   private closeArcade() {
     if (!this.arcade) return;
     this.arcade.dispose();
@@ -4193,7 +4289,7 @@ export class GameEngine {
   private openLolaMenu(npc: GameNpc) {
     const following = this.mate === "lola";
     this.openScenarioDialogue(npc, npc.name, following ? this.nextLine("lola-with", LOLA_WITH) : this.nextLine("lola-hello", LOLA_HELLO), [
-      ...(following && this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : []), { id: "nature-menu", label: "Cuéntame algo" }, { id: "mate-life", label: "¿Y tú, qué tal?" },
+      ...(following && this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : []), ...this.photoOption(), { id: "nature-menu", label: "Cuéntame algo" }, { id: "mate-life", label: "¿Y tú, qué tal?" },
       following ? { id: "mate-bye", label: "Despedir" } : { id: "mate-join", label: "Acompáñame" },
       { id: "close", label: "Nada" },
     ]);
@@ -4202,7 +4298,7 @@ export class GameEngine {
   private openAnyaMenu(npc: GameNpc) {
     if (this.mate === "anya") {
       this.openScenarioDialogue(npc, npc.name, this.nextLine("anya-with", ANYA_WITH), [
-        ...(this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : [{ id: "fox-tip", label: "Un consejo" }]), { id: "nature-menu", label: "Háblame del bosque" }, { id: "mate-life", label: "¿Y tú, qué tal?" },
+        ...(this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : [{ id: "fox-tip", label: "Un consejo" }]), ...this.photoOption(), { id: "nature-menu", label: "Háblame del bosque" }, { id: "mate-life", label: "¿Y tú, qué tal?" },
         { id: "mate-bye", label: "Despedir" }, { id: "close", label: "Nada" },
       ]);
       return;
@@ -4499,30 +4595,12 @@ export class GameEngine {
     }
 
     if (npc.role === "rescatista") {
-      const tips = [
-        "Cuando un conejo tiembla de pánico, acércate sin correr y mantén Acción cerca de él. Se calmará y se irá a un lugar seguro.",
-        "El pánico se contagia: si muchos focos arden a la vez, los conejos corren sin rumbo. Apaga primero el que esté junto a una salida.",
-        "Un lugar seguro es amplio, sin humo y con dos salidas despejadas. El centro del campamento es uno de ellos.",
-        "Si el humo te rodea, busca una zona abierta y agáchate. El aire fresco está cerca del suelo.",
-        "Calmar a un conejo también te da tiempo extra. A veces es mejor salvar a uno que apagar un foco lejano.",
-        "Los focos nacen en la maleza seca, los troncos y las cajas de leña. Revisa el perímetro del campamento.",
-        "Antes de apagar, mira la clase del fuego. El agua sirve para madera, papel y tela; en líquidos o electricidad puede ser peligrosa.",
-        "Un extintor se usa de cerca: quita el seguro, apunta a la base de la llama y barre de un lado a otro.",
-        "Si el fuego es más alto que tú o ya no puedes acercarte, aléjate y avisa. Tu seguridad va primero.",
-        "En primeros auxilios, recuerda el orden: proteger, avisar y socorrer. No muevas a nadie herido si no es necesario.",
-        "Para una quemadura leve, usa agua fresca durante varios minutos. No revientes las ampollas ni pongas hielo.",
-        "En una oleada, descansa entre tandas en el centro. Ahí no nacen focos y puedes hablar con nosotros.",
-        "Los conejos bomberos del campamento conocen cada sendero. Si te pierdes, vuelve al centro y sigue los arcos de madera.",
-        "El Control Contra Focos te ayuda a apagar más rápido los fuegos de madera. Pídeselo al Conejo Bombero cuando tengas puntos.",
-        ...RESCUE_MORE,
-        ...(PERSONAL[npc.name] ?? []),
-      ];
-      const text = tips[this.scenarioTipIndex % tips.length];
-      this.scenarioTipIndex += 1;
-      this.openScenarioDialogue(npc, npc.name, text);
+      const busy = !!this.field.rescue;
+      this.openScenarioDialogue(npc, npc.name, busy ? this.field.tracker ?? CALENDULA.late : this.nextLine("calendula", CALENDULA.hello), busy
+        ? [{ id: "close", label: "¡Sigamos!" }, { id: "bug-stop", label: "Dejarlo" }]
+        : [{ id: "bug-ask", label: "¿Necesitas ayuda?" }, { id: "bug-tip", label: "Un consejo" }, { id: "close", label: "¡Hasta luego!" }]);
       return;
     }
-
     if (npc.role === "instructor") {
       if (this.scenarioTimedOut) {
         this.openScenarioDialogue(
@@ -4582,7 +4660,7 @@ export class GameEngine {
       "El Conejo Bombero siempre dice que el extintor correcto es el que se usa a tiempo. ¡Y tiene razón!",
       "Si alguna vez te pierdes, busca el centro seguro: la casona de madera y los arcos son la mejor señal.",
       "Aprender de seguridad es como aprender a nadar: hay que practicar poco a poco, sin miedo a equivocarse.",
-      "El Conejo Rescatista sabe muchísimo de primeros auxilios. Pregúntale cuando quieras; siempre tiene un consejo nuevo.",
+      "Caléndula, la rescatista, sabe muchísimo de primeros auxilios. Pregúntale cuando quieras; siempre tiene un consejo nuevo.",
       "En el bosque también se aprende a cuidar a los demás. Si un compañero está asustado, acércate y acompáñalo.",
       "Las mesas de picnic del centro son mi lugar favorito. Allí merendamos y compartimos zanahorias con los más pequeños.",
       "El asador se enciende solo para la cena. Si ves humo raro, avísame: ¡el picnic puede esperar!",
@@ -5632,6 +5710,8 @@ export class GameEngine {
     this.quests = new TrailQuests(loadTrail());
     this.larder.detach();
     this.larder = new Larder();
+    this.field.detach();
+    this.field = new FieldWork(loadField());
     this.night = false;
     this.xUsed = false;
     this.talkCounts.clear();
@@ -6479,11 +6559,11 @@ export class GameEngine {
     this.gyro?.dispose();
     this.gyro = on ? new Gyro((yaw, pitch) => {
       if (this.paused || this.inDialogue) return;
-      if (this.arcade) { if (this.arcade.id === "bow") { this.arcade.input.drag.x += yaw / 0.55; this.arcade.input.drag.y -= pitch / 0.55; } }
+      if (this.arcade) { if (this.arcade.id !== "bow" && GAZED.includes(this.arcade.id)) { this.arcade.input.drag.x -= yaw / 0.6; this.arcade.input.drag.y += pitch / 0.6; } else if (this.arcade.id === "bow") { this.arcade.input.drag.x += yaw / 0.55; this.arcade.input.drag.y -= pitch / 0.55; } }
       else this.camp?.turnGaze(yaw, pitch);
     }) : null;
   }
-  private get gyroLook() { return !!this.gyro && (this.arcade ? this.arcade.id === "bow" : !!this.camp?.gazing); }
+  private get gyroLook() { return !!this.gyro && (this.arcade ? GAZED.includes(this.arcade.id) : !!this.camp?.gazing); }
 
   activityAction() {
     if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
@@ -6713,7 +6793,7 @@ export class GameEngine {
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
-    const speed = 3.9;
+    const speed = 3.9 * this.field.pace;
     const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
     const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
     const kv = 1 - Math.exp(-20 * dt);
@@ -7021,7 +7101,7 @@ export class GameEngine {
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
         sit: free?.sit || deed?.sit,
-        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore || !!this.quests.garden?.tool || !!this.larder.hands && calmHands),
+        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore || !!this.quests.garden?.tool || !!this.larder.hands && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
@@ -7244,7 +7324,8 @@ export class GameEngine {
     if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
     if (running) this.quests.update(dt, t);
-    if (running) this.larder.update(dt, !calmHands || !!this.camp?.active);
+    if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
+    if (running) this.field.update(dt, calmHands);
     if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name);
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
@@ -7522,6 +7603,9 @@ export class GameEngine {
     };
 
     let used = 0;
+    const lead = this.field.beacon;
+    if (running && lead && this.place === "camp") place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
+    else if (this.fieldIndicator.el.style.display !== "none") this.fieldIndicator.el.style.display = "none";
     const { beacon } = this.quests;
     if (running && beacon && !this.quests.busy) place(this.indicators[used++], beacon.x, 0.5, beacon.z, Math.hypot(beacon.x - this.player.x, beacon.z - this.player.z));
     if (running) {
@@ -7882,6 +7966,8 @@ export class GameEngine {
         // Conejo del centro seguro: pasea tranquilo, pero se queda quieto al hablar.
         if (npc.role === "zorro") {
           // Se mueve por su cuenta (foxAlly.ts).
+        } else if (this.field.leads(npc)) {
+          // Lleva la otra punta de la camilla (fieldwork.ts).
         } else if (talking || npc.habit?.still || npc === this.guest) {
           npc.vx = 0;
           npc.vz = 0;
@@ -8092,7 +8178,7 @@ export class GameEngine {
       return list;
     }
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
-    for (const { id, label, x, z, run } of [...this.quests.options(), ...(calmLand ? this.larder.options() : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, x, z, run } of [...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
@@ -8425,7 +8511,7 @@ export class GameEngine {
             } : null,
             indoors: this.indoors,
             tent: this.place === "tent" ? this.level.layoutName : null,
-            quest: (this.place === "trail" ? this.quests.tracker : null) ?? this.larder.tracker,
+            quest: (this.place === "trail" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
             wild: this.place === "trail" || this.place === "ancient" ? this.place : null,
             companion: this.pal?.npc.name ?? null,
             companionKind: this.pal?.kind ?? null,

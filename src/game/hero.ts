@@ -60,6 +60,8 @@ HEROES.push(suit("buu", { id: "buu-floral", outfit: "Sábana de flores", title: 
 
 HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
 Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", key: "wood", color: "#b5824f" });
+HEROES.splice(4, 0, suit("cream", { id: "chick", outfit: "Disfraz de Ave", title: "Pollo de guardia", about: "Cosido a mano, muy suave y nada discreto. Las aves se fían. Los demás se ríen, pero con cariño." }));
+Object.assign(HEROES[4], { unlock: "Fotografía las quince aves del Forestal con Lola o Anya.", key: "chick", color: "#f7cf45" });
 HEROES.push({
   id: "flora", who: "flora", outfit: "Vestido claro", kind: "rabbit", name: "Flora", title: "Florista del sendero",
   about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.",

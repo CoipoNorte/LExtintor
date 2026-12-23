@@ -94,7 +94,7 @@ export function modelCatalog(): CatalogGroup[] {
     { id: "camp", label: "Campamento", items: [
       critter("anya", "Anya", "Líder Campista", FOX_LOOKS.anya, "campero"),
       critter("bombero", "Conejo Bombero", "Apaga lo que otros no ven", CREW_LOOKS.bombero, "overol"),
-      critter("rescatista", "Conejo Rescatista", "Botiquín y calma", CREW_LOOKS.rescatista, "rescatista"),
+      critter("rescatista", "Caléndula", "Botiquín y calma", CREW_LOOKS.rescatista, "rescatista"),
       critter("instructor", "Conejo Instructor", "Organiza las oleadas", CREW_LOOKS.instructor, "lentes"),
       critter("olmo", "Olmo", "Guardabosques del mirador sur", CREW_LOOKS.vigia, "campero"),
       critter("sabina", "Sabina", "Guardabosques del mirador norte", CREW_LOOKS.vigiaNorte, "campero"),

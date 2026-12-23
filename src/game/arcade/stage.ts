@@ -10,7 +10,7 @@ import type { RabbitLook } from "../rabbitCast";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots";
+export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -26,6 +26,8 @@ export interface ArcadeHost {
   bell: () => void;
   buzz: (pattern: number | number[]) => void;
   speak: (ch: string) => void;
+  /** Qué se fotografía. */
+  subject?: number;
   /** Lo que se gana jugando y se lleva al mundo. */
   reward?: (id: ArcadeId, count: number) => void;
 }
@@ -119,7 +121,7 @@ export abstract class Arcade {
       kind: "arcade", active: true, view: "bow",
       hint: this.over ? null : this.hint,
       action: this.over ? "Otra vez" : this.action(),
-      leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : "Volver al sendero" : "Dejarlo",
+      leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "ants" ? "Levantarse" : "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),
       caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
       stats: this.stats(), meter: this.over ? null : this.meter(),

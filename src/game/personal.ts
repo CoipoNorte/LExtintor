@@ -39,7 +39,7 @@ export const PERSONAL: Record<string, string[]> = {
   "Coco": ["Mi tambor es de un árbol que tiró una tormenta. Así sigue sonando.", "Desafino al cantar, y no pienso dejar de cantar por eso.", "A mi abuela le gustaba bailar en la cocina. Yo toco para esa cocina."],
   // Oficios del centro
   "Conejo Bombero": ["Fuera de turno hago maquetas de barcos. Tengo la paciencia toda gastada en mástiles.", "Mi hija quiere ser astronauta. Le he dicho que allí arriba tampoco hay enchufes seguros.", "Mi primer día me temblaban las patas. Me dijeron: «Que tiemblen, pero que caminen»."],
-  "Conejo Rescatista": ["Canto muy bajito mientras vendo. Nadie se ha quejado, y a mí me ayuda.", "Empecé en esto porque alguien se quedó conmigo una noche en un hospital. No supe su nombre.", "En mis días libres hago mermelada. Curar y remover: es casi lo mismo."],
+  "Caléndula": ["Canto muy bajito mientras vendo. Nadie se ha quejado, y a mí me ayuda.", "Empecé en esto porque alguien se quedó conmigo una noche en un hospital. No supe su nombre.", "En mis días libres hago mermelada. Curar y remover: es casi lo mismo."],
   "Conejo Instructor": ["Fui un alumno malísimo. Por eso explico todo tres veces, sin enfadarme.", "Tengo una colección de silbatos. Mi pareja tiene una colección de tapones para los oídos.", "Bailo tango los jueves. Se me da regular, pero la postura es impecable."],
   "Sabina": ["Escribo haikus en el parte del tiempo. La central aún no se ha quejado: «Nube pequeña. / El río sigue abajo. / Viento del este».", "Juego al ajedrez por banderines. Tardo dos semanas por partida y me encanta.", "Dejé la ciudad por una temporada. Hace once años de esa temporada."],
 };

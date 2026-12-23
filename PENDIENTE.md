@@ -14,10 +14,7 @@ Hecho en 0.24: sendero recreativo. Carpa de Flora, fogata y troncos tallados, p�
 
 Hecho en 0.25: Forestal ampliado a 104×90 con seis arroyos conectados. Viñedo y bodega, cocina con ollas gigantes y mesas largas, peques, huerta con minijuego de zanahorias, frutales que se riegan y canastas que se quedan en los manteles hasta el pícnic.
 
-## I. Actividades del Forestal (pedido del 23-12-2026, para la 0.26)
-- [ ] Atrapar hormigas en primera persona, mirando el suelo.
-- [ ] Fotografiar aves: Lola o Anya lo ofrecen al hablar. Ir rápido a los puntos donde se han avistado, frenar al acercarse para no espantarlas y, con acción, mirar por la cámara y hacer la foto. Series de 5, 10 y 15; al completarlo todo, traje Disfraz de Ave (pollo).
-- [ ] Rescatista de insectos: lo activa el conejo rescatista del centro (ponerle un nombre bonito). Especies protegidas pisadas: ir a puntos concretos en unos segundos, poner al bichito en una camilla demasiado grande y llevarlo entre los dos a la carpa de primeros auxilios. No se cae, pero al tambalear se pierde tiempo.
+Hecho en 0.26: actividades del Forestal. Hormigas en primera persona, álbum de quince aves con Lola o Anya (Disfraz de Ave) y rescate de bichitos protegidos con Caléndula.
 
 ## F. Laboratorio secreto
 - [ ] Mejor aspecto de laboratorio.

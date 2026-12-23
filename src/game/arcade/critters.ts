@@ -8,20 +8,20 @@ const eye = (b: Builder, g: THREE.Object3D, x: number, y: number, z: number, r: 
 };
 
 /** Pajarito que mira hacia +x, con alas articuladas. */
-export function buildBird(b: Builder, coat = "#5f9fd0", belly = "#fbe9c8") {
+export function buildBird(b: Builder, coat = "#5f9fd0", belly = "#fbe9c8", wing = "#4a86b8") {
   const root = new THREE.Group();
   b.sphere(root, 0, 0, 0, 0.3, coat, 0.92).scale.x = 0.7;
   b.sphere(root, 0.06, -0.08, 0, 0.25, belly, 0.8).scale.x = 0.55;
   b.sphere(root, 0.24, 0.2, 0, 0.21, coat);
   b.taper(root, 0.49, 0.18, 0, 0.065, 0.004, 0.17, "#f0a23c", 8).rotation.z = -Math.PI / 2;
   for (const s of [-1, 1]) { eye(b, root, 0.33, 0.25, s * 0.13, 0.06, new THREE.Vector3(0.45, 0, s * 0.9)); b.sphere(root, 0.33, 0.13, s * 0.17, 0.04, "#f4a39a", 0.6); }
-  for (const [k, a] of [[-0.05, 0.25], [0, 0], [0.05, -0.2]]) { const f = b.sphere(root, -0.42, 0.03 + k, k, 0.05, "#4a86b8", 0.6); f.scale.x = 0.34; f.rotation.z = a; }
-  for (let i = 0; i < 3; i++) b.taper(root, 0.2 - i * 0.05, 0.44 - i * 0.02, 0, 0.035, 0.003, 0.14, "#4a86b8", 5).rotation.z = 0.35 + i * 0.3;
+  for (const [k, a] of [[-0.05, 0.25], [0, 0], [0.05, -0.2]]) { const f = b.sphere(root, -0.42, 0.03 + k, k, 0.05, wing, 0.6); f.scale.x = 0.34; f.rotation.z = a; }
+  for (let i = 0; i < 3; i++) b.taper(root, 0.2 - i * 0.05, 0.44 - i * 0.02, 0, 0.035, 0.003, 0.14, wing, 5).rotation.z = 0.35 + i * 0.3;
   const wings = [-1, 1].map((s) => {
     const hinge = new THREE.Group();
     hinge.position.set(0, 0.06, s * 0.24);
-    const w = b.sphere(hinge, -0.08, 0, s * 0.16, 0.17, "#4a86b8", 0.24); w.scale.x = 0.36;
-    const t = b.sphere(hinge, -0.16, 0.005, s * 0.24, 0.1, "#fbe9c8", 0.22); t.scale.x = 0.22;
+    const w = b.sphere(hinge, -0.08, 0, s * 0.16, 0.17, wing, 0.24); w.scale.x = 0.36;
+    const t = b.sphere(hinge, -0.16, 0.005, s * 0.24, 0.1, belly, 0.22); t.scale.x = 0.22;
     root.add(hinge);
     return { hinge, side: s };
   });
