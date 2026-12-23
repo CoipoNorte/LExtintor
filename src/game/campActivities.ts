@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
+import type { Haul } from "./landFurniture";
+import { LAND_GUESTS } from "./landLines";
 import type { AudioEngine } from "./audio";
 import type { Builder } from "./builder";
 import { buildFurniture, TOWER_PLATFORM_Y } from "./furniture";
@@ -93,6 +95,8 @@ export interface CampHost {
   /** Lo guardado del sendero. */
   trail?: { statues: () => ReadonlySet<number>; best: (id: string) => number | undefined; keep: (id: string, value: number) => boolean };
   tell: (name: string, text: string) => void;
+  /** Lo que se ha dejado en cada mantel. */
+  feast?: { on: (item: FurnitureDef) => readonly Haul[]; clear: (item: FurnitureDef) => void };
 }
 
 export interface CampSpot { kind: CampSpotKind; x: number; z: number; reach: number; item: FurnitureDef }
@@ -141,6 +145,7 @@ export function campSpots(level: LevelDef): CampSpot[] {
     else if (item.kind === "quilt") spots.push({ kind: "clouds", x: item.x, z: item.z, reach: 1.6, item });
     else if (item.kind === "altar") spots.push({ kind: "altar", ...front(0.9), reach: 1.5, item });
     else if (item.kind === "tower") spots.push({ kind: "tower", ...front(item.d / 2 + 0.5), reach: 1.05, item });
+    else if (item.kind === "lodge") spots.push({ kind: "tent", ...front(item.d / 2 + 0.3), reach: 1.3, item });
     else if (item.kind === "tent" && item.variant !== 4) spots.push({ kind: "tent", ...front(item.d / 2), reach: 1.45, item });
   }
   return spots;
@@ -284,7 +289,7 @@ export class CampLife {
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
       case "canoe": return this.host.level.wild ? "Carrera de canoas" : "Navegar";
-      case "tent": return spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
+      case "tent": return spot.item.kind === "lodge" ? spot.item.variant ? "Entrar a la cocina" : "Entrar a la bodega" : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
       case "gallery": return "Galería de arco";
       case "race": return "Carrera de caracoles";
       case "birds": return "Vuelo de pájaros";
@@ -338,11 +343,11 @@ export class CampLife {
     }
     const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", canoe: host.level.wild ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
     if (game) { host.arcade?.(game); return; }
-    if (spot.kind === "tent" && spot.item.variant === 5) { host.enterTent(spot.item); return; }
-    if (host.level.wild && ["fishing", "picnic", "paddles"].includes(spot.kind)) {
+    if (spot.kind === "tent" && (spot.item.kind === "lodge" || spot.item.variant === 5)) { host.enterTent(spot.item); return; }
+    if ((host.level.wild ? ["fishing", "picnic", "paddles"] : ["picnic", "paddles"]).includes(spot.kind)) {
       this.spot = spot;
       const pal = host.pal()?.name;
-      const guest = GUEST_NAMES.map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
+      const guest = (host.level.wild ? GUEST_NAMES : LAND_GUESTS).map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
       this.guest = guest ?? null;
       if (spot.kind === "fishing") {
         host.ask("El agua está clarísima. ¿Con calma, o a ver quién saca más?", [{ id: "act-solo", label: "Pescar con calma" }, { id: "act-derby", label: `Competir con ${pal ?? guest}` }, { id: "close", label: "Ahora no" }]);

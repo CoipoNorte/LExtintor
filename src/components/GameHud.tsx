@@ -8,7 +8,7 @@ import { EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS } from "@/game/extinguishers";
 import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
 import Minimap from "./Minimap";
-import { BugIcon, ClockIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon } from "./Icons";
+import { BugIcon, ClockIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "./Icons";
 
 export interface ToastItem {
   id: number;
@@ -102,12 +102,13 @@ export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
   if (tutorial) return tutorial.message.slice(0, tutorial.revealed);
   if (scenario) {
-    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Habla con Flora o mira la mesa del fondo." : "Curiosea un poco. La salida está en la lona.";
+    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Habla con Flora o mira la mesa del fondo." : /^(Bodega|Cocina)/.test(scenario.tent) ? "Curiosea y charla. La salida está en la alfombrilla." : "Curiosea un poco. La salida está en la lona.";
     if (scenario.indoors) return "Habla con Anya, la Líder Campista.";
     if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Pasea sin prisa. Al este, la carpa de Flora; al oeste, los juegos." : "Mira, escucha y respira.";
     if (scenario.duel) return null;
     if (scenario.timedOut) return "Los conejos bomberos están apagando lo que quedó.";
     if (scenario.waveActive) return scenario.remaining > 0 ? `Faltan ${scenario.remaining} focos por salir.` : "¡Últimos focos de la oleada!";
+    if (scenario.quest) return scenario.quest;
     return scenario.wave === 0 ? "Habla con el Conejo Instructor para empezar una oleada." : null;
   }
   if (hud.cleared) return "¡Piso despejado! Busca la escalera.";
@@ -167,6 +168,9 @@ export default function GameHud({
           {isFullscreen ? <ExitFullscreenIcon className="h-3.5 w-3.5" /> : <FullscreenIcon className="h-3.5 w-3.5" />}
         </button>
       )}
+      {scenario && !scenario.duel && level?.landmarks && (
+        <button type="button" className="hud-btn" onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
+      )}
       <button type="button" className="hud-btn" onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
     </div>
   );
@@ -180,7 +184,7 @@ export default function GameHud({
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
       <div className="hud-column" style={{
-        maxWidth: `calc((100% - ${scenario ? "108px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
+        maxWidth: `calc((100% - ${scenario ? level?.landmarks ? "146px" : "108px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
         transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : !scenario?.indoors && (

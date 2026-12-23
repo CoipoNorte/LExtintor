@@ -62,6 +62,15 @@ export function RouteMapOverlay({
   heroColor: string;
   onClose: () => void;
 }) {
+  if (level?.landmarks) return (
+    <Modal wide label="Mapa del Forestal">
+      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow="Forestal · en pausa" title="Mapa del Forestal" subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
+      <div className="mx-auto mt-3 max-w-[min(100%,72vh)] rounded-2xl border border-ink/12 bg-white/45 p-2">
+        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
+      </div>
+      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
+    </Modal>
+  );
   return (
     <Modal wide label="Mapa del piso">
       <MenuHeader

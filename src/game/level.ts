@@ -3,10 +3,13 @@ import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./ba
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 import type { ScenarioId } from "./scenarios";
 import type { WildMap } from "./wildPlaces";
+import { crossingRails } from "./campLands";
+import type { StreamDef } from "./waterways";
 
 export const GENERATOR_VERSION = 18;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
   | "crossing" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
+  | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar";
 
 export interface FurnitureDef {
@@ -172,6 +175,10 @@ export interface LevelDef {
   scenario?: ScenarioId;
   /** Sendero o bosque antiguo: aguas y caminos propios. */
   wild?: WildMap;
+  /** Arroyos que bajan por el campamento, además de su río. */
+  brooks?: StreamDef[];
+  /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
+  lodge?: number;
   rooms: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
@@ -215,6 +222,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente", fireplace: "chimenea", bunk: "litera", trophies: "vitrina", campmap: "mapa del bosque",
   cot: "catre", nightstand: "mesita", gear: "equipo", dream: "atrapasueños", terrarium: "terrario",
   crossing: "puente de troncos", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
+  lodge: "cabaña", vine: "hilera de vides", cask: "barrica", longtable: "mesa larga", carrots: "bancal de zanahorias", fruittree: "árbol frutal", well: "pozo", scarecrow: "espantapájaros", stall: "puesto de la huerta", signpost: "cartel", pot: "olla gigante",
   blanket: "manta de pícnic", court: "cancha de paletas", quilt: "colcha", gallery: "puesto de tiro con arco", snailtrack: "pista de caracoles", birdhouse: "casita de pájaros", hive: "colmena", plot: "bancal", tools: "herramienta de jardín", altar: "mesa de las tallas",
 };
 const COLS = 4;
@@ -817,6 +825,9 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
   target: 0.65,
   canoe: 0.7,
   tower: 0.68,
+  fruittree: 0.5,
+  lodge: 0.98,
+  longtable: 0.94,
   snailtrack: 0.8,
   hive: 0.8,
   tools: 0.7,
@@ -834,8 +845,10 @@ export function furnitureCollider(f: FurnitureDef): Rect | null {
 
 /** Barandillas de los puentes: por los lados no se sube ni se cae. */
 function bridgeRails(level: LevelDef): Rect[] {
-  return level.furniture.filter((f) => f.kind === "bridge").flatMap((f) => [-1, 1].map((side) => (
-    { x: f.x + side * (f.w / 2 - 0.06), z: f.z, w: 0.12, d: f.d - 1.5 })));
+  // Los puentes de troncos que se cruzan andando también tienen barandilla.
+  const logs = level.brooks ? level.furniture.filter((f) => f.kind === "crossing").flatMap(crossingRails) : [];
+  return logs.concat(level.furniture.filter((f) => f.kind === "bridge").flatMap((f) => [-1, 1].map((side) => (
+    { x: f.x + side * (f.w / 2 - 0.06), z: f.z, w: 0.12, d: f.d - 1.5 }))));
 }
 
 export function levelColliders(level: LevelDef): Rect[] {

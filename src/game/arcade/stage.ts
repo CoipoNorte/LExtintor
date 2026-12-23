@@ -10,7 +10,7 @@ import type { RabbitLook } from "../rabbitCast";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees";
+export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -26,6 +26,8 @@ export interface ArcadeHost {
   bell: () => void;
   buzz: (pattern: number | number[]) => void;
   speak: (ch: string) => void;
+  /** Lo que se gana jugando y se lleva al mundo. */
+  reward?: (id: ArcadeId, count: number) => void;
 }
 export interface ArcadeStat { label: string; value: string }
 
@@ -40,7 +42,9 @@ export abstract class Arcade {
   abstract readonly id: ArcadeId;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 190);
-  readonly input = { held: false, pressed: false, released: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 } };
+  readonly input = { held: false, pressed: false, released: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 },
+    /** Dedo o ratón, en alturas de pantalla desde el centro; null sin él. */
+    at: null as { x: number; y: number } | null };
   time = 0;
   over = false;
   /** Pide otra partida desde cero. */
@@ -115,7 +119,7 @@ export abstract class Arcade {
       kind: "arcade", active: true, view: "bow",
       hint: this.over ? null : this.hint,
       action: this.over ? "Otra vez" : this.action(),
-      leave: this.over ? "Volver al sendero" : "Dejarlo",
+      leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),
       caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
       stats: this.stats(), meter: this.over ? null : this.meter(),

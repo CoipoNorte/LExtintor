@@ -27,25 +27,34 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
   /** Una etiqueta junto al muro no debe cortarse con el borde del plano. */
   const inside = (v: number, half: number, max: number) => Math.min(max - half, Math.max(half, v));
   const here = level?.rooms.find((r) => hud.playerX >= r.x0 && hud.playerX < r.x1 && hud.playerZ >= r.z0 && hud.playerZ < r.z1);
+  /** Al aire libre: hierba, caminos y ríos en vez de salas y muebles. */
+  const outdoors = !!level?.landmarks;
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   return (
     <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
-      {level?.rooms.map((room) => (
+      {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
+      {level?.trails?.map((line, i) => (
+        <polyline key={i} points={line.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ")} fill="none" stroke="#ecd9a6" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+      {!outdoors && level?.rooms.map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
           fill={room.rug} className="map-paper" fillOpacity={room === here ? 1 : 0.5} />
       ))}
-      {expanded && level?.obstacles.map((o, i) => (
+      {expanded && !outdoors && level?.obstacles.map((o, i) => (
         <rect key={i} x={X(o.x - o.w / 2)} y={Y(o.z - o.d / 2)} width={o.w * k} height={o.d * k} rx="1.2" fill="#fffaf0" opacity="0.6" />
       ))}
-      {level?.walls.map((wall, i) => (
+      {level?.waters?.map(({ points, width: wide }, i) => (
+        <polyline key={i} points={points.map((p) => `${X(p.x).toFixed(1)},${Y(p.z).toFixed(1)}`).join(" ")} fill="none" stroke="#4b9cbd" strokeWidth={Math.max(1.3, wide * k)} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+      {!outdoors && level?.walls.map((wall, i) => (
         <rect key={i} x={X(wall.x - wall.w / 2)} y={Y(wall.z - wall.d / 2)} width={Math.max(1.8, wall.w * k)} height={Math.max(1.8, wall.d * k)} rx="0.9" fill={INK} opacity="0.75" />
       ))}
       {expanded && level?.portals.filter((p) => p.shortcut).map((p) => (
         <rect key={p.id} x={X(p.x - p.w / 2)} y={Y(p.z - p.d / 2)} width={p.w * k} height={p.d * k} rx="1.5" fill="#4fb8a4" />
       ))}
-      {expanded && level?.rooms.map((room) => (
+      {expanded && !outdoors && level?.rooms.map((room) => (
         <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK}>{room.name}</text>
       ))}
       {level?.debris.map((d, i) => (
@@ -55,7 +64,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
         </g>
       ))}
       {/* Los extintores se ven siempre: su silueta de verdad y su letra. */}
-      {level?.stations.map((st, i) => {
+      {!outdoors && level?.stations.map((st, i) => {
         const w = st.extinguisher.length > 2 ? 24 : st.extinguisher.length > 1 ? 20 : 16;
         return (
           <g key={i} transform={`translate(${inside(X(st.x), (w * size) / 2, W).toFixed(1)} ${inside(Y(st.z), 6.4 * size, H).toFixed(1)}) scale(${size})`}>
@@ -66,7 +75,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           </g>
         );
       })}
-      {!hud.tutorial && (
+      {!hud.tutorial && !hud.scenario && (
         <g transform={at(hud.stairs.x, hud.stairs.z)}>
           <title>{hud.cleared ? "Escalera abierta" : "Escalera cerrada"}</title>
           {hud.cleared && <circle r="8" fill="#f3b04a" opacity="0.4"><animate attributeName="r" values="6;10;6" dur="1.4s" repeatCount="indefinite" /></circle>}
@@ -90,6 +99,9 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           <circle r="6" fill="#ed6a36" opacity="0.28"><animate attributeName="r" values="5;8;5" dur="1.1s" repeatCount="indefinite" /></circle>
           <path d="M0.3 -5.2 C2.2 -2.6 3.7 -1.3 3.7 1 A3.7 3.7 0 0 1 -3.7 1 C-3.7 -1 -2 -2.3 -0.8 -4.2 C-0.3 -3 0.2 -2.4 0.8 -2.1 C1 -3.2 0.9 -4.4 0.3 -5.2 Z" fill="#ed6a36" stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
         </g>
+      ))}
+      {expanded && level?.landmarks?.map((mark) => (
+        <text key={mark.name} x={X(mark.x)} y={Y(mark.z)} textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="2" paintOrder="stroke">{mark.name}</text>
       ))}
       <g transform={at(hud.playerX, hud.playerZ)}>
         <title>Tú</title>

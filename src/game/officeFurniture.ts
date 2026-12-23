@@ -192,7 +192,7 @@ const chair: Build = (b, g, f, { roll, pick }) => {
   // El asiento va a una altura fija: hay sillas de distinta `h` para la misma mesa.
   const seat = 0.43;
   // En una carpa, silla de madera: sobre la tierra no hay ruedas que valgan.
-  switch (f.id.startsWith("tent-") ? 1 : Math.floor(roll(2) * 3)) {
+  switch (/^(tent|lodge)-/.test(f.id) ? 1 : Math.floor(roll(2) * 3)) {
     case 0: // Giratoria con cinco ruedas.
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;

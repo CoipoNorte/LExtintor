@@ -126,7 +126,7 @@ test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toBeNull();
 });
 
-test("el mapa pausa la partida y se cierra con Tab", async ({ page }) => {
+test("el mapa pausa la partida y se cierra con Tab", { tag: "@clave" }, async ({ page }) => {
   await startRun(page);
   await button(page, "Abrir mapa").click();
   await expect(page.getByRole("dialog", { name: "Mapa del piso" })).toBeVisible();

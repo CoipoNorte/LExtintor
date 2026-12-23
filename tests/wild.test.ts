@@ -3,7 +3,8 @@ import { ANCIENT_FOLK, CLIMATES, climateAt, NATURE_LINES, PAL_VOICES, TRAIL_FOLK
 import { PAL_LINES } from "../src/game/campLines";
 import { NatureGuide } from "../src/game/natureGuide";
 import { WILD_LOOKS } from "../src/game/rabbitCast";
-import { CROSSING, generateScenarioLevel } from "../src/game/scenarioLevel";
+import { CROSSING } from "../src/game/campLands";
+import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { Stream } from "../src/game/waterways";
 import { ANCIENT_RING, ANCIENT_SPOTS, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, waterDistance, wildReach } from "../src/game/wildPlaces";
 

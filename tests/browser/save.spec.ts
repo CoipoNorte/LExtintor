@@ -1,6 +1,6 @@
 import { button, continueRun, expect, openMenu, pause, pauseButton, reloadAndContinue, saveAndExit, savedRun, seedSave, startRun, test } from "./helpers";
 
-test("apaga un foco, guarda y recupera la misma partida al recargar", async ({ page }) => {
+test("apaga un foco, guarda y recupera la misma partida al recargar", { tag: "@clave" }, async ({ page }) => {
   await startRun(page);
   expect((await savedRun(page))!.fires).toHaveLength(3);
   // Todos los focos de clase A: el ABC inicial siempre puede apagarlos.

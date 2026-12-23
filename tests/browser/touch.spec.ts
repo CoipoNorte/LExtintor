@@ -15,7 +15,7 @@ async function center(page: Page, testId: string, id: number): Promise<Touch> {
   return { id, x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-test("joystick y rociado responden a dedos distintos sin interferirse", async ({ page }) => {
+test("joystick y rociado responden a dedos distintos sin interferirse", { tag: "@clave" }, async ({ page }) => {
   await startRun(page);
   const touch = await touchscreen(page);
   const joystick = page.getByTestId("joystick");

@@ -168,6 +168,24 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
   Moka: look({ species: "monkey", fur: "#54382c", light: "#f0d3b4", mark: "#271c18", eyes: "lashes", girth: 0.86, height: 0.92, outfit: "vest", cloth: "#8b6fae", trim: "#f4e6f4", gear: ["camera", "scarf"], tempo: 1.15, bounce: 1.1, sway: 1.4 }),
 };
 
+/** Vecinos de las afueras: viñedo, cocina, huerta, frutales y los peques del comedor. */
+export const LAND_LOOKS: Record<string, RabbitLook> = {
+  Parra: look({ fur: "#d8c3dc", light: "#fbf3fb", mark: "#8f6aa0", earTips: true, ears: "long", eyes: "lashes", girth: 0.98, height: 1.04, outfit: "dress", cloth: "#7a4f6a", trim: "#f0d9a8", head: "straw", headColor: "#dcb964", gear: ["satchel"], tempo: 0.8 }),
+  Corcho: look({ fur: "#8a6a50", light: "#e9d5bb", mark: "#5b4231", marking: "socks", ears: "lop", eyes: "sleepy", brows: 0, girth: 1.14, height: 0.96, outfit: "apron", cloth: "#6b3f52", trim: "#f0d9a8", head: "beret", headColor: "#5d6c3c", gear: ["mug"], tempo: 0.65, bounce: 0.6 }),
+  Cazuela: look({ fur: "#f0dcc0", light: "#fffaf0", mark: "#c98f5e", marking: "patch", ears: "half", eyes: "happy", girth: 1.16, height: 1, outfit: "chef", cloth: "#fffaf0", trim: "#d9573f", head: "bandana", headColor: "#d9573f", gear: ["ladle"], tempo: 0.95 }),
+  Romero: look({ fur: "#a9a28e", light: "#f0ece0", mark: "#6f7a56", earTips: true, ears: "up", eyes: "round", girth: 1.05, height: 1.06, outfit: "chef", cloth: "#fffaf0", trim: "#6f9c4e", head: "bandana", headColor: "#6f9c4e", gear: ["ladle"], tempo: 0.8 }),
+  Laurel: look({ fur: "#7c5a45", light: "#ecd3b8", mark: "#4d372a", marking: "blaze", ears: "lop", eyes: "wide", brows: -1, girth: 0.92, height: 1.04, outfit: "chef", cloth: "#fffaf0", trim: "#5f8fa8", head: "bandana", headColor: "#5f8fa8", gear: ["glasses"], tempo: 1.05 }),
+  Pimienta: look({ fur: "#5b5560", light: "#e6dfe6", mark: "#35313a", marking: "mask", ears: "short", eyes: "sly", brows: 1, girth: 0.96, height: 0.92, outfit: "chef", cloth: "#fffaf0", trim: "#e8743b", head: "bandana", headColor: "#e8743b", gear: ["ladle"], tempo: 1.3, bounce: 1.2 }),
+  Terrón: look({ fur: "#b98a5e", light: "#f4e1c3", mark: "#7a5638", marking: "socks", ears: "lop", eyes: "happy", girth: 1.12, height: 1.02, outfit: "overalls", cloth: "#5f86a0", trim: "#f0d58c", head: "straw", headColor: "#e2b75e", gear: ["scarf"], tempo: 0.75, bounce: 0.7 }),
+  Membrillo: look({ fur: "#e9cf8a", light: "#fff8df", mark: "#c39a45", earTips: true, ears: "up", eyes: "round", girth: 0.96, height: 1.06, legs: 0.04, outfit: "vest", cloth: "#6f9c4e", trim: "#fff0d0", head: "leaf", headColor: "#6f9c4e", gear: ["satchel"], tempo: 0.85 }),
+  Pecas: look({ fur: "#f2c79c", light: "#fff3e2", mark: "#c9703f", ears: "half", eyes: "wide", brows: 1, outfit: "stripes", cloth: "#fff6e4", trim: "#d9483b", head: "cap", headColor: "#d9483b", gear: ["freckles"], tempo: 1.2 }),
+  Botón: look({ fur: "#b8b2aa", light: "#f6f1ea", mark: "#7d776f", marking: "patch", ears: "lop", eyes: "happy", outfit: "vest", cloth: "#5f8a5a", trim: "#f5e3b0", head: "explorer", headColor: "#8a6b45", gear: ["teeth"], tempo: 1.1 }),
+  Garbanzo: look({ fur: "#eedcae", light: "#fffaf0", mark: "#cfa95e", ears: "short", eyes: "round", girth: 1.14, outfit: "overalls", cloth: "#e8a04a", trim: "#fff0d0", tempo: 0.8 }),
+  Lila: look({ fur: "#d5c5ea", light: "#fbf7ff", mark: "#a78cc9", earTips: true, ears: "up", eyes: "lashes", outfit: "dress", cloth: "#f4a6b8", trim: "#fff6ec", head: "bow", headColor: "#8f6ab8", tempo: 1.15 }),
+  Trébol: look({ fur: "#cfe0b4", light: "#fbffef", mark: "#8fb56b", marking: "spots", ears: "up", eyes: "wide", outfit: "sweater", cloth: "#4f8a5a", trim: "#f5e3b0", head: "beanie", headColor: "#6f9c4e", tempo: 1.4, bounce: 1.3 }),
+  Rayo: look({ fur: "#f7e3a0", light: "#fffbe8", mark: "#e0b03a", marking: "blaze", ears: "long", eyes: "happy", outfit: "stripes", cloth: "#fff6e4", trim: "#5f8fa8", head: "headphones", headColor: "#5f8fa8", tempo: 1.5, bounce: 1.35 }),
+};
+
 /** Flora: rosada, con vestido claro y flores por todas partes. */
 export const FLORA_LOOK = look({ fur: "#f3b3c1", light: "#fff1f1", mark: "#dd8ba0", earTips: true, ears: "long", eyes: "lashes", girth: 0.94, height: 1.05, outfit: "dress", cloth: "#fff6ec", trim: "#f5b8a8", head: "flower", headColor: "#f7c64f", gear: ["freckles"], tempo: 1, bounce: 1.05, sway: 1.3 });
 export const FLORA_GARDEN = look({ ...FLORA_LOOK, outfit: "overalls", cloth: "#9cc4a4", trim: "#fff3da", head: "straw", headColor: "#e8c878" });

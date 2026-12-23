@@ -30,7 +30,7 @@ import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
-import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LOOK, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LOOK, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, LAND_LOOKS, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
 import { lifeVest } from "./critterShapes";
 import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -39,7 +39,12 @@ import { FUTURE_CAST } from "./futureCast";
 import { officeActors, pickMenuScene, type MenuActor, type MenuScene } from "./menuScene";
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
 import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
-import { CROSSING, generateScenarioLevel } from "./scenarioLevel";
+import { brookStreams, CORE, CROSSING, LAND_PATHS, LAND_SPOTS, LANDMARKS, type LandFolk } from "./campLands";
+import { KidRange } from "./campKids";
+import { LAND_LINES, WINE } from "./landLines";
+import { Larder } from "./larder";
+import { generateLodgeLevel, LODGE_FOLK } from "./lodgeLevel";
+import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
@@ -249,6 +254,10 @@ export interface LevelInfo {
   stairs: { x: number; z: number };
   width: number;
   depth: number;
+  /** Ríos y nombres de zona, en los mapas grandes al aire libre. */
+  waters?: Array<{ width: number; points: Array<{ x: number; z: number }> }>;
+  landmarks?: ReadonlyArray<{ name: string; x: number; z: number }>;
+  trails?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
 }
 
 type FloatKind = "score" | "danger" | "info" | "clear";
@@ -601,6 +610,9 @@ export class GameEngine {
   private camp: CampLife | null = null;
   private arcade: Arcade | null = null;
   private quests = new TrailQuests(loadTrail());
+  /** Fruta, canastas y manteles: sigue igual al cambiar de sitio. */
+  private larder = new Larder();
+  private kids: KidRange | null = null;
   /** Vecino que se ha apuntado a un pícnic o a un partido. */
   private guest: GameNpc | null = null;
   private tentFrom: Place = "camp";
@@ -1037,6 +1049,8 @@ export class GameEngine {
     this.arcade?.dispose();
     this.arcade = null;
     this.quests.detach();
+    this.larder.detach();
+    this.kids = null;
     this.guest = null;
     this.gloom = 0;
     this.camp?.dispose();
@@ -1220,7 +1234,7 @@ export class GameEngine {
     // Bajo techo: la casona o una carpa.
     const cabin = this.indoors;
     const { wild } = level;
-    if (place === "tent") this.buildTentFloor();
+    if (place === "tent" && level.lodge === undefined) this.buildTentFloor();
     else if (cabin) {
       this.buildCabinFloor();
     } else if (wild) {
@@ -1295,6 +1309,12 @@ export class GameEngine {
     if (tutorial) this.spawnTutorialScientists();
     this.spawnNpcs();
     if (scenario && (place === "camp" || place === "trail" || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
+    if (scenario) this.larder.attach({
+      place, level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, confetti: this.confetti, player: this.player,
+      say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
+      hero: () => heroInfo(this.heroId).name,
+      arcade: () => this.playArcade("carrots"),
+    });
     if (place === "trail") this.quests.attach({
       level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, embers: this.embers, confetti: this.confetti, player: this.player,
       say: (name, text) => this.camp?.comment(name, text),
@@ -1373,7 +1393,7 @@ export class GameEngine {
       walls: level.walls,
       portals: level.portals,
       obstacles: [
-        ...level.furniture.filter((f) => !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
+        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
         stairsBounds(level),
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
@@ -1385,6 +1405,14 @@ export class GameEngine {
       stairs: level.stairs,
       width: level.width,
       depth: level.depth,
+      ...(level.brooks && {
+        waters: [CAMP_RIVER, ...brookStreams()].map((way) => ({
+          width: way.at(way.length * 0.3).width,
+          points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
+        })),
+        landmarks: LANDMARKS,
+        trails: [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], ...LAND_PATHS],
+      }),
     });
   }
 
@@ -1615,8 +1643,10 @@ export class GameEngine {
     if (!def) return;
     const b = this.builder;
     const g = this.levelGroup;
-    const width = this.level.width;
-    const depth = this.level.depth;
+    const { width, depth } = this.level;
+    // Los caminos del centro acaban donde siempre; los de fuera siguen desde ahí.
+    const coreW = CORE.w;
+    const coreD = CORE.d;
     const rng = groundRandom(this.level.seed);
     const ground = def.ground;
     // Cada capa de suelo tiene una altura única por elemento: así ninguna cara
@@ -1650,28 +1680,28 @@ export class GameEngine {
     // Sendero en anillo alrededor del centro y caminos anchos a los bordes
     // del norte, oeste y este. Al sur, los caminos llevan a los puentes del río.
     const spokes: Array<[number, number]> = [
-      [cx, cz + 8], [cx, depth / 2 - 2.9],
-      [cx - 8, cz], [-width / 2 + 2.6, cz],
-      [cx + 8, cz], [width / 2 - 2.6, cz],
+      [cx, cz + 8], [cx, coreD / 2 - 2.9],
+      [cx - 8, cz], [-coreW / 2 + 2.6, cz],
+      [cx + 8, cz], [coreW / 2 - 2.6, cz],
     ];
-    const trails: Array<Array<[number, number]>> = [];
+    const trails: Array<Array<[number, number]>> = LAND_PATHS.flatMap((line) => line.slice(1).map((p, i): Array<[number, number]> => [line[i], p]));
     const bridgeX = [-15, 0, 15];
     const riverZ = -14;
     for (const bx of bridgeX) {
       // Los caminos a los puentes salen del arco sur, no del centro: así no
       // cruzan la casona ni las mesas de las esquinas.
       trails.push([[cx, -8], [bx, -10.4]]);
-      trails.push([[bx, riverZ - 3.5], [bx, -depth / 2 + 2]]);
-      trails.push([[bx, -depth / 2 + 2], [bx - 8, -depth / 2 + 2.6]]);
-      trails.push([[bx, -depth / 2 + 2], [bx + 8, -depth / 2 + 2.6]]);
+      trails.push([[bx, riverZ - 3.5], [bx, -coreD / 2 + 2]]);
+      trails.push([[bx, -coreD / 2 + 2], [bx - 8, -coreD / 2 + 2.6]]);
+      trails.push([[bx, -coreD / 2 + 2], [bx + 8, -coreD / 2 + 2.6]]);
     }
     // Senderos de los puentes de cuerda, en los extremos del río.
     for (const bx of [-29.2, 29.2]) {
       const inward = bx < 0 ? 7 : -7;
       trails.push([[bx, 0], [bx, -8]]);
       trails.push([[bx, -8], [bx, riverZ + 2.9]]);
-      trails.push([[bx, riverZ - 2.9], [bx, -depth / 2 + 2]]);
-      trails.push([[bx, -depth / 2 + 2], [bx + inward, -depth / 2 + 2.6]]);
+      trails.push([[bx, riverZ - 2.9], [bx, -coreD / 2 + 2]]);
+      trails.push([[bx, -coreD / 2 + 2], [bx + inward, -coreD / 2 + 2.6]]);
     }
     const lines: Array<Array<[number, number]>> = [
       ...ring.map((p, i): Array<[number, number]> => [p, ring[(i + 1) % ring.length]]),
@@ -1707,9 +1737,9 @@ export class GameEngine {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const { wild } = this.level;
-    const streams = wild?.streams.map((s) => new Stream(s)) ?? [];
+    const streams = wild?.streams.map((s) => new Stream(s)) ?? brookStreams();
     const ribbon = (pad: number, y: number, mat: THREE.Material, order = 0) => {
-      const shapes = wild ? [...streams.map((s) => s.ribbon(pad, y)), lakeDisc(wild.lake, pad, y)] : [riverRibbon(pad, y)];
+      const shapes = wild ? [...streams.map((s) => s.ribbon(pad, y)), lakeDisc(wild.lake, pad, y)] : [riverRibbon(pad, y), ...streams.map((s) => s.ribbon(pad, y - 0.0015))];
       for (const geo of shapes) {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = order;
@@ -1776,7 +1806,7 @@ export class GameEngine {
   /** Cursos de agua del sitio: el río del campamento, o arroyos y lago. */
   private waterways(): Waterway[] {
     const { wild } = this.level;
-    if (!wild) return [CAMP_RIVER];
+    if (!wild) return [CAMP_RIVER, ...brookStreams()];
     const { x, z, r } = wild.lake;
     const loop = r * 0.66;
     return [...wild.streams.map((s) => new Stream(s)), {
@@ -1787,7 +1817,7 @@ export class GameEngine {
 
   private createWildlife(): Wildlife {
     return new Wildlife({
-      ways: this.level.wild ? this.waterways() : undefined,
+      ways: this.level.wild || this.level.brooks ? this.waterways() : undefined,
       level: this.level, world: this.levelGroup, player: this.player, puffs: this.puffs, water: this.water,
       blocked: (x, z, r) => blocksPoint(this.colliders, x, z, r),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.12, age: 0, size }); },
@@ -2859,15 +2889,27 @@ export class GameEngine {
       originals.push(object);
     });
     for (const mesh of originals) mesh.parent?.remove(mesh);
-    const merged = mergeSolid(solid);
-    if (merged) {
+    // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
+    const plots = new Map<string, THREE.Mesh[]>();
+    const tile = this.level.brooks ? 17 : 0;
+    for (const mesh of solid) {
+      const e = mesh.matrixWorld.elements;
+      const wide = Math.hypot(e[0], e[1], e[2]) > tile || Math.hypot(e[8], e[9], e[10]) > tile;
+      const key = !tile || wide ? "" : `${Math.floor(e[12] / tile)},${Math.floor(e[14] / tile)}`;
+      const list = plots.get(key);
+      if (list) list.push(mesh); else plots.set(key, [mesh]);
+    }
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.levelDisposables.push(material);
+    for (const list of plots.values()) {
+      const merged = mergeSolid(list);
+      if (!merged) continue;
       merged.computeBoundingSphere();
-      const material = new THREE.MeshLambertMaterial({ vertexColors: true });
       const mesh = new THREE.Mesh(merged, material);
       mesh.castShadow = !this.mobile;
       mesh.receiveShadow = !this.mobile;
       this.levelGroup.add(mesh);
-      this.levelDisposables.push(merged, material);
+      this.levelDisposables.push(merged);
     }
     for (const [material, list] of translucent) {
       const geo = mergeGeometries(list, false);
@@ -3129,6 +3171,10 @@ export class GameEngine {
 
   private spawnNpcs() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (def && this.level.lodge !== undefined) {
+      for (const folk of LODGE_FOLK[this.level.lodge]) this.spawnLander({ ...folk, radius: 0 });
+      return;
+    }
     if (def && this.place === "tent") {
       if (this.level.furniture.some((f) => f.kind === "altar") && !this.quests.garden) this.spawnFlora(FLORA_HOST.x, FLORA_HOST.z);
       return;
@@ -3157,6 +3203,8 @@ export class GameEngine {
       this.spawnHelper("fox", -1.6, 3.4);
       this.spawnHelper("lola", LOLA_HAUNTS[0].x, LOLA_HAUNTS[0].z);
       if (this.mate === "anya") this.spawnHelper("anya", 1.4, 4.6);
+      for (const folk of LAND_SPOTS) this.spawnLander(folk);
+      this.kids = new KidRange(this.builder, this.levelGroup, (hit, x, z) => audio.sfx("thud", (hit ? 0.5 : 0.18) * this.hearing(x, z, 9)));
       // Conejos fijos del centro seguro: bomberos, rescate, instructor y niños.
       for (const rabbit of def.center.rabbits) {
         const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
@@ -3194,6 +3242,16 @@ export class GameEngine {
       npc.lines = [...character.lines, ...(OFFICE_MORE[character.name] ?? [])];
       this.npcs.push(npc);
     });
+  }
+
+  /** Vecino de las afueras, en su puesto. */
+  private spawnLander({ name, job, x, z, radius = 0.4, scale }: LandFolk) {
+    const npc = this.makeNpc({ id: `land-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: radius, scale }, LAND_LOOKS[name]);
+    npc.job = job;
+    npc.lines = LAND_LINES[name];
+    // En la cocina se mira a la olla; fuera, a quien llega.
+    npc.facing = this.level.lodge === 1 ? Math.PI : Math.PI * 0.25;
+    this.npcs.push(npc);
   }
 
   /** Flora, o Momo con su vestido si el jugador ya es Flora. */
@@ -3859,7 +3917,7 @@ export class GameEngine {
       return;
     }
     if (optionId !== "close" && !npc) return;
-    if (npc && this.chooseTrailDialogue(optionId, npc)) { this.emitHud(); return; }
+    if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.emitHud(); return; }
     if (optionId === "buu-more") {
       this.talkToBuu();
       return;
@@ -4039,6 +4097,42 @@ export class GameEngine {
     return true;
   }
 
+  /** Quien ofrece algo más que charla en las afueras. */
+  private talkToLander(npc: GameNpc): boolean {
+    const { larder } = this;
+    const chat = { id: "wild-chat", label: "Cuéntame algo" };
+    const bye = { id: "close", label: "¡Hasta luego!" };
+    const open = (text: string, options: ScenarioDialogueOption[]) => { this.openScenarioDialogue(npc, npc.name, text, [...options, chat, bye]); return true; };
+    if (npc.name === "Parra" || npc.name === "Corcho") {
+      if (larder.bunches !== null) {
+        if (larder.bunches < WINE.bunches) return open(WINE.wait, []);
+        if (larder.hands) return open("¡Los racimos! Vuelve con las patas libres y te doy la botella.", []);
+        larder.bunches = null;
+        larder.grab("wine");
+        return open(WINE.done, []);
+      }
+      return open(this.nextLine("wine-hello", WINE.hello), [{ id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
+    }
+    if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
+    if (npc.name === "Terrón") return open(larder.crates ? `En el puesto te guardo ${larder.crates === 1 ? "una canasta" : `${larder.crates} canastas`}. ${this.nextLine(npc.name, LAND_LINES.Terrón)}` : this.nextLine(npc.name, LAND_LINES.Terrón), [{ id: "farm-play", label: "Cosechar zanahorias" }]);
+    return false;
+  }
+
+  private chooseLandDialogue(id: string, npc: GameNpc): boolean {
+    const { larder } = this;
+    const say = (text: string) => this.openScenarioDialogue(npc, npc.name, text);
+    if (id === "wild-chat") this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-chat", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
+    else if (id === "wine-buy") {
+      if (larder.hands) say("Traes las patas llenas. Déjalo en un mantel y vuelve, que la botella no se mueve.");
+      else if (this.scenarioPoints < WINE.price) this.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
+      else { this.scenarioPoints -= WINE.price; larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
+    } else if (id === "wine-help") { larder.bunches = 0; say(WINE.ask); }
+    else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "¿Con qué patas? Deja eso en un mantel y vuelve.");
+    else if (id === "farm-play") { this.closeScenarioDialogue(); this.playArcade("carrots"); }
+    else return false;
+    return true;
+  }
+
   /** Flora se acerca a despedir la clase. */
   private finishClass(level: number) {
     const npc = this.npcs.find((n) => n.id === "flora");
@@ -4070,6 +4164,7 @@ export class GameEngine {
       bell: () => audio.office("bowl", 1),
       buzz: (pattern) => { navigator.vibrate?.(pattern); },
       speak: (ch) => this.speak(ch),
+      reward: (_id, count) => this.larder.harvest(count),
     });
     this.emitHud();
   }
@@ -4207,8 +4302,8 @@ export class GameEngine {
     this.resetInput();
     // De dónde se sale: la puerta de la casona o la de la carpa.
     const left = this.tent;
-    const inside = tent ? tentTheme(tent, this.level) : null;
-    this.buildLevel(0, false, inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : place === "trail" ? generateTrailLevel() : place === "ancient" ? generateAncientLevel() : generateScenarioLevel(id), false, id, place);
+    const inside = tent && tent.kind !== "lodge" ? tentTheme(tent, this.level) : null;
+    this.buildLevel(0, false, tent?.kind === "lodge" ? generateLodgeLevel(tent.variant) : inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : place === "trail" ? generateTrailLevel() : place === "ancient" ? generateAncientLevel() : generateScenarioLevel(id), false, id, place);
     this.tent = tent;
     if (tent) this.tentFrom = from;
     this.scenarioPoints = keep.points;
@@ -4259,7 +4354,7 @@ export class GameEngine {
 
   private cabinDoor(): { x: number; z: number } | null {
     if (this.place === "trail" || this.place === "ancient") return null;
-    if (this.place === "tent") return TENT_DOOR;
+    if (this.place === "tent") return this.level.lodge === undefined ? TENT_DOOR : { x: 0, z: this.level.depth / 2 - 0.2 };
     if (this.place === "cabin") return CABIN_DOOR;
     const cabin = this.level.furniture.find((f) => f.kind === "cabin");
     return cabin ? { x: cabin.x, z: cabin.z + cabin.d / 2 + 0.05 } : null;
@@ -4382,6 +4477,7 @@ export class GameEngine {
 
     if (npc.id === "flora") { this.talkToFlora(npc); return; }
     if (npc.name === "Encino") { this.talkToRanger(npc); return; }
+    if (npc.role === "paseante" && this.talkToLander(npc)) return;
     if (npc.role === "paseante") {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
       return;
@@ -5534,6 +5630,8 @@ export class GameEngine {
     this.mate = null;
     this.ancientSeen = false;
     this.quests = new TrailQuests(loadTrail());
+    this.larder.detach();
+    this.larder = new Larder();
     this.night = false;
     this.xUsed = false;
     this.talkCounts.clear();
@@ -5911,7 +6009,7 @@ export class GameEngine {
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
       const awe = this.guide?.awe;
-      const scene = this.camp?.focus ?? this.quests.focus ?? (awe ? { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
+      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? (awe ? { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
       const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
@@ -5922,7 +6020,7 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? 0.36 : this.quests.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((awe ? 0.36 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
@@ -6048,7 +6146,7 @@ export class GameEngine {
       this.updateOfficePlay(dt);
       return;
     }
-    if (this.quests.busy) {
+    if (this.quests.busy || this.larder.busy) {
       this.guide?.end();
       this.player.vx = this.player.vz = 0;
       this.interactQueued = false;
@@ -6360,8 +6458,13 @@ export class GameEngine {
   private campPad = false;
 
   activityPress(down: boolean) {
-    if (this.arcade) { if (!this.paused) this.arcade.press(down); return; }
+    if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.input.at = null; } return; }
     if (!this.paused && !this.inDialogue) this.camp?.press(down);
+  }
+
+  /** Dónde está el dedo o el ratón, para los juegos que se tocan de verdad. */
+  activityPoint(x: number, y: number) {
+    if (this.arcade && !this.paused) this.arcade.input.at = { x, y };
   }
 
   /** Arrastre en píxeles. */
@@ -6474,6 +6577,7 @@ export class GameEngine {
       invite: (name) => this.invite(name),
       trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
       tell: (name, text) => this.camp?.comment(name, text),
+      feast: { on: (item) => this.larder.laidOn(item), clear: (item) => this.larder.clear(item) },
     });
   }
 
@@ -6903,8 +7007,10 @@ export class GameEngine {
       this.idleTimer = 0;
     }
     const free = this.camp?.active ? this.camp.pose() : null;
+    /** Sin fuego cerca se pueden llevar cosas en las patas. */
+    const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
-    const chore = this.quests.pose;
+    const chore = this.quests.pose ?? this.larder.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
@@ -6915,7 +7021,7 @@ export class GameEngine {
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
         sit: free?.sit || deed?.sit,
-        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore || !!this.quests.garden?.tool),
+        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore || !!this.quests.garden?.tool || !!this.larder.hands && calmHands),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
@@ -7082,11 +7188,19 @@ export class GameEngine {
     }
 
     // --- NPC rabbits
+    const farAway = !!this.level.brooks && !this.demo && !this.camp?.firstPerson && !this.flight;
     for (const npc of this.npcs) {
       if (this.demo && !this.menu.fire) {
         this.animateMenuNpc(npc, t, dt);
         continue;
       }
+      // En un mapa tan grande, a quien no cabe en pantalla no hace falta posarlo.
+      if (farAway) {
+        const show = Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 27;
+        npc.rig.root.visible = show;
+        npc.panicSign.visible &&= show;
+        if (!show) continue;
+      } else npc.rig.root.visible = true;
       const ground = this.floorAt(npc.x, npc.z);
       const before = npc.rig.root.position.y;
       npc.rig.root.position.set(npc.x, npc.y || (Math.abs(ground - before) < 0.02 ? ground : before + (ground - before) * Math.min(1, dt * 14)), npc.z);
@@ -7114,7 +7228,8 @@ export class GameEngine {
         this.puffs.spawn(npc.x + rand(-0.15, 0.15), 0.72, npc.z + rand(-0.15, 0.15), rand(-0.2, 0.2), 0.4, rand(-0.2, 0.2), 0.8, 0xe8dcc6, 0.2, 0.5, 0.5);
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
-      const action = talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : undefined;
+      const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
+      const action = talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (!scared && !action) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
@@ -7129,6 +7244,8 @@ export class GameEngine {
     if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
     if (running) this.quests.update(dt, t);
+    if (running) this.larder.update(dt, !calmHands || !!this.camp?.active);
+    if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name);
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
     if (running) this.bloom?.update(dt);
@@ -7974,7 +8091,8 @@ export class GameEngine {
       list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
       return list;
     }
-    for (const { id, label, x, z, run } of this.quests.options()) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
+    for (const { id, label, x, z, run } of [...this.quests.options(), ...(calmLand ? this.larder.options() : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
@@ -8307,7 +8425,7 @@ export class GameEngine {
             } : null,
             indoors: this.indoors,
             tent: this.place === "tent" ? this.level.layoutName : null,
-            quest: this.place === "trail" ? this.quests.tracker : null,
+            quest: (this.place === "trail" ? this.quests.tracker : null) ?? this.larder.tracker,
             wild: this.place === "trail" || this.place === "ancient" ? this.place : null,
             companion: this.pal?.npc.name ?? null,
             companionKind: this.pal?.kind ?? null,

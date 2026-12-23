@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "test:clave": "playwright test --grep @clave",
     "icons": "node scripts/render-icons.mjs"
   },
   "dependencies": {

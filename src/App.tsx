@@ -672,6 +672,7 @@ export default function App() {
   const activityControls = useMemo(() => ({
     onPress: (down: boolean) => engineRef.current?.activityPress(down),
     onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
+    onPoint: (x: number, y: number) => engineRef.current?.activityPoint(x, y),
     onAction: () => engineRef.current?.activityAction(),
     onLeave: () => engineRef.current?.activityLeave(),
     onSkip: () => engineRef.current?.skipCaption(),
@@ -777,7 +778,7 @@ export default function App() {
         closeMap();
         return;
       }
-      if (event.code === "Tab" && screen === "playing" && !hud.scenario) {
+      if (event.code === "Tab" && screen === "playing" && (!hud.scenario || level?.landmarks && !hud.scenario.duel)) {
         event.preventDefault();
         if (!hud.dialogue) openMap();
         return;

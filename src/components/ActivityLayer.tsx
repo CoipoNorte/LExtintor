@@ -7,6 +7,8 @@ import { PauseIcon } from "./Icons";
 export interface ActivityControls {
   onPress: (down: boolean) => void;
   onLook: (dx: number, dy: number) => void;
+  /** Dónde está el dedo, en alturas de pantalla desde el centro. */
+  onPoint: (x: number, y: number) => void;
   onAction: () => void;
   onLeave: () => void;
   /** Tocar un comentario: lo completa o lo quita, sin jugar. */
@@ -60,6 +62,10 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   const { result, arrows, aim, caption, hint, stats, meter } = activity;
   // En primera persona lo que se dice va a una esquina: el centro es para mirar.
   const firstPerson = activity.view !== "world";
+  const point = (event: React.PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    controls.onPoint((event.clientX - box.left - box.width / 2) / box.height, (event.clientY - box.top) / box.height - 0.5);
+  };
   const release = (id: number) => {
     if (finger.current?.id !== id) return;
     finger.current = null;
@@ -76,11 +82,13 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          point(event);
           controls.onPress(true);
         }}
         onPointerMove={(event) => {
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
+          point(event);
           controls.onLook(event.clientX - last.x, event.clientY - last.y);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}

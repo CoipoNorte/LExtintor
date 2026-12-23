@@ -42,7 +42,7 @@ test("los campistas saludan al verte, gesticulan y salen a hacer recados", async
   await expect.poll(() => engine(page, (e) => e.npcs.some((n) => n.errand))).toBe(true);
 });
 
-test("se entra en las carpas y en la casona, y siempre se vuelve al campamento", async ({ page }) => {
+test("se entra en las carpas y en la casona, y siempre se vuelve al campamento", { tag: "@clave" }, async ({ page }) => {
   await camp(page);
   const tents = await engine(page, (e) => e.level.furniture.filter((f) => f.kind === "tent").length);
   expect(tents).toBeGreaterThanOrEqual(6);

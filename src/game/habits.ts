@@ -45,6 +45,16 @@ export const HABITS: Record<string, Custom[]> = {
   "Anya": [["write", "Leña, té, y hablar con Olmo del relevo."], ["think", "Algo se me olvida. ¿Qué era?"], ["warm", "Qué bien se está junto al fuego."], ["lookout", "Otra vez margaritas en la ventana…"]],
   "Olmo": [["lookout", "Todo en calma. La casona, también.", "Ha encendido la lámpara. Digo… viento flojo."], ["write", "Parte de las cinco: sigue siendo guapísima. Tachado."], ["shy"]],
   "Sabina": [["lookout", "Torre sur, ¿otra vez mirando a la casona?"], ["write", "Nube pequeña… el río sigue abajo…"], ["laugh"]],
+  // Afueras
+  "Parra": [["sniff", "Le falta una semana. O dos soles buenos."], ["count", "Hilera uno, hilera dos…"], ["dust"], ["sing", "♪ Uva va, uva viene… ♪"]],
+  "Corcho": [["listen", "Esta ya casi está."], ["dust", "Polvo bueno. Este se queda."], ["nod"]],
+  "Cazuela": [["taste", "Le falta amor. Y mostaza."], ["count", "Cuarenta y ocho, cuarenta y nueve… Garbanzo, deja eso."], ["lookout", "¡Los codos fuera de la mesa!"], ["dust"]],
+  "Terrón": [["stretch", "Ay, los riñones de la huerta."], ["sniff", "Tierra húmeda. Buena señal."], ["lookout", "Buenas, Eustaquio."], ["scratch"]],
+  "Membrillo": [["lookout", "Ese quiere agua. Se le nota en las hojas."], ["sniff"], ["listen", "Está creciendo. Si callas, se oye."], ["count", "Uno, dos… ¿quién se ha llevado las ciruelas?"]],
+  "Pecas": [["think", "Un poquito más arriba…"]], "Botón": [["listen", "¿Ha hecho «toc»?"]],
+  "Garbanzo": [["laugh"], ["think", "¿Y si junto dos en uno?"], ["stretch", "Hago hueco."]],
+  "Lila": [["count", "Una miga, dos migas…"], ["hop"], ["laugh"]],
+  "Trébol": [["hop", "¡No me pillas!"], ["laugh"]], "Rayo": [["hop", "¡Te pillé!"], ["wave", "¡Aquí! ¡Más rápido!"], ["dance"]],
   // Edificio
   "Abril": [["nod", "Sí, sí, le paso."], ["sing", "♪ No cuelgue, por favor… ♪"], ["wave"]],
   "Nico": [["think", "¿Y por qué funciona? Eso es lo raro."], ["stretch"], ["scratch", "Era una coma. Siempre es una coma."]],

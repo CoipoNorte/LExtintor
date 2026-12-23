@@ -2,7 +2,7 @@ import { button, expect, openMenu, test } from "./helpers";
 
 test.use({ serviceWorkers: "allow" });
 
-test("la app es instalable y abre sin conexión", async ({ page, context }) => {
+test("la app es instalable y abre sin conexión", { tag: "@clave" }, async ({ page, context }) => {
   await openMenu(page);
   const files = await page.evaluate(async () => {
     const href = (document.querySelector("link[rel='manifest']") as HTMLLinkElement).href;

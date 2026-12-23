@@ -35,8 +35,8 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.ok(kinds.filter((k) => k === "undergrowth").length >= 100, "maleza atravesable y densa");
   assert.ok(kinds.filter((k) => k === "flower").length >= 30, "flores atravesables");
   assert.equal(getScenario("forest")?.extinguisher, "A");
-  assert.equal(level.width, 64, "mapa ampliado a 64 × 46");
-  assert.equal(level.depth, 46);
+  assert.equal(level.width, 104, "mapa ampliado a 104 × 90");
+  assert.equal(level.depth, 90);
   assert.equal(river.length, 6, "río en seis tramos entre cinco puentes");
   assert.equal(kinds.filter((k) => k === "bridge").length, 5, "tres puentes de madera y dos de cuerda");
   assert.ok(kinds.filter((k) => k === "picnic").length >= 4, "mesas de picnic del campamento");
@@ -81,7 +81,7 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
     }
   }
   assert.ok(level.npcSpots.length >= 28, "muchos puntos para conejos campistas");
-  assert.equal(checkScenarioClearance(level).violations.length, 0, "cada elemento deja paso por los lados");
+  assert.equal(checkScenarioClearance(level).violations.length, 0, JSON.stringify(checkScenarioClearance(level).violations));
   assert.ok(SCENARIO_FOREST.maxRabbits >= 9, "más conejos campistas a la vez");
 
   const def = getScenario("forest")!;

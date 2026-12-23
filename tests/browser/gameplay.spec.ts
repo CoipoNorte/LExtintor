@@ -19,7 +19,7 @@ test("Momo se mueve con el teclado", async ({ page }) => {
   expect(farthest).toBeGreaterThan(0.3);
 });
 
-test("el chorro solo alcanza de cerca", async ({ page }) => {
+test("el chorro solo alcanza de cerca", { tag: "@clave" }, async ({ page }) => {
   await startRun(page);
   const reach = await page.evaluate(() => {
     const e = window.__engine;

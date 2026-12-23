@@ -1,0 +1,60 @@
+import { expect, it } from "vitest";
+import { blocksPoint } from "../src/game/geometry";
+import { BROOKS, brookStreams, CROSSING, FRUIT_TREES, LAND, LAND_PATHS, LAND_SPOTS } from "../src/game/campLands";
+import { levelColliders } from "../src/game/level";
+import { NavGrid } from "../src/game/navgrid";
+import { riverAt, riverNear } from "../src/game/river";
+import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { SurfaceMap } from "../src/game/surfaces";
+
+const level = generateScenarioLevel("forest");
+const colliders = levelColliders(level);
+
+it("a todas las tierras nuevas se llega andando", () => {
+  const nav = new NavGrid(level.width, level.depth, colliders);
+  const goals = [...LAND_SPOTS, ...level.furniture.filter((f) => ["blanket", "quilt", "stall", "signpost", "lodge", "campfire"].includes(f.kind)).map((f) => ({ name: f.id, x: f.x, z: f.z + f.d / 2 + 0.9 })),
+    ...FRUIT_TREES.map((t) => ({ name: `árbol ${t.x}`, x: t.x, z: t.z + 1.3 })), { name: "puente del sendero", x: CROSSING.x, z: CROSSING.z - 1.5 }];
+  for (const goal of goals) {
+    const path = nav.path(level.playerStart, goal);
+    expect(path, goal.name).not.toBeNull();
+    const end = path![path!.length - 1];
+    expect(Math.hypot(end.x - goal.x, end.z - goal.z), goal.name).toBeLessThan(1.2);
+  }
+});
+
+it("los caminos no se cortan ni al cruzar el agua", () => {
+  for (const line of LAND_PATHS) for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1];
+    const [bx, bz] = line[i];
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.3);
+    for (let k = 0; k <= n; k++) {
+      const [x, z] = [ax + (bx - ax) * k / n, az + (bz - az) * k / n];
+      expect(blocksPoint(colliders, x, z, 0.3), `${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(false);
+    }
+  }
+});
+
+it("cada arroyo nace o muere en el río, en otro arroyo o fuera del mapa", () => {
+  const streams = brookStreams();
+  const outside = (p: { x: number; z: number }) => Math.abs(p.x) > LAND.w / 2 || Math.abs(p.z) > LAND.d / 2;
+  streams.forEach((stream, i) => {
+    const points = stream.samples(0.4);
+    for (const end of [points[0], points[points.length - 1]]) {
+      const river = riverAt(riverNear(end.x, end.z));
+      const joins = Math.hypot(river.x - end.x, river.z - end.z) < river.width / 2 + 0.6
+        || streams.some((other, j) => j !== i && other.samples(0.4).some((p) => Math.hypot(p.x - end.x, p.z - end.z) < BROOKS[j].width));
+      expect(outside(end) || joins, `arroyo ${i}: ${end.x}, ${end.z}`).toBe(true);
+    }
+  });
+});
+
+it("nada sólido flota en el agua y en los puentes girados se pisa madera", () => {
+  const ground = new SurfaceMap(level);
+  for (const f of level.furniture) {
+    if (!f.id.startsWith("land-") || ["water", "crossing", "stones", "pine", "undergrowth", "flower"].includes(f.kind)) continue;
+    expect(ground.at(f.x, f.z), f.id).not.toBe("wet");
+  }
+  expect(ground.at(31.1, 0)).toBe("wood");
+  expect(ground.height(31.1, 0)).toBeGreaterThan(1.4);
+  expect(ground.height(31.1, 1.6)).toBe(0);
+});

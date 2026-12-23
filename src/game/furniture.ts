@@ -5,6 +5,7 @@ import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
+import { LAND_FURNITURE } from "./landFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
@@ -27,7 +28,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     return;
   }
   const { roll, pick } = dice;
-  const trail = TRAIL_FURNITURE[f.kind];
+  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind];
   if (trail) { trail(b, g, f); return; }
   switch (f.kind) {
     case "tank": {

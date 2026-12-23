@@ -1,5 +1,6 @@
 import type { LevelDef } from "./level";
 import { riverAt, riverNear } from "./river";
+import { brookDistance } from "./campLands";
 import { distanceToTrail } from "./scenarioLevel";
 import { getScenario } from "./scenarios";
 import { pathDistance, waterDistance } from "./wildPlaces";
@@ -13,12 +14,14 @@ interface Ground { grass: Patch[]; dirt: Patch[] }
 /** Manchas de hierba y de tierra del suelo. Mandan en lo que se ve y en lo que suena. */
 export function groundPatches(width: number, depth: number, rng: () => number): Ground {
   const ground: Ground = { grass: [], dirt: [] };
-  for (let i = 0; i < 120; i++) {
+  // La misma densidad en cualquier mapa grande.
+  const more = Math.max(1, (width * depth) / 2944);
+  for (let i = 0; i < Math.round(120 * more); i++) {
     const x = -width / 2 + 1.6 + rng() * (width - 3.2);
     const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
     ground.grass.push({ x, z, r: 0.8 + rng() * 1.8 });
   }
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < Math.round(90 * more); i++) {
     const x = -width / 2 + 1.4 + rng() * (width - 2.8);
     const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
     ground.dirt.push({ x, z, r: 0.7 + rng() * 1.5 });
@@ -36,6 +39,10 @@ export function groundRandom(levelSeed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Distancia al eje y al centro de un puente, esté girado o no. */
+const local = (f: { x: number; z: number; rot: number }, x: number, z: number): [number, number] => (
+  Math.abs(Math.sin(f.rot)) > 0.5 ? [Math.abs(z - f.z), Math.abs(x - f.x)] : [Math.abs(x - f.x), Math.abs(z - f.z)]);
 
 export class SurfaceMap {
   private ground: Ground | null = null;
@@ -64,6 +71,8 @@ export class SurfaceMap {
       if (waterDistance(wild, x, z) < 0.6) return "wet";
       return pathDistance(wild, x, z) < 0.6 ? "dirt" : "grass";
     }
+    if (this.level.brooks && this.stones.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3)) return "stone";
+    if (this.level.brooks && brookDistance(x, z) < 0.6) return "wet";
     const river = riverAt(riverNear(x, z));
     if (Math.hypot(river.x - x, river.z - z) < river.width / 2 + 0.75) return "wet";
     const center = getScenario(this.level.scenario!)?.center;
@@ -78,7 +87,7 @@ export class SurfaceMap {
   }
 
   private bridge(x: number, z: number) {
-    return this.bridges.find((f) => Math.abs(f.x - x) < f.w / 2 && Math.abs(f.z - z) < f.d / 2);
+    return this.bridges.find((f) => { const [across, along] = local(f, x, z); return across < f.w / 2 && along < f.d / 2; });
   }
 
   /** Lo alto del tronco que haya en ese punto, o 0. Se sube de un salto. */
@@ -97,7 +106,7 @@ export class SurfaceMap {
   height(x: number, z: number): number {
     const f = this.bridges.length ? this.bridge(x, z) : undefined;
     if (!f) return 0;
-    const u = Math.abs(z - f.z) / (f.d / 2);
+    const u = local(f, x, z)[1] / (f.d / 2);
     return f.variant >= 3 ? ropeDeck(u) : archDeck(u);
   }
 }

@@ -36,7 +36,7 @@ async function expectLevelsMenu(page: Page) {
   expect(await inTutorial(page)).toBe(false);
 }
 
-test("salir por la puerta con el teclado abre el menú de niveles", async ({ page }) => {
+test("salir por la puerta con el teclado abre el menú de niveles", { tag: "@clave" }, async ({ page }) => {
   await startTutorial(page);
   await goToDoor(page);
   await page.keyboard.press("KeyE", { delay: 200 });

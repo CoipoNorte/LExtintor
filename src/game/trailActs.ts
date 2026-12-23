@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { FEAST_BITES } from "./landLines";
 import type { ActivityHud, CampHost, CampPose } from "./campActivities";
 import type { FurnitureDef } from "./level";
 import type { NavPoint } from "./navgrid";
@@ -60,7 +61,12 @@ export class Picnic implements Act {
   private turn = Math.floor(Math.random() * 3);
   private food: THREE.Group | null = null;
   private toast = 0;
-  constructor(private kit: ActKit, item: FurnitureDef) { this.focus = { x: item.x, z: item.z + 0.3 }; }
+  /** Lo de la cesta, y lo que se haya ido dejando en el mantel. */
+  private readonly menu: ReadonlyArray<{ id: string; name: string; line: string }>;
+  constructor(private kit: ActKit, private item: FurnitureDef) {
+    this.focus = { x: item.x, z: item.z + 0.3 };
+    this.menu = [...(kit.host.feast?.on(item) ?? []).map((kind) => FEAST_BITES[kind]), ...PICNIC_BITES];
+  }
   private get lines() { const pal = this.kit.host.pal(); return pal ? PICNIC_PAL[pal.name] ?? PICNIC_GUEST : null; }
   update(dt: number, input: ActInput) {
     const { kit } = this;
@@ -79,8 +85,8 @@ export class Picnic implements Act {
       if (this.lines) kit.pal(from(this.lines, this.turn++)); else kit.me(from(PICNIC_ALONE, this.turn++));
     }
     if (!input.pressed || this.eating > 0 || this.time < 0.4) return;
-    if (this.bite >= PICNIC_BITES.length) { kit.cheer("Todo recogido: el prado, como estaba."); kit.close(); return; }
-    const { id, line } = PICNIC_BITES[this.bite++];
+    if (this.bite >= this.menu.length) { kit.host.feast?.clear(this.item); kit.cheer("Todo recogido: el prado, como estaba."); kit.close(); return; }
+    const { id, line } = this.menu[this.bite++];
     this.eating = 1.7;
     this.wait = 3.2;
     this.food = new THREE.Group();
@@ -88,14 +94,18 @@ export class Picnic implements Act {
     if (id === "tarta") { add(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 3), "#e3b06a"); add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 3), "#5f4a8a", 0, 0.045); }
     else if (id === "uvas") for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.045, 10, 8), "#7a5ea8", ((i % 3) - 1) * 0.06 * (i < 3 ? 1 : 0.6), i < 3 ? 0 : -0.07);
     else if (id === "sandia") { add(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16, 1, false, 0, Math.PI), "#e8564a"); add(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 16, 1, false, 0, Math.PI), "#6f9c4e"); }
+    else if (id === "fruta") { add(new THREE.SphereGeometry(0.11, 16, 12), "#d9483b"); add(new THREE.CylinderGeometry(0.01, 0.01, 0.07, 6), "#6b4a30", 0, 0.13); add(new THREE.SphereGeometry(0.035, 8, 6), "#7fae55", 0.05, 0.13); }
+    else if (id === "zanahoria") { add(new THREE.CylinderGeometry(0.07, 0.015, 0.34, 12), "#ef8a33"); for (const x of [-0.04, 0, 0.04]) add(new THREE.CylinderGeometry(0.006, 0.022, 0.16, 6), "#6fa04a", x, 0.24); }
+    else if (id === "sandwich") for (const [y, w, h, color] of [[-0.05, 0.24, 0.05, "#e0b070"], [-0.015, 0.26, 0.022, "#8fbf5a"], [0.01, 0.24, 0.025, "#d9483b"], [0.05, 0.24, 0.055, "#e8bd80"]] as const) add(new THREE.BoxGeometry(w, h, 0.2), color, 0, y);
+    else if (id === "vino") { add(new THREE.CylinderGeometry(0.065, 0.03, 0.11, 14), "#dfeef2", 0, 0.06); add(new THREE.CylinderGeometry(0.058, 0.034, 0.07, 14), "#8a3f5f", 0, 0.05); add(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 8), "#dfeef2", 0, -0.04); add(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14), "#dfeef2", 0, -0.09); this.toast = 1.7; kit.host.audio.office("bowl", 0.35); }
     else { add(new THREE.CylinderGeometry(0.075, 0.055, 0.1, 14), "#fffaf0"); add(new THREE.CylinderGeometry(0.066, 0.066, 0.01, 14), "#8fb56b", 0, 0.05); this.toast = 1.7; kit.host.audio.office("bowl", 0.35); }
     kit.props.add(this.food);
     kit.host.audio.sfx("eat", 0.6);
     kit.me(line);
   }
   hud() {
-    const next = PICNIC_BITES[this.bite];
-    return { action: this.eating > 0 ? null : next ? next.id === "te" ? this.kit.host.pal() ? "Brindar con té" : "Tomar té" : `Probar ${next.name.toLowerCase()}` : "Recoger", leave: "Levantarse" };
+    const next = this.menu[this.bite];
+    return { action: this.eating > 0 ? null : next ? next.id === "vino" ? this.kit.host.pal() ? "Brindar con vino" : "Un sorbo de vino" : next.id === "te" ? this.kit.host.pal() ? "Brindar con té" : "Tomar té" : `Probar ${next.name.toLowerCase()}` : "Recoger", leave: "Levantarse" };
   }
   pose() { return { sit: true, eating: this.eating > 0 && !this.toast, hold: this.toast > 0 }; }
   palPose() { return this.toast > 0.4 ? "cheer" as const : "sit" as const; }
