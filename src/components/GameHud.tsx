@@ -97,21 +97,53 @@ function ScoreFlash({ value }: { value: number }) {
   return gain > 0 ? <span key={value} className="hud-score" aria-label={`Puntos: ${value}`}>{value.toLocaleString("es")}</span> : null;
 }
 
+/** Lo siguiente que hay que hacer: de qué va, qué toca y cuánto se lleva. */
+export interface Goal { title: string; text: string; done?: number; total?: number }
+export function goalOf(hud: HudState): Goal | null {
+  const text = objective(hud);
+  if (!text) return null;
+  const { tutorial, scenario } = hud;
+  // «Flores: 1 de 3.» se cuenta aparte, con puntos en vez de texto.
+  const count = tutorial ? null : /\s*([^.:!?]+): (\d+) de (\d+)[^.]*\.?/.exec(text);
+  const title = tutorial ? "Entrenamiento" : count ? count[1].trim()
+    : scenario ? scenario.timedOut || scenario.waveActive ? "Oleada" : scenario.quest ? "Encargo" : scenario.wild || scenario.tent || scenario.indoors ? "Paseo" : "Campamento"
+      : "Piso despejado";
+  const rest = count ? text.replace(count[0], "").trim() : text;
+  return { title, text: rest, ...(count ? { done: Number(count[2]), total: Number(count[3]) } : {}) };
+}
+
+/** Banderín con lo que toca. Plegado, solo queda la bandera y la cuenta. */
+function GoalCard({ goal }: { goal: Goal }) {
+  const { title, text, done, total } = goal;
+  return (
+    <div className="goal-card" role="group" aria-label="Qué hay que hacer">
+      <span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>
+      <div>
+        <b>{title}{total !== undefined && <span className="sr-only">: {done} de {total}</span>}</b>
+        {total !== undefined && (total <= 8
+          ? <span className="goal-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={cn(i < done! && "is-done")} />)}</span>
+          : <span className="goal-count" aria-hidden="true">{done}/{total}</span>)}
+        {text && <p>{text}</p>}
+      </div>
+    </div>
+  );
+}
+
 /** Una frase corta con lo siguiente que hay que hacer. */
 export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
   if (tutorial) return tutorial.message.slice(0, tutorial.revealed);
   if (scenario) {
-    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Habla con Flora o mira la mesa del fondo." : /^(Bodega|Cocina)/.test(scenario.tent) ? "Curiosea y charla. La salida está en la alfombrilla." : "Curiosea un poco. La salida está en la lona.";
-    if (scenario.indoors) return "Habla con Anya, la Líder Campista.";
-    if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Pasea sin prisa. Al este, la carpa de Flora; al oeste, los juegos." : "Mira, escucha y respira.";
+    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Flora tiene encargos. Sus tesoros están en la mesa del fondo." : /^(Bodega|Cocina)/.test(scenario.tent) ? "Curiosea y charla. Se sale por la alfombrilla." : "Curiosea un poco. Se sale por la lona.";
+    if (scenario.indoors) return "Saluda a Anya, la Líder Campista.";
+    if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Al este, la carpa de Flora. Al oeste, los juegos." : "Mira, escucha y respira.";
     if (scenario.duel) return null;
-    if (scenario.timedOut) return "Los conejos bomberos están apagando lo que quedó.";
-    if (scenario.waveActive) return scenario.remaining > 0 ? `Faltan ${scenario.remaining} focos por salir.` : "¡Últimos focos de la oleada!";
+    if (scenario.timedOut) return "Los bomberos apagan lo que quedó. Respira.";
+    if (scenario.waveActive) return scenario.remaining > 0 ? scenario.remaining === 1 ? "¡Queda un foco por salir!" : `Quedan ${scenario.remaining} focos por salir.` : "¡Apaga los últimos focos!";
     if (scenario.quest) return scenario.quest;
-    return scenario.wave === 0 ? "Habla con el Conejo Instructor para empezar una oleada." : null;
+    return scenario.wave === 0 ? "Habla con el Conejo Instructor para empezar." : null;
   }
-  if (hud.cleared) return "¡Piso despejado! Busca la escalera.";
+  if (hud.cleared) return "¡Buen trabajo! Sube por la escalera.";
   return null;
 }
 
@@ -135,6 +167,7 @@ export default function GameHud({
   debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
 }: GameHudProps) {
   const goalText = objective(hud);
+  const goalInfo = goalOf(hud);
   const [goal, reopenGoal] = useFleeting(goalText, !hud.tutorial || hud.tutorial.revealed >= hud.tutorial.message.length);
   if (hud.dialogue) return <DialogueBox dialogue={hud.dialogue} onAdvance={onDialogueAdvance} onChoose={onDialogueChoose} onPause={onPause} />;
 
@@ -201,8 +234,8 @@ export default function GameHud({
           </div>
         )}
         <div className="hud-line" aria-live="polite">
-          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : goal ? <Note key="goal">{goal}</Note>
-            : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><GoalIcon className="h-4 w-4" /></button> : null}
+          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
+            : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>{goalInfo?.total !== undefined && <span className="goal-count">{goalInfo.done}/{goalInfo.total}</span>}</button> : null}
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
+import { askMotion } from "@/utils/motion";
 import {
   DEFAULT_CONTROLS,
   keyLabel,
@@ -36,6 +37,12 @@ const FPS_OPTIONS = [
   { fps: 30, label: "30 fps", hint: "Menos batería" },
   { fps: 24, label: "24 fps", hint: "Ahorro" },
 ];
+
+const BEE_OPTIONS = [
+  { id: "drag", label: "Arrastrar", hint: "Sigue tu dedo" },
+  { id: "touch", label: "Tocar", hint: "Izquierda o derecha" },
+  { id: "tilt", label: "Inclinar", hint: "Con el giroscopio" },
+] as const;
 
 type Capture = "spray" | "interact" | "switchExtinguisher" | null;
 
@@ -162,6 +169,25 @@ export default function ControlsMenu({
                     <span className="text-[11px] font-medium opacity-75">
                       {mode === "fixed" ? "Siempre visible" : "Aparece al tocar"}
                     </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
+              <p className="font-display text-[14px] font-bold leading-tight">Abeja saltarina</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-ink-soft/65">Cómo la llevas de lado a lado. Las flechas del teclado valen siempre.</p>
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {BEE_OPTIONS.map(({ id, label, hint }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={controls.beeSteer === id}
+                    // El permiso del sensor solo se puede pedir desde un toque.
+                    onClick={async () => { if (id !== "tilt" || await askMotion()) onChange({ ...controls, beeSteer: id }); }}
+                    className={cn("btn-chunky flex-col gap-0.5 px-1 py-2", controls.beeSteer === id ? "bg-fire text-cream" : "bg-cream text-ink")}
+                  >
+                    <span className="font-display text-[13px] font-bold">{label}</span>
+                    <span className="text-[11px] font-medium leading-tight opacity-75">{hint}</span>
                   </button>
                 ))}
               </div>

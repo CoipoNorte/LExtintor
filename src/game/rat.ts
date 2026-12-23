@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { copyGeometry } from "./mergeSolid";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 
 /**
@@ -155,7 +156,7 @@ class Kit {
   }
 
   push(g: THREE.BufferGeometry, color: string, matrix?: THREE.Matrix4) {
-    const clone = g.index ? g.clone() : g.clone();
+    const clone = copyGeometry(g);
     if (matrix) clone.applyMatrix4(matrix);
     clone.deleteAttribute("uv");
     const c = tone(color);

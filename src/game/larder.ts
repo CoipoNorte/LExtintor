@@ -19,7 +19,7 @@ const LAID_SLOTS: Array<[number, number]> = [[-0.92, 0.02], [0.9, -0.12], [-0.06
 interface TreeState { stage: "growing" | "ripe"; time: number; left: number[] }
 export interface LarderHost extends Pick<QuestHost, "level" | "builder" | "group" | "audio" | "fx" | "puffs" | "water" | "confetti" | "player" | "say" | "hero"> {
   place: string;
-  arcade: () => void;
+  arcade: (id: "carrots" | "grapes") => void;
 }
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -30,7 +30,7 @@ export class Larder {
   picked = 0;
   /** Canastas de zanahorias que esperan en el puesto de la huerta. */
   crates = 0;
-  /** Racimos cortados para Parra, o null si no hay trato. */
+  /** Mejor ronda de racimos atajados para Parra, o null si no hay trato. */
   bunches: number | null = null;
   readonly laid = new Map<string, Haul[]>();
   readonly trees = new Map<string, TreeState>();
@@ -79,6 +79,9 @@ export class Larder {
     if (this.crates > 0 && this.take("carrot")) this.crates--;
   }
 
+  /** Lo atajado en una ronda de vendimia. Vale la mejor. */
+  vintage(caught: number) { this.bunches = Math.max(this.bunches ?? 0, Math.min(WINE.bunches, caught)); }
+
   // ------------------------------------------------------------------ montaje
   attach(host: LarderHost) { this.detach(); this.host = host; }
   detach() {
@@ -96,7 +99,7 @@ export class Larder {
   get focus() { return this.work ? { x: this.work.x, z: this.work.z } : null; }
   get tracker(): string | null {
     if (this.hands) return `Llevas ${HAUL_NAMES[this.hands]}. Busca un mantel de pícnic.`;
-    if (this.bunches !== null) return this.bunches < WINE.bunches ? `Racimos para Parra: ${this.bunches} de ${WINE.bunches}.` : "Llévale los racimos a Parra.";
+    if (this.bunches !== null) return this.bunches < WINE.bunches ? `Ataja ${WINE.bunches} racimos en una ronda${this.bunches ? ` (mejor: ${this.bunches})` : ""}.` : "Parra te debe una botella.";
     return this.picked ? `Frutas: ${this.picked} de ${BASKET_FRUIT} para la canasta.` : null;
   }
 
@@ -122,8 +125,8 @@ export class Larder {
         if (!this.hands) add("sandwich", "Tomar sándwiches", f, () => this.grab("sandwich", "De la fuente grande. Cazuela asiente desde la cocina."));
         else if (this.hands !== "wine") add("share", "Compartir", f, () => this.share(f));
       } else if (f.kind === "stall" && this.crates > 0 && near(f, 0.9)) add("crate", `Tomar canasta (${this.crates})`, f, () => { if (this.grab("carrot", "Con la tierra puesta. Así saben a zanahoria.")) this.crates--; });
-      else if (f.kind === "carrots" && near(f, 1) && !list.some((o) => o.id === "larder-harvest")) add("harvest", "Cosechar", player, () => host.arcade());
-      else if (f.kind === "vine" && this.bunches !== null && this.bunches < WINE.bunches && near(f, 0.9)) add("bunch", `Cortar uvas (${this.bunches}/${WINE.bunches})`, player, () => this.cutBunch());
+      else if (f.kind === "carrots" && near(f, 1) && !list.some((o) => o.id === "larder-harvest")) add("harvest", "Cosechar", player, () => host.arcade("carrots"));
+      else if (f.kind === "vine" && near(f, 0.9) && !list.some((o) => o.id === "larder-grapes")) add("grapes", "Atajar uvas", player, () => host.arcade("grapes"));
       else if (f.kind === "signpost" && near(f, 0.9)) add("sign", "Leer el cartel", f, () => host.say("Cartel", SIGNS[f.variant % SIGNS.length]));
       else if (f.kind === "well" && near(f, 0.8)) add("well", "Asomarse al pozo", f, () => { host.audio.nature("plop", 0.7); host.say(host.hero(), pick(["Eco… eco… Me ha contestado mejor de lo que he hablado.", "Abajo se ve el cielo. Un cielo pequeñito, para emergencias."])); });
       else if (f.kind === "scarecrow" && near(f, 0.8)) add("scarecrow", "Saludar", f, () => host.say(host.hero(), pick(["Buenas, Eustaquio. Bonita camisa. Bonito… todo.", "No contesta. Es el mejor oyente de la huerta."])));
@@ -156,14 +159,6 @@ export class Larder {
     host!.audio.sfx("cheese", 0.7);
     host!.say(host!.hero(), pick(TABLE_SHARE));
     this.sparkle(f.x, 1, f.z);
-  }
-  private cutBunch() {
-    const { host } = this;
-    this.bunches = (this.bunches ?? 0) + 1;
-    host!.audio.sfx("pickup", 0.8);
-    const { player } = host!;
-    for (let i = 0; i < 9; i++) host!.confetti.spawn(player.x + rand(-0.2, 0.2), 0.9, player.z + rand(-0.2, 0.2), rand(-0.7, 0.7), rand(0.5, 1.6), rand(-0.7, 0.7), 0.7, i % 2 ? 0x7a4f9c : 0x86b05a, 0.09, 0.04, 3);
-    if (this.bunches === WINE.bunches) host!.say(host!.hero(), "Tres racimos. Y solo me he comido… ninguno. Casi ninguno.");
   }
   private startWater(f: FurnitureDef) {
     this.startWork("water", f, 1.7, () => {

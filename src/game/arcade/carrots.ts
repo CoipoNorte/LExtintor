@@ -51,10 +51,10 @@ export class CarrotHarvest extends Arcade {
 
   constructor(host: ArcadeHost) {
     super(host, "#cfe6dc", [22, 48]);
-    this.frame = { v: 40, h: 34 };
+    this.frame = { v: 44, h: 37 };
     const { builder: b } = host;
     this.camera.position.set(0, 8.4, 7.6);
-    this.camera.lookAt(0, 0, -0.35);
+    this.camera.lookAt(0, 0, 0.15);
     this.bake((g) => {
       b.box(g, 0, -1, -6, 70, 2, 40, "#86a655");
       b.box(g, 0, 0.01, -0.4, 8.2, 0.06, 7.8, "#8a6240");

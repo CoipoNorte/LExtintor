@@ -34,10 +34,9 @@ export type BeeMood = "guide" | "wait" | "back" | "scold";
 export type GardenEvent = "scold" | "turn" | "arrive" | null;
 export interface Bloom extends Spot { kind: number }
 
-export class GardenQuest {
+/** Un encargo con pala en el que hay que seguir a alguien que vuela. */
+export abstract class Guided {
   phase: GardenPhase = "tools";
-  pot: number | null = null;
-  blooms: Bloom[] = [];
   /** Veces que se ha perdido a la abeja en esta flor. */
   lost = 0;
   bee = { x: 0, z: 0, heading: 0, mood: "guide" as BeeMood, time: 0 };
@@ -45,12 +44,9 @@ export class GardenQuest {
   leg = 0;
   private away = 0;
 
-  constructor(readonly level: number, readonly beds: Array<number | null>) {
-    if (this.left <= 0) beds.forEach((_, i) => { if (i >= FULL[level]) beds[i] = null; });
-  }
-  get left() { return GOAL[this.level] - this.beds.filter((b) => b !== null).length; }
-  get total() { return GOAL[this.level] - FULL[this.level]; }
-  /** Con pala y maceta, y por tanto sin extintor. */
+  /** Lo que corre de más quien guía. */
+  protected abstract get pace(): number;
+  /** Con la pala en la pata, y por tanto sin extintor. */
   get armed() { return this.phase !== "tools"; }
 
   /** La abeja sale junto a quien juega y recorre la ruta. */
@@ -88,7 +84,7 @@ export class GardenQuest {
     if (this.away > BEE.grace || bee.mood === "wait" && bee.time > BEE.patience) { this.away = 0; mood("back"); return null; }
     if (bee.mood === "guide") {
       // Un poco más lista en cada clase, pero sin salirse de la vista por gusto.
-      const speed = (BEE.speed + this.level * 0.15) * (gap > BEE.ahead ? 0.55 : 1);
+      const speed = (BEE.speed + this.pace) * (gap > BEE.ahead ? 0.55 : 1);
       if (go(this.route[this.leg], speed) < 0.05) mood("wait");
       return null;
     }
@@ -97,6 +93,19 @@ export class GardenQuest {
     this.phase = "bloom";
     return "arrive";
   }
+}
+
+export class GardenQuest extends Guided {
+  pot: number | null = null;
+  blooms: Bloom[] = [];
+
+  constructor(readonly level: number, readonly beds: Array<number | null>) {
+    super();
+    if (this.left <= 0) beds.forEach((_, i) => { if (i >= FULL[level]) beds[i] = null; });
+  }
+  protected get pace() { return this.level * 0.15; }
+  get left() { return GOAL[this.level] - this.beds.filter((b) => b !== null).length; }
+  get total() { return GOAL[this.level] - FULL[this.level]; }
 
   /** Lo que haría la pala desde ahí: desenterrar, plantar o nada. */
   job(player: Spot): (Spot & { verb: "lift" | "plant"; index: number }) | null {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildCrate } from "./relicQuest";
 import type { Builder } from "./builder";
 import type { FurnitureDef, FurnitureKind } from "./level";
 
@@ -154,7 +155,7 @@ const plot: Build = (b, g, f) => {
 };
 
 const tools: Build = (b, g, f) => {
-  // Tocón con la herramienta encima: macetas, pala, regadera o cesta.
+  // Tocón con la herramienta encima: macetas, pala, regadera o la caja de arqueología.
   b.taper(g, 0, 0.16, 0, 0.3, 0.26, 0.32, "#8c6846", 12);
   b.cylinder(g, 0, 0.325, 0, 0.25, 0.015, "#e0c08c");
   if (f.variant === 0) {
@@ -166,7 +167,7 @@ const tools: Build = (b, g, f) => {
     b.taper(g, 0, 0.45, 0, 0.13, 0.115, 0.24, "#5f9cb5", 14); b.hoop(g, -0.13, 0.48, 0, 0.09, 0.016, "#3f7a94");
     const spout = b.taper(g, 0.2, 0.5, 0, 0.026, 0.02, 0.27, "#5f9cb5", 8); spout.rotation.z = -0.85; b.taper(g, 0.31, 0.6, 0, 0.02, 0.06, 0.05, "#c3cad0", 10).rotation.z = -0.85;
   } else {
-    b.taper(g, 0, 0.42, 0, 0.17, 0.22, 0.18, "#c9945a", 14); b.hoop(g, 0, 0.5, 0, 0.2, 0.017, "#a06f3f", Math.PI); b.hoop(g, 0, 0.44, 0, 0.205, 0.013, "#a06f3f").rotation.x = Math.PI / 2;
+    const crate = buildCrate(b, 0); crate.position.y = 0.48; crate.rotation.y = Math.PI; g.add(crate);
   }
 };
 

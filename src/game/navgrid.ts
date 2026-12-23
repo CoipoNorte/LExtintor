@@ -15,9 +15,14 @@ export class NavGrid {
     this.rows = Math.ceil(depth / this.step);
     this.solid = new Uint8Array(this.cols * this.rows);
     this.from = new Int32Array(this.solid.length);
-    for (let i = 0; i < this.solid.length; i++) {
-      const p = this.at(i);
-      if (blocksPoint(colliders, p.x, p.z, radius)) this.solid[i] = 1;
+    // Cada bulto marca solo las celdas que toca: comprobar todas contra todos costaba un segundo en el bosque.
+    const span = (from: number, to: number, half: number, count: number) => [
+      Math.max(0, Math.floor((from + half) / this.step - 0.5) + 1), Math.min(count - 1, Math.ceil((to + half) / this.step - 0.5) - 1),
+    ];
+    for (const r of colliders) {
+      const [c0, c1] = span(r.x - r.w / 2 - radius, r.x + r.w / 2 + radius, width / 2, this.cols);
+      const [r0, r1] = span(r.z - r.d / 2 - radius, r.z + r.d / 2 + radius, depth / 2, this.rows);
+      for (let row = r0; row <= r1; row++) if (c1 >= c0) this.solid.fill(1, row * this.cols + c0, row * this.cols + c1 + 1);
     }
   }
 

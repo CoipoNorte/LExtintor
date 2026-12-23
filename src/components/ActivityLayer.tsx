@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ActivityHud } from "@/game/campActivities";
 import { bindings, keyLabel } from "@/game/controls";
 import { cn } from "@/utils/cn";
@@ -9,11 +9,16 @@ export interface ActivityControls {
   onLook: (dx: number, dy: number) => void;
   /** Dónde está el dedo, en alturas de pantalla desde el centro. */
   onPoint: (x: number, y: number) => void;
+  /** Joystick de pantalla, de −1 a 1 y con «arriba» positivo. */
+  onStick: (x: number, y: number) => void;
   onAction: () => void;
   onLeave: () => void;
   /** Tocar un comentario: lo completa o lo quita, sin jugar. */
   onSkip: () => void;
 }
+
+/** Recorrido del joystick, en píxeles. */
+const STICK = 46;
 
 /** Comentario de quien acompaña: se escribe solo y no detiene nada. */
 export function Caption({ caption, onSkip }: { caption: NonNullable<ActivityHud["caption"]>; onSkip: () => void }) {
@@ -59,6 +64,10 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   activity: ActivityHud; isTouch: boolean; controls: ActivityControls; onPause: () => void;
 }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  // Si la actividad se cierra con el dedo puesto, nadie se queda andando.
+  const { onStick } = controls;
+  useEffect(() => () => onStick(0, 0), [onStick]);
   const { result, arrows, aim, caption, hint, stats, meter } = activity;
   // En primera persona lo que se dice va a una esquina: el centro es para mirar.
   const firstPerson = activity.view !== "world";
@@ -69,6 +78,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   const release = (id: number) => {
     if (finger.current?.id !== id) return;
     finger.current = null;
+    if (stick) { setStick(null); controls.onStick(0, 0); }
     controls.onPress(false);
   };
   return (
@@ -83,12 +93,21 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           event.currentTarget.setPointerCapture(event.pointerId);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
           point(event);
+          if (activity.stick) { const box = event.currentTarget.getBoundingClientRect(); setStick({ x: event.clientX - box.left, y: event.clientY - box.top, dx: 0, dy: 0 }); }
           controls.onPress(true);
         }}
         onPointerMove={(event) => {
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
           point(event);
+          if (stick) {
+            const box = event.currentTarget.getBoundingClientRect();
+            const [dx, dy] = [event.clientX - box.left - stick.x, event.clientY - box.top - stick.y];
+            const far = Math.max(1, Math.hypot(dx, dy) / STICK);
+            setStick({ ...stick, dx: dx / far, dy: dy / far });
+            controls.onStick(dx / far / STICK, -dy / far / STICK);
+            return;
+          }
           controls.onLook(event.clientX - last.x, event.clientY - last.y);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
@@ -96,6 +115,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         onPointerCancel={(event) => release(event.pointerId)}
         onContextMenu={(event) => event.preventDefault()}
       />
+      {stick && <span className="act-stick" style={{ left: stick.x, top: stick.y }} aria-hidden="true"><i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} /></span>}
       {aim && <span className="act-aim" style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}
       {arrows && (
         <div className="act-arrows" aria-label={`Flechas: ${arrows.left}. Puntos: ${arrows.score}`}>

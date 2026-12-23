@@ -108,9 +108,12 @@ function lineTo(line: Line, x: number, z: number): number {
     const dx = line[i][0] - ax;
     const dz = line[i][1] - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+    const ox = ax + dx * t - x;
+    const oz = az + dz * t - z;
+    // Sin raíz ni `hypot` hasta el final: se llama cientos de miles de veces al montar el bosque.
+    best = Math.min(best, ox * ox + oz * oz);
   }
-  return best;
+  return Math.sqrt(best);
 }
 export const landPathDistance = (x: number, z: number) => Math.min(...LAND_PATHS.map((p) => lineTo(p, x, z)));
 /** Dentro del campamento de siempre, contando la vuelta del río. */

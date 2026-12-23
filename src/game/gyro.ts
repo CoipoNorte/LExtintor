@@ -28,6 +28,12 @@ export function gazeTurn(before: THREE.Quaternion, now: THREE.Quaternion): { yaw
   return { yaw: -Math.sign(world) * Math.min(Math.abs(world) * 1.41, Math.hypot(y, z)), pitch: x };
 }
 
+/** Cuánto cae el lado derecho de la pantalla, en radianes, se sostenga como se sostenga. */
+export function sideLean(beta: number, gamma: number, screen: number): number {
+  const [b, g, s] = [beta * RAD, gamma * RAD, screen * RAD];
+  return Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.sin(g) * Math.cos(s) + Math.sin(b) * Math.sin(s))));
+}
+
 export class Gyro {
   private last: THREE.Quaternion | null = null;
   private readonly listen = (event: DeviceOrientationEvent) => {

@@ -6,15 +6,15 @@ type Npc = P & { name: string; id: string };
 type Spot = P & { kind: string; item: { id: string } };
 type Inner = {
   player: P; npcs: Npc[]; place: string; mate: string | null; helpers: Array<{ kind: string }>; level: { furniture: Array<P & { kind: string; variant: number }> };
-  camp: { spots: Spot[]; active: boolean; phase: string | null; act: { rally?: number } | null; derby: { left: number } | null; near(x: number, z: number): Array<{ spot: Spot }>; start(s: Spot): void } | null;
+  camp: { spots: Spot[]; active: boolean; phase: string | null; act: { rally?: number; aim?: number; toMe?: boolean } | null; derby: { left: number } | null; near(x: number, z: number): Array<{ spot: Spot }>; start(s: Spot): void } | null;
   arcade: { id: string; over: boolean; score?: number; targets?: Array<{ kind: string }> } | null;
   quests: {
     save: { statues: Set<number>; garden: number; rains: number; told: number }; busy: boolean; tracker: string | null;
-    dig: { shovels: number; mounds: Array<P & { dug: boolean }> } | null; smoke: (P & { phase: string }) | null;
+    relic: { phase: string; bee: P; route: P[]; mounds: Array<P & { dug: boolean }>; box: number } | null; smoke: (P & { phase: string }) | null;
     armed: boolean;
     garden: { phase: string; left: number; beds: Array<number | null>; bee: P; route: P[]; blooms: P[] } | null;
   };
-  promptKind: string | null; promptLabel: string | null; guest: Npc | null; night: boolean;
+  actionCooldown: number; promptKind: string | null; promptLabel: string | null; guest: Npc | null; night: boolean;
   changePlace(to: string, tent?: object): void; setMate(kind: string): void; talkToScenarioRabbit(npc: Npc): void;
 };
 const engine = <T, A = undefined>(page: Page, run: (e: Inner, arg: A) => T, arg?: A) => page.evaluate(`(${run.toString()})(window.__engine, ${JSON.stringify(arg) ?? "undefined"})`) as Promise<T>;
@@ -41,44 +41,72 @@ const closeTalk = (page: Page) => expect(async () => { await page.keyboard.press
 const chat = (page: Page, name: string) => engine(page, (e, who) => { const n = e.npcs.find((o) => o.name === who)!; e.player.x = n.x + 1; e.player.z = n.z + 0.5; e.talkToScenarioRabbit(n); }, name);
 /** Va a un sitio, comprueba qué se ofrece y pulsa acción como en una partida. */
 async function act(page: Page, label: RegExp, x: number, z: number) {
-  await expect.poll(() => engine(page, (e, to) => { e.player.x = to.x; e.player.z = to.z; return e.promptLabel; }, { x, z })).toMatch(label);
+  await expect.poll(() => engine(page, (e, to) => { e.player.x = to.x; e.player.z = to.z; return e.actionCooldown === 0 ? e.promptLabel ?? "" : ""; }, { x, z })).toMatch(label);
   await page.keyboard.press("KeyE", { delay: 120 });
 }
 const spot = (page: Page, kind: string) => engine(page, (e, k) => { const s = e.camp!.spots.find((o) => o.kind === k)!; return { x: s.x, z: s.z }; }, kind);
 const tent = (page: Page) => engine(page, (e) => e.changePlace("tent", e.level.furniture.find((f) => f.kind === "tent")!));
 const leave = (page: Page, name: string | RegExp) => page.locator(".act-btn", { hasText: name }).click();
 
-test("Flora recibe en su carpa y la búsqueda de tallas llena la mesa", async ({ page }) => {
-  await trail(page, { statues: [0, 1], garden: 0, dry: 60, rains: 0, told: 0, best: {} });
+/** Toma lo de los tocones del huerto. */
+async function gearUp(page: Page, variant: number, label: RegExp) {
+  const stand = await engine(page, (e, v) => { const f = e.level.furniture.find((o) => o.kind === "tools" && o.variant === v)!; return { x: f.x, z: f.z }; }, variant);
+  await act(page, label, stand.x, stand.z - 0.8);
+  await expect.poll(() => engine(page, (e) => e.quests.armed)).toBe(true);
+}
+/** Sigue a quien guía hasta el último tramo. `whole`: la ruta entera, sin atajos. */
+const follow = (page: Page, which: "garden" | "relic", whole = true) => expect.poll(() => engine(page, (e, to) => {
+  const g = e.quests[to.which]!;
+  if (!to.whole && g.route.length > 2) g.route.splice(1, g.route.length - 2);
+  if (g.phase === "follow" && g.route.length) { e.player.x = g.bee.x; e.player.z = g.bee.z; }
+  return g.phase;
+}, { which, whole }), { timeout: 40_000, intervals: [100] }).toBe("bloom");
+
+test("Flora recibe en su carpa y habla del Halo", async ({ page }) => {
+  await trail(page);
   const door = await spot(page, "tent");
   await act(page, /Carpa de Flora/, door.x, door.z + 0.7);
   await expect.poll(() => engine(page, (e) => e.place)).toBe("tent");
   await chat(page, "Flora");
   await answer(page, "¿Qué es el Halo?");
   await answer(page, "Volver");
-  await answer(page, "Buscar tallas antiguas");
-  await closeTalk(page);
-  // Se sale por la lona al sendero, no al campamento.
+  await answer(page, "Buscar estatuillas");
+  await answer(page, "¡Vamos!");
+  // Se sale por la lona al sendero, no al campamento, y Flora ya espera en el huerto.
   await act(page, /Salir/, 0, 2.5);
   await expect.poll(() => engine(page, (e) => e.place)).toBe("trail");
-  expect(await engine(page, (e) => e.quests.dig!.mounds.length)).toBe(5);
-  // Con mala racha acumulada, la siguiente aparece en pocas paladas.
-  await expect(async () => {
-    const at = await engine(page, (e) => e.quests.dig?.mounds.find((m) => !m.dug) ?? null);
-    if (at) {
-      const left = await engine(page, (e) => e.quests.dig!.shovels);
-      await act(page, /Cavar/, at.x + 0.7, at.z);
-      await expect.poll(() => engine(page, (e) => e.quests.dig?.shovels ?? 0)).toBeLessThan(left);
-    }
-    expect(await engine(page, (e) => e.quests.save.statues.size)).toBe(3);
-  }).toPass({ timeout: 40_000 });
+  expect(await engine(page, (e) => [e.quests.relic?.phase, e.npcs.some((n) => n.id === "flora")])).toEqual(["tools", true]);
+});
+
+test("arqueología: se sigue a la luciérnaga, se cava, Flora limpia y la mesa se llena", async ({ page }) => {
+  // Con mala racha acumulada, la que falta sale casi seguro en tres piezas.
+  await trail(page, { statues: [0, 1], garden: 0, dry: 60, rains: 0, told: 0, best: {} });
   await tent(page);
   await chat(page, "Flora");
+  await answer(page, "Buscar estatuillas");
+  await answer(page, "¡Vamos!");
+  await engine(page, (e) => e.changePlace("trail"));
+  await gearUp(page, 3, /Tomar pala y caja/);
+  await expect(page.locator(".act-caption")).toContainText("¡Hey, look!");
+  await follow(page, "relic");
+  await expect(async () => {
+    await engine(page, (e) => { const m = e.quests.relic!.mounds.find((o) => !o.dug); if (m && !e.quests.busy) { e.player.x = m.x + 0.5; e.player.z = m.z; } });
+    await page.keyboard.press("Space", { delay: 120 });
+    expect(await engine(page, (e) => e.quests.relic!.phase)).toBe("carry");
+  }).toPass({ timeout: 25_000 });
+  await chat(page, "Flora");
+  await answer(page, "¡A limpiar!");
+  await expect.poll(() => engine(page, (e) => e.quests.busy)).toBe(true);
+  await expect.poll(() => engine(page, (e) => e.quests.relic!.phase), { timeout: 25_000 }).toBe("done");
+  expect(await engine(page, (e) => e.quests.save.statues.size)).toBeGreaterThanOrEqual(3);
   await expect(talk(page)).toContainText("tres primeras");
-  await answer(page, "¡Hasta luego!");
+  await answer(page, "Recuperar el extintor");
+  await expect.poll(() => engine(page, (e) => [e.quests.armed, e.quests.relic])).toEqual([false, null]);
+  await closeTalk(page);
+  await tent(page);
   const table = await spot(page, "altar");
   await act(page, /Ver las tallas/, table.x, table.z + 0.4);
-  await expect(page.locator(".act-stats")).toContainText("3/19");
+  await expect(page.locator(".act-stats")).toContainText("/19");
   await expect(page.locator(".act-caption")).toContainText("El Halo");
   await leave(page, "Siguiente");
   await expect(page.locator(".act-caption")).toContainText("La Vigía");
@@ -105,16 +133,10 @@ test("la última clase del huerto: pala, abeja, flores y Flora desbloqueada", as
   await engine(page, (e) => e.changePlace("trail"));
   expect(await engine(page, (e) => e.npcs.some((n) => n.id === "flora"))).toBe(true);
   // La pala se toma en los tocones y ocupa el sitio del extintor.
-  const stand = await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "tools" && o.variant === 1)!; return { x: f.x, z: f.z }; });
-  await act(page, /Tomar pala y maceta/, stand.x, stand.z - 0.8);
-  await expect.poll(() => engine(page, (e) => e.quests.armed)).toBe(true);
+  await gearUp(page, 1, /Tomar pala y maceta/);
   for (let flower = 1; flower <= 3; flower++) {
     // Se sigue a Zumba de tramo en tramo.
-    await expect.poll(() => engine(page, (e) => {
-      const g = e.quests.garden!;
-      if (g.phase === "follow" && g.route.length) { e.player.x = g.bee.x; e.player.z = g.bee.z; }
-      return g.phase;
-    }), { timeout: 40_000, intervals: [100] }).toBe("bloom");
+    await follow(page, "garden", flower === 1);
     await expect(async () => {
       await engine(page, (e) => { const f = e.quests.garden!.blooms[0]; if (f) { e.player.x = f.x + 0.5; e.player.z = f.z; } });
       await page.keyboard.press("Space", { delay: 120 });
@@ -146,9 +168,7 @@ test("hablar con Flora en el huerto devuelve el extintor", async ({ page }) => {
   await answer(page, "Ayudar en el huerto");
   await answer(page, "¡Vamos!");
   await engine(page, (e) => e.changePlace("trail"));
-  const stand = await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "tools" && o.variant === 1)!; return { x: f.x, z: f.z }; });
-  await act(page, /Tomar pala y maceta/, stand.x, stand.z - 0.8);
-  await expect.poll(() => engine(page, (e) => e.quests.armed)).toBe(true);
+  await gearUp(page, 1, /Tomar pala y maceta/);
   await chat(page, "Flora");
   await answer(page, "Dejarlo y recuperar el extintor");
   await expect.poll(() => engine(page, (e) => [e.quests.armed, e.quests.garden])).toEqual([false, null]);
@@ -176,17 +196,17 @@ test("pícnic con invitado, paletas, nubes y competencia de pesca", async ({ pag
   await answer(page, /Invitar a/);
   await expect.poll(() => engine(page, (e) => e.camp!.phase), { timeout: 12_000 }).toBe("act");
   expect(await engine(page, (e) => e.guest?.name)).toBeTruthy();
-  for (const bite of ["Probar tarta", "Probar uvas", "Probar sandía", "Brindar", "Recoger"]) await page.locator(".act-btn.is-main", { hasText: bite }).click({ timeout: 8000 });
+  for (const bite of ["Probar tarta", "Probar uvas", "Probar sandía", "Brindar", "Recoger"]) await page.locator(".act-btn.is-main", { hasText: bite }).click();
   await expect.poll(() => engine(page, (e) => [e.camp!.active, e.guest])).toEqual([false, null]);
 
   const court = await spot(page, "paddles");
   await act(page, /paletas/, court.x - 1.7, court.z);
   await answer(page, /Invitar a/);
   await expect.poll(() => engine(page, (e) => e.camp!.phase), { timeout: 12_000 }).toBe("act");
-  // Golpear mirando la barra, como haría cualquiera.
+  // Solo hay que colocarse: la paleta golpea sola.
   await page.evaluate(() => {
-    const e = (window as unknown as { __engine: { camp: { act: { k: number; toMe: boolean } | null }; activityPress(d: boolean): void } }).__engine;
-    const timer = setInterval(() => { const a = e.camp.act; if (!a) { clearInterval(timer); return; } if (a.toMe && a.k > 0.82 && a.k < 1) { e.activityPress(true); e.activityPress(false); } }, 15);
+    const e = (window as unknown as { __engine: { player: { z: number }; camp: { act: { aim: number; toMe: boolean; item: { z: number } } | null } } }).__engine;
+    const timer = setInterval(() => { const a = e.camp.act; if (!a) { clearInterval(timer); return; } if (a.toMe) e.player.z = a.item.z + a.aim; }, 15);
   });
   await expect.poll(() => engine(page, (e) => e.camp!.act?.rally ?? 0), { timeout: 20_000 }).toBeGreaterThan(3);
   await leave(page, "Dejarlo");
@@ -206,13 +226,8 @@ test("pícnic con invitado, paletas, nubes y competencia de pesca", async ({ pag
   await leave(page, "Recoger");
 });
 
-test("los minijuegos se abren, se juegan y se cierran; los de bichos piden compañía", async ({ page }) => {
+test("el arco y las canoas se abren, se juegan y se cierran", async ({ page }) => {
   await trail(page);
-  const house = await spot(page, "birds");
-  await act(page, /pájaros/, house.x + 0.8, house.z + 0.5);
-  await expect(page.locator(".act-caption")).toContainText("Lola o Anya");
-  expect(await engine(page, (e) => e.arcade)).toBeNull();
-
   const counter = await spot(page, "gallery");
   await act(page, /arco/, counter.x, counter.z + 0.2);
   await expect(page.locator(".act-stats")).toContainText("Ronda");
@@ -220,7 +235,7 @@ test("los minijuegos se abren, se juegan y se cierran; los de bichos piden compa
   await page.keyboard.down("KeyE");
   await page.waitForTimeout(700);
   await page.keyboard.up("KeyE");
-  await expect(page.locator(".act-stats")).toContainText("Flechas3");
+  await expect(page.locator(".act-stats")).toContainText("Flechas4");
   await leave(page, "Dejarlo");
   await expect.poll(() => engine(page, (e) => e.arcade)).toBeNull();
 
@@ -231,6 +246,15 @@ test("los minijuegos se abren, se juegan y se cierran; los de bichos piden compa
   await page.getByRole("button", { name: "Pausa" }).click();
   await button(page, /^Seguir|^Continuar/).click();
   await leave(page, "Dejarlo");
+
+});
+
+test("los juegos de bichos piden compañía y se juegan con Lola", async ({ page }) => {
+  await trail(page);
+  const house = await spot(page, "birds");
+  await act(page, /pájaros/, house.x + 0.8, house.z + 0.5);
+  await expect(page.locator(".act-caption")).toContainText("Lola o Anya");
+  expect(await engine(page, (e) => e.arcade)).toBeNull();
 
   await engine(page, (e) => { e.changePlace("camp"); e.setMate("lola"); e.changePlace("trail"); });
   await chat(page, "Lola");

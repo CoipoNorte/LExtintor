@@ -24,6 +24,9 @@ const RIGS: Record<Exclude<ViewMode, "iso">, { back: number; up: number; side: n
 /** Giro al andar de lado, en radianes por segundo. */
 const TURN = 1.7;
 
+/** Un cartel a menos de un metro y medio de la cámara se desvanece. */
+export const signAlpha = (distance: number) => Math.max(0, Math.min(1, (distance - 0.9) / 0.6));
+
 export class ViewCam {
   readonly eye = new THREE.PerspectiveCamera(58, 1, 0.06, 190);
   mode: ViewMode = "iso";

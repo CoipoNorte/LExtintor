@@ -107,12 +107,17 @@ export class SurfaceMap {
     const f = this.bridges.length ? this.bridge(x, z) : undefined;
     if (!f) return 0;
     const u = local(f, x, z)[1] / (f.d / 2);
-    return f.variant >= 3 ? ropeDeck(u) : archDeck(u);
+    return f.kind === "crossing" ? logDeck(u) : f.variant >= 3 ? ropeDeck(u) : archDeck(u);
   }
 }
 
 /** Perfil del puente de cuerda: `u` es 0 en el centro y 1 en los postes. */
-export const ropeDeck = (u: number) => u < ROPE_RAMP ? 1.5 + 0.36 * (u / ROPE_RAMP) ** 2 : 1.86 * Math.max(0, 1 - (u - ROPE_RAMP) / (1 - ROPE_RAMP));
-export const ROPE_RAMP = 0.6;
-/** Perfil del puente de madera: un arco alto para que la canoa pase por debajo. */
-export const archDeck = (u: number) => 0.78 * (1 + Math.cos(Math.PI * Math.min(1, u)));
+export const ropeDeck = (u: number) => u < ROPE_RAMP ? 0.96 + 0.2 * (u / ROPE_RAMP) ** 2 : ROPE_TOP * Math.max(0, 1 - (u - ROPE_RAMP) / (1 - ROPE_RAMP));
+export const ROPE_RAMP = 0.52;
+/** Altura de las tablas del puente de cuerda junto a los postes. */
+export const ROPE_TOP = 1.16;
+const arch = (top: number, u: number) => (top / 2) * (1 + Math.cos(Math.PI * Math.min(1, u)));
+/** Puente grande de madera: una loma suave. Quien pasa en canoa por debajo se agacha. */
+export const archDeck = (u: number) => arch(0.96, u);
+/** Puente corto de troncos: apenas se levanta del agua. */
+export const logDeck = (u: number) => arch(0.36, u);

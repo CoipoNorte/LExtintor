@@ -3,22 +3,23 @@ import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from ".
 import { buildSnail } from "./critters";
 
 /**
- * Carrera de caracoles: se anima al tuyo al compás. Un ánimo a tiempo lo
- * impulsa; aturdirlo a gritos hace que se meta en la concha.
+ * Carrera de caracoles: cada toque empuja al tuyo y el impulso se gasta solo,
+ * así que hay que tocar sin parar. La lechuga del camino da un turbo.
  */
-export const SNAIL_RACE = { length: 15, base: 0.33, boost: 0.62, green: [0.68, 0.95] as const, hide: 1.15 };
-/** Aguja del compás, de 0 a 1 y vuelta a empezar; acelera al final. */
-export const beatAt = (phase: number) => { const k = phase % 2; return k < 1 ? k : 2 - k; };
-export const inBeat = (value: number) => value >= SNAIL_RACE.green[0] && value <= SNAIL_RACE.green[1];
+export const SNAIL_RACE = { length: 15, base: 0.33, crawl: 0.25, boost: 0.64, tap: 0.17, turbo: 0.38, turboTime: 1.5, leaves: [3.2, 6.4, 9.4, 12.2] };
+/** Impulso, de 0 a 1, tras `dt` segundos y los toques dados en ellos. */
+export const snailPush = (push: number, dt: number, taps: number) => clamp(push + taps * SNAIL_RACE.tap - (0.35 + 0.9 * push) * dt, 0, 1);
+export const snailSpeed = (push: number, turbo = false) => SNAIL_RACE.crawl + push * SNAIL_RACE.boost + (turbo ? SNAIL_RACE.turbo : 0);
 const RIVALS = [["Siesta", "#7b8fd0", "#dfe5fb"], ["Don Prisas", "#e0a63f", "#fff3da"], ["Lechuga", "#8fb56b", "#f3f7dc"]] as const;
 interface Racer { name: string; x: number; push: number; hide: number; pace: number; nap: number; model: ReturnType<typeof buildSnail>; done: number }
 
 export class SnailRace extends Arcade {
   readonly id = "snails" as const;
   private racers: Racer[] = [];
-  private phase = 0;
   private count = 3.4;
-  private combo = 0;
+  private taps = 0;
+  private turbo = 0;
+  private leaves: Array<{ x: number; mesh: THREE.Group }> = [];
   private places = 0;
   private follow = 0;
 
@@ -48,8 +49,13 @@ export class SnailRace extends Arcade {
       this.scene.add(model.root);
       this.racers.push({ name, x: 0, push: 0, hide: 0, pace: rand(0.92, 1.1), nap: rand(4, 9), model, done: 0 });
     });
-    this.hint = "Anímalo cuando la aguja pase por lo verde.";
-    this.say("El tuyo es Turbo, el rojo. A los caracoles se los anima bajito y a compás.");
+    for (const x of SNAIL_RACE.leaves) {
+      const mesh = this.bake((g) => { for (let i = 0; i < 5; i++) { const a = i * 1.26; const l = b.sphere(g, Math.cos(a) * 0.1, 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.1, 0.13, i % 2 ? "#8fc963" : "#a9da7a", 0.45); l.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); } });
+      mesh.position.set(x, 0.02, -0.45);
+      this.leaves.push({ x, mesh });
+    }
+    this.hint = "¡Toca muchas veces seguidas para darle velocidad!";
+    this.say("El tuyo es Turbo, el rojo. ¡Dale, dale, dale! Y que no se deje la lechuga.");
   }
   private get mine() { return this.racers[1]; }
 
@@ -61,8 +67,11 @@ export class SnailRace extends Arcade {
       const now = Math.ceil(this.count);
       if (now !== before) { host.sfx(now > 0 ? "thud" : "clear", 0.6); this.note(now > 0 ? String(Math.min(3, now)) : "¡Ya!", true, 0.8); }
     } else {
-      this.phase += dt * (1.05 + 0.45 * Math.min(1, mine.x / SNAIL_RACE.length));
-      if (input.pressed && !mine.done && !this.over) this.cheer();
+      const tap = input.pressed && !mine.done && !this.over;
+      if (tap) this.cheer();
+      if (!mine.done) mine.push = snailPush(mine.push, dt, tap ? 1 : 0);
+      this.turbo = Math.max(0, this.turbo - dt);
+      this.graze();
       for (const r of this.racers) this.crawl(r, dt);
     }
     for (const [i, r] of this.racers.entries()) this.pose(r, i, dt);
@@ -70,40 +79,42 @@ export class SnailRace extends Arcade {
     this.camera.position.set(this.follow + 1.6, 4.3, 9.4);
     this.camera.lookAt(this.follow, 0.25, 0);
     if (!this.over && mine.done) this.end();
-    if (this.time > 14) this.hint = null;
+    if (this.taps > 12) this.hint = null;
   }
 
   private cheer() {
     const { mine, host } = this;
-    if (mine.hide > 0) return;
-    if (inBeat(beatAt(this.phase))) {
-      this.combo++;
-      mine.push = Math.min(1.5, 1 + this.combo * 0.06);
-      host.sfx("pickup", 0.6);
-      host.buzz(12);
-      this.burst(mine.x - 0.4, 0.3, mine.model.root.position.z, ["#fff3da", "#f7cf6b"], 7, 1, 0.05, 3);
-      if (this.combo % 5 === 0) { this.note(`¡${this.combo} seguidos!`); this.say(pick(["¡Vamos, Turbo! Despacito y sin parar.", "¡Mira cómo estira los ojos!", "Eso es compás. Hasta las mariquitas aplauden."])); }
-    } else {
-      this.combo = 0;
-      mine.hide = SNAIL_RACE.hide;
-      mine.push = 0;
-      host.nature("plop", 0.8);
-      this.note("Se asustó. Espera a lo verde.", false);
-    }
+    this.taps++;
+    host.sfx("pickup", 0.28 + mine.push * 0.3);
+    host.buzz(8);
+    this.burst(mine.x - 0.4, 0.2, mine.model.root.position.z, ["#fff3da", "#f7cf6b"], mine.push > 0.7 ? 4 : 2, 0.9, 0.05, 3);
+    if (this.taps % 40 === 0) { this.note("¡Turbo va lanzado!"); this.say(pick(["¡Vamos, Turbo! ¡Que se te despeina la concha!", "¡Mira cómo estira los ojos!", "¡Más, más! Hasta las mariquitas aplauden."])); }
+  }
+  /** Lechuga al paso: bocado y acelerón. */
+  private graze() {
+    const { mine, host } = this;
+    const next = this.leaves[0];
+    if (!next || mine.x + 0.3 < next.x) return;
+    this.leaves.shift();
+    next.mesh.removeFromParent();
+    this.turbo = SNAIL_RACE.turboTime;
+    host.sfx("cheese", 0.6);
+    this.burst(next.x, 0.3, -0.45, ["#8fc963", "#a9da7a"], 12, 1.5, 0.06);
+    this.note("¡Lechuga turbo!");
   }
 
   private crawl(r: Racer, dt: number) {
     if (r.done) { r.x += dt * 0.12 * Math.max(0, 1 - (this.time - r.done)); return; }
     r.hide = Math.max(0, r.hide - dt);
-    r.push = Math.max(0, r.push - dt * 1.05);
     if (r !== this.mine) {
+      r.push = Math.max(0, r.push - dt * 1.05);
       // Cada rival con su carácter: siestas, arranques y lechugas.
       r.nap -= dt;
       if (r.nap <= 0) { r.nap = rand(3.2, 7.5); if (Math.random() < 0.4) r.hide = rand(0.6, 1.6); else r.push = rand(0.7, 1.15); }
       const gap = this.mine.x - r.x;
       r.push = Math.max(r.push, clamp(gap * 0.16, 0, 0.42));
       if (r.hide === 0) r.x += (SNAIL_RACE.base * r.pace + r.push * SNAIL_RACE.boost * 0.78) * dt;
-    } else if (r.hide === 0) r.x += (SNAIL_RACE.base * 0.8 + r.push * SNAIL_RACE.boost) * dt;
+    } else r.x += snailSpeed(r.push, this.turbo > 0) * dt;
     if (r.x >= SNAIL_RACE.length) { r.done = this.time; this.places++; if (r === this.mine) this.rank = this.places; this.burst(r.x, 0.8, r.model.root.position.z, PETALS, 16, 1.8, 0.08); }
   }
   private rank = 0;
@@ -129,6 +140,6 @@ export class SnailRace extends Arcade {
     this.say(place === 1 ? "¡Una hoja de lechuga para el campeón! Y otra para los demás, claro." : "Ha disfrutado del paisaje. Eso también cuenta.");
   }
   protected action() { return this.count > 0 ? null : "¡Vamos!"; }
-  protected meter() { return this.count > 0 ? null : { value: beatAt(this.phase), from: SNAIL_RACE.green[0], to: SNAIL_RACE.green[1] }; }
-  protected stats() { return [{ label: "Puesto", value: `${this.place}.º` }, { label: "Compás", value: String(this.combo) }, { label: "Meta", value: `${Math.max(0, Math.ceil((SNAIL_RACE.length - this.mine.x) * 10))} cm` }]; }
+  protected meter() { return this.count > 0 ? null : { value: this.mine.push, from: 0, to: 0, label: "Impulso" }; }
+  protected stats() { return [{ label: "Puesto", value: `${this.place}.º` }, { label: "Toques", value: String(this.taps) }, { label: "Meta", value: `${Math.max(0, Math.ceil((SNAIL_RACE.length - this.mine.x) * 10))} cm` }]; }
 }

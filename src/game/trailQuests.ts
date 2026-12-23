@@ -2,23 +2,20 @@ import * as THREE from "three";
 import type { AudioEngine } from "./audio";
 import type { Builder } from "./builder";
 import type { FxLayer } from "./fx";
-import { buildStatue, STATUES, STATUE_TIERS, statuePool, statueTier } from "./haloStatues";
+import { STATUES, statueTier } from "./haloStatues";
 import type { LevelDef } from "./level";
 import type { ParticlePool } from "./particles";
 import { beeRoute, bloomSpots, buildBee, buildPot, buildShovel, buildShowy, flowerPoints, GardenQuest, ROUND_POINTS, SHOWY, startBeds } from "./gardenQuest";
-import { BEE_FOUND, BEE_GO, BEE_SCOLD, BEE_TURN, DIG_FOUND, DIG_NONE, FLOWER_IN, FLOWER_UP, PLOT_EMPTY, RAIN_LINES } from "./trailLines";
+import { buildBrush, buildCrate, buildFairy, buildMound, buildMuddy, buildRelic, RELIC, RelicQuest, type Relic } from "./relicQuest";
+import { BEE_FOUND, BEE_GO, BEE_SCOLD, BEE_TURN, FAIRY, FAIRY_FOUND, FAIRY_GO, FAIRY_SCOLD, FAIRY_TURN, FLOWER_IN, FLOWER_UP, PLOT_EMPTY, RAIN_LINES, RELIC_DIG } from "./trailLines";
 import { storeTrail, type TrailSave } from "./trailSave";
-import { GARDEN_HOST, pathDistance, PLOTS, SMOKE_SPOTS, TOOL_STANDS, TRAIL_FIRE, TRAIL_TENT } from "./wildPlaces";
+import { GARDEN_HOST, PLOTS, SMOKE_SPOTS, TOOL_STANDS } from "./wildPlaces";
 
 /**
- * Los encargos del sendero que se juegan andando: buscar las tallas del Halo,
- * la clase de jardinería y el humo que vigila Encino. Sigue vivo aunque se
- * entre en la carpa: solo se vuelve a montar su parte visible.
+ * Los encargos del sendero que se juegan andando: la arqueología y la clase de
+ * jardinería de Flora, y el humo que vigila Encino. Sigue vivo aunque se entre
+ * en la carpa: solo se vuelve a montar su parte visible.
  */
-export const DIG = { shovels: 4, mounds: [5, 6, 7], sight: [5, 3.5, 2.1], chance: [0.5, 0.32, 0.2], pity: 0.06, seconds: 1.5 };
-/** Probabilidad de que salga una talla; cada fallo seguido ayuda un poco. */
-export const digChance = (tier: number, dry: number) => Math.min(0.85, DIG.chance[Math.min(2, tier)] + dry * DIG.pity);
-interface Mound { x: number; z: number; mesh: THREE.Group; dug: boolean }
 export interface QuestHost {
   level: LevelDef; builder: Builder; group: THREE.Group; audio: AudioEngine; fx: FxLayer;
   puffs: ParticlePool; water: ParticlePool; embers: ParticlePool; confetti: ParticlePool;
@@ -36,6 +33,8 @@ export interface QuestHost {
   anchors: () => { hand: THREE.Object3D; back: THREE.Object3D };
   /** Flora cierra la clase en persona. */
   classDone: (level: number) => void;
+  /** Todo limpio: Flora cuenta qué ha salido. */
+  relicsDone: () => void;
   /** Cuánto se nubla el sendero, de 0 a 1. */
   gloom: (k: number) => void;
 }
@@ -44,53 +43,58 @@ const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class TrailQuests {
-  dig: { shovels: number; mounds: Array<{ x: number; z: number; dug: boolean }>; found: number[] } | null = null;
   garden: GardenQuest | null = null;
+  relic: RelicQuest | null = null;
   /** Qué flor hay en cada bancal; lo plantado a medias se conserva entre visitas. */
   beds: Array<number | null>;
   smoke: { x: number; z: number; time: number; phase: "fire" | "rain" | "done" } | null = null;
-  /** Una búsqueda que acaba de terminar y Flora aún no ha comentado. */
-  digReport: number[] | null = null;
   private host: QuestHost | null = null;
-  private mounds: Mound[] = [];
   private bedMeshes: Array<THREE.Group | null> = [];
   private bedKeys: Array<number | null> = [];
-  private bee: ReturnType<typeof buildBee> | null = null;
+  private bee: ReturnType<typeof buildFairy> | null = null;
   private blooms: Array<{ mesh: THREE.Group; x: number; z: number; time: number; gone: boolean }> = [];
   private parked: THREE.Group | null = null;
   private kit: { key: string; hand: THREE.Object3D; shovel: THREE.Group; pot: THREE.Group } | null = null;
   private pop = 1;
   private swing = 0;
   private rest = 0;
-  private work: { time: number; span: number; done: () => void; x: number; z: number; kind: "dig" | "garden"; beat: number } | null = null;
-  private prize: { mesh: THREE.Group; time: number } | null = null;
-  private held: THREE.Group | null = null;
-  private heldKey = "";
+  private work: { time: number; span: number; done: () => void; x: number; z: number; beat: number } | null = null;
+  /** Mesa de limpieza: el barro, lo que esconde y el pincel. */
+  private bench: { mud: THREE.Group; brush: THREE.Group; prize: THREE.Group | null; relic: Relic | null; time: number } | null = null;
+  /** Pieza recién desenterrada, camino de la caja. */
+  private lump: { mesh: THREE.Group; x: number; z: number; time: number } | null = null;
+  private call = 0;
   private lastSmoke = -1;
   private haze = 0;
   private puff = 0;
 
   constructor(readonly save: TrailSave) { this.beds = startBeds(save.garden); }
   /** Con las patas en la faena, el personaje no anda. */
-  get busy() { return !!this.work || this.smoke?.phase === "rain"; }
+  /** Flora está limpiando: la cámara se acerca más. */
+  get cleaning() { return !!this.bench; }
+  get busy() { return !!this.work || !!this.bench || this.smoke?.phase === "rain"; }
+  /** El encargo de Flora que está en marcha, sea cual sea. */
+  get errand(): GardenQuest | RelicQuest | null { return this.garden ?? this.relic; }
   /** Tiene la pala en la pata: el botón de acción cava en vez de rociar. */
-  get armed() { return !!this.host && !!this.garden?.armed; }
+  get armed() { return !!this.host && !!this.errand?.armed; }
   /** Giro del brazo de la pala; null si va a su aire. */
   get arm(): number | null {
     if (!this.armed) return null;
-    const beat = this.work?.kind === "garden" ? this.work.time * 7 : this.swing > 0 ? (0.45 - this.swing) * 7 : 0;
+    const beat = this.work ? this.work.time * 7 : this.swing > 0 ? (0.45 - this.swing) * 7 : 0;
     return beat ? -1.15 + Math.cos(beat) * 0.75 : -0.55;
   }
-  get pose() { return this.work ? { hold: this.work.kind === "dig", dip: Math.abs(Math.sin(this.work.time * 5)) * 0.3 } : null; }
+  get pose() { return this.work ? { hold: false, dip: Math.abs(Math.sin(this.work.time * 5)) * 0.3 } : null; }
   get focus(): { x: number; z: number } | null {
     if (this.smoke?.phase === "rain" && this.host) return { x: (this.smoke.x + this.host.player.x) / 2, z: (this.smoke.z + this.host.player.z) / 2 };
+    if (this.bench && this.host) return { x: (GARDEN_HOST.x + this.host.player.x) / 2, z: (GARDEN_HOST.z + this.host.player.z) / 2 };
     return this.work ? { x: this.work.x, z: this.work.z } : null;
   }
   /** Punto que señala la flecha del borde. */
   get beacon(): { x: number; z: number } | null {
     if (!this.host) return null;
     if (this.smoke?.phase === "fire") return this.smoke;
-    const { garden } = this;
+    const { garden, relic } = this;
+    if (relic) return relic.phase === "tools" ? TOOL_STANDS[3] : relic.phase === "bloom" ? relic.mounds.find((m) => !m.dug) ?? null : relic.phase === "follow" ? null : GARDEN_HOST;
     if (garden?.phase === "tools") return TOOL_STANDS[1];
     if (garden?.phase === "bloom") return garden.blooms[0] ?? null;
     if (garden?.phase === "carry") return PLOTS.find((_, i) => garden.beds[i] === null) ?? null;
@@ -98,33 +102,25 @@ export class TrailQuests {
   }
 
   // ---------------------------------------------------------------- encargos
-  startDig(level: LevelDef, random = Math.random) {
-    const tier = Math.min(2, statueTier(this.save.statues));
-    const { wild } = level;
-    const mounds: Array<{ x: number; z: number; dug: boolean }> = [];
-    for (let tries = 0; mounds.length < DIG.mounds[tier] && tries < 900; tries++) {
-      const x = (random() - 0.5) * (level.width - 6);
-      const z = -11.5 + random() * (level.depth - 11.5);
-      // Las primeras, cerca del camino; las últimas, bien metidas en el bosque.
-      const path = wild ? pathDistance(wild, x, z) : 1;
-      if (path < [0.8, 1.2, 1.7][tier] || path > [2.4, 3.6, 6][tier]) continue;
-      if ([...PLOTS, ...TOOL_STANDS, TRAIL_FIRE, TRAIL_TENT, GARDEN_HOST].some((p) => Math.hypot(p.x - x, p.z - z) < 3.4)) continue;
-      if (mounds.some((m) => Math.hypot(m.x - x, m.z - z) < 6)) continue;
-      if (level.furniture.some((f) => f.kind !== "undergrowth" && f.kind !== "flower" && Math.hypot(f.x - x, f.z - z) < Math.max(f.w, f.d) / 2 + 0.8)) continue;
-      mounds.push({ x, z, dug: false });
-    }
-    this.dig = { shovels: DIG.shovels, mounds, found: [] };
+  /** `ready`: ya lleva la pala de la ronda anterior. */
+  startRelics(ready = false) {
+    this.garden = null;
+    if (ready) this.clearGarden();
+    this.relic = new RelicQuest();
+    if (ready) this.callBee();
   }
   /** `ready`: ya lleva la pala de la ronda anterior. */
   startGarden(ready = false) {
-    this.dig = null;
+    this.relic = null;
+    if (ready) this.clearGarden();
     this.garden = new GardenQuest(Math.min(3, this.save.garden), this.beds);
     if (ready) this.callBee();
   }
   /** Se deja la pala y se recupera el extintor. */
-  stopGarden() {
-    if (!this.garden) return;
-    this.garden = null;
+  stopErrand() {
+    if (!this.errand) return;
+    this.garden = this.relic = null;
+    this.work = null;
     this.clearGarden();
     this.host?.gear(true);
   }
@@ -137,9 +133,13 @@ export class TrailQuests {
 
   /** Lo que toca ahora, en una frase. */
   get tracker(): string | null {
-    if (this.dig) return `${this.warmth()} Quedan ${this.dig.shovels} ${this.dig.shovels === 1 ? "palada" : "paladas"}.`;
-    if (this.digReport) return "Vuelve a la carpa: Flora quiere ver qué has encontrado.";
-    const { garden } = this;
+    const { garden, relic } = this;
+    if (relic) {
+      if (relic.phase === "tools") return "Toma la pala y la caja de arqueología de los tocones del huerto.";
+      if (relic.phase === "follow") return relic.bee.mood === "back" || relic.bee.mood === "scold" ? "Has perdido a la luciérnaga, pero vuelve a por ti." : "¡Hey, look! Sigue a la Luciérnaga Extraña.";
+      if (relic.phase === "bloom") return `Cava en los montículos con el botón de acción. Quedan ${relic.left}.`;
+      return relic.phase === "carry" ? `Lleva la caja a Flora: ${relic.box} ${relic.box === 1 ? "pieza" : "piezas"} por limpiar.` : "Habla con Flora: ya está todo limpio.";
+    }
     if (garden) {
       const count = `Flores: ${garden.total - garden.left} de ${garden.total}.`;
       if (garden.phase === "tools") return "Toma la pala y la maceta de los tocones del huerto.";
@@ -151,31 +151,22 @@ export class TrailQuests {
     if (this.smoke) return this.smoke.phase === "rain" ? null : this.smoke.phase === "done" ? "Cuéntale a Encino lo que has visto." : "Hay humo entre los árboles. Acércate a mirar.";
     return null;
   }
-  private warmth() {
-    const { player } = this.host ?? {};
-    if (!player || !this.dig) return "Busca la tierra removida del sendero.";
-    const near = Math.min(...this.dig.mounds.filter((m) => !m.dug).map((m) => Math.hypot(m.x - player.x, m.z - player.z)), Infinity);
-    return near < 2.2 ? "¡Aquí mismo! Cava." : near < 5 ? "Caliente: está muy cerca." : near < 10 ? "Templado: vas bien." : near < 17 ? "Tibio: por aquí cerca, no." : "Frío: prueba otro rincón.";
-  }
-
   // ------------------------------------------------------------------ montaje
   attach(host: QuestHost) {
     this.detach();
     this.host = host;
     this.bedMeshes = PLOTS.map(() => null);
     this.bedKeys = PLOTS.map(() => null);
-    host.gear(!this.garden?.armed);
+    host.gear(!this.errand?.armed);
   }
   detach() {
     if (this.smoke?.phase === "rain") this.smoke.phase = "done";
-    for (const mesh of [...this.mounds.map((m) => m.mesh), ...this.bedMeshes, this.prize?.mesh, this.held]) mesh?.removeFromParent();
-    this.mounds = [];
+    for (const mesh of [...this.bedMeshes]) mesh?.removeFromParent();
     this.bedMeshes = [];
-    this.prize = this.work = this.held = null;
-    this.heldKey = "";
+    this.work = null;
     this.haze = 0;
     this.clearGarden();
-    if (this.garden?.armed) this.host?.gear(true);
+    if (this.errand?.armed) this.host?.gear(true);
     this.host = null;
   }
 
@@ -186,7 +177,6 @@ export class TrailQuests {
     const { player } = host;
     const near = (p: { x: number; z: number }, r: number) => Math.hypot(p.x - player.x, p.z - player.z) < r;
     const list: QuestOption[] = [];
-    if (this.dig) for (const [i, m] of this.dig.mounds.entries()) if (!m.dug && near(m, 1.3)) list.push({ id: `dig-${i}`, label: "Cavar", ...m, run: () => this.digAt(i) });
     PLOTS.forEach((p, i) => {
       if (!near(p, 1.65)) return;
       const bed = this.beds[i];
@@ -194,6 +184,7 @@ export class TrailQuests {
       if (this.garden?.phase === "carry") return;
       list.push({ id: `plot-${i}`, label: bed !== null ? "Oler la flor" : "Mirar la tierra", ...p, run: () => host.say(host.hero(), bed !== null ? `${SHOWY[bed].name}. ${SHOWY[bed].smell}` : PLOT_EMPTY) });
     });
+    if (this.relic?.phase === "tools") for (const [i, p] of TOOL_STANDS.slice(1).entries()) if (near(p, 1.15)) list.push({ id: `tool-${i}`, label: "Tomar pala y caja", ...p, run: () => this.takeTools() });
     if (this.garden?.phase === "tools") for (const [i, p] of TOOL_STANDS.slice(0, 2).entries()) if (near(p, 1.15)) list.push({ id: `tool-${i}`, label: "Tomar pala y maceta", ...p, run: () => this.takeTools() });
     return list.sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z)).slice(0, 2);
   }
@@ -201,24 +192,33 @@ export class TrailQuests {
   // ----------------------------------------------------------------- huerto
   private takeTools() {
     const { host } = this;
-    if (!this.garden || !host) return;
+    if (!this.errand || !host) return;
     host.audio.sfx("pickup", 0.7);
     host.gear(false);
     this.burst(host.player.x, 0.8, host.player.z, 16);
     this.callBee();
   }
   private callBee() {
-    const { host, garden } = this;
-    if (!host || !garden) return;
+    const { host, garden, relic } = this;
+    if (!host) return;
+    if (relic) {
+      relic.lead(host.player, beeRoute(host.level, host.player));
+      host.audio.nature("fairy", 1);
+      host.say(FAIRY, FAIRY_GO[0]);
+      this.call = 5;
+    }
+    if (!garden) return;
     garden.lead(host.player, beeRoute(host.level, host.player));
     host.audio.nature("buzz", 0.8);
     host.say("Zumba", pick(garden.left === garden.total ? BEE_GO.slice(0, 1) : BEE_GO.slice(1)));
   }
   /** Botón de acción con la pala en la pata. */
   strike() {
-    const { host, garden } = this;
-    if (!host || !garden || this.busy || this.swing > 0) return;
-    const job = garden.job(host.player);
+    const { host, garden, relic } = this;
+    if (!host || !this.armed || this.busy || this.swing > 0) return;
+    const site = relic?.job(host.player);
+    if (site) { this.begin(site.x, site.z, 1.35, () => this.unearth(site.index)); return; }
+    const job = garden?.job(host.player);
     if (!job) {
       this.swing = 0.45;
       host.audio.sfx("rubble", 0.16);
@@ -226,7 +226,7 @@ export class TrailQuests {
       for (let i = 0; i < 4; i++) host.puffs.spawn(x, 0.1, z, rand(-0.6, 0.6), rand(0.6, 1.3), rand(-0.6, 0.6), 0.4, 0x9b7a56, 0.09, 0.04, 4);
       return;
     }
-    this.begin("garden", job.x, job.z, 1.2, () => (job.verb === "lift" ? this.lift(job.index) : this.plant(job.index)));
+    this.begin(job.x, job.z, 1.2, () => (job.verb === "lift" ? this.lift(job.index) : this.plant(job.index)));
   }
   private lift(index: number) {
     const host = this.host!;
@@ -258,12 +258,140 @@ export class TrailQuests {
     storeTrail(this.save);
     host.classDone(level);
   }
+  // ------------------------------------------------------------- arqueología
+  private unearth(index: number) {
+    const host = this.host!;
+    const relic = this.relic!;
+    const { x, z } = relic.mounds[index];
+    const last = relic.dig(index);
+    if (this.blooms[index]) this.blooms[index].gone = true;
+    this.lump?.mesh.removeFromParent();
+    const mesh = new THREE.Group();
+    buildMuddy(host.builder, mesh);
+    host.group.add(mesh);
+    this.lump = { mesh, x, z, time: 0 };
+    this.pop = 0;
+    host.audio.sfx("rubble", 0.5);
+    host.audio.sfx("cheese", 0.5);
+    navigator.vibrate?.([14, 30, 14]);
+    host.say(host.hero(), last ? "La caja está llena. ¡A ver qué dice Flora!" : pick(RELIC_DIG));
+  }
+  /** Flora se pone con lo que trae la caja. */
+  startCleaning() { if (this.host && this.relic?.phase === "carry") this.nextPiece(); }
+  private nextPiece() {
+    const host = this.host!;
+    const mud = new THREE.Group();
+    buildMuddy(host.builder, mud);
+    const brush = buildBrush(host.builder);
+    host.group.add(mud, brush);
+    this.bench = { mud, brush, prize: null, relic: null, time: 0 };
+  }
+  private clearBench() {
+    for (const mesh of [this.bench?.mud, this.bench?.brush, this.bench?.prize]) mesh?.removeFromParent();
+    this.bench = null;
+  }
+  private updateBench(dt: number) {
+    const { bench, relic } = this;
+    const host = this.host!;
+    if (!bench || !relic) return;
+    const { player } = host;
+    const before = bench.time;
+    const t = bench.time += dt;
+    // Entre los dos y por encima de las orejas: se ve desde cualquier cámara.
+    const [x, z] = [(GARDEN_HOST.x + player.x) / 2, (GARDEN_HOST.z + player.z) / 2];
+    player.facing = Math.atan2(GARDEN_HOST.x - player.x, GARDEN_HOST.z - player.z);
+    const spin = t * 2.2;
+    // El barro cae a escobillazos hasta que se ve lo que hay.
+    const dirt = Math.max(0, 1 - t / RELIC.reveal);
+    bench.mud.visible = dirt > 0.02;
+    bench.mud.position.set(x, 1.4, z);
+    bench.mud.rotation.y = spin;
+    bench.mud.scale.setScalar(Math.min(1, t / 0.25) * (0.55 + dirt * 0.55));
+    const sweep = Math.sin(t * 15);
+    bench.brush.visible = t < RELIC.reveal;
+    bench.brush.position.set(x + sweep * 0.2, 1.65 + Math.cos(t * 7) * 0.12, z + 0.22);
+    bench.brush.rotation.set(0.7, 0, sweep * 0.4);
+    if (t < RELIC.reveal && Math.floor(t / 0.21) !== Math.floor(before / 0.21)) {
+      host.audio.nature("flutter", 0.22);
+      for (let i = 0; i < 7; i++) host.puffs.spawn(x + rand(-0.15, 0.15), 1.6, z + 0.1, rand(-0.9, 0.9), rand(0.2, 1.2), rand(-0.3, 0.9), rand(0.4, 0.7), i % 2 ? 0x7a5a42 : 0x9b7a56, 0.1, 0.03, 5);
+    }
+    if (!bench.relic && t >= RELIC.reveal) {
+      const found = bench.relic = relic.clean(this.save);
+      storeTrail(this.save);
+      const prize = bench.prize = new THREE.Group();
+      buildRelic(host.builder, prize, found);
+      host.group.add(prize);
+      host.points(found.points);
+      const rare = found.kind !== "scrap";
+      this.burst(x, 1.65, z, rare ? 42 : 10);
+      host.audio.sfx(rare ? "clear" : "pickup", 0.7);
+      if (rare) { host.audio.office("bowl", 0.7); navigator.vibrate?.([20, 40, 20, 40, 40]); }
+      host.toast(found.kind === "statue" ? `Estatuilla milenaria: ${found.name} · ${this.save.statues.size} de ${STATUES.length} · +${found.points} puntos`
+        : found.kind === "twin" ? `Estatuilla repetida: ${found.name} · +${found.points} puntos` : `${found.name}, para abono: +${found.points} puntos`);
+      host.say("Flora", found.line);
+    }
+    if (bench.prize && bench.relic) {
+      const k = t - RELIC.reveal;
+      const rare = bench.relic.kind !== "scrap";
+      const out = Math.min(1, Math.max(0, (RELIC.clean + (rare ? 0.9 : 0) - t) / 0.25));
+      bench.prize.position.set(x, 1.38 + Math.min(0.16, k * 0.5), z);
+      bench.prize.rotation.y = spin;
+      bench.prize.scale.setScalar(Math.max(0.001, (1 + Math.sin(Math.min(1, k / 0.35) * Math.PI) * 0.3) * 1.25 * out));
+      host.fx.glow(x, 1.65, z, rare ? 1.7 : 1, rare ? 0.24 + Math.sin(t * 6) * 0.06 : 0.12);
+      if (out === 0) {
+        this.clearBench();
+        if (relic.phase === "done") host.relicsDone(); else this.nextPiece();
+      }
+    }
+  }
+  private updateRelic(dt: number, time: number) {
+    const host = this.host!;
+    const { relic, lump } = this;
+    if (lump) {
+      // Salta del suelo a la caja.
+      const k = Math.min(1, (lump.time += dt) / 0.75);
+      lump.mesh.position.set(lump.x + (host.player.x - lump.x) * k, Math.sin(k * Math.PI) * 1.2 + k * 0.9, lump.z + (host.player.z - lump.z) * k);
+      lump.mesh.rotation.y += dt * 9;
+      lump.mesh.scale.setScalar(1 - k * 0.6);
+      if (k === 1) { lump.mesh.removeFromParent(); this.lump = null; this.pop = 0; host.audio.sfx("thud", 0.4); }
+    }
+    if (!relic) return;
+    if (relic.phase === "follow") {
+      const event = relic.fly(dt, host.player);
+      if (event === "scold") { host.audio.nature("fairy", 1); navigator.vibrate?.(30); host.say(FAIRY, pick(FAIRY_SCOLD)); }
+      else if (event === "turn") { host.audio.nature("fairy", 0.8); host.say(FAIRY, pick(FAIRY_TURN)); this.call = 5; }
+      else if (event === "arrive") {
+        relic.mounds = bloomSpots(relic.bee, [], host.free).map(({ x, z }) => ({ x, z, dug: false }));
+        host.audio.nature("fairy", 1);
+        host.say(FAIRY, pick(FAIRY_FOUND));
+      } else if ((this.call -= dt) < 0) { this.call = 6; host.audio.nature("fairy", 0.6); }
+    }
+    this.showBee(time);
+    if (relic.phase === "bloom" && !this.blooms.length) this.blooms = relic.mounds.map(({ x, z, dug }, i) => {
+      const mesh = new THREE.Group();
+      buildMound(host.builder, mesh);
+      mesh.position.set(x, 0, z);
+      host.group.add(mesh);
+      return { mesh, x, z, time: -i * 0.28, gone: dug };
+    });
+    for (const mound of this.blooms) {
+      const old = mound.time;
+      mound.time += dt;
+      if (old < 0 && mound.time >= 0) host.audio.sfx("rubble", 0.25);
+      const k = Math.min(1, Math.max(0.001, mound.time / 0.4));
+      const flat = mound.gone ? 0.3 : 1;
+      mound.mesh.scale.set(k, mound.mesh.scale.y + (k * flat - mound.mesh.scale.y) * Math.min(1, dt * 9), k);
+      if (!mound.gone) host.fx.glow(mound.x, 0.25, mound.z, 1.7 * k, 0.26 + Math.sin(time * 4 + mound.x) * 0.1, true);
+    }
+    this.updateBench(dt);
+  }
   private burst(x: number, y: number, z: number, count: number) {
     for (let k = 0; k < count; k++) this.host!.confetti.spawn(x + rand(-0.4, 0.4), y, z + rand(-0.4, 0.4), rand(-1, 1), rand(1.2, 2.8), rand(-1, 1), rand(0.7, 1.3), pick([0xf4a6b8, 0xfff3ea, 0xf7cf6b, 0x8fd694, 0xb6c0ff]), 0.08, 0.04, 1.4);
   }
   private clearGarden() {
-    for (const mesh of [this.bee?.bee, this.parked, this.kit?.shovel, this.kit?.pot, ...this.blooms.map((b) => b.mesh)]) mesh?.removeFromParent();
-    this.bee = this.parked = this.kit = null;
+    for (const mesh of [this.bee?.bee, this.parked, this.kit?.shovel, this.kit?.pot, this.lump?.mesh, ...this.blooms.map((b) => b.mesh)]) mesh?.removeFromParent();
+    this.clearBench();
+    this.bee = this.parked = this.kit = this.lump = null;
     this.blooms = [];
     this.swing = 0;
   }
@@ -271,7 +399,7 @@ export class TrailQuests {
   private updateGarden(dt: number, time: number) {
     const host = this.host!;
     const { garden } = this;
-    if (!garden?.armed) return;
+    if (!this.armed) return;
     const { player, builder } = host;
     this.swing = Math.max(0, this.swing - dt);
     this.syncKit(dt);
@@ -286,6 +414,7 @@ export class TrailQuests {
       g.position.set((TOOL_STANDS[1].x + TOOL_STANDS[2].x) / 2, 0, TOOL_STANDS[1].z + 0.15);
       host.group.add(g);
     }
+    if (!garden) { this.updateRelic(dt, time); return; }
     if (garden.phase === "follow") {
       if (this.rest > 0) this.rest -= dt;
       else if (!garden.route.length) this.callBee();
@@ -326,8 +455,9 @@ export class TrailQuests {
 
   private showBee(time: number) {
     const host = this.host!;
-    const garden = this.garden!;
-    if (!this.bee) { this.bee = buildBee(host.builder); host.group.add(this.bee.bee); this.bee.bee.position.set(garden.bee.x, 1.2, garden.bee.z); }
+    const garden = this.errand!;
+    const fairy = !!this.relic;
+    if (!this.bee) { this.bee = fairy ? buildFairy() : buildBee(host.builder); host.group.add(this.bee.bee); this.bee.bee.position.set(garden.bee.x, 1.2, garden.bee.z); }
     const { bee, wings } = this.bee;
     const { player } = host;
     const b = garden.bee;
@@ -341,7 +471,9 @@ export class TrailQuests {
       else if (b.mood === "scold") { x += Math.sin(time * 26) * 0.05; turn = Math.atan2(player.x - b.x, player.z - b.z); }
     } else {
       // Sin nada que buscar, revolotea junto a la maceta.
-      x = player.x + Math.cos(time * 1.3) * 0.95; z = player.z + Math.sin(time * 1.3) * 0.95; y += 0.35; turn = -time * 1.3;
+      // Mientras Flora limpia, se aparta para no taparlo.
+      const wide = this.bench ? 1.9 : 0.95;
+      x = player.x + Math.cos(time * 1.3) * wide; z = player.z + Math.sin(time * 1.3) * wide; y += this.bench ? 1 : 0.35; turn = -time * 1.3;
     }
     const k = 0.2;
     bee.position.set(bee.position.x + (x - bee.position.x) * k, bee.position.y + (y - bee.position.y) * k, bee.position.z + (z - bee.position.z) * k);
@@ -349,26 +481,26 @@ export class TrailQuests {
     b.z = garden.phase === "follow" && garden.route.length ? b.z : bee.position.z;
     bee.rotation.set(0.12, turn, Math.sin(time * 5) * 0.1, "YXZ");
     wings.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * (0.35 + Math.sin(time * 55) * 0.6); });
-    host.fx.glow(bee.position.x, bee.position.y, bee.position.z, 1.15, 0.4);
+    host.fx.glow(bee.position.x, bee.position.y, bee.position.z, 1.15, fairy ? 0.1 : 0.4);
     host.fx.glow(bee.position.x, 0.06, bee.position.z, 0.8, 0.22, true);
-    if (Math.random() < 0.22) host.confetti.spawn(bee.position.x, bee.position.y - 0.1, bee.position.z, rand(-0.15, 0.15), rand(-0.1, 0.2), rand(-0.15, 0.15), 1.1, 0xffe27a, 0.07, 0.02, 0.25);
+    if (Math.random() < (fairy ? 0.4 : 0.22)) host.confetti.spawn(bee.position.x, bee.position.y - 0.1, bee.position.z, rand(-0.15, 0.15), rand(-0.1, 0.2), rand(-0.15, 0.15), 1.1, fairy ? 0xbdeeff : 0xffe27a, 0.07, 0.02, 0.25);
   }
 
   /** Pala en la pata izquierda y maceta a la espalda, sobre el personaje que toque. */
   private syncKit(dt: number) {
     const host = this.host!;
-    const garden = this.garden!;
+    const { garden, relic } = this;
     const { hand, back } = host.anchors();
-    const key = `${garden.pot}`;
+    const key = relic ? `box${relic.box}` : `${garden!.pot}`;
     if (!this.kit || this.kit.key !== key || this.kit.hand !== hand) {
       this.kit?.shovel.removeFromParent();
       this.kit?.pot.removeFromParent();
-      this.kit = { key, hand, shovel: buildShovel(host.builder), pot: buildPot(host.builder, garden.pot) };
+      this.kit = { key, hand, shovel: buildShovel(host.builder), pot: relic ? buildCrate(host.builder, relic.box) : buildPot(host.builder, garden!.pot) };
       hand.add(this.kit.shovel);
       back.add(this.kit.pot);
     }
     // Al hombro mientras se anda; al cavar, la hoja baja al suelo.
-    const digging = this.work?.kind === "garden" || this.swing > 0;
+    const digging = !!this.work || this.swing > 0;
     const { rotation } = this.kit.shovel;
     const k = Math.min(1, dt * 16);
     rotation.x += ((digging ? Math.PI : 0.3) - rotation.x) * k;
@@ -378,57 +510,17 @@ export class TrailQuests {
   }
 
   // ------------------------------------------------------------------ cavar
-  private begin(kind: "dig" | "garden", x: number, z: number, span: number, done: () => void) {
+  private begin(x: number, z: number, span: number, done: () => void) {
     const { player } = this.host!;
     player.facing = Math.atan2(x - player.x, z - player.z);
-    this.work = { time: 0, span, done, x, z, kind, beat: 0 };
-  }
-  private digAt(i: number) {
-    const { dig, host } = this;
-    if (!dig || !host || dig.shovels < 1) return;
-    const spot = dig.mounds[i];
-    this.begin("dig", spot.x, spot.z, DIG.seconds, () => {
-      spot.dug = true;
-      dig.shovels--;
-      const { save } = this;
-      const pool = statuePool(save.statues);
-      const lucky = pool.length > 0 && Math.random() < digChance(statueTier(save.statues), save.dry);
-      if (lucky) {
-        const id = pick(pool);
-        save.statues.add(id);
-        save.dry = 0;
-        dig.found.push(id);
-        const mesh = new THREE.Group();
-        buildStatue(host.builder, mesh, id);
-        mesh.position.set(spot.x, 0.1, spot.z);
-        host.group.add(mesh);
-        if (this.prize) this.prize.mesh.removeFromParent();
-        this.prize = { mesh, time: 0 };
-        host.audio.sfx("clear", 0.7);
-        host.audio.office("bowl", 0.7);
-        navigator.vibrate?.([20, 40, 20, 40, 40]);
-        host.toast(`Talla encontrada: ${STATUES[id].name} · ${save.statues.size} de ${STATUES.length}`);
-        host.say(host.hero(), pick(DIG_FOUND));
-      } else {
-        save.dry++;
-        host.audio.sfx("rubble", 0.4);
-        host.say(host.hero(), pick(DIG_NONE));
-      }
-      storeTrail(save);
-      if (dig.shovels < 1 || !pool.length || dig.mounds.every((m) => m.dug) || lucky && pool.length === 1) {
-        this.digReport = dig.found;
-        this.dig = null;
-      }
-    });
+    this.work = { time: 0, span, done, x, z, beat: 0 };
   }
 
   // ------------------------------------------------------------------- bucle
   update(dt: number, time: number) {
     const { host } = this;
     if (!host) return;
-    this.syncMounds(dt);
     this.syncBeds();
-    this.syncHeld();
     this.updateGarden(dt, time);
     const { work } = this;
     if (work) {
@@ -436,49 +528,13 @@ export class TrailQuests {
       if (Math.floor(work.time / 0.32) !== work.beat) { work.beat = Math.floor(work.time / 0.32); this.workBeat(work); }
       if (work.time >= work.span) { this.work = null; work.done(); }
     }
-    if (this.prize) {
-      const { mesh } = this.prize;
-      const t = this.prize.time += dt;
-      mesh.position.y = 0.1 + Math.min(1, t / 0.6) * 0.75 + Math.sin(t * 2.4) * 0.03;
-      mesh.rotation.y += dt * 1.6;
-      mesh.scale.setScalar(Math.min(1, t / 0.4) * Math.min(1, Math.max(0.001, (4.6 - t) / 0.5)) * 1.2);
-      host.fx.glow(mesh.position.x, mesh.position.y + 0.3, mesh.position.z, 1.9, 0.5 + Math.sin(t * 5) * 0.12);
-      if (t > 4.6) { mesh.removeFromParent(); this.prize = null; }
-    }
     this.updateSmoke(dt, time);
   }
 
   private workBeat(work: NonNullable<TrailQuests["work"]>) {
     const host = this.host!;
-    host.audio.sfx("rubble", work.kind === "dig" ? 0.4 : 0.22);
-    for (let i = 0; i < (work.kind === "dig" ? 9 : 5); i++) host.puffs.spawn(work.x + rand(-0.2, 0.2), 0.2, work.z + rand(-0.2, 0.2), rand(-0.9, 0.9), rand(1, 2.2), rand(-0.9, 0.9), rand(0.4, 0.8), i % 2 ? 0x7a5a42 : 0x9b7a56, 0.13, 0.05, 4);
-  }
-
-  private syncMounds(dt: number) {
-    const { host, dig } = this;
-    if (!dig) { for (const m of this.mounds) m.mesh.removeFromParent(); this.mounds = []; return; }
-    if (!this.mounds.length) this.mounds = dig.mounds.map(({ x, z, dug }) => {
-      const mesh = new THREE.Group();
-      const b = host!.builder;
-      for (const [dx, dz, r] of [[0, 0, 0.44], [0.3, 0.12, 0.26], [-0.28, -0.1, 0.3], [0.05, 0.3, 0.22]]) b.sphere(mesh, dx, 0.03, dz, r, dx ? "#7d5b41" : "#6b4b36", 0.42);
-      for (let i = 0; i < 4; i++) b.sphere(mesh, Math.cos(i * 1.7) * 0.42, 0.06, Math.sin(i * 1.7) * 0.36, 0.05, "#a89a86", 0.7);
-      b.taper(mesh, 0.05, 0.22, 0, 0.014, 0.004, 0.16, "#7fae55", 5);
-      mesh.position.set(x, 0, z);
-      mesh.scale.setScalar(0.001);
-      host!.group.add(mesh);
-      return { x, z, mesh, dug };
-    });
-    const sight = DIG.sight[Math.min(2, statueTier(this.save.statues))];
-    const { player, fx } = host!;
-    this.mounds.forEach((m, i) => {
-      m.dug = dig.mounds[i].dug;
-      const near = Math.hypot(m.x - player.x, m.z - player.z);
-      const goal = m.dug ? 0.75 : near < sight ? 1 : 0.001;
-      const s = m.mesh.scale.x + (goal - m.mesh.scale.x) * Math.min(1, dt * 7);
-      m.mesh.scale.set(s, m.dug ? s * 0.35 : s, s);
-      m.mesh.visible = s > 0.02;
-      if (!m.dug && near < sight) fx.glow(m.x, 0.2, m.z, 1.1, 0.16 + Math.sin(performance.now() / 300 + i) * 0.06, true);
-    });
+    host.audio.sfx("rubble", 0.24);
+    for (let i = 0; i < 6; i++) host.puffs.spawn(work.x + rand(-0.2, 0.2), 0.2, work.z + rand(-0.2, 0.2), rand(-0.9, 0.9), rand(1, 2.2), rand(-0.9, 0.9), rand(0.4, 0.8), i % 2 ? 0x7a5a42 : 0x9b7a56, 0.13, 0.05, 4);
   }
 
   private syncBeds() {
@@ -496,28 +552,6 @@ export class TrailQuests {
       host.group.add(mesh);
       this.bedMeshes[i] = mesh;
     });
-  }
-
-  /** La pala de las tallas, solo mientras se cava. */
-  private syncHeld() {
-    const { host, work } = this;
-    const key = work?.kind === "dig" ? "shovel" : "";
-    if (key !== this.heldKey) {
-      this.heldKey = key;
-      this.held?.removeFromParent();
-      this.held = null;
-      if (key) {
-        const b = host!.builder;
-        const g = this.held = new THREE.Group();
-        b.cylinder(g, 0, 0.16, 0, 0.03, 0.85, "#e0b878"); b.soft(g, 0, -0.32, 0, 0.24, 0.28, 0.04, "#aab6bf", 0.05); b.soft(g, 0, 0.6, 0, 0.2, 0.05, 0.05, "#d9483b", 0.02);
-        host!.group.add(g);
-      }
-    }
-    if (!this.held) return;
-    const { player } = host!;
-    const dip = this.pose?.dip ?? 0;
-    this.held.position.set(player.x + Math.sin(player.facing) * 0.52, 0.66 - dip * 0.7, player.z + Math.cos(player.facing) * 0.52);
-    this.held.rotation.set(dip * 1.4, player.facing, 0, "YXZ");
   }
 
   // ----------------------------------------------------------- humo y lluvia
@@ -574,4 +608,3 @@ export class TrailQuests {
   }
 }
 export const tierJustDone = (save: TrailSave): number => { const tier = statueTier(save.statues); return tier > save.told ? tier : 0; };
-export const tierSize = (tier: number) => STATUE_TIERS[Math.min(2, tier)];

@@ -111,76 +111,101 @@ export class Picnic implements Act {
   palPose() { return this.toast > 0.4 ? "cheer" as const : "sit" as const; }
 }
 
-/** Ventana del golpe: la pelota está encima cuando pasa por aquí (de 0 a 1). */
-export const PADDLE_ZONE = [0.76, 1.06] as const;
+/**
+ * Paletas: solo hay que colocarse. La paleta golpea sola al llegar la pelota,
+ * mejor cuanto más centrada, y el mando dirige el tiro. Gana quien llega a cinco.
+ */
+export const PADDLE = { deep: 1.7, wide: 1.15, reach: 0.62, sweet: 0.24, speed: 2.8, pal: 1.75, goal: 5, serve: 1.45, quick: 0.78 };
+/** Segundos que tarda la pelota en cruzar, según lo largo que vaya el peloteo. */
+export const paddleSpan = (rally: number, sweet = false) => Math.max(PADDLE.quick, PADDLE.serve - rally * 0.03) * (sweet ? 0.84 : 1);
 export class Paddles implements Act {
-  firstPerson = false; closeness = 0.3; lift = 0;
+  firstPerson = false; closeness = 0.36; lift = 0;
   focus: NavPoint;
   private rally = 0;
   private best: number;
   private toMe = true;
   private k = -0.6;
+  private span = PADDLE.serve;
   private swing = 0;
   private palSwing = 0;
   private dead = 0;
   private ball: THREE.Mesh;
   private rackets: THREE.Group[] = [];
+  /** De dónde sale y adónde va la pelota, a lo ancho de la pista. */
   private lane = 0;
   private aim = 0;
+  private me = 0;
+  private them = 0;
+  private over = false;
+  private stride = 0;
+  private moved = false;
   private turn = Math.floor(Math.random() * 3);
   constructor(private kit: ActKit, private item: FurnitureDef) {
     this.focus = { x: item.x, z: item.z };
     this.best = kit.host.trail?.best("paddles") ?? 0;
-    this.ball = kit.mesh(kit.props, new THREE.SphereGeometry(0.075, 14, 12), "#f7e04f");
+    this.ball = kit.mesh(kit.props, new THREE.SphereGeometry(0.085, 14, 12), "#f7e04f");
     for (const color of ["#d9483b", "#5f93b0"]) {
       const racket = new THREE.Group();
-      const face = kit.mesh(racket, new THREE.CylinderGeometry(0.17, 0.17, 0.03, 22), color);
+      const face = kit.mesh(racket, new THREE.CylinderGeometry(0.19, 0.19, 0.03, 22), color);
       face.rotation.x = Math.PI / 2;
       face.position.y = 0.3;
-      kit.mesh(racket, new THREE.TorusGeometry(0.17, 0.018, 8, 22), "#e0c08c").position.y = 0.3;
+      kit.mesh(racket, new THREE.TorusGeometry(0.19, 0.018, 8, 22), "#e0c08c").position.y = 0.3;
       kit.mesh(racket, new THREE.CylinderGeometry(0.025, 0.028, 0.2, 10), "#a87a4b").position.y = 0.05;
       kit.props.add(racket);
       this.rackets.push(racket);
     }
   }
-  private get span() { return Math.max(0.72, 1.25 - this.rally * 0.022); }
   update(dt: number, input: ActInput) {
     const { kit, item } = this;
     const { host } = kit;
     const pal = host.pal();
     this.swing = Math.max(0, this.swing - dt * 3.2);
     this.palSwing = Math.max(0, this.palSwing - dt * 3.2);
-    const [x0, x1] = this.toMe ? [item.x + 1.4, item.x - 1.4] : [item.x - 1.4, item.x + 1.4];
-    if (this.dead > 0) {
+    this.walk(dt, input.move);
+    if (this.over) {
+      if (input.pressed && (this.dead -= 1) < 0) { this.over = false; this.me = this.them = 0; this.serve(); }
+    } else if (this.dead > 0) {
       this.dead -= dt;
       this.ball.position.y = Math.max(0.09, this.ball.position.y - dt * 2.4);
-      if (this.dead <= 0) { this.k = -0.35; this.toMe = true; this.rally = 0; this.lane = this.aim = 0; kit.note(null); }
+      if (this.dead <= 0) this.serve();
     } else {
       const before = this.k;
       this.k += dt / this.span;
       const k = clamp(this.k, 0, 1.12);
+      const [x0, x1] = this.toMe ? [item.x + 1.4, item.x - 1.4] : [item.x - 1.4, item.x + 1.4];
       this.ball.position.set(x0 + (x1 - x0) * k, 0.82 + Math.sin(Math.min(1, k) * Math.PI) * 0.72 - Math.max(0, k - 1) * 2, item.z + this.lane + (this.aim - this.lane) * Math.min(1, k));
       if (before < 0 && this.k >= 0) { this.palSwing = 1; host.audio.sfx("thud", 0.4); }
-      if (this.toMe) {
-        if (input.pressed && this.swing < 0.25) {
-          this.swing = 1;
-          if (this.k >= PADDLE_ZONE[0] && this.k <= PADDLE_ZONE[1]) this.hit();
-        }
-        if (this.toMe && this.k > PADDLE_ZONE[1]) this.drop();
-      } else if (this.k >= 1) {
-        this.palSwing = 1;
-        this.volley();
-        this.toMe = true;
+      if (this.k >= 1) {
+        const body = this.toMe ? host.player : pal ?? { z: item.z + this.aim };
+        const gap = body.z - item.z - this.aim;
+        if (Math.abs(gap) > PADDLE.reach) this.score(!this.toMe);
+        else if (this.toMe) this.hit(gap, input.move);
+        else this.answer();
       }
     }
-    // Cada uno se mueve a donde va la pelota.
-    const goal = item.z + this.aim * 0.8;
-    const slide = Math.min(1, dt * 5);
-    if (this.toMe) host.player.z += (goal - host.player.z) * slide;
-    else if (pal) pal.z += (goal - pal.z) * slide;
+    // El rival corre, pero no vuela: un tiro lejos de él es medio punto.
+    if (pal) {
+      const goal = item.z + (this.toMe || this.over || this.dead > 0 ? 0 : this.aim);
+      pal.z += clamp(goal - pal.z, -PADDLE.pal * dt, PADDLE.pal * dt);
+      this.pose3d(this.rackets[1], pal, this.palSwing);
+    }
     this.pose3d(this.rackets[0], host.player, this.swing);
-    if (pal) this.pose3d(this.rackets[1], pal, this.palSwing);
     this.rackets[1].visible = !!pal;
+  }
+  /** El joystick manda en pantalla: se pasa a la pista según la cámara. */
+  private court(move: { x: number; y: number }) {
+    const { cameraDir } = this.kit.host;
+    const size = Math.hypot(cameraDir.x, cameraDir.z) || 1;
+    return { x: (cameraDir.z * move.x - cameraDir.x * move.y) / size, z: (-cameraDir.x * move.x - cameraDir.z * move.y) / size };
+  }
+  private walk(dt: number, move: { x: number; y: number }) {
+    const { host } = this.kit;
+    const to = this.court(move);
+    const pace = Math.hypot(to.x, to.z);
+    this.stride += (pace - this.stride) * Math.min(1, dt * 12);
+    if (pace > 0.2) this.moved = true;
+    host.player.x = clamp(host.player.x + to.x * PADDLE.speed * dt, this.item.x - PADDLE.deep - 0.35, this.item.x - PADDLE.deep + 0.5);
+    host.player.z = clamp(host.player.z + to.z * PADDLE.speed * dt, this.item.z - PADDLE.wide - 0.15, this.item.z + PADDLE.wide + 0.15);
   }
   private pose3d(racket: THREE.Group, body: { x: number; z: number; facing: number }, swing: number) {
     const f = { x: Math.sin(body.facing), z: Math.cos(body.facing) };
@@ -190,33 +215,71 @@ export class Paddles implements Act {
     racket.rotation.set(0, body.facing, 0);
     racket.rotateX(-0.35 + Math.sin(swing * Math.PI) * 1.1);
   }
-  private volley() {
+  private serve() {
+    this.k = -0.35;
+    this.toMe = true;
+    this.rally = this.dead = 0;
+    this.lane = 0;
+    this.aim = (Math.random() - 0.5) * 0.8;
+    this.span = PADDLE.serve;
+    this.kit.note(null);
+  }
+  private send(aim: number, sweet: boolean) {
     this.k = 0;
     this.lane = this.aim;
-    this.aim = (Math.random() - 0.5) * 1.5;
-    this.kit.host.audio.sfx("thud", 0.55);
+    this.aim = clamp(aim, -PADDLE.wide, PADDLE.wide);
+    this.span = paddleSpan(this.rally, sweet);
   }
-  private hit() {
+  private hit(gap: number, move: { x: number; y: number }) {
+    const { host } = this.kit;
+    const sweet = Math.abs(gap) < PADDLE.sweet;
+    const tilt = this.court(move).z;
     this.rally++;
+    this.swing = 1;
     this.toMe = false;
-    this.volley();
-    navigator.vibrate?.(12);
-    for (let i = 0; i < 5; i++) this.kit.host.confetti.spawn(this.ball.position.x, 0.9, this.ball.position.z, 1, 1 + i * 0.3, (i - 2) * 0.5, 0.5, 0xfff3c4, 0.06, 0.02, 2);
+    // Con el mando se elige el lado; sin él, sale según dónde pegue la pelota.
+    this.send(Math.abs(tilt) > 0.25 ? Math.sign(tilt) * (0.6 + Math.abs(tilt) * 0.5) : -gap * 1.4 + (Math.random() - 0.5) * 0.5, sweet);
+    host.audio.sfx(sweet ? "hit" : "thud", 0.65);
+    navigator.vibrate?.(sweet ? 22 : 10);
+    for (let i = 0; i < (sweet ? 11 : 4); i++) host.confetti.spawn(this.ball.position.x, 0.9, this.ball.position.z, 1 + i * 0.1, 1 + i * 0.2, (i % 5 - 2) * 0.5, 0.5, sweet ? 0xffc65c : 0xfff3c4, 0.06, 0.02, 2);
     if (this.rally % 10 === 0) { this.kit.pal(from(PADDLE_LINES.good, this.turn++)); this.kit.note(`¡${this.rally} seguidas!`); }
+    else if (sweet) this.kit.note("¡Golpe perfecto!"); else this.kit.note(null);
   }
-  private drop() {
+  private answer() {
+    this.palSwing = 1;
+    this.toMe = true;
+    this.kit.host.audio.sfx("thud", 0.55);
+    // Lejos de quien juega, pero siempre donde da tiempo a llegar.
+    const at = this.kit.host.player.z - this.item.z;
+    const far = Math.min(1.5, paddleSpan(this.rally) * PADDLE.speed * 0.62);
+    this.send(at + (Math.random() * 2 - 1) * far, false);
+  }
+  private score(mine: boolean) {
     const { kit } = this;
-    this.dead = 1.7;
+    if (mine) this.me++; else this.them++;
+    this.dead = 1.6;
     const record = this.rally > this.best;
     if (record) { this.best = this.rally; kit.host.trail?.keep("paddles", this.rally); }
-    kit.host.audio.sfx("thud", 0.3);
-    kit.note(record ? `${this.rally} seguidas. ¡Vuestro mejor peloteo!` : `${this.rally} ${this.rally === 1 ? "golpe" : "seguidas"}. ¡Otra!`, record);
+    kit.host.audio.sfx(mine ? "cheese" : "thud", mine ? 0.7 : 0.3);
+    const name = kit.host.pal()?.name ?? "tu rival";
+    if (Math.max(this.me, this.them) >= PADDLE.goal) {
+      this.over = true;
+      this.dead = 0;
+      kit.note(mine ? `¡Partido para ti! ${this.me} a ${this.them}` : `Gana ${name}: ${this.them} a ${this.me}. ¿Revancha?`, mine);
+      kit.host.audio.sfx(mine ? "clear" : "rescue", 0.7);
+      return;
+    }
+    kit.note(`${mine ? "¡Punto!" : `Punto de ${name}.`}${record && this.rally > 3 ? ` ${this.rally} golpes: ¡vuestro mejor peloteo!` : ""}`, mine);
     if (this.turn++ % 2 === 0 && !kit.talking()) kit.pal(from(PADDLE_LINES.drop, this.turn));
   }
   hud(): Partial<ActivityHud> {
-    return { hint: this.rally < 2 && this.dead <= 0 ? "Toca cuando la pelota llegue a lo verde." : null, leave: "Dejarlo", stats: [{ label: "Seguidas", value: String(this.rally) }, { label: "Mejor", value: String(this.best) }], meter: { value: this.dead > 0 || !this.toMe ? 0 : clamp(this.k, 0, 1), from: PADDLE_ZONE[0], to: 1 } };
+    const name = this.kit.host.pal()?.name ?? "Rival";
+    return {
+      stick: true, leave: "Dejarlo", hint: this.over ? "Toca para la revancha." : !this.moved ? "Muévete hacia la pelota: la paleta golpea sola." : null,
+      stats: [{ label: "Tú", value: String(this.me) }, { label: name, value: String(this.them) }, { label: "Peloteo", value: String(this.rally) }, { label: "Mejor", value: String(this.best) }],
+    };
   }
-  pose() { return { hold: true, walk: this.toMe && this.dead <= 0 && Math.abs(this.kit.host.player.z - this.item.z - this.aim * 0.8) > 0.12 ? 0.6 : 0 }; }
+  pose() { return { hold: true, walk: this.stride > 0.15 ? 0.7 * this.stride : 0 }; }
   palPose() { return "work" as const; }
 }
 

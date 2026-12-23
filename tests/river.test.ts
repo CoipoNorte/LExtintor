@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { DUCK } from "../src/game/campActivities";
 import { levelColliders } from "../src/game/level";
 import { NavGrid } from "../src/game/navgrid";
 import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "../src/game/river";
@@ -47,10 +48,12 @@ it("los puentes de cuerda cuelgan sobre el agua", () => {
   expect(ground.height(0, 0)).toBe(0);
 });
 
-it("por debajo de cada puente cabe la canoa con su gente", () => {
+it("los puentes apenas se arquean y por debajo cabe la canoa con todos agachados", () => {
   const ground = new SurfaceMap(level);
   for (const bridge of level.furniture.filter((f) => f.kind === "bridge")) {
-    expect(ground.height(bridge.x, riverAt(riverNear(bridge.x, bridge.z)).z), bridge.id).toBeGreaterThan(1.4);
+    const top = ground.height(bridge.x, riverAt(riverNear(bridge.x, bridge.z)).z);
+    expect(top, bridge.id).toBeGreaterThan(1.4 - DUCK);
+    expect(top, bridge.id).toBeLessThan(1.25);
     expect(ground.height(bridge.x, bridge.z + bridge.d / 2 - 0.05)).toBeLessThan(0.35);
   }
 });

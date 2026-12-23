@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { copyGeometry } from "./mergeSolid";
 
 /** Piezas básicas con las que se construyen todos los animales del juego. */
 export type V3 = [number, number, number];
@@ -33,7 +34,7 @@ export const band = new THREE.SphereGeometry(1, 16, 2, 0, Math.PI * 2, Math.PI *
 export const dome = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI * 0.5);
 
 export function colorize(geometry: THREE.BufferGeometry, color: string) {
-  const clone = geometry.clone();
+  const clone = copyGeometry(geometry);
   clone.deleteAttribute("uv");
   const c = new THREE.Color(color);
   const count = clone.attributes.position.count;
@@ -72,7 +73,7 @@ export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 export function lifeVest(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const add = (geometry: THREE.BufferGeometry, color: string, pos: V3, scale: V3) => {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const flat = geometry.index ? geometry.toNonIndexed() : copyGeometry(geometry);
     parts.push(transform(colorize(flat, color), pos, scale));
     flat.dispose();
   };

@@ -55,6 +55,19 @@ it("nada sólido flota en el agua y en los puentes girados se pisa madera", () =
     expect(ground.at(f.x, f.z), f.id).not.toBe("wet");
   }
   expect(ground.at(31.1, 0)).toBe("wood");
-  expect(ground.height(31.1, 0)).toBeGreaterThan(1.4);
+  // Troncos bajos: se sube sin notarlo, pero con las patas secas.
+  expect(ground.height(31.1, 0)).toBeGreaterThan(0.3);
+  expect(ground.height(31.1, 0)).toBeLessThan(0.6);
   expect(ground.height(31.1, 1.6)).toBe(0);
+});
+
+it("la rejilla de paso marca justo las celdas que tapa cada bulto", () => {
+  const solids = levelColliders(level);
+  const grid = new NavGrid(level.width, level.depth, solids);
+  const { solid, cols } = grid as unknown as { solid: Uint8Array; cols: number };
+  for (let i = 0; i < solid.length; i++) {
+    const x = (i % cols + 0.5) * 0.5 - level.width / 2;
+    const z = (Math.floor(i / cols) + 0.5) * 0.5 - level.depth / 2;
+    if (Boolean(solid[i]) !== blocksPoint(solids, x, z, 0.34)) expect.fail(`celda ${x}, ${z}`);
+  }
 });

@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+/** Copia barata: `clone()` modela antes otra esfera o cilindro completo para luego tirarlo. */
+export const copyGeometry = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().copy(geometry);
+
 /**
  * Une miles de piezas de color liso en una sola malla. Escribe directamente en
  * el bloque final: clonar cada pieza y volver a copiarla costaba segundos en

@@ -21,20 +21,28 @@ export const HALO_LORE = [
   "Hicieron diecinueve esculturas. De todas sale algo raro: acercas la pata y notas un cosquilleo, como antes de una tormenta.",
   "Un día se marcharon y enterraron las tallas por todo el sendero. ¿Para esconderlas? Yo creo que las sembraron.",
 ];
-export const DIG_INTRO = [
-  "Te presto mi pala. Busca la tierra removida, cava y no te desanimes si solo sale una patata: el sendero no tiene prisa. Primero quedan tres tallas por encontrar cerca de los caminos.",
-  "Quedan diez tallas más, y estas están mejor escondidas. Fíjate en lo que te diga la nariz: tibio, templado, caliente…",
-  "Las últimas seis. Casi no se ve dónde están, y habrá que cavar hondo. Si alguien puede, eres tú.",
+export const RELIC_INTRO = [
+  "El sendero esconde estatuillas del Halo, y también mucha chatarra con mucha historia. Primero quedan tres por encontrar, cerca de los caminos.",
+  "Quedan diez estatuillas más. Tú trae lo que salga, que bajo el barro todo parece importante.",
+  "Las últimas seis. Son tímidas: habrá que cavar unas cuantas veces.",
+  "Ya están todas en la mesa, pero la tierra sigue devolviendo cosas. Las repetidas las quieren en otros museos.",
 ];
-export const DIG_NONE = ["Una cuchara de excursionista. Muy antigua: de la semana pasada.", "Una patata. Digna, redonda y sin ningún misterio.", "Raíces. Las dejo tapadas, que siguen trabajando.", "Una piedra con forma de queso. Por un segundo, qué ilusión.", "Una lombriz me mira. Perdón. Vuelvo a taparte.", "Una canica azul. Alguien la estará echando de menos.", "Nada. Pero qué bien huele la tierra.", "Un botón. Dora, la costurera, sabría de qué abrigo."];
-export const DIG_FOUND = ["¡Madera! Y brilla por dentro…", "Hay algo. Está… ¿tibio?", "Se me ha erizado el pelo. ¡Es una talla!"];
+export const RELIC_MEET = "Te espero en el huerto, bajando desde la fogata. Allí tienes la pala y la caja.";
+export const RELIC_TOOLS = "En los tocones están la pala y la caja de arqueología: reforzada, acolchada y con pincel. Déjame el extintor. Una lucecita rara me ronda desde ayer; cuando te llame, síguela.";
+export const RELIC_STOP = "Tu extintor, sano y salvo. La caja la dejo aireando para la próxima.";
+export const RELIC_BACK = "¡Has vuelto con la caja llena! A ver, a ver. Pincel, paciencia… y soplar flojito.";
+export const RELIC_DONE = { statue: ["¡Milenaria! Mírala bien, que lleva mil años esperando a alguien. A la mesa con las demás.", "¡Lo sabía! Bueno, no. Pero qué ilusión. Ya está en la colección."], scrap: ["Todo chatarra. ¡Estupendo! Molida, es el mejor abono del bosque.", "Ni una estatuilla, pero mis tomates van a llorar de emoción con este abono."] };
+export const RELIC_DIG = ["¡Algo duro! Con mucho barro. A la caja.", "Pesa. O es un tesoro, o es una piedra con ambiciones.", "¡Lo tengo! Ni idea de qué es, pero lo tengo."];
+export const FAIRY = "Luciérnaga Extraña";
+export const FAIRY_GO = ["¡Hey, look! ¡Hey! ¡Escucha! ¡Por aquí!", "¡Hey, look! ¡Que hay más! ¡Sígueme!"];
+export const FAIRY_TURN = ["¡Hey, look!", "¡Hey! ¡Por allí!", "¡Escucha! ¡Hacia acá!", "¡Hey, hey, hey! ¡Ya casi!"];
+export const FAIRY_SCOLD = ["¡HEY! ¡LOOK! ¿Qué parte no se entiende?", "¡Hey! Llevo mil años practicando esa frase, ¡y tú te paras!", "¡Escucha! ¡Hey! ¡Que te me pierdes!"];
+export const FAIRY_FOUND = ["¡Hey, look! ¡Aquí debajo! ¡Y aquí! ¡Y aquí!", "¡Look, look, look! ¡Cava, cava!"];
 export const TIER_DONE = [
   "¡Las tres primeras! Ven, mira: por fin la mesa vacía deja de estar vacía. Llevaba años guardándoles el sitio. Aún quedan diez por ahí, y no serán tan fáciles.",
   "¡Trece! ¿Notas el aire? Es como si se saludaran entre ellas. Faltan seis, las más hondas. Descansa antes, que la pala pesa.",
   "Diecinueve. Todas juntas otra vez. Anoche la mesa brillaba sola y, por la mañana, había esto a sus pies: un trajecito de madera. Es de tu talla. Creo que te lo dan ellas.",
 ];
-export const FLORA_DIG_OK = ["¡Una más! La limpio con un pincel y a la mesa.", "¡Qué maravilla! Trae, trae. Con cuidado, que tiene más años que el puente.", "¿Notas el cosquilleo? Eso es que le caes bien."];
-export const FLORA_DIG_NO = ["¿Nada? No pasa nada. Has aireado la tierra, y eso las lombrices lo agradecen.", "Hoy el sendero se ha guardado sus secretos. Mañana estará más hablador.", "Mi primera búsqueda dio dos cucharas y un calcetín. Persevera."];
 
 /** Las tres clases del huerto, y una cuarta que se repite cuanto se quiera. */
 export const GARDEN: Array<{ name: string; intro: string; done: string }> = [
@@ -47,7 +55,7 @@ export const GARDEN_AGAIN = ["¿Otra vez? Me encanta. La tierra no se cansa y yo
 export const GARDEN_MEET = "Te espero en el huerto, bajando desde la fogata. Allí tienes la pala y la maceta.";
 export const GARDEN_TOOLS = "En los tocones están la pala y la maceta. Déjame el extintor, que yo te lo guardo. Mi amiga Zumba, la abeja, sabe dónde crecen las flores: síguela y no la pierdas de vista.";
 export const GARDEN_STOP = "Aquí tienes tu extintor, brillante y sin una mota de tierra. Las flores que has plantado se quedan. ¡Gracias!";
-export const GARDEN_LEFT = "Flora te devuelve el extintor. La pala y la maceta se quedan en el huerto.";
+export const GARDEN_LEFT = "Flora te devuelve el extintor. La pala se queda en el huerto.";
 export const BEE_GO = ["¡Bzz! Soy Zumba. ¡Sígueme, que las huelo desde aquí!", "¡Bzz, bzz! ¡Hay más! ¡Por aquí!", "¿Listo? ¡Esta vez voy en serio, bzz!"];
 export const BEE_TURN = ["¡Ahora por aquí!", "Mmm… no. ¡Hacia allá!", "¡Bzz! ¡El viento ha cambiado!", "¡Ya casi! Bueno, casi casi."];
 export const BEE_SCOLD = ["¡Bzz! ¿Dónde te habías metido? Tengo seis patas y ninguna toca el suelo, ¡y aun así espero yo!", "¡Qué lentitud! He visto caracoles con más prisa. ¡Venga, otra vez!", "¿Te has parado a oler algo? ¡Eso es cosa mía! ¡Vamos, vamos!"];

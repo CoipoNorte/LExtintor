@@ -934,15 +934,15 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
           strand(along.map((z) => [sx * edge, rail(z), z]), 0.034, "#d8c08a");
           for (const z of along.slice(1, -1)) strand([[sx * edge, deck(z) - 0.06, z], [sx * edge, rail(z), z]], 0.016, "#cbb07a");
           for (const sz of [-1, 1]) {
-            b.taper(g, sx * edge, 1.35, sz * ramp, 0.1, 0.08, 2.7, "#6d5138", 9);
-            b.sphere(g, sx * edge, 2.72, sz * ramp, 0.09, "#8a6844", 0.6);
-            for (const y of [2.55, 1.75]) b.hoop(g, sx * edge, y, sz * ramp, 0.095, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
-            strand([[sx * edge, 0.62, sz * (half - 0.05)], [sx * edge, 2.42, sz * ramp]], 0.03, "#d8c08a");
+            b.taper(g, sx * edge, 1.05, sz * ramp, 0.1, 0.08, 2.1, "#6d5138", 9);
+            b.sphere(g, sx * edge, 2.12, sz * ramp, 0.09, "#8a6844", 0.6);
+            for (const y of [1.95, 1.15]) b.hoop(g, sx * edge, y, sz * ramp, 0.095, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
+            strand([[sx * edge, 0.62, sz * (half - 0.05)], [sx * edge, 1.82, sz * ramp]], 0.03, "#d8c08a");
             b.taper(g, sx * edge, 0.34, sz * (half - 0.05), 0.075, 0.06, 0.68, "#6d5138", 8);
           }
         }
         // Escalera de troncos hasta la primera tabla.
-        const steps = 6;
+        const steps = 7;
         for (const sz of [-1, 1]) for (let i = 0; i < steps; i++) {
           const z = ramp + (half - ramp) * (1 - (i + 0.5) / steps);
           const top = deck(z);
@@ -950,7 +950,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         }
         break;
       }
-      // Puente en arco de tablones: por debajo pasa la canoa con su gente dentro.
+      // Puente de tablones, casi llano: por debajo pasa la canoa con su gente agachada.
       const deck = (z: number) => archDeck(Math.abs(z) / half);
       const tilt = (z: number) => -Math.atan((deck(z + 0.05) - deck(z - 0.05)) / 0.1);
       const planks = 19;

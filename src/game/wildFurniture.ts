@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef, LevelDef } from "./level";
 import { mergeSolid } from "./mergeSolid";
-import { groundPatches, groundRandom, archDeck } from "./surfaces";
+import { groundPatches, groundRandom, logDeck } from "./surfaces";
 import type { Line } from "./waterways";
 
 type Roll = (salt: number) => number;
@@ -10,7 +10,7 @@ type Roll = (salt: number) => number;
 /** Puente de troncos sobre el arroyo, con un arco de ramas en la entrada. */
 export function buildCrossing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
   const half = f.d / 2;
-  const deck = (z: number) => archDeck(Math.abs(z) / half);
+  const deck = (z: number) => logDeck(Math.abs(z) / half);
   const planks = 13;
   const step = f.d / planks;
   for (let i = 0; i < planks; i++) {

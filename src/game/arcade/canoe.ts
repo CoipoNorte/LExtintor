@@ -5,12 +5,17 @@ import { WILD_LOOKS } from "../rabbitCast";
 import { lifeVest } from "../critterShapes";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 
-/** Carrera de canoas: el arroyo no para y hay que esquivar lo que baja. */
-export const CANOE = { length: 420, half: 3.1, cruise: 8.2, sprint: 11.6, bump: 2.6, radius: 0.5 };
-export type Thing = "rock" | "trunk" | "ducks" | "lily" | "treat";
+/**
+ * Carrera de canoas: el arroyo no para y hay que esquivar lo que baja. Los
+ * rápidos lanzan, las rampas hacen volar y pasar rozando da aliento.
+ */
+export const CANOE = { length: 420, half: 3.1, cruise: 8.2, sprint: 11.6, rapid: 15.5, bump: 2.6, radius: 0.5, /** Segundos de vuelo tras una rampa. */ air: 0.95, /** Margen para que cuente como «rozar». */ graze: 0.55, /** Estela: a esta distancia por detrás, el rival tira de ti. */ wake: 6 };
+export type Thing = "rock" | "trunk" | "ducks" | "lily" | "treat" | "rapid" | "ramp";
+/** Lo que se busca, y no se esquiva. */
+export const GOODIES: readonly Thing[] = ["treat", "rapid", "ramp"];
 export interface Snag { kind: Thing; x: number; at: number; hit: boolean; drift: number }
 /** Radio de choque de cada cosa; los nenúfares solo frenan y la golosina suma. */
-export const REACH: Record<Thing, number> = { rock: 0.72, trunk: 1.15, ducks: 0.55, lily: 0.75, treat: 0.75 };
+export const REACH: Record<Thing, number> = { rock: 0.72, trunk: 1.15, ducks: 0.55, lily: 0.75, treat: 0.75, rapid: 0.7, ramp: 0.7 };
 
 /** Recorrido: filas cada pocos metros, siempre con un hueco por el que pasar. */
 export function layCourse(random = Math.random): Snag[] {
@@ -22,7 +27,12 @@ export function layCourse(random = Math.random): Snag[] {
     free = clamp(free + Math.floor(random() * 3) - 1, 0, 2);
     const hard = at > 150;
     lanes.forEach((x, lane) => {
-      if (lane === free) { if (random() < 0.42) list.push({ kind: "treat", x, at: at + 3, hit: false, drift: 0 }); return; }
+      if (lane === free) {
+        const luck = random();
+        const kind = luck < 0.34 ? "treat" : luck < 0.56 ? "rapid" : luck < 0.7 && at > 60 ? "ramp" : null;
+        if (kind) list.push({ kind, x, at: at + 3, hit: false, drift: 0 });
+        return;
+      }
       if (random() > (hard ? 0.72 : 0.56)) return;
       const dice = random();
       const kind: Thing = dice < 0.42 ? "rock" : dice < 0.62 ? "lily" : dice < 0.8 ? "ducks" : "trunk";
@@ -49,6 +59,13 @@ export class CanoeRace extends Arcade {
   private places = 0;
   private puff = 0;
   private winded = false;
+  private rush = 0;
+  private air = 0;
+  private shake = 0;
+  private grazes = 0;
+  private wake = false;
+  private last = false;
+  private grazed = new Set<Snag>();
 
   constructor(host: ArcadeHost) {
     super(host, "#c9e6ea", [34, 92]);
@@ -80,14 +97,16 @@ export class CanoeRace extends Arcade {
     for (const snag of this.course) this.things.push(Object.assign(snag, { mesh: this.makeThing(snag) }));
     this.boats.push(this.makeBoat("Tú", "#c9574a", 0, null));
     this.boats.push(this.makeBoat("Risco y Brinca", "#4f8a92", -2.1, ["Risco", "Brinca"]), this.makeBoat("Presa y Dique", "#d9a24a", 2.1, ["Presa", "Dique"]));
-    this.hint = "Muévete a los lados. Mantén pulsado para remar fuerte.";
+    this.hint = "Muévete a los lados y mantén pulsado para remar. ¡Busca rápidos y rampas!";
     this.say(host.pal ? "Chaleco abrochado. Tú delante, yo remo. ¡Y a los patos, ni rozarlos!" : "");
   }
 
   private makeThing({ kind, x, at }: Snag) {
     const { builder: b } = this.host;
     const mesh = this.bake((g) => {
-      if (kind === "rock") { b.sphere(g, 0, 0.12, 0, 0.62, "#8d8f86", 0.75); b.sphere(g, 0.38, 0.05, 0.2, 0.36, "#a3a498", 0.7); b.sphere(g, -0.1, 0.5, 0, 0.3, "#7ba352", 0.35); }
+      if (kind === "rapid") for (let i = 0; i < 3; i++) for (const s of [-1, 1]) b.box(g, s * 0.3, 0.05, 0.9 - i * 0.75, 0.78, 0.03, 0.24, i % 2 ? "#ffffff" : "#d9f7ff", false).rotation.y = s * 0.62;
+      else if (kind === "ramp") { for (let i = 0; i < 6; i++) b.cylinder(g, 0, 0.06 + i * 0.1, 0.85 - i * 0.34, 0.13, 1.5, i % 2 ? "#a9794c" : "#c0905e").rotation.z = Math.PI / 2; for (const s of [-1, 1]) { b.taper(g, s * 0.72, 0.5, -0.9, 0.06, 0.05, 1.1, "#8a6242", 7); b.sphere(g, s * 0.72, 1.08, -0.9, 0.12, "#e8743b"); } }
+      else if (kind === "rock") { b.sphere(g, 0, 0.12, 0, 0.62, "#8d8f86", 0.75); b.sphere(g, 0.38, 0.05, 0.2, 0.36, "#a3a498", 0.7); b.sphere(g, -0.1, 0.5, 0, 0.3, "#7ba352", 0.35); }
       else if (kind === "trunk") { b.cylinder(g, 0, 0.12, 0, 0.27, 2.1, "#7d5a3b").rotation.z = Math.PI / 2; for (const s of [-1, 1]) { b.cylinder(g, s * 1.06, 0.12, 0, 0.23, 0.03, "#e0c08c").rotation.z = Math.PI / 2; } b.taper(g, 0.3, 0.5, 0, 0.07, 0.04, 0.5, "#7d5a3b", 6).rotation.z = 0.4; b.sphere(g, -0.4, 0.36, 0, 0.2, "#7ba352", 0.4); }
       else if (kind === "lily") { for (const [px, pz, r] of [[0, 0, 0.5], [0.55, 0.3, 0.32], [-0.5, 0.35, 0.36], [0.2, -0.5, 0.3]]) b.cylinder(g, px, 0.03, pz, r, 0.04, r > 0.4 ? "#6f9c4e" : "#87b05a"); for (let i = 0; i < 6; i++) { const p = b.sphere(g, Math.cos(i * 1.05) * 0.13, 0.14, Math.sin(i * 1.05) * 0.13, 0.1, "#f7c3d0", 0.8); p.rotation.y = -i; } b.sphere(g, 0, 0.18, 0, 0.08, "#f7cf6b"); }
       else if (kind === "ducks") { [[0, 0, 1], [-0.35, 0.75, 0.6], [0.05, 0.95, 0.6], [0.42, 0.7, 0.6]].forEach(([dx, dz, s], i) => { const c = i ? "#f7d766" : "#fff8ea"; const body = b.sphere(g, dx, 0.17 * s, dz, 0.28 * s, c, 0.7); body.scale.z = 0.72 * s; b.sphere(g, dx, 0.5 * s, dz - 0.24 * s, 0.17 * s, c); b.taper(g, dx, 0.47 * s, dz - 0.44 * s, 0.06 * s, 0.03 * s, 0.14 * s, "#f0933c", 6).rotation.x = -Math.PI / 2; for (const e of [-1, 1]) b.sphere(g, dx + e * 0.09 * s, 0.55 * s, dz - 0.36 * s, 0.03 * s, "#2b2222"); }); }
@@ -143,19 +162,50 @@ export class CanoeRace extends Arcade {
       mine.roll += (clamp((mine.x - old) / Math.max(dt, 0.001) * 0.05, -0.3, 0.3) - mine.roll) * Math.min(1, dt * 7);
       // Remar fuerte gasta aliento; sin aliento, a recuperarlo.
       const push = input.held && !this.winded && mine.speed > CANOE.cruise * 0.6;
-      this.breath = clamp(this.breath + (push ? -0.3 : 0.2) * dt, 0, 1);
+      const leader = this.boats.find((b) => b !== mine && b.at > mine.at + 1.5 && b.at < mine.at + CANOE.wake && Math.abs(b.x - mine.x) < 0.8);
+      if (leader && !this.wake) this.note(`¡A la estela de ${leader.name}!`, true, 0.9);
+      this.wake = !!leader;
+      this.rush = Math.max(0, this.rush - dt);
+      if (this.air > 0 && (this.air -= dt) <= 0) this.land();
+      this.breath = clamp(this.breath + (push ? -0.3 : 0.2) * dt + (this.wake ? 0.3 * dt : 0), 0, 1);
       if (this.breath === 0) this.winded = true; else if (this.breath > 0.35) this.winded = false;
-      const goal = push ? CANOE.sprint : CANOE.cruise;
-      mine.speed += (goal - mine.speed) * Math.min(1, dt * (mine.speed > goal ? 2 : 1.5));
+      const goal = this.rush > 0 ? CANOE.rapid : (push ? CANOE.sprint : CANOE.cruise) + (this.wake ? 1.2 : 0);
+      mine.speed += (goal - mine.speed) * Math.min(1, dt * (this.rush > 0 ? 5 : mine.speed > goal ? 1.4 : 1.6));
+      if (!this.last && mine.at > CANOE.length - 90) { this.last = true; this.breath = 1; this.winded = false; host.sfx("clear", 0.5); this.note("¡Recta final! ¡Todo lo que quede!", true, 1.8); }
       this.collide(old);
     } else mine.speed *= Math.exp(-1.1 * dt);
     for (const boat of this.boats) this.sail(boat, dt);
     this.scenery(dt);
     const z = -mine.at;
-    this.camera.position.set(mine.x * 0.42, 5.3, z + 8.6);
-    this.camera.lookAt(mine.x * 0.6, 0.35, z - 4.8);
+    // A más velocidad, más bajo y más abierto; los golpes sacuden.
+    const fast = clamp((mine.speed - CANOE.cruise) / (CANOE.rapid - CANOE.cruise), 0, 1);
+    this.pace += (fast - this.pace) * Math.min(1, dt * 4);
+    this.frame.v = 46 + this.pace * 13;
+    this.frame.h = 44 + this.pace * 11;
+    this.shake = Math.max(0, this.shake - dt * 2.6);
+    const jolt = Math.sin(this.time * 55) * this.shake * 0.22;
+    this.camera.position.set(mine.x * 0.42 + jolt, 5.3 - this.pace * 1.1, z + 8.6 - this.pace * 0.9);
+    this.camera.lookAt(mine.x * 0.6 + jolt, 0.35, z - 4.8 - this.pace * 2);
     if (this.time > 9) this.hint = null;
     if (mine.done && !this.over && this.clock && this.time > mine.done + 0.9) this.end();
+  }
+
+  private pace = 0;
+  /** De vuelta al agua, con todo el chapoteo. */
+  private land() {
+    const { mine, host } = this;
+    this.shake = 0.7;
+    host.sfx("splash", 1);
+    host.buzz([20, 20, 30]);
+    this.burst(mine.x, 0.3, -mine.at, ["#e9fbff", "#bfe8f2"], 30, 3.4, 0.11);
+  }
+  /** Pasar rozando algo sin tocarlo da aliento. */
+  private graze(thing: Snag) {
+    this.grazed.add(thing);
+    this.grazes++;
+    this.breath = Math.min(1, this.breath + 0.14);
+    this.host.sfx("pickup", 0.4);
+    this.note(this.grazes % 5 === 0 ? `¡${this.grazes} roces! Qué pulso.` : "¡Por los pelos!", true, 0.8);
   }
 
   private collide(old: number) {
@@ -163,8 +213,30 @@ export class CanoeRace extends Arcade {
     for (const thing of this.things) {
       if (thing.hit || Math.abs(thing.at - mine.at) > 1.6) continue;
       const wide = REACH[thing.kind] + CANOE.radius;
-      if (Math.abs(thing.x - mine.x) > wide) continue;
+      const side = Math.abs(thing.x - mine.x);
+      const good = GOODIES.includes(thing.kind);
+      if (side > wide) {
+        if (!good && this.air <= 0 && side < wide + CANOE.graze && thing.at < mine.at - 0.7 && !this.grazed.has(thing)) this.graze(thing);
+        continue;
+      }
+      // Por el aire se pasa por encima de todo menos de la fruta.
+      if (this.air > 0 && thing.kind !== "treat") continue;
       thing.hit = true;
+      if (thing.kind === "rapid") {
+        this.rush = 1.5;
+        host.sfx("bow", 0.8);
+        host.buzz(18);
+        this.burst(mine.x, 0.4, -mine.at + 0.6, ["#ffffff", "#bfe8f2"], 16, 2.8, 0.09);
+        this.note("¡Rápido!", true, 0.7);
+        continue;
+      }
+      if (thing.kind === "ramp") {
+        this.air = CANOE.air;
+        mine.speed = Math.max(mine.speed, CANOE.sprint);
+        host.nature("gust", 0.8);
+        this.note(pick(["¡A volar!", "¡Yujuuu!", "¡Sin manos!"]), true, 0.9);
+        continue;
+      }
       if (thing.kind === "treat") {
         thing.mesh.visible = false;
         this.treats++;
@@ -175,6 +247,8 @@ export class CanoeRace extends Arcade {
         continue;
       }
       this.bumps++;
+      this.rush = 0;
+      this.shake = thing.kind === "lily" ? 0.3 : 1;
       mine.speed = thing.kind === "lily" ? Math.min(mine.speed, 5) : CANOE.bump;
       if (thing.kind !== "lily") mine.x = clamp(old + Math.sign(mine.x - thing.x || 1) * 0.35, -CANOE.half, CANOE.half);
       host.sfx(thing.kind === "lily" || thing.kind === "ducks" ? "splash" : "thud", 0.8);
@@ -189,11 +263,11 @@ export class CanoeRace extends Arcade {
     if (boat !== this.mine && this.count <= 0) {
       if (!boat.done) {
         // Los rivales miran unos metros por delante y buscan el hueco.
-        const ahead = this.things.filter((t) => t.kind !== "treat" && !t.hit && t.at > boat.at && t.at < boat.at + 9 && Math.abs(t.x - boat.x) < REACH[t.kind] + 0.9);
+        const ahead = this.things.filter((t) => !GOODIES.includes(t.kind) && !t.hit && t.at > boat.at && t.at < boat.at + 9 && Math.abs(t.x - boat.x) < REACH[t.kind] + 0.9);
         for (const t of ahead) boat.x += Math.sign(boat.x - t.x || 1) * dt * 2.6 * (Math.abs(boat.x) > CANOE.half - 0.2 ? -0.4 : 1);
         boat.x = clamp(boat.x, -CANOE.half, CANOE.half);
         const gap = this.mine.at - boat.at;
-        const goal = CANOE.cruise * boat.pace * (1 + clamp(gap * 0.012, -0.12, 0.24));
+        const goal = CANOE.cruise * boat.pace * 1.05 * (1 + clamp(gap * 0.012, -0.14, 0.3));
         boat.speed += (goal - boat.speed) * Math.min(1, dt * 1.2);
       } else boat.speed *= Math.exp(-0.9 * dt);
     }
@@ -205,8 +279,9 @@ export class CanoeRace extends Arcade {
     }
     const { root, paddle } = boat;
     const t = this.time + boat.pace * 9;
-    root.position.set(boat.x, Math.sin(t * 2.4) * 0.05, -boat.at);
-    root.rotation.set(Math.sin(t * 1.9) * 0.03 - boat.speed * 0.004, -boat.roll * 0.9, -boat.roll);
+    const fly = boat === this.mine && this.air > 0 ? 1 - this.air / CANOE.air : 0;
+    root.position.set(boat.x, Math.sin(t * 2.4) * 0.05 + Math.sin(fly * Math.PI) * 1.7, -boat.at);
+    root.rotation.set(Math.sin(t * 1.9) * 0.03 - boat.speed * 0.004 + (fly ? Math.cos(fly * Math.PI) * 0.34 : 0), -boat.roll * 0.9, -boat.roll);
     const pace = boat.speed / CANOE.cruise;
     const stroke = this.time * (2 + pace * 4.4) + boat.pace * 20;
     const side = Math.sin(stroke / 2) > 0 ? 1 : -1;
@@ -231,7 +306,7 @@ export class CanoeRace extends Arcade {
       if (Math.abs(t.at - near) > 95) { t.mesh.visible = false; continue; }
       if (!(t.kind === "treat" && t.hit)) t.mesh.visible = true;
       t.x = clamp(t.x + t.drift * dt, -CANOE.half, CANOE.half);
-      t.mesh.position.set(t.x, Math.sin(this.time * 2 + t.at) * 0.04, -t.at);
+      t.mesh.position.set(t.x, t.kind === "rapid" ? 0.02 : Math.sin(this.time * 2 + t.at) * 0.04, -t.at + (t.kind === "rapid" ? -(this.time * 1.6 % 0.75) : 0));
       if (t.kind === "treat") t.mesh.rotation.y += dt * 2;
     }
     const m = new THREE.Matrix4();
@@ -252,5 +327,5 @@ export class CanoeRace extends Arcade {
     this.say(this.rank === 1 ? "¡Primeros! Y sin despeinar a ningún pato. Bueno, casi." : "Qué gusto de arroyo. La próxima ganamos… o vamos más despacio, que era precioso.");
   }
   protected meter() { return { value: this.breath, from: 0, to: 0, label: "Aliento" }; }
-  protected stats() { return [{ label: "Puesto", value: `${this.place}.º` }, { label: "Fruta", value: String(this.treats) }, { label: "Meta", value: `${Math.max(0, Math.ceil(CANOE.length - this.mine.at))} m` }]; }
+  protected stats() { return [{ label: "Puesto", value: `${this.place}.º` }, { label: "Fruta", value: String(this.treats) }, { label: "Roces", value: String(this.grazes) }, { label: "Meta", value: `${Math.max(0, Math.ceil(CANOE.length - this.mine.at))} m` }]; }
 }

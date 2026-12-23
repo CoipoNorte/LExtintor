@@ -84,23 +84,25 @@ test("se pesca al tocar justo cuando chapotea; antes, se escapa", async ({ page 
   await expect.poll(() => engine(page, (e) => e.camp!.result?.tone)).toBe("soft");
   await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "bite", undefined, { polling: 16 });
   await page.keyboard.press("KeyE", { delay: 30 });
-  await expect(page.getByRole("status")).toContainText("¡Pescaste un queso");
+  // Las piezas grandes piden varios tirones.
+  while (await engine(page, (e) => e.camp!.cast) === "reel") await page.keyboard.press("KeyE", { delay: 20 });
+  await expect(page.getByRole("status")).toContainText("¡Pescaste ");
 });
 
-test("tras tres flechas la ronda termina y se vuelve al campamento", async ({ page }) => {
+test("tras cinco flechas la ronda termina y se vuelve al campamento", async ({ page }) => {
   await camp(page);
   await goTo(page, "archery");
   await page.keyboard.press("KeyE", { delay: 80 });
   await expect(pad(page)).toBeVisible();
-  for (let i = 0; i < 3; i++) {
-    await page.waitForFunction((left) => { const c = (window.__engine as unknown as Inner).camp!; return c.arrowsLeft === left && !c.flight; }, 3 - i);
+  for (let i = 0; i < 5; i++) {
+    await page.waitForFunction((left) => { const c = (window.__engine as unknown as Inner).camp!; return c.arrowsLeft === left && !c.flight; }, 5 - i);
     await page.keyboard.down("Space");
     await expect.poll(() => engine(page, (e) => e.camp!.draw)).toBeGreaterThan(0.9);
     await engine(page, (e) => { const c = e.camp!; c.aim.x = -c.sway.x; c.aim.y = -c.sway.y; });
     await page.keyboard.up("Space");
   }
-  await expect(page.getByRole("status")).toContainText("de 30 puntos");
-  expect(await engine(page, (e) => e.camp!.score)).toBeGreaterThan(20);
+  await expect(page.getByRole("status")).toContainText(/\d+ puntos\./);
+  expect(await engine(page, (e) => e.camp!.score)).toBeGreaterThan(30);
   await expect(async () => {
     await page.keyboard.press("Space", { delay: 60 });
     await expect(pad(page)).toHaveCount(0, { timeout: 500 });

@@ -3,9 +3,17 @@ import { ringScore, RINGS } from "../campActivities";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 import { buildBee } from "./critters";
 
-/** Galería de arco: tres rondas, cada una con blancos más vivos que la anterior. */
+/**
+ * Galería de arco: tres rondas, cada una con blancos más vivos que la anterior.
+ * Soltar en el momento justo clava el tiro, los aciertos seguidos multiplican
+ * y al tercero la flecha siguiente es un cohete.
+ */
 export type Mark = "rings" | "apple" | "balloon" | "log" | "duck" | "mill" | "acorn" | "bell" | "hive";
-export const BOW = { rounds: 3, arrows: 4, speed: 34, drop: 5, zero: 13 };
+export const BOW = { rounds: 3, arrows: 5, speed: 34, drop: 5, zero: 13, /** Segundos con la cuerda tensa en los que el tiro sale redondo. */ crisp: [0.06, 0.52] as const, bonus: 3, /** Aciertos para ganarse un cohete, y su alcance. */ rocket: 3, blast: 1.9, back: 1.7 };
+export const isCrisp = (full: number) => full >= BOW.crisp[0] && full <= BOW.crisp[1];
+/** Barra del arco: primero se tensa y luego pasa por lo verde. */
+export const bowMeter = (draw: number, full: number) => ({ value: draw < 1 ? draw * 0.6 : Math.min(1, 0.6 + full * 0.4), from: 0.6 + BOW.crisp[0] * 0.4, to: 0.6 + BOW.crisp[1] * 0.4 });
+export const comboTimes = (combo: number) => Math.min(4, 1 + Math.floor(combo / 2));
 /** Puntos de cada blanco; la diana cuenta por anillos y la colmena resta. */
 export const MARK_POINTS: Record<Exclude<Mark, "rings">, number> = { apple: 8, balloon: 6, log: 8, duck: 12, mill: 12, acorn: 15, bell: 20, hive: -10 };
 const REACH: Record<Mark, number> = { rings: 0.52 * 1.3, apple: 0.24, balloon: 0.34, log: 0.46, duck: 0.42, mill: 0.3, acorn: 0.22, bell: 0.3, hive: 0.42 };
@@ -18,14 +26,20 @@ export function markScore(kind: Mark, distance: number): number {
 /** Altura extra con la que sale la flecha para dar donde se mira a `zero` metros. */
 export const arrowDrop = (distance: number) => 0.5 * BOW.drop * ((distance / BOW.speed) ** 2 - distance * BOW.zero / BOW.speed ** 2);
 
-interface Target { kind: Mark; mesh: THREE.Group; x: number; y: number; z: number; seed: number; gone: boolean; fall: number; move: (t: number, self: Target) => void }
-interface Shot { mesh: THREE.Group; at: THREE.Vector3; v: THREE.Vector3; done: boolean; age: number }
+interface Target { back: number; pop: number; kind: Mark; mesh: THREE.Group; x: number; y: number; z: number; seed: number; gone: boolean; fall: number; move: (t: number, self: Target) => void }
+interface Shot { mesh: THREE.Group; at: THREE.Vector3; v: THREE.Vector3; done: boolean; age: number; crisp: boolean; rocket: boolean }
 
 export class BowGallery extends Arcade {
   readonly id = "bow" as const;
   private yaw = 0;
   private pitch = 0;
   private draw = 0;
+  private full = 0;
+  private combo = 0;
+  private bestCombo = 0;
+  private rocket = false;
+  private kick = 0;
+  private flames: THREE.Mesh;
   private wind = 0;
   private round = 0;
   private left = BOW.arrows;
@@ -63,8 +77,12 @@ export class BowGallery extends Arcade {
     this.bow.rotation.z = -0.34;
     this.nocked = this.makeArrow();
     this.bow.add(this.nocked);
+    this.flames = this.part(this.nocked, new THREE.ConeGeometry(0.035, 0.16, 8), "#ffb347");
+    this.flames.rotation.x = -Math.PI / 2;
+    this.flames.position.z = -0.33;
+    this.flames.visible = false;
     this.camera.add(this.bow);
-    this.hint = "Mantén, arrastra para apuntar y suelta.";
+    this.hint = "Mantén para tensar, apunta y suelta en lo verde.";
     this.setRound(0);
     this.say("Hay blancos de todo tipo. Cuanto más pequeño o más lejos, más vale. ¡Y a la colmena, ni mirarla!");
   }
@@ -100,7 +118,7 @@ export class BowGallery extends Arcade {
     });
     if (kind === "mill") { const pole = this.bake((g) => b.taper(g, x, y / 2, z - 0.08, 0.06, 0.05, y, "#8a6242", 7)); mesh.userData.pole = pole; }
     if (kind === "log" || kind === "acorn" || kind === "bell") mesh.userData.pole = this.bake((g) => { b.taper(g, x - 1.7, 1.9, z - 0.1, 0.12, 0.09, 3.8, "#7a5638", 8); b.taper(g, x - 0.2, 3.7, z - 0.1, 0.08, 0.06, 3.2, "#7a5638", 7).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) b.sphere(g, x - 1.9 + i * 0.5, 3.9 + (i % 2) * 0.2, z - 0.1, 0.45, i % 2 ? "#7ba352" : "#93b45f", 0.75); });
-    this.targets.push({ kind, mesh, x, y, z, seed: rand(0, 6.28), gone: false, fall: 0, move });
+    this.targets.push({ back: 0, pop: 1, kind, mesh, x, y, z, seed: rand(0, 6.28), gone: false, fall: 0, move });
   }
 
   private setRound(round: number) {
@@ -146,6 +164,9 @@ export class BowGallery extends Arcade {
       else if (target.kind === "balloon") target.mesh.visible = false;
       else if (target.kind === "apple" || target.kind === "acorn" || target.kind === "duck") { target.fall += dt; target.mesh.rotation.x -= dt * 5; target.mesh.position.y = Math.max(0.1, target.mesh.position.y - target.fall * 9 * dt); if (target.fall > 1) target.mesh.visible = false; }
       else target.move(t, target);
+      // Lo derribado vuelve a salir: siempre hay algo a lo que tirar.
+      if (target.gone && (target.back -= dt) <= 0) { target.gone = false; target.fall = 0; target.pop = 0; target.seed = rand(0, 6.28); target.mesh.visible = true; target.mesh.rotation.set(0, 0, 0); for (const old of target.mesh.children.filter((c) => c.userData.arrow)) old.removeFromParent(); }
+      if (target.pop < 1) { target.pop = Math.min(1, target.pop + dt * 3.2); target.mesh.scale.setScalar(Math.max(0.01, 1 + 2.2 * (target.pop - 1) ** 3 + 1.2 * (target.pop - 1) ** 2)); }
       if (target.kind === "hive" && this.angry > 0) target.mesh.rotation.z = Math.sin(t * 40) * 0.06;
     }
     if (this.angry > 0) {
@@ -156,20 +177,29 @@ export class BowGallery extends Arcade {
     // El pulso tiembla más en cada ronda; con la cuerda tensa, menos.
     this.yaw = clamp(this.yaw + input.drag.x * 0.55 + input.move.x * dt * 0.26, -0.5, 0.5);
     this.pitch = clamp(this.pitch - input.drag.y * 0.55 + input.move.y * dt * 0.22, -0.2, 0.28);
-    const shake = (0.007 + this.round * 0.0025) * (1 - this.draw * 0.35);
+    // Aguantar demasiado cansa el brazo.
+    const shake = (0.007 + this.round * 0.0025) * (1 - this.draw * 0.35) * (1 + clamp(this.full - 0.9, 0, 1.6));
     const yaw = this.yaw + (Math.sin(t * 1.35) + Math.sin(t * 2.9) * 0.35) * shake;
     const pitch = this.pitch + (Math.cos(t * 1.1) * 0.8 + Math.sin(t * 2.3) * 0.3) * shake;
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    this.kick = Math.max(0, this.kick - dt * 3.5);
+    this.frame.v = this.frame.h = 40 - this.draw * 7 + this.kick * 4;
     this.camera.position.set(0, 1.55, 0.4);
     this.camera.lookAt(this.camera.position.clone().add(dir));
     this.camera.updateMatrixWorld();
     if (!this.over && !this.shot && this.left > 0 && t > 0.5) {
-      if (input.held) this.draw = Math.min(1, this.draw + dt * 2.4);
-      else if (input.released && this.draw > 0.45) this.loose(dir);
-      else this.draw = Math.max(0, this.draw - dt * 6);
+      if (input.held) {
+        this.draw = Math.min(1, this.draw + dt * 2.4);
+        const before = this.full;
+        this.full = this.draw === 1 ? this.full + dt : 0;
+        if (before < BOW.crisp[0] && this.full >= BOW.crisp[0]) { this.host.sfx("click", 0.6); this.host.buzz(8); }
+      } else if (input.released && this.draw > 0.45) this.loose(dir);
+      else { this.draw = Math.max(0, this.draw - dt * 6); this.full = 0; }
     }
     this.nocked.visible = this.left > 0 && !this.shot;
     this.nocked.position.set(-0.05, 0, -0.08 + this.draw * 0.16);
+    this.flames.visible = this.rocket;
+    this.flames.scale.setScalar(1 + Math.sin(t * 30) * 0.2);
     this.strings.forEach((string, i) => {
       const a = new THREE.Vector3(0.05, i ? 0.34 : -0.34, 0);
       const c = new THREE.Vector3(0.05, 0, this.draw * 0.16);
@@ -182,7 +212,7 @@ export class BowGallery extends Arcade {
       if (this.round + 1 < BOW.rounds) this.setRound(this.round + 1);
       else this.end();
     }
-    if (t > 14) this.hint = this.round === 2 ? "Compensa el viento y, de lejos, apunta más alto." : null;
+    if (t > 11) this.hint = this.round === 2 ? "Compensa el viento y, de lejos, apunta más alto." : null;
   }
 
   private loose(dir: THREE.Vector3) {
@@ -190,7 +220,11 @@ export class BowGallery extends Arcade {
     this.scene.add(mesh);
     const v = dir.clone().multiplyScalar(BOW.speed);
     v.y += BOW.drop * BOW.zero / BOW.speed / 2;
-    this.shot = { mesh, at: this.camera.position.clone().add(new THREE.Vector3(0, -0.02, 0)), v, done: false, age: 0 };
+    this.shot = { mesh, at: this.camera.position.clone().add(new THREE.Vector3(0, -0.02, 0)), v, done: false, age: 0, crisp: isCrisp(this.full), rocket: this.rocket };
+    if (this.shot.crisp) this.note("¡Suelta perfecta!", true, 0.6);
+    this.rocket = false;
+    this.full = 0;
+    this.kick = 1;
     this.left--;
     this.draw = 0;
     this.rest = 1;
@@ -214,18 +248,59 @@ export class BowGallery extends Arcade {
         const points = markScore(target.kind, Math.hypot(shot.at.x - p.x, shot.at.y - p.y));
         if (points) { this.strike(target, points, shot); return; }
       }
-      if (shot.at.y < 0.05 || shot.at.z < -32) { this.shot = null; this.host.sfx("thud", 0.4); if (shot.at.z < -32) shot.mesh.visible = false; this.note("Entre la hierba. La recogemos luego.", false); return; }
+      if (shot.at.y < 0.05 || shot.at.z < -32) { this.shot = null; this.host.sfx("thud", 0.4); if (shot.at.z < -32) shot.mesh.visible = false; if (shot.rocket) this.blast(shot, null); else this.miss(); return; }
     }
     shot.mesh.position.copy(shot.at);
     shot.mesh.lookAt(shot.at.clone().sub(shot.v));
+    if (shot.rocket) this.burst(shot.at.x, shot.at.y, shot.at.z, ["#ffb347", "#ffe08a", "#e2543f"], 2, 0.8, 0.07, 1);
+  }
+  private miss() {
+    this.combo = 0;
+    this.note("Entre la hierba. La recogemos luego.", false);
+  }
+  /** El cohete se lleva por delante todo lo que tenga cerca, menos la colmena. */
+  private blast(shot: Shot, first: Target | null) {
+    this.host.sfx("boom", 0.9);
+    this.host.buzz([30, 30, 50]);
+    this.kick = 2;
+    shot.mesh.visible = false;
+    this.burst(shot.at.x, shot.at.y + 0.2, shot.at.z + 0.3, ["#ffb347", "#ffe08a", "#e2543f", "#fff3da"], 36, 4.2, 0.12);
+    let sum = 0;
+    let hits = 0;
+    for (const target of this.targets) {
+      const p = target.mesh.position;
+      if (target === first || target.gone || target.kind === "hive" || p.distanceTo(shot.at) > BOW.blast) continue;
+      sum += target.kind === "rings" ? 6 : MARK_POINTS[target.kind];
+      hits++;
+      this.knock(target);
+    }
+    const gain = sum * comboTimes(this.combo);
+    this.score += gain;
+    if (hits) this.note(`¡Cohete! ${hits} ${hits === 1 ? "blanco más" : "blancos más"}: +${gain}`);
+    else if (!first) this.miss();
+  }
+  private knock(target: Target) {
+    if (["rings", "log", "mill", "hive"].includes(target.kind)) return;
+    target.gone = true;
+    target.back = BOW.back;
   }
 
   private strike(target: Target, points: number, shot: Shot) {
     const { host } = this;
     const p = target.mesh.position;
     this.shot = null;
-    this.score = Math.max(0, this.score + points);
-    target.gone = !["rings", "log", "mill", "hive"].includes(target.kind);
+    this.combo = points > 0 ? this.combo + 1 : 0;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
+    const times = comboTimes(this.combo);
+    const gain = points > 0 ? (points + (shot.crisp ? BOW.bonus : 0)) * times : points;
+    this.score = Math.max(0, this.score + gain);
+    if (points > 0 && this.combo % BOW.rocket === 0) { this.rocket = true; host.sfx("clear", 0.4); }
+    // En el centro o en la campana, la flecha vuelve al carcaj.
+    const free = !target.mesh.userData.paid && (target.kind === "bell" || target.kind === "rings" && points === 10);
+    if (free) target.mesh.userData.paid = true;
+    if (free) this.left++;
+    this.knock(target);
+    shot.mesh.userData.arrow = true;
     if (target.gone && target.kind !== "bell") shot.mesh.visible = false;
     else { shot.mesh.position.copy(target.mesh.worldToLocal(shot.at.clone())); target.mesh.add(shot.mesh); }
     this.burst(p.x, p.y, p.z + 0.3, points > 0 ? PETALS : ["#4a3324", "#f7c445"], points > 0 ? 18 : 10, 2.4, 0.07);
@@ -239,18 +314,21 @@ export class BowGallery extends Arcade {
       this.say(pick(["Pídeles perdón. Bajito.", "Son muy buenas vecinas… si no les tiras flechas."]));
     } else if (points >= 12) this.say(pick(["¡Pero qué ojo!", "¿Has visto eso? ¡Otra vez, otra vez!", "Eso no ha sido suerte. Bueno, un poquito."]));
     const text = target.kind === "rings" ? points === 10 ? "¡En el centro!" : "¡Diana!" : HITS[target.kind];
-    this.note(`${text} ${points > 0 ? "+" : ""}${points}`, points > 0);
+    this.note(`${text} ${gain > 0 ? "+" : ""}${gain}${times > 1 ? ` (×${times})` : ""}${free ? " ¡Flecha extra!" : this.rocket ? " ¡Toma un cohete!" : ""}`, points > 0);
+    if (shot.rocket) this.blast(shot, target);
   }
 
   private end() {
     const { score } = this;
     const record = this.host.keep("bow", score);
-    this.finish(`${score} puntos.${record && score ? " ¡Tu mejor marca!" : score >= 90 ? " ¡Ojo de halcón!" : " Buen pulso."}`, score >= 60 || record && score > 0);
-    this.say(score >= 60 ? "Los blancos piden una tregua. Yo también." : "Con este viento, ni la flecha sabía adónde iba. ¿Otra ronda?");
+    this.finish(`${score} puntos, racha de ${this.bestCombo}.${record && score ? " ¡Tu mejor marca!" : score >= 220 ? " ¡Ojo de halcón!" : " Buen pulso."}`, score >= 130 || record && score > 0);
+    this.say(score >= 130 ? "Los blancos piden una tregua. Yo también." : "Con este viento, ni la flecha sabía adónde iba. ¿Otra ronda?");
   }
+  protected meter() { return this.draw > 0.02 ? { ...bowMeter(this.draw, this.full), label: "Tensión" } : null; }
   protected aim() { return { x: 0.5, y: 0.5 }; }
   protected stats() {
     const stats = [{ label: "Ronda", value: `${this.round + 1}/${BOW.rounds}` }, { label: "Flechas", value: String(this.left) }, { label: "Puntos", value: String(this.score) }];
+    if (this.combo > 1) stats.push({ label: "Racha", value: `${this.combo} (×${comboTimes(this.combo)})` });
     if (this.wind) stats.push({ label: "Viento", value: `${this.wind < 0 ? "←" : "→"} ${Math.round(Math.abs(this.wind) * 3)}` });
     return stats;
   }

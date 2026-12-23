@@ -108,3 +108,33 @@ test("se entra en la bodega y en la cocina, y Parra vende una botella", async ({
   await button(page, /Una botella/).click();
   await expect.poll(() => engine(page, (e) => [e.larder.hands, e.scenarioPoints])).toEqual(["wine", 10]);
 });
+
+test("Parra lanza las uvas y con quince racimos regala la botella", async ({ page }) => {
+  await camp(page);
+  const parra = () => engine(page, (e) => { const n = e.npcs.find((o) => o.name === "Parra")!; const spot = e.nav.nearestFree(n.x + 0.9, n.z)!; Object.assign(e.player, { x: spot.x, z: spot.z }); });
+  await parra();
+  await act(page, /Parra/);
+  await button(page, "Ayudar en la vendimia").click();
+  // La respuesta sale al llegar a la última página del texto.
+  await expect(async () => { if (!await button(page, "¡Lanza!").isVisible()) await page.keyboard.press("KeyE"); await expect(button(page, "¡Lanza!")).toBeVisible({ timeout: 500 }); }).toPass();
+  await button(page, "¡Lanza!").click();
+  await expect.poll(() => engine(page, (e) => e.arcade?.id)).toBe("grapes");
+  // Se corre hacia la sombra de la que antes cae.
+  await page.evaluate(() => {
+    const e = window.__engine as unknown as { arcade: { over: boolean; x: number; caught: number; left: number; flying: Array<{ x: number; t: number; kind: string }> } | null; setVirtualInput(x: number, y: number): void };
+    const timer = setInterval(() => {
+      const a = e.arcade;
+      if (!a || a.over) { clearInterval(timer); e.setVirtualInput(0, 0); return; }
+      if (a.caught >= 15) a.left = 0;
+      const next = a.flying.filter((f) => f.kind !== "junk").sort((p, q) => q.t - p.t)[0];
+      const gap = next ? next.x - a.x : 0;
+      e.setVirtualInput(Math.abs(gap) < 0.15 ? 0 : Math.sign(gap), 0);
+    }, 30);
+  });
+  await expect.poll(() => engine(page, (e) => e.arcade?.over), { timeout: 70_000 }).toBe(true);
+  await button(page, "Volver al viñedo").click();
+  await expect.poll(() => engine(page, (e) => e.arcade)).toBeNull();
+  await parra();
+  await act(page, /Parra/);
+  await expect.poll(() => engine(page, (e) => e.larder.hands)).toBe("wine");
+});

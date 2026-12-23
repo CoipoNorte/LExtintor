@@ -2,10 +2,15 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { mergeSolid } from "../src/game/mergeSolid";
 import { covers, GHOST_ALPHA, SeeThrough } from "../src/game/seeThrough";
-import { ViewCam } from "../src/game/viewCam";
+import { signAlpha, ViewCam } from "../src/game/viewCam";
 
 const ISO = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
 const box = (x: number, y: number, z: number, w: number, h: number, d: number) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d));
+
+it("un cartel pegado a la cámara se desvanece y de lejos se ve entero", () => {
+  expect(signAlpha(0.5)).toBe(0);
+  expect(signAlpha(3)).toBe(1);
+});
 
 describe("ver a través de lo que tapa", () => {
   const house = { boxes: [box(0, 1.5, 0, 3, 3, 3)], bound: box(0, 1.5, 0, 3, 3, 3) };

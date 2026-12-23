@@ -129,7 +129,7 @@ export default function App() {
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
   const [hero, setHero] = useState<HeroId>(() => loadHero());
   const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
-  const portraits = useHeroPortraits();
+  const portraits = useHeroPortraits(hero);
   const [heroOpen, setHeroOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -311,6 +311,7 @@ export default function App() {
     });
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
+    engine.beeSteer = controls.beeSteer;
     engine.setView(loadView());
     return () => {
       engine.dispose();
@@ -355,6 +356,7 @@ export default function App() {
     applyControls(controls);
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
+    if (engineRef.current) engineRef.current.beeSteer = controls.beeSteer;
   }, [controls]);
 
   useEffect(() => {
@@ -682,6 +684,7 @@ export default function App() {
     onPress: (down: boolean) => engineRef.current?.activityPress(down),
     onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
     onPoint: (x: number, y: number) => engineRef.current?.activityPoint(x, y),
+    onStick: (x: number, y: number) => engineRef.current?.setVirtualInput(x, y),
     onAction: () => engineRef.current?.activityAction(),
     onLeave: () => engineRef.current?.activityLeave(),
     onSkip: () => engineRef.current?.skipCaption(),
@@ -851,12 +854,12 @@ export default function App() {
   ]);
 
   return (
-    <div className="scene-bg relative h-[100dvh] w-full overflow-hidden text-cream">
+    <div className="scene-bg relative h-[100dvh] w-full overflow-clip text-cream">
       <div className="pointer-events-none absolute -left-24 top-1/4 h-[340px] w-[340px] rounded-full bg-fire/8 blur-[110px]" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-[280px] w-[280px] rounded-full bg-sage/8 blur-[100px]" />
 
       <main className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col">
-        <div className="grain relative flex-1 overflow-hidden border-ink/35 bg-[#14100c]">
+        <div className="grain relative flex-1 overflow-clip border-ink/35 bg-[#14100c]">
           <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
 
           {/* atmosphere so the HUD stays legible over the diorama */}

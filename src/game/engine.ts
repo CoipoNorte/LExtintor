@@ -16,7 +16,7 @@ import { misuseOf } from "./extinguishers";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
-import { bindings } from "./controls";
+import { bindings, type BeeSteer } from "./controls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { BUU_AFTER, buuCorner } from "./buu";
@@ -25,7 +25,7 @@ import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
-import { mergeSolid } from "./mergeSolid";
+import { copyGeometry, mergeSolid } from "./mergeSolid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
@@ -58,12 +58,13 @@ import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOL
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
 import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, type WildKind } from "./wildPlaces";
-import { GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { ARCADE_NAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
-import { ViewCam, type ViewMode } from "./viewCam";
-import { COMPANION_GAMES, DIG_INTRO, FLORA_COSPLAY, FLORA_DIG_NO, FLORA_DIG_OK, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
+import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
+import { Veil } from "./veil";
+import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
 import { Gyro } from "./gyro";
 import { tierJustDone, TrailQuests } from "./trailQuests";
 import { keepBest, loadTrail, storeTrail } from "./trailSave";
@@ -791,6 +792,7 @@ export class GameEngine {
   private promptLabel: string | null = null;
   private safeTalk: GameNpc | null = null;
   private fadeEl!: HTMLDivElement;
+  private veil!: Veil;
   private dialogueNpc: GameNpc | null = null;
   private dialogueFullText = "";
   private dialogueRevealed = 0;
@@ -1039,8 +1041,13 @@ export class GameEngine {
     this.fadeEl.className = "engine-fade";
     this.overlay.appendChild(this.fadeEl);
     container.appendChild(this.overlay);
+    this.veil = new Veil(container);
 
     this.buildMenu();
+    // Los sombreadores se compilan aparte: mientras, los botones ya responden.
+    const warm = () => { this.warming = false; };
+    this.renderer.compileAsync(this.scene, this.camera).then(warm, warm);
+    window.setTimeout(warm, 3000);
     void this.refreshGlobalExtinguishSpeed();
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -1078,8 +1085,10 @@ export class GameEngine {
 
   // ===================================================================== level
   private clearLevel() {
+    this.veil.cancel();
     this.arcade?.dispose();
     this.arcade = null;
+    this.signs = [];
     this.quests.detach();
     this.larder.detach();
     this.field.detach();
@@ -1359,7 +1368,7 @@ export class GameEngine {
       place, level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, confetti: this.confetti, player: this.player,
       say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
       hero: () => heroInfo(this.heroId).name,
-      arcade: () => this.playArcade("carrots"),
+      arcade: (id) => this.playArcade(id),
     });
     if (scenario && place === "camp" && level.brooks) this.field.attach({
       level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, confetti: this.confetti, player: this.player,
@@ -1382,6 +1391,7 @@ export class GameEngine {
       gear: (on) => this.rig.gear(on),
       anchors: () => this.rig,
       classDone: (n) => this.finishClass(n),
+      relicsDone: () => this.finishRelics(),
       gloom: (k) => { this.gloom = k; this.applyLight(); },
     });
     this.applyLight();
@@ -2027,6 +2037,19 @@ export class GameEngine {
     // Intentionally left empty to remove room name plates
   }
 
+  /** Carteles de los extintores: siempre de cara a quien mira, y se apartan si taparían la vista. */
+  private signs: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  private turnSigns() {
+    const { eye } = this.viewCam;
+    for (const sign of this.signs) {
+      const { position, material } = sign;
+      const [dx, dz] = [eye.position.x - position.x, eye.position.z - position.z];
+      sign.rotation.y = this.chasing ? Math.atan2(dx, dz) : Math.PI / 4;
+      material.opacity = this.chasing ? signAlpha(Math.hypot(dx, dz)) : 1;
+      sign.visible = material.opacity > 0.02;
+    }
+  }
+
   /** Estaciones: cada extintor con su forma real y su cartel de cara a la cámara. */
   private buildExtinguisherStations(g: THREE.Object3D = this.levelGroup, stations = this.level.extinguisherStations) {
     for (const st of stations) {
@@ -2038,6 +2061,7 @@ export class GameEngine {
       sign.position.set(st.x, 1.14, st.z);
       sign.rotation.y = Math.PI / 4; // de frente a la cámara isométrica
       sign.userData.dynamic = true;
+      this.signs.push(sign);
       g.add(sign);
       this.levelDisposables.push(texture, mat, geometry);
     }
@@ -3018,7 +3042,7 @@ export class GameEngine {
       const material = object.material as THREE.Material;
       if (material instanceof THREE.MeshLambertMaterial) solid.push(object);
       else {
-        const geometry = object.geometry.clone();
+        const geometry = copyGeometry(object.geometry);
         geometry.applyMatrix4(object.matrixWorld);
         geometry.deleteAttribute("uv");
         const list = translucent.get(material) ?? [];
@@ -3120,7 +3144,7 @@ export class GameEngine {
     group.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       const material = object.material as THREE.MeshLambertMaterial;
-      const geometry = object.geometry.clone();
+      const geometry = copyGeometry(object.geometry);
       geometry.applyMatrix4(object.matrix.clone().premultiply(new THREE.Matrix4()));
       geometry.deleteAttribute("uv");
       const count = geometry.attributes.position.count;
@@ -3336,7 +3360,7 @@ export class GameEngine {
       return;
     }
     if (def && this.place === "tent") {
-      if (this.level.furniture.some((f) => f.kind === "altar") && !this.quests.garden) this.spawnFlora(FLORA_HOST.x, FLORA_HOST.z);
+      if (this.level.furniture.some((f) => f.kind === "altar") && !this.quests.errand) this.spawnFlora(FLORA_HOST.x, FLORA_HOST.z);
       return;
     }
     if (def && (this.place === "trail" || this.place === "ancient")) {
@@ -3347,7 +3371,7 @@ export class GameEngine {
         npc.lines = folk[name].lines;
         this.npcs.push(npc);
       }
-      if (this.place === "trail" && this.quests.garden) this.spawnFlora(GARDEN_HOST.x, GARDEN_HOST.z);
+      if (this.place === "trail" && this.quests.errand) this.spawnFlora(GARDEN_HOST.x, GARDEN_HOST.z);
       if (this.mate) this.spawnHelper(this.mate, this.player.x + 1.1, this.player.z + 0.4);
       return;
     }
@@ -4195,8 +4219,8 @@ export class GameEngine {
   private floraMenu(): ScenarioDialogueOption[] {
     const { quests } = this;
     return [
-      ...(statueTier(quests.save.statues) < 3 && !quests.dig ? [{ id: "flora-dig", label: "Buscar tallas antiguas" }] : []),
-      ...(quests.garden ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
+      ...(quests.errand ? [] : [{ id: "flora-dig", label: "Buscar estatuillas" }]),
+      ...(quests.errand ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
       { id: "flora-halo", label: "¿Qué es el Halo?" }, { id: "flora-life", label: "¿Y tú, qué tal?" }, { id: "close", label: "¡Hasta luego!" },
     ];
   }
@@ -4205,19 +4229,19 @@ export class GameEngine {
     const { quests } = this;
     const { save } = quests;
     const tier = tierJustDone(save);
-    if (quests.garden && this.place === "trail") {
+    const { relic } = quests;
+    if (relic && this.place === "trail") {
+      if (relic.phase === "carry") { this.openScenarioDialogue(npc, npc.name, RELIC_BACK, [{ id: "relic-clean", label: "¡A limpiar!" }]); return; }
+      if (relic.phase === "done") { this.finishRelics(); return; }
+      this.openScenarioDialogue(npc, npc.name, relic.phase === "tools" ? RELIC_TOOLS : quests.tracker ?? "¡Ánimo!", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: relic.armed ? "Dejarlo y recuperar el extintor" : "Dejarlo por hoy" }]);
+    } else if (quests.garden && this.place === "trail") {
       const { garden } = quests;
       if (garden.phase === "done") this.finishClass(garden.level);
       else this.openScenarioDialogue(npc, npc.name, garden.phase === "tools" ? GARDEN_TOOLS : quests.tracker ?? "¡Ánimo!", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: garden.armed ? "Dejarlo y recuperar el extintor" : "Dejarlo por hoy" }]);
     } else if (tier) {
       save.told = tier;
-      quests.digReport = null;
       storeTrail(save);
       this.openScenarioDialogue(npc, npc.name, TIER_DONE[tier - 1], tier === 3 ? [{ id: "flora-wood", label: "¡Gracias, Flora!" }] : this.floraMenu());
-    } else if (quests.digReport) {
-      const found = quests.digReport.length;
-      quests.digReport = null;
-      this.openScenarioDialogue(npc, npc.name, this.nextLine(found ? "flora-ok" : "flora-no", found ? FLORA_DIG_OK : FLORA_DIG_NO), this.floraMenu());
     } else this.openScenarioDialogue(npc, npc.name, npc.name === "Momo" ? FLORA_COSPLAY[0] : this.nextLine("flora-hello", FLORA_HELLO), this.floraMenu());
   }
 
@@ -4238,16 +4262,19 @@ export class GameEngine {
     else if (id === "flora-halo") say(this.nextLine("flora-halo", HALO_LORE), [{ id: "flora-halo", label: "Cuéntame más" }, { id: "flora-menu", label: "Volver" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "flora-life") say(this.nextLine("flora-life", FLORA_LIFE), [{ id: "flora-life", label: "Cuéntame más" }, { id: "flora-menu", label: "Volver" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "flora-dig") {
-      quests.stopGarden();
-      quests.startDig(this.place === "trail" ? this.level : generateTrailLevel());
-      say(`${DIG_INTRO[Math.min(2, statueTier(quests.save.statues))]} Tienes cuatro paladas. ¡Suerte!`);
+      quests.startRelics();
+      say(`${RELIC_INTRO[statueTier(quests.save.statues)]} ${this.place === "tent" ? RELIC_MEET : RELIC_TOOLS}`, [{ id: "close", label: "¡Vamos!" }, { id: "flora-stop", label: "Mejor luego" }]);
+    } else if (id === "relic-clean") { this.closeScenarioDialogue(); quests.startCleaning(); }
+    else if (id === "relic-more") {
+      this.closeScenarioDialogue();
+      quests.startRelics(true);
     } else if (id === "flora-garden") {
       quests.startGarden();
       const { intro } = GARDEN[quests.garden!.level];
       say(`${quests.save.garden && quests.save.garden < 3 ? `${this.nextLine("garden-again", GARDEN_AGAIN)} ` : ""}${intro} ${this.place === "tent" ? GARDEN_MEET : GARDEN_TOOLS}`, [{ id: "close", label: "¡Vamos!" }, { id: "flora-stop", label: "Mejor luego" }]);
     } else if (id === "flora-more") { this.closeScenarioDialogue(); quests.startGarden(true); }
-    else if (id === "flora-stop") { const tools = quests.garden?.armed; quests.stopGarden(); say(tools ? GARDEN_STOP : "Sin prisa. Las plantas te esperan, que no tienen piernas."); }
-    else if (id === "flora-wood" || id === "flora-unlock") { this.closeScenarioDialogue(); if (id === "flora-unlock") quests.stopGarden(); this.callbacks.onUnlock(id === "flora-wood" ? "wood" : "flora"); }
+    else if (id === "flora-stop") { const tools = quests.errand?.armed; const bye = quests.relic ? RELIC_STOP : GARDEN_STOP; quests.stopErrand(); say(tools ? bye : "Sin prisa. Las plantas te esperan, que no tienen piernas."); }
+    else if (id === "flora-wood" || id === "flora-unlock") { this.closeScenarioDialogue(); quests.stopErrand(); this.callbacks.onUnlock(id === "flora-wood" ? "wood" : "flora"); }
     else if (id === "ranger-smoke") say(quests.save.rains ? RANGER_AGAIN : RANGER_ASK, [{ id: "ranger-go", label: "Voy a mirar" }, { id: "close", label: "Ahora no" }]);
     else if (id === "ranger-go") { quests.startSmoke(); this.closeScenarioDialogue(); audio.nature("gust", 0.6); }
     else if (id === "ranger-more") say(this.nextLine("ranger-why", ["No lo sé. Y me gusta no saberlo. Flora dice que es el Halo. Bellota, que son las nubes, que tienen vista.", "El bosque lleva aquí mucho más que nosotros. Algo habrá aprendido."]));
@@ -4266,7 +4293,7 @@ export class GameEngine {
     const open = (text: string, options: ScenarioDialogueOption[]) => { this.openScenarioDialogue(npc, npc.name, text, [...options, chat, bye]); return true; };
     if (npc.name === "Parra" || npc.name === "Corcho") {
       if (larder.bunches !== null) {
-        if (larder.bunches < WINE.bunches) return open(WINE.wait, []);
+        if (larder.bunches < WINE.bunches) return open(WINE.wait, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }]);
         if (larder.hands) return open("¡Los racimos! Vuelve con las patas libres y te doy la botella.", []);
         larder.bunches = null;
         larder.grab("wine");
@@ -4287,17 +4314,36 @@ export class GameEngine {
       if (larder.hands) say("Traes las patas llenas. Déjalo en un mantel y vuelve, que la botella no se mueve.");
       else if (this.scenarioPoints < WINE.price) this.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
       else { this.scenarioPoints -= WINE.price; larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
-    } else if (id === "wine-help") { larder.bunches = 0; say(WINE.ask); }
+    } else if (id === "wine-help") { larder.bunches ??= 0; this.openScenarioDialogue(npc, npc.name, WINE.ask, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "close", label: "Ahora no" }]); }
+    else if (id === "wine-catch") { this.closeScenarioDialogue(); this.playArcade("grapes"); }
     else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "¿Con qué patas? Deja eso en un mantel y vuelve.");
     else if (id === "farm-play") { this.closeScenarioDialogue(); this.playArcade("carrots"); }
     else return false;
     return true;
   }
 
+  /** Todo limpio: Flora comenta la ronda y, si toca, celebra la etapa. */
+  private finishRelics() {
+    const { relic, save } = this.quests;
+    const npc = this.npcs.find((n) => n.id === "flora");
+    if (!npc || !relic) return;
+    const tier = tierJustDone(save);
+    const more = [{ id: "relic-more", label: "Buscar más" }, { id: "flora-stop", label: "Recuperar el extintor" }];
+    if (tier) {
+      save.told = tier;
+      storeTrail(save);
+      this.burstConfetti(npc.x, 1, npc.z, 50);
+      this.openScenarioDialogue(npc, npc.name, TIER_DONE[tier - 1], tier === 3 ? [{ id: "flora-wood", label: "¡Gracias, Flora!" }] : more);
+      return;
+    }
+    const kind = relic.found.some((f) => f.kind !== "scrap") ? "statue" : "scrap";
+    this.openScenarioDialogue(npc, npc.name, this.nextLine(`relic-${kind}`, RELIC_DONE[kind]), more);
+  }
+
   /** Flora se acerca a despedir la clase. */
   private finishClass(level: number) {
     const npc = this.npcs.find((n) => n.id === "flora");
-    if (!npc) { this.quests.stopGarden(); }
+    if (!npc) { this.quests.stopErrand(); }
     if (!npc) { if (level === 2) this.callbacks.onUnlock("flora"); return; }
     const near = this.nav?.nearestFree(this.player.x + 1.1, this.player.z + 0.5);
     if (near) { npc.x = npc.homeX = near.x; npc.z = npc.homeZ = near.z; }
@@ -4310,11 +4356,17 @@ export class GameEngine {
   private playArcade(id: ArcadeId, subject?: number) {
     const pal = this.pal;
     if (GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.camp?.comment(heroInfo(this.heroId).name, NEED_GUIDE); return; }
+    if (this.veil.busy) return;
     this.guide?.end();
+    this.resetInput();
+    audio.fire(0);
+    // Primero se corre el telón; el cambio de escena y de botones ocurre detrás.
+    this.veil.cover(ARCADE_NAMES[id], () => this.raiseArcade(id, subject));
+  }
+  private raiseArcade(id: ArcadeId, subject?: number) {
+    const { pal } = this;
     this.arcade?.dispose();
     this.resetInput();
-    this.runFade();
-    audio.fire(0);
     const { save } = this.quests;
     this.arcade = openArcade(id, {
       mobile: this.mobile, builder: this.builder, heroId: this.heroId, heroKind: heroInfo(this.heroId).kind, heroName: heroInfo(this.heroId).name,
@@ -4327,13 +4379,22 @@ export class GameEngine {
       buzz: (pattern) => { navigator.vibrate?.(pattern); },
       speak: (ch) => this.speak(ch),
       subject,
+      beeSteer: this.beeSteer,
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
+        else if (game === "grapes") this.larder.vintage(count);
         else if (game === "photo") this.photoTaken();
       },
     });
+    this.subject = subject;
+    this.arcade.resize(this.viewW / this.viewH);
+    this.renderer.compile(this.arcade.scene, this.arcade.camera);
     this.emitHud();
   }
+  private subject: number | undefined;
+  private warming = true;
+  /** Mando de la abeja saltarina, elegido en Controles. */
+  beeSteer: BeeSteer = "drag";
   /** Foto al álbum. Las etapas se celebran al volver con Lola o Anya. */
   private photoTaken() {
     const tier = this.field.snap();
@@ -4403,13 +4464,14 @@ export class GameEngine {
   }
 
   private closeArcade() {
-    if (!this.arcade) return;
-    this.arcade.dispose();
-    this.arcade = null;
-    this.actionCooldown = 0.45;
-    this.resetInput();
-    this.runFade();
-    this.emitHud();
+    if (!this.arcade || this.veil.busy) return;
+    this.veil.cover(null, () => {
+      this.arcade?.dispose();
+      this.arcade = null;
+      this.actionCooldown = 0.45;
+      this.resetInput();
+      this.emitHud();
+    });
   }
   private updateArcade(dt: number) {
     const game = this.arcade!;
@@ -4421,7 +4483,7 @@ export class GameEngine {
     game.input.move.y = move.y;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
     for (let i = 0; i < steps; i++) game.update(dt / steps);
-    if (game.again) this.playArcade(game.id);
+    if (game.again) this.playArcade(game.id, this.subject);
   }
 
   private openLolaMenu(npc: GameNpc) {
@@ -4535,7 +4597,7 @@ export class GameEngine {
     const from = this.place;
     this.resetInput();
     // Fuera del sendero hace falta el extintor.
-    if (this.quests.garden && place !== "trail" && place !== "tent") { if (this.quests.garden.armed) this.callbacks.onToast(GARDEN_LEFT, "good"); this.quests.stopGarden(); }
+    if (this.quests.errand && place !== "trail" && place !== "tent") { if (this.quests.errand.armed) this.callbacks.onToast(GARDEN_LEFT, "good"); this.quests.stopErrand(); }
     // De dónde se sale: la puerta de la casona o la de la carpa.
     const left = this.tent;
     const inside = tent && tent.kind !== "lodge" ? tentTheme(tent, this.level) : null;
@@ -5872,6 +5934,7 @@ export class GameEngine {
       if (this.inDialogue && this.speakingActor) this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
       this.viewCam.place(this.player, this.playerFallY + this.playerHeight, this.pinchScale, dt);
     }
+    this.turnSigns();
     this.syncAxes();
     const from = { x: this.player.x, y: this.playerHeight, z: this.player.z };
     const { eye } = this.viewCam;
@@ -6278,7 +6341,7 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? 0.36 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((awe ? 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
@@ -6333,7 +6396,7 @@ export class GameEngine {
     this.shake = Math.max(0, this.shake - dt * 2.4);
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
-    const running = this.phase === "playing" && !this.paused;
+    const running = this.phase === "playing" && !this.paused && !this.veil.busy;
     if (this.arcade) {
       if (running) this.updateArcade(dt);
       this.arcade.resize(this.viewW / this.viewH);
@@ -6359,7 +6422,7 @@ export class GameEngine {
     const view = this.lens;
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
-    this.renderer.render(this.scene, view ?? this.camera);
+    if (!this.warming) this.renderer.render(this.scene, view ?? this.camera);
     this.updateOverlay(running && !this.inDialogue && !this.camp?.active && !this.flight);
 
     this.hudAccum += dt;
@@ -8752,5 +8815,6 @@ export class GameEngine {
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.overlay.remove();
+    this.veil.dispose();
   }
 }
