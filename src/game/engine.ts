@@ -33,7 +33,8 @@ import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from 
 import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LOOK, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, LAND_LOOKS, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
 import { lifeVest } from "./critterShapes";
-import { generateTutorialLevel, tutorialScientistSpots, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
+import { SecretLab } from "./secretLab";
+import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
 import { FramePacer, MAX_STEP } from "./framePacer";
 import { FUTURE_CAST } from "./futureCast";
 import { officeActors, pickMenuScene, type MenuActor, type MenuScene } from "./menuScene";
@@ -257,6 +258,8 @@ export interface LevelInfo {
   stairs: { x: number; z: number };
   width: number;
   depth: number;
+  /** Centro del plano, si no es el origen (laboratorio secreto). */
+  centerZ?: number;
   /** Ríos y nombres de zona, en los mapas grandes al aire libre. */
   waters?: Array<{ width: number; points: Array<{ x: number; z: number }> }>;
   landmarks?: ReadonlyArray<{ name: string; x: number; z: number }>;
@@ -617,6 +620,8 @@ export class GameEngine {
   private quests = new TrailQuests(loadTrail());
   /** Fruta, canastas y manteles: sigue igual al cambiar de sitio. */
   private larder = new Larder();
+  /** Pasillo secreto del tutorial. */
+  private lab: SecretLab | null = null;
   /** Aves, bichitos heridos y hormigas. */
   private field = new FieldWork(loadField());
   private kids: KidRange | null = null;
@@ -1060,6 +1065,8 @@ export class GameEngine {
     this.quests.detach();
     this.larder.detach();
     this.field.detach();
+    this.lab?.dispose();
+    this.lab = null;
     this.kids = null;
     this.guest = null;
     this.gloom = 0;
@@ -1316,7 +1323,10 @@ export class GameEngine {
       this.buildReader();
       this.buildTowerActors();
     }
-    if (tutorial) this.spawnTutorialScientists();
+    if (tutorial) {
+      this.spawnTutorialScientists();
+      this.lab = this.createSecretLab();
+    }
     this.spawnNpcs();
     if (scenario && (place === "camp" || place === "trail" || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
     if (scenario) this.larder.attach({
@@ -1425,6 +1435,7 @@ export class GameEngine {
       stairs: level.stairs,
       width: level.width,
       depth: level.depth,
+      ...this.labMap(),
       ...(level.brooks && {
         waters: [CAMP_RIVER, ...brookStreams()].map((way) => ({
           width: way.at(way.length * 0.3).width,
@@ -1434,6 +1445,19 @@ export class GameEngine {
         trails: [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], ...LAND_PATHS],
       }),
     });
+  }
+
+  /** El plano del tutorial crece hacia el sur al descubrir el laboratorio. */
+  private labMap(): Partial<LevelInfo> {
+    const map = this.lab?.map;
+    if (!map) return {};
+    const { level } = this;
+    const depth = level.depth + LAB_DEPTH;
+    return {
+      rooms: [...level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })), ...map.rooms],
+      walls: [...level.walls, ...map.walls],
+      depth, centerZ: LAB_DEPTH / 2,
+    };
   }
 
   /** Framed pictures, hung only on wall segments the generator validated. */
@@ -1599,6 +1623,7 @@ export class GameEngine {
     const cz = (room.z0 + room.z1) / 2;
     const s = this.level.stairs;
     const isStairsRoom = !this.level.tutorial && s.x >= room.x0 && s.x <= room.x1 && s.z >= room.z0 && s.z <= room.z1;
+    if (this.level.tutorial) { this.buildClassLab(room); return; }
     b.flat(g, cx, 0.012, cz, w - 0.25, d - 0.25, palette.floor);
     b.flat(g, cx, 0.019, cz, w - 1.0, d - 1.0, room.rug);
     if (isStairsRoom) {
@@ -1631,6 +1656,49 @@ export class GameEngine {
     for (const side of [-1, 1]) {
       b.flat(g, cx, 0.024, cz + side * (d / 2 - 1.0), w - 1.9, 0.045, "#efe6d6");
       b.flat(g, cx + side * (w / 2 - 1.0), 0.024, cz, 0.045, d - 1.9, "#efe6d6");
+    }
+  }
+
+  /** Sala de clase del tutorial: baldosa clara, tuberías, pantallas y tubos de muestras. */
+  private buildClassLab(room: RoomDef) {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const w = room.x1 - room.x0;
+    const d = room.z1 - room.z0;
+    const cx = (room.x0 + room.x1) / 2;
+    const cz = (room.z0 + room.z1) / 2;
+    const stage = TUTORIAL_STAGES[room.id];
+    const color = stage ? FIRE_VISUALS[stage.fireType].background : "#5fb0a6";
+    const [cols, rows] = [10, 8];
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      b.flat(g, room.x0 + (i + 0.5) * (w / cols), 0.018, room.z0 + (j + 0.5) * (d / rows), w / cols - 0.035, d / rows - 0.035, (i + j) % 2 ? "#e9f0ef" : "#dde8e8");
+    }
+    // Banda con el color de la clase y una base redonda bajo cada extintor.
+    for (const side of [-1, 1]) b.flat(g, cx, 0.023, cz + side * (d / 2 - 0.62), w - 1.7, 0.09, color);
+    if (stage) for (const spot of tutorialStationSpots(room, stage.covers.length)) {
+      b.cylinder(g, spot.x, 0.02, spot.z, 0.62, 0.012, color, false);
+      b.cylinder(g, spot.x, 0.024, spot.z, 0.52, 0.012, "#f7fbfa", false);
+    }
+    // Tuberías sobre el muro del fondo, con sus abrazaderas y una válvula.
+    [["#d9674f", 1.16, 0.055], ["#5f9fb8", 1.29, 0.04]].forEach(([tint, y, r]) => {
+      b.cylinder(g, cx, y as number, room.z0, r as number, w, tint as string).rotation.z = Math.PI / 2;
+    });
+    for (const dx of [-2.6, 0, 2.6]) b.box(g, cx + dx, 1.2, room.z0, 0.09, 0.3, 0.16, "#7f9ba1");
+    const valve = b.hoop(g, cx - 1.7, 1.18, room.z0 + 0.12, 0.1, 0.022, "#e0b24c");
+    valve.rotation.x = -0.4;
+    // Pantalla con gráficas y dos tubos de muestras en la esquina.
+    const sx = cx + 1.25;
+    b.soft(g, sx, 0.7, room.z0 + 0.19, 0.62, 0.42, 0.06, "#33454d", 0.02);
+    [0.12, 0.22, 0.16, 0.28].forEach((h, i) => b.box(g, sx - 0.2 + i * 0.13, 0.54 + h / 2, room.z0 + 0.225, 0.08, h, 0.012, i % 2 ? color : "#74e0c8", false));
+    for (const [dx, h] of [[0.34, 0.74], [0.68, 0.54]]) {
+      const x = room.x1 - dx;
+      const z = room.z0 + 0.36;
+      b.cylinder(g, x, 0.06, z, 0.14, 0.12, "#5b7680");
+      const tube = new THREE.Mesh(b.unitCylinder, b.mat(color, { transparent: true, opacity: 0.66 }));
+      tube.position.set(x, 0.12 + h / 2, z);
+      tube.scale.set(0.21, h, 0.21);
+      g.add(tube);
+      b.cylinder(g, x, 0.15 + h, z, 0.12, 0.06, "#5b7680");
     }
   }
 
@@ -1995,6 +2063,20 @@ export class GameEngine {
     sign.userData.dynamic = true;
     g.add(sign);
     this.levelDisposables.push(texture, signMat);
+  }
+
+  private createSecretLab() {
+    return new SecretLab({
+      level: this.level, builder: this.builder, group: this.levelGroup, mobile: this.mobile, audio, fx: this.fx,
+      puffs: this.puffs, water: this.water, embers: this.embers, confetti: this.confetti, player: this.player,
+      toast: (text) => this.callbacks.onToast(text, "good"),
+      // Quien habla aquí solo necesita sitio, nombre, oficio y cara.
+      talk: (who, text, options) => this.openScenarioDialogue(who as unknown as GameNpc, who.name, text, options ?? null),
+      speaking: () => ({ who: this.scenarioDialogue ? this.dialogueNpc : null, energy: this.voiceEnergy }),
+      shake: (power) => { this.shake = Math.max(this.shake, power); },
+      opened: (walls) => { this.colliders.push(...walls); this.emitLevelInfo(); },
+      unlock: () => this.callbacks.onUnlock("mono"),
+    });
   }
 
   private spawnTutorialScientists() {
@@ -2545,6 +2627,8 @@ export class GameEngine {
       return;
     }
     if (this.tutorialPhase === "guide" || this.tutorialPhase === "done") {
+      // Quien curiosea en el laboratorio secreto no tiene prisa.
+      if (this.lab?.open) return;
       this.guideAdvanceTime += dt;
       if (this.guideAdvanceTime >= 30) this.startPlayerFall();
     }
@@ -3926,6 +4010,12 @@ export class GameEngine {
     if (this.paused || !this.scenarioDialogue?.options || this.dialogueOptionsAge < 0.2) return;
     audio.sfx("pickup");
     if (this.camp?.choose(optionId)) {
+      this.emitHud();
+      return;
+    }
+    if (this.lab) {
+      this.closeScenarioDialogue();
+      if (optionId === "lab:free") this.lab.free();
       this.emitHud();
       return;
     }
@@ -6077,7 +6167,7 @@ export class GameEngine {
       if (portrait && this.mobile) halfH = Math.max(halfH, span / 2 * 1.15);
       const lead = 0.42;
       const tx = clamp(this.player.x + this.player.vx * lead, -this.level.width / 2 + 1.6, this.level.width / 2 - 1.6);
-      const tz = clamp(this.player.z + this.player.vz * lead, -this.level.depth / 2 + 1.6, this.level.depth / 2 - 1.6);
+      const tz = clamp(this.player.z + this.player.vz * lead, -this.level.depth / 2 + 1.6, (this.lab?.south ?? this.level.depth / 2) - 1.6);
       const k = snap ? 1 : 1 - Math.exp(-5.5 * dt);
       // Conversación: la cámara se acerca a quien habla y deja sitio al texto.
       const actor = this.speakingActor;
@@ -6854,7 +6944,7 @@ export class GameEngine {
     else this.player.vz *= 0.3;
     const edge = this.inPassage(this.player.x, this.player.z) ? 0.1 : 0.5;
     this.player.x = clamp(this.player.x, -this.level.width / 2 + edge, this.level.width / 2 - edge);
-    this.player.z = clamp(this.player.z, -this.level.depth / 2 + edge, this.level.depth / 2 - edge);
+    this.player.z = clamp(this.player.z, -this.level.depth / 2 + edge, (this.lab?.south ?? this.level.depth / 2) - edge);
     this.updateClimb(dx);
   }
 
@@ -7324,6 +7414,7 @@ export class GameEngine {
     if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
     if (running) this.quests.update(dt, t);
+    if (running) this.lab?.update(dt, t, this.tutorialDone);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
     if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name);
@@ -8178,7 +8269,7 @@ export class GameEngine {
       return list;
     }
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
-    for (const { id, label, x, z, run } of [...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, x, z, run } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
@@ -8372,7 +8463,7 @@ export class GameEngine {
         ? this.playerFallPhase !== "none"
           ? "¡TE CAES POR EL AGUJERO!"
           : this.tutorialDone
-            ? "SAL POR LA PUERTA DE RATÓN →"
+            ? this.lab?.message ? "LABORATORIO SECRETO" : "SAL POR LA PUERTA DE RATÓN →"
             : this.tutorialPhase === "talk"
               ? "ESCUCHA AL CONEJO CIENTÍFICO: PULSA ACCIÓN PARA SEGUIR"
               : this.tutorialPhase === "guide"
@@ -8398,10 +8489,10 @@ export class GameEngine {
           total,
           fireType: "K",
           speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
-          message: TUTORIAL_COMPLETE_MESSAGE,
-          revealed: this.tutorialRevealActive
+          message: this.lab?.message ?? TUTORIAL_COMPLETE_MESSAGE,
+          revealed: this.lab?.message?.length ?? (this.tutorialRevealActive
             ? Math.min(this.tutorialReveal, TUTORIAL_COMPLETE_MESSAGE.length)
-            : TUTORIAL_COMPLETE_MESSAGE.length,
+            : TUTORIAL_COMPLETE_MESSAGE.length),
           page: 1,
           pages: 1,
           canAdvance: false,

@@ -91,6 +91,11 @@ export const TUTORIAL_ROOM_W = 7.4;
 export const TUTORIAL_ROOM_D = 6.2;
 /** Separación entre extintores de la fila central. */
 export const TUTORIAL_STATION_SPACING = 2.0;
+/** Laboratorio secreto: fondo del pasillo, media puerta, medio espejo y murete que lo sostiene. */
+export const LAB_DEPTH = 5.4;
+export const LAB_DOOR_HALF = 0.8;
+export const LAB_GLASS_HALF = 2.5;
+export const LAB_WALL_LOW = 0.38;
 const TUTORIAL_ROOMS = TUTORIAL_STAGES.length + 1;
 const WIDTH = TUTORIAL_ROOM_W * TUTORIAL_ROOMS;
 const DEPTH = TUTORIAL_ROOM_D;
@@ -147,7 +152,7 @@ export function generateTutorialLevel(): LevelDef {
       x: (rooms[TUTORIAL_ROOMS - 1].x0 + rooms[TUTORIAL_ROOMS - 1].x1) / 2,
       z: rooms[0].z0 + 1.1,
     },
-    palette: { wall: "#efe3cd", wallTrim: "#cdb898", floor: "#e9dcc4", corridor: "#a9b49b", stair: "#f2b968", ink: "#2a2119" },
+    palette: { wall: "#e3ecec", wallTrim: "#83a9ac", floor: "#d3dfdf", corridor: "#a9b49b", stair: "#f2b968", ink: "#2a2119" },
     width: WIDTH,
     depth: DEPTH,
     firstSpawnId: "",
@@ -156,10 +161,25 @@ export function generateTutorialLevel(): LevelDef {
   // Muros exteriores.
   level.walls.push(
     { x: 0, z: -DEPTH / 2, w: WIDTH + 0.3, d: 0.3 },
-    { x: 0, z: DEPTH / 2, w: WIDTH + 0.3, d: 0.3 },
     { x: -WIDTH / 2, z: 0, w: 0.3, d: DEPTH },
     { x: WIDTH / 2, z: 0, w: 0.3, d: DEPTH },
   );
+
+  // Muro sur: un espejo por sala sobre un murete y, frente a la salida, un hueco
+  // que tapa la puerta secreta (secretLab.ts).
+  let from = -WIDTH / 2 - 0.15;
+  const south = (to: number, h?: number) => {
+    level.walls.push({ x: (from + to) / 2, z: DEPTH / 2, w: to - from, d: 0.3, ...(h ? { h } : {}) });
+    from = to;
+  };
+  for (const room of rooms.slice(0, -1)) {
+    const cx = (room.x0 + room.x1) / 2;
+    south(cx - LAB_GLASS_HALF);
+    south(cx + LAB_GLASS_HALF, LAB_WALL_LOW);
+  }
+  south(level.stairs.x - LAB_DOOR_HALF);
+  from = level.stairs.x + LAB_DOOR_HALF;
+  south(WIDTH / 2 + 0.15);
 
   // Tabiques interiores con una puerta central entre salas contiguas.
   const doorHalf = 1.0;

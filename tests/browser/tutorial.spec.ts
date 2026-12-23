@@ -95,3 +95,46 @@ test.describe("táctil", () => {
     await expect.poll(() => inTutorial(page)).toBe(true);
   });
 });
+
+type Lab = { lab: { open: boolean; cageState: string; buttonAt(room: number): { x: number; z: number } }; dialogueOptionsAge: number };
+const at = (page: Page, x: number, z: number) => page.evaluate(([px, pz]) => { Object.assign(window.__engine.player, { x: px, z: pz }); }, [x, z]);
+const cage = (page: Page) => page.evaluate(() => (window.__engine as unknown as Lab).lab.cageState);
+
+test("frente a la salida hay un laboratorio secreto con un Momo en blanco y negro", { tag: "@clave" }, async ({ page }) => {
+  await startTutorial(page);
+  await goToDoor(page);
+  const { x, z } = await page.evaluate(() => window.__engine.level.stairs);
+  await at(page, x, 2.4);
+  await expect(page.getByText("parece que hay algo de este lado")).toBeVisible();
+  await expect(page.getByText("Empujar la pared")).toBeVisible();
+  await page.keyboard.press("KeyE", { delay: 200 });
+  await expect.poll(() => page.evaluate(() => (window.__engine as unknown as Lab).lab.open)).toBe(true);
+  // Se entra andando de verdad: hacia el sur.
+  await page.waitForTimeout(1200);
+  await page.keyboard.down("KeyS");
+  await page.keyboard.down("KeyA");
+  await expect.poll(() => page.evaluate(() => window.__engine.player.z)).toBeGreaterThan(4.2);
+  await page.keyboard.up("KeyS");
+  await page.keyboard.up("KeyA");
+  const spot = await page.evaluate(() => (window.__engine as unknown as Lab).lab.buttonAt(4));
+  await at(page, spot.x, spot.z + 0.4);
+  await expect(page.getByText("Imprimir de todo")).toBeVisible();
+  const jail = await page.evaluate(() => (window.__engine as unknown as Lab).lab.buttonAt(0));
+  await at(page, jail.x + 1.6, jail.z);
+  await expect(page.getByText("Mirar en la jaula")).toBeVisible();
+  await page.keyboard.press("KeyE", { delay: 200 });
+  const free = button(page, "Abrir la jaula");
+  await expect(async () => {
+    if (!await free.isVisible()) await page.keyboard.press("KeyE", { delay: 80 });
+    await expect(free).toBeVisible({ timeout: 700 });
+  }).toPass();
+  await page.waitForTimeout(400);
+  await free.click();
+  await expect.poll(() => cage(page)).toBe("gone");
+  await expect(page.getByRole("dialog", { name: "Traje nuevo" })).toContainText("Blanco y negro");
+  expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toContain("mono");
+  await button(page, "Más tarde").click();
+  // Y se vuelve a salir por la puerta de siempre.
+  await at(page, x, z + 0.9);
+  await expect.poll(() => page.evaluate(() => window.__engine.promptKind)).toBe("stairs");
+});

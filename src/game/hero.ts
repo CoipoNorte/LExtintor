@@ -62,6 +62,8 @@ HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title
 Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", key: "wood", color: "#b5824f" });
 HEROES.splice(4, 0, suit("cream", { id: "chick", outfit: "Disfraz de Ave", title: "Pollo de guardia", about: "Cosido a mano, muy suave y nada discreto. Las aves se fían. Los demás se ríen, pero con cariño." }));
 Object.assign(HEROES[4], { unlock: "Fotografía las quince aves del Forestal con Lola o Anya.", key: "chick", color: "#f7cf45" });
+HEROES.splice(5, 0, suit("cream", { id: "mono", outfit: "Blanco y negro", title: "Momo malvado (un poco)", about: "Salió de un espejo sin señal. Jura que apaga incendios por llevar la contraria." }));
+Object.assign(HEROES[5], { unlock: "En el tutorial hay algo escondido, justo enfrente de la salida. Encuentra a quien está en la jaula.", key: "mono", color: "#4a4a4a" });
 HEROES.push({
   id: "flora", who: "flora", outfit: "Vestido claro", kind: "rabbit", name: "Flora", title: "Florista del sendero",
   about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.",

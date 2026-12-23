@@ -26,7 +26,9 @@ test("con dos cosas a mano, el cambio pasa de una a otra", async ({ page }) => {
     const seat = e.camp!.spots.find((s) => s.kind === "sit")!;
     e.npcs = e.npcs.filter((n) => n.name === "Nickolai");
     e.player.x = seat.x; e.player.z = seat.z + 1.2;
-    e.npcs[0].x = seat.x + 0.8; e.npcs[0].z = seat.z + 1.2;
+    // Nickolai pasea por su cuenta: aquí se queda quieto para que siga al alcance.
+    const fox = e.npcs[0];
+    setInterval(() => { fox.x = seat.x + 0.8; fox.z = seat.z + 1.2; }, 16);
   });
   await expect.poll(() => engine(page, (e) => e.promptAlt)).not.toBeNull();
   const first = await engine(page, (e) => e.promptKind);

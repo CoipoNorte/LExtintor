@@ -20,7 +20,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
   const k = W / width;
   const H = depth * k;
   const X = (x: number) => (x + width / 2) * k;
-  const Y = (z: number) => (z + depth / 2) * k;
+  const Y = (z: number) => (z - (level?.centerZ ?? 0) + depth / 2) * k;
   // Los símbolos miden lo mismo en cualquier mapa; en pequeño, el doble.
   const u = expanded ? 1 : 1.5;
   const size = expanded ? 1 : 1.85;

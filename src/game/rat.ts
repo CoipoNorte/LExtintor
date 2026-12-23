@@ -58,11 +58,12 @@ const OUTLINE_FRAG = /* glsl */ `
   void main() { gl_FragColor = vec4(uColor, 1.0); }
 `;
 
-export type MouseColorId = "cream" | "gray" | "cocoa" | "wood" | "chick";
+export type MouseColorId = "cream" | "gray" | "cocoa" | "wood" | "chick" | "mono";
 const SKINS: Record<MouseColorId, { fur: string; furLight: string; pink: string; nose: string; cheek: string }> = {
   cream: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
   gray: { fur: "#9da5ab", furLight: "#ded8cf", pink: "#c28887", nose: "#b86b76", cheek: "#cd9291" },
   wood: { fur: "#b5824f", furLight: "#dcb580", pink: "#8f6039", nose: "#5a3b26", cheek: "#c9945f" },
+  mono: { fur: "#dcdcdc", furLight: "#fbfbfb", pink: "#5c5c5c", nose: "#161616", cheek: "#a8a8a8" },
   chick: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
   cocoa: { fur: "#8b6044", furLight: "#e2c9ab", pink: "#c07d6f", nose: "#cf6f79", cheek: "#cd846e" },
 };
@@ -103,6 +104,9 @@ const geo = {
 let grain = false;
 /** Disfraz de ave: el uniforme se vuelve plumón y las botas, patas. */
 let plume = false;
+/** Momo malvado: pelaje en grises y uniforme en negativo, como una foto velada. */
+let mono = false;
+const KEEP = new Set(["#1c130f", "#ffffff", ...Object.values(SKINS.mono)]);
 const [DOWN, BEAK, COMB] = ["#ffdb57", "#f28f2e", "#e4473c"];
 const FEATHER: Record<string, string> = {
   "#30506a": DOWN, "#243d52": "#f6c238", "#f5d25a": "#fff1b8", "#e6edef": "#fff1b8", "#da4a2f": "#fff7dc", "#f4b63b": DOWN, "#df9a26": "#f6c238",
@@ -112,6 +116,11 @@ const [KNOT, SAP] = [new THREE.Color("#5a3823"), new THREE.Color("#e2bd86")];
 const AMBER = "#ffc65c";
 function tone(color: string) {
   const c = new THREE.Color(plume ? FEATHER[color] ?? color : color);
+  if (mono) {
+    const light = Math.sqrt(c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
+    const v = KEEP.has(color) ? light : Math.min(0.92, Math.max(0.1, 1.08 - light * 1.25));
+    return c.setScalar(v * v);
+  }
   if (!grain || color === AMBER) return c;
   const light = Math.sqrt(c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
   return KNOT.clone().lerp(SAP, light);
@@ -210,10 +219,13 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const P = { ...SKINS[skin] };
   grain = skin === "wood";
   plume = skin === "chick";
+  mono = skin === "mono";
+  const plain = mono;
   const disposables: Array<{ dispose: () => void }> = [];
   const grad = gradientMap();
   const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
   const outline = createOutline();
+  if (mono) outline.uniforms.uColor.value.set("#0d0d0d");
   disposables.push(grad, toon, outline);
 
   const mesh = (geometry: THREE.BufferGeometry, withOutline: boolean) => {
@@ -432,6 +444,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   for (const sx of [-1, 1]) {
     fineKit.add(geo.sphere, P.cheek, [sx * 0.155, -0.068, 0.168], [0.028, 0.015, 0.008], [0, sx * 0.72, 0]);
   }
+  // Cejas de malas ideas.
+  if (mono) for (const sx of [-1, 1]) fineKit.add(geo.box, C.eye, [sx * 0.1, 0.036, 0.222], [0.082, 0.02, 0.016], [0, sx * 0.4, sx * 0.42]);
   // helmet
   headKit.add(geo.hemi, C.helmet, [0, 0.075, -0.02], [0.258, 0.225, 0.272]);
   headKit.add(geo.cylinder, C.helmetDark, [0, 0.075, -0.06], [0.285, 0.024, 0.32]);
@@ -477,7 +491,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   head.add(earL, earR);
 
   // whiskers
-  const whiskerMat = new THREE.LineBasicMaterial({ color: "#c9a888", transparent: true, opacity: 0.9 });
+  const whiskerMat = new THREE.LineBasicMaterial({ color: mono ? "#3a3a3a" : "#c9a888", transparent: true, opacity: 0.9 });
   const pts: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) {
     pts.push(new THREE.Vector3(sx * 0.07, -0.062, 0.215), new THREE.Vector3(sx * 0.2, -0.05, 0.23));
@@ -488,7 +502,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   disposables.push(whiskerGeo, whiskerMat);
 
   root.scale.setScalar(1.28);
-  grain = plume = false;
+  grain = plume = mono = false;
   const applySkin = (next: MouseColorId) => {
     const nextP = SKINS[next];
     const keys: Array<keyof typeof nextP> = ["fur", "furLight", "pink", "nose", "cheek"];
@@ -530,7 +544,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
       }
       colors.needsUpdate = true;
     });
-    recolor(bodyMesh);
+    // En blanco y negro solo la banda dice qué extintor lleva.
+    if (!plain) recolor(bodyMesh);
     currentTankColor = visual.body;
     xSpots.visible = type === "X";
     const bandColors = tankBand.geometry.getAttribute("color") as THREE.BufferAttribute;

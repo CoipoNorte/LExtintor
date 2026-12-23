@@ -16,11 +16,38 @@ Hecho en 0.25: Forestal ampliado a 104×90 con seis arroyos conectados. Viñedo 
 
 Hecho en 0.26: actividades del Forestal. Hormigas en primera persona, álbum de quince aves con Lola o Anya (Disfraz de Ave) y rescate de bichitos protegidos con Caléndula.
 
-## F. Laboratorio secreto
-- [ ] Mejor aspecto de laboratorio.
-- [ ] Puerta oculta frente a la salida («parece que hay algo de este lado»).
-- [ ] Pasillo igual de largo con espejos de doble cara, dos científicos conejos por sala, aparatos absurdos (burbujas, papeles, disco, cafetera a chorros), planos del Extintor X y el poder del queso.
-- [ ] Jaula con el Momo malvado en blanco y negro: al liberarlo desaparece como estática y se desbloquea el traje.
+Hecho en 0.27: laboratorio secreto. Clases con aspecto de laboratorio, puerta oculta frente a la salida, pasillo con espejos de doble cara, seis salas con doce científicos y aparatos absurdos, planos del Extintor X, poder del queso y jaula con el Momo malvado (traje «Blanco y negro»).
+
+## G. Correcciones (pedido del 23-12-2026)
+
+### G1. Jardinería con Flora (empieza en el huerto)
+- [ ] Empieza como siempre: se habla con Flora y nos manda al huerto. Allí nos da una pala y una maceta para flores.
+- [ ] El extintor se cambia por la pala (mano izquierda) y la maceta (en la espalda).
+- [ ] Flora explica que su amiga abeja ayudará a buscar las flores. Hay que seguirla mientras vuela en varias direcciones; si la perdemos, vuelve, nos reclama por lentos y continúa.
+- [ ] Al llegar aparecen flores muy llamativas. Con el botón de acción A (el del extintor) se usa la pala y la flor pasa a la maceta.
+- [ ] Se lleva la flor al huerto y se replanta. Se repite las veces necesarias hasta la recompensa de Flora (comprobar en el código cuál es la actual).
+- [ ] Para dejarlo antes: hablar con Flora en la huerta y recuperar el extintor.
+
+### G2. Arqueología con Flora
+- [ ] Misma mecánica: seguimos a Flora y nos da la pala y, en vez de maceta, una caja de arqueólogo de madera reforzada, acolchada y equipada para preservación.
+- [ ] Guía un hada al estilo de Zelda que se presenta como «Luciérnaga Extraña», nos llama con «¡Hey, look!» y hay que seguirla.
+- [ ] Se desentierra Chatarra Milenaria o Estatuilla Antigua. Al llevar la estatuilla a Flora, una animación muestra cómo la limpia para ver qué es.
+- [ ] Si resulta ser Chatarra Milenaria: la usa de abono de calidad y da pocos puntos. Si es Estatuilla Milenaria: da muchos puntos y pasa a su colección.
+- [ ] Para terminar: hablar con Flora y recuperar el extintor.
+
+### G3. Minijuegos
+- [ ] Transiciones al entrar en un minijuego y entre minijuegos (por ejemplo, el arco): hay saltos bruscos de elementos en pantalla y de escenas.
+- [ ] Tiro con arco (los dos): mejorarlos y hacerlos más divertidos.
+- [ ] Carrera de caracoles: muchos toques repetidos para dar velocidad al caracol.
+- [ ] Salto de la abeja: control por toque izquierda/derecha, arrastre o giroscopio, según lo elegido en Configuración.
+- [ ] Pesca: más cosas que pescar (peces, tiburones, calamares, zapatos y otras divertidas y hermosas).
+- [ ] Carrera de canoas: más emocionante.
+- [ ] Paletas: estilo Wii Sports, solo con el joystick para colocarse.
+- [ ] Zanahorias: ajustar la vista.
+- [ ] Uvas: recolector con una canasta grande. El dueño del viñedo, muy descuidado, las lanza en distintas direcciones y hay que atajarlas mientras caen del cielo; por eso siempre necesita ayuda.
+
+### G4. Escenario
+- [ ] Puentes demasiado arqueados: hacerlos más normales, porque se ve raro al cruzarlos.
 
 ## Rendimiento
 - [ ] La portada tarda mucho en arrancar en equipos lentos (16 s hasta estar lista en una medición de la 0.21; falta comparar con la 0.20 por separado): en 0.22 ya se une el nivel sin copias y los retratos no bloquean; falta medir la mejora.
