@@ -53,6 +53,26 @@ export function IntroCinematic({
   );
 }
 
+const FLIGHTS = {
+  forest: { chip: "Campamento Forestal", title: "Respira. Ya estás en el bosque.", steps: [] as string[] },
+  tutorial: { chip: "Experiencia guiada", title: "El Conejo Científico te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },
+};
+
+/** Rótulos de la presentación de un modo. El escenario lo mueve el motor. */
+export function FlightTitle({ kind, onSkip }: { kind: keyof typeof FLIGHTS; onSkip: () => void }) {
+  const { chip, title, steps } = FLIGHTS[kind];
+  return (
+    <div className={`flight flight--${kind}`} role="dialog" aria-label="Presentación" onClick={onSkip}>
+      <div className="flight-card">
+        <span>{chip}</span>
+        <h2>{title}</h2>
+        {steps.length > 0 && <ol>{steps.map((step, i) => <li key={step} style={{ animationDelay: `${0.9 + i * 1.3}s` }}><b>{i + 1}</b>{step}</li>)}</ol>}
+      </div>
+      <button type="button" className="cine-skip" onClick={(event) => { event.stopPropagation(); onSkip(); }}>Saltar ›</button>
+    </div>
+  );
+}
+
 /** Final 3D: Momo encuentra el queso gigante en la azotea y baila. */
 export function RoofFinale({
   hero,

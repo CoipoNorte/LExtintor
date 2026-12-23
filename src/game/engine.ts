@@ -4,9 +4,14 @@ import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
 import { buildFurniture, TOWER_PLATFORM_Y, CABIN_NOOK } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
-import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
+import { type FurnitureDef, generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
+import { Bloom } from "./bloom";
+import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./habits";
+import { generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentTheme } from "./tentLevel";
+import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
+import { Flight, type FlightKind } from "./flight";
 import { misuseOf } from "./extinguishers";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
@@ -20,9 +25,10 @@ import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
+import { mergeSolid } from "./mergeSolid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
-import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
+import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
 import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
@@ -189,6 +195,8 @@ export interface HudState {
   promptLabel: string | null;
   /** Qué haría el botón de cambio, si hay más de una cosa a mano. */
   promptAlt: string | null;
+  /** Vuelo de presentación en marcha. */
+  flight: FlightKind | null;
   promptAt: { x: number; z: number } | null;
   streak: number;
   hint: string;
@@ -316,6 +324,10 @@ interface GameNpc {
   y?: number;
   /** Farolillo de luciérnagas, solo de noche. */
   lantern?: THREE.Group;
+  /** Gestos y manías, y el recado que tenga entre manos. */
+  habit?: Habit;
+  errand?: Errand | null;
+  errandWait?: number;
   /** Tarea en el fondo de la portada. */
   menu?: MenuActor;
 }
@@ -346,6 +358,9 @@ interface CheeseEntity {
   glow: THREE.Mesh;
   glowMat: THREE.MeshBasicMaterial;
 }
+
+/** Dentro del Forestal: el campamento o uno de sus interiores. */
+type Place = "camp" | "cabin" | "tent";
 
 /** Una de las cosas que se pueden hacer donde está el jugador. */
 interface PromptOption {
@@ -557,9 +572,13 @@ export class GameEngine {
   private office: OfficeLife | null = null;
   private promptOffice: OfficeSpot | null = null;
   private promptOptions: PromptOption[] = [];
+  /** Lo que alguien murmura cerca, sobre su cabeza. */
+  private murmurs: Array<{ npc: GameNpc; el: HTMLDivElement; left: number }> = [];
+  private hush = 0;
   /** Opción elegida con el botón de cambio; se olvida al alejarse. */
   private promptChoice: string | null = null;
   private balls: Balls | null = null;
+  private flight: Flight | null = null;
   /** Altura del suelo bajo los pies y salto a los troncos. */
   private stepY = 0;
   private stepV = 0;
@@ -682,7 +701,10 @@ export class GameEngine {
   /** Sitio al lado del otro personaje, para que nadie tape a nadie. */
   private talkSpot: { x: number; z: number } | null = null;
   private talkCounts = new Map<string, number>();
-  private place: "camp" | "cabin" = "camp";
+  private place: Place = "camp";
+  /** Carpa en la que se está, para salir por su puerta. */
+  private tent: FurnitureDef | null = null;
+  private bloom: Bloom | null = null;
   private nav: NavGrid | null = null;
   private fox: { ally: FoxAlly; npc: GameNpc; kit: ReturnType<typeof equipFirefighter>; accum: number } | null = null;
   private duel: { level: DuelLevel; me: { fires: number; rabbits: number }; them: { fires: number; rabbits: number }; countdown: number; time: number; spawn: number } | null = null;
@@ -969,7 +991,12 @@ export class GameEngine {
     this.office?.dispose();
     this.office = null;
     this.promptOffice = null;
+    for (const { el } of this.murmurs) el.remove();
+    this.murmurs = [];
+    this.bloom?.dispose();
+    this.bloom = null;
     this.balls = null;
+    this.flight = null;
     this.promptOptions = [];
     this.promptChoice = null;
     this.gateOnPlayer = false;
@@ -1102,7 +1129,7 @@ export class GameEngine {
     this.embers.clear();
   }
 
-  private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef, tutorial = false, scenario: ScenarioId | null = null, place: "camp" | "cabin" = "camp") {
+  private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef, tutorial = false, scenario: ScenarioId | null = null, place: Place = "camp") {
     this.clearLevel();
     this.place = place;
     this.demo = demo;
@@ -1132,8 +1159,10 @@ export class GameEngine {
     b.box(g, 0, -0.28, 0, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
     b.box(g, 0, -0.6, 0, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
     b.flat(g, 0, 0.012, 0, level.width, level.depth, level.palette.floor);
-    const cabin = place === "cabin";
-    if (cabin) {
+    // Bajo techo: la casona o una carpa.
+    const cabin = place !== "camp";
+    if (place === "tent") this.buildTentFloor();
+    else if (cabin) {
       this.buildCabinFloor();
     } else if (scenario) {
       this.buildScenarioGround();
@@ -1142,8 +1171,9 @@ export class GameEngine {
     }
     const wallH = scenario && !cabin ? 0.78 : cabin ? 1.15 : WALL_H;
     for (const wall of level.walls) {
-      b.box(g, wall.x, wallH / 2, wall.z, wall.w, wallH, wall.d, level.palette.wall);
-      b.box(g, wall.x, wallH + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
+      const tall = wall.h ?? wallH;
+      b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
+      b.box(g, wall.x, tall + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
     }
     for (const item of level.furniture) {
       if (item.kind !== "ball") buildFurniture(b, g, item, level.seed);
@@ -1155,6 +1185,7 @@ export class GameEngine {
     if (scenario) this.nav = new NavGrid(level.width, level.depth, this.colliders);
     if (!scenario) this.buildPortalMarkings();
     if (!scenario || cabin) this.buildWallArt();
+    if (place === "cabin") this.buildCabinWindows();
     if (tutorial) {
       this.buildTutorialDecor();
     } else if (!scenario) {
@@ -1168,6 +1199,7 @@ export class GameEngine {
     if (scenario && !cabin) {
       this.buildRiver();
       this.wild = this.createWildlife();
+      this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
       this.balls = new Balls({
         level, world: this.levelGroup, builder: this.builder,
         blocked: (x, z, r) => this.blocked(x, z, r),
@@ -1181,6 +1213,7 @@ export class GameEngine {
     this.spawnNpcs();
     if (scenario && !cabin) this.camp = this.createCampLife();
     this.applyLight();
+    if (cabin) this.office = this.createOfficeLife();
     if (!tutorial && !scenario) {
       this.spawnDebris();
       if (!demo) {
@@ -1296,6 +1329,60 @@ export class GameEngine {
       b.taper(g, 0.4, 0.022 + i * 0.003, -0.7, 1.65 - i * 0.3, 1.65 - i * 0.3, 0.006, color, 28);
     });
     b.soft(g, 0, 0.025, depth / 2 - 0.65, 1.3, 0.03, 0.7, "#6f8a4a", 0.01);
+  }
+
+  /** Las dos ventanas de la esquina: las mismas que se ven desde el campamento. */
+  private buildCabinWindows() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const { sill, head, north, east } = CABIN_WINDOWS;
+    const right = CABIN_W / 2;
+    const back = -CABIN_D / 2;
+    const tall = head - sill;
+    const span = right - north.from;
+    const cx = (right + north.from) / 2;
+    const deep = east.to - back;
+    const cz = (back + east.to) / 2;
+    for (const [x, z] of [[north.from, back], [right, back], [right, east.to]]) b.soft(g, x, (head + 0.08) / 2, z, 0.2, head + 0.08, 0.2, "#7a5638", 0.03);
+    b.soft(g, cx, head, back, span, 0.13, 0.2, "#8a5a38", 0.03);
+    b.soft(g, right, head, cz, 0.2, 0.13, deep, "#8a5a38", 0.03);
+    b.box(g, cx, sill + tall / 2, back, 0.06, tall, 0.06, "#8a5a38");
+    b.box(g, cx, sill + tall * 0.55, back, span, 0.05, 0.05, "#8a5a38");
+    b.box(g, right, sill + tall / 2, cz, 0.06, tall, 0.06, "#8a5a38");
+    b.box(g, right, sill + tall * 0.55, cz, 0.05, 0.05, deep, "#8a5a38");
+    // Pinos al otro lado del cristal y la claridad que entra por el suelo.
+    for (const [x, h] of [[0.35, 0.95], [0.95, 1.15], [1.65, 0.85]]) b.taper(g, north.from + x, h / 2 - 0.02, back - 0.42, 0.34, 0.02, h, "#4f7a4c", 7);
+    b.flat(g, cx, 0.03, back + 0.95, span * 0.8, 1.1, "#ffe9b0", 0.32);
+    // Cortinas recogidas y las margaritas que alguien deja en el alféizar.
+    for (const x of [north.from + 0.2, right - 0.24]) b.taper(g, x, head - 0.36, back + 0.16, 0.06, 0.12, 0.6, "#d9664a", 8);
+    b.taper(g, cx + 0.4, sill + 0.16, back + 0.02, 0.07, 0.09, 0.14, "#c9703f", 10);
+    for (let i = 0; i < 4; i++) {
+      const x = cx + 0.33 + i * 0.05;
+      const y = sill + 0.33 + (i % 2) * 0.06;
+      b.cylinder(g, x, y - 0.06, back + 0.02, 0.008, 0.16, "#5d8a45");
+      b.sphere(g, x, y + 0.03, back + 0.03, 0.045, "#fffaf0", 0.6);
+      b.sphere(g, x, y + 0.045, back + 0.05, 0.018, "#f2b33d");
+    }
+  }
+
+  /** Suelo de tierra apisonada, alfombra, postes y el arranque del techo de lona. */
+  private buildTentFloor() {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const { rooms: [room], palette } = this.level;
+    for (let i = 0; i < 9; i++) b.taper(g, -2.6 + ((i * 1.7) % 5.2), 0.014, -2.1 + ((i * 1.13) % 4.2), 0.5, 0.5, 0.006, i % 2 ? "#a98a5c" : "#c0a577", 12);
+    b.soft(g, 0.1, 0.022, 0.25, 3.3, 0.03, 2.3, room.rug, 0.012);
+    for (const z of [-0.72, 0.25, 1.22]) b.box(g, 0.1, 0.041, z, 3.1, 0.008, 0.14, room.accent, false);
+    b.soft(g, 0, 0.022, TENT_D / 2 - 0.4, 1.2, 0.03, 0.5, palette.wallTrim, 0.012);
+    const back = -TENT_D / 2;
+    // La lona del fondo termina en punta, con franjas, y el mástil la sostiene.
+    b.gable(g, 0, 1.15, back - 0.02, TENT_W + 0.2, 1.35, 0.1, palette.wall);
+    b.gable(g, 0, 1.2, back + 0.045, TENT_W * 0.5, 0.72, 0.03, palette.wallTrim);
+    for (const x of [-TENT_W / 2 + 0.1, 0, TENT_W / 2 - 0.1]) b.cylinder(g, x, x ? 0.75 : 1.3, back + 0.2, 0.055, x ? 1.5 : 2.6, "#8a6242");
+    for (let i = 0; i < 5; i++) {
+      const t = i / 4;
+      b.sphere(g, -2.4 + t * 4.8, 1.5 - Math.sin(t * Math.PI) * 0.22, back + 0.24, 0.05, ["#ffe08a", "#ffb46b", "#fff1c8"][i % 3]);
+    }
   }
 
   /** Motivo de cada cuadro; los carteles enseñan una clase de fuego y su color. */
@@ -2626,26 +2713,17 @@ export class GameEngine {
   /** Bake every static office mesh into one vertex-coloured batch. */
   private mergeStaticLevel() {
     this.levelGroup.updateMatrixWorld(true);
+    const solid: THREE.Mesh[] = [];
     const originals: THREE.Mesh[] = [];
-    const lambert: THREE.BufferGeometry[] = [];
     const translucent = new Map<THREE.Material, THREE.BufferGeometry[]>();
     this.levelGroup.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.dynamic) return;
       const material = object.material as THREE.Material;
-      const geometry = object.geometry.clone();
-      geometry.applyMatrix4(object.matrixWorld);
-      geometry.deleteAttribute("uv");
-      if (material instanceof THREE.MeshLambertMaterial) {
-        const count = geometry.attributes.position.count;
-        const colors = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-          colors[i * 3] = material.color.r;
-          colors[i * 3 + 1] = material.color.g;
-          colors[i * 3 + 2] = material.color.b;
-        }
-        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-        lambert.push(geometry);
-      } else {
+      if (material instanceof THREE.MeshLambertMaterial) solid.push(object);
+      else {
+        const geometry = object.geometry.clone();
+        geometry.applyMatrix4(object.matrixWorld);
+        geometry.deleteAttribute("uv");
         const list = translucent.get(material) ?? [];
         list.push(geometry);
         translucent.set(material, list);
@@ -2653,8 +2731,7 @@ export class GameEngine {
       originals.push(object);
     });
     for (const mesh of originals) mesh.parent?.remove(mesh);
-    const merged = mergeGeometries(lambert, false);
-    lambert.forEach((geo) => geo.dispose());
+    const merged = mergeSolid(solid);
     if (merged) {
       merged.computeBoundingSphere();
       const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -2924,6 +3001,7 @@ export class GameEngine {
 
   private spawnNpcs() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (def && this.place === "tent") return;
     if (def && this.place === "cabin") {
       const anya = this.makeNpc({ id: "cabin-anya", roomId: 0, ...CABIN_HOST }, "campero", {
         role: "lider", name: "Anya", homeX: CABIN_HOST.x, homeZ: CABIN_HOST.z, homeRadius: 0.35,
@@ -3615,7 +3693,7 @@ export class GameEngine {
       return;
     }
     if (optionId === "bombero-chat" || optionId === "inst-chat") {
-      const lines = optionId === "bombero-chat" ? BOMBERO_CHAT : INSTRUCTOR_CHAT;
+      const lines = [...(PERSONAL[npc.name] ?? []), ...(optionId === "bombero-chat" ? BOMBERO_CHAT : INSTRUCTOR_CHAT)];
       this.openScenarioDialogue(npc, npc.name, this.nextLine(optionId, lines), [
         { id: optionId, label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" },
       ]);
@@ -3657,7 +3735,10 @@ export class GameEngine {
 
   /** Charla con un oficinista ya a salvo junto a la escalera. */
   private talkToRescued(npc: GameNpc) {
-    let lines: readonly string[] = npc.lines ?? [npc.thanks ?? "¡Gracias por venir a buscarme!"];
+    // Lo del oficio y lo de su vida, alternados.
+    const life = PERSONAL[npc.name] ?? [];
+    const job = npc.lines ?? [npc.thanks ?? "¡Gracias por venir a buscarme!"];
+    let lines: readonly string[] = job.flatMap((line, i) => (life[i] ? [line, life[i]] : [line]));
     // De vuelta al trabajo, entre charla y charla se cuela lo pendiente.
     const busy = this.settled && (this.talkCounts.get("work-turn") ?? 0) % 2 === 0;
     this.talkCounts.set("work-turn", (this.talkCounts.get("work-turn") ?? 0) + 1);
@@ -3704,7 +3785,7 @@ export class GameEngine {
       // Un comentario personal cada tres consejos.
       const turn = this.talkCounts.get("fox-turn") ?? 0;
       this.talkCounts.set("fox-turn", turn + 1);
-      this.openScenarioDialogue(npc, npc.name, turn % 4 === 3 ? this.who === "fox" ? this.nextLine("cosplay-chat", COSPLAY_CHAT) : this.nextLine("fox-chat", FOX_CHAT) : this.nextLine("fox-tips", FOX_TIPS), again);
+      this.openScenarioDialogue(npc, npc.name, turn % 4 === 3 ? this.who === "fox" ? this.nextLine("cosplay-chat", COSPLAY_CHAT) : this.nextLine("fox-chat", [...FOX_LIFE, ...FOX_CHAT]) : this.nextLine("fox-tips", FOX_TIPS), again);
     } else if (id === "fox-help") {
       this.fox?.ally.setMode("follow");
       this.openScenarioDialogue(npc, npc.name, this.nextLine("fox-join", [
@@ -3719,7 +3800,7 @@ export class GameEngine {
       ]));
     } else if (id === "anya-menu") this.openAnyaMenu(npc);
     else if (id === "anya-chat") {
-      this.openScenarioDialogue(npc, npc.name, this.nextLine("anya-chat", ANYA_CHAT), [
+      this.openScenarioDialogue(npc, npc.name, this.nextLine("anya-chat", [...ANYA_LIFE, ...ANYA_CHAT]), [
         { id: "anya-chat", label: "Cuéntame más" }, { id: "anya-menu", label: "Volver" }, { id: "close", label: "¡Hasta luego!" },
       ]);
     } else if (id === "anya-duel") {
@@ -3742,7 +3823,7 @@ export class GameEngine {
 
   // ------------------------------------------------------------- casona y desafío
   /** Cambia entre el campamento y la casona sin perder puntos, mejoras ni compañía. */
-  private changePlace(place: "camp" | "cabin") {
+  private changePlace(place: Place, tent: FurnitureDef | null = null) {
     const id = this.scenarioId;
     if (!id) return;
     const keep = {
@@ -3750,7 +3831,11 @@ export class GameEngine {
       elapsed: this.elapsed, type: this.extinguisherType, follows: this.fox?.ally.mode === "follow" || this.foxWaits,
     };
     this.resetInput();
-    this.buildLevel(0, false, place === "cabin" ? generateCabinLevel() : generateScenarioLevel(id), false, id, place);
+    // De dónde se sale: la puerta de la casona o la de la carpa.
+    const left = this.tent;
+    const inside = tent ? tentTheme(tent, this.level) : null;
+    this.buildLevel(0, false, inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : generateScenarioLevel(id), false, id, place);
+    this.tent = tent;
     this.scenarioPoints = keep.points;
     this.scenarioUpgrade = keep.upgrade;
     this.scenarioWave = keep.wave;
@@ -3760,12 +3845,12 @@ export class GameEngine {
     this.rig.setExtinguisher(keep.type);
     audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[keep.type]);
     // La casona es de Anya: quien acompaña espera en el porche.
-    this.foxWaits = place === "cabin" && keep.follows;
+    this.foxWaits = place !== "camp" && keep.follows;
     if (place === "camp") {
-      const door = this.cabinDoor()!;
-      this.player.x = door.x;
-      this.player.z = door.z + 1.2;
-      this.player.facing = 0;
+      const door = left ? { x: left.x + Math.sin(left.rot) * (left.d / 2 - 0.2), z: left.z + Math.cos(left.rot) * (left.d / 2 - 0.2) } : this.cabinDoor()!;
+      this.player.x = door.x + (left ? Math.sin(left.rot) * 1.2 : 0);
+      this.player.z = door.z + (left ? Math.cos(left.rot) * 1.2 : 1.2);
+      this.player.facing = left?.rot ?? 0;
       if (this.fox && keep.follows) {
         this.fox.npc.x = door.x + 1.3;
         this.fox.npc.z = door.z + 1.5;
@@ -3780,6 +3865,7 @@ export class GameEngine {
   }
 
   private cabinDoor(): { x: number; z: number } | null {
+    if (this.place === "tent") return TENT_DOOR;
     if (this.place === "cabin") return CABIN_DOOR;
     const cabin = this.level.furniture.find((f) => f.kind === "cabin");
     return cabin ? { x: cabin.x, z: cabin.z + cabin.d / 2 + 0.05 } : null;
@@ -3919,6 +4005,7 @@ export class GameEngine {
         "Los conejos bomberos del campamento conocen cada sendero. Si te pierdes, vuelve al centro y sigue los arcos de madera.",
         "El Control Contra Focos te ayuda a apagar más rápido los fuegos de madera. Pídeselo al Conejo Bombero cuando tengas puntos.",
         ...RESCUE_MORE,
+        ...(PERSONAL[npc.name] ?? []),
       ];
       const text = tips[this.scenarioTipIndex % tips.length];
       this.scenarioTipIndex += 1;
@@ -4004,7 +4091,8 @@ export class GameEngine {
     // frases de su carácter y luego sigue con las historias del campamento.
     const trait = (npc.camperTrait ?? 0) % CAMPER_TRAITS.length;
     // Dos frases suyas por cada una del campamento, y de noche hablan de la noche.
-    const own = [...CAMPER_TRAITS[trait], ...CAMPER_MORE[trait]];
+    const life = PERSONAL[npc.name.replace(/^Conej[oa] /, "")] ?? [];
+    const own = [...CAMPER_TRAITS[trait], ...CAMPER_MORE[trait]].flatMap((line, i) => (life[i] ? [line, life[i]] : [line]));
     const shift = Math.floor(npc.seed * lore.length);
     const pool = this.night
       ? CAMPER_NIGHT.flatMap((line, i) => [CAMPER_NIGHT[(i + shift) % CAMPER_NIGHT.length] ?? line, own[i % own.length]])
@@ -4208,7 +4296,7 @@ export class GameEngine {
     const def = getScenario(this.scenarioId!);
     if (!def) return;
     this.updateFox(dt);
-    if (this.place === "cabin") return;
+    if (this.place !== "camp") return;
     if (this.duel) {
       this.updateDuel(dt);
       return;
@@ -4823,7 +4911,7 @@ export class GameEngine {
     // Cerca, pero no encima; y antes a la vista que al otro lado de un muro.
     const cost = (s: SpawnPoint) => distance(s) + (distance(s) < DANGER_RADIUS + 0.3 ? 8 : 0) + (clearLine(this.level.walls, x, z, s.x, s.z) ? 0 : 5);
     const spawn = free.sort((a, b) => cost(a) - cost(b))[0];
-    if (!spawn) return { ok: false, message: this.place === "cabin" ? "En la casona no hay focos: sal al campamento." : "No queda ningún sitio libre." };
+    if (!spawn) return { ok: false, message: this.place !== "camp" ? "En la casona no hay focos: sal al campamento." : "No queda ningún sitio libre." };
     const type = this.scenarioId ? spawn.fireType : fireType;
     this.addFire({ ...spawn, fireType: type }, 0);
     if (!this.scenarioId) {
@@ -4841,7 +4929,7 @@ export class GameEngine {
   private debugCalmCamp() {
     this.closeScenarioDialogue();
     if (this.camp?.active) this.camp.finish();
-    if (this.place === "cabin") this.changePlace("camp");
+    if (this.place !== "camp") this.changePlace("camp");
     this.duel = null;
     this.fires = [];
     this.scenarioWaveActive = false;
@@ -4995,6 +5083,24 @@ export class GameEngine {
     this.phase = "playing";
     this.paused = false;
     this.buildLevel(0, false, generateTutorialLevel(), true);
+    this.flight = new Flight("tutorial", this.level.rooms.map((r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 })));
+    this.emitHud();
+  }
+
+  /** Termina la presentación: destello blanco y a jugar. */
+  skipFlight() {
+    if (!this.flight) return;
+    this.flight = null;
+    this.resetInput();
+    this.runFade(true);
+    audio.sfx("clear");
+    this.updateCamera(0, true);
+    this.emitHud();
+  }
+
+  /** Cámara en perspectiva, si la escena la pide. */
+  private get lens(): THREE.PerspectiveCamera | null {
+    return this.flight?.eye ?? (this.camp?.firstPerson ? this.camp.eye : null);
   }
 
   /** Inicia un escenario de supervivencia (no se guarda la partida). */
@@ -5015,6 +5121,8 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id);
+    this.flight = new Flight("forest");
+    this.emitHud();
     void this.loadScenarioProgress(id);
   }
 
@@ -5440,7 +5548,10 @@ export class GameEngine {
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
     const running = this.phase === "playing" && !this.paused;
-    if (running) {
+    if (running && this.flight) {
+      this.flight.update(dt);
+      if (this.flight.done) this.skipFlight();
+    } else if (running) {
       if (!this.inDialogue) this.elapsed += dt;
       const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
       for (let i = 0; i < steps && this.phase === "playing" && !this.paused; i++) this.simulate(dt / steps);
@@ -5448,11 +5559,11 @@ export class GameEngine {
     }
     this.animate(dt, running);
     this.updateCamera(dt);
-    const view = this.camp?.firstPerson ? this.camp.eye : null;
+    const view = this.lens;
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
     this.renderer.render(this.scene, view ?? this.camera);
-    this.updateOverlay(running && !this.inDialogue && !this.camp?.active);
+    this.updateOverlay(running && !this.inDialogue && !this.camp?.active && !this.flight);
 
     this.hudAccum += dt;
     if (running && this.hudAccum > 0.1) {
@@ -5619,6 +5730,12 @@ export class GameEngine {
       heroKind: () => heroInfo(this.heroId).kind,
       colliders: () => this.getActiveColliders(),
       hearing: (x, z, range) => this.hearing(x, z, range),
+      rest: this.scenarioId ? () => {
+        this.runFade();
+        this.night = !this.night;
+        this.applyLight();
+        this.callbacks.onToast(this.night ? "Se ha hecho de noche. Fuera brillan las luciérnagas." : "¡Buenos días! Ya entra el sol.", "good");
+      } : undefined,
     });
   }
 
@@ -5792,8 +5909,9 @@ export class GameEngine {
   }
 
   private rangerTurn = 0;
-  private runFade() {
+  private runFade(flash = false) {
     this.fadeEl.classList.remove("run");
+    this.fadeEl.classList.toggle("flash", flash);
     void this.fadeEl.offsetWidth;
     this.fadeEl.classList.add("run");
   }
@@ -5843,8 +5961,8 @@ export class GameEngine {
       // Cada torre mezcla su oficio con lo que sabe del otro secreto.
       rangerLine: (id) => {
         this.rangerTurn += 1;
-        const [key, own] = id === "forest-tower" ? ["olmo", OLMO_LOVE] as const : ["sabina", SABINA_GOSSIP] as const;
-        return this.rangerTurn % 2 ? this.nextLine("ranger", RANGER_LINES) : this.nextLine(key, own);
+        const [key, own] = id === "forest-tower" ? ["olmo", OLMO_ANYA.flatMap((line, i) => (OLMO_LOVE[i] ? [line, OLMO_LOVE[i]] : [line]))] as const : ["sabina", [...SABINA_GOSSIP, ...PERSONAL.Sabina]] as const;
+        return this.rangerTurn % 3 === 0 ? this.nextLine("ranger", RANGER_LINES) : this.nextLine(key, own);
       },
       route: (from, to) => this.nav?.path(from, to) ?? null,
       footstep: (x, z, volume) => this.footstep(x, z, volume),
@@ -5854,13 +5972,14 @@ export class GameEngine {
         this.applyLight();
       },
       isNight: () => this.night,
+      enterTent: (tent) => this.changePlace("tent", tent),
     });
   }
 
   /** Día o noche: luz, cielo y farolillos. */
   private applyLight() {
     const night = this.night && !!this.scenarioId;
-    const indoors = this.place === "cabin";
+    const indoors = this.place !== "camp";
     this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
     this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
     this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
@@ -5898,7 +6017,7 @@ export class GameEngine {
   }
 
   private animateNight(t: number) {
-    const near = (x: number, z: number) => this.camp?.firstPerson || Math.hypot(x - this.player.x, z - this.player.z) < 9;
+    const near = (x: number, z: number) => !!this.lens || Math.hypot(x - this.player.x, z - this.player.z) < 9;
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) {
       if (!npc.lantern) {
         this.setLantern(npc, this.place === "camp");
@@ -5942,12 +6061,13 @@ export class GameEngine {
       this.fx.setBillboard(this.camera.quaternion);
       return;
     }
-    const sky = new THREE.Color(this.night ? 0x1c2747 : 0xaedcec);
+    const lab = this.tutorial;
+    const sky = new THREE.Color(lab ? 0x17202a : this.night ? 0x1c2747 : 0xaedcec);
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(sky, 30, this.night ? 85 : 110);
     this.horizon ??= new THREE.Mesh(new THREE.CircleGeometry(160, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#7f9f5c" }));
     this.horizon.position.y = -0.7;
-    this.horizon.visible = true;
+    this.horizon.visible = !lab;
     this.scene.add(this.horizon);
   }
 
@@ -6050,7 +6170,7 @@ export class GameEngine {
     const door = this.cabinDoor();
     if (door) {
       const dz = z - door.z;
-      if (Math.abs(x - door.x) < 0.42 && (this.place === "cabin" ? dz < 0.12 && dz > -0.6 : dz > -0.12 && dz < 0.6)) return true;
+      if (Math.abs(x - door.x) < 0.42 && (this.place !== "camp" ? dz < 0.12 && dz > -0.6 : dz > -0.12 && dz < 0.6)) return true;
     }
     const local = this.exitLocal(x, z);
     return !!local && Math.abs(local.side) < 0.5 && local.front > 0.15 && local.front < 1.7;
@@ -6131,10 +6251,18 @@ export class GameEngine {
     const wants = this.sprayHeld || this.sprayButton || this.padSpray;
     if (!wants || this.nearHeat) {
       this.spraying = false;
+      this.bloom?.dry();
       audio.spray(false);
       return;
     }
     this.spraying = true;
+    // Agua tranquila sobre el pasto: al rato, algo brota.
+    const still = Math.hypot(this.player.vx, this.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE);
+    if (this.bloom && this.extinguisherType === "A" && still) {
+      const x = this.player.x + Math.sin(this.player.facing) * 1.7;
+      const z = this.player.z + Math.cos(this.player.facing) * 1.7;
+      if (this.surfaces?.at(x, z) === "grass" && !this.blocked(x, z, 0.3)) this.bloom.water(x, z, dt);
+    } else this.bloom?.dry();
     this.markXUsed();
     audio.spray(true);
     if (target && this.targetInRange) {
@@ -6220,6 +6348,7 @@ export class GameEngine {
       npc.rig.holding = visited ? "none" : "eyes";
       tools.visible = !visited;
       animateRabbit(npc.rig, "walk", false, 0, t, dt, talking ? "talk" : undefined, this.voiceEnergy);
+      if (!talking) npc.habit?.pose(npc.rig, t);
     }
     for (const flag of this.towerFlags) {
       const attr = flag.geometry.attributes.position as THREE.BufferAttribute;
@@ -6435,7 +6564,7 @@ export class GameEngine {
       }
       npc.rig.root.rotation.y = npc.facing;
       const scared = npc.state === "panic" && !talking && !calmWild;
-      const mood = talking || npc === this.safeTalk ? "walk" : calmWild ? "safe" : npc.state === "safe" ? (this.office && speed > 0.3 && this.settled ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
+      const mood = talking || npc === this.safeTalk || calmWild ? "walk" : npc.state === "safe" ? (this.office && speed > 0.3 && this.settled ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
       npc.button = Math.max(0, npc.button - dt);
       npc.blink -= dt;
       if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
@@ -6445,6 +6574,7 @@ export class GameEngine {
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const action = talking ? "talk" as const : isFox && this.camp?.active ? this.camp.palPose() : isFox && this.fox!.ally.spraying ? "spray" as const : npc.busy ? "work" as const : undefined;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
+      if (!scared && !action) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
         this.footstep(npc.x, npc.z, 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
@@ -6453,9 +6583,11 @@ export class GameEngine {
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
     }
 
+    this.animateMurmurs(dt);
     if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
     if (running) this.wild?.update(dt, t);
+    if (running) this.bloom?.update(dt);
     if (running && this.balls) {
       const kickers = [this.player, ...this.npcs.filter((n) => n.role === "nino" || n === this.fox?.npc)];
       this.balls.update(Math.min(dt, 0.05), this.camp?.active ? kickers.slice(1) : kickers);
@@ -6913,7 +7045,141 @@ export class GameEngine {
     this.checkpoint();
   }
 
+  /** Gestos, saludos y comentarios de quien no tiene nada más urgente que hacer. */
+  private updateHabits(dt: number) {
+    this.hush -= dt;
+    const alarm = this.scenarioWaveActive || this.scenarioTimedOut || !!this.duel || this.fires.length > 0;
+    const everyone = [...this.npcs, ...this.rangers.map((ranger) => ranger.npc)];
+    for (const npc of everyone) {
+      const calm = !alarm && (npc.role !== null || npc.state === "safe" || !!this.scenarioId) && npc !== this.dialogueNpc;
+      if (!calm || npc.busy || npc === this.fox?.npc && this.camp?.active) { npc.habit?.stop(); continue; }
+      npc.habit ??= new Habit(plainName(npc.name));
+      const distance = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
+      const free = Math.hypot(npc.vx, npc.vz) < 0.9 && npc.errand?.stage !== "go" && npc.errand?.stage !== "back";
+      const line = npc.habit.update(dt, distance, free);
+      if (line && distance < 7.5) this.murmur(npc, line);
+    }
+  }
+
+  /** Un murmullo sobre la cabeza; de uno en uno, para que no sea un gallinero. */
+  private murmur(npc: GameNpc, text: string, force = false) {
+    if (!force && this.hush > 0 || this.inDialogue || this.camp?.active || this.flight) return;
+    this.hush = 3.4;
+    const old = this.murmurs.findIndex((m) => m.npc === npc);
+    if (old >= 0) this.murmurs.splice(old, 1)[0].el.remove();
+    const el = document.createElement("div");
+    el.className = "npc-say";
+    el.textContent = text;
+    this.overlay.appendChild(el);
+    this.murmurs.push({ npc, el, left: 1.7 + text.length * 0.045 });
+  }
+
+  private animateMurmurs(dt: number) {
+    const quiet = this.inDialogue || !!this.camp?.active;
+    this.murmurs = this.murmurs.filter((m) => {
+      m.left -= dt;
+      if (m.left <= 0 || quiet) { m.el.remove(); return false; }
+      const { npc } = m;
+      const p = this.project(npc.x, npc.rig.root.position.y + (1.32 * npc.rig.root.scale.y), npc.z);
+      m.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      m.el.style.opacity = String(Math.min(1, m.left / 0.35));
+      return true;
+    });
+  }
+
+  /** Recados de los campistas: ver a una amistad o ir a su rincón, y volver. */
+  private runErrand(npc: GameNpc, dt: number): boolean {
+    const errand = npc.errand;
+    if (!errand) {
+      npc.errandWait = (npc.errandWait ?? 4 + npc.seed * 30) - dt;
+      if (npc.errandWait <= 0) {
+        npc.errandWait = 14 + Math.random() * 26;
+        if (this.npcs.filter((n) => n.errand).length < 3) npc.errand = this.planErrand(npc);
+      }
+      return false;
+    }
+    if (this.fires.length > 0) { npc.errand = null; return false; }
+    if (errand.stage === "stay") {
+      npc.vx = npc.vz = 0;
+      npc.facing = this.angleLerp(npc.facing, Math.atan2(errand.look.x - npc.x, errand.look.z - npc.z), dt * 6);
+      errand.left -= dt;
+      if (errand.left > 0) return true;
+      const way = this.nav?.path(npc, { x: npc.homeX, z: npc.homeZ });
+      if (!way) { npc.errand = null; return true; }
+      Object.assign(errand, { stage: "back", path: way, cursor: 0 });
+      return true;
+    }
+    const to = errand.path[errand.cursor];
+    if (to) {
+      // Si te acercas, se para: a lo mejor quieres algo.
+      const px = this.player.x - npc.x;
+      const pz = this.player.z - npc.z;
+      const dx = to.x - npc.x;
+      const dz = to.z - npc.z;
+      const d = Math.hypot(dx, dz);
+      const pace = 1.25 + npc.rig.look.tempo * 0.25;
+      if (Math.hypot(px, pz) < 1.35) {
+        npc.vx = npc.vz = 0;
+        npc.facing = this.angleLerp(npc.facing, Math.atan2(px, pz), dt * 8);
+        return true;
+      }
+      if (d <= pace * dt) { npc.x = to.x; npc.z = to.z; errand.cursor++; return true; }
+      npc.vx = (dx / d) * pace;
+      npc.vz = (dz / d) * pace;
+      npc.x += npc.vx * dt;
+      npc.z += npc.vz * dt;
+      return true;
+    }
+    npc.vx = npc.vz = 0;
+    if (errand.stage === "back") { npc.errand = null; return true; }
+    errand.stage = "stay";
+    const friend = this.npcs.find((n) => n.id === errand.friend);
+    if (!friend || Math.hypot(friend.x - npc.x, friend.z - npc.z) > 3) return true;
+    // Se encuentran: uno dice, el otro contesta.
+    const a = plainName(npc.name);
+    const b = plainName(friend.name);
+    const known = FRIENDS.find(([x, y]) => x === a && y === b);
+    const [ask, reply] = known ? [known[2], known[3]] : SMALL_TALK[Math.floor(Math.random() * SMALL_TALK.length)];
+    errand.look = { x: friend.x, z: friend.z };
+    friend.errand = { path: [], cursor: 0, look: { x: npc.x, z: npc.z }, stage: "stay", left: errand.left, friend: npc.id };
+    npc.habit?.play("chat");
+    friend.habit?.play("nod");
+    this.meeting = { npc: friend, text: reply, left: 1.9 };
+    if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 9) this.murmur(npc, ask, true);
+    return true;
+  }
+
+  private meeting: { npc: GameNpc; text: string; left: number } | null = null;
+
+  private planErrand(npc: GameNpc): Errand | null {
+    const name = plainName(npc.name);
+    const buddies = FRIENDS.filter(([a]) => a === name).map(([, b]) => b);
+    const idle = this.npcs.filter((n) => n !== npc && !n.role && !n.errand && n !== this.dialogueNpc);
+    const friend = Math.random() < 0.55
+      ? idle.find((n) => buddies.includes(plainName(n.name))) ?? idle.filter((n) => Math.hypot(n.x - npc.x, n.z - npc.z) < 16)[0]
+      : undefined;
+    const kinds = HAUNTS[name] ?? [];
+    const place = friend ? null : this.level.furniture
+      .filter((f) => kinds.includes(f.kind) && Math.hypot(f.x - npc.x, f.z - npc.z) < 18 && Math.hypot(f.x - npc.x, f.z - npc.z) > 2)
+      .sort(() => Math.random() - 0.5)[0];
+    const goal = friend ?? place;
+    if (!goal || !this.nav) return null;
+    const reach = friend ? 1.05 : Math.max(place!.w, place!.d) / 2 + 0.65;
+    const away = Math.atan2(npc.x - goal.x, npc.z - goal.z);
+    const spot = this.nav.nearestFree(goal.x + Math.sin(away) * reach, goal.z + Math.cos(away) * reach);
+    const path = spot && this.nav.path(npc, spot);
+    if (!path) return null;
+    return { path, cursor: 0, look: { x: goal.x, z: goal.z }, stage: "go", left: 6 + Math.random() * 6, friend: friend?.id ?? null };
+  }
+
   private updateNpcs(dt: number) {
+    this.updateHabits(dt);
+    if (this.meeting && (this.meeting.left -= dt) <= 0) {
+      const { npc, text } = this.meeting;
+      this.meeting = null;
+      npc.habit?.play("laugh");
+      if (this.npcs.includes(npc) && Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 9) this.murmur(npc, text, true);
+    }
     this.safeTalk = null;
     let closest: GameNpc | null = null;
     let closestDist = Infinity;
@@ -6927,7 +7193,7 @@ export class GameEngine {
         // Conejo del centro seguro: pasea tranquilo, pero se queda quieto al hablar.
         if (npc.role === "zorro") {
           // Se mueve por su cuenta (foxAlly.ts).
-        } else if (talking) {
+        } else if (talking || npc.habit?.still) {
           npc.vx = 0;
           npc.vz = 0;
         } else {
@@ -7037,7 +7303,11 @@ export class GameEngine {
         // acercarte; los niños son aún más inquietos.
         const calmWild = !this.scenarioWaveActive && !npc.role;
         const distPlayer = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
-        if (talking || (calmWild && distPlayer < 2.8)) {
+        const busy = calmWild && !talking && this.runErrand(npc, dt);
+        if (busy) {
+          // Va o está en lo suyo: ya se ha movido. Se le puede hablar igual.
+          npc.lastX = Infinity;
+        } else if (talking || (calmWild && (distPlayer < 2.8 || npc.habit?.still))) {
           npc.vx = dampSimple(npc.vx, 0, dt);
           npc.vz = dampSimple(npc.vz, 0, dt);
         } else {
@@ -7056,7 +7326,8 @@ export class GameEngine {
         npc.vx = dampSimple(npc.vx, steer * speedPanic, dt);
         npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55, dt);
       }
-      this.moveNpc(npc, dt);
+      if (npc.lastX === Infinity) npc.lastX = npc.x;
+      else this.moveNpc(npc, dt);
       const distance = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
       if (npc.state === "panic" && distance < closestDist) {
         closest = npc;
@@ -7109,10 +7380,10 @@ export class GameEngine {
     }
     const door = this.scenarioId ? this.cabinDoor() : null;
     if (door && Math.abs(player.x - door.x) < 0.6 && Math.hypot(player.x - door.x, player.z - door.z) < 0.62) {
-      const label = this.place === "cabin" ? "Salir" : "Entrar";
+      const label = this.place === "camp" ? "Entrar" : "Salir";
       list.push({ id: "door", kind: "door", label, name: label, target: door, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
-        else this.changePlace(this.place === "cabin" ? "camp" : "cabin");
+        else this.changePlace(this.place === "camp" ? "cabin" : "camp");
       } });
     }
     const scenarioDef = this.scenarioId && this.place === "camp" ? getScenario(this.scenarioId) : undefined;
@@ -7159,7 +7430,7 @@ export class GameEngine {
       if (!d.cleared && dist < bestDebris) { bestDebris = dist; debris = d; }
     }
     if (debris) list.push({ id: `debris-${debris.x}-${debris.z}`, kind: "debris", label: null, name: "Limpiar", target: { x: debris.x, z: debris.z }, debris });
-    if (this.office && this.cleared && this.fires.length === 0 && this.climbY === 0) {
+    if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
@@ -7410,6 +7681,7 @@ export class GameEngine {
       promptCamp: this.promptSpot?.kind ?? null,
       promptLabel: this.promptLabel,
       promptAlt: this.promptAlt,
+      flight: this.flight?.kind ?? null,
       promptAt: this.promptTarget,
       streak: this.streak,
       hint,
@@ -7451,7 +7723,7 @@ export class GameEngine {
               rival: this.fox?.npc.name ?? "Nickolai", level: this.duel.level.name, fires: this.duel.level.fires, rabbits: this.duel.level.rabbits,
               me: { ...this.duel.me }, them: { ...this.duel.them }, countdown: this.duel.countdown,
             } : null,
-            indoors: this.place === "cabin",
+            indoors: this.place !== "camp",
             companion: this.fox?.ally.mode === "follow" ? this.fox.npc.name : null,
             timedOut: this.scenarioTimedOut,
           }

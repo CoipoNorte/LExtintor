@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, startRun, test } from "./helpers";
+import { button, enterMode, expect, openMenu, startRun, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Spot = P & { kind: string; item: { z: number } };
@@ -14,7 +14,7 @@ const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.t
 async function camp(page: Page) {
   await openMenu(page);
   await button(page, /^Iniciar turno/).click();
-  await button(page, /^Forestal/).click();
+  await enterMode(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.camp && !!e.fox)).toBe(true);
 }
 /** Lleva al jugador al sitio y espera a que el botón ofrezca hacerlo. */

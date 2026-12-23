@@ -4,7 +4,7 @@ import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, ty
 import type { ScenarioId } from "./scenarios";
 
 export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap";
+export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium";
 
 export interface FurnitureDef {
   id: string;
@@ -22,7 +22,8 @@ export interface FurnitureDef {
   elevation?: number;
 }
 
-export type WallDef = Rect;
+/** `h`: alto propio del muro; sin él, el del resto del nivel. */
+export type WallDef = Rect & { h?: number };
 
 export interface RoomDef {
   id: number;
@@ -207,6 +208,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   tree: "árbol", pine: "pino", log: "tronco", stump: "tocón", rock: "roca", tent: "tienda de campaña", cabin: "casona de madera", grill: "asador", campfire: "fogata",
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
   picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente", fireplace: "chimenea", bunk: "litera", trophies: "vitrina", campmap: "mapa del bosque",
+  cot: "catre", nightstand: "mesita", gear: "equipo", dream: "atrapasueños", terrarium: "terrario",
 };
 const COLS = 4;
 const ROWS = 3;

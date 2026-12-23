@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, pause, test } from "./helpers";
+import { button, enterMode, expect, openMenu, pause, test } from "./helpers";
 
 type Inner = { tutorial: boolean; tutorialPhase: string; tutorialDone: boolean };
 const inTutorial = (page: Page) => page.evaluate(() => (window.__engine as unknown as Inner).tutorial);
@@ -8,7 +8,7 @@ const levels = (page: Page) => page.getByRole("dialog", { name: "Elegir nivel" }
 async function startTutorial(page: Page) {
   await openMenu(page);
   await button(page, /^(Iniciar|Continuar) turno/).click();
-  await button(page, /^Tipos de Extintores/).click();
+  await enterMode(page, /^Tipos de Extintores/);
   await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
 }
 
@@ -75,7 +75,7 @@ test.describe("táctil", () => {
     await button(page, /^(Iniciar|Continuar) turno/).click();
     const target = (await button(page, /^Tipos de Extintores/).boundingBox())!;
     const finger = { x: target.x + 50, y: target.y + target.height / 2 };
-    await button(page, /^Tipos de Extintores/).click();
+    await enterMode(page, /^Tipos de Extintores/);
     await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
     await goToDoor(page);
     await page.waitForTimeout(500); // fin de la animación de entrada del botón

@@ -232,7 +232,7 @@ export function saveDuelTime(level: string, time: number): boolean {
 
 /** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
 export function clearGameKeys() {
-  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:buu:v1"];
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:welcome:v1", "raton-bombero:buu:v1"];
   try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
 }
 
@@ -240,6 +240,15 @@ export function clearGameKeys() {
 export interface HudPrefs { size: number; opacity: number; mapSize: number; mapOpacity: number }
 export const DEFAULT_HUD_PREFS: HudPrefs = { size: 0.85, opacity: 0.7, mapSize: 0.75, mapOpacity: 0.6 };
 export const HUD_LIMITS: Record<keyof HudPrefs, [number, number]> = { size: [0.7, 1.3], opacity: [0.2, 1], mapSize: [0.5, 1.4], mapOpacity: [0.2, 1] };
+const WELCOME_KEY = "raton-bombero:welcome:v1";
+/** La sugerencia del tutorial solo se enseña hasta que se responde. */
+export function wasWelcomed(): boolean {
+  try { return localStorage.getItem(WELCOME_KEY) === "1"; } catch { return true; }
+}
+export function markWelcomed() {
+  try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* sin almacenamiento */ }
+}
+
 const HUD_KEY = "raton-bombero:hud:v1";
 
 export function loadHudPrefs(): HudPrefs {

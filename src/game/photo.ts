@@ -31,7 +31,7 @@ function compose(scene: HTMLCanvasElement, title: string, caption: string): HTML
   g.fillText(caption, W / 2, H - foot + 136, w);
   g.font = "700 26px 'Trebuchet MS', sans-serif";
   g.fillStyle = "#8a6f58";
-  g.fillText("RATÓN BOMBERO", W / 2, H - foot + 178);
+  g.fillText("PATITAS AL RESCATE", W / 2, H - foot + 178);
   return canvas;
 }
 
@@ -40,10 +40,10 @@ export async function savePhoto(scene: HTMLCanvasElement, title: string, caption
   const canvas = compose(scene, title, caption);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return "No se pudo hacer la foto.";
-  const file = new File([blob], "raton-bombero-azotea.png", { type: "image/png" });
+  const file = new File([blob], "patitas-al-rescate-azotea.png", { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "Ratón Bombero", text: caption });
+      await navigator.share({ files: [file], title: "Patitas al Rescate", text: caption });
       return null;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return null;

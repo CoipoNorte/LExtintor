@@ -232,6 +232,8 @@ export function generateTutorialLevel(): LevelDef {
     water: { w: 4.0, d: 4.6, h: 0.08, variant: 0 },
     bridge: { w: 5.2, d: 6.6, h: 1.0, variant: 0 },
     fireplace: { w: 2.3, d: 0.9, h: 1.9, variant: 0 },
+    cot: { w: 1, d: 2.1, h: 0.45, variant: 0 }, nightstand: { w: 0.62, d: 0.55, h: 0.52, variant: 0 }, gear: { w: 2.3, d: 0.6, h: 1.3, variant: 0 },
+    dream: { w: 0.6, d: 0.1, h: 0.9, variant: 0 }, terrarium: { w: 0.95, d: 0.6, h: 1, variant: 0 },
     bunk: { w: 1.15, d: 2.3, h: 1.7, variant: 0 },
     trophies: { w: 1.5, d: 0.45, h: 1.05, variant: 0 },
     campmap: { w: 1.7, d: 0.9, h: 0.85, variant: 0 },

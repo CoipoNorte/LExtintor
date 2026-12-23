@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test } from "./helpers";
+import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test, enterMode } from "./helpers";
 
 /** Ajustes → Juego y pantalla → Controles, desde la portada o la pausa. */
 async function openControls(page: Page) {
@@ -142,7 +142,7 @@ for (const mode of [/^Forestal/, /^Tipos de Extintores/]) {
   test(`el modo ${mode.source.slice(1)} arranca sin crear una partida guardada`, async ({ page }) => {
     await openMenu(page);
     await button(page, "Iniciar turno").click();
-    await button(page, mode).click();
+    await enterMode(page, mode);
     await expect(pauseButton(page)).toBeVisible();
     await page.waitForTimeout(2500); // el autoguardado es cada 2 s
     expect(await savedRun(page)).toBeNull();

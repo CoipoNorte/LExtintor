@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { FRIENDS, Habit, HABITS, HAUNTS, plainName } from "../src/game/habits";
+import { PERSONAL } from "../src/game/personal";
+import { CAMPER_CAST, OFFICE_CAST } from "../src/game/rabbitCast";
+
+const everyone = [...CAMPER_CAST, ...OFFICE_CAST].map((c) => c.name);
+
+describe("personalidad", () => {
+  it("nadie se queda sin manías ni sin vida propia", () => {
+    for (const name of everyone) {
+      expect(HABITS[name]?.length, `gestos de ${name}`).toBeGreaterThanOrEqual(3);
+      expect(PERSONAL[name]?.length, `vida de ${name}`).toBeGreaterThanOrEqual(3);
+    }
+    for (const { name } of CAMPER_CAST) expect(HAUNTS[name], `rincones de ${name}`).toBeTruthy();
+    for (const [a, b] of FRIENDS) expect(everyone).toEqual(expect.arrayContaining([a, b]));
+  });
+
+  it("saluda al verte llegar, te recuerda y no te saluda a cada paso", () => {
+    const habit = new Habit("Miga");
+    expect(habit.update(0.1, 2, true)).toBeTruthy();
+    expect(habit.gesture).toBe("wave");
+    for (let i = 0; i < 40; i++) habit.update(0.1, 2, true);
+    expect(habit.meets).toBe(1);
+    for (let i = 0; i < 120; i++) habit.update(0.1, 12, false);
+    habit.update(0.1, 2, true);
+    expect(habit.meets).toBe(2);
+  });
+
+  it("los tímidos saludan a su manera y los nombres con oficio se respetan", () => {
+    const habit = new Habit("Bruno");
+    habit.update(0.1, 2, true);
+    expect(habit.gesture).toBe("shy");
+    expect(plainName("Conejo Miga")).toBe("Miga");
+    expect(plainName("Conejo Bombero")).toBe("Conejo Bombero");
+  });
+});

@@ -1,0 +1,58 @@
+import * as THREE from "three";
+
+/** Vuelos de cámara que presentan un modo con su propio escenario. */
+export type FlightKind = "forest" | "tutorial";
+interface Shot { at: number; eye: [number, number, number]; look: [number, number, number] }
+
+/** Desde lo alto del claro hasta la puerta de la casona. */
+const FOREST: Shot[] = [
+  { at: 0, eye: [0.5, 27, 21], look: [0, 0, -1] },
+  { at: 0.45, eye: [-0.6, 13, 14.5], look: [-2.4, 0.6, -3.2] },
+  { at: 1, eye: [-4.4, 2.3, 4.4], look: [-5.8, 1.55, -4.9] },
+];
+const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7 };
+const smooth = (k: number) => k * k * (3 - 2 * k);
+
+export class Flight {
+  readonly eye = new THREE.PerspectiveCamera(44, 1, 0.1, 260);
+  time = 0;
+  private shots: Shot[];
+  private from = new THREE.CatmullRomCurve3();
+  private to = new THREE.CatmullRomCurve3();
+
+  /** `rooms`: centros de las salas del tutorial, de la primera a la última. */
+  constructor(readonly kind: FlightKind, rooms: Array<{ x: number; z: number }> = []) {
+    if (kind === "forest") this.shots = FOREST;
+    else {
+      // Recorre el laboratorio del final al principio y aterriza junto al profesor.
+      const last = rooms[rooms.length - 1];
+      const first = rooms[0];
+      this.shots = [
+        { at: 0, eye: [last.x + 5, 8.5, last.z + 9], look: [last.x - 1, 0, last.z] },
+        { at: 0.62, eye: [first.x + 7, 7, first.z + 8.5], look: [first.x + 2.5, 0.2, first.z] },
+        { at: 1, eye: [first.x + 0.6, 2.6, first.z + 5.4], look: [first.x, 0.7, first.z - 0.2] },
+      ];
+    }
+    this.from.points = this.shots.map((s) => new THREE.Vector3(...s.eye));
+    this.to.points = this.shots.map((s) => new THREE.Vector3(...s.look));
+    this.place();
+  }
+
+  get done() { return this.time >= SPAN[this.kind]; }
+
+  update(dt: number) {
+    this.time += dt;
+    this.place();
+  }
+
+  private place() {
+    const k = smooth(Math.min(1, this.time / SPAN[this.kind]));
+    const { shots } = this;
+    // Cada tramo ocupa su parte del tiempo, aunque sea más corto.
+    let i = 0;
+    while (i < shots.length - 2 && k > shots[i + 1].at) i++;
+    const u = (i + (k - shots[i].at) / (shots[i + 1].at - shots[i].at)) / (shots.length - 1);
+    this.from.getPoint(Math.min(1, u), this.eye.position);
+    this.eye.lookAt(this.to.getPoint(Math.min(1, u)));
+  }
+}

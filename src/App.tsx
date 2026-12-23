@@ -40,6 +40,8 @@ import {
   saveHudPrefs,
   type HudPrefs,
   loadScenarioRecord,
+  markWelcomed,
+  wasWelcomed,
   saveScenarioRecord,
 } from "@/game/storage";
 import type { ScenarioId } from "@/game/scenarios";
@@ -49,7 +51,7 @@ import { HeroModal, RewardModal } from "@/components/HeroModal";
 import SettingsModal from "@/components/SettingsModal";
 import { heroInfo, type HeroId } from "@/game/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
-import { IntroCinematic, RoofFinale } from "@/components/Cinematics";
+import { FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import ControlsMenu from "@/components/ControlsMenu";
@@ -84,6 +86,7 @@ const DEFAULT_HUD: HudState = {
   nearHeat: false,
   promptKind: null,
   promptAlt: null,
+  flight: null,
   nearExtinguisher: false,
   promptAt: null,
   spraying: false,
@@ -158,6 +161,8 @@ export default function App() {
   const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
   const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
+  const [welcomed, setWelcomed] = useState(wasWelcomed);
+  const welcome = useCallback(() => { markWelcomed(); setWelcomed(true); }, []);
   const [scenarioBest, setScenarioBest] = useState<number | null>(() => loadScenarioRecord("forest")?.score ?? null);
   const [newReward, setNewReward] = useState(false);
   const shortcutUsed = useRef(false);
@@ -847,7 +852,7 @@ export default function App() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] h-36 bg-gradient-to-b from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[6] h-40 bg-gradient-to-t from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
 
-          {screen !== "menu" && screen !== "intro" && screen !== "victory" && (
+          {screen !== "menu" && screen !== "intro" && screen !== "victory" && !hud.flight && (
             <GameHud
               hud={hud}
               level={level}
@@ -869,7 +874,7 @@ export default function App() {
             />
           )}
 
-          {screen === "playing" && isTouch && !hud.dialogue && !hud.activity?.active && !duel && (
+          {screen === "playing" && isTouch && !hud.flight && !hud.dialogue && !hud.activity?.active && !duel && (
             <TouchControls
               onMove={handleMove}
               onSpray={handleSpray}
@@ -912,8 +917,13 @@ export default function App() {
               hero={heroInfo(hero)}
               portrait={portraits?.[hero]}
               onExit={exitGame}
+              firstTime={!welcomed && !savedRun && !scores.length && scenarioBest === null && !unlocked.has("scientist")}
+              onTutorial={() => { welcome(); startTutorial(); }}
+              onDismiss={welcome}
             />
           )}
+
+          {screen === "playing" && hud.flight && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
 
           {screen === "intro" && (
             <IntroCinematic hero={hero} onDone={finishIntro} />

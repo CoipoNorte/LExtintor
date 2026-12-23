@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
+import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
 export const TOWER_PLATFORM_Y = 2.36;
@@ -379,6 +380,11 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.cylinder(g, w * 0.5 + 0.22, 0.275, d * 0.4, 0.135, 0.012, "#e3c58e");
       break;
     }
+    case "cot": buildCot(b, g, f); break;
+    case "nightstand": buildNightstand(b, g, f); break;
+    case "gear": buildGear(b, g, f); break;
+    case "dream": buildDream(b, g, f); break;
+    case "terrarium": buildTerrarium(b, g, f); break;
     case "bunk": {
       // Litera de los hermanos: abajo todo en orden, arriba la cama de Nickolai.
       const { w, d, h } = f;

@@ -27,17 +27,21 @@ interface StartScreenProps {
   hero: HeroInfo;
   portrait: string | undefined;
   onExit: () => void;
+  /** Primera visita: se propone empezar por el tutorial. */
+  firstTime: boolean;
+  onTutorial: () => void;
+  onDismiss: () => void;
 }
 
 /** Portada: el diorama vive detrás y todo lo demás cabe en una sola pantalla. */
 export default function StartScreen({
-  best, onOpenLevels, onRecords, onHero, onSettings, onHelp, savedRun, saveStatus, saveError, ready, hero, portrait, onExit,
+  best, onOpenLevels, onRecords, onHero, onSettings, onHelp, savedRun, saveStatus, saveError, ready, hero, portrait, onExit, firstTime, onTutorial, onDismiss,
 }: StartScreenProps) {
   return (
     <section className="home">
       <header className="home-logo">
-        <span>Edificio X · Turno nocturno</span>
-        <h1>Ratón <em>Bombero</em></h1>
+        <span>Animales, extintores y buenas ideas</span>
+        <h1>Patitas <em>al Rescate</em></h1>
       </header>
       <div className="home-sheet paper">
         <button type="button" className="home-hero" onClick={onHero} aria-label={`Personaje: ${hero.name}. Cambiar`}>
@@ -49,6 +53,14 @@ export default function StartScreen({
           </span>
           <span className="home-swap">Cambiar</span>
         </button>
+
+        {firstTime && ready && (
+          <div className="home-first" role="note">
+            <p><b>¿Primera vez aquí?</b>El Conejo Científico te enseña a usar los extintores.</p>
+            <button type="button" className="go" onClick={onTutorial}>Ir al tutorial</button>
+            <button type="button" className="no" aria-label="Ahora no" onClick={onDismiss}>✕</button>
+          </div>
+        )}
 
         <button type="button" onClick={onOpenLevels} disabled={!ready} className="home-play">
           <span>

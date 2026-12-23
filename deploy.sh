@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ratón Bombero - despliegue a GitHub Pages (Debian/xfce)
+# Patitas al Rescate - despliegue a GitHub Pages (Debian/xfce)
 # Repo: https://github.com/CoipoNorte/LExtintor
 # Publica la build de Vite en la rama gh-pages.
 
@@ -14,7 +14,7 @@ BRANCH="gh-pages"
 
 echo ""
 echo "=========================================="
-echo "  RATON BOMBERO  //  despliegue gh-pages"
+echo "  PATITAS AL RESCATE  //  despliegue gh-pages"
 echo "=========================================="
 echo ""
 
@@ -58,13 +58,13 @@ if [ ! -f "dist/index.html" ]; then
 fi
 
 echo "[4/5] Publicando dist en la rama $BRANCH..."
-npx --yes gh-pages -d dist -b "$BRANCH" -r "$REPO" -m "Deploy Raton Bombero" -f
+npx --yes gh-pages -d dist -b "$BRANCH" -r "$REPO" -m "Deploy Patitas al Rescate" -f
 echo "[5/5] Guardando cambios del codigo (opcional)..."
 git add .
 if git diff --cached --quiet; then
   echo "       Sin cambios nuevos en el codigo."
 else
-  git commit -m "Actualiza Raton Bombero" >/dev/null
+  git commit -m "Actualiza Patitas al Rescate" >/dev/null
 fi
 # Publica los fuentes aunque no haya cambios nuevos.
 if ! git push -u -f origin main 2>/dev/null; then

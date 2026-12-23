@@ -134,3 +134,10 @@ export function standByScaredRabbit(page: Page): Promise<string> {
     throw new Error("no hay conejos asustados accesibles");
   });
 }
+
+/** Elige un modo con vuelo de entrada (Forestal o tutorial) y se salta el vuelo. */
+export async function enterMode(page: Page, mode: RegExp) {
+  await button(page, mode).click();
+  await button(page, "Saltar").click();
+  await expect(page.locator(".flight")).toHaveCount(0);
+}

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, startRun, test } from "./helpers";
+import { button, enterMode, expect, openMenu, startRun, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Fire = { id: string; hp: number; age: number; fireType: string; spawn: P };
@@ -16,7 +16,7 @@ const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.t
 async function camp(page: Page) {
   await openMenu(page);
   await button(page, /^Iniciar turno/).click();
-  await button(page, /^Forestal/).click();
+  await enterMode(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.camp && !!e.fox)).toBe(true);
 }
 
@@ -44,7 +44,7 @@ test("a los troncos se sube de un salto y las pelotas se patean", async ({ page 
   await expect.poll(() => engine(page, (e) => e.stepY)).toBe(0);
   const start = await engine(page, (e) => { const b = e.balls!.list[1]; e.npcs = e.npcs.filter((n) => n.name === "Nickolai"); e.player.x = b.x + 0.7; e.player.z = b.z + 0.7; return { x: b.x, z: b.z }; });
   await page.keyboard.down("KeyW");
-  await expect.poll(() => engine(page, (e) => e.balls!.list[1])).not.toMatchObject(start);
+  await expect.poll(() => engine(page, (e) => ({ x: e.balls!.list[1].x, z: e.balls!.list[1].z }))).not.toEqual(start);
   await page.keyboard.up("KeyW");
 });
 

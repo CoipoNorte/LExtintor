@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, test } from "./helpers";
+import { button, enterMode, expect, openMenu, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { name: string; role: string | null; rig: { look: { species?: string; cosplay?: string } } };
@@ -18,7 +18,7 @@ async function camp(page: Page, hero?: string) {
   }, hero);
   await openMenu(page);
   await button(page, /^Iniciar turno/).click();
-  await button(page, /^Forestal/).click();
+  await enterMode(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.fox)).toBe(true);
 }
 const talk = (page: Page) => page.locator(".talk-layer");

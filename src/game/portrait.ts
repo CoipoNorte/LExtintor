@@ -5,8 +5,9 @@ import { createHero, type HeroId } from "./hero";
  * Renders the actual in-game characters to PNG data URLs, one per hero,
  * so every picture in the menu shows the real character, not an illustration.
  * Uses one short-lived WebGL context that is released immediately after.
+ * Entre uno y otro devuelve el control: la portada no se queda congelada.
  */
-export function renderHeroPortraits(skins: HeroId[], size = 384): Record<HeroId, string> {
+export async function renderHeroPortraits(skins: HeroId[], size = 384): Promise<Record<HeroId, string>> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
@@ -44,6 +45,7 @@ export function renderHeroPortraits(skins: HeroId[], size = 384): Record<HeroId,
       out[skin] = renderer.domElement.toDataURL("image/png");
       scene.remove(rig.root);
       rig.dispose();
+      await new Promise((next) => setTimeout(next, 40));
     }
   } finally {
     renderer.dispose();

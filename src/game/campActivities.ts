@@ -76,6 +76,7 @@ export interface CampHost {
   /** Personajes del mapa que se pueden reconocer con los binoculares. */
   people: () => Array<{ x: number; z: number; name: string }>;
   toggleNight: () => void;
+  enterTent: (tent: FurnitureDef) => void;
   isNight: () => boolean;
 }
 
@@ -254,7 +255,7 @@ export class CampLife {
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
       case "canoe": return "Navegar";
-      case "tent": return "Acampar";
+      case "tent": return "Carpa";
     }
   }
 
@@ -289,7 +290,7 @@ export class CampLife {
     }
     if (spot.kind === "tent") {
       this.spot = spot;
-      host.ask(host.isNight() ? CAMP_NIGHT_ASK.night : CAMP_NIGHT_ASK.day, [{ id: "camp-sleep", label: "Sí, acampar" }, { id: "close", label: "Ahora no" }]);
+      host.ask(host.isNight() ? CAMP_NIGHT_ASK.night : CAMP_NIGHT_ASK.day, [{ id: "tent-enter", label: "Entrar a la carpa" }, { id: "camp-sleep", label: "Sí, acampar" }, { id: "close", label: "Ahora no" }]);
       return;
     }
     this.spot = spot;
@@ -327,7 +328,12 @@ export class CampLife {
   /** Respuestas de las conversaciones propias. Devuelve true si la atendió. */
   choose(id: string): boolean {
     const { host } = this;
-    if (id === "camp-sleep") {
+    if (id === "tent-enter") {
+      const { item } = this.spot!;
+      this.spot = null;
+      host.closeTalk();
+      host.enterTent(item);
+    } else if (id === "camp-sleep") {
       host.closeTalk();
       this.begin();
       const { item } = this.spot!;

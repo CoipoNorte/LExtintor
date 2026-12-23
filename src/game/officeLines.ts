@@ -1,3 +1,5 @@
+import type { TentTheme } from "./tentLevel";
+
 /** Textos de la oficina en calma: libros, tareas, pequeños gestos y el fantasma. */
 
 /** Clásicos de todo el mundo: título, autoría y lugar. */
@@ -66,3 +68,21 @@ export const WORK_LINES = [
 
 /** El tipo de la sábana. Cada aparición, tres intentos de asustar. */
 export const BUU_LINES = ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me voy."];
+
+/** Pequeños ratos bajo techo en el Forestal. */
+export const INDOOR_LINES = {
+  coffee: ["Calentito y sin prisa. El bosque puede esperar.", "Huele a canela. Anya dice que es secreto; el bote lo pone en la etiqueta.", "Un sorbo, un suspiro. Ya me siento persona. O ratón."],
+  warm: ["Las patas primero, luego la nariz. Así se entra en calor.", "Un fuego en su sitio, con pantalla y alguien cerca. Así, sí.", "Crepita bajito. Parece que cuenta algo y se le olvida el final."],
+  terrarium: ["Un bosque del tamaño de una caja. El caracol va por su segunda vuelta de la semana.", "El vaho sube, se hace gota y vuelve al musgo. Llueve solo aquí dentro.", "Si acercas la cara, los helechos parecen árboles enormes."],
+  trophies: ["Tres copas de rescate y una de tartas. La de tartas brilla más.", "En la base pone: «Campeonato de nudos, 1.º: Anya. 2.º: Olmo»."],
+  map: ["El río rodea el campamento entero. Ahora entiendo por qué se oye siempre.", "Hay una banderita junto al arroyo del sur, y nadie ha escrito qué es."],
+  dream: ["Los sueños buenos bajan por las plumas. Los malos se quedan enredados hasta que sale el sol.", "Gira aunque no haya viento. Mejor no preguntar.", "Cada cuenta es de un verano distinto. Hay muchas."],
+};
+export const GEAR_LINES: Record<TentTheme, string[]> = {
+  viajero: ["Una mochila, un mapa con tres rutas y una guitarra a la que le falta una cuerda. Buen equipaje.", "En el mapa hay una nota: «Aquí vi un ciervo. Él me vio primero»."],
+  arco: ["Arcos descordados y flechas con la punta tapada. Así se guardan.", "Una diana con un solo agujero en el centro. Al lado pone: «No fue suerte». Debajo: «Sí lo fue»."],
+  pesca: ["Un pez disecado… no, es de madera. Tiene cara de saber un secreto.", "Los anzuelos, en su caja y con tapón. Quien pesca aquí tiene cabeza."],
+  auxilios: ["Vendas, suero, manta térmica y un cartel: «Primero, respira. Tú también».", "Botiquín revisado esta semana. Nada caducado, salvo un caramelo."],
+  bomberos: ["Cascos, chaquetas y manguera enrollada. Todo listo para salir en un minuto.", "La aguja del extintor está en verde y el seguro, puesto. Da gusto verlo."],
+  natura: ["Láminas de hojas, frascos con semillas y una lupa enorme. Aquí se mira despacio.", "En el cuaderno pone: «Escarabajo rinoceronte, 9:15. Me ha ignorado con mucha educación»."],
+};

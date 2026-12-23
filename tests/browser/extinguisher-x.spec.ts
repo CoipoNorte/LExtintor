@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, reloadAndContinue, savedRun, startRun, test } from "./helpers";
+import { button, enterMode, expect, reloadAndContinue, savedRun, startRun, test } from "./helpers";
 
 type Inner = {
   level: { extinguisherStations: Array<{ extinguisher: string }> };
@@ -55,7 +55,7 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await button(page, "Pausa").click();
   await button(page, "Guardar y salir").click();
   await button(page, "Continuar turno").click();
-  await button(page, /^Forestal/).click();
+  await enterMode(page, /^Forestal/);
   await button(page, "Abrir menú debug").click();
   await expect(page.getByLabel("Elegir piso")).toHaveCount(0);
   await button(page, "10 focos").click();
@@ -88,7 +88,7 @@ test("el Tipo X no aparece en el piso 99 y se gana al ver el final", async ({ pa
   expect(await stored(page)).toBe("1");
   const download = page.waitForEvent("download");
   await button(page, "Compartir foto").click();
-  expect((await download).suggestedFilename()).toBe("raton-bombero-azotea.png");
+  expect((await download).suggestedFilename()).toBe("patitas-al-rescate-azotea.png");
   await button(page, "Jugar otro turno").click();
   await button(page, "Saltar").click();
   // Ganado, pero apagado: no aparece hasta activarlo, y se puede quitar a mitad de piso.
