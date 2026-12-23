@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
-import { buildFurniture, TOWER_PLATFORM_Y } from "./furniture";
+import { buildFurniture, TOWER_PLATFORM_Y, CABIN_NOOK } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
 import { generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
@@ -19,7 +19,7 @@ import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
-import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, RANGER_LINES, type DuelLevel } from "./campLines";
+import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
 import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, type RabbitLook } from "./rabbitCast";
@@ -32,6 +32,9 @@ import { officeActors, pickMenuScene, type MenuActor, type MenuScene } from "./m
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
 import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
 import { generateScenarioLevel } from "./scenarioLevel";
+import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
+import { riverRibbon } from "./river";
+import { Wildlife } from "./wildlife";
 import { CampLife, type ActivityHud, type CampSpot, type CampSpotKind } from "./campActivities";
 import { BOMBERO_CHAT, CAMPER_MORE, CAMPER_NIGHT, INSTRUCTOR_CHAT, KID_MORE, OFFICE_MORE, RESCUE_MORE, SCENE_NAMES } from "./moreLines";
 
@@ -733,7 +736,8 @@ export class GameEngine {
   private xUsed = false;
   private cheer = 0;
   private idleTimer = 0;
-  private fireAmbientTimer = 0;
+  /** Lo que se oye el foco más cercano, de 0 a 1. */
+  private crackle = 0;
   private rabbitChatterTimer = 0;
 
   private cameraTarget = new THREE.Vector3(0, 0, 0.2);
@@ -944,6 +948,14 @@ export class GameEngine {
       npc.rig.dispose();
     }
     this.rangers = [];
+    this.wild?.dispose();
+    this.wild = null;
+    this.surfaces = null;
+    if (this.reader) {
+      this.actorsGroup.remove(this.reader.root);
+      this.reader.dispose();
+      this.reader = null;
+    }
     this.towerFlags = [];
     this.stairsArrow = null;
     this.stairsRing = null;
@@ -1097,6 +1109,7 @@ export class GameEngine {
       buildFurniture(b, g, item, level.seed);
     }
     this.colliders = levelColliders(level);
+    this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
     if (scenario) this.nav = new NavGrid(level.width, level.depth, this.colliders);
     if (!scenario) this.buildPortalMarkings();
     if (!scenario || cabin) this.buildWallArt();
@@ -1111,7 +1124,9 @@ export class GameEngine {
     this.xStation = null;
     this.syncXStation();
     if (scenario && !cabin) {
-      this.buildRiverFlow();
+      this.buildRiver();
+      this.wild = this.createWildlife();
+      this.buildReader();
       this.buildTowerActors();
     }
     if (tutorial) this.spawnTutorialScientists();
@@ -1358,26 +1373,13 @@ export class GameEngine {
     const g = this.levelGroup;
     const width = this.level.width;
     const depth = this.level.depth;
-    let seed = (this.level.seed ^ 0x27d4eb2f) >>> 0;
-    const rng = () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rng = groundRandom(this.level.seed);
     const ground = def.ground;
     // Cada capa de suelo tiene una altura única por elemento: así ninguna cara
     // queda coplanar con otra y el pasto deja de parpadear (z-fighting).
-    for (let i = 0; i < 120; i++) {
-      const x = -width / 2 + 1.6 + rng() * (width - 3.2);
-      const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
-      b.cylinder(g, x, 0.020 + i * 0.00012, z, 0.8 + rng() * 1.8, 0.008, i % 3 === 0 ? ground.grassDark : ground.grass);
-    }
-    for (let i = 0; i < 90; i++) {
-      const x = -width / 2 + 1.4 + rng() * (width - 2.8);
-      const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
-      b.cylinder(g, x, 0.041 + i * 0.00012, z, 0.7 + rng() * 1.5, 0.007, ground.dirtDark);
-    }
+    const patches = groundPatches(width, depth, rng);
+    patches.grass.forEach((p, i) => b.cylinder(g, p.x, 0.020 + i * 0.00012, p.z, p.r, 0.008, i % 3 === 0 ? ground.grassDark : ground.grass));
+    patches.dirt.forEach((p, i) => b.cylinder(g, p.x, 0.041 + i * 0.00012, p.z, p.r, 0.007, ground.dirtDark));
     // Explanada del centro seguro: plaza de piedra con losas y caminos de
     // piedra hacia los arcos, la casona y la carpa de salida.
     const cx = def.center.x;
@@ -1404,9 +1406,9 @@ export class GameEngine {
     // Sendero en anillo alrededor del centro y caminos anchos a los bordes
     // del norte, oeste y este. Al sur, los caminos llevan a los puentes del río.
     const spokes: Array<[number, number]> = [
-      [cx, cz + 8], [cx, depth / 2 - 1.5],
-      [cx - 8, cz], [-width / 2 + 1.5, cz],
-      [cx + 8, cz], [width / 2 - 1.5, cz],
+      [cx, cz + 8], [cx, depth / 2 - 2.9],
+      [cx - 8, cz], [-width / 2 + 2.6, cz],
+      [cx + 8, cz], [width / 2 - 2.6, cz],
     ];
     const trails: Array<Array<[number, number]>> = [];
     const bridgeX = [-15, 0, 15];
@@ -1449,8 +1451,8 @@ export class GameEngine {
     }
   }
 
-  /** Ondas del río: dos capas de manchas claras que se deslizan río abajo (+x). */
-  private buildRiverFlow() {
+  /** El río entero en una sola cinta cerrada: orilla, agua, fondo y dos capas de ondas. */
+  private buildRiver() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (!def) return;
     let seed = (this.level.seed ^ 0x9e3779b1) >>> 0;
@@ -1460,8 +1462,21 @@ export class GameEngine {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ (t + Math.imul(t ^ (t >>> 14), 61 | t));
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    for (const f of this.level.furniture) {
-      if (f.kind !== "water") continue;
+    const ribbon = (pad: number, y: number, mat: THREE.Material, order = 0) => {
+      const geo = riverRibbon(pad, y);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = order;
+      mesh.userData.dynamic = true;
+      mesh.receiveShadow = !(mat instanceof THREE.MeshBasicMaterial);
+      this.levelGroup.add(mesh);
+      this.levelDisposables.push(geo, mat);
+    };
+    const paint = (color: string) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+    ribbon(0.34, 0.086, paint("#7d6a48"));
+    ribbon(0.16, 0.09, paint("#6b5839"));
+    ribbon(0, 0.094, paint("#3f86a6"));
+    ribbon(-0.34, 0.098, paint("#4b9cbd"));
+    {
       for (let layer = 0; layer < 2; layer++) {
         const canvas = document.createElement("canvas");
         canvas.width = 256;
@@ -1495,25 +1510,42 @@ export class GameEngine {
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.repeat.set(f.w / 4.5, 1);
         const mat = new THREE.MeshBasicMaterial({
           map: tex,
           transparent: true,
           opacity: layer === 0 ? 0.9 : 0.6,
           depthWrite: false,
+          side: THREE.DoubleSide,
         });
-        const geo = new THREE.PlaneGeometry(f.w, f.d - 0.7);
-        geo.rotateX(-Math.PI / 2);
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(f.x, 0.082 + layer * 0.004, f.z);
-        mesh.renderOrder = 1 + layer;
-        mesh.userData.dynamic = true;
-        this.levelGroup.add(mesh);
-        this.levelDisposables.push(tex, mat, geo);
-        // El arroyo ya ha dado la vuelta: corre en sentido contrario.
-        this.riverFlow.push({ mat, speed: (layer === 0 ? 1.7 : 1.0) * (f.id === "forest-stream" ? -0.8 : 1) });
+        ribbon(-0.24, 0.104 + layer * 0.004, mat, 2 + layer);
+        this.levelDisposables.push(tex);
+        this.riverFlow.push({ mat, speed: layer === 0 ? 1.7 : 1.0 });
       }
     }
+  }
+
+  private createWildlife(): Wildlife {
+    return new Wildlife({
+      level: this.level, world: this.levelGroup, player: this.player, puffs: this.puffs, water: this.water,
+      blocked: (x, z, r) => blocksPoint(this.colliders, x, z, r),
+      ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.12, age: 0, size }); },
+      sound: (name, volume) => audio.nature(name, volume),
+      isNight: () => this.night,
+      busy: () => this.scenarioWaveActive || this.fires.length > 0,
+    });
+  }
+
+  /** Anya lee junto a la ventana de atrás de la casona. */
+  private buildReader() {
+    const cabin = this.level.furniture.find((f) => f.kind === "cabin");
+    if (!cabin) return;
+    const rig = createRabbit(this.mobile, { costume: "campero", look: { ...FOX_LOOKS.anya, head: "none", gear: ["scarf", "book"] } });
+    rig.root.scale.setScalar(0.66);
+    rig.root.position.set(cabin.x + cabin.w / 2 - CABIN_NOOK.w / 2 + 0.08, 0.42, cabin.z - cabin.d / 2 + 0.72);
+    // De medio lado: se la reconoce desde el campamento y desde la torre de Olmo.
+    rig.root.rotation.y = 2.35;
+    this.actorsGroup.add(rig.root);
+    this.reader = rig;
   }
 
   /** Torre de observación: conejo vigía con binoculares y banderín verde ondeando. */
@@ -3184,15 +3216,19 @@ export class GameEngine {
   }
 
   private findTalkSpot(npc: { x: number; z: number }): { x: number; z: number } | null {
-    const { x: rx, z: rz } = this.cameraRight;
     const fx = this.cameraDir.x;
     const fz = this.cameraDir.z;
-    const side = (this.player.x - npc.x) * rx + (this.player.z - npc.z) * rz >= 0 ? 1 : -1;
+    const from = Math.atan2(this.player.x - npc.x, this.player.z - npc.z);
+    const front = Math.atan2(fx, fz);
     let hidden: { x: number; z: number } | null = null;
-    for (const s of [side, -side]) for (const front of [0.35, 0, 0.8, -0.5]) {
-      const x = npc.x + rx * s * 1.15 + fx * front;
-      const z = npc.z + rz * s * 1.15 + fz * front;
-      if (this.blocked(x, z, 0.3)) continue;
+    // El hueco más cercano a donde ya estamos, sin tapar a quien habla ni quedar detrás.
+    for (let i = 0; i < 24; i++) {
+      const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12);
+      const view = Math.abs(Math.atan2(Math.sin(a - front), Math.cos(a - front)));
+      if (view < 0.8 || view > 2.2) continue;
+      const x = npc.x + Math.sin(a) * 1.15;
+      const z = npc.z + Math.cos(a) * 1.15;
+      if (this.blocked(x, z, 0.3) || !clearLine(this.level.walls, x, z, npc.x, npc.z)) continue;
       // Mejor donde ningún muro se interponga ante la cámara.
       if (clearLine(this.level.walls, x, z, x + fx * 2.1, z + fz * 2.1)) return { x, z };
       hidden ??= { x, z };
@@ -3321,12 +3357,22 @@ export class GameEngine {
     audio.spray(false);
     const actor = this.speakingActor;
     const spot = this.scenarioDialogue ? this.talkSpot : null;
-    if (spot) {
-      const k = 1 - Math.exp(-9 * dt);
-      this.player.x += (spot.x - this.player.x) * k;
-      this.player.z += (spot.z - this.player.z) * k;
+    const gap = spot ? Math.hypot(spot.x - this.player.x, spot.z - this.player.z) : 0;
+    if (spot && gap > 0.03) {
+      // Unos pasos hacia quien habla, andando de verdad.
+      const step = Math.min(gap, 2.7 * dt);
+      const vx = (spot.x - this.player.x) / gap;
+      const vz = (spot.z - this.player.z) / gap;
+      this.player.x += vx * step;
+      this.player.z += vz * step;
+      if (gap > 0.12) {
+        this.player.vx = vx * 2.7;
+        this.player.vz = vz * 2.7;
+        this.stepAccum += step;
+        if (this.stepAccum > 0.9) { this.stepAccum = 0; this.footstep(this.player.x, this.player.z, 0.6); }
+      }
     }
-    if (actor) this.player.facing = this.talkAngle(this.player, actor);
+    if (actor) this.player.facing = gap > 0.35 ? Math.atan2(this.player.vx, this.player.vz) : this.talkAngle(this.player, actor);
     const tilt = Math.abs(this.padInput.y) > 0.5 ? Math.sign(this.padInput.y) : 0;
     if (tilt && !this.dialoguePadHeld) this.moveDialogueCursor(-tilt);
     this.dialoguePadHeld = tilt !== 0;
@@ -5164,11 +5210,16 @@ export class GameEngine {
     this.updateCamera(0, true);
   }
 
+  /** Pisadas y altura del suelo del mapa actual. */
+  private surfaces: SurfaceMap | null = null;
+  private wild: Wildlife | null = null;
+  private reader: RabbitRig | null = null;
   private climbView = 0;
   private campFocus = 0;
   /** Altura del jugador: peldaños, bancos, canoa o torre. */
   private get playerHeight(): number {
-    return this.climbY + (this.camp?.lift ?? 0) + (this.office?.lift ?? 0);
+    const lift = this.climbY + (this.camp?.lift ?? 0) + (this.office?.lift ?? 0);
+    return lift > 0 || this.camp?.firstPerson ? lift : this.surfaces?.height(this.player.x, this.player.z) ?? 0;
   }
 
   private updateCamera(dt: number, snap = false) {
@@ -5221,8 +5272,9 @@ export class GameEngine {
         this.talkPoint.x = this.player.x + (actor.x - this.player.x) * near;
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
-      const goalX = actor ? this.talkPoint.x : tx;
-      const goalZ = actor ? this.talkPoint.z : tz;
+      const scene = this.camp?.focus;
+      const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
+      const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
       this.cameraTarget.z += (goalZ - this.cameraTarget.z) * k;
       const f = this.talkFocus * this.talkFocus * (3 - 2 * this.talkFocus);
@@ -5231,8 +5283,8 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((this.camp?.active ? 1 : 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
-      halfH *= 1 - 0.26 * this.campFocus * (1 - f);
+      this.campFocus += ((this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
@@ -5415,11 +5467,7 @@ export class GameEngine {
     for (const fire of this.fires) {
       if (fire.age >= 0) crackle = Math.max(crackle, this.hearing(fire.spawn.x, fire.spawn.z, FIRE_HEARING));
     }
-    this.fireAmbientTimer -= dt;
-    if (crackle > 0 && this.fireAmbientTimer <= 0) {
-      audio.sfx("fire-ambient", crackle);
-      this.fireAmbientTimer = 0.35 + Math.random() * (1.6 - crackle);
-    }
+    this.crackle = crackle;
 
     const s = this.level.stairs;
     const ds = Math.hypot(this.player.x - s.x, this.player.z - s.z);
@@ -5618,6 +5666,7 @@ export class GameEngine {
     this.emitHud();
   }
 
+  private rangerTurn = 0;
   private runFade() {
     this.fadeEl.classList.remove("run");
     void this.fadeEl.offsetWidth;
@@ -5666,7 +5715,14 @@ export class GameEngine {
       },
       ask: (text, options) => this.openScenarioDialogue(null, heroInfo(this.heroId).name, text, options),
       closeTalk: () => this.closeScenarioDialogue(),
-      rangerLine: () => this.nextLine("ranger", RANGER_LINES),
+      // Cada torre mezcla su oficio con lo que sabe del otro secreto.
+      rangerLine: (id) => {
+        this.rangerTurn += 1;
+        const [key, own] = id === "forest-tower" ? ["olmo", OLMO_LOVE] as const : ["sabina", SABINA_GOSSIP] as const;
+        return this.rangerTurn % 2 ? this.nextLine("ranger", RANGER_LINES) : this.nextLine(key, own);
+      },
+      route: (from, to) => this.nav?.path(from, to) ?? null,
+      footstep: (x, z, volume) => this.footstep(x, z, volume),
       people: () => this.npcs.map((n) => ({ x: n.x, z: n.z, name: n.camperTrait === undefined ? n.name : n.name.replace(/^Conejo /, "") })),
       toggleNight: () => {
         this.night = !this.night;
@@ -5797,10 +5853,16 @@ export class GameEngine {
         this.stepAccum = 0;
         // Volume based on moving speed: louder when faster
         const stepVol = 0.55 + 0.45 * Math.min(1, moving / 3.9);
-        audio.sfx("step", stepVol);
+        this.footstep(this.player.x, this.player.z, stepVol);
         this.puffs.spawn(this.player.x, 0.06, this.player.z, rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 0.5, 0xe8dcc6, 0.18, 0.4, 0.45);
       }
     }
+  }
+
+  private footstep(x: number, z: number, volume: number) {
+    if (volume <= 0.01) return;
+    audio.footstep(this.surfaces?.at(x, z) ?? "interior", volume);
+    if (this.surfaces?.rustles(x, z)) audio.rustle(volume);
   }
 
   private readInput(): { x: number; y: number } {
@@ -6184,8 +6246,8 @@ export class GameEngine {
         this.animateMenuNpc(npc, t, dt);
         continue;
       }
-      npc.rig.root.position.set(npc.x, npc.y ?? 0, npc.z);
-      const speed = Math.hypot(npc.vx, npc.vz);
+      npc.rig.root.position.set(npc.x, npc.y || (this.surfaces?.height(npc.x, npc.z) ?? 0), npc.z);
+      const speed = npc === this.fox?.npc && this.camp?.palStride ? this.camp.palStride * 3.4 : Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
       const isFox = npc === this.fox?.npc;
@@ -6211,7 +6273,7 @@ export class GameEngine {
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
-        audio.sfx("step", 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
+        this.footstep(npc.x, npc.z, 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
       }
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
@@ -6219,6 +6281,13 @@ export class GameEngine {
 
     if (this.buu) this.animateBuu(t, dt);
     this.camp?.ambient(dt, t);
+    if (running) this.wild?.update(dt, t);
+    if (this.reader) {
+      animateRabbit(this.reader, "walk", false, 0, t + 3, dt, "sit");
+      // De vez en cuando levanta la vista del libro.
+      this.reader.head.rotation.x += Math.sin(t * 0.37) > 0.82 ? -0.12 : 0.22;
+    }
+    audio.fire(running ? Math.max(this.fires.length ? this.crackle : 0, this.camp?.crackle ?? 0) : 0);
     if (running) this.office?.ambient(dt);
     if (this.night) this.animateNight(t);
 

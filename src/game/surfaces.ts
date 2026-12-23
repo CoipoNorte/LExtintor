@@ -1,0 +1,83 @@
+import type { LevelDef } from "./level";
+import { riverAt, riverNear } from "./river";
+import { distanceToTrail } from "./scenarioLevel";
+import { getScenario } from "./scenarios";
+
+/** Lo que se pisa. Cada superficie tiene su propio sonido. */
+export type Surface = "interior" | "dirt" | "wood" | "stone" | "grass" | "wet";
+
+export interface Patch { x: number; z: number; r: number }
+interface Ground { grass: Patch[]; dirt: Patch[] }
+
+/** Manchas de hierba y de tierra del suelo. Mandan en lo que se ve y en lo que suena. */
+export function groundPatches(width: number, depth: number, rng: () => number): Ground {
+  const ground: Ground = { grass: [], dirt: [] };
+  for (let i = 0; i < 120; i++) {
+    const x = -width / 2 + 1.6 + rng() * (width - 3.2);
+    const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
+    ground.grass.push({ x, z, r: 0.8 + rng() * 1.8 });
+  }
+  for (let i = 0; i < 90; i++) {
+    const x = -width / 2 + 1.4 + rng() * (width - 2.8);
+    const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
+    ground.dirt.push({ x, z, r: 0.7 + rng() * 1.5 });
+  }
+  return ground;
+}
+
+/** Mismo azar que usa el dibujo del suelo del Forestal. */
+export function groundRandom(levelSeed: number) {
+  let seed = (levelSeed ^ 0x27d4eb2f) >>> 0;
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export class SurfaceMap {
+  private ground: Ground | null = null;
+  private bridges: LevelDef["furniture"];
+  private plants: LevelDef["furniture"];
+
+  constructor(private level: LevelDef, private indoor: "interior" | "wood" = "interior") {
+    const forest = !!level.scenario && indoor === "interior";
+    this.bridges = level.furniture.filter((f) => f.kind === "bridge");
+    this.plants = level.furniture.filter((f) => f.kind === "undergrowth");
+    if (forest) this.ground = groundPatches(level.width, level.depth, groundRandom(level.seed));
+  }
+
+  /** Siempre devuelve una superficie válida, esté donde esté el personaje. */
+  at(x: number, z: number): Surface {
+    if (!this.ground) return this.indoor;
+    if (this.bridge(x, z)) return "wood";
+    const river = riverAt(riverNear(x, z));
+    if (Math.hypot(river.x - x, river.z - z) < river.width / 2 + 0.75) return "wet";
+    const center = getScenario(this.level.scenario!)?.center;
+    if (center && Math.hypot(x - center.x, z - center.z) < center.radius * 0.6) return "stone";
+    const inside = (p: Patch) => Math.hypot(p.x - x, p.z - z) < p.r;
+    if (distanceToTrail(x, z) < 0.55 || this.ground.dirt.some(inside)) return "dirt";
+    return this.ground.grass.some(inside) || this.rustles(x, z) ? "grass" : "dirt";
+  }
+
+  /** Hay hierbas o arbustos que rozar en ese punto. */
+  rustles(x: number, z: number): boolean {
+    return this.plants.some((f) => Math.hypot(f.x - x, f.z - z) < f.w * 0.5 + 0.12);
+  }
+
+  private bridge(x: number, z: number) {
+    return this.bridges.find((f) => Math.abs(f.x - x) < f.w / 2 && Math.abs(f.z - z) < f.d / 2);
+  }
+
+  /** Altura de las tablas: los puentes de cuerda cuelgan y se hunden en el centro. */
+  height(x: number, z: number): number {
+    const f = this.bridges.length ? this.bridge(x, z) : undefined;
+    if (!f) return 0;
+    const u = Math.abs(z - f.z) / (f.d / 2);
+    return f.variant >= 3 ? ropeDeck(u) * Math.min(1, (1 - u) / 0.12) : 0.13 * Math.min(1, (1 - u) / 0.06);
+  }
+}
+
+/** Perfil del puente de cuerda: `u` es 0 en el centro y 1 en los postes. */
+export const ropeDeck = (u: number) => 0.26 + 0.24 * u * u;

@@ -463,3 +463,12 @@ de luz naranja y verde, y una trama de puntos de `18px`.
 - Buu aparece en una esquina junto al muro de fuera y se va atravesándolo. Tres visitas lo desbloquean.
 - Cada extintor tiene la forma del real (`src/game/extinguisherModel.ts`): banda por agente, bocina ancha y sin manómetro en el CO₂, lanza larga en metales. El mapa usa la misma silueta y los mismos colores (`ExtinguisherMark`).
 - Menús, diálogos y avisos se despegan como un papelito, con un sonido suave (`usePeel`).
+
+## Forestal vivo (0.20)
+
+- El río es un bucle cerrado (`src/game/river.ts`): esa línea manda en el dibujo, en lo que corta el paso y en el viaje en canoa.
+- Los puentes de cuerda cuelgan de verdad: tablas sueltas, agua a la vista y más bajos en el centro. El personaje sigue su altura.
+- Cada superficie tiene su pisada (`src/game/surfaces.ts`): interior, tierra, madera, piedra, hierba y mojado. La maleza añade su roce. Lo desconocido suena a tierra.
+- La fauna (`src/game/wildlife.ts`) decora y reacciona: nunca bloquea, no puntúa y calla durante las oleadas.
+- El fuego suena a soplo y leña, sin notas (`src/game/fireSound.ts`). Una fogata sin atender dura un minuto.
+- Sentarse, asar, pescar y hablar se hacen andando hasta el sitio; al terminar, el personaje se queda donde está.

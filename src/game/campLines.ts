@@ -31,6 +31,7 @@ export const FOX_TIPS = [
 ];
 
 export const FOX_CHAT = [
+  "A Olmo se le empañan los binoculares cuando mi hermana abre la ventana. Ella dice que será la humedad.",
   "¿Ves esa casona? Dentro manda mi hermana Anya. Le gané una vez al ajedrez y todavía dice que fue el viento.",
   "Mis compañeros dicen que soy joven. Mis botas dicen que llevo cuarenta incendios. Yo digo que ambos tienen razón.",
   "No soy tramposo. Soy eficiente con las normas.",
@@ -65,6 +66,9 @@ export const COSPLAY_CHAT = [
 ];
 
 export const ANYA_CHAT = [
+  "Olmo, el de la torre sur, es el guardabosques más atento que he tenido. Siempre está mirando hacia aquí. ¡Qué profesional!",
+  "Me gusta leer en la ventana de atrás: buena luz y silencio. Alguien deja margaritas en el alféizar. Será cosa de los campistas.",
+  "Olmo me ha pedido prestado otro libro. Le encanta leer, aunque nunca sabe decirme de qué iba.",
   "Aquí se pesca, se rema y se tira con arco. Todo tiene su riesgo y todo tiene su manera. Enseñar la manera es mi trabajo.",
   "A los que llegan con miedo les doy una tarea pequeña. Atar un nudo, llenar un cubo. El miedo se hace más chico cuando las manos saben qué hacer.",
   "Llevo ocho veranos dirigiendo este campamento. Cero tiendas quemadas. Bueno, una. Fue Nickolai, y fue haciendo tostadas.",
@@ -127,6 +131,25 @@ export const CARE_LINES = {
 } satisfies Record<string, string[]>;
 
 /** Charla de los guardabosques. */
+/** Olmo está enamorado de Anya en secreto. Ella no tiene ni idea. */
+export const OLMO_LOVE = [
+  "¿Ves la ventana de atrás de la casona? Anya lee ahí todas las tardes. Lo sé por… seguridad. Vigilancia rutinaria.",
+  "Anya va por el capítulo doce. No es que lo mire. Es que estos binoculares son muy buenos.",
+  "Hoy me ha saludado con la mano. Bueno, estaba espantando una abeja. Pero ha contado como saludo.",
+  "Le escribí una carta a Anya. La dejé en el buzón de sugerencias. Me contestó con un formulario.",
+  "Me sé de memoria el protocolo de incendios, el parte del tiempo y cómo se ríe Anya. Lo último no se lo digas a nadie.",
+  "Un día bajaré, llamaré a su puerta y le diré… que revise el extintor. Que caduca en marzo. Soy muy valiente.",
+  "Me he leído los mismos libros que ella, para tener de qué hablar. Llevo catorce. Hemos hablado del tiempo.",
+  "Cuando Anya enciende la lámpara, el bosque entero parece más en calma. Eso no lo apunto en el parte.",
+  "¿Que si se lo voy a decir? Claro. En cuanto encuentre las palabras, el momento, las flores y otra personalidad.",
+];
+/** Sabina ve las dos torres y la casona: lo sabe todo. */
+export const SABINA_GOSSIP = [
+  "Olmo dice que vigila el sur. Curioso, porque sus binoculares apuntan siempre a la casona.",
+  "Le mandé a Olmo un mensaje con banderines: «díselo ya». Me contestó «viento flojo del oeste».",
+  "Anya cree que Olmo es muy aplicado. Le va a dar una medalla a la vigilancia. Pobre Olmo.",
+  "Yo no cuento secretos. Solo digo que alguien plantó margaritas justo delante de cierta ventana.",
+];
 export const RANGER_LINES = [
   "En la escalera, siempre tres apoyos: dos patas y una mano, o al revés. Llevo años sin un susto.",
   "Nadie puede vigilarlo todo, ni desde aquí arriba. Por eso somos muchos mirando.",
@@ -153,6 +176,11 @@ export const WATCH_LINES = {
   people: ["Lleva ahí un buen rato, tan feliz.", "Siempre saluda cuando pasa.", "Hoy tiene cara de haber merendado bien.", "Buena gente. Un poco despistada, como todos aquí."],
 };
 /** Lo que se reconoce con los binoculares: nombre, sitio y comentario. */
+/** Lo que solo Olmo dice al enfocar la ventana de Anya. */
+export const OLMO_SIGHT = [
+  "Esa es… la ventana de Anya. Está leyendo. Pasa una página cada cuarenta segundos. Es un dato técnico.",
+  "Baja un poco los binoculares, que se va a dar cuenta. Aunque nunca se da cuenta. Nunca.",
+];
 export const SIGHTS: Array<[id: string, x: number, y: number, z: number, text: string]> = [
   ["casona", -5.8, 1.3, -4.9, "La casona de Anya. Si sale humo de la chimenea, hay té. Si sale mucho, cocina Nickolai."],
   ["bomberos", -6.8, 0.8, 5.0, "La carpa roja es la de los bomberos. La más ordenada del campamento, y con razón."],

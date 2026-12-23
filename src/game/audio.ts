@@ -1,7 +1,11 @@
+import { FireSound } from "./fireSound";
+import type { Surface } from "./surfaces";
+import type { NatureSfx } from "./wildlife";
 import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
-type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "fire-ambient" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
+
 export type OfficeSfx = "page" | "flip" | "bubbles" | "bowl" | "disco" | "boo" | "pop" | "peel";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
@@ -309,9 +313,9 @@ export class AudioEngine {
     osc.stop(t + dur + 0.02);
   }
 
-  private burst(dur: number, frequency: number, type: BiquadFilterType, vol: number, sweep = 0) {
+  private burst(dur: number, frequency: number, type: BiquadFilterType, vol: number, sweep = 0, delay = 0) {
     if (!this.ctx || !this.master || !this.noise) return;
-    const t = this.ctx.currentTime;
+    const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
     const filter = this.ctx.createBiquadFilter();
@@ -328,6 +332,91 @@ export class AudioEngine {
   }
 
   /** Sonidos suaves de la oficina en calma y de la interfaz. */
+  private hearth: FireSound | null = null;
+  /** Hoguera continua: el motor dice lo cerca que está el fuego, de 0 a 1. */
+  fire(level: number) {
+    if (!this.ctx || !this.master || (level <= 0 && !this.hearth)) return;
+    this.hearth ??= new FireSound(this.ctx, this.master);
+    this.hearth.set(level * this.fireVolume);
+  }
+
+  /** Una pisada. Toda superficie desconocida suena a tierra: nunca se queda muda. */
+  footstep(surface: Surface, volume = 1) {
+    if (surface === "interior") { this.sfx("step", volume); return; }
+    const v = this.stepVolume * volume;
+    if (v < 0.01) return;
+    const vary = 0.9 + Math.random() * 0.2;
+    switch (surface) {
+      case "wood":
+        this.tone(168 * vary, 0, 0.09, "triangle", 0.13 * v);
+        this.tone(252 * vary, 0, 0.05, "sine", 0.07 * v);
+        this.burst(0.04, 900, "bandpass", 0.06 * v);
+        break;
+      case "stone":
+        this.burst(0.035, 2300 * vary, "bandpass", 0.13 * v);
+        this.tone(410 * vary, 0, 0.03, "triangle", 0.045 * v);
+        this.tone(130 * vary, 0, 0.05, "sine", 0.06 * v);
+        break;
+      case "grass":
+        this.burst(0.13, 3000 * vary, "bandpass", 0.09 * v, -1300);
+        this.burst(0.07, 480, "lowpass", 0.07 * v);
+        break;
+      case "wet":
+        this.burst(0.12, 760 * vary, "bandpass", 0.13 * v, 1500);
+        if (this.ctx) this.droplet(this.ctx.currentTime + 0.05, 330 + Math.random() * 160, 0.055 * v, 0);
+        break;
+      default:
+        this.burst(0.09, 620 * vary, "lowpass", 0.17 * v, -360);
+        this.burst(0.05, 1700 * vary, "bandpass", 0.035 * v);
+        this.tone(88 * vary, 0, 0.06, "sine", 0.07 * v);
+    }
+  }
+
+  /** Hojas que se rozan al pasar entre la maleza. */
+  rustle(volume = 1) {
+    const v = this.stepVolume * volume;
+    if (v < 0.01) return;
+    this.burst(0.2, 3600 + Math.random() * 1200, "bandpass", 0.09 * v, -1700);
+    this.burst(0.11, 5600, "highpass", 0.03 * v);
+  }
+
+  nature(name: NatureSfx, v = 1) {
+    if (!this.ctx || v < 0.02) return;
+    const now = this.ctx.currentTime;
+    if (name === "chirp") {
+      const base = 2100 + Math.random() * 1100;
+      const notes = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < notes; i++) this.tone(base * [1, 1.19, 0.94, 1.33, 1.12][(i + notes) % 5], i * (0.1 + Math.random() * 0.04), 0.075, "sine", 0.045 * v);
+    } else if (name === "cricket") for (let i = 0; i < 5; i++) this.tone(4100 + (i % 2) * 60, i * 0.065, 0.035, "sine", 0.016 * v);
+    else if (name === "croak") for (let i = 0; i < 6; i++) this.tone(150 + (i % 3) * 16, i * 0.035 + (i > 2 ? 0.09 : 0), 0.045, "triangle", 0.085 * v);
+    else if (name === "plop") { this.droplet(now, 260, 0.13 * v, 0); this.burst(0.12, 900, "bandpass", 0.07 * v, 600); }
+    else if (name === "flutter") for (let i = 0; i < 5; i++) this.burst(0.05, 1300 + i * 160, "bandpass", 0.05 * v, 0, i * 0.065);
+    else this.swell(4.4, 0.075 * v);
+  }
+
+  /** Racha de viento: ruido que crece, se abre y se va. */
+  private swell(seconds: number, vol: number) {
+    if (!this.ctx || !this.master || !this.noise) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 0.6;
+    filter.frequency.setValueAtTime(260, t);
+    filter.frequency.linearRampToValueAtTime(720, t + seconds * 0.45);
+    filter.frequency.linearRampToValueAtTime(300, t + seconds);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(vol, t + seconds * 0.4);
+    gain.gain.linearRampToValueAtTime(vol * 0.6, t + seconds * 0.6);
+    gain.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start(t);
+    src.stop(t + seconds + 0.05);
+  }
+
   office(name: OfficeSfx, volume = 1) {
     if (!this.ctx || volume < 0.02) return;
     const v = volume;
@@ -453,31 +542,6 @@ export class AudioEngine {
         this.tone(130, 0, 0.22, "sine", 0.24);
         this.burst(0.3, 600, "lowpass", 0.3, 900);
         this.tone(1046, 0.03, 0.12, "triangle", 0.09);
-        break;
-      case "fire-ambient":
-        // Chisporroteo de hoguera; el motor decide cuándo y a qué distancia.
-        if (vol > 0.01) {
-          const sparkVol = 0.12 * this.fireVolume * vol;
-          // High-frequency spark/crack sound
-          this.tone(800 + Math.random() * 400, 0, 0.04, "triangle", sparkVol);
-          this.tone(1200 + Math.random() * 300, 0.02, 0.03, "square", sparkVol * 0.5);
-          // A tiny burst of noise for the "pop"
-          if (this.ctx && this.master && this.noise) {
-            const t = this.ctx.currentTime;
-            const src = this.ctx.createBufferSource();
-            src.buffer = this.noise;
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = "highpass";
-            filter.frequency.value = 2000;
-            const gain = this.ctx.createGain();
-            gain.gain.setValueAtTime(0.06 * this.fireVolume * vol, t);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-            src.connect(filter).connect(gain).connect(this.master);
-            src.start(t);
-            src.stop(t + 0.04);
-            src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
-          }
-        }
         break;
       case "rabbit-chatter":
         // Rabbits only make soft footstep sounds like the main character

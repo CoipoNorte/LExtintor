@@ -6,8 +6,10 @@ import type { FxLayer } from "./fx";
 import type { HeroKind } from "./hero";
 import type { FurnitureDef, LevelDef } from "./level";
 import type { ParticlePool } from "./particles";
-import { ARCHERY_RANGE, STREAM } from "./scenarioLevel";
-import { CAMP_NIGHT_ASK, CARE_LINES, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
+import type { NavPoint } from "./navgrid";
+import { ARCHERY_RANGE } from "./scenarioLevel";
+import { RIVER_LENGTH, riverAt, riverNear } from "./river";
+import { CAMP_NIGHT_ASK, CARE_LINES, OLMO_SIGHT, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
 import { SCENE_NAMES } from "./moreLines";
 
 /**
@@ -16,7 +18,7 @@ import { SCENE_NAMES } from "./moreLines";
  * Este módulo lleva la lógica y sus objetos; el motor le presta el mundo.
  */
 export type CampSpotKind = "fire" | "grill" | "archery" | "fishing" | "sit" | "tower" | "canoe" | "tent";
-type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "sleep" | "roast" | "taste" | "bow" | "fish" | "sit" | "leave";
+type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "sleep" | "roast" | "taste" | "bow" | "fish" | "sit" | "walk" | "hop";
 
 export interface ActivityHud {
   kind: CampSpotKind;
@@ -67,7 +69,10 @@ export interface CampHost {
   talkRanger: (towerId: string, text: string, options: Array<{ id: string; label: string }>) => void;
   ask: (text: string, options: Array<{ id: string; label: string }>) => void;
   closeTalk: () => void;
-  rangerLine: () => string;
+  rangerLine: (towerId: string) => string;
+  /** Camino andando hasta un punto, o null si no se puede llegar. */
+  route: (from: NavPoint, to: NavPoint) => NavPoint[] | null;
+  footstep: (x: number, z: number, volume: number) => void;
   /** Personajes del mapa que se pueden reconocer con los binoculares. */
   people: () => Array<{ x: number; z: number; name: string }>;
   toggleNight: () => void;
@@ -75,6 +80,11 @@ export interface CampHost {
 }
 
 export interface CampSpot { kind: CampSpotKind; x: number; z: number; reach: number; item: FurnitureDef }
+/** Un asiento: dónde se sienta, a qué altura y por dónde se sube y se baja. */
+interface Seat { x: number; z: number; y: number; facing: number; foot: NavPoint; up?: boolean }
+interface Walker { body: Body; path: NavPoint[]; facing: number; stride: number; stuck: number }
+/** Segundos que arde una fogata sin que nadie la use. */
+export const FIRE_LASTS = 60;
 export interface CampPose { eating: boolean; cheer: boolean; sit: boolean; hidden: boolean; walk: number }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -118,7 +128,12 @@ export class CampLife {
   lift = 0;
   /** Cámara propia de las vistas en primera persona. */
   readonly eye = new THREE.PerspectiveCamera(38, 1, 0.12, 170);
-  private lit = new Set<string>();
+  /** Fogatas encendidas y lo que les queda si nadie las atiende. */
+  private lit = new Map<string, number>();
+  /** A quién le toca andar o saltar al asiento, y qué viene después. */
+  private walkers: Walker[] = [];
+  private after: (() => void) | null = null;
+  private seats: { me: Seat; pal: Seat } | null = null;
   private phase: Phase | null = null;
   private spot: CampSpot | null = null;
   private time = 0;
@@ -167,7 +182,7 @@ export class CampLife {
   // Canoa.
   private boat: THREE.Group | null = null;
   private paddle: THREE.Mesh | null = null;
-  private legs: Array<{ x0: number; x1: number; z: number; time: number }> = [];
+  private legs: Array<{ from: number; to: number; time: number }> = [];
   private leg = 0;
   private lines = new Map<string, number>();
 
@@ -187,10 +202,27 @@ export class CampLife {
       eating: this.phase === "taste" && this.time < 1.3 || this.nibble > 0,
       cheer: this.joy > 0 && !(this.phase === "taste" && this.time < 1.3),
       sit: this.phase === "sit" || this.phase === "sail",
-      walk: this.phase === "climb" || this.phase === "descend" ? 0.6 : this.phase === "sleep" && this.time < 0.45 ? 0.5 : 0,
+      walk: this.phase === "walk" && this.walkers[0]?.path.length ? 0.72 : this.phase === "climb" || this.phase === "descend" ? 0.6 : this.phase === "sleep" && this.time < 0.45 ? 0.5 : 0,
       hidden: this.firstPerson || (this.phase === "sleep" && this.time > 0.45),
     };
   }
+
+  /** Cuánto se acerca la cámara: lo que se hace con las manos se mira más de cerca. */
+  get closeness(): number {
+    if (!this.phase) return 0;
+    return ["fire", "grill", "fishing"].includes(this.spot?.kind ?? "") ? 0.46 : this.spot?.kind === "canoe" ? 0.16 : 0.3;
+  }
+
+  /** Centro de la escena: entre quien juega y lo que tiene entre manos. */
+  get focus(): NavPoint | null {
+    if (!this.phase || !this.spot || !["fire", "grill", "fishing", "sit"].includes(this.spot.kind)) return null;
+    const { player } = this.host;
+    const f = this.spot.kind === "fishing" ? this.forward() : { x: 0, z: 0 };
+    return { x: (player.x + this.spot.x) / 2 + f.x * 0.7, z: (player.z + this.spot.z) / 2 + f.z * 0.7 };
+  }
+
+  /** Paso de quien acompaña mientras va a su sitio, de 0 a 1. */
+  get palStride() { return this.phase === "walk" && this.walkers[1]?.path.length ? 0.72 : 0; }
 
   /** Lo que hace quien acompaña mientras tanto. */
   palPose(): "sit" | "cheer" | "dance" | "talk" | undefined {
@@ -246,7 +278,7 @@ export class CampLife {
     const { host } = this;
     const { player } = host;
     if (spot.kind === "fire" && !this.lit.has(spot.item.id)) {
-      this.lit.add(spot.item.id);
+      this.lit.set(spot.item.id, FIRE_LASTS);
       host.audio.sfx("spread", 0.3);
       for (let i = 0; i < 12; i++) host.embers.spawn(spot.x + rand(-0.2, 0.2), 0.3, spot.z + rand(-0.2, 0.2), rand(-0.6, 0.6), rand(0.8, 2), rand(-0.6, 0.6), 0.9, 0xffb347, 0.09, 0.02, 1);
       this.care("fire");
@@ -302,7 +334,7 @@ export class CampLife {
       host.closeTalk();
       this.startWatch();
     } else if (id === "tower-talk") {
-      host.talkRanger(this.spot!.item.id, host.rangerLine(), [{ id: "tower-talk", label: "Cuéntame más" }, { id: "tower-watch", label: "Binoculares" }, { id: "tower-down", label: "Bajar" }]);
+      host.talkRanger(this.spot!.item.id, host.rangerLine(this.spot!.item.id), [{ id: "tower-talk", label: "Cuéntame más" }, { id: "tower-watch", label: "Binoculares" }, { id: "tower-down", label: "Bajar" }]);
     } else if (id === "tower-down") {
       host.closeTalk();
       host.fade();
@@ -324,7 +356,8 @@ export class CampLife {
       this.standOnTower();
       this.set("perch");
       this.rangerMenu(false);
-    } else if (this.phase && ["roast", "taste", "bow", "fish", "sit"].includes(this.phase)) {
+    } else if (this.phase && ["walk", "sit"].includes(this.phase) && this.seats) this.standUp();
+    else if (this.phase && ["roast", "taste", "bow", "fish", "walk"].includes(this.phase)) {
       const fire = (this.phase === "roast" || this.phase === "taste") && this.spot?.kind === "fire" ? this.spot : null;
       this.finish();
       if (fire) this.putOut(fire);
@@ -335,12 +368,15 @@ export class CampLife {
   finish(at?: { x: number; z: number }) {
     const { player, pal } = this.host;
     if (this.firstPerson) this.host.fade();
-    const home = at ?? this.back;
+    // Lo que se hace a pie termina donde se está; solo se vuelve si no hay hueco.
+    const stay = !at && !this.firstPerson && this.lift === 0 && !this.host.blocked(player.x, player.z, 0.3);
+    const home = at ?? (stay ? null : this.back);
     if (home) { player.x = home.x; player.z = home.z; }
-    if (this.back && !at) player.facing = this.back.facing;
+    if (this.back && !at && !stay) player.facing = this.back.facing;
     const friend = pal();
     if (friend) {
-      const spot = at ? this.beside(at.x, at.z, 0.9) : this.palBack;
+      const settled = stay && !this.host.blocked(friend.x, friend.z, 0.3);
+      const spot = settled ? null : at ? this.beside(at.x, at.z, 0.9) : this.palBack;
       if (spot) { friend.x = spot.x; friend.z = spot.z; }
       friend.y = 0;
     }
@@ -349,11 +385,26 @@ export class CampLife {
     this.phase = null;
     this.spot = null;
     this.back = this.palBack = null;
+    this.walkers = [];
+    this.after = null;
+    this.seats = null;
     this.result = null;
     this.caption = null;
     this.joy = 0;
     this.nibble = 0;
     this.clearProps();
+  }
+
+  /** Lo que se oye arder desde donde está el jugador, de 0 a 1. */
+  get crackle(): number {
+    const { player } = this.host;
+    let level = this.spot?.kind === "grill" && this.phase === "roast" ? 0.4 : 0;
+    for (const spot of this.spots) {
+      if (!this.lit.has(spot.item.id)) continue;
+      const near = Math.hypot(player.x - spot.x, player.z - spot.z);
+      if (near < 4) level = Math.max(level, (1 - near / 4) ** 1.2 * 0.8);
+    }
+    return level;
   }
 
   /** Al irse, la fogata se apaga con agua: nunca se deja sola. */
@@ -474,14 +525,22 @@ export class CampLife {
   ambient(dt: number, time: number) {
     const { host } = this;
     for (const spot of this.spots) {
-      if (!this.lit.has(spot.item.id)) continue;
-      const s = 0.62 + Math.sin(time * 5 + spot.x) * 0.04;
+      const left = this.lit.get(spot.item.id);
+      if (left === undefined) continue;
+      // Sin nadie que la atienda, la leña se consume en un minuto.
+      const tended = this.phase !== null && this.spot === spot;
+      const rest = tended ? FIRE_LASTS : left - dt;
+      this.lit.set(spot.item.id, rest);
+      if (rest <= 0) {
+        this.lit.delete(spot.item.id);
+        for (let i = 0; i < 9; i++) host.puffs.spawn(spot.x + rand(-0.15, 0.15), 0.3, spot.z + rand(-0.15, 0.15), rand(-0.15, 0.15), rand(0.5, 1), rand(-0.15, 0.15), rand(1, 1.8), 0xb9b2a6, 0.16, 0.6, 0.4);
+        continue;
+      }
+      const s = (0.3 + 0.7 * Math.min(1, rest / 14)) * 0.62 + Math.sin(time * 5 + spot.x) * 0.04;
       host.fx.flame(spot.x, 0.16, spot.z, 0.8 * s, 1.25 * s, 0.31, 0.8);
       host.fx.flame(spot.x + 0.13, 0.12, spot.z - 0.13, 0.5 * s, 0.8 * s, 0.77, 0.7);
       host.fx.glow(spot.x, 0.06, spot.z, host.isNight() ? 6.4 : 3.2, 0.36 + Math.sin(time * 9) * 0.04, true);
       if (Math.random() < dt * 5) host.embers.spawn(spot.x + rand(-0.2, 0.2), 0.4, spot.z + rand(-0.2, 0.2), rand(-0.3, 0.3), rand(0.7, 1.5), rand(-0.3, 0.3), rand(0.6, 1.2), 0xffa347, 0.07, 0.02, 1);
-      const near = Math.hypot(host.player.x - spot.x, host.player.z - spot.z);
-      if (near < 3.6 && Math.random() < dt * 2.4) host.audio.sfx("fire-ambient", (1 - near / 3.6) * 0.8);
     }
     if (this.spot?.kind === "grill" && this.phase === "roast") host.fx.glow(this.spot.x, 0.95, this.spot.z, 1.5, 0.42 + Math.sin(time * 8) * 0.06);
     const c = this.caption;
@@ -510,9 +569,14 @@ export class CampLife {
       case "bow": this.shoot(dt, move); break;
       case "fish": this.fish(dt); break;
       case "sit":
-        if (this.time > 0.6 && (Math.hypot(move.x, move.y) > 0.4 || this.pressed)) { this.finish(); break; }
+        if (this.time > 0.6 && (Math.hypot(move.x, move.y) > 0.4 || this.pressed)) { this.standUp(); break; }
         if (this.time > 3 && Math.floor(this.time / 11) !== Math.floor((this.time - dt) / 11)) { if (Math.random() < 0.45) this.nibble = 1.4; else this.say("sit"); }
         break;
+      case "walk":
+        if (this.time > 0.35 && !this.seats?.me.up && Math.hypot(move.x, move.y) > 0.6) { this.finish(); break; }
+        this.walk(dt);
+        break;
+      case "hop": this.hop(dt); break;
       case "watch": this.watch(dt, move); break;
       case "sail": this.sail(dt); break;
       case "sleep": this.sleep(dt); break;
@@ -539,7 +603,7 @@ export class CampLife {
     player.facing = Math.PI;
     player.x = item.x;
     player.z = item.z + item.d / 2 + 0.42 - (up > 0.9 ? (up - 0.9) * 6 : 0);
-    if (Math.floor(k * 7) !== Math.floor(((this.time - this.step) / total) * 7)) audio.sfx("step", 0.7);
+    if (Math.floor(k * 7) !== Math.floor(((this.time - this.step) / total) * 7)) audio.footstep("wood", 0.8);
     if (k < 1) return;
     if (dir > 0) {
       this.standOnTower();
@@ -585,6 +649,7 @@ export class CampLife {
       const angle = to.normalize().angleTo(dir);
       if (angle < best.angle) best = { id, angle, text: text() };
     };
+    if (item.id === "forest-tower") consider("ventana", -4.4, 1.05, -6.4, () => this.next("olmo", OLMO_SIGHT));
     for (const [id, x, y, z, text] of SIGHTS) consider(id, x, y, z, () => text);
     for (const who of this.host.people()) consider(who.name, who.x, 0.6, who.z, () => `Mira, es ${who.name}. ${this.next("who", WATCH_LINES.people)}`);
     this.gaze = best.id === this.gaze.id ? { id: best.id, time: this.gaze.time + dt } : { id: best.id, time: 0 };
@@ -603,20 +668,20 @@ export class CampLife {
 
   // ------------------------------------------------------------------ asar
   private startRoast() {
-    const { player } = this.host;
     const { x, z, kind } = this.spot!;
     const front = Math.atan2(this.host.cameraDir.x, this.host.cameraDir.z);
     // De lado a la cámara: se ve la cara, el fuego y la comida.
     const at = this.beside(x, z, kind === "grill" ? 1.05 : 1.1, front + 1.95);
-    player.x = at.x;
-    player.z = at.z;
-    player.facing = Math.atan2(x - at.x, z - at.z);
     const other = this.beside(x, z, 1.25, front - 1.95);
-    this.placePal(other.x, other.z, Math.atan2(x - other.x, z - other.z));
+    this.walkTo({ ...at, facing: Math.atan2(x - at.x, z - at.z) }, { ...other, facing: Math.atan2(x - other.x, z - other.z) }, () => this.lightRoast(kind === "fire", front));
+  }
+
+  private lightRoast(fire: boolean, front: number) {
+    const { x, z } = this.spot!;
     this.food = new THREE.Group();
     this.stick = this.mesh(this.props, new THREE.CylinderGeometry(0.014, 0.018, 1, 6), "#a8794f");
     this.newFood();
-    if (kind === "fire") {
+    if (fire) {
       // El cubo de agua, siempre a mano.
       const spot = this.beside(x, z, 0.95, front + 0.5);
       const bucket = this.mesh(this.props, new THREE.CylinderGeometry(0.13, 0.1, 0.22, 14), "#5f8fb0");
@@ -682,7 +747,6 @@ export class CampLife {
       if (this.smoke <= 0) {
         this.smoke = 0.3 - Math.min(0.16, (this.heat / this.boom) * 0.16);
         host.puffs.spawn(x + rand(-0.06, 0.06), top + 0.1, z + rand(-0.06, 0.06), rand(-0.1, 0.1), rand(0.6, 0.9), rand(-0.1, 0.1), 1.1, this.heat > this.boom + ROAST_WINDOW ? 0x3a322d : 0xd8d2c8, 0.09, 0.32, 0.5);
-        if (Math.random() < 0.5) host.audio.sfx("fire-ambient", 0.5);
       }
       if (!this.boomed && this.heat >= this.boom) {
         this.boomed = true;
@@ -722,15 +786,15 @@ export class CampLife {
   }
 
   private startFishing() {
-    const { player } = this.host;
     const { x, z } = this.spot!;
     const f = this.forward();
     // Al lado de la caña apoyada, mirando al agua.
     const side = this.host.blocked(x + 0.65, z - f.z * 0.15, 0.24) ? -0.65 : 0.65;
-    player.x = x + side;
-    player.z = z - f.z * 0.1;
-    player.facing = Math.atan2(f.x, f.z);
-    this.placePal(x - side * 1.2, z - f.z * 0.35, player.facing);
+    const facing = Math.atan2(f.x, f.z);
+    this.walkTo({ x: x + side, z: z - f.z * 0.1, facing }, { x: x - side * 1.2, z: z - f.z * 0.35, facing }, () => this.castOff());
+  }
+
+  private castOff() {
     this.stick = this.mesh(this.props, new THREE.CylinderGeometry(0.01, 0.022, 1, 6), "#a8714a");
     this.bobber = this.mesh(this.props, new THREE.SphereGeometry(0.07, 12, 10), "#e2543f");
     const cap = this.mesh(this.bobber, new THREE.SphereGeometry(0.055, 12, 10), "#fff8ea");
@@ -761,7 +825,7 @@ export class CampLife {
     const pull = this.cast === "bite" ? Math.sin(this.time * 40) * 0.05 : 0;
     const hand = new THREE.Vector3(player.x + f.x * 0.26, 0.5, player.z + f.z * 0.26);
     const tip = new THREE.Vector3(player.x + f.x * 1.2, (this.cast === "bite" ? 1.12 : 1.36) + pull, player.z + f.z * 1.2);
-    const float = { x: player.x + f.x * (this.spot!.z > 15 ? 1.3 : 2.35), z: player.z + f.z * (this.spot!.z > 15 ? 1.3 : 2.35) };
+    const float = { x: player.x + f.x * (this.spot!.z > 15 ? 1.45 : 2.35), z: player.z + f.z * (this.spot!.z > 15 ? 1.45 : 2.35) };
     const { bobber } = this;
     if (!bobber || !this.stick || !this.line) return;
     let y = 0.13 + Math.sin(this.time * 2.6) * 0.018;
@@ -976,45 +1040,145 @@ export class CampLife {
   private startSit() {
     const { host } = this;
     const { item } = this.spot!;
-    const { cameraDir, player } = host;
+    const { cameraDir } = host;
+    const front = Math.atan2(cameraDir.x, cameraDir.z);
+    // Enfrente o al lado: cada vez toca una cosa.
+    const across = Math.random() < 0.5;
+    let me: Seat;
+    let pal: Seat;
     if (item.kind === "log") {
-      const front = Math.atan2(cameraDir.x, cameraDir.z);
-      player.x = item.x - 0.4;
-      player.z = item.z;
-      player.facing = front;
-      this.lift = item.h - 0.12;
-      this.placePal(item.x + 0.45, item.z, front, item.h - 0.12);
+      const y = item.h - 0.12;
+      const swap = Math.random() < 0.5 ? 1 : -1;
+      const place = (along: number): Seat => ({ x: item.x + along, z: item.z, y, facing: front, foot: { x: item.x + along * 1.15, z: item.z + 0.72 } });
+      me = place(across ? 0 : -0.42 * swap);
+      const floor = this.beside(item.x, item.z, 1.45, front);
+      pal = across ? { ...floor, y: 0, facing: Math.atan2(item.x - floor.x, item.z - floor.z), foot: floor } : place(0.44 * swap);
     } else {
-      // El banco del fondo: de cara a la mesa y a la cámara.
+      // El banco del fondo mira a la mesa y a la cámara; el otro queda enfrente.
       const nx = Math.sin(item.rot);
       const nz = Math.cos(item.rot);
       const side = nx * cameraDir.x + nz * cameraDir.z > 0 ? -1 : 1;
-      const at = (along: number) => ({ x: item.x + Math.cos(item.rot) * along + nx * side * item.d * 0.42, z: item.z - Math.sin(item.rot) * along + nz * side * item.d * 0.42 });
-      const facing = Math.atan2(-nx * side, -nz * side);
-      const me = at(-0.42);
-      const other = at(0.45);
-      player.x = me.x;
-      player.z = me.z;
-      player.facing = facing;
-      this.lift = 0.34;
-      this.placePal(other.x, other.z, facing, 0.34);
+      const place = (along: number, bench: number): Seat => {
+        const at = (out: number) => ({ x: item.x + Math.cos(item.rot) * along + nx * bench * out, z: item.z - Math.sin(item.rot) * along + nz * bench * out });
+        return { ...at(item.d * 0.42), y: 0.34, facing: Math.atan2(-nx * bench, -nz * bench), foot: at(item.d / 2 + 0.42) };
+      };
+      me = place(-0.42, side);
+      pal = across ? place(0.42, -side) : place(0.45, side);
     }
-    host.audio.sfx("thud", 0.4);
-    this.set("sit");
-    this.say("sit");
+    for (const seat of [me, pal]) if (host.blocked(seat.foot.x, seat.foot.z, 0.28)) seat.foot = this.beside(seat.x, seat.z, 0.95, seat.facing);
+    this.seats = { me, pal };
+    this.walkTo({ ...me.foot, facing: me.facing }, { ...pal.foot, facing: pal.facing }, () => { me.up = true; this.set("hop"); });
+  }
+
+  /** Bajan del asiento por donde están y se quedan allí. */
+  private standUp() {
+    if (this.phase === "walk") { this.finish(); return; }
+    if (!this.seats) return;
+    this.seats.me.up = false;
+    this.set("hop");
+  }
+
+  /** Saltito al asiento o de vuelta al suelo. */
+  private hop(dt: number) {
+    const { me, pal } = this.seats!;
+    const total = 0.36;
+    const k = clamp(this.time / total, 0, 1);
+    const u = me.up ? k : 1 - k;
+    const place = (body: Body, seat: Seat) => {
+      body.x = seat.foot.x + (seat.x - seat.foot.x) * u;
+      body.z = seat.foot.z + (seat.z - seat.foot.z) * u;
+      body.facing = me.up ? seat.facing : Math.atan2(seat.foot.x - seat.x || Math.sin(seat.facing), seat.foot.z - seat.z || Math.cos(seat.facing));
+      return seat.y * u + Math.sin(k * Math.PI) * 0.24;
+    };
+    this.lift = place(this.host.player, me);
+    const friend = this.host.pal();
+    if (friend) friend.y = place(friend, pal);
+    if (k < 1) return;
+    if (this.time - dt < total) this.host.audio.sfx("thud", 0.35);
+    if (me.up) {
+      this.lift = me.y;
+      if (friend) friend.y = pal.y;
+      this.set("sit");
+      this.say("sit");
+    } else {
+      this.lift = 0;
+      this.finish();
+    }
+  }
+
+  // ------------------------------------------------------------------ andar
+  /** Cada uno va por su camino hasta su sitio; al llegar los dos, sigue la escena. */
+  private walkTo(me: Body, pal: Body, then: () => void) {
+    const { host } = this;
+    const friend = host.pal();
+    const walker = (body: Body, goal: Body): Walker => {
+      const path = Math.hypot(goal.x - body.x, goal.z - body.z) < 0.06 ? [] : [...(host.route(body, goal)?.slice(0, -1) ?? []), { x: goal.x, z: goal.z }];
+      return { body, path, facing: goal.facing, stride: 0, stuck: 0 };
+    };
+    this.walkers = [walker(host.player, me)];
+    if (friend) {
+      friend.y = 0;
+      this.walkers.push(walker(friend, pal));
+    }
+    this.after = then;
+    this.set("walk");
+  }
+
+  private walk(dt: number) {
+    let busy = false;
+    this.walkers.forEach((w, i) => {
+      const { body } = w;
+      let left = dt * 2.9;
+      while (w.path.length && left > 0) {
+        const to = w.path[0];
+        const gap = Math.hypot(to.x - body.x, to.z - body.z);
+        if (gap > 0.02) body.facing = turnTo(body.facing, Math.atan2(to.x - body.x, to.z - body.z), dt * 12);
+        const step = Math.min(gap, left);
+        if (gap > 0) { body.x += (to.x - body.x) * step / gap; body.z += (to.z - body.z) * step / gap; }
+        left -= Math.max(step, 0.0001);
+        w.stride += step;
+        if (gap - step < 0.02) w.path.shift();
+      }
+      if (i === 0 && w.stride > 0.62) { w.stride = 0; this.host.footstep(body.x, body.z, 0.8); }
+      if (!w.path.length) body.facing = turnTo(body.facing, w.facing, dt * 12);
+      const turn = Math.abs(Math.atan2(Math.sin(w.facing - body.facing), Math.cos(w.facing - body.facing)));
+      busy ||= w.path.length > 0 || turn > 0.12;
+    });
+    // Nadie espera para siempre: pasados unos segundos, cada uno a su sitio.
+    if (busy && this.time < 6) return;
+    for (const w of this.walkers) {
+      const end = w.path.at(-1);
+      if (end) { w.body.x = end.x; w.body.z = end.z; }
+      w.body.facing = w.facing;
+    }
+    const then = this.after;
+    this.walkers = [];
+    this.after = null;
+    then?.();
   }
 
   // ------------------------------------------------------------------ canoa
   private startCanoe() {
     const { host } = this;
     const { item } = this.spot!;
-    const down = item.z < 15;
-    if (down) {
-      // Tramo del río hasta el siguiente puente y, tras la curva, el arroyo.
-      const gaps = [[-26.8, -18.4], [-11.4, -3.6], [3.6, 11.4], [18.6, 26.8]];
-      const gap = gaps.reduce((a, b) => Math.abs((a[0] + a[1]) / 2 - item.x) <= Math.abs((b[0] + b[1]) / 2 - item.x) ? a : b);
-      this.legs = [{ x0: gap[0], x1: gap[1], z: -14, time: 3.4 }, { x0: 29, x1: 10.8, z: STREAM.z, time: 6 }];
-    } else this.legs = [{ x0: 11, x1: 28, z: STREAM.z, time: 5.4 }, { x0: 11.4, x1: 6.4, z: -14, time: 2.8 }];
+    // Siempre a favor de la corriente: del sur al norte por el este, y del
+    // norte al sur por el oeste. Entre las dos salidas se da la vuelta entera.
+    const start = riverNear(item.x, item.z);
+    const dock = host.level.furniture.filter((f) => f.kind === "canoe" && f.z > 15 !== item.z > 15).sort((a, b) => a.x - b.x)[0];
+    let end = riverNear(dock.x, dock.z);
+    while (end <= start + 8) end += RIVER_LENGTH;
+    // Bajo cada puente hay un corte: se entra por un lado y se sale por el otro.
+    this.legs = [];
+    let from: number | null = start;
+    for (let s = start; s <= end; s += 0.4) {
+      const p = riverAt(s);
+      const under = host.level.furniture.some((f) => f.kind === "bridge" && Math.abs(f.x - p.x) < f.w / 2 + 1.75 && Math.abs(f.z - p.z) < f.d / 2);
+      if (under && from !== null) {
+        if (s - from > 2.5) this.legs.push({ from, to: s, time: (s - from) / 5.2 });
+        from = null;
+      } else if (!under && from === null) from = s;
+    }
+    if (from !== null) this.legs.push({ from, to: end, time: (end - from) / 5.2 + 0.6 });
     this.leg = 0;
     this.boat = new THREE.Group();
     this.props.add(this.boat);
@@ -1035,26 +1199,27 @@ export class CampLife {
     const k = clamp(this.time / leg.time, 0, 1);
     const last = this.leg === this.legs.length - 1;
     // Sale con calma y, al llegar, frena.
-    const e = last ? 1 - (1 - k) ** 1.7 : k ** 1.15;
-    const x = leg.x0 + (leg.x1 - leg.x0) * e;
-    const dir = Math.sign(leg.x1 - leg.x0);
-    const z = leg.z + Math.sin(this.time * 1.1) * 0.07;
+    const e = last ? 1 - (1 - k) ** 1.35 : this.leg === 0 ? k ** 1.15 : k;
+    const p = riverAt(leg.from + (leg.to - leg.from) * e);
+    const { x, z, facing } = p;
+    const fx = Math.sin(facing);
+    const fz = Math.cos(facing);
     const boat = this.boat!;
     boat.position.set(x, 0.02 + Math.sin(this.time * 2.2) * 0.025, z);
-    boat.rotation.set(Math.sin(this.time * 1.9) * 0.04, dir > 0 ? 0 : Math.PI, 0);
+    boat.rotation.set(Math.sin(this.time * 1.9) * 0.04, facing - Math.PI / 2, 0, "YXZ");
     const stroke = this.time * 3;
     this.paddle!.position.set(-0.1, 0.72, 0.42);
     this.paddle!.rotation.set(-0.45, 0, Math.sin(stroke) * 0.55);
     const { player } = host;
-    player.x = x - dir * 0.5;
-    player.z = z;
-    player.facing = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    player.x = x - fx * 0.5;
+    player.z = z - fz * 0.5;
+    player.facing = facing;
     this.lift = 0.24 + boat.position.y;
-    this.placePal(x + dir * 0.55, z, player.facing, this.lift);
+    this.placePal(x + fx * 0.55, z + fz * 0.55, facing, this.lift);
     if (Math.floor(stroke / Math.PI) !== Math.floor((stroke - dt * 3) / Math.PI)) {
       host.audio.sfx("splash", 0.22);
-      this.splash(x, z + 0.55, 5);
-      host.ripple(x - dir * 1.3, z, 0.9);
+      this.splash(x + fz * 0.5, z - fx * 0.5, 5);
+      host.ripple(x - fx * 1.3, z - fz * 1.3, 0.9);
     }
     if (k < 1) return;
     if (!last) {
@@ -1063,10 +1228,9 @@ export class CampLife {
       host.fade();
       return;
     }
-    const down = this.spot!.item.z < 15;
     host.fade();
     host.audio.sfx("splash", 0.4);
-    const shore = down ? { x: 9.6, z: 20.3 } : { x: 6.4, z: -9.7 };
+    const shore = z > 0 ? { x: x - 1.8, z: 20.1 } : { x: x + 2, z: -10 };
     this.finish(host.blocked(shore.x, shore.z, 0.3) ? this.beside(shore.x, shore.z, 0.8) : shore);
     this.say("arrive");
   }
@@ -1117,10 +1281,12 @@ export class CampLife {
       }
       case "watch": return { ...base, view: "binoculars", hint: this.time < 5 ? "Arrastra para mirar." : null, action: this.zoom ? "Alejar" : "Acercar", leave: "Soltar" };
       case "sit": return { ...base, hint: this.time < 3.5 ? "Toca para levantarte." : null, leave: "Levantarse" };
+      case "walk": return { ...base, leave: this.seats?.me.up ? null : "Dejarlo" };
       default: return base;
     }
   }
 }
 
+const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
 const GOLD = new THREE.Color("#b8691f");
 const CHAR = new THREE.Color("#241b17");

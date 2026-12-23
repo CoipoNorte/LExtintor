@@ -66,7 +66,7 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.ok(ropeBridges.every((b) => b.variant >= 3 && b.w < 3), "puentes de cuerda delgados en los extremos");
   const colliders = levelColliders(level);
   const mainRoutes: Array<[number, number, number, number]> = [
-    [-8, 0, 8, 0], [0, -8, 0, 8], [0, 8, 0, 22], [0, -8, 0, -22], [8, 0, 31, 0], [-8, 0, -31, 0],
+    [-8, 0, 8, 0], [0, -8, 0, 8], [0, 8, 0, 20.4], [0, -8, 0, -22], [8, 0, 29.6, 0], [-8, 0, -29.6, 0],
     [0, -8, -15, -10.4], [0, -8, 15, -10.4], [-29.2, 0, -29.2, -22], [29.2, 0, 29.2, -22],
   ];
   for (const [ax, az, bx, bz] of mainRoutes) {

@@ -10,13 +10,14 @@ import {
   type SpawnPoint,
   type WallDef,
 } from "./level";
+import { RIVER } from "./river";
 import { getScenario, type ScenarioId } from "./scenarios";
 
 /**
  * Generador del escenario Forestal: un campamento abierto con un centro
  * seguro en medio. Desde el centro salen caminos anchos a todas las zonas,
- * un río cruza el mapa de oeste a este con dos puentes, y al otro lado está
- * la zona de acampada. Fuera de la valla hay pinos altos para dar profundidad.
+ * un río da la vuelta entera al campamento (ver river.ts) y al sur, cruzando
+ * los puentes, está la zona de acampada. Fuera de la valla hay pinos altos para dar profundidad.
  */
 
 interface SpotSpec {
@@ -34,9 +35,9 @@ interface SpotSpec {
 const WIDTH = 64;
 const DEPTH = 46;
 
-/** Río: banda horizontal en el sur del mapa. Cruza de oeste a este. */
-const RIVER_Z = -14;
-const RIVER_W = 4.6;
+/** Tramo sur del río: el ancho, con todos los puentes. */
+const RIVER_Z = RIVER.south;
+const RIVER_W = RIVER.wide;
 /** Centros (eje x) de los tres puentes de madera que cruzan el río. */
 const BRIDGES = [-15, 0, 15];
 const BRIDGE_W = 5.2;
@@ -46,8 +47,6 @@ const ROPE_BRIDGES = [-29.2, 29.2];
 const ROPE_BRIDGE_W = 2.2;
 const ROPE_BRIDGE_D = 5.8;
 
-/** Arroyo del norte: el río da la vuelta al campamento y vuelve, más estrecho, por detrás del mirador. */
-export const STREAM = { x0: 4.6, x1: WIDTH / 2, z: 21.9, w: 1.5 };
 /** Distancia a la que se dispara con arco, medida desde la diana. */
 export const ARCHERY_RANGE = 5.2;
 
@@ -100,11 +99,11 @@ const RABBIT_SPOTS = [
   { x: -23.5, z: 10.5 },
   { x: -11, z: 4 },
   { x: 12, z: 5 },
-  { x: -27.5, z: 20 },
-  { x: 27, z: 19 },
-  { x: 17.4, z: 20.4 },
-  { x: -17, z: 20.5 },
-  { x: 0, z: 21 },
+  { x: -26.5, z: 18.6 },
+  { x: 26.6, z: 18.6 },
+  { x: 15, z: 19.7 },
+  { x: -15, z: 19.9 },
+  { x: 0, z: 20.1 },
   { x: 7.5, z: 9 },
   { x: -7.5, z: 9.2 },
   // Orillas del río (sin meterse en el agua).
@@ -131,10 +130,10 @@ const PLAYER_START = { x: 0, z: 4.8 };
 
 /** Rutas principales del campamento: nadie ni nada debe cortarlas. */
 const ROUTES: Array<[number, number, number, number]> = [
-  [0, 8, 0, 22],
+  [0, 8, 0, 20.4],
   [0, -8, 0, -22],
-  [8, 0, 31, 0],
-  [-8, 0, -31, 0],
+  [8, 0, 29.6, 0],
+  [-8, 0, -29.6, 0],
   ...BRIDGES.flatMap((bx): Array<[number, number, number, number]> => [
     [0, -8, bx, -10.4],
     [bx, -17.5, bx, -22],
@@ -160,6 +159,11 @@ function distanceToRoute(x: number, z: number): number {
     if (d < best) best = d;
   }
   return best;
+}
+
+/** Distancia al sendero más cercano, contando el anillo del centro. */
+export function distanceToTrail(x: number, z: number): number {
+  return Math.min(distanceToRoute(x, z), Math.abs(Math.hypot(x, z) - 6.4));
 }
 
 /** Setos interiores: tramos cortos junto a los bordes, fuera de los caminos. */
@@ -280,8 +284,15 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   furniture.push({
     id: "forest-tower-north", kind: "tower", x: cx + 7.6, z: cz + 18.2, w: 2.4, d: 2.4, h: 4.2, rot: 0, room: 0, burnable: false, variant: 1,
   }, {
-    id: "forest-stream", kind: "water", x: (STREAM.x0 + STREAM.x1) / 2, z: STREAM.z, w: STREAM.x1 - STREAM.x0, d: STREAM.w, h: 0.08, rot: 0, room: 0, burnable: false, variant: 6,
+    id: "forest-stream-north", kind: "water", x: 0, z: RIVER.north, w: RIVER.side * 2, d: RIVER.narrow, h: 0.08, rot: 0, room: 0, burnable: false, variant: 6,
   });
+  // Los lados: el río se estrecha y cierra la vuelta por el este y el oeste.
+  for (const side of [-1, 1]) {
+    const z0 = RIVER_Z + RIVER_W / 2;
+    furniture.push({
+      id: `forest-stream-${side < 0 ? "west" : "east"}`, kind: "water", x: side * RIVER.side, z: (z0 + RIVER.north) / 2, w: RIVER.narrow, d: RIVER.north - z0, h: 0.08, rot: 0, room: 0, burnable: false, variant: 7,
+    });
+  }
 
   // Río: tramos de agua entre los bordes y todos los puentes. El agua bloquea
   // el paso; solo se cruza por los puentes (madera o cuerda).
@@ -415,7 +426,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   const campDecor: Array<{ kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; rot: number; variant: number }> = [
     { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.1, variant: 0 },
     { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -1.45, variant: 1 },
-    { kind: "target", x: -26.0, z: 21.0, w: 1.2, d: 0.6, h: 1.9, rot: 1.4, variant: 2 },
+    { kind: "target", x: -26.0, z: 20.0, w: 1.2, d: 0.6, h: 1.9, rot: 1.4, variant: 2 },
     { kind: "canoe", x: -8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: 0.05, variant: 0 },
     { kind: "canoe", x: 8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: -0.05, variant: 1 },
     { kind: "canoe", x: -7.5, z: -17.45, w: 3.2, d: 0.95, h: 0.45, rot: 0.06, variant: 2 },
@@ -428,8 +439,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     { kind: "paddle", x: -6.2, z: -17.0, w: 1.1, d: 0.45, h: 0.2, rot: 0.25, variant: 0 },
     { kind: "paddle", x: 5.8, z: -17.05, w: 1.1, d: 0.45, h: 0.2, rot: -0.3, variant: 1 },
     // Embarcadero del arroyo, detrás de la segunda torre.
-    { kind: "canoe", x: 11.4, z: 20.5, w: 3.2, d: 0.95, h: 0.45, rot: 0.04, variant: 3 },
-    { kind: "fishing", x: 5.6, z: 20.75, w: 0.5, d: 1.2, h: 1.1, rot: 0, variant: 1 },
+    { kind: "canoe", x: 11.4, z: 20.35, w: 3.2, d: 0.95, h: 0.45, rot: 0.04, variant: 3 },
+    { kind: "fishing", x: 5.6, z: 20.45, w: 0.5, d: 1.2, h: 1.1, rot: 0, variant: 1 },
     { kind: "ball", x: 4.5, z: 6.2, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 0 },
     { kind: "ball", x: -3.0, z: 5.1, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 1 },
     { kind: "ball", x: 10.6, z: -17.0, w: 0.4, d: 0.4, h: 0.4, rot: 0, variant: 2 },
@@ -506,6 +517,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   let pineIndex = 0;
   const pineRings = [2.2, 5.0, 8.2];
   for (const off of pineRings) {
+    // Del lado de la cámara se plantan más lejos: si no, taparían el río.
+    const near = off + 3.2;
     const spanX = WIDTH + off * 2 + 4;
     const spanZ = DEPTH + off * 2 + 4;
     const step = 3.5;
@@ -529,11 +542,11 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
       });
     };
     for (let x = -spanX / 2; x <= spanX / 2; x += step) {
-      addPine(x, DEPTH / 2 + off);
+      addPine(x, DEPTH / 2 + near);
       addPine(x, -(DEPTH / 2 + off));
     }
     for (let z = -spanZ / 2; z <= spanZ / 2; z += step) {
-      addPine(WIDTH / 2 + off, z);
+      addPine(WIDTH / 2 + near, z);
       addPine(-(WIDTH / 2 + off), z);
     }
   }

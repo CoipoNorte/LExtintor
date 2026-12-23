@@ -175,3 +175,45 @@ test.describe("táctil", () => {
     expect(now.revealed).toBeLessThan(now.text.length);
   });
 });
+
+test("sentarse se hace andando y al levantarse se queda junto al asiento", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "sit");
+  await page.keyboard.press("e");
+  await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { camp: { phase: string } }).camp.phase)).toBe("sit");
+  expect(await engine(page, (e) => e.camp!.lift)).toBeGreaterThan(0.2);
+  await button(page, "Levantarse").click();
+  await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(false);
+  const end = await page.evaluate(() => {
+    const e = window.__engine as unknown as Inner & { blocked(x: number, z: number, r: number): boolean };
+    const seat = e.camp!.spots.find((spot) => spot.kind === "sit")!;
+    return { lift: e.camp!.lift, stuck: e.blocked(e.player.x, e.player.z, 0.3), far: Math.hypot(seat.x - e.player.x, seat.z - e.player.z) };
+  });
+  expect(end.lift).toBe(0);
+  expect(end.stuck).toBe(false);
+  expect(end.far).toBeLessThan(2);
+});
+
+test("una fogata que nadie atiende se apaga sola", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "fire");
+  await page.keyboard.press("e");
+  const lit = () => page.evaluate(() => (window.__engine as unknown as { camp: { lit: Map<string, number> } }).camp.lit.size);
+  await expect.poll(lit).toBe(1);
+  await page.evaluate(() => {
+    const { lit: fires } = (window.__engine as unknown as { camp: { lit: Map<string, number> } }).camp;
+    for (const [id, left] of fires) { if (left > 60) throw new Error("arde más de un minuto"); fires.set(id, 1); }
+  });
+  await expect.poll(lit).toBe(0);
+});
+
+test("las ranas saltan al agua cuando alguien se acerca", async ({ page }) => {
+  await camp(page);
+  type Wild = { player: P; wild: { frogs: Array<P & { state: string }> } };
+  await page.evaluate(() => {
+    const e = window.__engine as unknown as Wild;
+    const frog = e.wild.frogs[0];
+    e.player.x = frog.x; e.player.z = frog.z - Math.sign(frog.z + 14) * -1;
+  });
+  await expect.poll(() => page.evaluate(() => (window.__engine as unknown as Wild).wild.frogs[0].state)).toBe("away");
+});

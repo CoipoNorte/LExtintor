@@ -1,3 +1,4 @@
+import { ropeDeck } from "./surfaces";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
@@ -5,6 +6,8 @@ import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
 export const TOWER_PLATFORM_Y = 2.36;
+/** Rincón de lectura de la casona: medidas de la esquina hueca de atrás. */
+export const CABIN_NOOK = { w: 1.4, d: 1.35 };
 
 export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed = 0) {
   const g = new THREE.Group();
@@ -503,7 +506,61 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       const roofH = f.h - wallH;
       const wallTop = 0.2 + wallH;
       b.box(g, 0, 0.12, 0, f.w + 0.28, 0.24, f.d + 0.28, "#8f8b80");
-      b.box(g, 0, 0.2 + wallH / 2, 0, f.w, wallH, f.d, "#a67c4e");
+      // Cuerpo de la casa en forma de L: la esquina de atrás es el rincón de
+      // lectura de Anya, abierto por dos ventanas (ver CABIN_NOOK).
+      const right = f.w / 2;
+      const back = -f.d / 2;
+      const nookX = right - CABIN_NOOK.w;
+      const nookZ = back + CABIN_NOOK.d;
+      const wallY = 0.2 + wallH / 2;
+      b.box(g, (nookX - right) / 2, wallY, 0, nookX + right, wallH, f.d, "#a67c4e");
+      b.box(g, (nookX + right) / 2, wallY, (nookZ - back) / 2, CABIN_NOOK.w, wallH, -back - nookZ, "#a67c4e");
+      const nx = (nookX + right) / 2;
+      const nz = (nookZ + back) / 2;
+      const sill = 0.44;
+      const head = 0.2;
+      // Por dentro: papel cálido, tarima, alfombra, lámpara y sus libros.
+      b.box(g, nookX + 0.012, wallY, nz, 0.02, wallH, CABIN_NOOK.d, "#f3cf92", false);
+      b.box(g, nx, wallY, nookZ - 0.012, CABIN_NOOK.w, wallH, 0.02, "#f7d9a0", false);
+      b.box(g, nx, 0.25, nz, CABIN_NOOK.w, 0.06, CABIN_NOOK.d, "#c08a55", false);
+      b.box(g, nx, 0.2 + wallH - 0.03, nz, CABIN_NOOK.w, 0.05, CABIN_NOOK.d, "#8a6242", false);
+      for (let row = 0; row < 2; row++) {
+        b.box(g, nookX + 0.11, 0.72 + row * 0.34, nz + 0.12, 0.19, 0.03, 0.9, "#8a5a38", false);
+        for (let k = 0; k < 8; k++) b.box(g, nookX + 0.11, 0.735 + row * 0.34 + 0.1 + (k % 3) * 0.012, nz - 0.27 + k * 0.105, 0.13, 0.2 + (k % 3) * 0.024, 0.07, ["#c9574a", "#5f8fa8", "#e0a63f", "#7ba352", "#9a6fa8"][(k + row * 2) % 5], false);
+      }
+      b.soft(g, nx + 0.1, 0.4, nz + 0.28, 0.72, 0.24, 0.42, "#5f8a6a", 0.06);
+      b.soft(g, nx + 0.1, 0.62, nz + 0.5, 0.72, 0.56, 0.14, "#6f9a78", 0.06);
+      b.sphere(g, nx + 0.1, 1.42, nz, 0.09, "#ffe9a8");
+      // Marcos: antepecho, dintel y esquinas; el hueco queda libre de verdad.
+      for (const [y, h] of [[0.2 + sill / 2, sill], [0.2 + wallH - head / 2, head]]) {
+        b.box(g, nx, y, back + 0.05, CABIN_NOOK.w, h, 0.1, "#a67c4e");
+        b.box(g, right - 0.05, y, nz, 0.1, h, CABIN_NOOK.d, "#a67c4e");
+      }
+      for (const [x, z] of [[nookX + 0.08, back + 0.05], [right - 0.07, back + 0.07], [right - 0.05, nookZ - 0.08]]) b.box(g, x, wallY, z, 0.15, wallH, 0.15, "#7a5638");
+      b.soft(g, nx, 0.2 + sill + 0.02, back - 0.03, CABIN_NOOK.w + 0.1, 0.06, 0.2, "#6b4630", 0.02);
+      b.soft(g, right + 0.03, 0.2 + sill + 0.02, nz, 0.2, 0.06, CABIN_NOOK.d + 0.1, "#6b4630", 0.02);
+      // Cortinas recogidas.
+      for (const s of [-1, 1]) {
+        b.taper(g, nx + s * CABIN_NOOK.w * 0.4, 1.14, back + 0.12, 0.05, 0.09, 0.42, "#d9664a", 8);
+        b.taper(g, right - 0.12, 1.14, nz + s * CABIN_NOOK.d * 0.4, 0.05, 0.09, 0.42, "#d9664a", 8);
+      }
+      // Tablas de los otros tres lados, con las testas de los troncos en las esquinas.
+      for (let i = 0; i < 6; i++) {
+        const y = 0.3 + i * (wallH / 6);
+        const low = y < 0.2 + sill - 0.04 || y > 0.2 + wallH - head;
+        const tone = i % 2 ? "#93693f" : "#b88b59";
+        const from = low ? right : nookX;
+        b.box(g, (from - right) / 2, y, back - 0.02, from + right - 0.06, 0.15, 0.05, tone);
+        b.box(g, -right - 0.02, y, 0, 0.05, 0.15, f.d - 0.06, tone);
+        const near = low ? back : nookZ;
+        b.box(g, right + 0.02, y, (near - back) / 2, 0.05, 0.15, -back - near - 0.06, tone);
+        for (const [x, z] of [[-right, back], [-right, -back], [right, -back], [right, back]]) b.box(g, x, y, z, 0.17, 0.15, 0.17, i % 2 ? "#7a5638" : "#8c6846");
+      }
+      // Pared de atrás: un farol, herramientas y una ventana pequeña.
+      b.box(g, -right * 0.45, 0.98, back - 0.05, 0.62, 0.5, 0.05, "#3f2a1a");
+      b.box(g, -right * 0.45, 0.98, back - 0.075, 0.48, 0.36, 0.03, "#f5d47a");
+      b.box(g, -right * 0.45, 0.98, back - 0.095, 0.04, 0.36, 0.02, "#5a3d26");
+      b.taper(g, -right * 0.02, 0.62, back - 0.12, 0.13, 0.15, 0.3, "#8c6846", 10);
       // Tablas horizontales de la fachada.
       for (let i = 0; i < 4; i++) {
         b.box(g, 0, 0.34 + i * (wallH / 4.4), f.d / 2 + 0.02, f.w - 0.12, 0.07, 0.04, i % 2 ? "#93693f" : "#b08555");
@@ -536,9 +593,6 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
         b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.095, 0.05, 0.46, 0.02, "#5a3d26");
         b.box(g, wx, 0.2 + 0.72, f.d / 2 + 0.095, 0.58, 0.05, 0.02, "#5a3d26");
       }
-      // Ventana lateral visible (+x).
-      b.box(g, f.w / 2 + 0.03, 0.2 + 0.78, 0, 0.05, 0.6, 0.86, "#3f2a1a");
-      b.box(g, f.w / 2 + 0.055, 0.2 + 0.78, 0, 0.03, 0.44, 0.7, "#f5d47a");
       // Vida de la casona: jardineras, tejas, corona en la puerta y leña.
       for (const sx of [-1, 1]) {
         const wx = sx * f.w * 0.27;
@@ -554,9 +608,9 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.hoop(g, 0, 0.2 + 1.3, f.d / 2 + 0.12, 0.11, 0.035, "#5f8a45");
       b.sphere(g, 0, 0.2 + 1.2, f.d / 2 + 0.15, 0.04, "#d9483b");
       for (let k = 0; k < 6; k++) {
-        const log = b.cylinder(g, f.w / 2 + 0.16, 0.12 + Math.floor(k / 3) * 0.19, -f.d * 0.3 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.1, 0.42, k % 2 ? "#8c6846" : "#7a5638");
+        const log = b.cylinder(g, f.w / 2 + 0.16, 0.12 + Math.floor(k / 3) * 0.19, f.d * 0.22 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.1, 0.42, k % 2 ? "#8c6846" : "#7a5638");
         log.rotation.z = Math.PI / 2;
-        b.cylinder(g, f.w / 2 + 0.375, 0.12 + Math.floor(k / 3) * 0.19, -f.d * 0.3 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.08, 0.012, "#e9cf9f").rotation.z = Math.PI / 2;
+        b.cylinder(g, f.w / 2 + 0.375, 0.12 + Math.floor(k / 3) * 0.19, f.d * 0.22 + (k % 3) * 0.21 + (k > 2 ? 0.1 : 0), 0.08, 0.012, "#e9cf9f").rotation.z = Math.PI / 2;
       }
       // Porche: tejadillo, postes, suelo y escalón.
       b.box(g, 0, 0.2 + 1.34, f.d / 2 + 0.5, f.w * 0.62, 0.08, 1.0, "#7a4b35");
@@ -824,42 +878,56 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       }
       break;
     }
-    case "water": {
-      // Agua del río: lámina azul y orillas de tierra. Las ondas que se mueven
-      // río abajo son una capa animada aparte (ver buildRiverFlow en engine).
-      b.box(g, 0, 0.05, f.d / 2 - 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
-      b.box(g, 0, 0.05, -f.d / 2 + 0.12, f.w, 0.1, 0.3, "#6f5c3f", false);
-      b.flat(g, 0, 0.062, 0, f.w, f.d, "#3f86a6");
-      b.flat(g, 0, 0.068, 0, f.w, f.d - 0.8, "#4b9cbd");
+    case "water":
+      // Solo corta el paso: el río entero se dibuja de una vez (ver buildRiver en engine).
       break;
-    }
     case "bridge": {
-      // Puente de tablones sobre el río. Las variantes 3 y 4 son puentes de
-      // cuerda estrechos: tablas cortas, postes y cuerdas tensas.
-      const rope = f.variant >= 3;
-      const planks = 9;
-      for (let i = 0; i < planks; i++) {
-        const z = -f.d / 2 + 0.35 + i * ((f.d - 0.7) / (planks - 1));
-        b.box(g, 0, 0.1, z, rope ? f.w * 0.62 : f.w, rope ? 0.07 : 0.09, rope ? 0.34 : 0.5, rope ? (i % 2 ? "#c79a63" : "#b08555") : (i % 2 ? "#b08555" : "#a67c4e"));
-      }
-      if (rope) {
+      const half = f.d / 2;
+      if (f.variant >= 3) {
+        // Puente colgante: cada tabla cuelga de las cuerdas y se ve el agua debajo.
+        const deck = (z: number) => ropeDeck(Math.min(1, Math.abs(z) / half));
+        const edge = f.w * 0.4;
+        const strand = (points: Array<[number, number, number]>, r: number, color: string) => {
+          for (let i = 1; i < points.length; i++) {
+            const [p, q] = [points[i - 1], points[i]];
+            const rope = b.cylinder(g, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, r, Math.hypot(q[1] - p[1], q[2] - p[2]) + 0.02, color);
+            rope.rotation.x = Math.atan2(q[2] - p[2], q[1] - p[1]);
+          }
+        };
+        const count = 15;
+        for (let i = 0; i < count; i++) {
+          const z = -half + 0.3 + i * ((f.d - 0.6) / (count - 1));
+          const slope = (deck(z + 0.05) - deck(z - 0.05)) / 0.1;
+          const plank = b.box(g, (roll(i) - 0.5) * 0.05, deck(z) - 0.035, z, edge * 2 + 0.12 + roll(i + 20) * 0.08, 0.055, 0.24, ["#c79a63", "#b08555", "#bd8f5a"][i % 3]);
+          plank.rotation.set(-Math.atan(slope), (roll(i + 40) - 0.5) * 0.07, 0);
+        }
+        const along = Array.from({ length: 11 }, (_, i) => -half + 0.12 + i * ((f.d - 0.24) / 10));
         for (const sx of [-1, 1]) {
+          strand(along.map((z) => [sx * edge, deck(z) - 0.07, z]), 0.03, "#a98a55");
+          // El pasamanos cuelga más que las tablas; los tirantes los unen.
+          const rail = (z: number) => deck(z) + 0.5 + 0.22 * (Math.abs(z) / half) ** 2;
+          strand(along.map((z) => [sx * edge, rail(z), z]), 0.034, "#d8c08a");
+          for (const z of along.slice(1, -1)) strand([[sx * edge, deck(z) - 0.06, z], [sx * edge, rail(z), z]], 0.016, "#cbb07a");
           for (const sz of [-1, 1]) {
-            b.cylinder(g, sx * (f.w * 0.36), 0.44, sz * (f.d / 2 - 0.22), 0.055, 0.88, "#6d5138");
-          }
-          for (const railY of [0.42, 0.78]) {
-            const rail = b.cylinder(g, sx * (f.w * 0.36), railY, 0, 0.028, f.d - 0.3, "#d8c08a");
-            rail.rotation.x = Math.PI / 2;
+            b.taper(g, sx * edge, 0.66, sz * (half - 0.1), 0.095, 0.075, 1.32, "#6d5138", 9);
+            b.sphere(g, sx * edge, 1.33, sz * (half - 0.1), 0.085, "#8a6844", 0.6);
+            b.hoop(g, sx * edge, 1.2, sz * (half - 0.1), 0.09, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
+            b.hoop(g, sx * edge, 0.42, sz * (half - 0.1), 0.1, 0.022, "#d8c08a").rotation.x = Math.PI / 2;
           }
         }
-      } else {
-        for (const sx of [-1, 1]) {
-          b.box(g, sx * (f.w / 2 - 0.4), 0.02, 0, 0.24, 0.16, f.d, "#6d5138");
-          for (const sz of [-1, 0, 1]) {
-            b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (f.d / 2 - 0.25), 0.14, 0.9, 0.14, "#6d5138");
-          }
-          b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
-        }
+        // Escalón de tronco para subir a la primera tabla.
+        for (const sz of [-1, 1]) b.soft(g, 0, 0.13, sz * (half + 0.04), edge * 2 - 0.1, 0.26, 0.3, "#8a6844", 0.05);
+        break;
+      }
+      // Puente de tablones sobre dos vigas, con barandilla.
+      const planks = 11;
+      for (let i = 0; i < planks; i++) {
+        b.box(g, 0, 0.13, -half + 0.32 + i * ((f.d - 0.64) / (planks - 1)), f.w, 0.09, 0.53, i % 2 ? "#b08555" : "#a67c4e");
+      }
+      for (const sx of [-1, 1]) {
+        b.box(g, sx * (f.w / 2 - 0.4), 0.05, 0, 0.24, 0.16, f.d, "#6d5138");
+        for (const sz of [-1, 0, 1]) b.box(g, sx * (f.w / 2 - 0.12), 0.45, sz * (half - 0.25), 0.14, 0.9, 0.14, "#6d5138");
+        b.box(g, sx * (f.w / 2 - 0.12), 0.86, 0, 0.12, 0.1, f.d, "#8a6844");
       }
       break;
     }
