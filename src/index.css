@@ -471,6 +471,11 @@ button:disabled {
   color: #fffdf4;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(143, 201, 122, 0.32);
 }
+.edge-indicator.basket .ei-core { background: #fff6e2; color: #3a2c21; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); animation: none; }
+.map-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.map-filters button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: rgba(255, 250, 240, 0.6); font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0.6; }
+.map-filters button[aria-pressed="true"] { opacity: 1; background: #fffaf0; box-shadow: var(--shade); }
+.map-basket { cursor: pointer; }
 .edge-indicator .ei-arrow {
   position: absolute;
   left: 50%;
@@ -1131,6 +1136,13 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-buttons { display: flex; gap: 10px; pointer-events: auto; }
 .act-btn { min-height: 44px; padding: 8px 20px; border-radius: 999px; background: #fff9ec; color: #4a3729; font-family: var(--font-display); font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
 .act-btn.is-main { background: #ffd27a; }
+.hud-coins { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.hud-coins i { width: 13px; height: 13px; border: 2px solid #b9822a; border-radius: 50%; background: #ffcf4a; }
+.act-choices { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: min(860px, calc(100vw - 24px)); pointer-events: auto; }
+.act-choices b { padding: 0 4px; color: #fff9ec; font-size: 13px; text-shadow: 0 1px 3px rgba(40, 24, 16, 0.8); }
+.act-choices button { min-width: 44px; min-height: 38px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 249, 236, 0.92); color: #4a3729; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.act-choices button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 0 0 3px #fff9ec; }
+.act-choices button:disabled { opacity: 0.45; cursor: default; }
 .act-btn:active { transform: translateY(2px); }
 .act-stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; display: grid; place-items: center; border: 3px solid rgba(255, 249, 236, 0.75); border-radius: 50%; background: rgba(58, 44, 33, 0.22); pointer-events: none; }
 .act-stick i { width: 50px; height: 50px; border-radius: 50%; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.3); }

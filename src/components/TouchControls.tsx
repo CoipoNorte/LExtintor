@@ -23,7 +23,6 @@ interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
   onSpray: (down: boolean) => void;
   onRescue: (down: boolean) => void;
-  onCycleExtinguisher?: () => void;
   nearExtinguisher?: boolean;
   extinguisher?: string;
   /** Con la pala de Flora, el botón cava. */
@@ -135,7 +134,6 @@ function TouchControls({
   onMove,
   onSpray,
   onRescue,
-  onCycleExtinguisher,
   nearExtinguisher = false,
   extinguisher = "ABC",
   shovel,
@@ -514,11 +512,8 @@ function TouchControls({
               event.currentTarget.setPointerCapture(event.pointerId);
               rescueId.current = event.pointerId;
               setCalming(true);
-              if (nearExtinguisher && !promptKind) {
-                onCycleExtinguisher?.();
-              } else {
-                callbacks.current.onRescue(true);
-              }
+              // Cambiar de extintor y calmar piden mantenerlo un segundo: lo cuenta el motor.
+              callbacks.current.onRescue(true);
               navigator.vibrate?.(10);
             }}
             onPointerUp={releasePointer}

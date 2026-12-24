@@ -54,6 +54,12 @@ export class Larder {
   /** Mejor ronda de racimos atajados para Parra, o null si no hay trato. */
   bunches: number | null = null;
   readonly laid = new Map<string, Haul[]>();
+  /** Mantas cuyo aviso se quitó desde el mapa. Dejar algo más lo devuelve. */
+  private readonly quiet = new Set<string>();
+  spreadMarks() {
+    return (this.host?.level.furniture ?? []).filter((f) => f.kind === "blanket" && this.laidOn(f).length > 0).map((f) => ({ id: f.id, x: f.x, z: f.z, muted: this.quiet.has(this.key(f)) }));
+  }
+  toggleMark(id: string) { const key = this.key({ id }); if (!this.quiet.delete(key)) this.quiet.add(key); }
   readonly trees = new Map<string, TreeState>();
   private host: LarderHost | null = null;
   private held: THREE.Group | null = null;
@@ -88,7 +94,7 @@ export class Larder {
   lay(id: string, kind?: Haul): Haul | null {
     const list = this.laid.get(id) ?? [];
     const out = list.length < BLANKET_ROOM ? this.draw(kind) : null;
-    if (out) this.laid.set(id, [...list, out]);
+    if (out) { this.laid.set(id, [...list, out]); this.quiet.delete(id); }
     return out;
   }
   /** Agua al pie de un árbol durante `dt` segundos. Al llenarse suelta fruta y descansa un minuto. */
@@ -143,7 +149,7 @@ export class Larder {
   }
   key(item: { id: string }) { return `${this.host?.place ?? "camp"}:${item.id}`; }
   laidOn(item: { id: string }): readonly Haul[] { return this.laid.get(this.key(item)) ?? []; }
-  clear(item: { id: string }) { this.laid.delete(this.key(item)); }
+  clear(item: { id: string }) { this.laid.delete(this.key(item)); this.quiet.delete(this.key(item)); }
   get busy() { return !!this.work; }
   get pose() { return this.work ? { hold: true, dip: 0.12 + Math.sin(this.work.time * 5) * 0.05 } : null; }
   get focus() { return this.work ? { x: this.work.x, z: this.work.z } : null; }

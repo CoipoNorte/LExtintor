@@ -92,9 +92,11 @@ test("el pasillo tiene el centro libre y la planta noble, salas más amplias con
       assert.ok(gap < 1.2, `${at}: ${f.kind} en mitad del pasillo`);
       pieces++;
     }
-    assert.ok(pieces >= 6, `${at}: pasillo vacío`);
+    assert.ok(pieces >= 4, `${at}: pasillo vacío`);
+    // Pasillo estrecho y salas más grandes que la antigua celda de 6,5 u 8,5.
+    const [thin, cell] = floor > 20 ? [3.3, 8.5] : [3, 6.5];
+    for (const r of level.rooms) { const [w, d] = [r.x1 - r.x0, r.z1 - r.z0]; if (r.hall) assert.ok(Math.abs(Math.min(w, d) - thin) < 0.01, at); else assert.ok(w > cell - 0.01 && d > cell - 0.01 && w * d > cell * cell * 1.15, `${at}: sala de ${w} × ${d}`); }
     assert.equal(level.rooms.length, 12, at);
-    assert.equal(level.rooms[0].x1 - level.rooms[0].x0, floor > 20 ? 8.5 : 6.5, at);
     if (floor > 20) assert.deepEqual([...new Set(level.spawns.map((s) => s.fireType))].sort(), ["A", "B", "C", "D", "K"], at);
   }
 });

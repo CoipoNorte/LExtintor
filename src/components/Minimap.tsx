@@ -1,6 +1,10 @@
 import type { HudState, LevelInfo } from "@/game/engine";
 import { EXTINGUISHER_NAMES } from "@/game/extinguishers";
+import type { MapGroup } from "@/game/worldMap";
 import ExtinguisherMark from "./ExtinguisherMark";
+import { FolkFace, GROUP_COLOR, MapGlyph } from "./MapGlyph";
+
+export type MapLayer = MapGroup | "folk" | "picnic";
 
 const INK = "#3a2c21";
 
@@ -8,11 +12,16 @@ const INK = "#3a2c21";
  * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
  * los extintores); ampliado añade nombres de sala y muebles.
  */
-export default function Minimap({ hud, level, heroColor, expanded = false }: {
+export default function Minimap({ hud, level, heroColor, expanded = false, layers, onPicnic, zoom = false }: {
   hud: HudState;
   level: LevelInfo | null;
   heroColor: string;
   expanded?: boolean;
+  /** Capas a la vista en el mapa grande. */
+  layers?: ReadonlySet<MapLayer>;
+  onPicnic?: (id: string) => void;
+  /** Mitad del mapa, alrededor de quien juega. */
+  zoom?: boolean;
 }) {
   const width = level?.width ?? 26;
   const depth = level?.depth ?? 19.5;
@@ -37,7 +46,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   return (
-    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
+    <svg viewBox={zoom ? `${inside(X(hud.playerX), W / 4, W) - W / 4} ${inside(Y(hud.playerZ), H / 4, H) - H / 4} ${W / 2} ${H / 2}` : `-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
       {level?.trails?.map((line, i) => (
@@ -97,7 +106,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           <path d="M-3.2 3 H-1 V1 H1 V-1 H3.2" fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       )}
-      {hud.npcs.filter((n) => expanded || n.state !== "safe").map((npc, i) => (
+      {(outdoors && hud.scenario && !hud.scenario.waveActive ? [] : hud.npcs).filter((n) => expanded || n.state !== "safe").map((npc, i) => (
         <g key={i} transform={at(npc.x, npc.z)}>
           <title>{npc.state === "panic" ? "Conejo asustado" : npc.state === "safe" ? "Conejo a salvo" : "Conejo en camino"}</title>
           <g fill={npc.state === "panic" ? "#fffdf6" : "#9ed3a2"} stroke={INK} strokeWidth="0.9">
@@ -114,9 +123,23 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
           <path d="M0.3 -5.2 C2.2 -2.6 3.7 -1.3 3.7 1 A3.7 3.7 0 0 1 -3.7 1 C-3.7 -1 -2 -2.3 -0.8 -4.2 C-0.3 -3 0.2 -2.4 0.8 -2.1 C1 -3.2 0.9 -4.4 0.3 -5.2 Z" fill="#ed6a36" stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
         </g>
       ))}
+      {expanded && level?.marks?.filter((mark) => !layers || layers.has(mark.group)).map((mark) => (
+        <g key={mark.id} transform={at(mark.x, mark.z, zoom ? 0.32 : 0.5)}><title>{mark.name}</title><MapGlyph icon={mark.icon} color={GROUP_COLOR[mark.group]} /></g>
+      ))}
       {expanded && level?.landmarks?.map((mark) => (
         <text key={mark.name} x={X(mark.x)} y={Y(mark.z)} textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="2" paintOrder="stroke">{mark.name}</text>
       ))}
+      {(expanded && layers && !layers.has("picnic") ? [] : hud.picnics).filter((p) => expanded || !p.muted).map((p) => (
+        <g key={p.id} transform={at(p.x, p.z, expanded ? zoom ? 0.45 : 0.72 : 0.9)} className={onPicnic && "map-basket"} opacity={p.muted ? 0.45 : 1} role={onPicnic && "button"} tabIndex={onPicnic && 0}
+          aria-label={p.muted ? "Volver a marcar este pícnic" : "Quitar la marca de este pícnic"} onClick={onPicnic && (() => onPicnic(p.id))} onKeyDown={onPicnic && ((event) => { if (event.key === "Enter") onPicnic(p.id); })}>
+          <title>{p.muted ? "Pícnic servido, sin marca" : "Pícnic servido"}</title><circle r="13" fill="transparent" /><MapGlyph icon="picnic" color="#fff" />
+        </g>
+      ))}
+      {expanded && (!layers || layers.has("folk")) && hud.folk?.map((who, i) => (
+        <g key={i} transform={at(who.x, who.z, zoom ? 0.34 : 0.56)}><title>{who.name}</title><FolkFace {...who} />
+          {!/Campista|^Bombero/.test(who.name) && <text y="10.6" textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{who.name}</text>}</g>
+      ))}
+      {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 0.8 : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
       <g transform={at(hud.playerX, hud.playerZ)}>
         <title>Tú</title>
         <circle r="5.4" fill="#fff" opacity="0.75" />

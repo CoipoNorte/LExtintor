@@ -52,13 +52,16 @@ import { LAND_LINES, WINE } from "./landLines";
 import { Larder } from "./larder";
 import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TALK } from "./fieldLines";
 import { loadField } from "./fieldSave";
-import { FieldWork } from "./fieldwork";
+import { ANT_HILLS, FieldWork } from "./fieldwork";
+import { LolaMap, mapMarks, type MapMark } from "./worldMap";
 import { generateLodgeLevel, LODGE_FOLK } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
 import { AncientSky } from "./ancientSky";
+import { CoinBag, fireCoins, paysCoins } from "./casino";
+import { CoinFx } from "./coinFx";
 import { amount, findOffer, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
 import { buildPin } from "./pins";
 import { NatureGuide } from "./natureGuide";
@@ -261,8 +264,17 @@ export interface HudState {
   /** Lo que se lleva en el bolsillo, y las frutas sueltas. */
   bag: string[];
   fruit: number;
+  /** Mapa de Lola: dónde está cada quien. Sin él, los segundos de paseo que faltan. */
+  folk: Array<{ name: string; x: number; z: number; fur: string; mark: string; species: string }> | null;
+  lolaLeft: number;
+  /** Mantas con algo servido; `muted` es que se quitó su aviso desde el mapa. */
+  picnics: Array<{ id: string; x: number; z: number; muted: boolean }>;
+  /** Adónde lleva el encargo en marcha. */
+  goal: { x: number; z: number } | null;
   /** Emblemas ganados. */
   tokens: Array<{ id: TokenId; count: number }>;
+  /** Monedas del casino; null donde no pintan nada. */
+  coins: number | null;
 }
 
 export interface LevelInfo {
@@ -284,6 +296,8 @@ export interface LevelInfo {
   waters?: Array<{ width: number; points: Array<{ x: number; z: number }> }>;
   landmarks?: ReadonlyArray<{ name: string; x: number; z: number }>;
   trails?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
+  /** Actividades y sitios con su icono. */
+  marks?: MapMark[];
 }
 
 type FloatKind = "score" | "danger" | "info" | "clear";
@@ -572,6 +586,8 @@ const CAMPERS = CAMPER_CAST.map((_, i) => i).filter((i) => CAMPER_CAST[i].name !
 const LOLA_HAUNTS = [{ x: 9.5, z: 3 }, { x: 12, z: 12 }, { x: 0, z: 14 }, { x: -12, z: 12 }, { x: -13, z: 2 }, { x: 19, z: 2 }];
 
 const MAX_FIRES = 12;
+/** Segundos de botón para calmar a alguien o cambiar de extintor. */
+const HOLD_TIME = 1;
 /** Tecla para cambiar entre varias interacciones. */
 export const SWAP_KEY = "KeyQ";
 const MAX_CHEESES = 3;
@@ -611,6 +627,7 @@ function liquidDropColors(type: ExtinguisherType): [number, number] {
 const FLAME_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.4 2.8c.9 4-2 5.3-2 7.5 0 1.4 1 2.4 2.3 2.4 1.7 0 2.6-1.5 2.5-3.2 2.1 1.7 3.3 4.3 3.3 6.6A6.5 6.5 0 0 1 12 22.5a6.5 6.5 0 0 1-6.5-6.4c0-4.9 4.6-7.4 6.9-13.3Z"/></svg>';
 /** Huella: hay algo de campo por allí. */
+const BASKET_SVG = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 11h17l-2.2 9H5.7z" fill="#e3b06a"/><path d="M6.5 11C6.5 1.6 17.5 1.6 17.5 11M9.5 11v9M14.5 11v9"/></svg>`;
 const FIELD_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.4" cy="11" r="2.2"/><circle cx="9.6" cy="6.6" r="2.3"/><circle cx="14.4" cy="6.6" r="2.3"/><circle cx="18.6" cy="11" r="2.2"/></svg>`;
 const STAIRS_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h5v-4h4.5v-4H17v-4h4"/><path d="M19 3.5v5h-5"/></svg>';
@@ -731,6 +748,13 @@ export class GameEngine {
   private promptDebris: DebrisEntity | null = null;
   private promptCheese: CheeseEntity | null = null;
   private interactHeld = false;
+  /** Tecla de cambiar extintor, mientras se mantiene. */
+  private swapHeld = false;
+  /** Lo que se está haciendo a fuerza de mantener el botón, de 0 a 1. */
+  private hold: { id: string; t: number; x: number; z: number } | null = null;
+  /** Tras completar algo hay que soltar antes de empezar otra cosa. */
+  private holdSpent = false;
+  private coinFx: CoinFx;
   private interactQueued = false;
   private pad: PadState = emptyPad();
   private padStale = false;
@@ -1036,6 +1060,7 @@ export class GameEngine {
     this.fx.addTo(this.scene);
 
     this.water = new ParticlePool({ max: this.mobile ? 320 : 460, gravity: GRAVITY, drag: 0.15, soft: 0, floorY: 0.03, renderOrder: 6 });
+    this.coinFx = new CoinFx(this.scene, () => audio.sfx("pickup", 0.35));
     this.puffs = new ParticlePool({ max: 260, gravity: 0.35, drag: 0.9, soft: 1, fadeIn: true, renderOrder: 7 });
     this.embers = new ParticlePool({ max: 220, gravity: 1.1, drag: 0.6, soft: 0.35, additive: true, renderOrder: 8 });
     this.confetti = new ParticlePool({ max: 160, gravity: -6, drag: 1.1, soft: 0, renderOrder: 9 });
@@ -1107,10 +1132,24 @@ export class GameEngine {
     this.raf = requestAnimationFrame(this.tick);
   }
 
-  private makeIndicator(kind: "fire" | "stairs" | "field") {
+  private basketIndicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
+  private readonly lolaMap = new LolaMap();
+  debugLolaMap() { this.lolaMap.unlock(); this.emitHud(); }
+  private picnics() { return this.scenarioId ? this.larder.spreadMarks() : []; }
+  /** Todos los vecinos de esta zona, con su cara. */
+  private folk() {
+    if (!this.scenarioId || !this.lolaMap.open) return null;
+    const list: NonNullable<HudState["folk"]> = this.npcs.map((n) => ({ name: n.name.replace(/^Conejo /, ""), x: n.x, z: n.z, fur: n.rig.look.fur, mark: n.rig.look.mark, species: n.rig.look.species ?? "rabbit" }));
+    if (this.place !== "camp") return list;
+    const at = (name: string, f: FurnitureDef | undefined, fur: string, mark: string, species: string) => { if (f && !list.some((n) => n.name === name)) list.push({ name, x: f.x, z: f.z, fur, mark, species }); };
+    for (const f of this.level.furniture) if (f.kind === "tower" && SCENE_NAMES[f.id]) at(SCENE_NAMES[f.id], f, "#e8d3b0", "#b98a5a", "rabbit");
+    at("Anya", this.level.furniture.find((f) => f.kind === "cabin"), "#e58a4e", "#7a4b35", "fox");
+    return list;
+  }
+  private makeIndicator(kind: "fire" | "stairs" | "field" | "basket") {
     const el = document.createElement("div");
     el.className = `edge-indicator ${kind}`;
-    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : kind === "field" ? FIELD_SVG : STAIRS_SVG}</span>`;
+    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : kind === "field" ? FIELD_SVG : kind === "basket" ? BASKET_SVG : STAIRS_SVG}</span>`;
     el.style.display = "none";
     this.overlay.appendChild(el);
     return { el, arrow: el.firstElementChild as HTMLSpanElement };
@@ -1284,6 +1323,7 @@ export class GameEngine {
     this.targetInRange = false;
     this.water.clear();
     this.puffs.clear();
+    this.coinFx.clear();
     this.embers.clear();
   }
 
@@ -1539,6 +1579,7 @@ export class GameEngine {
           points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
         })),
         landmarks: LANDMARKS,
+        marks: mapMarks(level, [...ANT_HILLS.map((hill) => ({ icon: "ants" as const, group: "play" as const, name: "Hormigas", ...hill }))]),
         trails: [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], ...LAND_PATHS],
       }),
     });
@@ -2967,7 +3008,7 @@ export class GameEngine {
     const cx = (room.x0 + room.x1) / 2;
     const cz = (room.z0 + room.z1) / 2;
     b.flat(g, cx, 0.0155, cz, room.x1 - room.x0, room.z1 - room.z0, noble ? "#efe7da" : "#a3a9a9");
-    const half = noble ? 1.35 : 1.15;
+    const half = Math.min(room.x1 - room.x0, room.z1 - room.z0) / 2 - 0.62;
     const edge = noble ? "#d2a53c" : "#d8c36a";
     const lanes: Array<[number, number, number, number]> = [[cx - half, cx + half, cz - half, cz + half]];
     for (const next of this.level.rooms) {
@@ -4432,6 +4473,7 @@ export class GameEngine {
 
   // ------------------------------------------------------------- emblemas
   readonly purse = Purse.load();
+  readonly coins = CoinBag.load();
   /** Suma emblemas y lo cuenta. */
   private pay(token: TokenId, count: number) {
     if (count <= 0) return;
@@ -4640,6 +4682,7 @@ export class GameEngine {
       speak: (ch) => this.speak(ch),
       subject,
       beeSteer: this.beeSteer,
+      coins: this.coins,
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
         else if (game === "grapes") this.larder.vintage(count);
@@ -5510,6 +5553,11 @@ export class GameEngine {
     fire.dying = 0.5;
     this.dyingFires.push(fire);
     const { x, y, z } = fire.spawn;
+    if (!this.scenarioId && !this.tutorial && paysCoins(this.floor)) {
+      const coins = fireCoins();
+      this.coins.add(coins);
+      this.coinFx.toss(x, y, z, coins);
+    }
     if (by && !this.helperScores) {
       this.emitPopup(by, x, y + 1.1, z, "apagó este foco", "danger");
     } else if (!byScientist) {
@@ -5804,6 +5852,7 @@ export class GameEngine {
       }
       return;
     }
+    if (this.reading) return;
     if (this.arcade) {
       this.pressedKeys.add(key);
       if (event.repeat) return;
@@ -5828,18 +5877,13 @@ export class GameEngine {
     if (bindings.pad) { bindings.pad = false; this.emitHud(); }
     this.pressedKeys.add(key);
     if (key === bindings.spray) this.sprayHeld = true;
-    if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
+    if (key === bindings.switchExtinguisher && !event.repeat) this.pressSwap();
     if (key === SWAP_KEY && !event.repeat && !Object.values(bindings).includes(key)) this.swapPrompt();
     // Unificado: si estamos cerca de un extintor, interact (E) cambia de extintor;
     // si no, hace la acción normal (calmar, limpiar escombros, subir escaleras).
-    const nearExt = this.isNearExtinguisher();
     if (key === bindings.interact) {
-      if (nearExt && !this.promptKind) {
-        this.cycleExtinguisher();
-      } else {
-        this.interactHeld = true;
-        this.interactQueued = true;
-      }
+      this.interactHeld = true;
+      this.interactQueued = true;
     }
   };
 
@@ -5848,6 +5892,7 @@ export class GameEngine {
     if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(event.code)) { this.camp?.press(false); this.arcade?.press(false); }
     if (event.code === bindings.spray) this.sprayHeld = false;
     if (event.code === bindings.interact) this.interactHeld = false;
+    if (event.code === bindings.switchExtinguisher) this.swapHeld = false;
   };
 
   private onBlur = () => {
@@ -5875,6 +5920,8 @@ export class GameEngine {
     this.pressedKeys.clear();
     this.sprayHeld = false;
     this.sprayButton = false;
+    this.swapHeld = false;
+    this.hold = null;
     this.interactHeld = false;
     this.interactQueued = false;
     this.virtualInput.x = 0;
@@ -6042,7 +6089,7 @@ export class GameEngine {
   debugTravel(place: "camp" | "cabin" | "trail") { if (this.scenarioId && this.place !== place) { this.debugCalmCamp(); if (place !== "camp") this.travel(place); } }
   debugNight() { this.night = !this.night; this.applyLight(); }
   /** Debug: emblemas de todas las clases, para probar las tiendas. */
-  debugTokens(count: number) { for (const id of TOKEN_IDS) this.purse.earn(id, count); this.emitHud(); }
+  debugTokens(count: number) { for (const id of TOKEN_IDS) this.purse.earn(id, count); this.coins.add(count * 5); this.emitHud(); }
 
   debugStartWave(size: number) {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
@@ -6078,7 +6125,35 @@ export class GameEngine {
     }
     return best;
   }
-  private isNearExtinguisher(): boolean { return this.nearbyStation() !== null; }
+  /** Extintor al alcance que se puede coger: no vale el mismo que ya se lleva. */
+  private isNearExtinguisher(): boolean {
+    const station = this.scenarioId ? null : this.nearbyStation();
+    return !!station && station.extinguisher !== this.extinguisherType;
+  }
+  /** Junto a otro extintor empieza a contar; lejos, solo se le echa un vistazo al que se lleva. */
+  private pressSwap() {
+    if (this.isNearExtinguisher()) this.swapHeld = true;
+    else this.cycleExtinguisher();
+  }
+  /** Calmar a alguien y cambiar de extintor piden un segundo de botón. */
+  private updateHold(dt: number, current: PromptOption | null) {
+    const act = this.interactHeld || this.pad.a;
+    const swap = this.swapHeld || this.pad.y || this.pad.lb;
+    if (!act && !swap) this.holdSpent = false;
+    const free = !this.holdSpent && this.phase === "playing" && !this.paused && !this.inDialogue && this.actionCooldown === 0;
+    const npc = free && act && current?.kind === "rescue" ? current.npc : undefined;
+    const station = free && !npc && (swap || act && (!current || current.id === "extinguisher")) && this.isNearExtinguisher() ? this.nearbyStation() : null;
+    const target = npc ? { id: npc.id, x: npc.x, z: npc.z } : station ? { id: station.id, x: station.x, z: station.z } : null;
+    if (!target) { this.hold = null; return; }
+    const t = (this.hold?.id === target.id ? this.hold.t : 0) + dt / HOLD_TIME;
+    this.hold = { ...target, t };
+    if (t < 1) return;
+    this.hold = null;
+    this.holdSpent = true;
+    this.actionCooldown = 0.55;
+    if (npc) { this.rescue(npc); this.promptNpc = null; } else this.cycleExtinguisher();
+    this.emitHud();
+  }
 
   /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
   setRescueButton(down: boolean) {
@@ -6307,8 +6382,21 @@ export class GameEngine {
     this.checkpoint();
   }
 
+  /** Mirando el mapa: el mundo sigue y quien juega se queda quieto. */
+  private reading = false;
+  /** Abre el mapa sin parar el tiempo si no hay prisa. Devuelve false cuando toca pausar. */
+  openLiveMap(): boolean {
+    if (!this.scenarioId || this.scenarioWaveActive || this.duel || this.fires.length > 0 || this.phase !== "playing" || this.paused) return false;
+    this.resetInput();
+    this.reading = true;
+    return true;
+  }
+  /** Quita o devuelve el aviso de una manta con pícnic. */
+  togglePicnic(id: string) { this.larder.toggleMark(id); this.emitHud(); }
+
   resume() {
     audio.init();
+    this.reading = false;
     this.paused = false;
     this.pacer.reset(performance.now());
   }
@@ -6956,11 +7044,10 @@ export class GameEngine {
       if (grip && !gripped) this.camp.tapAction();
       return;
     }
-    if (hit("y") || hit("lb")) this.cycleExtinguisher();
+    if ((hit("y") || hit("lb")) && !this.isNearExtinguisher()) this.cycleExtinguisher();
     if (hit("rb")) this.swapPrompt();
     if (hit("a") || (hit("b") && this.office?.playing)) {
-      if (this.isNearExtinguisher() && !this.promptKind) this.cycleExtinguisher();
-      else this.interactQueued = true;
+      this.interactQueued = true;
     }
   }
   /** Palanca izquierda y teclado, más la derecha: en los ratos libres apuntan las dos. */
@@ -7229,6 +7316,8 @@ export class GameEngine {
     if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
     if (!this.paused) this.camp?.tapAction();
   }
+
+  activityChoose(id: string) { if (this.arcade && !this.paused) { this.arcade.choose(id); this.emitHud(); } }
 
   activityLeave() {
     if (this.arcade) { if (!this.paused) { audio.sfx("click"); this.closeArcade(); } return; }
@@ -7504,6 +7593,7 @@ export class GameEngine {
   }
 
   private readInput(): { x: number; y: number } {
+    if (this.reading) return { x: 0, y: 0 };
     const k = this.pressedKeys;
     let x = 0;
     let y = 0;
@@ -8029,6 +8119,11 @@ export class GameEngine {
     if (running) this.lab?.update(dt, t, this.tutorialDone);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
+    if (running && this.mate === "lola" && this.lolaMap.walk(dt)) {
+      this.callbacks.onToast("¡El Mapa de Lola es tuyo! Ahora ves dónde está cada quien.", "good");
+      audio.sfx("clear", 0.6);
+      this.emitHud();
+    }
     if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name);
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
@@ -8071,6 +8166,7 @@ export class GameEngine {
 
     this.water.update(dt);
     this.puffs.update(dt);
+    this.coinFx.update(dt, this.player);
     this.embers.update(dt);
     this.confetti.update(dt);
 
@@ -8319,6 +8415,13 @@ export class GameEngine {
     const lead = this.field.beacon;
     if (running && lead && this.place === "camp") place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
     else this.fieldIndicator.el.style.display = "none";
+    // Canastas: se ven con las patas libres y se esconden durante cualquier actividad.
+    const spreads = running && !this.scenarioWaveActive && !this.duel && !this.camp?.active && !this.reading && this.fires.length === 0 ? this.picnics().filter((p) => !p.muted) : [];
+    while (this.basketIndicators.length < spreads.length) this.basketIndicators.push(this.makeIndicator("basket"));
+    this.basketIndicators.forEach((ind, i) => {
+      const at = spreads[i];
+      if (at) place(ind, at.x, 0.9, at.z, Math.hypot(at.x - this.player.x, at.z - this.player.z)); else ind.el.style.display = "none";
+    });
     const { beacon } = this.quests;
     if (running && beacon && !this.quests.busy) {
       const away = Math.hypot(beacon.x - this.player.x, beacon.z - this.player.z);
@@ -8350,6 +8453,11 @@ export class GameEngine {
       this.debrisBar.style.display = "block";
       this.debrisBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
       this.debrisFill.style.transform = `scaleX(${clamp(this.promptDebris.progress, 0, 1)})`;
+    } else if (this.hold && running) {
+      const p = this.project(this.hold.x, 1.9, this.hold.z);
+      this.debrisBar.style.display = "block";
+      this.debrisBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      this.debrisFill.style.transform = `scaleX(${clamp(this.hold.t, 0, 1)})`;
     } else if (this.debrisBar.style.display !== "none") {
       this.debrisBar.style.display = "none";
     }
@@ -8803,7 +8911,7 @@ export class GameEngine {
         if (busy) {
           // Va o está en lo suyo: ya se ha movido. Se le puede hablar igual.
           npc.lastX = Infinity;
-        } else if (talking || (calmWild && (distPlayer < 2.8 || npc.habit?.still))) {
+        } else if (talking || this.hold?.id === npc.id || (calmWild && (distPlayer < 2.8 || npc.habit?.still))) {
           npc.vx = dampSimple(npc.vx, 0, dt);
           npc.vz = dampSimple(npc.vz, 0, dt);
         } else {
@@ -8818,10 +8926,11 @@ export class GameEngine {
       } else {
         if (this.crowd?.holds(npc)) continue; // un compañero ya le está hablando
         // panic in place, tiny scared shuffles with clear floor contact
+        const steady = this.hold?.id === npc.id ? 0 : 1; // quieto mientras se le calma
         const t = this.simTime + npc.seed * 100;
         const steer = Math.sin(t * 0.7 + npc.seed) * 0.6;
-        npc.vx = dampSimple(npc.vx, steer * speedPanic, dt);
-        npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55, dt);
+        npc.vx = dampSimple(npc.vx, steer * speedPanic * steady, dt);
+        npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55 * steady, dt);
       }
       if (npc.lastX === Infinity) npc.lastX = npc.x;
       else this.moveNpc(npc, dt);
@@ -8833,12 +8942,6 @@ export class GameEngine {
     }
     this.promptNpc = closestDist < RESCUE_RANGE && this.actionCooldown === 0 ? closest : null;
     const wildTalkable = !!this.scenarioId && !this.scenarioWaveActive;
-    const chosen = this.promptKind === "rescue" || this.promptOptions.length === 0;
-    if (this.promptNpc && this.interactQueued && chosen && !this.promptNpc.role && !this.scenarioDialogue && !wildTalkable) {
-      this.rescue(this.promptNpc);
-      this.actionCooldown = 0.55;
-      this.promptNpc = null;
-    }
 
     // Rabbit chatter based on proximity
     let nearestRabbit = Infinity;
@@ -8943,6 +9046,13 @@ export class GameEngine {
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
         if (spot.kind === "terrarium" && this.place === "cabin") list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
+        // La ruleta y las tragaperras se juegan de verdad.
+        const table = !this.scenarioId && (spot.item.kind === "roulette" || spot.item.kind === "slots") ? spot.item.kind : null;
+        if (table) {
+          const label = table === "roulette" ? "Jugar a la ruleta" : "Jugar a las tragaperras";
+          list.push({ id: `play-${table}-${spot.item.id}`, kind: "office", label, name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => this.playArcade(table) });
+          continue;
+        }
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
           this.actionCooldown = 0.4;
@@ -8999,8 +9109,9 @@ export class GameEngine {
     }
     this.promptOptions = this.promptChoices();
     const current = this.showPrompt();
+    this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };
-    if (current?.run && this.interactQueued && (this.actionCooldown === 0 || kind === "stairs")) {
+    if (current?.run && current.id !== "extinguisher" && this.interactQueued && (this.actionCooldown === 0 || kind === "stairs")) {
       this.interactQueued = false;
       this.promptChoice = null;
       if (kind === "camp" || kind === "office") {
@@ -9187,6 +9298,10 @@ export class GameEngine {
       playerZ: this.player.z,
       fires: this.fires.map((f) => ({ x: f.spawn.x, z: f.spawn.z, hp: clamp(f.hp / f.maxHp, 0, 1), fireType: f.fireType })),
       npcs: this.npcs.map((n) => ({ x: n.x, z: n.z, state: n.state })),
+      folk: this.folk(),
+      lolaLeft: this.lolaMap.left,
+      picnics: this.picnics(),
+      goal: this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
       cleared: this.cleared,
       nearHeat: this.nearHeat,
       spraying: this.spraying,
@@ -9214,6 +9329,7 @@ export class GameEngine {
       bag: this.scenarioId ? [...this.larder.bag] : [],
       fruit: this.scenarioId ? this.larder.picked : 0,
       tokens: this.scenarioId ? TOKEN_IDS.map((id) => ({ id, count: this.purse.of(id) })).filter((t) => t.count > 0) : [],
+      coins: !this.scenarioId && !this.tutorial && paysCoins(this.floor) ? this.coins.left : null,
       xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {
@@ -9271,6 +9387,7 @@ export class GameEngine {
     this.fx.dispose();
     this.water.dispose();
     this.puffs.dispose();
+    this.coinFx.dispose();
     this.embers.dispose();
     this.confetti.dispose();
     this.rig.dispose();

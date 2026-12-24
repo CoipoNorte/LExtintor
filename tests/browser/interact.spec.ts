@@ -31,11 +31,13 @@ test("con dos cosas a mano, el cambio pasa de una a otra", async ({ page }) => {
     setInterval(() => { fox.x = seat.x + 0.8; fox.z = seat.z + 1.2; }, 16);
   });
   await expect.poll(() => engine(page, (e) => e.promptAlt)).not.toBeNull();
-  const first = await engine(page, (e) => e.promptKind);
-  await page.keyboard.press("KeyQ");
-  await expect.poll(() => engine(page, (e) => e.promptKind)).not.toBe(first);
-  await page.keyboard.press("KeyQ");
-  await expect.poll(() => engine(page, (e) => e.promptKind)).toBe(first);
+  // En las mesas hay tres: hablar, sentarse y hacer un pícnic. La vuelta completa pasa por todas.
+  const ids = await engine(page, (e) => e.promptOptions.map((o) => o.id));
+  expect(ids.length).toBeGreaterThan(1);
+  for (const id of [...ids.slice(1), ids[0]]) {
+    await page.keyboard.press("KeyQ");
+    await expect.poll(() => engine(page, (e) => (e as unknown as { promptChoice: string | null }).promptChoice)).toBe(id);
+  }
 });
 
 test("a los troncos se sube de un salto y las pelotas se patean", async ({ page }) => {

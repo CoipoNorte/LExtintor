@@ -13,6 +13,7 @@ export interface ActivityControls {
   onStick: (x: number, y: number) => void;
   onAction: () => void;
   onLeave: () => void;
+  onChoose: (id: string) => void;
   /** Tocar un comentario: lo completa o lo quita, sin jugar. */
   onSkip: () => void;
 }
@@ -157,6 +158,12 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             {meter.to > meter.from ? <b style={{ left: `${meter.value * 100}%` }} /> : <span style={{ width: `${meter.value * 100}%` }} />}
           </div>
         )}
+        {activity.choices?.map((row) => (
+          <div key={row.label} className="act-choices" role="group" aria-label={row.label}>
+            <b aria-hidden="true">{row.label}</b>
+            {row.items.map(({ id, label, on, off }) => <button key={id} type="button" aria-pressed={on} disabled={off && !on} onClick={() => controls.onChoose(id)}>{label}</button>)}
+          </div>
+        ))}
         <div className="act-buttons">
           {activity.leave && <button type="button" className="act-btn" onClick={controls.onLeave}>{activity.leave}</button>}
           {activity.action && <button type="button" className="act-btn is-main" onClick={controls.onAction}>{activity.action}</button>}

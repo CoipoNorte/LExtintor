@@ -54,6 +54,8 @@ export interface ActivityHud {
   stats?: Array<{ label: string; value: string }> | null;
   /** Barra de 0 a 1; `from`–`to` es la zona buena, si la hay. */
   meter?: { value: number; from: number; to: number; label?: string } | null;
+  /** Filas de botones para elegir antes de jugar. */
+  choices?: Array<{ label: string; items: Array<{ id: string; label: string; on: boolean; off?: boolean }> }> | null;
 }
 
 interface Body { x: number; z: number; y?: number; facing: number }

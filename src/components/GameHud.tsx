@@ -57,7 +57,7 @@ function Note({ children, className, sound = 0 }: { children: ReactNode; classNa
 export function promptText(hud: HudState): string | null {
   const name = hud.promptLabel?.replace(/^Conejo /, "");
   switch (hud.promptKind) {
-    case "rescue": return name ? `Calmar a ${name}` : "Calmar";
+    case "rescue": return name ? `Mantén para calmar a ${name}` : "Mantén para calmar";
     case "talk": return name ? `Hablar con ${name}` : "Hablar";
     case "stairs": return hud.tutorial ? "Salir por la puerta" : "Subir la escalera";
     case "debris": return "Mantén para apartar";
@@ -65,7 +65,7 @@ export function promptText(hud: HudState): string | null {
     case "camp": case "office": case "quest": return hud.promptLabel;
     case "exit": return "Salir del campamento";
     case "door": return hud.scenario?.wild || hud.promptLabel === "Cruzar el arroyo" ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
-    default: return hud.nearExtinguisher ? "Cambiar de extintor" : null;
+    default: return hud.nearExtinguisher ? "Mantén para cambiar de extintor" : null;
   }
 }
 
@@ -235,6 +235,7 @@ export default function GameHud({
               <>
                 {!scenario?.indoors && <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>}
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
+                {hud.coins !== null && <span className="hud-coins" title="Monedas para el casino" aria-label={`Monedas: ${hud.coins}`}><i aria-hidden="true" />{hud.coins}</span>}
                 {!hud.shovel && !scenario?.indoors && <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
                   {hud.extinguisher}
                 </span>}

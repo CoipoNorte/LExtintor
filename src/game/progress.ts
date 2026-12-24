@@ -50,7 +50,7 @@ export function validSave(v: unknown): v is RunSave {
     return false;
   };
   // Los pisos 1 a 10 no cambiaron con los de la torre: esos turnos siguen valiendo.
-  const known = v.generatorVersion === GENERATOR_VERSION || (v.generatorVersion === 18 || v.generatorVersion === 19) && number(v.floor, 1, 10);
+  const known = v.generatorVersion === GENERATOR_VERSION || [18, 19, 20].includes(v.generatorVersion as number) && number(v.floor, 1, 10);
   if (v.version !== 1 || !known) return fail("version");
   if (typeof v.runId !== "string" || !v.runId || !number(v.savedAt)) return fail("runId/savedAt");
   if (v.phase !== "playing" && v.phase !== "floorclear") return fail("phase");

@@ -56,12 +56,17 @@ Hecho en 0.34 (primera parte de la segunda tanda):
 - Binoculares: los árboles cercanos que se cruzan con la mirada desaparecen y vuelven al apartarla.
 - Mesas de pícnic: sentarse y, como segunda opción, pícnic en el banco.
 
+Hecho en 0.35:
+- Mapa del Forestal con iconos de actividades, comida y lugares, por capas, con zoom y en directo si no hay oleada.
+- Mapa de Lola: dos minutos paseando con ella. Enseña a cada vecino con su cara.
+- Canastas en las mantas con pícnic servido: se esconden durante las actividades y se quitan desde el mapa.
+- El mapa dice a quién pedir las fotos de aves (Lola o Anya) y los rescates de bichitos (Caléndula).
+- Pisos 11 al 30: pasillos de 3 metros (3,3 arriba) y salas entre un 27 % y un 54 % más grandes, con muebles también por las paredes. Los turnos guardados de esos pisos empiezan de nuevo.
+- Casino de los pisos 21 al 30: cada foco apagado suelta de dos a cuatro monedas. Con el piso despejado se juega a la ruleta y a las tragaperras.
+- Cambiar de extintor y calmar a alguien piden mantener el botón un segundo, con una barra que se llena.
+
 # Pedido del 24-12-2026 (segunda tanda)
 
 Va después de la 0.33, por entregas.
 
-- [ ] Manta con pícnic puesto: queda marcada con una canasta, como un foco. Se oculta durante una actividad y vuelve al quedar libre. También se puede quitar desde el mapa.
-- [ ] Mapa completo: marcadores con iconos, actividades a la vista y en tiempo real.
-- [ ] Mapa de Lola: se desbloquea pasando tiempo con Lola y enseña dónde está cada personaje, con su icono.
 - [ ] Guerra de pistolas de agua contra los niños, en el centro de Forestal. La empiezan dos niños, un conejo y un castor, que juegan con pistolas de agua. En tercera persona: moverse, saltar, disparo automático y apuntado manual, porcentaje de mojado, mesas de cobertura. Con mira, primera persona como un francotirador: medio segundo hasta que sale el disparo, y retroceso. Nosotros llevamos un rifle de agua a dos manos; la manguera del extintor se oculta y se camina medio de lado.
-- [ ] Contar dónde se inicia el modo de fotos de aves y bichos, y hacerlo más fácil de encontrar.

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ActivityHud } from "../campActivities";
 import type { Builder } from "../builder";
+import type { CoinBag } from "../casino";
 import type { BeeSteer } from "../controls";
 import type { HeroId, HeroKind } from "../hero";
 import { mergeSolid } from "../mergeSolid";
@@ -11,7 +12,7 @@ import type { RabbitLook } from "../rabbitCast";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro";
+export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -33,6 +34,8 @@ export interface ArcadeHost {
   subject?: number;
   /** Lo que se gana jugando y se lleva al mundo. */
   reward?: (id: ArcadeId, count: number) => void;
+  /** Monedas del casino. */
+  coins?: CoinBag;
 }
 /** Adónde se vuelve al terminar. */
 const LEAVE: Partial<Record<ArcadeId, string>> = { chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador" };
@@ -107,6 +110,8 @@ export abstract class Arcade {
     if (!down && this.input.held) this.input.released = true;
     this.input.held = down;
   }
+  /** Botón de elección de la pantalla. */
+  choose(_id: string) { /* la mayoría no elige nada */ }
   drop() { this.input.held = this.input.pressed = this.input.released = false; }
   /** Botón principal: al acabar, otra partida. */
   tap() {

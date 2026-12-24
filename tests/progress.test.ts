@@ -75,4 +75,6 @@ test("los extintores cambiados de sitio se guardan, y no valen repetidos ni desc
   // Los pisos 1 a 10 no cambiaron: sus turnos anteriores siguen valiendo.
   assert.equal(validSave({ ...save, floor: 4, generatorVersion: 19 }), true);
   assert.equal(validSave({ ...save, floor: 14, generatorVersion: 19 }), false);
+  assert.equal(validSave({ ...save, floor: 4, generatorVersion: 20 }), true);
+  assert.equal(validSave({ ...save, floor: 14, generatorVersion: 20 }), false);
 });

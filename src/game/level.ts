@@ -7,7 +7,7 @@ import type { WildMap } from "./wildPlaces";
 import { crossingRails } from "./campLands";
 import type { StreamDef } from "./waterways";
 
-export const GENERATOR_VERSION = 20;
+export const GENERATOR_VERSION = 21;
 /** Muebles de los pisos altos. */
 export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
   | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
@@ -236,6 +236,8 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 const COLS = 4;
 const ROWS = 3;
 /** Lado de cada sala. La planta noble es más ancha: los mismos cuartos, con sitio para el lujo. */
+/** Ancho del pasillo de la torre: cabe un mueble arrimado y se pasa con holgura. */
+export const HALL_WIDTH = { corporate: 3, executive: 3.3 } as const;
 export const cellOf = (floor: number) => (eraOf(floor) === "executive" ? 8.5 : 6.5);
 
 function random(seed: number) {
@@ -321,27 +323,43 @@ function createLayout(floor: number, seed: number): LevelDef {
   const exitId = [...distance].filter(([id]) => !plan?.corridor.has(id)).sort((a, b) => b[1] - a[1])[0][0];
   const themes = era === "classic" ? null
     : assignRooms(era, Array.from({ length: COLS * ROWS }, (_, id) => id).filter((id) => id !== exitId && !plan!.corridor.has(id)), (items) => shuffle(items, rng));
+  // Donde una fila o columna entera es pasillo se queda en lo justo; lo que sobra se lo reparten las salas.
+  const tracks = (count: number, total: number, isHall: (i: number) => boolean) => {
+    const thin = plan ? Array.from({ length: count }, (_, i) => isHall(i)) : [];
+    const narrow = era === "classic" ? 0 : HALL_WIDTH[era];
+    const wide = (total - thin.filter(Boolean).length * narrow) / (count - thin.filter(Boolean).length);
+    const edges = [-total / 2];
+    for (let i = 0; i < count; i++) edges.push(edges[i] + (thin[i] ? narrow : wide));
+    return edges;
+  };
+  const spanX = tracks(COLS, WIDTH, (col) => Array.from({ length: ROWS }, (_, row) => row * COLS + col).every((id) => plan!.corridor.has(id)));
+  const spanZ = tracks(ROWS, DEPTH, (row) => Array.from({ length: COLS }, (_, col) => row * COLS + col).every((id) => plan!.corridor.has(id)));
   const names = themes ? themes.map(([name], id) => (plan!.corridor.has(id) ? "Pasillo" : name)) : shuffle(NAMES, rng);
   const { rugs, accents } = era === "classic" ? { rugs: COLORS, accents: ACCENTS } : ERA_COLORS[era];
   const rooms: RoomDef[] = Array.from({ length: COLS * ROWS }, (_, id) => ({
     id,
     name: id === exitId ? "Escalera" : id === startId ? "Recepción" : names[id],
-    x0: (id % COLS) * CELL - WIDTH / 2,
-    x1: (id % COLS + 1) * CELL - WIDTH / 2,
-    z0: Math.floor(id / COLS) * CELL - DEPTH / 2,
-    z1: (Math.floor(id / COLS) + 1) * CELL - DEPTH / 2,
+    ...(plan ? { x0: spanX[id % COLS], x1: spanX[id % COLS + 1], z0: spanZ[Math.floor(id / COLS)], z1: spanZ[Math.floor(id / COLS) + 1] } : {
+      x0: (id % COLS) * CELL - WIDTH / 2,
+      x1: (id % COLS + 1) * CELL - WIDTH / 2,
+      z0: Math.floor(id / COLS) * CELL - DEPTH / 2,
+      z1: (Math.floor(id / COLS) + 1) * CELL - DEPTH / 2,
+    }),
     rug: plan?.corridor.has(id) ? ERA_PALETTES[era as "corporate" | "executive"][(floor - 1) % 3].corridor : rugs[(id + floor) % rugs.length],
     accent: accents[(id + floor) % accents.length],
     ...(plan?.corridor.has(id) ? { hall: true as const } : {}),
   }));
   const center = (id: number) => ({ x: (rooms[id].x0 + rooms[id].x1) / 2, z: (rooms[id].z0 + rooms[id].z1) / 2 });
   const start = center(startId);
+  /** La recepción cierra una punta del pasillo: `along` se mide desde su pared y `across`, desde el centro. */
+  const upright = rooms[startId].x1 - rooms[startId].x0 < rooms[startId].z1 - rooms[startId].z0;
+  const desk = (along: number, across: number) => (upright ? { x: start.x + across, z: rooms[startId].z0 + along } : { x: rooms[startId].x0 + along, z: start.z + across });
   const level: LevelDef = {
     floor, seed,
     layoutName: era === "classic" ? ["Circuito de guardia", "La doble vuelta", "Cruces de rescate"][Math.floor(rng() * 3)] : ERA_COLORS[era].layouts[Math.min(2, plan!.shape)],
     rooms, walls: [], portals: [], furniture: [], wallArt: [], spawns: [], extinguisherStations: [], debris: [], npcSpots: [],
     // En los pisos altos se entra por la punta del pasillo, frente al mostrador de la pared.
-    playerStart: plan ? { x: rooms[startId].x0 + 3.4, z: start.z + 0.9 } : { x: start.x - 1.8, z: start.z - 1.5 },
+    playerStart: plan ? desk(3.3, 0) : { x: start.x - 1.8, z: start.z - 1.5 },
     stairs: center(exitId),
     palette: (era === "classic" ? PALETTES : ERA_PALETTES[era])[(floor - 1) % 3],
     width: WIDTH, depth: DEPTH, firstSpawnId: "",
@@ -360,19 +378,23 @@ function createLayout(floor: number, seed: number): LevelDef {
       const key = edgeKey(id, next);
       const bound = acrossX ? room.x1 : room.z1;
       const low = acrossX ? room.z0 : room.x0;
+      const high = acrossX ? room.z1 : room.x1;
+      const size = plan ? high - low : CELL;
       const makeWall = (from: number, to: number) => level.walls.push(acrossX
         ? { x: bound, z: (from + to) / 2, w: 0.28, d: to - from }
         : { x: (from + to) / 2, z: bound, w: to - from, d: 0.28 });
       if (plan?.open.has(key)) continue;
       if (!edges.has(key)) {
-        makeWall(low, low + CELL);
+        makeWall(low, low + size);
         continue;
       }
       const shortcut = edges.get(key)!;
       const span = shortcut ? 2.4 : 2.65;
-      const opening = low + CELL / 2 + (rng() < 0.5 ? -1 : 1) * (0.75 + rng() * 0.25);
+      // Junto a la recepción, la puerta se abre lejos del mostrador.
+      const away = plan && (id === startId || next === startId);
+      const opening = low + size / 2 + (rng() < 0.5 && !away ? -1 : 1) * (0.75 + rng() * 0.25);
       makeWall(low, opening - span / 2);
-      makeWall(opening + span / 2, low + CELL);
+      makeWall(opening + span / 2, low + size);
       level.portals.push({
         id: key, from: id, to: next, shortcut,
         x: acrossX ? bound : opening, z: acrossX ? opening : bound,
@@ -429,25 +451,36 @@ function createLayout(floor: number, seed: number): LevelDef {
       const [dx, dz] = [p.x - c.x, p.z - c.z];
       return add(p.kind, dx * Math.cos(rotation) - dz * Math.sin(rotation), dx * Math.sin(rotation) + dz * Math.cos(rotation), p.w, p.d, p.h, !!p.burn, (p.turn ?? 0) - rotation, p.variant);
     };
+    const byDoor = (x: number, z: number, w: number, d: number, p: { burn?: boolean }) =>
+      level.portals.some((door) => Math.abs(door.x - x) < (door.w + w) / 2 + 0.55 && Math.abs(door.z - z) < (door.d + d) / 2 + 0.55)
+      || Math.abs(x - room.x0 - 0.7) < w / 2 + (p.burn ? 1.2 : 0.95) && Math.abs(z - room.z0 - 0.7) < d / 2 + (p.burn ? 1.2 : 0.95);
     if (plan && room.id === startId) {
       // Recepción arrimada a la pared del fondo, con el paso libre por delante.
       const noble = era === "executive";
-      level.firstSpawnId = put({ kind: "printer", x: room.x0 + 0.68, z: c.z + 1.9, w: 1.1, d: 0.8, h: 0.9, burn: true, turn: Math.PI / 2 });
-      put({ kind: noble ? "execdesk" : "desk", x: room.x0 + 1.55, z: c.z - 0.3, w: 2.3, d: 0.85, h: 0.76, burn: true, turn: -Math.PI / 2 });
-      put({ kind: noble ? "execchair" : "chair", x: room.x0 + 0.68, z: c.z - 0.3, w: 0.5, d: 0.5, h: 0.5, turn: Math.PI / 2 });
+      level.firstSpawnId = put({ kind: "printer", ...desk(0.68, 0.8), w: 1.1, d: 0.8, h: 0.9, burn: true, turn: upright ? 0 : Math.PI / 2 });
+      put({ kind: noble ? "execdesk" : "desk", ...desk(1.5, -0.55), w: 1.5, d: 0.8, h: 0.76, burn: true, turn: upright ? Math.PI : -Math.PI / 2 });
+      put({ kind: noble ? "execchair" : "chair", ...desk(0.68, -0.55), w: 0.5, d: 0.5, h: 0.5, turn: upright ? 0 : Math.PI / 2 });
     } else if (room.id === startId) {
       level.firstSpawnId = add("printer", 0.6, 0.7, 1.1, 0.8, 0.9);
       add("desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
       add("chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
     } else if (themes && room.hall) {
       // Deja libres las puertas y la esquina donde puede ir un extintor.
-      const blocked = (x: number, z: number, w: number, d: number, p: { burn?: boolean }) =>
-        level.portals.some((door) => Math.abs(door.x - x) < (door.w + w) / 2 + 0.55 && Math.abs(door.z - z) < (door.d + d) / 2 + 0.55)
-        || !!p.burn && Math.abs(x - room.x0 - 0.7) < w / 2 + 1.2 && Math.abs(z - room.z0 - 0.7) < d / 2 + 1.2;
-      for (const p of furnishHall(era as "corporate" | "executive", hallWalls(room), rng, blocked)) put(p);
+      // Solo se amuebla un costado, y nada que arda: el paso es estrecho.
+      for (const p of furnishHall(era as "corporate" | "executive", hallWalls(room).filter((wall) => wall.side === "n" || wall.side === "w"), rng, byDoor)) put({ ...p, burn: false });
       continue; // la planta del pasillo ya va contra la pared
     } else if (themes) {
       for (const p of furnish(themes[room.id][1], rng)) add(p.kind, p.x, p.z, p.w, p.d, p.h, !!p.burn, p.turn ?? 0, p.variant, p.on);
+      // El sitio de más se viste por las paredes, dejando paso alrededor de lo del centro.
+      const inside = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
+      // Lo alto, solo contra las paredes del fondo: en las de delante se vería por la espalda y taparía.
+      const tight = (x: number, z: number, w: number, d: number, p: { burn?: boolean; h: number }) => byDoor(x, z, w, d, p)
+        || p.h > 0.95 && (room.x1 - x < 1.2 || room.z1 - z < 1.2)
+        || inside.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 0.95 && Math.abs(r.z - z) < (r.d + d) / 2 + 0.95)
+        || [room.x0, room.x1].some((ex) => [room.z0, room.z1].some((ez) => Math.abs(ex - x) < w / 2 + 1.1 && Math.abs(ez - z) < d / 2 + 1.1));
+      const extra = shuffle(furnishHall(era as "corporate" | "executive", hallWalls(room), rng, tight), rng).slice(0, era === "executive" ? 5 : 4);
+      // En la planta noble ya sobra qué quemar; en las oficinas, lo de las paredes también arde.
+      for (const p of extra) put({ ...p, burn: era === "corporate" && !!p.burn });
     } else {
       switch (Math.floor(rng() * 6)) {
         case 0:
@@ -489,7 +522,8 @@ function createLayout(floor: number, seed: number): LevelDef {
     ];
     // La planta noble lleva columnas en las esquinas del frente: la suya va detrás.
     const pv = plantVariants[era === "executive" ? (room.id % 2) * 2 : room.id % plantVariants.length];
-    add("plant", pv.x, pv.z, pv.w, pv.d, 1, false, 0, 2);
+    if (plan) put({ kind: "plant", x: c.x + Math.sign(pv.x) * ((room.x1 - room.x0) / 2 - 0.6), z: c.z + Math.sign(pv.z) * ((room.z1 - room.z0) / 2 - 0.6), w: pv.w, d: pv.d, h: 1, variant: 2 });
+    else add("plant", pv.x, pv.z, pv.w, pv.d, 1, false, 0, 2);
   }
 
   // Extintores: muestra completa con 6 estaciones, una de cada tipo

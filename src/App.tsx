@@ -81,6 +81,10 @@ const DEFAULT_HUD: HudState = {
   activeFires: 3,
   initialFires: 3,
   npcTotal: 0,
+  folk: null,
+  lolaLeft: 0,
+  picnics: [],
+  goal: null,
   npcRescued: 0,
   panic: 0,
   spreadRemaining: 100,
@@ -111,7 +115,7 @@ const DEFAULT_HUD: HudState = {
   promptCamp: null,
   activity: null,
   treat: "mouse",
-  bag: [], fruit: 0, tokens: [], xUsed: false,
+  bag: [], fruit: 0, tokens: [], coins: null, xUsed: false,
   scenario: null,
 };
 
@@ -653,7 +657,8 @@ export default function App() {
 
   const openMap = useCallback(() => {
     if (screen !== "playing") return;
-    engineRef.current?.pause();
+    // En el Forestal en calma el mapa se mira en directo: solo se queda quieto quien juega.
+    if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
     setMapOpen(true);
   }, [screen]);
@@ -685,6 +690,7 @@ export default function App() {
     saveUnlockedHeroes(all);
     setUnlocked(all);
     setXUnlocked(true);
+    engineRef.current?.debugLolaMap();
   }, []);
 
   const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
@@ -710,6 +716,7 @@ export default function App() {
     onStick: (x: number, y: number) => engineRef.current?.setVirtualInput(x, y),
     onAction: () => engineRef.current?.activityAction(),
     onLeave: () => engineRef.current?.activityLeave(),
+    onChoose: (id: string) => engineRef.current?.activityChoose(id),
     onSkip: () => engineRef.current?.skipCaption(),
   }), []);
 
@@ -924,7 +931,6 @@ export default function App() {
               onMove={handleMove}
               onSpray={handleSpray}
               onRescue={handleRescue}
-              onCycleExtinguisher={() => engineRef.current?.cycleExtinguisher()}
               nearExtinguisher={hud.nearExtinguisher}
               extinguisher={hud.extinguisher}
               shovel={hud.shovel}
@@ -1017,7 +1023,7 @@ export default function App() {
             <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
           )}
 
-          {mapOpen && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} />}
+          {mapOpen && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} />}
 
           {terrariumOpen && (
             <TerrariumMenu

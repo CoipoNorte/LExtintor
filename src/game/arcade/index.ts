@@ -11,6 +11,8 @@ import { ChopShop } from "./chop";
 import { CoffeeBar } from "./coffee";
 import { KiteFlight } from "./kite";
 import { RetroDesk } from "./retro";
+import { RouletteTable } from "./roulette";
+import { SlotMachine } from "./slots";
 import { StoneSkip } from "./skip";
 import { SnailRace } from "./snails";
 import { SandwichTower } from "./stack";
@@ -23,7 +25,7 @@ export const GAZED: readonly ArcadeId[] = ["bow", "ants", "photo"];
 /** Título que se lee en el telón mientras se monta la escena. */
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
   bow: "Galería de arco", canoe: "Carrera de canoas", snails: "Carrera de caracoles", birds: "Vuelo de pájaros", bees: "Salto de abejas",
-  carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro",
+  carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras",
 };
-const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk };
+const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine };
 export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => new GAMES[id](host);

@@ -7,7 +7,7 @@ import { formatScore } from "@/game/storage";
 import { EXTINGUISHER_ORDER } from "@/game/extinguishers";
 import ExtinguisherMark from "./ExtinguisherMark";
 import SaveIndicator from "./SaveIndicator";
-import Minimap from "./Minimap";
+import Minimap, { type MapLayer } from "./Minimap";
 import { bagItems, objective } from "./GameHud";
 import { HaulIcon, TokenIcon } from "./Icons";
 import { amount, TOKENS } from "@/game/tokens";
@@ -54,26 +54,47 @@ export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; o
   );
 }
 
+const LAYERS: ReadonlyArray<[MapLayer, string]> = [["play", "Actividades"], ["food", "Comida y cosecha"], ["place", "Lugares"], ["picnic", "Pícnics"], ["folk", "Vecinos"]];
+/** Mapa del Forestal: en directo, con capas que se encienden y se apagan. */
+function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState; level: LevelInfo; heroColor: string; onClose: () => void; onPicnic: (id: string) => void }) {
+  const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(LAYERS.map(([id]) => id)));
+  const [zoom, setZoom] = useState(false);
+  const toggle = (id: MapLayer) => setLayers((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
+  const time = `${Math.floor(hud.lolaLeft / 60)}:${String(hud.lolaLeft % 60).padStart(2, "0")}`;
+  return (
+    <Modal wide label="Mapa del Forestal">
+      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={hud.folk ? "Mapa de Lola" : "Forestal"} title="Mapa del Forestal" subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
+      <div className="map-filters" role="group" aria-label="Qué se ve en el mapa">
+        {LAYERS.filter(([id]) => id !== "folk" || hud.folk).map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}
+        <button type="button" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Alejar" : "Acercar"}</button>
+      </div>
+      <div className="mx-auto mt-3 max-w-[min(100%,84vh)] rounded-2xl border border-ink/12 bg-white/45 p-2">
+        <Minimap hud={hud} level={level} heroColor={heroColor} expanded zoom={zoom} layers={layers} onPicnic={onPicnic} />
+      </div>
+      <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-soft/75">
+        {!hud.folk && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
+        {hud.picnics.length > 0 && <>Toca una canasta para quitar o devolver su marca. </>}
+        ¿Fotos de aves? Pídeselas a Lola o a Anya. Los bichitos heridos, con Caléndula.
+      </p>
+      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
+    </Modal>
+  );
+}
+
 export function RouteMapOverlay({
   hud,
   level,
   heroColor,
   onClose,
+  onPicnic,
 }: {
   hud: HudState;
   level: LevelInfo | null;
   heroColor: string;
   onClose: () => void;
+  onPicnic: (id: string) => void;
 }) {
-  if (level?.landmarks) return (
-    <Modal wide label="Mapa del Forestal">
-      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow="Forestal · en pausa" title="Mapa del Forestal" subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
-      <div className="mx-auto mt-3 max-w-[min(100%,72vh)] rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
-      </div>
-      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
-    </Modal>
-  );
+  if (level?.landmarks) return <ForestMap hud={hud} level={level} heroColor={heroColor} onClose={onClose} onPicnic={onPicnic} />;
   return (
     <Modal wide label="Mapa del piso">
       <MenuHeader

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, reloadAndContinue, startRun, test } from "./helpers";
+import { button, expect, reloadAndContinue, startRun, test } from "./helpers";
 
 interface Item { id: string; kind: string; x: number; z: number }
 interface Inner {
@@ -44,8 +44,14 @@ test("el extintor se cambia por el del sitio, ahí queda al recargar y el que ll
     for (let a = 0; a < 6.3; a += 0.3) for (const r of [0.9, 1.2, 1.5]) { const [x, z] = [st.x + Math.cos(a) * r, st.z + Math.sin(a) * r]; if (x > st.x && z > st.z && !e.blocked(x, z, 0.35)) { e.player.x = x; e.player.z = z; } }
     return st.id;
   });
-  await page.keyboard.press("KeyB", { delay: 60 });
+  await page.keyboard.press("KeyB", { delay: 150 });
+  await page.waitForTimeout(300);
+  expect(await swap(page, (e) => e.extinguisherType), "un toque no lo cambia").toBe("ABC");
+  await page.keyboard.down("KeyB");
   await expect.poll(() => swap(page, (e) => e.extinguisherType)).toBe("K");
+  await page.waitForTimeout(1500);
+  await page.keyboard.up("KeyB");
+  expect(await swap(page, (e) => e.extinguisherType), "sin soltar no vuelve a cambiar").toBe("K");
   await expect(page.getByText("Llevas el K. Aquí queda el ABC.")).toBeVisible();
   const at = () => swap(page, (e) => e.level.extinguisherStations.map((s) => `${s.id}=${s.extinguisher}`));
   expect(await at()).toContain(`${id}=ABC`);
@@ -69,4 +75,44 @@ test("sin focos, un compañero calma a quien sigue alterado; las cabras nunca ne
   });
   await expect.poll(() => swap(page, (e) => e.npcs.map((n) => n.state)), { timeout: 40000 }).toEqual(["safe", "safe"]);
   await expect(page.getByText(/calmó a/)).toBeVisible();
+});
+
+test("los focos de la planta noble sueltan monedas y con ellas se juega a la ruleta y a las tragaperras @clave", async ({ page }) => {
+  type Casino = {
+    floor: number; debugJumpToFloor(floor: number): void; extinguisherType: string; actionCooldown: number; coins: { left: number; add(n: number): void };
+    fires: Array<{ fireType: string }>; extinguishFire(fire: unknown): void; npcs: unknown[]; cleared: boolean; player: { x: number; z: number };
+    level: { furniture: Array<{ kind: string; x: number; z: number }> }; blocked(x: number, z: number, r: number): boolean;
+    promptOptions: Array<{ id: string }>; promptChoice: string | null; arcade: { id: string; spinning: boolean } | null;
+  };
+  const casino = <T,>(read: (e: Casino) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
+  await startRun(page);
+  await expect(page.locator(".hud-coins")).toHaveCount(0);
+  await casino((e) => { e.debugJumpToFloor(24); e.npcs.length = 0; e.extinguisherType = "ABC"; e.extinguishFire(e.fires.find((f) => f.fireType === "A")); });
+  const won = await casino((e) => e.coins.left);
+  expect(won).toBeGreaterThanOrEqual(2);
+  expect(won).toBeLessThanOrEqual(4);
+  await expect(page.locator(".hud-coins")).toHaveText(String(won));
+  await casino((e) => { e.coins.add(20); e.fires.length = 0; e.cleared = true; });
+  for (const [kind, action] of [["roulette", /^Girar · 1 moneda$/], ["slots", /^Tirar · 1 moneda$/]] as const) {
+    await page.evaluate((k) => {
+      const e = window.__engine as unknown as Casino;
+      for (const f of e.level.furniture.filter((o) => o.kind === k)) for (let r = 0.7; r < 2; r += 0.1) for (let a = 0; a < 6.3; a += 0.3) {
+        const [x, z] = [f.x + Math.cos(a) * r, f.z + Math.sin(a) * r];
+        if (!e.blocked(x, z, 0.32)) { e.player.x = x; e.player.z = z; return; }
+      }
+    }, kind);
+    const id = `play-${kind}`;
+    await expect.poll(() => page.evaluate((start) => { const e = window.__engine as unknown as Casino; const o = e.promptOptions.find((p) => p.id.startsWith(start)); if (o) e.promptChoice = o.id; return !!o && e.actionCooldown === 0; }, id)).toBe(true);
+    await page.keyboard.press("KeyE", { delay: 150 });
+    await expect.poll(() => casino((e) => e.arcade?.id ?? null)).toBe(kind);
+    const before = await casino((e) => e.coins.left);
+    if (kind === "roulette") { await button(page, /^Negro/).click(); await expect(button(page, /^Negro/)).toHaveAttribute("aria-pressed", "true"); }
+    await button(page, action).click();
+    await expect.poll(() => casino((e) => e.arcade!.spinning)).toBe(true);
+    expect(await casino((e) => e.coins.left)).toBe(before - 1);
+    await expect.poll(() => casino((e) => e.arcade!.spinning), { timeout: 20000 }).toBe(false);
+    await expect(page.locator(".act-result")).toBeVisible();
+    await button(page, "Volver al piso").click();
+    await expect.poll(() => casino((e) => !e.arcade)).toBe(true);
+  }
 });
