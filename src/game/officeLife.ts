@@ -47,6 +47,8 @@ export interface OfficeHost {
   colliders: () => Rect[];
   /** Cuánto se oye algo desde donde está el jugador, de 0 a 1. */
   hearing: (x: number, z: number, range: number) => number;
+  /** Salas donde hace falta un compañero: se va allí antes que a otra. */
+  needy?: () => number[];
   /** Echarse en una cama de campaña: pasa el rato hasta que cambia la luz. */
   rest?: () => void;
 }
@@ -54,7 +56,8 @@ export interface OfficeHost {
 /** Tiempo en cada puesto, y ritmo: unos segundos de faena y un respiro. */
 export const SHIFT_SECONDS = 15;
 const PACE = 1.7;
-const WORKPLACES: FurnitureKind[] = ["desk", "cabinet", "counter", "rack", "plant", "printer", "shelf", "fridge", "cooler", "execdesk", "stove", "boardtable", "sink", "gold", "safe", "vending", "weights"];
+const WORKPLACES: FurnitureKind[] = ["desk", "cabinet", "counter", "rack", "plant", "printer", "shelf", "fridge", "cooler", "execdesk", "stove", "boardtable", "sink", "gold", "safe", "vending", "weights",
+  "humidor", "teller", "roulette", "slots", "cash", "aicore", "banquet", "bullion", "piano", "console"];
 const PLAY: Partial<Record<FurnitureKind, OfficePlay>> = {
   chair: "chair", sofa: "chair", counter: "cook", rack: "disco", table: "cookie", shelf: "read", plant: "plant", lamp: "lamp", cooler: "cooler",
   printer: "papers", cabinet: "files", desk: "mail", fridge: "fridge", fireplace: "warm", campmap: "map", trophies: "trophies", terrarium: "terrarium", bunk: "rest", cot: "rest", nightstand: "lamp", gear: "gear", pot: "stew", cask: "cask",
@@ -469,12 +472,12 @@ export class OfficeLife {
 
   // --------------------------------------------------------------- oficinistas
   /** Mueve a quien trabaja. Devuelve true si ahora mismo está con las patas en la faena. */
-  work(id: string, worker: Worker, dt: number): boolean {
-    const job = this.jobs.get(id) ?? this.assign(id, worker);
+  work(id: string, worker: Worker, dt: number, likes?: ReadonlySet<string>): boolean {
+    const job = this.jobs.get(id) ?? this.assign(id, worker, likes);
     if (job.wait > 0) {
       job.wait -= dt;
       this.brake(worker, dt);
-      if (job.wait <= 0) this.assign(id, worker);
+      if (job.wait <= 0) this.assign(id, worker, likes);
       return false;
     }
     const target = job.path[job.cursor];
@@ -502,7 +505,7 @@ export class OfficeLife {
     worker.facing += turn * Math.min(1, dt * 8);
     job.left -= dt;
     if (job.left <= 0) {
-      this.assign(id, worker);
+      this.assign(id, worker, likes);
       return false;
     }
     const busy = Math.sin(job.left * 1.15 + worker.seed * 6) > -0.35;
@@ -520,13 +523,20 @@ export class OfficeLife {
     return busy;
   }
 
+  /** Mueble en el que alguien está ahora mismo. */
+  itemOf(id: string): FurnitureDef | null {
+    const job = this.jobs.get(id);
+    return job && job.cursor >= job.path.length ? job.item : null;
+  }
+
   private brake(worker: Worker, dt: number) {
     worker.vx *= Math.exp(-14 * dt);
     worker.vz *= Math.exp(-14 * dt);
   }
 
   /** Elige sala y puesto: primero una cercana; después, donde caiga. */
-  private assign(id: string, worker: Worker): Job {
+  private assign(id: string, worker: Worker, likes?: ReadonlySet<string>): Job {
+    const suits = (f: FurnitureDef) => f.elevation === undefined && (likes ? likes.has(f.kind) : WORKPLACES.includes(f.kind));
     const { level } = this.host;
     const colliders = this.host.colliders();
     const before = this.jobs.get(id);
@@ -535,13 +545,15 @@ export class OfficeLife {
       const r = level.rooms.find((item) => item.id === room)!;
       return Math.hypot((r.x0 + r.x1) / 2 - worker.x, (r.z0 + r.z1) / 2 - worker.z);
     };
-    const rooms = [...new Set(level.furniture.filter((f) => WORKPLACES.includes(f.kind) && f.elevation === undefined).map((f) => f.room))]
+    const rooms = [...new Set(level.furniture.filter(suits).map((f) => f.room))]
       .filter((room) => room !== before?.room && level.rooms.some((r) => r.id === room));
     if (!before) rooms.sort((a, b) => far(a) - far(b));
     const pool = before ? rooms : rooms.slice(0, 4);
+    const calls = likes ? [] : this.host.needy?.() ?? [];
     for (let attempt = 0; attempt < 4 && pool.length; attempt++) {
-      const room = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-      const items = level.furniture.filter((f) => f.room === room && f.elevation === undefined && WORKPLACES.includes(f.kind) && !taken.has(f.id));
+      const call = pool.findIndex((room) => calls.includes(room));
+      const room = pool.splice(attempt === 0 && call >= 0 ? call : Math.floor(Math.random() * pool.length), 1)[0];
+      const items = level.furniture.filter((f) => f.room === room && suits(f) && !taken.has(f.id));
       const item = items.length ? pick(items) : null;
       const at = item && this.standAt(item, colliders);
       const path = at && findPath(level, worker, at, colliders);

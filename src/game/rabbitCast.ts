@@ -14,7 +14,9 @@ export type Headgear =
   | "nightcap" | "explorer" | "bandana" | "straw" | "crown" | "leaf";
 export type Gear =
   | "glasses" | "tie" | "bowtie" | "scarf" | "satchel" | "badge" | "camera" | "mug"
-  | "book" | "clipboard" | "brush" | "drum" | "ladle" | "teeth" | "freckles" | "cigarette";
+  | "book" | "clipboard" | "brush" | "drum" | "ladle" | "teeth" | "freckles" | "cigarette"
+  /** De la planta noble: gafas de sol, cadena de oro y puro. */
+  | "shades" | "chain" | "cigar";
 
 export interface RabbitLook {
   /** Especie: cambia cabeza, cola y forma de andar. Conejo si se omite. */
@@ -57,6 +59,8 @@ export interface RabbitCharacter {
   thanks: string;
   /** Lo que cuenta cuando ya está a salvo junto a la escalera. */
   lines: string[];
+  /** Ni el fuego interrumpe lo suyo: no hay que calmarle. */
+  carefree?: true;
   look: RabbitLook;
 }
 

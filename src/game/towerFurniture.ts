@@ -4,7 +4,7 @@ import type { FurnitureDef, FurnitureKind } from "./level";
 import type { furnitureDice } from "./officeFurniture";
 
 /** Muebles de los pisos altos. El frente mira a +z, como en el resto del edificio. */
-type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef, dice: ReturnType<typeof furnitureDice>) => void;
+export type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef, dice: ReturnType<typeof furnitureDice>) => void;
 const STEEL = "#9aa3a9";
 const DARK = "#2b2e33";
 const LEATHER = "#26242a";
@@ -13,7 +13,7 @@ const SHINE = "#fbe08a";
 const MARBLE = "#f3efe8";
 const WALNUT = "#5a3a2a";
 /** Cristal: translúcido y sin sombra propia. */
-const pane = (b: Builder, g: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color = "#bfe3ea", opacity = 0.32) => {
+export const pane = (b: Builder, g: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color = "#bfe3ea", opacity = 0.32) => {
   const mesh = b.box(g, x, y, z, w, h, d, color, false);
   mesh.material = b.mat(color, { transparent: true, opacity });
   mesh.renderOrder = 4;

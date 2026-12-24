@@ -63,3 +63,16 @@ test("invalid or incompatible saves are rejected without destroying the good che
   await assert.rejects(writeProgress({ ...save, spreadRemaining: -10 }));
   assert.deepEqual(await readProgress(), save);
 });
+
+test("los extintores cambiados de sitio se guardan, y no valen repetidos ni desconocidos", () => {
+  const save = checkpoint();
+  save.fires = [];
+  save.cleared = true;
+  const stations = [{ id: "station-3", extinguisher: "ABC" as const }, { id: "station-5", extinguisher: "K" as const }];
+  assert.equal(validSave({ ...save, extinguisher: "D", stations }), true);
+  assert.equal(validSave({ ...save, stations: [stations[0], stations[0]] }), false);
+  assert.equal(validSave({ ...save, stations: [{ id: "station-3", extinguisher: "Z" }] }), false);
+  // Los pisos 1 a 10 no cambiaron: sus turnos anteriores siguen valiendo.
+  assert.equal(validSave({ ...save, floor: 4, generatorVersion: 19 }), true);
+  assert.equal(validSave({ ...save, floor: 14, generatorVersion: 19 }), false);
+});

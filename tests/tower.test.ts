@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { Builder } from "../src/game/builder";
 import { fireTypeForFurnitureKind } from "../src/game/extinguishers";
 import { buildFurniture } from "../src/game/furniture";
-import { findPath, generateLevel, inspectNavigation } from "../src/game/level";
+import { findPath, furnitureBounds, generateLevel, inspectNavigation, type FurnitureDef } from "../src/game/level";
 import { createRabbit } from "../src/game/npc";
 import { OFFICE_CAST } from "../src/game/rabbitCast";
-import { eraOf, TOP_FLOOR, towerPlan } from "../src/game/tower";
-import { castOf, CORPORATE_CAST, EXECUTIVE_CAST } from "../src/game/towerCast";
+import { eraOf, furnish, ROOM_POOL, TOP_FLOOR, towerPlan } from "../src/game/tower";
+import { CAREFREE_CAST, castOf, CORPORATE_CAST, EXECUTIVE_CAST, floorCast } from "../src/game/towerCast";
 
 const floors = Array.from({ length: TOP_FLOOR }, (_, i) => i + 1);
 
@@ -49,11 +49,11 @@ test("la misma semilla da siempre la misma planta", () => {
 });
 
 test("los tres ambientes tienen habitantes propios, sin nombres repetidos", () => {
-  const all = [...OFFICE_CAST, ...CORPORATE_CAST, ...EXECUTIVE_CAST];
+  const all = [...OFFICE_CAST, ...CORPORATE_CAST, ...EXECUTIVE_CAST, ...CAREFREE_CAST];
   assert.equal(new Set(all.map((c) => c.name)).size, all.length);
   assert.ok(castOf("corporate").every((c) => c.look.species === "mouse"));
   assert.deepEqual([...new Set(castOf("executive").map((c) => c.look.species))].sort(), ["goat", "gorilla", "sheep", "wolf"]);
-  for (const c of [...CORPORATE_CAST, ...EXECUTIVE_CAST]) {
+  for (const c of [...CORPORATE_CAST, ...EXECUTIVE_CAST, ...CAREFREE_CAST]) {
     assert.ok(c.lines.length >= 4, c.name);
     const rig = createRabbit(true, { look: c.look });
     const size = new THREE.Box3().setFromObject(rig.root).getSize(new THREE.Vector3());
@@ -65,12 +65,46 @@ test("los tres ambientes tienen habitantes propios, sin nombres repetidos", () =
 test("los muebles de la torre se construyen y su fuego es el que toca", () => {
   const b = new Builder(true);
   const kinds = new Set<string>();
-  for (const floor of floors.filter((f) => f > 10)) for (const f of generateLevel(floor, floor * 31).furniture) {
+  // Un piso de cada ambiente, tal cual sale; y cada sala posible, con sus dos variantes.
+  const pieces: FurnitureDef[] = [11, 21].flatMap((floor) => generateLevel(floor, floor * 31).furniture);
+  for (const era of ["corporate", "executive"] as const) for (const [, kind] of ROOM_POOL[era]) for (const dice of [0.1, 0.9]) {
+    furnish(kind, () => dice).forEach((p, i) => pieces.push({ id: `${kind}-${dice}-${i}`, kind: p.kind, x: p.x, z: p.z, w: p.w, d: p.d, h: p.h, rot: 0, room: 0, burnable: false, variant: p.variant ?? i % 4 }));
+  }
+  for (const f of pieces) {
     kinds.add(f.kind);
     const g = new THREE.Group();
-    buildFurniture(b, g, f, floor);
+    buildFurniture(b, g, f, 7);
     assert.ok(g.children[0].children.length > 0, f.kind);
   }
-  for (const kind of ["treadmill", "shower", "espresso", "boardtable", "gold", "glass", "guestbed", "stove", "projector", "vending"]) assert.ok(kinds.has(kind), `falta ${kind}`);
-  assert.deepEqual(["projector", "stove", "gold", "chesterfield"].map((k) => fireTypeForFurnitureKind(k, 0)), ["C", "K", "D", "A"]);
+  for (const kind of ["treadmill", "shower", "espresso", "boardtable", "gold", "glass", "guestbed", "stove", "projector", "vending", "humidor", "cigarbox", "pipes", "console", "column", "ropes", "sportscar", "motorbike", "aicore", "bullion", "cash", "teller", "roulette", "slots", "banquet", "champagne", "piano"]) assert.ok(kinds.has(kind), `falta ${kind}`);
+  assert.deepEqual(["projector", "stove", "gold", "chesterfield", "sportscar", "motorbike", "aicore", "bullion", "banquet", "cash"].map((k) => fireTypeForFurnitureKind(k, 0)), ["C", "K", "D", "A", "B", "B", "C", "D", "K", "A"]);
+});
+
+test("el pasillo tiene el centro libre y la planta noble, salas más amplias con las cinco clases de fuego", () => {
+  for (const floor of [11, 15, 19, 21, 25, 30]) for (const seed of [3, 41]) {
+    const level = generateLevel(floor, seed * 7919 + floor);
+    const at = `piso ${floor}, semilla ${seed}`;
+    const hall = level.rooms.filter((r) => r.hall);
+    let pieces = 0;
+    for (const room of hall) for (const f of level.furniture.filter((item) => item.room === room.id && item.elevation === undefined)) {
+      const b = furnitureBounds(f);
+      const gap = Math.min(...level.walls.map((w) => Math.hypot(Math.max(0, Math.abs(b.x - w.x) - (b.w + w.w) / 2), Math.max(0, Math.abs(b.z - w.z) - (b.d + w.d) / 2))));
+      assert.ok(gap < 1.2, `${at}: ${f.kind} en mitad del pasillo`);
+      pieces++;
+    }
+    assert.ok(pieces >= 6, `${at}: pasillo vacío`);
+    assert.equal(level.rooms.length, 12, at);
+    assert.equal(level.rooms[0].x1 - level.rooms[0].x0, floor > 20 ? 8.5 : 6.5, at);
+    if (floor > 20) assert.deepEqual([...new Set(level.spawns.map((s) => s.fireType))].sort(), ["A", "B", "C", "D", "K"], at);
+  }
+});
+
+test("en cada piso noble hay dos cabras despreocupadas y alguien a quien calmar", () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const cast = floorCast("executive", seed * 977, 5);
+    assert.equal(new Set(cast.map((c) => c.name)).size, 5);
+    assert.equal(cast.filter((c) => c.carefree).length, 2);
+  }
+  assert.ok(CAREFREE_CAST.every((c) => c.look.species === "goat"));
+  assert.deepEqual([...new Set(CAREFREE_CAST.map((c) => c.look.gear.includes("cigar")))].sort(), [false, true]);
 });

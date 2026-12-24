@@ -1,5 +1,5 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
-import { ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, ROOM_POOL, towerPlan } from "./tower";
+import { assignRooms, ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, towerPlan, type HallWall } from "./tower";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 import type { ScenarioId } from "./scenarios";
@@ -7,9 +7,10 @@ import type { WildMap } from "./wildPlaces";
 import { crossingRails } from "./campLands";
 import type { StreamDef } from "./waterways";
 
-export const GENERATOR_VERSION = 19;
+export const GENERATOR_VERSION = 20;
 /** Muebles de los pisos altos. */
-export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen";
+export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
+  | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
 export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
   | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
@@ -43,6 +44,8 @@ export interface RoomDef {
   z1: number;
   rug: string;
   accent: string;
+  /** Tramo del pasillo: se une a los vecinos sin pared. */
+  hall?: true;
 }
 
 export interface PortalDef extends Rect {
@@ -217,6 +220,7 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
   treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
+  cigarbox: "caja de puros", pipes: "pipas", humidor: "humidor de puros", bench: "banco del pasillo", console: "consola dorada", column: "columna dorada", ropes: "cordón de terciopelo", sportscar: "deportivo de lujo", motorbike: "moto de lujo", aicore: "supercomputadora con IA", bullion: "metales preciosos con inflamables", cash: "montaña de billetes", teller: "ventanilla del banco", roulette: "mesa de ruleta", slots: "tragaperras", banquet: "mesa de manjares", champagne: "torre de copas", piano: "piano de cola",
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
   rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
@@ -231,9 +235,8 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
 };
 const COLS = 4;
 const ROWS = 3;
-const CELL = 6.5;
-const WIDTH = COLS * CELL;
-const DEPTH = ROWS * CELL;
+/** Lado de cada sala. La planta noble es más ancha: los mismos cuartos, con sitio para el lujo. */
+export const cellOf = (floor: number) => (eraOf(floor) === "executive" ? 8.5 : 6.5);
 
 function random(seed: number) {
   let a = seed >>> 0;
@@ -286,6 +289,9 @@ function makeCircuit(rng: () => number) {
 function createLayout(floor: number, seed: number): LevelDef {
   const rng = random(seed);
   const era = eraOf(floor);
+  const CELL = cellOf(floor);
+  const WIDTH = COLS * CELL;
+  const DEPTH = ROWS * CELL;
   const plan = era === "classic" ? null : towerPlan(rng);
   const circuit = plan ? [] : makeCircuit(rng);
   const edges = new Map<string, boolean>(plan?.doors);
@@ -313,7 +319,8 @@ function createLayout(floor: number, seed: number): LevelDef {
   }
   // La escalera nunca cae en el pasillo.
   const exitId = [...distance].filter(([id]) => !plan?.corridor.has(id)).sort((a, b) => b[1] - a[1])[0][0];
-  const themes = era === "classic" ? null : shuffle([...ROOM_POOL[era]], rng);
+  const themes = era === "classic" ? null
+    : assignRooms(era, Array.from({ length: COLS * ROWS }, (_, id) => id).filter((id) => id !== exitId && !plan!.corridor.has(id)), (items) => shuffle(items, rng));
   const names = themes ? themes.map(([name], id) => (plan!.corridor.has(id) ? "Pasillo" : name)) : shuffle(NAMES, rng);
   const { rugs, accents } = era === "classic" ? { rugs: COLORS, accents: ACCENTS } : ERA_COLORS[era];
   const rooms: RoomDef[] = Array.from({ length: COLS * ROWS }, (_, id) => ({
@@ -325,6 +332,7 @@ function createLayout(floor: number, seed: number): LevelDef {
     z1: (Math.floor(id / COLS) + 1) * CELL - DEPTH / 2,
     rug: plan?.corridor.has(id) ? ERA_PALETTES[era as "corporate" | "executive"][(floor - 1) % 3].corridor : rugs[(id + floor) % rugs.length],
     accent: accents[(id + floor) % accents.length],
+    ...(plan?.corridor.has(id) ? { hall: true as const } : {}),
   }));
   const center = (id: number) => ({ x: (rooms[id].x0 + rooms[id].x1) / 2, z: (rooms[id].z0 + rooms[id].z1) / 2 });
   const start = center(startId);
@@ -332,7 +340,8 @@ function createLayout(floor: number, seed: number): LevelDef {
     floor, seed,
     layoutName: era === "classic" ? ["Circuito de guardia", "La doble vuelta", "Cruces de rescate"][Math.floor(rng() * 3)] : ERA_COLORS[era].layouts[Math.min(2, plan!.shape)],
     rooms, walls: [], portals: [], furniture: [], wallArt: [], spawns: [], extinguisherStations: [], debris: [], npcSpots: [],
-    playerStart: { x: start.x - 1.8, z: start.z - 1.5 },
+    // En los pisos altos se entra por la punta del pasillo, frente al mostrador de la pared.
+    playerStart: plan ? { x: rooms[startId].x0 + 3.4, z: start.z + 0.9 } : { x: start.x - 1.8, z: start.z - 1.5 },
     stairs: center(exitId),
     palette: (era === "classic" ? PALETTES : ERA_PALETTES[era])[(floor - 1) % 3],
     width: WIDTH, depth: DEPTH, firstSpawnId: "",
@@ -372,10 +381,28 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
   }
 
+  /** Paredes libres de un tramo de pasillo: sin puertas y sin el hueco hacia el tramo siguiente. */
+  const hallWalls = (room: RoomDef): HallWall[] => {
+    const gap = 0.5;
+    const list: HallWall[] = [];
+    for (const wall of level.walls) {
+      const flat = wall.d < 0.5;
+      const [low, high] = flat ? [room.x0, room.x1] : [room.z0, room.z1];
+      const from = Math.max((flat ? wall.x - wall.w / 2 : wall.z - wall.d / 2), low);
+      const to = Math.min((flat ? wall.x + wall.w / 2 : wall.z + wall.d / 2), high);
+      if (to - from < 1.4) continue;
+      const at = flat ? wall.z : wall.x;
+      const side = flat ? (Math.abs(at - room.z0) < 0.2 ? "n" : Math.abs(at - room.z1) < 0.2 ? "s" : null) : Math.abs(at - room.x0) < 0.2 ? "w" : Math.abs(at - room.x1) < 0.2 ? "e" : null;
+      if (side) list.push({ side, from: from + gap, to: to - gap, face: at });
+    }
+    return list;
+  };
+
   for (const room of rooms) {
     const c = center(room.id);
     let serial = 0;
-    const rotation = room.id === startId ? 0 : Math.floor(rng() * 4) * Math.PI / 2;
+    // Arriba los muebles tienen mucha cara: solo se giran de modo que la cámara la vea.
+    const rotation = room.id === startId ? 0 : Math.floor(rng() * (era === "executive" ? 2 : 4)) * Math.PI / 2;
     const add = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, burnable = true, rotOffset = 0, forcedVariant?: number, elevation?: number) => {
       const variant = forcedVariant ?? Math.floor(rng() * 4);
       const f: FurnitureDef = {
@@ -397,13 +424,30 @@ function createLayout(floor: number, seed: number): LevelDef {
       // tapen la subida; la escalera y su huella son la única pieza central.
       continue;
     }
-    if (room.id === startId) {
+    /** Pieza en su sitio exacto, sin el giro de la sala. */
+    const put = (p: { kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; burn?: boolean; turn?: number; variant?: number }) => {
+      const [dx, dz] = [p.x - c.x, p.z - c.z];
+      return add(p.kind, dx * Math.cos(rotation) - dz * Math.sin(rotation), dx * Math.sin(rotation) + dz * Math.cos(rotation), p.w, p.d, p.h, !!p.burn, (p.turn ?? 0) - rotation, p.variant);
+    };
+    if (plan && room.id === startId) {
+      // Recepción arrimada a la pared del fondo, con el paso libre por delante.
+      const noble = era === "executive";
+      level.firstSpawnId = put({ kind: "printer", x: room.x0 + 0.68, z: c.z + 1.9, w: 1.1, d: 0.8, h: 0.9, burn: true, turn: Math.PI / 2 });
+      put({ kind: noble ? "execdesk" : "desk", x: room.x0 + 1.55, z: c.z - 0.3, w: 2.3, d: 0.85, h: 0.76, burn: true, turn: -Math.PI / 2 });
+      put({ kind: noble ? "execchair" : "chair", x: room.x0 + 0.68, z: c.z - 0.3, w: 0.5, d: 0.5, h: 0.5, turn: Math.PI / 2 });
+    } else if (room.id === startId) {
       level.firstSpawnId = add("printer", 0.6, 0.7, 1.1, 0.8, 0.9);
-      add(era === "executive" ? "execdesk" : "desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
-      add(era === "executive" ? "execchair" : "chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
+      add("desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
+      add("chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
+    } else if (themes && room.hall) {
+      // Deja libres las puertas y la esquina donde puede ir un extintor.
+      const blocked = (x: number, z: number, w: number, d: number, p: { burn?: boolean }) =>
+        level.portals.some((door) => Math.abs(door.x - x) < (door.w + w) / 2 + 0.55 && Math.abs(door.z - z) < (door.d + d) / 2 + 0.55)
+        || !!p.burn && Math.abs(x - room.x0 - 0.7) < w / 2 + 1.2 && Math.abs(z - room.z0 - 0.7) < d / 2 + 1.2;
+      for (const p of furnishHall(era as "corporate" | "executive", hallWalls(room), rng, blocked)) put(p);
+      continue; // la planta del pasillo ya va contra la pared
     } else if (themes) {
-      const pieces = plan!.corridor.has(room.id) ? furnishHall(era, rng) : furnish(themes[room.id][1], rng);
-      for (const p of pieces) add(p.kind, p.x, p.z, p.w, p.d, p.h, !!p.burn, p.turn ?? 0, p.variant, p.on);
+      for (const p of furnish(themes[room.id][1], rng)) add(p.kind, p.x, p.z, p.w, p.d, p.h, !!p.burn, p.turn ?? 0, p.variant, p.on);
     } else {
       switch (Math.floor(rng() * 6)) {
         case 0:
@@ -436,13 +480,15 @@ function createLayout(floor: number, seed: number): LevelDef {
       }
     }
     // Plantas tipo árbol: solo en una esquina de la sala (una por sala, grande).
+    const corner = CELL / 2 - 0.6;
     const plantVariants = [
-      { x: 2.65, z: -2.65, w: 0.6, d: 0.6 },  // right-back
-      { x: -2.65, z: 2.65, w: 0.6, d: 0.6 },  // left-front
-      { x: -2.65, z: -2.65, w: 0.6, d: 0.6 }, // left-back
-      { x: 2.65, z: 2.65, w: 0.6, d: 0.6 },   // right-front
+      { x: corner, z: -corner, w: 0.6, d: 0.6 },  // right-back
+      { x: -corner, z: corner, w: 0.6, d: 0.6 },  // left-front
+      { x: -corner, z: -corner, w: 0.6, d: 0.6 }, // left-back
+      { x: corner, z: corner, w: 0.6, d: 0.6 },   // right-front
     ];
-    const pv = plantVariants[room.id % plantVariants.length];
+    // La planta noble lleva columnas en las esquinas del frente: la suya va detrás.
+    const pv = plantVariants[era === "executive" ? (room.id % 2) * 2 : room.id % plantVariants.length];
     add("plant", pv.x, pv.z, pv.w, pv.d, 1, false, 0, 2);
   }
 
@@ -617,7 +663,8 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
     // Posters only on walls - no floating posters above extinguishers
     // (removed poster-above-extinguisher logic to ensure posters are always on walls)
-    if (room.id === startId || room.id === exitId) continue;
+    // El pasillo ya está amueblado: sus lados abiertos no son pared.
+    if (room.id === startId || room.id === exitId || room.hall) continue;
     const taken = level.furniture.filter((f) => f.room === room.id).map(furnitureBounds);
     const artRects = level.wallArt.map(wallArtFootprint);
     const free = (x: number, z: number, w: number, d: number) =>
@@ -734,6 +781,8 @@ function createLayout(floor: number, seed: number): LevelDef {
   // can always reach them to clear the way.
   {
     const wanted = 3 + Math.floor(rng() * 3);
+    // En la torre, además, ninguna sala puede quedar tapiada del todo.
+    const sealed = plan ? inspectNavigation(level).unsafeFires.length : 0;
     const pool = shuffle(level.portals, rng);
     for (const portal of pool) {
       if (level.debris.length >= wanted) break;
@@ -753,7 +802,7 @@ function createLayout(floor: number, seed: number): LevelDef {
       // unreachable while it stands. Only the stairs must stay reachable.
       const probe = { ...level, debris: level.debris };
       const check = inspectNavigation(probe);
-      if (!check.stairsReachable) level.debris.pop();
+      if (!check.stairsReachable || plan && check.unsafeFires.length > sealed) level.debris.pop();
     }
   }
 
@@ -818,6 +867,8 @@ const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
  * alrededor y evitar que dos objetos vecinos cierren el paso.
  */
 const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
+  // Coches y motos se rodean sin rozar la carrocería.
+  sportscar: 0.94, motorbike: 0.88, column: 0.8, ropes: 0.96, champagne: 0.85, aicore: 0.9,
   // Adornos: un corazón pequeño que se esquiva sin afinar.
   plant: 0.34,
   cart: 0.5,

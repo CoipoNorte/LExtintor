@@ -95,7 +95,7 @@ function Tile({ icon, label, note, onClick, tone }: { icon: ReactNode; label: st
 const STEPS = [
   { title: "Muévete", body: "WASD, flechas, joystick en pantalla o mando.", icon: JoystickIcon, tone: "#cfe0d2" },
   { title: "Rocía de cerca", body: "Acércate al foco y mantén pulsado. Si te quema, da un paso atrás.", icon: ExtinguisherIcon, tone: "#f7cdb8" },
-  { title: "Elige bien", body: "Cada fuego tiene su letra. Cambia de extintor junto a los carteles.", icon: FlameIcon, tone: "#f9deab" },
+  { title: "Elige bien", body: "Cada fuego tiene su letra. Llevas un solo extintor: al coger otro, el tuyo se queda en su sitio.", icon: FlameIcon, tone: "#f9deab" },
   { title: "Rescata y habla", body: "Calma a los conejos. Ya a salvo junto a la escalera, cuentan cosas.", icon: RabbitIcon, tone: "#d8d3ec" },
   { title: "Sube", body: "Sin focos, la escalera se abre. Quedan noventa y nueve pisos.", icon: StairsIcon, tone: "#e8d8b8" },
 ];

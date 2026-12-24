@@ -1,4 +1,4 @@
-import { BASE_LOOK, OFFICE_CAST, type RabbitCharacter, type RabbitLook } from "./rabbitCast";
+import { BASE_LOOK, OFFICE_CAST, pickCast, type RabbitCharacter, type RabbitLook } from "./rabbitCast";
 import type { Era } from "./tower";
 
 /** Quién trabaja en los pisos altos: ratones de oficina abajo, y arriba la planta noble y quien la sostiene. */
@@ -34,7 +34,33 @@ export const EXECUTIVE_CAST: RabbitCharacter[] = [
   { name: "Capra Fina", job: "invitada ilustre", thanks: "Un servicio de habitaciones muy movido.", look: goat({ fur: "#f3dcc8", light: "#fffaf0", mark: "#c9a48a", eyes: "lashes", outfit: "dress", cloth: "#7b2f38", trim: "#e8c163", gear: ["scarf"], head: "flower", headColor: "#e8c163", sway: 1.4 }), lines: ["Pedí una almohada de plumas y me trajeron cuatro. ¿Quién duerme en cuatro?", "Vine por una noche. Hace dos años.", "El bombón de la cama es lo único puntual en este edificio.", "Allá abajo reían más. Se oía por el hueco de la escalera."] },
 ];
 
-export const castOf = (era: Era): RabbitCharacter[] => (era === "corporate" ? CORPORATE_CAST : era === "executive" ? EXECUTIVE_CAST : OFFICE_CAST);
+/** Cabras a las que un incendio no les va a estropear el día. Con o sin puro. */
+export const CAREFREE_CAST: RabbitCharacter[] = [
+  { name: "Chivo Dorado", job: "heredero de guardia", thanks: "¿Salvarme? Si estaba en lo mejor.", carefree: true, look: goat({ fur: "#f0dfb8", light: "#fffaf0", mark: "#d8b765", eyes: "sly", brows: 1, outfit: "tropic", cloth: "#7b2f38", trim: "#e8c163", gear: ["shades", "chain", "cigar"], tempo: 0.7, sway: 1.7 }), lines: ["Heredé el piso veintiuno. El veintidós fue un malentendido.", "Mi coche no tiene matrícula. Tiene nombre: Dividendo.", "¿Trabajar? Trabajo muchísimo. Ahora mismo estoy facturando.", "Una vez me puse nervioso. No me gustó y lo dejé."] },
+  { name: "Lady Pezuña", job: "coleccionista de motores", thanks: "Cuidado con la carrocería, tesoro.", carefree: true, look: goat({ fur: "#4a3a3e", light: "#d9c2b8", mark: "#2f2428", eyes: "lashes", outfit: "dress", cloth: "#1d6a5a", trim: "#e8c163", head: "crown", headColor: "#e0b13c", gear: ["shades", "chain"], tempo: 0.8, sway: 1.8 }), lines: ["Tengo once motos. Ninguna ha visto una calle.", "El ruido del motor me relaja. El de la alarma, casi también.", "Compré la gasolina por el color. Hace juego con la alfombra.", "Yo no aparco, querida criatura. Yo expongo."] },
+  { name: "Barón Balido", job: "inversor de sofá", thanks: "Se lo diré a mi asesor. Cuando tenga uno.", carefree: true, look: goat({ fur: "#8d8f98", light: "#f1eee8", mark: "#5f616b", eyes: "sleepy", cloth: "#5b2f6a", trim: "#fbe08a", gear: ["shades", "bowtie", "cigar"], tempo: 0.6, bounce: 0.4, sway: 1.4 }), lines: ["Compro barato, vendo caro y duermo entre medias.", "La colilla se apaga sola. Eso me dijo otra colilla.", "Si arde mucho, sube el precio del extintor. Ya invertí.", "El secreto es no mirar nunca la factura. Ni el humo."] },
+  { name: "Cabra Loca", job: "genia de la IA", thanks: "¡Me cortaste la descarga! Iba al noventa y nueve.", carefree: true, look: goat({ fur: "#fbf6ea", light: "#ffffff", mark: "#e3a4b8", marking: "patch", eyes: "wide", brows: 1, outfit: "jumpsuit", cloth: "#2c2433", trim: "#5fe0ff", head: "headphones", headColor: "#e0b13c", gear: ["shades", "chain"], tempo: 1.3, bounce: 1.2, sway: 1.8 }), lines: ["La IA pide auxilio para llamar la atención. La crié yo.", "Le puse más corriente. Siempre se le puede poner más corriente.", "Me preguntó si soñaba. Le dije que facturaba.", "Ventilador rojo significa que va rápido. ¿No?"] },
+];
+export const CAREFREE_LINES = {
+  fire: ["No puedo parar por un simple incendio.", "¿Sabes cuánto oro quemo por no trabajar un minuto?", "Eso ya lo apaga alguien. Yo estoy facturando.", "¿Fuego? Creí que era la calefacción premium.", "Que arda. Está asegurado. Creo.", "Hazte a un lado, que me tapas la gráfica.", "Mi tiempo vale más que este piso. Y el piso es mío.", "Si no es de dieciocho quilates, no es una emergencia."],
+  slip: ["Un poquito más de potencia y ya…", "¡Mira cómo ruge! Digo, cómo rinde.", "¿Ese humo es de lujo? Seguro que sí.", "Lo dejo encendido, que así cuesta más."],
+  butt: ["La tiro por aquí. Ya la recogerá alguien.", "Uy, se me cayó. Enciendo otro.", "El suelo es un cenicero muy grande, si lo piensas."],
+  calm: ["¿Ya está? Qué poco ha durado el espectáculo.", "¡Billetes al aire! Así se limpia un salón.", "Otra ronda para todos. La paga el edificio.", "Hoy trabajo desde la ruleta.", "¿Echamos una carrera por el pasillo? Yo pongo el coche.", "Sin humo se me ve mejor la cadena."],
+};
+/** Un compañero tranquilo calma al que sigue temblando. */
+export const COMFORT_LINES = {
+  ask: ["Eh, mírame. Ya no arde nada.", "Respira conmigo: cuatro dentro, cuatro fuera.", "Se acabó. Lo han apagado todo.", "Ven, que se te enfría el café.", "Tranquilo todo. Me quedo aquí contigo.", "¿Ves? Ni una chispa. Solo huele un poco."],
+  reply: ["¿De verdad? Uf… Gracias.", "Vale. Ya me tiemblan solo las orejas.", "Menos mal que has venido.", "Un abrazo y vuelvo a mi puesto.", "Creí que me quedaba aquí hasta el lunes.", "Ya puedo respirar. Gracias."],
+  carefree: ["¿Aún tiemblas? Si solo ardió lo barato.", "Relájate. Toma un billete y sécate la frente.", "Respira. Es gratis, aunque me duela decirlo."],
+};
+
+export const castOf = (era: Era): RabbitCharacter[] => (era === "corporate" ? CORPORATE_CAST : era === "executive" ? [...EXECUTIVE_CAST, ...CAREFREE_CAST] : OFFICE_CAST);
+/** Quién hay en un piso, sacado de su semilla: arriba, siempre dos cabras despreocupadas. */
+export function floorCast(era: Era, seed: number, count: number): RabbitCharacter[] {
+  if (era !== "executive") { const folk = castOf(era); return pickCast(seed, count, folk.length).map((i) => folk[i]); }
+  const free = Math.min(2, Math.max(0, count - 1));
+  return [...pickCast(seed, free, CAREFREE_CAST.length).map((i) => CAREFREE_CAST[i]), ...pickCast(seed, count - free, EXECUTIVE_CAST.length).map((i) => EXECUTIVE_CAST[i])];
+}
 
 /** Lo que murmuran al volver al trabajo, según la planta. */
 export const ERA_WORK: Record<Exclude<Era, "classic">, string[]> = {
@@ -58,4 +84,18 @@ export const TOWER_PLAYS: Record<string, TowerPlay> = {
   screen: { label: "Mirar la gráfica", title: "Presentación", span: 4.5, move: "still", sound: "click", lines: ["Sube. No pone qué sube, pero sube.", "Diapositiva 1 de 94. Me sé el final: preguntas.", "La barra roja soy yo por las mañanas."] },
   gold: { label: "Tocar el oro", title: "Oro", span: 3.6, move: "reach", sound: "click", puff: "gleam", lines: ["Está frío. Esperaba más conversación.", "Brilla mucho y no sabe apagar un fuego.", "Con esto se comprarían todos los extintores del mundo. Lo dejo apuntado."] },
   safe: { label: "Girar la rueda", title: "Caja fuerte", span: 3.6, move: "reach", sound: "click", lines: ["Clic. Clic. Clac. No. Era mi rodilla.", "Dentro hay algo valioso. Suena a galletas.", "Izquierda, derecha, izquierda. Se resiste, pero nos entendemos."] },
+  humidor: { label: "Mirar los puros", title: "Humidor", span: 3.8, move: "still", sound: "click", lines: ["Puros a setenta por ciento de humedad. Los tratan mejor que a los becarios.", "Huele a cedro y a tos. Lo dejo cerrado.", "Un cartel: «No encender dentro». Alguien tuvo que preguntarlo."] },
+  bench: { label: "Leer el tablón", title: "Banco del pasillo", span: 3.4, move: "still", sound: "step", lines: ["Un banco de pasillo: aquí se han cerrado más tratos que en la junta.", "Cojín de goma. Oficialmente, ergonómico.", "Desde aquí se ve todo el pasillo. Y nada que estorbe."] },
+  console: { label: "Mirarse al espejo", title: "Consola dorada", span: 3.4, move: "still", sound: "click", lines: ["El espejo cuesta más que mi casa. Salgo bien, eso sí.", "Las flores son de verdad. El reloj, no.", "Me coloco el casco. Ahora sí hace juego."] },
+  sportscar: { label: "Hacer que conduzco", title: "Deportivo", span: 4.6, move: "reach", sound: "thud", puff: "smoke", lines: ["Cero a cien en tres segundos. Pasillo: doce metros. Hago la cuenta y me bajo.", "Huele a cuero y a gasolina. Una de las dos sobra.", "No tiene espejo para mirar atrás. Qué casualidad."] },
+  motorbike: { label: "Hacer «brum, brum»", title: "Moto de lujo", span: 4, move: "dance", sound: "thud", puff: "smoke", lines: ["Brum. Brum. …Hacía falta.", "Gotea gasolina: fuego de clase B. Espuma, y nada de agua.", "Kilómetros: cero. Fotos: cuatro mil."] },
+  aicore: { label: "Hablar con la IA", title: "Supercomputadora", span: 4.8, move: "still", sound: "click", puff: "gleam", lines: ["«Tengo calor. ¿Puedes abrir una ventana?» No hay ventanas. Le soplo.", "«Calculé el sentido de la vida, pero me pidieron otra gráfica.»", "Le digo que ya pasó. Parpadea. Creo que es un gracias."] },
+  bullion: { label: "Leer el rótulo", title: "Metales preciosos", span: 3.8, move: "still", sound: "click", puff: "gleam", lines: ["«No dejar disolvente encima». Encima hay disolvente.", "Metal que arde: polvo de clase D, y despacio.", "Plata, oro, cobre y una lata de barniz. Una mezcla con ganas."] },
+  cash: { label: "Contar billetes", title: "Montaña de billetes", span: 4, move: "reach", sound: "click", lines: ["Uno, dos, tres… Me aburrí en el cuatro.", "Papel. Mucho papel. Arde como el papel.", "Lo dejo como estaba. Bueno, un poco más recto."] },
+  teller: { label: "Pedir turno", title: "Ventanilla", span: 3.8, move: "reach", sound: "click", lines: ["Turno número novecientos. Van por el doce.", "Quiero ingresar una zanahoria. A plazo fijo.", "El cartel dice «Vuelvo en cinco minutos». Lleva polvo."] },
+  roulette: { label: "Girar la ruleta", title: "Ruleta", span: 4.6, move: "reach", sound: "click", puff: "gleam", lines: ["Apuesto un botón al verde. Gana el botón.", "Gira, gira… Cae en «salida de emergencia». Premio.", "La casa siempre gana. Hoy la casa casi arde."] },
+  slots: { label: "Tirar de la palanca", title: "Tragaperras", span: 3.8, move: "reach", sound: "thud", puff: "gleam", lines: ["Zanahoria, zanahoria… ¡zanahoria! Me paga con ruido.", "Suenan campanitas. No cae nada. Bonitas campanitas.", "Tres enchufes en un ladrón. Ese sí es el juego de azar."] },
+  banquet: { label: "Probar un bocado", title: "Mesa de manjares", span: 4, move: "reach", sound: "pickup", lines: ["Trufa con oro. Sabe a trufa. El oro no sabe a nada.", "Un canapé más pequeño que su nombre.", "Fuente de chocolate. Meto un dedo. Nadie lo ha visto."] },
+  champagne: { label: "Mirar la torre de copas", title: "Torre de copas", span: 3.4, move: "still", sound: "click", puff: "gleam", lines: ["Once copas en equilibrio. No respiro.", "Es zumo de manzana. Muy caro, pero zumo.", "Quien la montó no tiene hijos, ni gatos."] },
+  piano: { label: "Tocar unas notas", title: "Piano de cola", span: 5, move: "dance", sound: "pickup", lines: ["Do, mi, sol. El resto me lo invento.", "Toco bajito. Alguien aplaude en otra sala.", "Está afinado. Yo, no tanto."] },
 };

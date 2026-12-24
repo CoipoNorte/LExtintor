@@ -27,6 +27,11 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
   /** Una etiqueta junto al muro no debe cortarse con el borde del plano. */
   const inside = (v: number, half: number, max: number) => Math.min(max - half, Math.max(half, v));
   const here = level?.rooms.find((r) => hud.playerX >= r.x0 && hud.playerX < r.x1 && hud.playerZ >= r.z0 && hud.playerZ < r.z1);
+  const hall = level?.rooms.filter((r) => r.hall) ?? [];
+  const mid = (r: { x0: number; x1: number; z0: number; z1: number }) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
+  const links = hall.flatMap((a) => hall.filter((b) => a.z0 === b.z0 && Math.abs(a.x1 - b.x0) < 0.01 || a.x0 === b.x0 && Math.abs(a.z1 - b.z0) < 0.01).map((b) => [a, b] as const));
+  // Un solo rótulo, en el tramo más céntrico.
+  const sign = hall.filter((r) => r.name === "Pasillo").sort((a, b) => Math.hypot(mid(a).x, mid(a).z) - Math.hypot(mid(b).x, mid(b).z))[0];
   /** Al aire libre: hierba, caminos y ríos en vez de salas y muebles. */
   const outdoors = !!level?.landmarks;
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
@@ -38,10 +43,19 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
       {level?.trails?.map((line, i) => (
         <polyline key={i} points={line.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ")} fill="none" stroke="#ecd9a6" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
       ))}
-      {!outdoors && level?.rooms.map((room) => (
+      {!outdoors && level?.rooms.filter((room) => !room.hall).map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
           fill={room.rug} className="map-paper" fillOpacity={room === here ? 1 : 0.5} />
       ))}
+      {/* El pasillo es uno solo: sus tramos se funden en una forma, con su línea de paso. */}
+      {hall.length > 0 && <g className="map-paper">
+        <g fill={hall[0].rug} opacity={hall.some((room) => room === here) ? 1 : 0.8}>
+          {hall.map((a) => <rect key={a.id} x={X(a.x0) + 0.8} y={Y(a.z0) + 0.8} width={(a.x1 - a.x0) * k - 1.6} height={(a.z1 - a.z0) * k - 1.6} rx="2" />)}
+          {links.map(([a, b]) => { const [x, y] = [Math.min(X(mid(a).x), X(mid(b).x)), Math.min(Y(mid(a).z), Y(mid(b).z))]; const flat = a.z0 === b.z0;
+            return <rect key={`${a.id}-${b.id}`} x={flat ? x : X(a.x0) + 0.8} y={flat ? Y(a.z0) + 0.8 : y} width={(a.x1 - a.x0) * k - (flat ? 0 : 1.6)} height={(a.z1 - a.z0) * k - (flat ? 1.6 : 0)} />; })}
+        </g>
+        {links.map(([a, b]) => <line key={`${a.id}-${b.id}`} x1={X(mid(a).x)} y1={Y(mid(a).z)} x2={X(mid(b).x)} y2={Y(mid(b).z)} stroke="#fff6dc" strokeWidth="2.4" strokeDasharray="5 3.5" strokeLinecap="round" opacity="0.75" />)}
+      </g>}
       {expanded && !outdoors && level?.obstacles.map((o, i) => (
         <rect key={i} x={X(o.x - o.w / 2)} y={Y(o.z - o.d / 2)} width={o.w * k} height={o.d * k} rx="1.2" fill="#fffaf0" opacity="0.6" />
       ))}
@@ -54,8 +68,8 @@ export default function Minimap({ hud, level, heroColor, expanded = false }: {
       {expanded && level?.portals.filter((p) => p.shortcut).map((p) => (
         <rect key={p.id} x={X(p.x - p.w / 2)} y={Y(p.z - p.d / 2)} width={p.w * k} height={p.d * k} rx="1.5" fill="#4fb8a4" />
       ))}
-      {expanded && !outdoors && level?.rooms.map((room) => (
-        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK}>{room.name}</text>
+      {expanded && !outdoors && level?.rooms.filter((room) => !room.hall || room.name !== "Pasillo" || room === sign).map((room) => (
+        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{room.name}</text>
       ))}
       {level?.debris.map((d, i) => (
         <g key={i} transform={at(d.x, d.z)}>

@@ -111,7 +111,7 @@ export function RouteMapOverlay({
         ))}
       </div>
       <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft/65">
-        Los pasos turquesa acortan el recorrido. Las paredes bloquean el agua.
+        Los pasos turquesa acortan el recorrido. Al coger un extintor, el que llevabas queda en su lugar.
       </p>
       <MenuAction
         variant="primary"

@@ -180,19 +180,25 @@ export function fireTypeForFurnitureKind(kind: string, variant: number): FireTyp
     case "projector":
     case "notebook":
     case "screen":
+    case "aicore":
+    case "slots":
       return "C";
     case "counter":
     case "fridge":
     case "stove":
+    case "banquet":
       return "K";
     case "cabinet":
       return variant === 3 ? "D" : "A";
     case "cart":
       return variant < 2 ? "B" : "D";
     case "tank":
+    case "sportscar":
+    case "motorbike":
       return "B";
     case "ingot":
     case "gold":
+    case "bullion":
       return "D";
     default:
       // desk, table, sofa, shelf y cualquier otro combustible ordinario.

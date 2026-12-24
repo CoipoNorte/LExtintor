@@ -159,7 +159,6 @@ button:disabled {
   box-shadow: 0 3px 0 rgba(35, 26, 19, 0.25);
   transition: transform 100ms ease, background 100ms ease;
   cursor: pointer;
-  backdrop-filter: blur(8px);
 }
 .icon-btn:hover {
   background: #fffaf0;
@@ -979,7 +978,7 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .hud-column { position: absolute; z-index: 30; left: var(--safe-l); top: var(--safe-t); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
 .hud-column { transform-origin: top left; }
 .hud-bar, .hud-line p, .hud-prompt { color: var(--color-ink); background: rgba(255, 249, 236, 0.9); }
-.hud-bar { background: rgb(255 249 236 / var(--hud-alpha, 0.9)); text-shadow: 0 0 3px #fff9ec, 0 0 3px #fff9ec; }
+.hud-bar { background: rgb(255 249 236 / var(--hud-alpha, 0.9)); }
 .map-paper { opacity: var(--map-alpha, 1); }
 .hud-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-height: 30px; padding: 4px 11px; border-radius: 15px; font-size: 14px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .hud-bar b { font-family: var(--font-display); font-weight: 800; }

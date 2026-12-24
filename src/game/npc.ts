@@ -127,6 +127,16 @@ function addEye(add: Add, eye: Add, l: RabbitLook, sx: number, x: number, y: num
 }
 
 function addGlasses(add: Add, l: RabbitLook) {
+  if (l.gear.includes("shades")) {
+    const { eye: at } = anatomy(l);
+    for (const sx of [-1, 1]) {
+      const x = sx * at.x;
+      add(box, "#15161b", [x, at.y, skinAt(l, x, at.y) + 0.03], [0.108, 0.066, 0.02], [0, sx * 0.4, sx * -0.08]);
+      add(box, "#e0b13c", [x, at.y + 0.036, skinAt(l, x, at.y) + 0.031], [0.112, 0.012, 0.022], [0, sx * 0.4, sx * -0.08]);
+      add(box, "#e0b13c", [sx * 0.196, at.y + 0.016, 0.085], [0.01, 0.012, 0.13], [0, sx * -0.3, 0]);
+    }
+    add(box, "#e0b13c", [0, at.y + 0.02, skinAt(l, 0, at.y) + 0.026], [0.07, 0.012, 0.012]);
+  }
   if (!l.gear.includes("glasses")) return;
   const { eye: at } = anatomy(l);
   for (const sx of [-1, 1]) {
@@ -369,6 +379,15 @@ function addGear(add: Add, hand: (side: number) => Add, l: RabbitLook) {
     right(drum, "#fffaf0", [hx + 0.01, 0.42, 0.215], [0.011, 0.085, 0.011], [1.2, 0, -0.5]);
     right(dot, "#ef7a3a", [hx + 0.03, 0.436, 0.256], [0.013, 0.013, 0.013]);
   }
+  if (has("cigar")) {
+    right(drum, "#6b4226", [hx + 0.012, 0.42, 0.225], [0.019, 0.13, 0.019], [1.2, 0, -0.5]);
+    right(drum, "#e0b13c", [hx - 0.002, 0.412, 0.2], [0.021, 0.018, 0.021], [1.2, 0, -0.5]);
+    right(dot, "#ef7a3a", [hx + 0.043, 0.443, 0.285], [0.02, 0.02, 0.02]);
+  }
+  if (has("chain")) {
+    add(ring, "#e0b13c", [0, 0.44, 0.03], [0.15, 0.17, 0.2], [Math.PI / 2 - 0.35, 0, 0]);
+    add(drum, "#fbe08a", [0, 0.345, 0.225], [0.042, 0.014, 0.042], [Math.PI / 2 - 0.2, 0, 0]);
+  }
   if (has("ladle")) {
     right(drum, "#b9bec2", [hx, 0.5, 0.185], [0.012, 0.25, 0.012], [0.2, 0, -0.15]);
     right(sphere, "#d5d9db", [hx + 0.02, 0.635, 0.22], [0.05, 0.036, 0.05]);
@@ -550,7 +569,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
-    : has("mug") || has("cigarette") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
+    : has("mug") || has("cigarette") || has("cigar") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
   const rolled = l.outfit === "office" || l.outfit === "tropic";
   const sleeve = l.outfit === "vest" ? l.fur : l.outfit === "overalls" || l.outfit === "apron" ? l.trim : l.cloth;
   const paw = l.marking === "socks" ? l.mark : l.fur;

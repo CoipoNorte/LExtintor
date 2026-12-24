@@ -37,3 +37,29 @@ Hecho en 0.30 (H1, H2 y H3):
 Hecho en 0.31 (H4): el edificio tiene 30 pisos en tres ambientes. Del 1 al 10, los de siempre. Del 11 al 20, corporación en penumbra: cubículos y laberintos, pasillo recto, en L o en cruz, barras de café, gimnasio, duchas, zona de humo y soporte, con diez ratones. Del 21 al 30, planta noble: juntas con proyector que chispea, despachos de cristal, cocina gourmet, suites, bodegas de oro, mármol y cuero, con cabras de terno, ovejas chef, lobos de limpieza y gorilas guardias. Doce interacciones nuevas con los muebles y frases propias. Los turnos guardados de los pisos 1 a 10 siguen valiendo.
 
 Hecho en 0.32: los minijuegos de antes tienen un momento especial que premia jugar bien. Hormigas: desfile en fila y racha de tarros. Zanahorias: tierra revuelta al encadenar ocho. Uvas: Parra vuelca la carreta dos veces por ronda. Abejas: el centro de la flor llena la miel y da un vuelo dorado. Pájaros: burbuja que perdona un golpe y troncos que se mecen. Caracoles: pasa un zorzal y hay que quedarse quieto. Medallas de oro y plata ajustadas. El arco, las canoas, la pesca y las fotos ya se habían rehecho en 0.29 y 0.30.
+
+Hecho en 0.33 (pedido del 24-12-2026):
+- HUD superior sin halo ni desenfoque.
+- Pisos 11 al 30: pasillo despejado, con alfombra continua, ribete y muebles arrimados a las paredes; recepción contra el muro del fondo. En el mapa se ve como un único pasillo con su línea de paso.
+- Al apagarse todo, los trabajadores vuelven a lo suyo aunque falte gente por calmar, y quien ve a un compañero tranquilo se calma con una charla entre ambos.
+- Zona de humo con caja de puros, pipas, mechero y humidor; arriba, además, un salón de puros.
+- Pisos 21 al 30: los mismos doce cuartos, de 8,5 en vez de 6,5 de lado. Casino, banco, garaje, sala de la IA, bodega de metales, banquete, suites, piano y torres de copas; escalera de mármol con dorados. Cada piso tiene focos de las cinco clases: billetes y ruleta (A), motos y deportivos (B), supercomputadoras con rostros que piden auxilio y tragaperras (C), metales con disolvente encima (D) y manjares (K).
+- Dos cabras despreocupadas por piso noble (cuatro personajes nuevos, dos con puro). Avisan con humo unos segundos antes de provocar un foco, y hablarles lo evita. Con todo apagado siguen de fiesta, sin prender nada.
+- Un solo extintor: al coger otro, el tuyo queda en su sitio con su modelo, en el mapa y en la partida guardada. El que llevas no aparece en el piso siguiente.
+- Los turnos guardados de los pisos 1 a 10 siguen valiendo; los de 11 en adelante empiezan de nuevo, porque la planta cambió.
+
+# Pedido del 24-12-2026 (segunda tanda)
+
+Va después de la 0.33, por entregas.
+
+- [ ] Arco y juegos parecidos (mover la cámara y tensar a la vez): la mitad izquierda de la pantalla mueve la cámara; la derecha tensa la cuerda y también mueve el arco.
+- [ ] Menús debug con más capacidades para probar a mano: cambiar de personaje y de traje, desbloquear cosas, etc.
+- [ ] Terrario en la mesita de abajo de la cabaña de Anya (Forestal): al usarlo se accede a todos los minijuegos de la zona sin salir de la cabaña.
+- [ ] Puente del centro al observatorio: termina pegado al mirador y la colisión no deja pasar. Moverlo un poco.
+- [ ] Modo binocular: los árboles que tapan la vista (por ejemplo, el de detrás del mirador hacia el viñedo) se vuelven transparentes del todo; solo los que estorban.
+- [ ] Mesas de pícnic: sentarse es la primera opción y hacer pícnic, la segunda.
+- [ ] Manta con pícnic puesto: queda marcada con una canasta, como un foco. Se oculta durante una actividad y vuelve al quedar libre. También se puede quitar desde el mapa.
+- [ ] Mapa completo: marcadores con iconos, actividades a la vista y en tiempo real.
+- [ ] Mapa de Lola: se desbloquea pasando tiempo con Lola y enseña dónde está cada personaje, con su icono.
+- [ ] Guerra de pistolas de agua contra los niños, en el centro de Forestal. La empiezan dos niños, un conejo y un castor, que juegan con pistolas de agua. En tercera persona: moverse, saltar, disparo automático y apuntado manual, porcentaje de mojado, mesas de cobertura. Con mira, primera persona como un francotirador: medio segundo hasta que sale el disparo, y retroceso. Nosotros llevamos un rifle de agua a dos manos; la manguera del extintor se oculta y se camina medio de lado.
+- [ ] Contar dónde se inicia el modo de fotos de aves y bichos, y hacerlo más fácil de encontrar.

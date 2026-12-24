@@ -4,7 +4,7 @@ import { audio, type ExtinguisherSfx } from "./audio";
 import { Builder } from "./builder";
 import { buildFurniture, TOWER_PLATFORM_Y, CABIN_NOOK } from "./furniture";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH, FxLayer } from "./fx";
-import { type FurnitureDef, generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
+import { type FurnitureDef, generateLevel, levelColliders, furnitureBounds, stairsBounds, xStationForLevel, STAIRS_LAYOUT, GENERATOR_VERSION, type ExtinguisherStation, type LevelDef, type RoomDef, type SpawnPoint, type PortalDef, type WallDef } from "./level";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
@@ -12,7 +12,7 @@ import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./ha
 import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
-import { misuseOf } from "./extinguishers";
+import { EXTINGUISHER_ORDER, misuseOf } from "./extinguishers";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
@@ -23,7 +23,9 @@ import { BUU_AFTER, buuCorner } from "./buu";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
-import { castOf, ERA_WORK } from "./towerCast";
+import { CAREFREE_LINES, ERA_WORK, floorCast } from "./towerCast";
+import { CAREFREE_LIKES, TowerCrowd } from "./towerCrowd";
+import { Holograms } from "./holograms";
 import { ERA_GLOOM, ERA_INTRO, eraOf, TOP_FLOOR } from "./tower";
 import { TowerMood } from "./towerMood";
 import { emptyPad, readPad, type PadButton, type PadState } from "./pad";
@@ -265,7 +267,7 @@ export interface HudState {
 
 export interface LevelInfo {
   floor: number;
-  rooms: Array<{ id: number; name: string; x0: number; x1: number; z0: number; z1: number; rug: string }>;
+  rooms: Array<{ id: number; name: string; x0: number; x1: number; z0: number; z1: number; rug: string; hall?: true }>;
   walls: WallDef[];
   portals: PortalDef[];
   obstacles: Rect[];
@@ -338,6 +340,9 @@ type NpcState = "panic" | "walk" | "safe";
 interface GameNpc {
   /** Con las patas en la faena, de vuelta en su puesto. */
   busy?: boolean;
+  /** Cabra despreocupada: ni teme al fuego ni hay que calmarla. */
+  carefree?: boolean;
+  smoker?: boolean;
   id: string;
   spot: SpawnPoint;
   rig: RabbitRig;
@@ -886,7 +891,10 @@ export class GameEngine {
   private gameOverSent = false;
   private xUnlocked = false;
   private xEnabled = false;
-  private xStation: THREE.Group | null = null;
+  /** Extintores del piso: grupo aparte, porque cambian de sitio. */
+  private rack: { group: THREE.Group; junk: Array<{ dispose: () => void }>; signs: THREE.Object3D[] } | null = null;
+  private crowd: TowerCrowd<GameNpc> | null = null;
+  private holograms: Holograms | null = null;
   /** Se usó el Tipo X en este turno: ya no cuenta para los récords. */
   private xUsed = false;
   private cheer = 0;
@@ -1124,6 +1132,10 @@ export class GameEngine {
     this.camp = null;
     this.office?.dispose();
     this.office = null;
+    this.crowd = null;
+    this.holograms?.dispose();
+    this.holograms = null;
+    this.clearRack();
     this.promptOffice = null;
     for (const { el } of this.murmurs) el.remove();
     this.murmurs = [];
@@ -1349,7 +1361,7 @@ export class GameEngine {
       this.buildStairs();
       this.buildSigns();
     }
-    this.buildExtinguisherStations();
+    if (!this.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
     const roofed = !scenario || cabin;
     if (roofed) {
@@ -1359,8 +1371,10 @@ export class GameEngine {
     this.viewCam.top = this.ceiling ? cameraTop(this.ceiling.style, level.width) : null;
     const thick = level.walls.filter((wall) => (wall.h ?? wallH) > 0.3);
     this.viewCam.solid = roofed ? (x, z) => thick.some((wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.16 && Math.abs(z - wall.z) < wall.d / 2 + 0.16) || Math.abs(x) > level.width / 2 - 0.1 || z < -level.depth / 2 + 0.1 || !tutorial && z > level.depth / 2 - 0.1 : null;
-    this.xStation = null;
+    // Lo que llevas en la mano no está también en la pared.
+    if (this.swaps) level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== this.extinguisherType);
     this.syncXStation();
+    this.holograms = scenario || tutorial ? null : new Holograms(level, this.levelGroup);
     if (scenario && !cabin) {
       this.buildRiver();
       this.wild = this.createWildlife();
@@ -1442,6 +1456,7 @@ export class GameEngine {
       if (!demo) {
         this.spawnCheeses();
         this.office = this.createOfficeLife();
+        this.crowd = this.createCrowd();
       }
     }
 
@@ -1499,7 +1514,7 @@ export class GameEngine {
     if (!level) return;
     this.callbacks.onLevel({
       floor: this.floor,
-      rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })),
+      rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug, hall: r.hall })),
       walls: level.walls,
       portals: level.portals,
       obstacles: [
@@ -1534,7 +1549,7 @@ export class GameEngine {
     const { level } = this;
     const depth = level.depth + LAB_DEPTH;
     return {
-      rooms: [...level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug })), ...map.rooms],
+      rooms: [...level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug, hall: r.hall })), ...map.rooms],
       walls: [...level.walls, ...map.walls],
       depth, centerZ: LAB_DEPTH / 2,
     };
@@ -1704,7 +1719,10 @@ export class GameEngine {
     const s = this.level.stairs;
     const isStairsRoom = !this.level.tutorial && s.x >= room.x0 && s.x <= room.x1 && s.z >= room.z0 && s.z <= room.z1;
     if (this.level.tutorial) { this.buildClassLab(room); return; }
+    const noble = eraOf(this.level.floor) === "executive";
+    if (room.hall) { this.buildHallFloor(room, noble); return; }
     b.flat(g, cx, 0.012, cz, w - 0.25, d - 0.25, palette.floor);
+    if (noble) b.flat(g, cx, 0.0155, cz, w - 0.76, d - 0.76, "#d2a53c");
     b.flat(g, cx, 0.019, cz, w - 1.0, d - 1.0, room.rug);
     if (isStairsRoom) {
       // Vestíbulo de la escalera: suelo ajedrezado cálido y una alfombra
@@ -1716,13 +1734,13 @@ export class GameEngine {
       const startZ = room.z0 + (d - rows * tile) / 2 + tile / 2;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const shade = (r + c) % 2 === 0 ? "#e3d3b5" : "#d3c09d";
+          const shade = (r + c) % 2 === 0 ? (noble ? "#f6f1e6" : "#e3d3b5") : noble ? "#d9b75a" : "#d3c09d";
           b.flat(g, startX + c * tile, 0.023, startZ + r * tile, tile - 0.03, tile - 0.03, shade);
         }
       }
       const matX = s.x + STAIRS_LAYOUT.offsetX;
       b.flat(g, matX, 0.027, s.z, 3.5, 2.2, palette.stair);
-      b.flat(g, matX, 0.031, s.z, 3.24, 1.94, "#4f4336");
+      b.flat(g, matX, 0.031, s.z, 3.24, 1.94, noble ? "#7b1f30" : "#4f4336");
       // Flechas en el suelo señalando la subida.
       for (const offset of [1.92, 2.2]) {
         for (const side of [-1, 1]) {
@@ -2092,7 +2110,7 @@ export class GameEngine {
   }
 
   /** Estaciones: cada extintor con su forma real y su cartel de cara a la cámara. */
-  private buildExtinguisherStations(g: THREE.Object3D = this.levelGroup, stations = this.level.extinguisherStations) {
+  private buildExtinguisherStations(g: THREE.Object3D = this.levelGroup, stations = this.level.extinguisherStations, junk: Array<{ dispose: () => void }> = this.levelDisposables) {
     for (const st of stations) {
       buildExtinguisher(this.builder, g, st.extinguisher).position.set(st.x, 0, st.z);
       const texture = extinguisherSign(st.extinguisher);
@@ -2104,8 +2122,45 @@ export class GameEngine {
       sign.userData.dynamic = true;
       this.signs.push(sign);
       g.add(sign);
-      this.levelDisposables.push(texture, mat, geometry);
+      junk.push(texture, mat, geometry);
     }
+  }
+
+  /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
+  private get swaps() { return !this.demo && !this.tutorial && !this.scenarioId; }
+
+  private clearRack() {
+    if (!this.rack) return;
+    const { group, junk, signs } = this.rack;
+    this.signs = this.signs.filter((sign) => !signs.includes(sign));
+    group.removeFromParent();
+    for (const item of junk) item.dispose();
+    this.rack = null;
+  }
+
+  /** Vuelve a montar los extintores del piso tal como están ahora. */
+  private refreshRack() {
+    this.clearRack();
+    if (!this.swaps) return;
+    const before = this.signs.length;
+    const group = new THREE.Group();
+    const junk: Array<{ dispose: () => void }> = [];
+    this.buildExtinguisherStations(group, this.level.extinguisherStations, junk);
+    // Las piezas lisas de todos, en una sola malla.
+    group.updateMatrixWorld(true);
+    const solid: THREE.Mesh[] = [];
+    group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.dynamic && o.material instanceof THREE.MeshLambertMaterial) solid.push(o); });
+    const merged = mergeSolid(solid);
+    for (const mesh of solid) mesh.removeFromParent();
+    if (merged) {
+      const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = mesh.receiveShadow = !this.mobile;
+      group.add(mesh);
+      junk.push(merged, material);
+    }
+    this.levelGroup.add(group);
+    this.rack = { group, junk, signs: this.signs.slice(before) };
   }
 
   /** Puerta de ratón del tutorial, en la pared norte de la última sala. */
@@ -2903,6 +2958,33 @@ export class GameEngine {
     }
   }
 
+  /** Pasillo: suelo corrido de pared a pared y una alfombra continua que marca el paso. */
+  private buildHallFloor(room: RoomDef, noble: boolean) {
+    const b = this.builder;
+    const g = this.levelGroup;
+    const cx = (room.x0 + room.x1) / 2;
+    const cz = (room.z0 + room.z1) / 2;
+    b.flat(g, cx, 0.0155, cz, room.x1 - room.x0, room.z1 - room.z0, noble ? "#efe7da" : "#a3a9a9");
+    const half = noble ? 1.35 : 1.15;
+    const edge = noble ? "#d2a53c" : "#d8c36a";
+    const lanes: Array<[number, number, number, number]> = [[cx - half, cx + half, cz - half, cz + half]];
+    for (const next of this.level.rooms) {
+      if (!next.hall || next === room) continue;
+      const beside = next.z0 === room.z0;
+      if (beside && Math.abs(next.x0 - room.x1) < 0.01) lanes.push([cx, room.x1, cz - half, cz + half]);
+      else if (beside && Math.abs(next.x1 - room.x0) < 0.01) lanes.push([room.x0, cx, cz - half, cz + half]);
+      else if (next.x0 === room.x0 && Math.abs(next.z0 - room.z1) < 0.01) lanes.push([cx - half, cx + half, cz, room.z1]);
+      else if (next.x0 === room.x0 && Math.abs(next.z1 - room.z0) < 0.01) lanes.push([cx - half, cx + half, room.z0, cz]);
+    }
+    for (const [x0, x1, z0, z1] of lanes) {
+      // El ribete solo asoma por los costados: entre tramos la alfombra sigue sin corte.
+      const trimX = x0 > room.x0 + 0.01 && x1 < room.x1 - 0.01 ? 0.12 : 0;
+      const trimZ = z0 > room.z0 + 0.01 && z1 < room.z1 - 0.01 ? 0.12 : 0;
+      b.flat(g, (x0 + x1) / 2, 0.02, (z0 + z1) / 2, x1 - x0 + trimX * 2, z1 - z0 + trimZ * 2, edge);
+      b.flat(g, (x0 + x1) / 2, 0.0255, (z0 + z1) / 2, x1 - x0, z1 - z0, room.rug);
+    }
+  }
+
   private buildStairs() {
     const b = this.builder;
     const g = this.levelGroup;
@@ -2915,22 +2997,25 @@ export class GameEngine {
     const baseX = 1.08;
     const topY = steps * rise;
     const spanX = steps * run;
+    // Arriba, mármol y dorados; en el resto, madera.
+    const noble = eraOf(this.level.floor) === "executive";
+    const tone = (wood: string, gilt: string) => (noble ? gilt : wood);
 
     // Escalera continua: 8 escalones macizos que suben en línea recta hacia -X.
     for (let i = 0; i < steps; i++) {
       const top = (i + 1) * rise;
       const cx = s.x + baseX - (i + 0.5) * run;
-      b.box(g, cx, top / 2, s.z, run, top, width, i % 2 === 0 ? "#d9c7a5" : "#cdb992", false);
-      b.box(g, cx - run / 2 + 0.03, top + 0.012, s.z, 0.06, 0.028, width + 0.05, "#a98f68", false);
-      b.box(g, cx + 0.01, top + 0.008, s.z, run - 0.04, 0.02, width - 0.1, "#e6d6b6", false);
+      b.box(g, cx, top / 2, s.z, run, top, width, i % 2 === 0 ? tone("#d9c7a5", "#f8f3e9") : tone("#cdb992", "#ebe1cf"), false);
+      b.box(g, cx - run / 2 + 0.03, top + 0.012, s.z, 0.06, 0.028, width + 0.05, tone("#a98f68", "#e0b13c"), false);
+      b.box(g, cx + 0.01, top + 0.008, s.z, run - 0.04, 0.02, width - 0.1, tone("#e6d6b6", "#8a1f35"), false);
     }
     // Desembarco superior.
     const landingDepth = 0.62;
     const landingFront = s.x + baseX - spanX;
     const landingBack = landingFront - landingDepth;
     const landingCX = (landingFront + landingBack) / 2;
-    b.box(g, landingCX, topY / 2, s.z, landingDepth, topY, width, "#bfa77f", false);
-    b.box(g, landingCX, topY + 0.012, s.z, landingDepth - 0.03, 0.03, width + 0.04, "#e6d6b6", false);
+    b.box(g, landingCX, topY / 2, s.z, landingDepth, topY, width, tone("#bfa77f", "#ece2d0"), false);
+    b.box(g, landingCX, topY + 0.012, s.z, landingDepth - 0.03, 0.03, width + 0.04, tone("#e6d6b6", "#8a1f35"), false);
 
     // Zancas, pasamanos y barrotes a ambos lados.
     const diag = Math.hypot(spanX, topY);
@@ -2938,22 +3023,22 @@ export class GameEngine {
     const midX = s.x + baseX - spanX / 2;
     for (const side of [-1, 1]) {
       const z = s.z + side * 0.82;
-      const stringer = b.box(g, midX, topY / 2 - 0.08, z, diag, 0.16, 0.1, "#8a6f4d", false);
+      const stringer = b.box(g, midX, topY / 2 - 0.08, z, diag, 0.16, 0.1, tone("#8a6f4d", "#d2a02f"), false);
       stringer.rotation.z = slope;
-      const rail = b.box(g, midX, topY / 2 + 0.78, z, diag, 0.08, 0.08, "#6e5a44");
+      const rail = b.box(g, midX, topY / 2 + 0.78, z, diag, 0.08, 0.08, tone("#6e5a44", "#e0b13c"));
       rail.rotation.z = slope;
       for (let i = 0; i < steps; i++) {
         const top = (i + 1) * rise;
         const cx = s.x + baseX - (i + 0.5) * run;
-        b.box(g, cx, top + 0.37, z, 0.05, 0.74, 0.05, "#6e5a44", false);
+        b.box(g, cx, top + 0.37, z, 0.05, 0.74, 0.05, tone("#6e5a44", "#e0b13c"), false);
       }
       // Postes: arranque bajo, esquina del desembarco alto.
-      b.box(g, s.x + baseX + 0.06, 0.58, z, 0.12, 1.16, 0.12, "#6e5a44", false);
-      b.sphere(g, s.x + baseX + 0.06, 1.2, z, 0.095, "#d8a24a");
-      b.box(g, landingBack, 1.42, z, 0.13, 2.84, 0.13, "#6e5a44", false);
-      b.sphere(g, landingBack, 2.9, z, 0.1, "#d8a24a");
-      b.box(g, landingCX, topY + 0.78, z, landingDepth, 0.08, 0.08, "#6e5a44", false);
-      b.box(g, landingCX, topY + 0.38, z, 0.05, 0.72, 0.05, "#6e5a44", false);
+      b.box(g, s.x + baseX + 0.06, 0.58, z, 0.12, 1.16, 0.12, tone("#6e5a44", "#e0b13c"), false);
+      b.sphere(g, s.x + baseX + 0.06, 1.2, z, 0.095, tone("#d8a24a", "#fbe08a"));
+      b.box(g, landingBack, 1.42, z, 0.13, 2.84, 0.13, tone("#6e5a44", "#e0b13c"), false);
+      b.sphere(g, landingBack, 2.9, z, 0.1, tone("#d8a24a", "#fbe08a"));
+      b.box(g, landingCX, topY + 0.78, z, landingDepth, 0.08, 0.08, tone("#6e5a44", "#e0b13c"), false);
+      b.box(g, landingCX, topY + 0.38, z, 0.05, 0.72, 0.05, tone("#6e5a44", "#e0b13c"), false);
     }
 
     // Marco del portal en el desembarco.
@@ -2961,9 +3046,9 @@ export class GameEngine {
     const doorW = 1.06;
     const doorH = 0.96;
     for (const side of [-1, 1]) {
-      b.box(g, doorX, topY + doorH / 2 + 0.04, s.z + side * (doorW / 2 + 0.05), 0.14, doorH + 0.08, 0.12, "#4a3a2b", false);
+      b.box(g, doorX, topY + doorH / 2 + 0.04, s.z + side * (doorW / 2 + 0.05), 0.14, doorH + 0.08, 0.12, tone("#4a3a2b", "#c8962a"), false);
     }
-    b.box(g, doorX, topY + doorH + 0.04, s.z, 0.14, 0.12, doorW + 0.22, "#4a3a2b", false);
+    b.box(g, doorX, topY + doorH + 0.04, s.z, 0.14, 0.12, doorW + 0.22, tone("#4a3a2b", "#c8962a"), false);
     // Umbral iluminado.
     b.box(g, doorX + 0.1, topY + 0.04, s.z, 0.24, 0.08, doorW, "#f0b458", false);
 
@@ -3457,15 +3542,16 @@ export class GameEngine {
       return;
     }
     // Oficinistas: salen de la semilla del piso, así al recargar son los mismos.
-    const folk = castOf(eraOf(this.floor));
-    const cast = pickCast(this.level.seed, this.level.npcSpots.length, folk.length);
+    const cast = floorCast(eraOf(this.floor), this.level.seed, this.level.npcSpots.length);
     this.level.npcSpots.forEach((spot, i) => {
-      const character = folk[cast[i]];
+      const character = cast[i];
       const npc = this.makeNpc(spot, undefined, undefined, character.look);
       npc.name = character.name;
       npc.thanks = character.thanks;
       npc.job = character.job[0].toUpperCase() + character.job.slice(1);
       npc.lines = [...character.lines, ...(OFFICE_MORE[character.name] ?? [])];
+      npc.smoker = character.look.gear.some((item) => item === "cigarette" || item === "cigar");
+      if (character.carefree && !this.demo) { npc.carefree = true; npc.state = "safe"; npc.panicSign.visible = false; this.initSafeOrbit(npc); }
       this.npcs.push(npc);
     });
   }
@@ -4220,6 +4306,17 @@ export class GameEngine {
 
   /** Charla con un oficinista ya a salvo junto a la escalera. */
   private talkToRescued(npc: GameNpc) {
+    if (this.crowd?.distract(npc)) this.emitPopup("¡Distraída!", npc.x, 1.6, npc.z, "no prendió nada", "info");
+    if (npc.carefree) {
+      const burning = this.fires.length > 0;
+      const own = npc.lines ?? [];
+      const talk = (burning ? CAREFREE_LINES.fire : CAREFREE_LINES.calm).flatMap((line, i) => (own[i] ? [line, own[i]] : [line]));
+      this.openScenarioDialogue(npc, npc.name, this.nextLine(`${npc.name}-${burning}`, talk), [
+        { id: "more", label: "Cuéntame más" },
+        { id: "close", label: burning ? "Yo sí voy a apagarlo" : "¡Hasta luego!" },
+      ]);
+      return;
+    }
     // Lo del oficio y lo de su vida, alternados.
     const life = PERSONAL[npc.name] ?? [];
     const job = npc.lines ?? [npc.thanks ?? "¡Gracias por venir a buscarme!"];
@@ -5774,11 +5871,18 @@ export class GameEngine {
     if (this.phase !== "playing" || this.paused) return;
     // En supervivencia el extintor está fijado al del escenario.
     if (this.scenarioId) return;
-    // Always use the current extinguisher type - no cycling
-    // This ensures extinguisher A always gives A regardless of how many times pressed
-    const stType = this.nearbyStationType();
-    if (stType && this.extinguisherType !== stType) {
-      this.extinguisherType = stType;
+    // Se coge el del sitio y el que llevabas se queda ahí.
+    const station = this.nearbyStation();
+    if (station && station.extinguisher !== this.extinguisherType) {
+      const left = this.extinguisherType;
+      this.extinguisherType = station.extinguisher;
+      if (this.swaps) {
+        station.extinguisher = left;
+        this.refreshRack();
+        this.emitLevelInfo();
+        this.callbacks.onToast(`Llevas el ${EXTINGUISHER_NAMES[this.extinguisherType]}. Aquí queda el ${EXTINGUISHER_NAMES[left]}.`, "info");
+        this.checkpoint();
+      }
     }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
@@ -5788,6 +5892,9 @@ export class GameEngine {
   }
 
   setExtinguisher(type: ExtinguisherType) {
+    // Venga de donde venga, no puede haber dos iguales: el que se deja ocupa su sitio.
+    const twin = this.swaps && type !== this.extinguisherType ? this.level?.extinguisherStations.find((st) => st.extinguisher === type) : undefined;
+    if (twin) { twin.extinguisher = this.extinguisherType; this.refreshRack(); this.emitLevelInfo(); }
     this.extinguisherType = type;
     this.rig.setExtinguisher(type);
     audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); audio.playSwitch();
@@ -5814,24 +5921,22 @@ export class GameEngine {
   /** Pone o retira la estación del Tipo X y quita el extintor de las manos si ya no toca. */
   private syncXStation() {
     if (!this.level) return;
-    const wanted = this.xAvailable() && !this.demo && !this.tutorial && !this.scenarioId;
-    if (wanted && !this.xStation) {
-      const station = xStationForLevel(this.level);
-      this.level.extinguisherStations = [...this.level.extinguisherStations.filter((st) => st.extinguisher !== "X"), station];
-      this.xStation = new THREE.Group();
-      this.buildExtinguisherStations(this.xStation, [station]);
-      this.levelGroup.add(this.xStation);
-    } else if (!wanted) {
-      this.level.extinguisherStations = this.level.extinguisherStations.filter((st) => st.extinguisher !== "X");
-      this.xStation?.removeFromParent();
-      this.xStation = null;
+    const { level } = this;
+    const hand = (type: ExtinguisherType) => { this.extinguisherType = type; this.rig.setExtinguisher(type); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); };
+    if (this.swaps && this.xAvailable()) {
+      if (this.extinguisherType !== "X" && !level.extinguisherStations.some((st) => st.extinguisher === "X")) level.extinguisherStations = [...level.extinguisherStations, xStationForLevel(level)];
+    } else if (this.swaps) {
+      // Fuera el Tipo X, esté donde esté. Lo que ocupaba su puesto vuelve a manos o al hueco que deja.
+      const post = level.extinguisherStations.find((st) => st.id === "station-X" && st.extinguisher !== "X");
+      const holder = level.extinguisherStations.find((st) => st.extinguisher === "X");
+      if (this.extinguisherType === "X") hand(post?.extinguisher ?? "ABC");
+      else if (post && holder) holder.extinguisher = post.extinguisher;
+      level.extinguisherStations = level.extinguisherStations.filter((st) => st.id !== "station-X" && st.extinguisher !== "X" && st.extinguisher !== this.extinguisherType);
+    } else {
+      level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== "X");
+      if (this.extinguisherType === "X" && !this.xAvailable()) hand((this.scenarioId && getScenario(this.scenarioId)?.extinguisher) || "ABC");
     }
-    if (this.extinguisherType === "X" && !this.xAvailable()) {
-      const type = (this.scenarioId && getScenario(this.scenarioId)?.extinguisher) || "ABC";
-      this.extinguisherType = type;
-      this.rig.setExtinguisher(type);
-      audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]);
-    }
+    this.refreshRack();
   }
 
   private markXUsed() {
@@ -5922,43 +6027,20 @@ export class GameEngine {
     if (down) audio.init();
   }
 
-  /** Check if Momo is near an extinguisher station. */
-  private isNearExtinguisher(): boolean {
-    // Determine player room based on position
-    const playerRoom = this.level.rooms.find((r) => {
-      return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
-    });
-    const stations = (playerRoom
-      ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
-      : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xAvailable());
-    const px = this.player.x;
-    const pz = this.player.z;
-    for (const st of stations) {
-      if (Math.hypot(st.x - px, st.z - pz) < 2.0) return true;
+  /** Extintor al alcance, en la misma sala. */
+  private nearbyStation(): ExtinguisherStation | null {
+    const { x, z } = this.player;
+    const room = this.level.rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
+    let best: ExtinguisherStation | null = null;
+    let reach = 2;
+    for (const st of this.level.extinguisherStations) {
+      if (room && st.room !== room.id || st.extinguisher === "X" && !this.xAvailable()) continue;
+      const d = Math.hypot(st.x - x, st.z - z);
+      if (d < reach) { reach = d; best = st; }
     }
-    return false;
+    return best;
   }
-
-  /** Returns the extinguisher type of the nearest station within range, or null. */
-  private nearbyStationType(): ExtinguisherType | null {
-    // Determine player room based on position
-    const playerRoom = this.level.rooms.find((r) => {
-      return this.player.x >= r.x0 && this.player.x < r.x1 && this.player.z >= r.z0 && this.player.z < r.z1;
-    });
-    const stations = (playerRoom
-      ? this.level.extinguisherStations.filter((s) => s.room === playerRoom.id)
-      : this.level.extinguisherStations
-    ).filter((s) => s.extinguisher !== "X" || this.xAvailable());
-    const px = this.player.x;
-    const pz = this.player.z;
-    let best: { st: { extinguisher: ExtinguisherType }; dist: number } | null = null;
-    for (const st of stations) {
-      const d = Math.hypot(st.x - px, st.z - pz);
-      if (d < 2.0 && (!best || d < best.dist)) best = { st: st as { extinguisher: ExtinguisherType }, dist: d };
-    }
-    return best ? best.st.extinguisher : null;
-  }
+  private isNearExtinguisher(): boolean { return this.nearbyStation() !== null; }
 
   /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
   setRescueButton(down: boolean) {
@@ -6260,8 +6342,21 @@ export class GameEngine {
       npcs: this.npcs.map((n) => ({ id: n.id, x: n.x, z: n.z, state: n.state })),
       debris: this.debris.map((d) => ({ id: d.id, cleared: d.cleared, progress: d.progress })),
       extinguisher: this.extinguisherType, xUsed: this.xUsed,
+      stations: this.level.extinguisherStations.map((st) => ({ id: st.id, extinguisher: st.extinguisher })),
       cleared: this.cleared, floorClear: this.floorClearInfo ? { ...this.floorClearInfo } : null,
     };
+  }
+
+  /** Cada extintor donde se dejó. Si lo guardado no cuadra, vale el reparto del piso. */
+  private restoreStations(save: RunSave, posts: readonly ExtinguisherStation[]) {
+    if (!save.stations) return;
+    const saved = save.stations.flatMap(({ id, extinguisher }) => { const post = posts.find((p) => p.id === id); return post ? [{ ...post, extinguisher }] : []; });
+    // El Tipo X pudo ganarse o apagarse entre medias: se arregla después.
+    const all = [...saved.map((st) => st.extinguisher), save.extinguisher ?? "ABC"].filter((type) => type !== "X");
+    if (saved.length !== save.stations.length || new Set(all).size !== all.length || all.length !== EXTINGUISHER_ORDER.length) return;
+    this.extinguisherType = save.extinguisher ?? "ABC";
+    this.level.extinguisherStations = saved;
+    this.syncXStation();
   }
 
   checkpoint() {
@@ -6280,7 +6375,10 @@ export class GameEngine {
     const spotBlocked = blocksPoint(levelColliders(level), save.player.x, save.player.z);
     if (spotBlocked) save = { ...save, player: { ...level.playerStart, facing: save.player.facing } };
     this.resetInput();
+    const posts = [...level.extinguisherStations, xStationForLevel(level)];
+    if (save.extinguisher) this.extinguisherType = save.extinguisher === "X" && !this.xAvailable() ? "ABC" : save.extinguisher;
     this.buildLevel(save.floor, false, level);
+    this.restoreStations(save, posts);
     this.runId = save.runId;
     this.phase = save.phase;
     this.paused = false;
@@ -6318,7 +6416,7 @@ export class GameEngine {
         npc.lastZ = saved.z;
         if (saved.state === "safe") this.initSafeOrbit(npc);
       }
-      this.rescuedCount = save.npcs.filter((n) => n.state !== "panic").length;
+      this.rescuedCount = this.calmed();
     }
     if (save.debris) {
       const byId = new Map(this.debris.map((d) => [d.id, d]));
@@ -6332,10 +6430,7 @@ export class GameEngine {
         }
       }
     }
-    if (save.extinguisher) {
-      const type = parseExtinguisherType(save.extinguisher);
-      this.setExtinguisher(type === "X" && !this.xAvailable() ? "ABC" : type);
-    }
+    this.setExtinguisher(this.extinguisherType);
     this.cleared = save.cleared;
     this.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.updateStairState();
@@ -6843,6 +6938,7 @@ export class GameEngine {
       heroKind: () => heroInfo(this.heroId).kind,
       colliders: () => this.getActiveColliders(),
       hearing: (x, z, range) => this.hearing(x, z, range),
+      needy: () => this.crowd?.needy() ?? [],
       rest: this.scenarioId ? () => {
         this.runFade();
         this.night = !this.night;
@@ -6852,9 +6948,43 @@ export class GameEngine {
     });
   }
 
-  /** Nada arde y todos están a salvo: se vuelve al trabajo. */
+  /** Cuántos están ya tranquilos, sin contar a quien nunca se inmutó. */
+  private calmed() { return this.npcs.filter((n) => n.state !== "panic" && !n.carefree).length; }
+
+  /** Compañeros que se calman entre sí y cabras a las que nada detiene. */
+  private createCrowd() {
+    return new TowerCrowd<GameNpc>({
+      level: this.level, player: this.player, puffs: this.puffs, embers: this.embers, confetti: this.confetti,
+      npcs: () => this.npcs,
+      colliders: () => this.getActiveColliders(),
+      settled: () => this.settled,
+      fires: () => this.fires,
+      item: (id) => this.office?.itemOf(id) ?? null,
+      say: (npc, text) => { if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 9) this.murmur(npc, text, true); },
+      calm: (npc, by) => {
+        npc.state = "safe";
+        npc.panicSign.visible = false;
+        this.initSafeOrbit(npc);
+        this.rescuedCount = this.calmed();
+        for (let i = 0; i < 10; i++) this.puffs.spawn(npc.x, 0.6, npc.z, rand(-0.8, 0.8), rand(0.6, 1.6), rand(-0.8, 0.8), 1, 0xa9e6b8, 0.14, 0.4, 0.7);
+        audio.sfx("rescue", Math.max(0.1, this.hearing(npc.x, npc.z, 8)));
+        this.callbacks.onToast(`${by.name} calmó a ${npc.name}.`, "good");
+        this.checkpoint();
+      },
+      warn: (npc) => this.callbacks.onToast(`${npc.name} está haciendo de las suyas. Háblale para distraer su atención.`, "info"),
+      ignite: (spawn, npc, how) => {
+        this.addFire(spawn, -0.45);
+        this.panic = Math.min(100, this.panic + 4);
+        audio.sfx("spread");
+        this.callbacks.onToast(`¡Nuevo foco! ${npc.name} ${how}.`, "fire");
+        this.checkpoint();
+      },
+    });
+  }
+
+  /** Nada arde: se vuelve al trabajo, aunque quede alguien por calmar. */
   private get settled(): boolean {
-    return !!this.office && this.cleared && this.fires.length === 0 && this.npcs.every((npc) => npc.state === "safe");
+    return !!this.office && this.cleared && this.fires.length === 0;
   }
 
   /** Un gesto con un mueble: andar o volver a pulsar lo termina. */
@@ -7834,7 +7964,7 @@ export class GameEngine {
       npc.rig.root.rotation.y = npc.facing;
       if (isPal) this.recline(npc.rig.root, !!free?.lie, dt);
       const scared = npc.state === "panic" && !talking && !calmWild;
-      const mood = talking || npc === this.safeTalk || calmWild ? "walk" : npc.state === "safe" ? (this.office && speed > 0.3 && this.settled ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
+      const mood = talking || npc === this.safeTalk || calmWild ? "walk" : npc.state === "safe" ? (this.office && speed > 0.3 && (this.settled || npc.carefree) ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
       npc.button = Math.max(0, npc.button - dt);
       npc.blink -= dt;
       if (npc.blink <= 0) npc.blink = Math.random() * 3 + 1.4;
@@ -7879,8 +8009,10 @@ export class GameEngine {
     if (running && this.mood) this.mood.update(dt, {
       puffs: this.puffs, embers: this.embers, player: this.player,
       spark: (far) => audio.sfx("click", Math.max(0.05, 0.4 - far * 0.04)),
-      smokers: this.npcs.filter((n) => n.state !== "panic" && n.rig.look.gear.includes("cigarette")),
+      smokers: this.npcs.filter((n) => n.state !== "panic" && n.rig.look.gear.some((item) => item === "cigarette" || item === "cigar")),
     });
+    const { eye } = this.viewCam;
+    this.holograms?.update(t, (x, z) => (this.chasing ? Math.atan2(eye.position.x - x, eye.position.z - z) : Math.PI / 4), (id) => this.fires.some((f) => f.id === id));
     if (this.night) this.animateNight(t);
 
     // --- water stream
@@ -8250,6 +8382,7 @@ export class GameEngine {
 
   /** Los conejitos a salvo bailan dando vueltas alrededor de la escalera, sin pegarse a ella. */
   private updateSafeNpc(npc: GameNpc, dt: number) {
+    if (this.crowd?.holds(npc)) return;
     const s = this.level.stairs;
     const cx = s.x + STAIRS_LAYOUT.orbitOffsetX;
     const cz = s.z;
@@ -8266,8 +8399,8 @@ export class GameEngine {
       return;
     }
     npc.busy = false;
-    if (this.settled) {
-      npc.busy = this.office!.work(npc.id, npc, dt);
+    if (this.settled || npc.carefree && this.office) {
+      npc.busy = this.office!.work(npc.id, npc, dt, npc.carefree ? CAREFREE_LIKES : undefined);
       return;
     }
     if (npc.safePause > 0) {
@@ -8326,9 +8459,9 @@ export class GameEngine {
     npc.stuckTimer = 0;
     npc.lastX = npc.x;
     npc.lastZ = npc.z;
-    const savedPoints = 80 + this.floor * 8 + (this.npcs.filter((n) => n.state !== "panic").length - 1) * 15;
+    const savedPoints = 80 + this.floor * 8 + (this.calmed() - 1) * 15;
     this.score += savedPoints;
-    this.rescuedCount = this.npcs.filter((n) => n.state !== "panic").length;
+    this.rescuedCount = this.calmed();
     const path = findPath(this.level, { x: npc.x, z: npc.z }, this.level.stairs, this.getActiveColliders());
     npc.path = path ?? [{ x: npc.x, z: npc.z }, { x: this.level.stairs.x, z: this.level.stairs.z }];
     npc.pathCursor = 1;
@@ -8496,6 +8629,7 @@ export class GameEngine {
 
   private updateNpcs(dt: number) {
     this.updateHabits(dt);
+    this.crowd?.update(dt);
     if (this.meeting && (this.meeting.left -= dt) <= 0) {
       const { npc, text } = this.meeting;
       this.meeting = null;
@@ -8644,6 +8778,7 @@ export class GameEngine {
           npc.vz = dampSimple(npc.vz, steerZ, dt);
         }
       } else {
+        if (this.crowd?.holds(npc)) continue; // un compañero ya le está hablando
         // panic in place, tiny scared shuffles with clear floor contact
         const t = this.simTime + npc.seed * 100;
         const steer = Math.sin(t * 0.7 + npc.seed) * 0.6;
@@ -8751,7 +8886,7 @@ export class GameEngine {
       people.push({ id: promptNpc.id, kind: talk ? "talk" : "rescue", label: promptNpc.name, name: talk ? plain(promptNpc.name) : "Calmar", target: promptNpc, npc: promptNpc, run: talk ? () => this.talkToScenarioRabbit(promptNpc) : undefined });
     }
     list.push(...(chatty ? [...people, ...spots] : [...spots, ...people]));
-    const station = this.isNearExtinguisher() ? this.nearbyStationType() : null;
+    const station = this.nearbyStation()?.extinguisher;
     if (station && station !== this.extinguisherType) list.push({ id: "extinguisher", kind: null, label: null, name: `Extintor ${station}`, target: { x: player.x, z: player.z }, run: () => this.cycleExtinguisher() });
     let cheese: CheeseEntity | null = null;
     let bestCheese = CHEESE_RANGE;
@@ -9004,7 +9139,7 @@ export class GameEngine {
       score: this.score,
       activeFires: this.fires.length,
       initialFires: this.initialFires,
-      npcTotal: this.npcs.length,
+      npcTotal: this.npcs.filter((n) => !n.carefree).length,
       npcRescued: this.rescuedCount,
       panic: this.panic,
       spreadRemaining: Math.max(0, this.spreadRemaining),

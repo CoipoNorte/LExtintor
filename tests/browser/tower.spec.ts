@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, startRun, test } from "./helpers";
+import { expect, reloadAndContinue, startRun, test } from "./helpers";
 
 interface Item { id: string; kind: string; x: number; z: number }
 interface Inner {
@@ -24,4 +24,49 @@ test("los pisos altos cambian de gente, de muebles y de pasatiempos @clave", asy
   await engine(page, (e) => { e.debugJumpToFloor(20); e.nextFloor(); });
   await expect(page.getByText(/La planta noble/)).toBeVisible();
   expect(await engine(page, (e) => [e.floor, e.npcs.length > 2, e.npcs.every((n) => ["goat", "sheep", "wolf", "gorilla"].includes(n.rig.look.species ?? ""))])).toEqual([21, true, true]);
+});
+
+interface Swap {
+  floor: number; extinguisherType: string; level: { extinguisherStations: Array<{ id: string; x: number; z: number; extinguisher: string }> };
+  npcs: Array<{ id: string; x: number; z: number; state: string; carefree?: boolean; panicSign: { visible: boolean } }>;
+  fires: unknown[]; cleared: boolean; player: { x: number; z: number }; blocked(x: number, z: number, r: number): boolean;
+  debugJumpToFloor(floor: number): void; nextFloor(): void; checkpoint(): void;
+}
+const swap = <T,>(page: Page, read: (e: Swap) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
+const kinds = (page: Page) => swap(page, (e) => e.level.extinguisherStations.map((s) => s.extinguisher).sort());
+
+test("el extintor se cambia por el del sitio, ahí queda al recargar y el que llevas no sale en el piso siguiente @clave", async ({ page }) => {
+  await startRun(page);
+  expect(await kinds(page)).toEqual(["A", "B", "BC", "D", "K"]);
+  const id = await swap(page, (e) => {
+    e.npcs.length = 0;
+    const st = e.level.extinguisherStations.find((s) => s.extinguisher === "K")!;
+    for (let a = 0; a < 6.3; a += 0.3) for (const r of [0.9, 1.2, 1.5]) { const [x, z] = [st.x + Math.cos(a) * r, st.z + Math.sin(a) * r]; if (x > st.x && z > st.z && !e.blocked(x, z, 0.35)) { e.player.x = x; e.player.z = z; } }
+    return st.id;
+  });
+  await page.keyboard.press("KeyB", { delay: 60 });
+  await expect.poll(() => swap(page, (e) => e.extinguisherType)).toBe("K");
+  await expect(page.getByText("Llevas el K. Aquí queda el ABC.")).toBeVisible();
+  const at = () => swap(page, (e) => e.level.extinguisherStations.map((s) => `${s.id}=${s.extinguisher}`));
+  expect(await at()).toContain(`${id}=ABC`);
+  await reloadAndContinue(page);
+  expect(await swap(page, (e) => e.extinguisherType)).toBe("K");
+  expect(await at()).toContain(`${id}=ABC`);
+  await swap(page, (e) => e.nextFloor());
+  expect(await swap(page, (e) => [e.floor, e.extinguisherType])).toEqual([2, "K"]);
+  expect(await kinds(page)).toEqual(["A", "ABC", "B", "BC", "D"]);
+});
+
+test("sin focos, un compañero calma a quien sigue alterado; las cabras nunca necesitan ayuda", async ({ page }) => {
+  await startRun(page);
+  await swap(page, (e) => e.debugJumpToFloor(22));
+  expect(await swap(page, (e) => e.npcs.filter((n) => n.carefree).map((n) => n.state))).toEqual(["safe", "safe"]);
+  await swap(page, (e) => {
+    e.fires.length = 0; e.cleared = true;
+    const [helper, scared] = [e.npcs.find((n) => n.carefree)!, e.npcs.find((n) => !n.carefree)!];
+    e.npcs = [helper, scared];
+    for (const [x, z] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) if (!e.blocked(scared.x + x, scared.z + z, 0.32)) { helper.x = scared.x + x; helper.z = scared.z + z; break; }
+  });
+  await expect.poll(() => swap(page, (e) => e.npcs.map((n) => n.state)), { timeout: 40000 }).toEqual(["safe", "safe"]);
+  await expect(page.getByText(/calmó a/)).toBeVisible();
 });
