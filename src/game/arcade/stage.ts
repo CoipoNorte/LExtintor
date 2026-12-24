@@ -57,6 +57,8 @@ export abstract class Arcade {
   /** Pide otra partida desde cero. */
   again = false;
   protected result: ActivityHud["result"] = null;
+  /** Media pantalla para mirar y media para tensar. */
+  protected split = false;
   protected hint: string | null = null;
   protected overAt = 0;
   private flash = 0;
@@ -129,7 +131,7 @@ export abstract class Arcade {
       leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "grapes" ? "Volver al viñedo" : this.id === "ants" ? "Levantarse" : LEAVE[this.id] ?? "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),
       caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
-      stats: this.stats(), meter: this.over ? null : this.meter(),
+      stats: this.stats(), meter: this.over ? null : this.meter(), split: this.split && !this.over,
     };
   }
 

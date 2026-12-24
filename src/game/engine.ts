@@ -50,7 +50,7 @@ import { brookStreams, CORE, CROSSING, LAND_PATHS, LAND_SPOTS, LANDMARKS, type L
 import { KidRange } from "./campKids";
 import { LAND_LINES, WINE } from "./landLines";
 import { Larder } from "./larder";
-import { CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TALK } from "./fieldLines";
+import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TALK } from "./fieldLines";
 import { loadField } from "./fieldSave";
 import { FieldWork } from "./fieldwork";
 import { generateLodgeLevel, LODGE_FOLK } from "./lodgeLevel";
@@ -334,6 +334,8 @@ export interface EngineCallbacks {
   onDuelEnd: (result: DuelResult) => void;
   /** Algo se ganó en el sendero: un personaje o un traje. */
   onUnlock: (id: HeroId) => void;
+  /** El terrario de la casona abre la lista de minijuegos. */
+  onTerrarium?: () => void;
 }
 
 type NpcState = "panic" | "walk" | "safe";
@@ -1343,7 +1345,7 @@ export class GameEngine {
       buildFurniture(b, g, item, level.seed);
       // Lo que se extiende en el suelo va por encima de la última losa del camino.
       if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
-      this.markElement(from);
+      this.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree");
     }
     this.colliders = levelColliders(level);
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
@@ -3152,9 +3154,9 @@ export class GameEngine {
   }
 
   /** Todo lo añadido desde `from` es un mismo elemento: si tapa, se transparenta entero. */
-  private markElement(from: number) {
+  private markElement(from: number, tree = false) {
     const id = `${from}`;
-    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) o.userData.element = id; });
+    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) { o.userData.element = id; o.userData.tree = tree; } });
   }
 
   /** Bake every static office mesh into one vertex-coloured batch. */
@@ -3206,7 +3208,7 @@ export class GameEngine {
       this.levelDisposables.push(merged);
       let at = 0;
       for (let i = 0; i < list.length;) {
-        const { element } = list[i].userData;
+        const { element, tree } = list[i].userData;
         const start = at;
         const boxes: THREE.Box3[] = [];
         do {
@@ -3218,7 +3220,7 @@ export class GameEngine {
           at += geometry.index?.count ?? geometry.attributes.position.count;
           i++;
         } while (i < list.length && element !== undefined && list[i].userData.element === element);
-        if (boxes.length) this.seeThrough.add(merged, start, at - start, boxes);
+        if (boxes.length) this.seeThrough.add(merged, start, at - start, boxes, !!tree);
       }
     }
     for (const [material, list] of translucent) {
@@ -4586,9 +4588,31 @@ export class GameEngine {
   }
 
   /** Abre un minijuego con su propio escenario. */
-  private playArcade(id: ArcadeId, subject?: number) {
+  /** Abre un minijuego desde el terrario o el panel de pruebas, sin exigir compañía. */
+  openGame(id: ArcadeId) {
+    if (this.demo || this.tutorial || this.arcade) return;
+    this.playArcade(id, id === "photo" ? Math.floor(Math.random() * BIRD_KINDS.length) : undefined, true);
+  }
+  /** Va a un rincón del campamento y empieza lo que allí se hace. */
+  visitSpot(kind: CampSpotKind) {
+    if (!this.scenarioId || this.veil.busy) return;
+    this.resetInput();
+    this.veil.cover("Campamento", () => {
+      if (this.disposed || !this.scenarioId) return;
+      this.debugCalmCamp();
+      const spot = this.camp?.spots.find((s) => s.kind === kind);
+      if (!spot) return;
+      const at = this.nav?.nearestFree(spot.x, spot.z + 0.9) ?? spot;
+      this.player.x = at.x;
+      this.player.z = at.z;
+      this.updateCamera(0, true);
+      this.camp!.start(spot);
+      this.emitHud();
+    });
+  }
+  private playArcade(id: ArcadeId, subject?: number, free = false) {
     const pal = this.pal;
-    if (GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.camp?.comment(heroInfo(this.heroId).name, NEED_GUIDE); return; }
+    if (!free && GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.camp?.comment(heroInfo(this.heroId).name, NEED_GUIDE); return; }
     if (this.veil.busy) return;
     this.guide?.end();
     this.resetInput();
@@ -4719,7 +4743,7 @@ export class GameEngine {
     game.input.move.y = move.y;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
     for (let i = 0; i < steps; i++) game.update(dt / steps);
-    if (game.again) this.playArcade(game.id, this.subject);
+    if (game.again) this.playArcade(game.id, this.subject, true);
   }
 
   private openLolaMenu(npc: GameNpc) {
@@ -6006,6 +6030,20 @@ export class GameEngine {
     this.actionCooldown = 0.5;
   }
 
+  /** Debug: apaga todo y, si se pide, tranquiliza a todo el mundo. */
+  debugCalm(people: boolean) {
+    if (this.demo || this.tutorial) return;
+    for (const fire of [...this.fires]) this.extinguishFire(fire);
+    this.panic = 0;
+    if (people) for (const npc of this.npcs) if (npc.state === "panic") { npc.state = "safe"; npc.panicSign.visible = false; }
+    this.updateStairState();
+    this.emitHud();
+  }
+  debugTravel(place: "camp" | "cabin" | "trail") { if (this.scenarioId && this.place !== place) { this.debugCalmCamp(); if (place !== "camp") this.travel(place); } }
+  debugNight() { this.night = !this.night; this.applyLight(); }
+  /** Debug: emblemas de todas las clases, para probar las tiendas. */
+  debugTokens(count: number) { for (const id of TOKEN_IDS) this.purse.earn(id, count); this.emitHud(); }
+
   debugStartWave(size: number) {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (!def) return;
@@ -6175,7 +6213,7 @@ export class GameEngine {
     const { eye } = this.viewCam;
     const sight = this.chasing ? this.tmpV2.set(eye.position.x - from.x, eye.position.y - from.y - 0.8, eye.position.z - from.z) : this.tmpV2.copy(this.cameraDir).multiplyScalar(40);
     const reach = Math.max(0.01, sight.length());
-    this.seeThrough?.update(dt, from, sight.divideScalar(reach), reach, !this.demo && (this.chasing ? this.viewCam.mode !== "first" : !this.lens));
+    this.seeThrough?.update(dt, from, sight.divideScalar(reach), reach, !this.demo && (this.chasing ? this.viewCam.mode !== "first" : !this.lens), this.camp?.spy ?? null);
   }
 
   /** Inicia un escenario de supervivencia (no se guarda la partida). */
@@ -8868,7 +8906,7 @@ export class GameEngine {
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
-      id: `camp-${spot.item.id}`, kind: "camp", label, name: label, target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
+      id: `camp-${spot.kind}-${spot.item.id}`, kind: "camp", label, name: label, target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
         this.resetInput();
         this.camp!.start(spot);
         // Encender la fogata no arranca nada: evita asar con el mismo toque.
@@ -8904,6 +8942,7 @@ export class GameEngine {
     if (debris) list.push({ id: `debris-${debris.x}-${debris.z}`, kind: "debris", label: null, name: "Limpiar", target: { x: debris.x, z: debris.z }, debris });
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
+        if (spot.kind === "terrarium" && this.place === "cabin") list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
           this.actionCooldown = 0.4;

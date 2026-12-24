@@ -54,13 +54,14 @@ import { BUU_GOAL, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
 import SettingsModal from "@/components/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/viewCam";
-import { heroInfo, type HeroId } from "@/game/hero";
+import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import ControlsMenu from "@/components/ControlsMenu";
 import DebugMenu from "@/components/DebugMenu";
+import TerrariumMenu from "@/components/TerrariumMenu";
 import {
   FloorClearOverlay,
   GameOverOverlay,
@@ -167,6 +168,7 @@ export default function App() {
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
+  const [terrariumOpen, setTerrariumOpen] = useState(false);
   const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
   const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
@@ -235,6 +237,11 @@ export default function App() {
         if (result.won) unlockHero("fox");
       },
       onUnlock: unlockHero,
+      onTerrarium: () => {
+        engineRef.current?.pause();
+        setScreen("paused");
+        setTerrariumOpen(true);
+      },
       onRabbitHole: () => {
         engineRef.current?.toMenu();
         setToasts([]);
@@ -666,6 +673,20 @@ export default function App() {
     }
   }, [screen]);
 
+  const closeTerrarium = useCallback(() => {
+    setTerrariumOpen(false);
+    engineRef.current?.resume();
+    setScreen("playing");
+  }, []);
+
+  /** Panel de pruebas: abre todo el vestuario sin pasar por los premios. */
+  const unlockAll = useCallback(() => {
+    const all = new Set<HeroId>(HEROES.map((item) => (item.key ?? item.who) as HeroId));
+    saveUnlockedHeroes(all);
+    setUnlocked(all);
+    setXUnlocked(true);
+  }, []);
+
   const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
   const toggleXEnabled = useCallback(() => {
     audio.init();
@@ -782,6 +803,10 @@ export default function App() {
         if (event.code === "Escape") setLevelsOpen(false);
         return;
       }
+      if (terrariumOpen) {
+        if (event.code === "Escape") { event.preventDefault(); closeTerrarium(); }
+        return;
+      }
       if (debugOpen) {
         if (event.code === "Escape") {
           event.preventDefault();
@@ -846,6 +871,8 @@ export default function App() {
     leaving,
     debugOpen,
     closeDebug,
+    terrariumOpen,
+    closeTerrarium,
     levelsOpen,
     hud.scenario,
     hud.dialogue,
@@ -952,7 +979,7 @@ export default function App() {
             <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
-          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !settingsOpen && (
+          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && (
             <PauseOverlay
               hud={hud}
               onResume={resumeGame}
@@ -992,6 +1019,14 @@ export default function App() {
 
           {mapOpen && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} />}
 
+          {terrariumOpen && (
+            <TerrariumMenu
+              onClose={closeTerrarium}
+              onPlay={(id) => { closeTerrarium(); engineRef.current?.openGame(id); }}
+              onVisit={(kind) => { closeTerrarium(); engineRef.current?.visitSpot(kind); }}
+            />
+          )}
+
           {debugOpen && (
             <DebugMenu
               hud={hud}
@@ -1011,6 +1046,16 @@ export default function App() {
               onSpawnFire={(type) => engineRef.current?.debugSpawnFire(type) ?? { ok: false, message: "El juego aún no está listo." }}
               onWave={(size) => { engineRef.current?.debugStartWave(size); closeDebug(); }}
               onDuel={(id) => { engineRef.current?.debugStartDuel(id); closeDebug(); }}
+              hero={hero}
+              onHero={(id) => setHero(id)}
+              allUnlocked={xUnlocked && HEROES.every((item) => isUnlocked(item, unlocked))}
+              onUnlockAll={unlockAll}
+              onTokens={() => engineRef.current?.debugTokens(20)}
+              onCalm={(people) => engineRef.current?.debugCalm(people)}
+              onNight={() => { engineRef.current?.debugNight(); closeDebug(); }}
+              onTravel={(place) => { closeDebug(); engineRef.current?.debugTravel(place); }}
+              onPlay={(id) => { closeDebug(); engineRef.current?.openGame(id); }}
+              onVisit={(kind) => { closeDebug(); engineRef.current?.visitSpot(kind); }}
             />
           )}
 

@@ -189,7 +189,7 @@ export const SIGHTS: Array<[id: string, x: number, y: number, z: number, text: s
   ["puente", 0, 0.6, -14, "El puente del centro. Lo cruzan todos, y todos se paran a mirar el agua."],
   ["puente-este", 15, 0.6, -14, "Por debajo de ese puente pasan las canoas. Luego el río da toda la vuelta."],
   ["mirador-norte", 7.6, 3, 18.2, "La otra torre. Ahí está Sabina. Salúdala, que seguro que nos está mirando."],
-  ["mirador-sur", -3.4, 3, -18.6, "Allí al fondo, la torre de Olmo. Le gané al ajedrez con señales de banderín."],
+  ["mirador-sur", -3.4, 3, -21.6, "Allí al fondo, la torre de Olmo. Le gané al ajedrez con señales de banderín."],
   ["asador", -4.2, 0.9, 7.9, "El asador. Desde aquí no se huele, y es lo único malo de este trabajo."],
   ["diana", -29.4, 1.2, 14.4, "Una diana de arco. Desde que la pusimos, los pájaros dan un rodeo."],
   ["diana-este", 29.4, 1.2, 16.2, "La diana del este. Nadie ha dado tres veces en el centro. Todavía."],

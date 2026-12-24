@@ -61,7 +61,7 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await button(page, "10 focos").click();
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { scenarioWaveActive: boolean }).scenarioWaveActive)).toBe(true);
   await button(page, "Abrir menú debug").click();
-  await page.locator(".debug-row").nth(1).getByRole("button").first().click();
+  await page.locator(".set-group", { hasText: "Desafío contra Nickolai" }).getByRole("button").first().click();
   await expect.poll(() => page.evaluate(() => !!(window.__engine as unknown as { duel: object | null }).duel)).toBe(true);
 });
 

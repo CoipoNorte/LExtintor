@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { mergeSolid } from "../src/game/mergeSolid";
-import { covers, GHOST_ALPHA, SeeThrough } from "../src/game/seeThrough";
+import { covers, GHOST_ALPHA, SeeThrough, spied, spyRays } from "../src/game/seeThrough";
 import { signAlpha, ViewCam } from "../src/game/viewCam";
 
 const ISO = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
@@ -68,4 +68,13 @@ describe("vistas", () => {
     cam.axes(new THREE.Vector3(), ahead);
     expect(ahead.dot(right)).toBeGreaterThan(0.2);
   });
+});
+
+it("con binoculares solo desaparecen los árboles cercanos que tapan la vista", () => {
+  const tree = (x: number, z: number) => { const box = new THREE.Box3(new THREE.Vector3(x - 1, 0, z - 1), new THREE.Vector3(x + 1, 5, z + 1)); return { boxes: [box], bound: box }; };
+  const spy = { from: { x: 0, y: 4.5, z: 0 }, rays: spyRays(Math.PI, -0.05, 0.26), reach: 17 };
+  expect(spied(tree(0, -8), spy)).toBe(true);
+  expect(spied(tree(0, -30), spy)).toBe(false);
+  expect(spied(tree(0, 8), spy)).toBe(false);
+  expect(spied(tree(9, -8), spy)).toBe(false);
 });

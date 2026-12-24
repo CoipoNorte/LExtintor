@@ -11,15 +11,17 @@ export const GHOST_ALPHA = 0.2;
 const SIGHT = [0.5, 0.95];
 const MARGIN = 0.1;
 export interface Tall { boxes: THREE.Box3[]; bound: THREE.Box3 }
+/** Vista de binoculares: desde dónde, hacia dónde, cuánto abarca y hasta dónde estorba un árbol. */
+export interface Spy { from: Point; rays: Point[]; reach: number }
 interface Item extends Tall {
   geometry: THREE.BufferGeometry; start: number; index: THREE.TypedArray; alpha: number;
-  ghost: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | null;
+  ghost: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | null; tree: boolean;
 }
-interface Point { x: number; y: number; z: number }
+export interface Point { x: number; y: number; z: number }
 
 /** ¿Alguna pieza se cruza entre el personaje y la cámara? `reach`: distancia a la cámara. */
-export function covers(item: Tall, from: Point, dir: Point, reach: number): boolean {
-  return SIGHT.some((h) => {
+export function covers(item: Tall, from: Point, dir: Point, reach: number, heights: readonly number[] = SIGHT): boolean {
+  return heights.some((h) => {
     const crosses = (box: THREE.Box3) => {
       let enter = 0.05;
       let leave = reach;
@@ -38,27 +40,36 @@ export function covers(item: Tall, from: Point, dir: Point, reach: number): bool
   });
 }
 
+/** Mirada al centro y a los lados, para que un tronco en el borde no se cuele. `spread` en radianes. */
+export function spyRays(yaw: number, pitch: number, spread: number): Point[] {
+  return [[0, 0], [1, 0], [-1, 0], [0.5, -0.5], [-0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([a, b]) => {
+    const [y, p] = [yaw + a * spread, pitch + b * spread];
+    return { x: Math.sin(y) * Math.cos(p), y: Math.sin(p), z: Math.cos(y) * Math.cos(p) };
+  });
+}
+export const spied = (item: Tall, spy: Spy) => spy.rays.some((ray) => covers(item, spy.from, ray, spy.reach, [0]));
+
 export class SeeThrough {
   private items: Item[] = [];
   constructor(private parent: THREE.Object3D, private shadows: boolean) {}
 
   /** `start` y `count`: tramo del índice de `geometry` que ocupa el elemento. */
-  add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[]) {
+  add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[], tree = false) {
     const bound = boxes.reduce((all, box) => all.union(box), new THREE.Box3());
     if (bound.max.y < 1.05) return;
-    this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, ghost: null });
+    this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, ghost: null, tree });
   }
 
-  /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. */
-  update(dt: number, from: Point, dir: Point, reach: number, on: boolean) {
+  /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. Con `spy`, los árboles que estorban desaparecen del todo. */
+  update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null) {
     for (const item of this.items) {
-      const goal = on && covers(item, from, dir, reach) ? GHOST_ALPHA : 1;
+      const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : on && covers(item, from, dir, reach) ? GHOST_ALPHA : 1;
       if (goal === 1 && item.alpha === 1) continue;
       item.alpha += (goal - item.alpha) * Math.min(1, dt * 9);
       if (goal === 1 && item.alpha > 0.97) item.alpha = 1;
       if (item.alpha === 1) { this.solid(item); continue; }
       item.ghost ??= this.haunt(item);
-      item.ghost.material.opacity = item.alpha;
+      item.ghost.material.opacity = item.alpha < 0.03 ? 0 : item.alpha;
     }
   }
 

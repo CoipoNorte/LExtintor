@@ -266,7 +266,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     id: "forest-tower",
     kind: "tower",
     x: cx - 3.4,
-    z: cz - 18.6,
+    // Con sitio de sobra entre la escalera y la salida del puente.
+    z: cz - 21.6,
     w: 2.4,
     d: 2.4,
     h: 5.5,

@@ -48,16 +48,18 @@ Hecho en 0.33 (pedido del 24-12-2026):
 - Un solo extintor: al coger otro, el tuyo queda en su sitio con su modelo, en el mapa y en la partida guardada. El que llevas no aparece en el piso siguiente.
 - Los turnos guardados de los pisos 1 a 10 siguen valiendo; los de 11 en adelante empiezan de nuevo, porque la planta cambió.
 
+Hecho en 0.34 (primera parte de la segunda tanda):
+- Arco del campamento y galería: la mitad izquierda de la pantalla mira; la derecha tensa y apunta. Las dos a la vez.
+- Panel de pruebas: personaje y traje, desbloquear todo, emblemas, apagar y calmar, día o noche, viajar, minijuegos y actividades.
+- Terrario de Anya: 13 minijuegos sin salir de la casona, y nueve rincones del campamento a un toque.
+- Torre de Olmo tres metros más abajo: el puente queda libre en todo su ancho.
+- Binoculares: los árboles cercanos que se cruzan con la mirada desaparecen y vuelven al apartarla.
+- Mesas de pícnic: sentarse y, como segunda opción, pícnic en el banco.
+
 # Pedido del 24-12-2026 (segunda tanda)
 
 Va después de la 0.33, por entregas.
 
-- [ ] Arco y juegos parecidos (mover la cámara y tensar a la vez): la mitad izquierda de la pantalla mueve la cámara; la derecha tensa la cuerda y también mueve el arco.
-- [ ] Menús debug con más capacidades para probar a mano: cambiar de personaje y de traje, desbloquear cosas, etc.
-- [ ] Terrario en la mesita de abajo de la cabaña de Anya (Forestal): al usarlo se accede a todos los minijuegos de la zona sin salir de la cabaña.
-- [ ] Puente del centro al observatorio: termina pegado al mirador y la colisión no deja pasar. Moverlo un poco.
-- [ ] Modo binocular: los árboles que tapan la vista (por ejemplo, el de detrás del mirador hacia el viñedo) se vuelven transparentes del todo; solo los que estorban.
-- [ ] Mesas de pícnic: sentarse es la primera opción y hacer pícnic, la segunda.
 - [ ] Manta con pícnic puesto: queda marcada con una canasta, como un foco. Se oculta durante una actividad y vuelve al quedar libre. También se puede quitar desde el mapa.
 - [ ] Mapa completo: marcadores con iconos, actividades a la vista y en tiempo real.
 - [ ] Mapa de Lola: se desbloquea pasando tiempo con Lola y enseña dónde está cada personaje, con su icono.

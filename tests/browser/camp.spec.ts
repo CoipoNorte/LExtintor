@@ -219,3 +219,82 @@ test("las ranas saltan al agua cuando alguien se acerca", async ({ page }) => {
   });
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as Wild).wild.frogs[0].state)).toBe("away");
 });
+
+test("con el arco, la izquierda mira y la derecha tensa y apunta a la vez", async ({ page }) => {
+  await camp(page);
+  await goTo(page, "archery");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await expect(pad(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  const state = () => engine(page, (e) => ({ x: e.camp!.aim.x, draw: e.camp!.draw }));
+  const touch = (type: string, id: number, x: number) => pad(page).evaluate((el, [type, id, x]) => {
+    const box = el.getBoundingClientRect();
+    (el as HTMLElement).setPointerCapture = () => {};
+    el.dispatchEvent(new PointerEvent(type as string, { bubbles: true, cancelable: true, pointerId: id as number, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: box.left + box.width * (x as number), clientY: box.top + box.height / 2 }));
+  }, [type, id, x] as const);
+  const start = await state();
+  await touch("pointerdown", 11, 0.2);
+  await touch("pointermove", 11, 0.24);
+  await expect.poll(async () => (await state()).x).toBeGreaterThan(start.x + 0.05);
+  expect((await state()).draw).toBe(0);
+  await touch("pointerdown", 12, 0.8);
+  await expect.poll(async () => (await state()).draw).toBeGreaterThan(0.9);
+  const tense = (await state()).x;
+  await touch("pointermove", 11, 0.2);
+  await expect.poll(async () => (await state()).x).toBeLessThan(tense - 0.05);
+  const left = (await state()).x;
+  await touch("pointermove", 12, 0.84);
+  await expect.poll(async () => (await state()).x).toBeGreaterThan(left + 0.05);
+  await touch("pointerup", 12, 0.84);
+  await expect.poll(() => engine(page, (e) => e.camp!.arrowsLeft)).toBe(4);
+});
+
+test("en las mesas se puede sentar o hacer un pícnic en el banco", async ({ page }) => {
+  await camp(page);
+  const labels = await page.evaluate(() => {
+    const e = window.__engine as unknown as Inner & { camp: { near(x: number, z: number): Array<{ label: string }> } };
+    const table = e.camp.spots.find((s) => s.kind === "picnic" && (s as unknown as { item: { kind: string } }).item.kind === "picnic")!;
+    e.npcs.length = 0;
+    e.player.x = table.x; e.player.z = table.z + 1.3;
+    return e.camp.near(table.x, table.z + 1.3).map((o) => o.label);
+  });
+  expect(labels.slice(0, 2)).toEqual(["Sentarse", "Hacer un pícnic"]);
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Sentarse");
+  await expect(async () => {
+    await page.keyboard.press("KeyQ");
+    expect(await engine(page, (e) => e.promptLabel)).toBe("Hacer un pícnic");
+  }).toPass();
+  await page.keyboard.press("KeyE", { delay: 60 });
+  await page.locator(".talk-layer").getByRole("button", { name: "Un ratito a solas" }).click({ timeout: 15_000 });
+  await expect(button(page, /^Probar/)).toBeVisible({ timeout: 15_000 });
+  expect(await engine(page, (e) => e.camp!.lift)).toBeCloseTo(0.4);
+});
+
+test("el terrario de Anya abre los minijuegos sin salir de la casona, y el panel de pruebas cambia de traje", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("raton-bombero:debug:v1", "1"));
+  await camp(page);
+  await button(page, "Abrir menú debug").click();
+  await page.getByLabel("Elegir personaje y traje").selectOption("fox-casual");
+  await button(page, "Desbloquear todo").click();
+  await expect(button(page, "Todo desbloqueado")).toBeDisabled();
+  await page.getByRole("button", { name: "Casona", exact: true }).click();
+  const place = () => page.evaluate(() => { const e = window.__engine as unknown as { place: string; heroId: string; arcade: { id: string } | null }; return [e.place, e.heroId, e.arcade?.id ?? null]; });
+  await expect.poll(place).toEqual(["cabin", "fox-casual", null]);
+  await page.evaluate(() => {
+    const e = window.__engine as unknown as { npcs: unknown[]; player: P; level: { furniture: Array<P & { kind: string }> }; blocked(x: number, z: number, r: number): boolean };
+    e.npcs.length = 0;
+    const t = e.level.furniture.find((f) => f.kind === "terrarium")!;
+    let best = 9;
+    for (let x = -1.4; x <= 1.4; x += 0.1) for (let z = 0; z <= 1.4; z += 0.1) if (Math.hypot(x, z) < best && !e.blocked(t.x + x, t.z + z, 0.35)) { best = Math.hypot(x, z); e.player.x = t.x + x; e.player.z = t.z + z; }
+  });
+  await expect(async () => {
+    if (await engine(page, (e) => e.promptLabel) !== "Jugar en el terrario") await page.keyboard.press("KeyQ");
+    expect(await engine(page, (e) => e.promptLabel)).toBe("Jugar en el terrario");
+  }).toPass();
+  await expect.poll(() => engine(page, (e) => e.actionCooldown)).toBe(0);
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await page.getByRole("dialog").getByRole("button", { name: "Carrera de caracoles" }).click();
+  await expect.poll(place).toEqual(["cabin", "fox-casual", "snails"]);
+  await button(page, "Dejarlo").click();
+  await expect.poll(place).toEqual(["cabin", "fox-casual", null]);
+});

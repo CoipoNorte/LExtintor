@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
 import { bowMeter, isCrisp } from "./arcade/archery";
+import { spyRays, type Spy } from "./seeThrough";
 import { CATCHES, drawCatch, kilos, loadCatches, storeCatches, type Haulage } from "./catch";
 import type { Haul } from "./landFurniture";
 import { LAND_GUESTS } from "./landLines";
@@ -35,6 +36,8 @@ export interface ActivityHud {
   view: "world" | "bow" | "binoculars";
   /** La pantalla hace de joystick: se arrastra para moverse. */
   stick?: boolean;
+  /** Media pantalla para cada pulgar: la izquierda mira, la derecha tensa y apunta. */
+  split?: boolean;
   /** Qué hacer ahora, en pocas palabras. */
   hint: string | null;
   /** Texto del botón de acción, o null si basta con tocar la pantalla. */
@@ -142,7 +145,7 @@ export function campSpots(level: LevelDef): CampSpot[] {
     if (item.kind === "campfire") spots.push({ kind: "fire", x: item.x, z: item.z, reach: 1.7, item });
     else if (item.kind === "grill") spots.push({ kind: "grill", x: item.x, z: item.z, reach: 1.55, item });
     else if (item.kind === "target") spots.push({ kind: "archery", ...front(1.2), reach: 1.8, item });
-    else if (item.kind === "picnic") spots.push({ kind: "sit", x: item.x, z: item.z, reach: 1.6, item });
+    else if (item.kind === "picnic") { spots.push({ kind: "sit", x: item.x, z: item.z, reach: 1.6, item }, { kind: "picnic", x: item.x, z: item.z, reach: 1.6, item }); }
     else if (item.kind === "log" && !level.furniture.some((f) => f.variant === 4 && f.kind === "tent" && Math.hypot(f.x - item.x, f.z - item.z) < 3.4)) spots.push({ kind: "sit", x: item.x, z: item.z, reach: item.w / 2 + 0.35, item });
     else if (item.kind === "fishing") spots.push({ kind: "fishing", x: item.x, z: item.z, reach: 1.25, item });
     else if (item.kind === "canoe") spots.push({ kind: "canoe", x: item.x, z: item.z, reach: 1.75, item });
@@ -740,7 +743,12 @@ export class CampLife {
   // ------------------------------------------------------------------ recreo
   private startAct(spot: CampSpot) {
     const { host } = this;
-    const { me, pal } = actPlaces(spot.item);
+    // En una mesa se come sentado en el banco: cada quien en su lado.
+    const seats = spot.item.kind === "picnic" ? this.seatsOf(spot.item) : [];
+    const far = (seat: Seat) => Math.hypot(seat.foot.x - host.player.x, seat.foot.z - host.player.z);
+    const mine = [...seats].sort((a, b) => far(a) - far(b))[0];
+    const theirs = mine && [...seats].sort((a, b) => Math.hypot(b.x - mine.x, b.z - mine.z) - Math.hypot(a.x - mine.x, a.z - mine.z))[0];
+    const { me, pal } = mine ? { me: { ...mine.foot, facing: mine.facing }, pal: { ...theirs.foot, facing: theirs.facing } } : actPlaces(spot.item);
     const kit: ActKit = {
       host, eye: this.eye, props: this.props,
       mesh: (parent, geometry, color, basic) => this.mesh(parent, geometry, color, basic),
@@ -758,6 +766,11 @@ export class CampLife {
       this.lift = this.act.lift;
       const friend = host.pal();
       if (friend) friend.y = this.act.lift;
+      if (mine) {
+        host.fade();
+        Object.assign(host.player, { x: mine.x, z: mine.z, facing: mine.facing });
+        if (friend) Object.assign(friend, { x: theirs.x, z: theirs.z, facing: theirs.facing });
+      }
       this.set("act");
     });
   }
@@ -860,6 +873,12 @@ export class CampLife {
       this.seen = best.id;
       this.comment(this.ranger, best.text, 0.92);
     }
+  }
+  /** Con los binoculares puestos: los árboles cercanos que tapen lo que se mira no se dibujan. */
+  get spy(): Spy | null {
+    if (this.phase !== "watch") return null;
+    const { x, y, z } = this.eye.position;
+    return { from: { x, y, z }, rays: spyRays(this.yaw, this.pitch, (this.eye.fov * Math.PI) / 360), reach: this.zoom ? 34 : 24 };
   }
   private actionTap = false;
   /** Botón de acción explícito (no un simple arrastre). */
@@ -1588,8 +1607,8 @@ export class CampLife {
         const point = this.aimPoint?.clone().project(this.eye);
         const done = this.arrowsLeft === 0 && !this.flight;
         return {
-          ...base, view: "bow", leave: "Dejarlo",
-          hint: done ? "Toca para volver." : this.draw > 0.45 ? "Apunta y suelta en lo verde." : "Mantén para tensar. ¡Los globos también valen!",
+          ...base, view: "bow", split: !done, leave: "Dejarlo",
+          hint: done ? "Toca para volver." : this.draw > 0.45 ? "Apunta y suelta en lo verde." : "Izquierda: mirar. Derecha: tensar y apuntar.",
           meter: this.draw > 0.02 ? { ...bowMeter(this.draw, this.full), label: "Tensión" } : null,
           arrows: { left: this.arrowsLeft, total: ARROWS, score: this.score },
           aim: point && !done ? { x: (point.x + 1) / 2, y: (1 - point.y) / 2 } : null,

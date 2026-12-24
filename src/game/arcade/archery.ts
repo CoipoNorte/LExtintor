@@ -57,6 +57,7 @@ export class BowGallery extends Arcade {
   constructor(host: ArcadeHost) {
     super(host, "#bfe3ea", [30, 90]);
     this.frame = { v: 40, h: 40 };
+    this.split = true;
     const { builder: b } = host;
     this.scene.add(this.camera);
     this.bake((g) => {
@@ -82,7 +83,7 @@ export class BowGallery extends Arcade {
     this.flames.position.z = -0.33;
     this.flames.visible = false;
     this.camera.add(this.bow);
-    this.hint = "Mantén para tensar, apunta y suelta en lo verde.";
+    this.hint = "Izquierda: mirar. Derecha: tensar, apuntar y soltar en lo verde.";
     this.setRound(0);
     this.say("Hay blancos de todo tipo. Cuanto más pequeño o más lejos, más vale. ¡Y a la colmena, ni mirarla!");
   }

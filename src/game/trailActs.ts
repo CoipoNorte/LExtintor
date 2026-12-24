@@ -52,7 +52,8 @@ export function actPlaces(item: FurnitureDef) {
 }
 
 export class Picnic implements Act {
-  firstPerson = false; closeness = 0.44; lift = 0.07;
+  firstPerson = false; closeness = 0.44;
+  readonly lift: number;
   focus: NavPoint;
   private time = 0;
   private bite = 0;
@@ -65,6 +66,7 @@ export class Picnic implements Act {
   private readonly menu: ReadonlyArray<{ id: string; name: string; line: string }>;
   constructor(private kit: ActKit, private item: FurnitureDef) {
     this.focus = { x: item.x, z: item.z + 0.3 };
+    this.lift = item.kind === "picnic" ? 0.4 : 0.07;
     this.menu = [...(kit.host.feast?.on(item) ?? []).map((kind) => FEAST_BITES[kind]), ...PICNIC_BITES];
   }
   private get lines() { const pal = this.kit.host.pal(); return pal ? PICNIC_PAL[pal.name] ?? PICNIC_GUEST : null; }
@@ -75,7 +77,7 @@ export class Picnic implements Act {
     this.toast = Math.max(0, this.toast - dt);
     if (this.food) {
       const { player } = kit.host;
-      this.food.position.set(player.x + Math.sin(player.facing) * 0.54, 0.6 + Math.sin(this.time * 9) * 0.015, player.z + Math.cos(player.facing) * 0.54);
+      this.food.position.set(player.x + Math.sin(player.facing) * 0.54, 0.53 + this.lift + Math.sin(this.time * 9) * 0.015, player.z + Math.cos(player.facing) * 0.54);
       this.food.scale.setScalar(0.35 + 0.65 * Math.min(1, this.eating / 1.1));
       if (this.eating === 0) { this.food.removeFromParent(); this.food = null; }
     }

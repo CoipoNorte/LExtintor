@@ -64,6 +64,8 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   activity: ActivityHud; isTouch: boolean; controls: ActivityControls; onPause: () => void;
 }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  /** Segundo dedo: con la pantalla partida, el de la izquierda solo mira. */
+  const gaze = useRef<{ id: number; x: number; y: number } | null>(null);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // Si la actividad se cierra con el dedo puesto, nadie se queda andando.
   const { onStick } = controls;
@@ -76,6 +78,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
     controls.onPoint((event.clientX - box.left - box.width / 2) / box.height, (event.clientY - box.top) / box.height - 0.5);
   };
   const release = (id: number) => {
+    if (gaze.current?.id === id) { gaze.current = null; return; }
     if (finger.current?.id !== id) return;
     finger.current = null;
     if (stick) { setStick(null); controls.onStick(0, 0); }
@@ -88,7 +91,16 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         className="act-pad"
         data-testid="activity-pad"
         onPointerDown={(event) => {
-          if (finger.current || event.button !== 0) return;
+          if (event.button !== 0) return;
+          const pad = event.currentTarget.getBoundingClientRect();
+          if (activity.split && event.clientX < pad.left + pad.width * 0.49) {
+            if (gaze.current) return;
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            return;
+          }
+          if (finger.current) return;
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -97,6 +109,11 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           controls.onPress(true);
         }}
         onPointerMove={(event) => {
+          if (gaze.current?.id === event.pointerId) {
+            controls.onLook(event.clientX - gaze.current.x, event.clientY - gaze.current.y);
+            gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            return;
+          }
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
           point(event);

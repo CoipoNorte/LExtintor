@@ -9,6 +9,10 @@ import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, PlayIcon, Sta
 import { MenuAction, MenuHeader, MenuSection, Modal } from "./Menu";
 import ResetData from "./ResetData";
 import { TOP_FLOOR } from "@/game/tower";
+import type { ArcadeId } from "@/game/arcade";
+import type { CampSpotKind } from "@/game/campActivities";
+import { HEROES, type HeroId } from "@/game/hero";
+import { GamePicker, HOUSE_GAMES, LAND_GAMES, VisitPicker } from "./ActivityPicker";
 
 interface DebugMenuProps {
   hud: HudState;
@@ -20,12 +24,23 @@ interface DebugMenuProps {
   onSpawnFire: (type: FireType) => { ok: boolean; message: string };
   onWave: (size: number) => void;
   onDuel: (levelId: string) => void;
+  hero: HeroId;
+  /** Se puede llevar cualquier traje, esté o no ganado. */
+  onHero: (id: HeroId) => void;
+  allUnlocked: boolean;
+  onUnlockAll: () => void;
+  onTokens: () => void;
+  onCalm: (people: boolean) => void;
+  onNight: () => void;
+  onTravel: (place: "camp" | "cabin" | "trail") => void;
+  onPlay: (id: ArcadeId) => void;
+  onVisit: (kind: CampSpotKind) => void;
 }
 
 const clock = (seconds: number) => `${Math.floor(Math.ceil(seconds) / 60)}:${String(Math.ceil(seconds) % 60).padStart(2, "0")}`;
 
 /** Panel de pruebas. Cada modo enseña solo lo que en él funciona. */
-export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, onExtinguisher, onSpawnFire, onWave, onDuel }: DebugMenuProps) {
+export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, onExtinguisher, onSpawnFire, onWave, onDuel, hero, onHero, allUnlocked, onUnlockAll, onTokens, onCalm, onNight, onTravel, onPlay, onVisit }: DebugMenuProps) {
   const { scenario, tutorial } = hud;
   const building = !scenario && !tutorial;
   const [floor, setFloor] = useState(Math.max(1, hud.floor));
@@ -48,6 +63,35 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
             </div>
           </MenuSection>
         )}
+
+        <MenuSection title="Personaje y traje">
+          <select className="debug-select" aria-label="Elegir personaje y traje" value={hero} onChange={(event) => onHero(event.target.value as HeroId)}>
+            {HEROES.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.outfit}</option>)}
+          </select>
+          <div className="debug-row mt-2">
+            <button type="button" className="pill" disabled={allUnlocked} onClick={() => { onUnlockAll(); setMessage({ ok: true, message: "Trajes, personajes y Tipo X desbloqueados." }); }}>{allUnlocked ? "Todo desbloqueado" : "Desbloquear todo"}</button>
+            <button type="button" className="pill" onClick={() => { onTokens(); setMessage({ ok: true, message: "+20 emblemas de cada clase." }); }}>+20 emblemas</button>
+          </div>
+        </MenuSection>
+
+        {!tutorial && (
+          <MenuSection title="Situación">
+            <div className="debug-row">
+              <button type="button" className="pill" onClick={() => onCalm(false)}>Apagar todo</button>
+              {building && <button type="button" className="pill" onClick={() => onCalm(true)}>Apagar y calmar</button>}
+              {scenario && <button type="button" className="pill" onClick={onNight}>Día / noche</button>}
+              {scenario && <button type="button" className="pill" onClick={() => onTravel("camp")}>Campamento</button>}
+              {scenario && <button type="button" className="pill" onClick={() => onTravel("cabin")}>Casona</button>}
+              {scenario && <button type="button" className="pill" onClick={() => onTravel("trail")}>Sendero</button>}
+            </div>
+          </MenuSection>
+        )}
+        {!tutorial && (
+          <MenuSection title="Minijuegos">
+            <GamePicker games={[...LAND_GAMES, ...HOUSE_GAMES]} onPlay={onPlay} />
+          </MenuSection>
+        )}
+        {scenario && <MenuSection title="Actividades del campamento"><VisitPicker onVisit={onVisit} /></MenuSection>}
 
         {scenario && (
           <>
@@ -96,10 +140,10 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
               </div>
             )}
             <MenuAction variant="primary" icon={FlameIcon} title={building ? `Generar foco ${fireType}` : "Generar foco"} onClick={() => setMessage(onSpawnFire(fireType))} />
-            {message && <p role="status" className={message.ok ? "debug-note" : "debug-note is-bad"}>{message.message} Focos activos: {hud.activeFires}.</p>}
           </MenuSection>
         )}
       </div>
+      {message && <p role="status" className={message.ok ? "debug-note" : "debug-note is-bad"}>{message.message} Focos activos: {hud.activeFires}.</p>}
       <MenuAction icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
       <ResetData />
     </Modal>
