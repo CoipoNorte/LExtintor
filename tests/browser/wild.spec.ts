@@ -5,7 +5,7 @@ type P = { x: number; z: number };
 type Npc = P & { name: string; role: string | null };
 type Inner = {
   player: P; npcs: Npc[]; place: string; mate: string | null; pal: { kind: string; npc: Npc } | null; helpers: Array<{ kind: string; npc: Npc }>;
-  passages(): Array<P & { to: string }>; changePlace(to: string): void; talkToScenarioRabbit(npc: Npc): void; promptKind: string | null; flight: object | null;
+  passages(): Array<P & { to: string }>; changePlace(to: string): void; talkToScenarioRabbit(npc: Npc): void; promptKind: string | null; /** Tras una charla, la acción tarda un poco en volver. */ actionCooldown: number; flight: object | null;
   guide: { awe: object | null; caption: { name: string } | null; stopAndLook(name: string): void } | null;
   sky: { climate: { id: string }; clock: () => number } | null; reader: { root: { visible: boolean } } | null;
 };
@@ -35,7 +35,7 @@ const closeTalk = (page: Page) => expect(async () => { await page.keyboard.press
 const talkToLola = (page: Page) => engine(page, (e) => { const { npc } = e.helpers.find((h) => h.kind === "lola")!; e.player.x = npc.x + 1; e.player.z = npc.z; e.talkToScenarioRabbit(npc); });
 /** Se pone en el paso y pulsa acción, como en una partida. */
 async function cross(page: Page, to: string) {
-  await expect.poll(() => engine(page, (e) => { const way = e.passages()[e.passages().length - 1]; e.player.x = way.x; e.player.z = way.z; return e.promptKind; })).toBe("door");
+  await expect.poll(() => engine(page, (e) => { const way = e.passages()[e.passages().length - 1]; e.player.x = way.x; e.player.z = way.z; return e.actionCooldown === 0 && e.promptKind; })).toBe("door");
   await page.keyboard.press("KeyE", { delay: 150 });
   await expect.poll(() => engine(page, (e) => e.place)).toBe(to);
 }

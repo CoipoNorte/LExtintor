@@ -28,10 +28,10 @@ export interface Goal { token: TokenId | null; marks: readonly [number, number, 
 export const GOALS: Record<string, Goal> = {
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },
-  grapes: { token: "uva", marks: [8, 20, 34] }, carrots: { token: "zanahoria", marks: [10, 20, 30] },
+  grapes: { token: "uva", marks: [8, 26, 48] }, carrots: { token: "zanahoria", marks: [10, 20, 36] },
   skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },
-  snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 40, 80] },
-  ants: { token: "mariquita", marks: [8, 20, 36] },
+  snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 50, 100] },
+  ants: { token: "mariquita", marks: [8, 24, 45] },
   coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
 };
 export const MEDALS = ["", "Bronce", "Plata", "Oro"] as const;

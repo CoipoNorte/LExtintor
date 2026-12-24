@@ -66,6 +66,8 @@ it("arrancar una zanahoria pide un gesto que pase por encima", () => {
   expect(strokeDistance({ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.01 })).toBeLessThan(HARVEST.reach);
   expect(strokeDistance({ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.3 })).toBeGreaterThan(HARVEST.reach);
   expect(basketsOf(29)).toBe(2);
+  for (let i = 0; i < 100; i++) expect(nextCrop(40, Math.random, true).kind, "sin topos en la tierra revuelta").not.toBe("mole");
+  expect(nextCrop(0, () => 0.5, true).wait).toBeLessThan(nextCrop(HARVEST.seconds, () => 0.5).wait);
   expect(nextCrop(HARVEST.seconds, () => 0.5).wait).toBeLessThan(nextCrop(0, () => 0.5).wait);
 });
 

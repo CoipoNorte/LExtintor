@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 import { inFrame, LENS } from "../src/game/arcade/photo";
-import { antPoints, ANTS, nextAnt, underJar } from "../src/game/arcade/ants";
+import { antPoints, ANTS, jarHaul, nextAnt, underJar } from "../src/game/arcade/ants";
 import { AID_FRONT, alarm, ANT_HILLS, BIRD_SPOTS, BUG_SPOTS, FieldWork, LITTER, swayRate, WARY } from "../src/game/fieldwork";
 import { BIRD_KINDS, BUG_KINDS, PHOTO_TIERS, photoTier } from "../src/game/fieldLines";
 import { loadField } from "../src/game/fieldSave";
@@ -85,6 +85,8 @@ it("las hormigas raras se hacen esperar y el tarro solo atrapa lo que tapa", () 
   expect(nextAnt(0, () => 0.01)).not.toBe("queen");
   expect(nextAnt(30, () => 0.01)).toBe("queen");
   expect(antPoints("queen")).toBeGreaterThan(antPoints("worker"));
+  expect([jarHaul(["worker"], 0), jarHaul(["worker", "worker"], 0), jarHaul(["worker"], 4)], "juntas y en racha valen más").toEqual([1, 4, 2]);
+  expect(jarHaul(["worker"], 400), "con tope").toBe(3);
   expect(underJar({ x: 0, z: 0 }, { x: ANTS.jar * 0.9, z: 0 })).toBe(true);
   expect(underJar({ x: 0, z: 0 }, { x: ANTS.jar * 1.1, z: 0 })).toBe(false);
   expect(inFrame(0, 0, { yaw: LENS.reach * 0.9, pitch: 0 })).toBe(true);

@@ -7,7 +7,7 @@ import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
  * aparte del dibujo para poder probarlas.
  */
 export type Crop = "carrot" | "gold" | "mole";
-export const HARVEST = { seconds: 45, basket: 10, /** Recorrido mínimo del gesto, en alturas de pantalla. */ stroke: 0.055, reach: 0.075 };
+export const HARVEST = { seconds: 45, basket: 10, /** Recorrido mínimo del gesto, en alturas de pantalla. */ stroke: 0.055, reach: 0.075, /** Seguidas que revuelven la tierra, y lo que dura. */ chain: 8, fever: 5 };
 export interface Point { x: number; y: number }
 
 /** Distancia de un punto al tramo que acaba de recorrer el dedo. */
@@ -18,9 +18,11 @@ export function strokeDistance(a: Point, b: Point, p: Point): number {
   return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
 }
 /** Qué asoma y cuánto aguanta fuera, cada vez con más prisa. */
-export function nextCrop(time: number, random = Math.random): { kind: Crop; stay: number; wait: number } {
+export function nextCrop(time: number, random = Math.random, fever = false): { kind: Crop; stay: number; wait: number } {
   const level = clamp(time / HARVEST.seconds, 0, 1);
   const dice = random();
+  // Tierra revuelta: salen a montones y el topo se aparta.
+  if (fever) return { kind: dice < 0.12 ? "gold" : "carrot", stay: 1.7 + random() * 0.4, wait: 0.2 };
   return {
     kind: dice < 0.07 ? "gold" : dice < 0.13 + level * 0.12 && time > 6 ? "mole" : "carrot",
     stay: 2.7 - level * 1.1 + random() * 0.5,
@@ -40,6 +42,8 @@ export class CarrotHarvest extends Arcade {
   private wait = 0.7;
   private picked = 0;
   private streak = 0;
+  private chain = 0;
+  private fever = 0;
   private best = 0;
   private last: Point | null = null;
   private path = 0;
@@ -81,7 +85,7 @@ export class CarrotHarvest extends Arcade {
       this.trail.push(mesh);
       this.scene.add(mesh);
     }
-    this.hint = "Desliza el dedo por encima para arrancarlas.";
+    this.hint = "Desliza el dedo por encima para arrancarlas. Ocho sin fallar revuelven la tierra.";
     this.say("Con decisión y hacia arriba, que la tierra no muerde.", true);
   }
 
@@ -127,6 +131,7 @@ export class CarrotHarvest extends Arcade {
     const { input } = this;
     if (!this.over) {
       this.left = Math.max(0, this.left - dt);
+      this.fever = Math.max(0, this.fever - dt);
       if ((this.wait -= dt) <= 0) this.sprout();
       if (this.time > 7 && this.picked > 0) this.hint = null;
     }
@@ -168,7 +173,7 @@ export class CarrotHarvest extends Arcade {
 
   private sprout() {
     const free = this.holes.filter((h) => !h.crop);
-    const next = nextCrop(this.time);
+    const next = nextCrop(this.time, Math.random, this.fever > 0);
     this.wait = next.wait;
     if (!free.length) return;
     const hole = pick(free);
@@ -187,7 +192,7 @@ export class CarrotHarvest extends Arcade {
     hole.mesh.position.set(hole.x, -0.75 + out * 0.8, hole.z);
     hole.mesh.rotation.z = Math.sin(this.time * 7 + hole.x) * 0.09 * out;
     if (hole.age < hole.stay) return;
-    if (hole.crop !== "mole" && !this.over) this.streak = 0;
+    if (hole.crop !== "mole" && !this.over && this.fever === 0) { this.streak = 0; this.chain = Math.floor(this.chain / 2); }
     hole.crop = null;
     hole.mesh.visible = false;
   }
@@ -201,7 +206,7 @@ export class CarrotHarvest extends Arcade {
       hole.mesh.visible = false;
       this.burst(hole.x, 0.3, hole.z, ["#6e4a2f", "#8a6240", "#5f3f28"], 9, 2, 0.08);
       if (crop === "mole") {
-        this.streak = 0;
+        this.streak = this.chain = 0;
         this.left = Math.max(0, this.left - 2);
         this.host.sfx("thud", 0.6);
         this.host.buzz(40);
@@ -213,6 +218,7 @@ export class CarrotHarvest extends Arcade {
       this.picked += crop === "gold" ? 3 : 1;
       this.streak++;
       this.best = Math.max(this.best, this.streak);
+      if (this.fever === 0) this.chain++;
       this.host.sfx(crop === "gold" ? "cheese" : "hit", 0.45);
       this.host.buzz(crop === "gold" ? 24 : 9);
       const mesh = (crop === "gold" ? hole.gold : hole.carrot).clone();
@@ -222,9 +228,22 @@ export class CarrotHarvest extends Arcade {
       this.flying.push({ mesh, t: 0, from: new THREE.Vector3(hole.x, 0.4, hole.z), to: new THREE.Vector3(-1.7 + slot * 1.7, 0.8, 4.25), spin: rand(5, 9) });
       const now = basketsOf(this.picked);
       if (now > before && now <= 3) { this.note(now === 3 ? "¡Tres canastas!" : `¡Canasta ${now} llena!`); this.host.sfx("clear", 0.5); }
-      else if (this.streak > 0 && this.streak % 8 === 0) this.note(`¡${this.streak} seguidas!`);
+      else if (this.fever > 0 && this.streak % 10 === 0) this.note(`¡${this.streak} seguidas!`);
       else if (crop === "gold") this.note("¡Zanahoria dorada! +3");
+      if (this.chain >= HARVEST.chain) this.stir();
     }
+  }
+
+  /** Premio a la buena mano: la huerta entera se pone a brotar. */
+  private stir() {
+    this.chain = 0;
+    this.fever = HARVEST.fever;
+    this.wait = 0;
+    this.host.sfx("boom", 0.45);
+    this.host.buzz([20, 40, 20]);
+    for (const row of [0, 2, 4]) this.burst(0, 0.3, this.holes[row * 5].z, ["#6e4a2f", "#8a6240", "#ef8a33"], 10, 3.4, 0.09);
+    this.note("¡Tierra revuelta! ¡Todas!", true, 1.6);
+    this.say(pick(["¡Salen solas! ¡No des abasto!", "¡Hasta el topo se ha apartado!"]), true);
   }
 
   private showTrail(now: Point | null, dt: number) {
@@ -244,5 +263,6 @@ export class CarrotHarvest extends Arcade {
     this.finish(`${this.picked} zanahorias, ${full === 1 ? "una canasta" : `${full} canastas`}.${record ? " ¡Récord de la huerta!" : ""}`, full > 0);
     this.say(full ? "Las canastas te esperan junto a la cerca. En un mantel quedan de foto." : "Diez hacen una canasta. La tierra sigue llena: ¿otra?", true);
   }
+  protected meter() { return { value: this.fever > 0 ? this.fever / HARVEST.fever : this.chain / HARVEST.chain, from: 0, to: 0, label: this.fever > 0 ? "¡Tierra revuelta!" : "Buena mano" }; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Zanahorias", value: String(this.picked) }, { label: "Mejor", value: String(Math.max(this.host.best.carrots ?? 0, this.picked)) }]; }
 }

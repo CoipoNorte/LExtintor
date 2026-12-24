@@ -9,7 +9,9 @@ import { buildBee } from "./critters";
  */
 export type Bloom = "flower" | "bud" | "dandelion" | "drift";
 export interface Pad { x: number; y: number; kind: Bloom; used: boolean; seed: number }
-export const BEE = { gravity: 11, hop: 7.4, leap: 11.4, half: 2.7, speed: 5.2 };
+export const BEE = { gravity: 11, hop: 7.4, leap: 11.4, half: 2.7, speed: 5.2, /** Miel para el vuelo dorado, cuánto dura y a qué ritmo sube. */ honey: 18, glide: 1.5, climb: 9.5, /** Margen para clavar el centro. */ centre: 0.2 };
+/** Néctar de una flor: clavar el centro da dos más. */
+export const nectarOf = (kind: Bloom, off: number) => (kind === "bud" ? 3 : 1) + (Math.abs(off) <= BEE.centre ? 2 : 0);
 /** Altura que alcanza un rebote normal: ninguna flor puede quedar más lejos. */
 export const HOP_HEIGHT = (BEE.hop * BEE.hop) / (2 * BEE.gravity);
 
@@ -27,11 +29,13 @@ export class BeeHop extends Arcade {
   readonly id = "bees" as const;
   private bee: ReturnType<typeof buildBee>;
   private at = { x: 0, y: 0.6, vy: BEE.hop };
-  private pads: Array<Pad & { mesh: THREE.Group }> = [];
+  private pads: Array<Pad & { mesh: THREE.Group; /** Ya dio su néctar. */ tasted?: boolean }> = [];
   private last: Pad = { x: 0, y: 0, kind: "flower", used: false, seed: 0 };
   private top = 0;
   private view = 2.4;
   private nectar = 0;
+  private honey = 0;
+  private glide = 0;
   private told = 0;
   private hills: THREE.Group;
   private clouds: THREE.Group[] = [];
@@ -55,6 +59,7 @@ export class BeeHop extends Arcade {
     this.camera.position.set(0, this.view, 11.5);
     const steer = host.beeSteer ?? "drag";
     this.hint = steer === "touch" ? "Mantén pulsado el lado al que quieras ir." : steer === "tilt" ? "Inclina el teléfono a los lados." : "Llévala a los lados: arrastra o usa las flechas.";
+    this.hint += " El centro de la flor da más miel.";
     if (steer === "tilt") window.addEventListener("deviceorientation", this.onLean, true);
     this.say("Las abejas no se pierden: se orientan por el sol. Tú, por las flores.");
   }
@@ -120,18 +125,36 @@ export class BeeHop extends Arcade {
     if (at.x > BEE.half + 0.3) at.x = -BEE.half - 0.3;
     if (at.x < -BEE.half - 0.3) at.x = BEE.half + 0.3;
     const before = at.y;
-    at.vy -= BEE.gravity * dt;
+    if (this.glide > 0) {
+      // Vuelo dorado: sube sola y deja polen; al acabar, un último impulso.
+      this.glide = Math.max(0, this.glide - dt);
+      at.vy = this.glide > 0 ? BEE.climb : BEE.hop;
+      this.burst(at.x, at.y - 0.2, 0, ["#f7c93d", "#fff3b8"], 1, 0.8, 0.07, 3);
+    } else at.vy -= BEE.gravity * dt;
     at.y += at.vy * dt;
     if (at.vy < 0) for (const pad of this.pads) {
       const y = pad.y + 0.42;
       if (pad.used || before < y || at.y > y || Math.abs(pad.x - at.x) > 0.72) continue;
       at.y = y;
       at.vy = pad.kind === "bud" ? BEE.leap : BEE.hop;
-      this.nectar += pad.kind === "bud" ? 3 : 1;
+      if (!pad.tasted) {
+        pad.tasted = true;
+        const gain = nectarOf(pad.kind, pad.x - at.x);
+        this.nectar += gain;
+        this.honey += gain;
+        if (Math.abs(pad.x - at.x) <= BEE.centre) this.note("¡En el centro! +2", true, 0.7);
+      }
       if (pad.kind === "dandelion") { pad.used = true; this.burst(pad.x, pad.y, 0.2, ["#fffdf6"], 14, 1.4, 0.05, 1); }
       else this.burst(at.x, pad.y + 0.1, 0.2, ["#f7cf6b", "#ffe9a8"], 5, 1.2, 0.045, 4);
       host.sfx(pad.kind === "bud" ? "cheese" : "pickup", pad.kind === "bud" ? 0.7 : 0.35);
       host.buzz(pad.kind === "bud" ? 25 : 8);
+      if (this.honey >= BEE.honey) {
+        this.honey = 0;
+        this.glide = BEE.glide;
+        host.sfx("clear", 0.6);
+        host.buzz([15, 30, 15]);
+        this.note("¡Vuelo dorado!", true, 1.4);
+      }
       break;
     }
     this.top = Math.max(this.top, at.y);
@@ -161,5 +184,6 @@ export class BeeHop extends Arcade {
     this.finish(`${this.height} metros y ${this.nectar} de néctar.${record ? " ¡Tu mejor vuelo!" : ""}`, record || this.height >= 40);
     this.say(this.height >= 40 ? "Con ese néctar hay miel para todo el campamento." : "Cayó en blandito. La hierba está para eso. ¿Otra?");
   }
+  protected meter() { return { value: this.glide > 0 ? this.glide / BEE.glide : this.honey / BEE.honey, from: 0, to: 0, label: this.glide > 0 ? "¡Vuelo dorado!" : "Miel" }; }
   protected stats() { return [{ label: "Altura", value: `${this.height} m` }, { label: "Néctar", value: String(this.nectar) }, { label: "Mejor", value: `${this.host.best.bees ?? 0} m` }]; }
 }

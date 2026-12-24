@@ -36,5 +36,4 @@ Hecho en 0.30 (H1, H2 y H3):
 
 Hecho en 0.31 (H4): el edificio tiene 30 pisos en tres ambientes. Del 1 al 10, los de siempre. Del 11 al 20, corporación en penumbra: cubículos y laberintos, pasillo recto, en L o en cruz, barras de café, gimnasio, duchas, zona de humo y soporte, con diez ratones. Del 21 al 30, planta noble: juntas con proyector que chispea, despachos de cristal, cocina gourmet, suites, bodegas de oro, mármol y cuero, con cabras de terno, ovejas chef, lobos de limpieza y gorilas guardias. Doce interacciones nuevas con los muebles y frases propias. Los turnos guardados de los pisos 1 a 10 siguen valiendo.
 
-## Queda de H3
-- [ ] Hacer más divertidos los minijuegos que ya estaban (de momento, medallas y emblemas).
+Hecho en 0.32: los minijuegos de antes tienen un momento especial que premia jugar bien. Hormigas: desfile en fila y racha de tarros. Zanahorias: tierra revuelta al encadenar ocho. Uvas: Parra vuelca la carreta dos veces por ronda. Abejas: el centro de la flor llena la miel y da un vuelo dorado. Pájaros: burbuja que perdona un golpe y troncos que se mecen. Caracoles: pasa un zorzal y hay que quedarse quieto. Medallas de oro y plata ajustadas. El arco, las canoas, la pesca y las fotos ya se habían rehecho en 0.29 y 0.30.

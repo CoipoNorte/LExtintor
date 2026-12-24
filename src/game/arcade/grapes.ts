@@ -11,16 +11,18 @@ import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
  * del dibujo para poder probarlas.
  */
 export type Grape = "red" | "white" | "gold" | "junk";
-export const GRAPES = { seconds: 45, half: 3.3, speed: 5.4, flight: 1.75, reach: 0.72, basket: 10, /** Altura de la boca de la canasta, por encima de las orejas. */ rim: 2.12, goal: WINE.bunches };
+export const GRAPES = { seconds: 45, half: 3.3, speed: 5.4, flight: 1.75, reach: 0.72, basket: 10, /** Altura de la boca de la canasta, por encima de las orejas. */ rim: 2.12, goal: WINE.bunches, /** Ratos en los que Parra vuelca la carreta. */ rushes: [[15, 20], [31, 36]] as const };
+export const inRush = (time: number) => GRAPES.rushes.some(([from, to]) => time >= from && time < to);
 export const GRAPE_POINTS: Record<Grape, number> = { red: 1, white: 2, gold: 5, junk: 0 };
 export interface Toss { kind: Grape; x: number; wait: number }
 
 /** Qué sale volando y dónde cae. Lo bueno siempre está al alcance de quien corre. */
 export function nextToss(last: number, time: number, random = Math.random): Toss {
   const level = clamp(time / GRAPES.seconds, 0, 1);
-  const wait = 1.2 - level * 0.52 + random() * 0.16;
+  const rush = inRush(time);
+  const wait = rush ? 0.4 : 1.2 - level * 0.52 + random() * 0.16;
   const dice = random();
-  const kind: Grape = dice < 0.06 ? "gold" : dice < 0.28 ? "white" : dice < 0.4 + level * 0.1 && time > 5 ? "junk" : "red";
+  const kind: Grape = dice < 0.06 ? "gold" : dice < 0.28 ? "white" : dice < 0.4 + level * 0.1 && time > 5 && !rush ? "junk" : "red";
   const far = GRAPES.speed * wait * 0.72;
   return { kind, wait, x: clamp(last + (random() * 2 - 1) * far, -GRAPES.half, GRAPES.half) };
 }
@@ -38,6 +40,7 @@ export class GrapeCatch extends Arcade {
   private points = 0;
   private streak = 0;
   private stun = 0;
+  private rush = false;
   private flying: Flying[] = [];
   private hero: HeroRig;
   private parra: RabbitRig;
@@ -125,7 +128,7 @@ export class GrapeCatch extends Arcade {
     this.scene.add(shadow);
     this.flying.push({ kind: next.kind, junk, mesh, shadow, from: new THREE.Vector3(this.parraX, 1.9, -3.7), x: next.x, t: 0, spin: rand(-5, 5) });
     this.host.nature("flutter", 0.35);
-    if (Math.random() < 0.16) this.talk(pick(["¡Va otra! O dos. No he contado.", "¡Uy! Esa iba para el otro lado.", "¿Lo tienes? ¡Pues toma!", "Mi abuela las bajaba con escalera. Qué lentitud.", "¡Al cielo! Ya bajarán."]));
+    if (!this.rush && Math.random() < 0.16) this.talk(pick(["¡Va otra! O dos. No he contado.", "¡Uy! Esa iba para el otro lado.", "¿Lo tienes? ¡Pues toma!", "Mi abuela las bajaba con escalera. Qué lentitud.", "¡Al cielo! Ya bajarán."]));
   }
 
   protected play(dt: number) {
@@ -135,6 +138,10 @@ export class GrapeCatch extends Arcade {
     if (!this.over) {
       this.left = Math.max(0, this.left - dt);
       if (this.left > GRAPES.flight * 0.6 && (this.wait -= dt) <= 0) this.launch();
+      if (inRush(this.time) !== this.rush) {
+        this.rush = !this.rush;
+        if (this.rush) { this.wait = 0; host.sfx("boom", 0.4); host.buzz([20, 40, 20]); this.note("¡Vuelca la carreta!", true, 1.6); this.talk(pick(["¡Voy a acabar antes! ¡Toda de golpe!", "¡Se me ha ido la carreta! ¡Corre!"])); }
+      }
       const speed = GRAPES.speed * (this.stun > 0 ? 0.35 : 1);
       this.x = clamp(this.x + input.move.x * speed * dt + input.drag.x * 9 * (this.stun > 0 ? 0.35 : 1), -GRAPES.half, GRAPES.half);
       if (this.time > 6) this.hint = null;
@@ -149,7 +156,7 @@ export class GrapeCatch extends Arcade {
     this.basket.rotation.z = clamp(-pace * 0.03, -0.18, 0.18);
     // Parra va y viene por la carreta, de espaldas a lo que hace.
     this.toss = Math.max(0, this.toss - dt);
-    this.parraX = Math.sin(this.time * 0.9) * 1.1;
+    this.parraX = Math.sin(this.time * 0.9) * 1.1 + (this.rush ? Math.sin(this.time * 34) * 0.05 : 0);
     this.parra.root.position.x = this.parraX;
     this.parra.root.rotation.y = Math.sin(this.time * 0.7) * 1.3;
     animateRabbit(this.parra, "walk", false, this.toss > 0 ? 0 : 0.5, this.time, dt, this.toss > 0 ? "cheer" : undefined);

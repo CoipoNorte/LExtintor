@@ -7,7 +7,7 @@ import { Arcade, clamp, pick, PETALS, rand, type ArcadeHost } from "./stage";
  * se sueltan junto a su hormiguero.
  */
 export type AntKind = "worker" | "leaf" | "red" | "queen";
-export const ANTS = { seconds: 60, field: 5.2, /** Radio del tarro sobre el suelo. */ jar: 0.42, drop: 0.16 };
+export const ANTS = { seconds: 60, field: 5.2, /** Radio del tarro sobre el suelo. */ jar: 0.42, drop: 0.16, /** Desfile: cuándo sale el primero, cada cuánto y cuántas van. */ parade: { first: 13, every: 16, count: 7, gap: 0.3 } };
 const KINDS: Record<AntKind, { speed: number; points: number; body: string; size: number }> = {
   worker: { speed: 0.75, points: 1, body: "#3b2a26", size: 1 },
   leaf: { speed: 0.6, points: 2, body: "#7a4630", size: 1.1 },
@@ -15,6 +15,9 @@ const KINDS: Record<AntKind, { speed: number; points: number; body: string; size
   queen: { speed: 0.95, points: 6, body: "#d79a2b", size: 1.6 },
 };
 export const antPoints = (kind: AntKind) => KINDS[kind].points;
+/** Lo que vale un tarro: varias a la vez y varios aciertos seguidos multiplican, con tope. */
+export const jarTimes = (inside: number, streak: number) => Math.min(3, Math.max(1, inside)) + Math.min(2, Math.floor(streak / 4));
+export const jarHaul = (kinds: readonly AntKind[], streak: number) => kinds.reduce((sum, kind) => sum + KINDS[kind].points, 0) * jarTimes(kinds.length, streak);
 /** Quién sale ahora: las rojas y la reina se hacen esperar. */
 export function nextAnt(time: number, random = Math.random): AntKind {
   const dice = random();
@@ -25,7 +28,7 @@ export function nextAnt(time: number, random = Math.random): AntKind {
 /** Se atrapa lo que quede dentro del cristal cuando toca el suelo. */
 export const underJar = (jar: { x: number; z: number }, ant: { x: number; z: number }) => Math.hypot(jar.x - ant.x, jar.z - ant.z) < ANTS.jar;
 
-interface Ant { kind: AntKind; x: number; z: number; facing: number; turn: number; mesh: THREE.Group; legs: THREE.Group[]; scared: number }
+interface Ant { kind: AntKind; x: number; z: number; facing: number; turn: number; mesh: THREE.Group; legs: THREE.Group[]; scared: number; /** Va en el desfile: camina recta y no espera a nadie. */ line: boolean }
 
 export class AntWatch extends Arcade {
   readonly id = "ants" as const;
@@ -36,6 +39,9 @@ export class AntWatch extends Arcade {
   private wait = 0;
   private caught = 0;
   private points = 0;
+  private streak = 0;
+  private march = ANTS.parade.first;
+  private column: { left: number; wait: number; x: number; z: number; facing: number } | null = null;
   private jar: THREE.Group;
   /** 0: en la mano; 1: contra el suelo. */
   private lower = 0;
@@ -96,6 +102,7 @@ export class AntWatch extends Arcade {
     if (!this.over) {
       this.left = Math.max(0, this.left - dt);
       if ((this.wait -= dt) <= 0 && this.ants.length < 9) { this.spawn(nextAnt(this.time)); this.wait = rand(0.7, 1.5); }
+      this.parade(dt);
       if (this.time > 7 && this.caught > 0) this.hint = null;
       // Tocar baja el tarro; arrastrar solo mira.
       if (input.pressed) this.travel = 0;
@@ -127,26 +134,48 @@ export class AntWatch extends Arcade {
     this.jar.rotation.x = (1 - this.lower) * 0.16;
   }
 
+  /** Cada tanto cruza una fila entera por el mismo hilo de olor: un buen tarro coge varias. */
+  private parade(dt: number) {
+    if (!this.column) {
+      if ((this.march -= dt) > 0 || this.left < 9) return;
+      this.march = ANTS.parade.every;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = side * 2.9;
+      const z = rand(-2, -0.6);
+      this.column = { left: ANTS.parade.count, wait: 0, x, z, facing: Math.atan2(-x, rand(-1.5, -0.4) - z) };
+      this.note("¡Desfile! Van en fila", true, 1.6);
+      this.host.sfx("rescue", 0.4);
+    }
+    const { column } = this;
+    if ((column.wait -= dt) > 0) return;
+    column.wait = ANTS.parade.gap / this.pace("worker");
+    this.spawn("worker", column);
+    if (--column.left === 0) this.column = null;
+  }
+  private pace(kind: AntKind) { return KINDS[kind].speed * (1 + this.time / 140); }
+
   private close() {
     const inside = this.ants.filter((ant) => underJar(this.jar.position, ant));
     this.host.sfx("thud", 0.4);
     this.burst(this.jar.position.x, 0.1, this.jar.position.z, ["#a08457", "#8bab59"], 7, 1.2, 0.04);
     if (!inside.length) {
-      for (const ant of this.ants) if (Math.hypot(ant.x - this.jar.position.x, ant.z - this.jar.position.z) < 1.3) ant.scared = 1.4;
+      this.streak = 0;
+      for (const ant of this.ants) if (Math.hypot(ant.x - this.jar.position.x, ant.z - this.jar.position.z) < 1.3) { ant.scared = 1.4; ant.line = false; }
       this.note(pick(["¡Se escapó!", "Casi…"]), false, 0.8);
       return;
     }
-    const gain = inside.reduce((sum, ant) => sum + KINDS[ant.kind].points, 0) * (inside.length > 1 ? 2 : 1);
+    const gain = jarHaul(inside.map((ant) => ant.kind), this.streak);
+    this.streak++;
     this.caught += inside.length;
     this.points += gain;
     for (const ant of inside) this.remove(ant);
     this.host.sfx(inside.some((a) => a.kind === "queen") ? "cheese" : "pickup", 0.6);
     this.host.buzz(18);
-    this.note(inside.some((a) => a.kind === "queen") ? `¡La reina! +${gain}` : inside.length > 1 ? `¡${inside.length} a la vez! +${gain}` : `+${gain}`);
+    this.note(inside.some((a) => a.kind === "queen") ? `¡La reina! +${gain}` : inside.length > 1 ? `¡${inside.length} a la vez! +${gain}` : this.streak % 4 === 0 && this.streak <= 8 ? `¡${this.streak} tarros seguidos! +${gain}` : `+${gain}`);
     if (this.caught === 1 || this.caught % 6 === 0) this.say(pick(["Una hormiga levanta cincuenta veces su peso. Yo, un queso.", "Se saludan con las antenas. Fíjate: siempre se paran a saludar.", "Las que llevan hojas no se las comen: cultivan un huerto con ellas.", "Siguen un hilo de olor. Por eso nunca se pierden."]), true);
   }
 
-  private spawn(kind: AntKind) {
+  private spawn(kind: AntKind, line?: { x: number; z: number; facing: number }) {
     const { builder: b } = this.host;
     const { body, size } = KINDS[kind];
     const mesh = new THREE.Group();
@@ -161,21 +190,23 @@ export class AntWatch extends Arcade {
     // Salen del hormiguero o de entre la hierba.
     const home = Math.random() < 0.45;
     const a = rand(-2.6, -0.5);
-    const from = home ? { x: this.nest.x + rand(-0.5, 0.1), z: this.nest.z + 0.95 } : { x: Math.cos(a) * 3.4, z: Math.sin(a) * 3 - 0.6 };
-    const facing = Math.atan2(rand(-1, 1) - from.x, rand(-1.6, 0.2) - from.z);
+    const from = line ? { x: line.x, z: line.z } : home ? { x: this.nest.x + rand(-0.5, 0.1), z: this.nest.z + 0.95 } : { x: Math.cos(a) * 3.4, z: Math.sin(a) * 3 - 0.6 };
+    const facing = line?.facing ?? Math.atan2(rand(-1, 1) - from.x, rand(-1.6, 0.2) - from.z);
     this.scene.add(mesh);
-    this.ants.push({ kind, ...from, facing, turn: 0, mesh, legs, scared: 0 });
+    this.ants.push({ kind, ...from, facing, turn: 0, mesh, legs, scared: 0, line: !!line });
   }
 
   private walk(ant: Ant, dt: number) {
     ant.scared = Math.max(0, ant.scared - dt);
-    ant.turn += (rand(-1, 1) * 5 - ant.turn * 1.4) * dt;
+    if (ant.line) ant.turn = 0;
+    else ant.turn += (rand(-1, 1) * 5 - ant.turn * 1.4) * dt;
     ant.facing += ant.turn * dt * 1.6;
     // Al llegar al borde del claro dan la vuelta, siempre a la vista.
     const cx = ant.x;
     const cz = ant.z + 1.1;
-    if (Math.hypot(cx, cz * 1.15) > 2.7) { const home = Math.atan2(-cx, -cz); ant.facing += Math.atan2(Math.sin(home - ant.facing), Math.cos(home - ant.facing)) * dt * 2.6; }
-    const speed = KINDS[ant.kind].speed * (ant.scared ? 1.9 : 1) * (1 + this.time / 140);
+    if (ant.line) { if (Math.hypot(cx, cz) > 3.1 && cx * Math.sin(ant.facing) > 0) { this.remove(ant); return; } }
+    else if (Math.hypot(cx, cz * 1.15) > 2.7) { const home = Math.atan2(-cx, -cz); ant.facing += Math.atan2(Math.sin(home - ant.facing), Math.cos(home - ant.facing)) * dt * 2.6; }
+    const speed = this.pace(ant.kind) * (ant.scared ? 1.9 : 1);
     ant.x += Math.sin(ant.facing) * speed * dt;
     ant.z += Math.cos(ant.facing) * speed * dt;
     ant.mesh.position.set(ant.x, Math.abs(Math.sin(this.time * 20 + ant.x)) * 0.012, ant.z);

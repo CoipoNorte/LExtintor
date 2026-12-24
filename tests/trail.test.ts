@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { arrowDrop, BOW, bowMeter, comboTimes, isCrisp, markScore } from "../src/game/arcade/archery";
-import { BEE, HOP_HEIGHT, nextPad } from "../src/game/arcade/bees";
-import { birdGap, birdHits, birdSpeed, BIRD } from "../src/game/arcade/birds";
+import { BEE, HOP_HEIGHT, nectarOf, nextPad } from "../src/game/arcade/bees";
+import { birdGap, birdHits, birdSpeed, birdSway, BIRD } from "../src/game/arcade/birds";
 import { CANOE, GOODIES, layCourse, REACH } from "../src/game/arcade/canoe";
-import { GRAPES, nextToss } from "../src/game/arcade/grapes";
-import { SNAIL_RACE, snailPush, snailSpeed } from "../src/game/arcade/snails";
+import { GRAPES, inRush, nextToss } from "../src/game/arcade/grapes";
+import { SNAIL_RACE, snailPush, snailSpeed, thrushPhase } from "../src/game/arcade/snails";
 import { CATCHES, drawCatch } from "../src/game/catch";
 import { campSpots } from "../src/game/campActivities";
 import { shownStatues, STATUES, statuePool, statueTier } from "../src/game/haloStatues";
@@ -199,6 +199,7 @@ describe("minijuegos del sendero", () => {
   it("pájaros: el hueco se estrecha sin cerrarse y el choque es justo", () => {
     expect(birdGap(200)).toBeGreaterThan(BIRD.radius * 2 + 1);
     expect(birdSpeed(200)).toBeLessThan(5);
+    expect([birdSway(0), birdSway(500)]).toEqual([0, 0.5]);
     expect(birdHits(0, 0, { y: 0, gap: 3 })).toBe(false);
     expect(birdHits(1.4, 0, { y: 0, gap: 3 })).toBe(true);
     expect(birdHits(1.4, 2, { y: 0, gap: 3 })).toBe(false);
@@ -212,6 +213,7 @@ describe("minijuegos del sendero", () => {
       expect(Math.abs(pad.x)).toBeLessThanOrEqual(BEE.half);
       last = pad;
     }
+    expect([nectarOf("flower", 0), nectarOf("flower", 0.5), nectarOf("bud", 0)]).toEqual([3, 1, 5]);
   });
 
   it("caracoles: tocar rápido corre más, y sin tocar el impulso se gasta", () => {
@@ -220,6 +222,7 @@ describe("minijuegos del sendero", () => {
     expect(race(0.3)).toBeLessThan(race(99));
     expect(race(0.14)).toBeGreaterThan(14);
     expect(snailSpeed(0, true)).toBeGreaterThan(snailSpeed(0));
+    expect([0, SNAIL_RACE.warn + 0.1, 9].map(thrushPhase)).toEqual(["warn", "watch", "gone"]);
   });
 
   it("arco: lo verde llega justo después de tensar y la racha multiplica con tope", () => {
@@ -234,6 +237,7 @@ describe("minijuegos del sendero", () => {
     for (let i = 0; i < 3000; i++) {
       const next = nextToss(last, i % GRAPES.seconds);
       expect(Math.abs(next.x)).toBeLessThanOrEqual(GRAPES.half);
+      if (inRush(i % GRAPES.seconds)) expect(next.kind).not.toBe("junk");
       expect(Math.abs(next.x - last)).toBeLessThan(GRAPES.speed * next.wait);
       last = next.x;
     }
