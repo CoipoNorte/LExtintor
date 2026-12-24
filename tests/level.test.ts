@@ -20,7 +20,7 @@ test("rescued conejitos always have a deterministic walk path to the stairs", ()
 
 test("every burnable object keeps a firing spot inside the short spray range", () => {
   for (let seed = 0; seed < 120; seed++) {
-    const level = generateLevel(seed % 25 + 1, seed * 7 + 3);
+    const level = generateLevel(seed % 30 + 1, seed * 7 + 3);
     const nav = inspectNavigation(level);
     assert.deepEqual(nav.unsafeFires, [], `seed ${seed}`);
     assert.ok(level.spawns.length >= 12, `seed ${seed} has too few targets`);
@@ -29,7 +29,7 @@ test("every burnable object keeps a firing spot inside the short spray range", (
 
 test("decor never floats: pictures hang on real walls, corner pieces stay out of doorways", () => {
   for (let seed = 0; seed < 200; seed++) {
-    const level = generateLevel(seed % 25 + 1, seed * 13 + 5);
+    const level = generateLevel(seed % 30 + 1, seed * 13 + 5);
     for (const art of level.wallArt) {
       let wall;
       const orientation = art.orientation ?? 0;

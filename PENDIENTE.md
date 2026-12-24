@@ -34,13 +34,7 @@ Hecho en 0.30 (H1, H2 y H3):
 - Emblemas de cada vecino (araucaria, olla, uva, flor rosa, flor de cobre, zanahoria, manzana, caracol, volantín y chinita): se ganan por medallas y se canjean por un detalle, una insignia o una ventaja. El campamento se llama Campamento Araucana.
 - Minijuegos nuevos: cortar verduras, sándwich gigante, piedras saltarinas, volantines, café perfecto y computador retro con tres juegos.
 
-## H4. Modo principal de 30 pisos
-- [ ] Reducir a 30 pisos. Del 1 al 10, como los de siempre.
-- [ ] Del 11 al 20, corporativos y más sombríos: cubículos (a veces laberínticos) unidos por un pasillo central recto, en L o en cruz según la generación. Cocinas centradas en la cultura del café. En vez de conejos, ratones fumadores, cafés, tazas e informáticos. Gimnasios pequeños y duchas.
-- [ ] Del 21 al 30, ejecutivos y exagerados: sillas negras elegantes, mesas de juntas largas, proyectores chispeando, notebooks, paredes semitransparentes, separadores elegantes, baños equipados, cocinas gourmet, camas para invitados finos, bodegas de oro y metales inflamables. Habitados por cabras de terno, ovejas chef, lobos de limpieza y guardias gorila musculosos.
-- [ ] En ambos: interacciones con el entorno, diálogos propios, comportamiento, ambientación y buena distribución.
-- [x] En el edificio, los computadores dejan jugar minivideojuegos retro (0.30).
-- [x] Minijuego de preparar el café perfecto, paso a paso (0.30).
+Hecho en 0.31 (H4): el edificio tiene 30 pisos en tres ambientes. Del 1 al 10, los de siempre. Del 11 al 20, corporación en penumbra: cubículos y laberintos, pasillo recto, en L o en cruz, barras de café, gimnasio, duchas, zona de humo y soporte, con diez ratones. Del 21 al 30, planta noble: juntas con proyector que chispea, despachos de cristal, cocina gourmet, suites, bodegas de oro, mármol y cuero, con cabras de terno, ovejas chef, lobos de limpieza y gorilas guardias. Doce interacciones nuevas con los muebles y frases propias. Los turnos guardados de los pisos 1 a 10 siguen valiendo.
 
 ## Queda de H3
 - [ ] Hacer más divertidos los minijuegos que ya estaban (de momento, medallas y emblemas).

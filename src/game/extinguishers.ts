@@ -175,9 +175,15 @@ export function fireTypeForFurnitureKind(kind: string, variant: number): FireTyp
   switch (kind) {
     case "printer":
     case "rack":
+    case "treadmill":
+    case "vending":
+    case "projector":
+    case "notebook":
+    case "screen":
       return "C";
     case "counter":
     case "fridge":
+    case "stove":
       return "K";
     case "cabinet":
       return variant === 3 ? "D" : "A";
@@ -186,6 +192,7 @@ export function fireTypeForFurnitureKind(kind: string, variant: number): FireTyp
     case "tank":
       return "B";
     case "ingot":
+    case "gold":
       return "D";
     default:
       // desk, table, sofa, shelf y cualquier otro combustible ordinario.

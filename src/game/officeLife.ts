@@ -7,6 +7,7 @@ import { artMotif, findPath, type FurnitureDef, type FurnitureKind, type LevelDe
 import { Bubbles } from "./bubbles";
 import { furnitureDice } from "./officeFurniture";
 import { ART_THOUGHTS, BOOKS, CALM_THOUGHTS, FRIDGE_NOTES, GEAR_LINES, INDOOR_LINES, MAILS, POSTER_LESSONS, SIT_THOUGHTS } from "./officeLines";
+import { TOWER_PLAYS } from "./towerCast";
 import type { ParticlePool } from "./particles";
 import { TENT_THEMES } from "./tentLevel";
 
@@ -15,7 +16,7 @@ import { TENT_THEMES } from "./tentLevel";
  * jugador puede trastear con casi todo. Son gestos cortos; andar los corta.
  */
 export type OfficePlay = "chair" | "cook" | "disco" | "chess" | "cookie" | "read" | "plant" | "lamp" | "cooler" | "papers" | "files" | "mail" | "fridge" | "art"
-  | "warm" | "coffee" | "terrarium" | "trophies" | "map" | "rest" | "dream" | "gear" | "stew" | "cask";
+  | "warm" | "coffee" | "terrarium" | "trophies" | "map" | "rest" | "dream" | "gear" | "stew" | "cask" | "tower";
 export interface OfficeSpot { kind: OfficePlay; /** Solo en los cuadros. */ art?: WallArtDef; item: FurnitureDef; x: number; z: number }
 export interface OfficePose { eating: boolean; sit: boolean; dancing: boolean; reach: boolean }
 
@@ -53,20 +54,22 @@ export interface OfficeHost {
 /** Tiempo en cada puesto, y ritmo: unos segundos de faena y un respiro. */
 export const SHIFT_SECONDS = 15;
 const PACE = 1.7;
-const WORKPLACES: FurnitureKind[] = ["desk", "cabinet", "counter", "rack", "plant", "printer", "shelf", "fridge", "cooler"];
+const WORKPLACES: FurnitureKind[] = ["desk", "cabinet", "counter", "rack", "plant", "printer", "shelf", "fridge", "cooler", "execdesk", "stove", "boardtable", "sink", "gold", "safe", "vending", "weights"];
 const PLAY: Partial<Record<FurnitureKind, OfficePlay>> = {
   chair: "chair", sofa: "chair", counter: "cook", rack: "disco", table: "cookie", shelf: "read", plant: "plant", lamp: "lamp", cooler: "cooler",
   printer: "papers", cabinet: "files", desk: "mail", fridge: "fridge", fireplace: "warm", campmap: "map", trophies: "trophies", terrarium: "terrarium", bunk: "rest", cot: "rest", nightstand: "lamp", gear: "gear", pot: "stew", cask: "cask",
+  execchair: "chair", chesterfield: "chair", stove: "cook", execdesk: "mail", 
+  ...Object.fromEntries(Object.keys(TOWER_PLAYS).map((kind) => [kind, "tower"])),
 };
 const LABELS: Record<OfficePlay, string> = {
   chair: "Sentarse", cook: "Hacer un panqueque", disco: "Encender luces", chess: "Meditar", cookie: "Comer una galleta", read: "Mirar libros", plant: "Regar",
   lamp: "Lámpara", cooler: "Hacer burbujas", papers: "Imprimir", files: "Abrir cajones", mail: "Mirar el correo", fridge: "Abrir la nevera", art: "Apreciar el cuadro",
-  warm: "Abrigarse al fuego", coffee: "Tomar un cafecito", terrarium: "Mirar el terrario", trophies: "Ver las copas", map: "Mirar el mapa", rest: "Echarse un rato", dream: "Mirar el atrapasueños", gear: "Curiosear", stew: "Remover la olla", cask: "Escuchar la barrica",
+  warm: "Abrigarse al fuego", coffee: "Tomar un cafecito", terrarium: "Mirar el terrario", trophies: "Ver las copas", map: "Mirar el mapa", rest: "Echarse un rato", dream: "Mirar el atrapasueños", gear: "Curiosear", stew: "Remover la olla", cask: "Escuchar la barrica", tower: "Probar",
 };
 /** Lo que dura cada gesto, en segundos. Sentarse no tiene fin: se deja al andar. */
 const SPAN: Record<OfficePlay, number> = {
   chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.25, cooler: 3, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3, art: 5,
-  warm: 6, coffee: 4.6, terrarium: 5, trophies: 4, map: 4, rest: 0.3, dream: 4.5, gear: 4.5, stew: 4.2, cask: 3.6,
+  warm: 6, coffee: 4.6, terrarium: 5, trophies: 4, map: 4, rest: 0.3, dream: 4.5, gear: 4.5, stew: 4.2, cask: 3.6, tower: 4,
 };
 const DISCO = [0xff5f8a, 0x5fd0ff, 0xffd84d, 0x8fe08a, 0xc08bff];
 
@@ -83,15 +86,16 @@ function gap(item: FurnitureDef, x: number, z: number) {
 }
 
 /** Asientos de una silla o un sofá, del más cercano al más lejano. */
+const SOFAS: ReadonlySet<string> = new Set(["sofa", "chesterfield"]);
 export function officeSeats(item: FurnitureDef, x: number, z: number): Spot[] {
-  const places = item.kind === "sofa" ? (item.w > 2.2 ? 3 : 2) : 1;
+  const places = SOFAS.has(item.kind) ? (item.w > 2.2 ? 3 : 2) : 1;
   const inner = item.w - 0.44;
-  const out = item.kind === "sofa" ? 0.12 : 0.05;
+  const out = SOFAS.has(item.kind) ? 0.12 : 0.05;
   return Array.from({ length: places }, (_, i) => {
     const along = places === 1 ? 0 : -inner / 2 + (inner / places) * (i + 0.5);
     return {
       x: item.x + Math.cos(item.rot) * along + Math.sin(item.rot) * out, z: item.z - Math.sin(item.rot) * along + Math.cos(item.rot) * out,
-      lift: item.kind === "sofa" ? 0.46 : 0.43, facing: item.rot,
+      lift: SOFAS.has(item.kind) ? 0.46 : 0.43, facing: item.rot,
     };
   }).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
 }
@@ -160,6 +164,7 @@ export class OfficeLife {
 
   private label(spot: OfficeSpot) {
     if (spot.kind === "lamp") return this.lit.has(spot.item.id) ? "Apagar lámpara" : "Encender lámpara";
+    if (spot.kind === "tower") return TOWER_PLAYS[spot.item.kind].label;
     return spot.art?.isPoster ? "Leer el cartel" : LABELS[spot.kind];
   }
 
@@ -211,6 +216,7 @@ export class OfficeLife {
       case "dream": this.say("Atrapasueños", pick(INDOOR_LINES.dream), 4.5); break;
       case "gear": this.say(host.level.layoutName, pick(GEAR_LINES[TENT_THEMES[spot.item.variant] ?? "viajero"]), 4.5); audio.sfx("thud", 0.25); break;
       case "rest": break;
+      case "tower": { const play = TOWER_PLAYS[spot.item.kind]; this.say(play.title, pick(play.lines), play.span); audio.sfx(play.sound, 0.5); break; }
       case "stew": this.say("Olla gigante", pick(["Tres vueltas a la derecha, una a la izquierda. Ya soy del oficio.", "Aquí cabe un campamento entero. De hombros para abajo.", "Huele a que hoy nadie se queda con hambre."]), 4.2); break;
       case "cask": this.say("Barrica", pick(["Pego la oreja. Dentro alguien piensa muy despacio.", "Huele a madera, a uva y a no tener prisa.", "Toc, toc. No contesta. Está madurando."]), 3.6); audio.sfx("thud", 0.4); break;
       case "read": {
@@ -281,7 +287,7 @@ export class OfficeLife {
       const at = { x: player.x + toward.x * reach, z: player.z + toward.z * reach };
       if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
     }
-    if (item.kind === "sofa") {
+    if (SOFAS.has(item.kind)) {
       const at = { x: player.x + Math.sin(item.rot) * 0.85, z: player.z + Math.cos(item.rot) * 0.85 };
       if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
     }
@@ -310,9 +316,9 @@ export class OfficeLife {
     const { kind } = this.spot;
     return {
       sit: this.seat !== null && !this.hop?.leaving && this.lift > 0.3,
-      dancing: kind === "disco",
+      dancing: kind === "disco" || kind === "tower" && TOWER_PLAYS[this.spot.item.kind].move === "dance",
       eating: kind === "cookie" && this.time > 0.5 || kind === "cook" && this.time > 3.1 || kind === "coffee" && this.time > 0.8 && this.time % 1.6 < 0.7,
-      reach: kind === "warm" || kind === "coffee" || kind === "gear" || kind === "stew" || kind === "plant" || kind === "files" || kind === "mail" || kind === "cook" && this.time <= 3.1,
+      reach: kind === "tower" && TOWER_PLAYS[this.spot.item.kind].move === "reach" || kind === "warm" || kind === "coffee" || kind === "gear" || kind === "stew" || kind === "plant" || kind === "files" || kind === "mail" || kind === "cook" && this.time <= 3.1,
     };
   }
 
@@ -358,10 +364,16 @@ export class OfficeLife {
     if (kind === "coffee" && this.food) {
       const sip = time > 0.8 && time % 1.6 < 0.7 ? 0.14 : 0;
       this.food.position.set(player.x + Math.sin(player.facing) * (0.42 - sip), 0.62 + sip, player.z + Math.cos(player.facing) * (0.42 - sip));
-      if (beat(0.22)) host.puffs.spawn(this.food.position.x, 0.75 + sip, this.food.position.z, rand(-0.05, 0.05), 0.35, rand(-0.05, 0.05), 0.9, 0xffffff, 0.05, 0.16, 0);
+      if (beat(0.22)) host.puffs.spawn(this.food.position.x, 0.75 + sip, this.food.position.z, rand(-0.05, 0.05), 0.35, rand(-0.05, 0.05), 0.9, 0xffffff, 0.05, 0.16, 0.45);
     } else if (kind === "warm") {
-      if (beat(0.35)) host.puffs.spawn(player.x + rand(-0.2, 0.2), 0.7, player.z + rand(-0.2, 0.2), 0, 0.3, 0, 1.2, 0xffc98a, 0.06, 0.2, 0);
+      if (beat(0.35)) host.puffs.spawn(player.x + rand(-0.2, 0.2), 0.7, player.z + rand(-0.2, 0.2), 0, 0.3, 0, 1.2, 0xffc98a, 0.06, 0.2, 0.35);
       host.fx.glow(player.x, 0.08, player.z, 2.4 + Math.sin(time * 5) * 0.12, 0.3, true);
+    } else if (kind === "tower") {
+      const play = TOWER_PLAYS[item.kind];
+      const near = play.move === "still" || play.puff === "drops" && play.move === "dance" ? player : { x, z };
+      if (play.puff === "drops" && beat(0.05)) host.water.spawn(near.x + rand(-0.18, 0.18), play.move === "still" ? 1.7 : top + 0.25, near.z + rand(-0.18, 0.18), 0, -1.4, 0, 0.6, 0xaee4f5, 0.06, 0.05, 1);
+      else if (play.puff && play.puff !== "drops" && beat(0.2)) host.puffs.spawn(x + rand(-0.3, 0.3), top + 0.1, z + rand(-0.2, 0.2), rand(-0.1, 0.1), 0.5, rand(-0.1, 0.1), 1.1, play.puff === "gleam" ? 0xffe08a : play.puff === "smoke" ? 0xb9b4ae : 0xffffff, play.puff === "gleam" ? 0.05 : 0.12, play.puff === "gleam" ? 0.02 : 0.4, play.puff === "gleam" ? 0.9 : 0.4);
+      if (play.move === "dance" && time % 0.44 < dt) audio.sfx(play.sound, 0.35);
     } else if (kind === "stew") {
       if (beat(0.18)) host.puffs.spawn(x + rand(-0.4, 0.4), top + 0.1, z + rand(-0.4, 0.4), rand(-0.1, 0.1), 0.7, rand(-0.1, 0.1), 1.2, 0xfff6e4, 0.14, 0.4, 0.2);
       if (time % 1.4 < dt) audio.office("bubbles");
@@ -396,7 +408,7 @@ export class OfficeLife {
         audio.office("page");
       }
     } else if (kind === "mail" && beat(0.16)) audio.sfx("click", 0.25);
-    if (time >= SPAN[kind]) { if (this.seat) this.leave(); else this.stop(); }
+    if (time >= (kind === "tower" ? TOWER_PLAYS[item.kind].span : SPAN[kind])) { if (this.seat) this.leave(); else this.stop(); }
   }
 
   private bite(dt: number, height: number) {

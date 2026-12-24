@@ -1,4 +1,5 @@
 import { GENERATOR_VERSION } from "./level";
+import { TOP_FLOOR } from "./tower";
 import { parseExtinguisherType, type ExtinguisherType } from "./extinguishers";
 import type { FloorClearInfo } from "./engine";
 
@@ -46,10 +47,12 @@ export function validSave(v: unknown): v is RunSave {
     if (typeof process !== "undefined" && process.env?.RATON_DEBUG) console.error("[validSave]", why);
     return false;
   };
-  if (v.version !== 1 || v.generatorVersion !== GENERATOR_VERSION) return fail("version");
+  // Los pisos 1 a 10 no cambiaron con los de la torre: esos turnos siguen valiendo.
+  const known = v.generatorVersion === GENERATOR_VERSION || v.generatorVersion === 18 && number(v.floor, 1, 10);
+  if (v.version !== 1 || !known) return fail("version");
   if (typeof v.runId !== "string" || !v.runId || !number(v.savedAt)) return fail("runId/savedAt");
   if (v.phase !== "playing" && v.phase !== "floorclear") return fail("phase");
-  if (!number(v.floor, 1, 1000000) || !Number.isInteger(v.floor) || !number(v.seed, 0, 2 ** 32 - 1)) return fail("floor/seed");
+  if (!number(v.floor, 1, TOP_FLOOR) || !Number.isInteger(v.floor) || !number(v.seed, 0, 2 ** 32 - 1)) return fail("floor/seed");
   if (!number(v.score) || !number(v.panic, 0, 100) || !number(v.elapsed) || !number(v.extinguished)) return fail("score/panic");
   if (!number(v.streak, 1, 5) || !number(v.lastExtinguish, -100) || !number(v.initialFires, 1, 8)) return fail("streak");
   if (!number(v.spreadTotal, 1, 300) || !number(v.spreadRemaining, 0, v.spreadTotal)) return fail("spread");

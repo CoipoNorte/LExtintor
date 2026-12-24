@@ -104,7 +104,7 @@ export function RoofFinale({
       <div className="cine-vignette cine-vignette--roof" aria-hidden="true" />
       <div className="cine-roof-title">
         <div className="cine-roof-card">
-          <p>Piso 99 · Azotea</p>
+          <p>Piso 30 · Azotea</p>
           <h2>{treat.finale}</h2>
           <b className="cine-roof-sub">{treat.finaleSub}</b>
           {newReward && <b className="cine-roof-sub">¡Extintor Tipo X desbloqueado! Actívalo en Ajustes y aparecerá junto a la escalera de cada piso.</b>}

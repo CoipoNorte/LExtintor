@@ -4,7 +4,7 @@
  */
 
 export type EarStyle = "up" | "long" | "short" | "lop" | "half" | "fox" | "mouse";
-export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bear" | "koala" | "beaver" | "komodo" | "goat" | "monkey";
+export type Species = "rabbit" | "mouse" | "fox" | "wolf" | "dog" | "cat" | "bear" | "koala" | "beaver" | "komodo" | "goat" | "monkey" | "sheep" | "gorilla";
 export type EyeStyle = "round" | "wide" | "sleepy" | "happy" | "lashes" | "sly" | "stern";
 export type Marking = "none" | "patch" | "blaze" | "spots" | "mask" | "socks";
 export type Outfit = "turnout" | "vest" | "sweater" | "stripes" | "shirt" | "dress" | "overalls" | "coat" | "apron"
@@ -14,7 +14,7 @@ export type Headgear =
   | "nightcap" | "explorer" | "bandana" | "straw" | "crown" | "leaf";
 export type Gear =
   | "glasses" | "tie" | "bowtie" | "scarf" | "satchel" | "badge" | "camera" | "mug"
-  | "book" | "clipboard" | "brush" | "drum" | "ladle" | "teeth" | "freckles";
+  | "book" | "clipboard" | "brush" | "drum" | "ladle" | "teeth" | "freckles" | "cigarette";
 
 export interface RabbitLook {
   /** Especie: cambia cabeza, cola y forma de andar. Conejo si se omite. */

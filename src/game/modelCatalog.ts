@@ -7,6 +7,7 @@ import { createHero, HEROES, type HeroId } from "./hero";
 import { generateLevel, type FurnitureDef } from "./level";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
+import { CORPORATE_CAST, EXECUTIVE_CAST } from "./towerCast";
 import { generateCabinLevel } from "./cabinLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { generateAncientLevel, generateTrailLevel } from "./wildPlaces";
@@ -91,6 +92,7 @@ export function modelCatalog(): CatalogGroup[] {
     })) },
     { id: "future", label: "Próximos niveles", items: FUTURE_CAST.map((c) => critter(c.id, c.name, `${c.job}. ${c.about}`, c.look, c.costume)) },
     { id: "office", label: "Oficina", items: OFFICE_CAST.map((c) => critter(`oficina-${c.name}`, c.name, c.job[0].toUpperCase() + c.job.slice(1), c.look)) },
+    { id: "tower", label: "Pisos altos", items: [...CORPORATE_CAST, ...EXECUTIVE_CAST].map((c) => critter(`torre-${c.name}`, c.name, c.job[0].toUpperCase() + c.job.slice(1), c.look)) },
     { id: "camp", label: "Campamento", items: [
       critter("anya", "Anya", "Líder Campista", FOX_LOOKS.anya, "campero"),
       critter("bombero", "Conejo Bombero", "Apaga lo que otros no ven", CREW_LOOKS.bombero, "overol"),

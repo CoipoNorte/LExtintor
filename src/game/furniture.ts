@@ -1,5 +1,6 @@
 import { archDeck, ROPE_RAMP, ropeDeck } from "./surfaces";
 import * as THREE from "three";
+import { TOWER_FURNITURE } from "./towerFurniture";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
@@ -30,6 +31,8 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
   const { roll, pick } = dice;
   const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind];
   if (trail) { trail(b, g, f); return; }
+  const tower = TOWER_FURNITURE[f.kind];
+  if (tower) { tower(b, g, f, dice); return; }
   switch (f.kind) {
     case "tank": {
       // Tanque de gasolina (fuego clase B): cisterna con zunchos, válvula,

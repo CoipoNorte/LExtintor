@@ -207,7 +207,7 @@ export function generateTutorialLevel(): LevelDef {
   }
 
   // Mueble de cada fuego, fila central de extintores y puntos de spawn.
-  const dims: Record<FurnitureKind, { w: number; d: number; h: number; variant: number }> = {
+  const dims: Partial<Record<FurnitureKind, { w: number; d: number; h: number; variant: number }>> = {
     desk: { w: 2.0, d: 0.9, h: 0.78, variant: 0 },
     tank: { w: 1.15, d: 0.9, h: 1.05, variant: 0 },
     rack: { w: 1.05, d: 0.85, h: 1.55, variant: 0 },
@@ -291,7 +291,7 @@ export function generateTutorialLevel(): LevelDef {
   TUTORIAL_STAGES.forEach((stage, index) => {
     const room = rooms[index];
     const cx = (room.x0 + room.x1) / 2;
-    const shape = dims[stage.kind];
+    const shape = dims[stage.kind]!;
     const furniture: FurnitureDef = {
       id: `tut-${index}-fire`,
       kind: stage.kind,
@@ -340,7 +340,7 @@ export function generateTutorialLevel(): LevelDef {
       kind,
       x: (room.x0 + room.x1) / 2 + dx,
       z: dz < 0 ? room.z0 - dz : room.z1 - dz,
-      ...dims[kind],
+      ...dims[kind]!,
       variant,
       rot: 0,
       room: room.id,

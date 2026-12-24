@@ -1,4 +1,5 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
+import { ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, ROOM_POOL, towerPlan } from "./tower";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 import type { ScenarioId } from "./scenarios";
@@ -6,8 +7,10 @@ import type { WildMap } from "./wildPlaces";
 import { crossingRails } from "./campLands";
 import type { StreamDef } from "./waterways";
 
-export const GENERATOR_VERSION = 18;
-export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
+export const GENERATOR_VERSION = 19;
+/** Muebles de los pisos altos. */
+export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen";
+export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
   | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar";
@@ -206,13 +209,14 @@ const PALETTES: Palette[] = [
 ];
 /** Ambientación de la sala según su nombre, para repartir adornos con sentido. */
 function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
-  if (/Cafeter|Recep/.test(name)) return "cafe";
+  if (/Cafeter|Recep|café|Café|Cocina/.test(name)) return "cafe";
   if (/Archivo|Almac|Taller|Imprenta/.test(name)) return "archive";
   if (/CPU|Control|Laboratorio|Diseño/.test(name)) return "tech";
   return "office";
 }
 
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
+  treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
   cabinet: "archivador", plant: "planta", cooler: "dispensador", printer: "impresora",
   rack: "servidor",   counter: "encimera", fridge: "nevera", cart: "carrito", tank: "tanque de gasolina", ingot: "lingote metálico", partition: "biombo", lamp: "lámpara",
@@ -281,8 +285,10 @@ function makeCircuit(rng: () => number) {
 
 function createLayout(floor: number, seed: number): LevelDef {
   const rng = random(seed);
-  const circuit = makeCircuit(rng);
-  const edges = new Map<string, boolean>();
+  const era = eraOf(floor);
+  const plan = era === "classic" ? null : towerPlan(rng);
+  const circuit = plan ? [] : makeCircuit(rng);
+  const edges = new Map<string, boolean>(plan?.doors);
   circuit.forEach((id, i) => edges.set(edgeKey(id, circuit[(i + 1) % circuit.length]), false));
   const extras: string[] = [];
   for (let id = 0; id < COLS * ROWS; id++) {
@@ -291,21 +297,25 @@ function createLayout(floor: number, seed: number): LevelDef {
       if (next > id && !edges.has(key)) extras.push(key);
     }
   }
-  shuffle(extras, rng).slice(0, floor > 3 ? 3 : 2).forEach((key) => edges.set(key, true));
+  if (!plan) shuffle(extras, rng).slice(0, floor > 3 ? 3 : 2).forEach((key) => edges.set(key, true));
 
   const entryId = [0, 4, 8][Math.floor(rng() * 3)];
-  const startId = floor === 1 ? 4 : entryId;
+  const startId = plan ? plan.start : floor === 1 ? 4 : entryId;
   const distance = new Map<number, number>([[startId, 0]]);
   const queue = [startId];
   for (let i = 0; i < queue.length; i++) {
     for (const next of neighbors(queue[i])) {
-      if (!edges.has(edgeKey(queue[i], next)) || distance.has(next)) continue;
+      const key = edgeKey(queue[i], next);
+      if (!edges.has(key) && !plan?.open.has(key) || distance.has(next)) continue;
       distance.set(next, distance.get(queue[i])! + 1);
       queue.push(next);
     }
   }
-  const exitId = [...distance].sort((a, b) => b[1] - a[1])[0][0];
-  const names = shuffle(NAMES, rng);
+  // La escalera nunca cae en el pasillo.
+  const exitId = [...distance].filter(([id]) => !plan?.corridor.has(id)).sort((a, b) => b[1] - a[1])[0][0];
+  const themes = era === "classic" ? null : shuffle([...ROOM_POOL[era]], rng);
+  const names = themes ? themes.map(([name], id) => (plan!.corridor.has(id) ? "Pasillo" : name)) : shuffle(NAMES, rng);
+  const { rugs, accents } = era === "classic" ? { rugs: COLORS, accents: ACCENTS } : ERA_COLORS[era];
   const rooms: RoomDef[] = Array.from({ length: COLS * ROWS }, (_, id) => ({
     id,
     name: id === exitId ? "Escalera" : id === startId ? "Recepción" : names[id],
@@ -313,18 +323,18 @@ function createLayout(floor: number, seed: number): LevelDef {
     x1: (id % COLS + 1) * CELL - WIDTH / 2,
     z0: Math.floor(id / COLS) * CELL - DEPTH / 2,
     z1: (Math.floor(id / COLS) + 1) * CELL - DEPTH / 2,
-    rug: COLORS[(id + floor) % COLORS.length],
-    accent: ACCENTS[(id + floor) % ACCENTS.length],
+    rug: plan?.corridor.has(id) ? ERA_PALETTES[era as "corporate" | "executive"][(floor - 1) % 3].corridor : rugs[(id + floor) % rugs.length],
+    accent: accents[(id + floor) % accents.length],
   }));
   const center = (id: number) => ({ x: (rooms[id].x0 + rooms[id].x1) / 2, z: (rooms[id].z0 + rooms[id].z1) / 2 });
   const start = center(startId);
   const level: LevelDef = {
     floor, seed,
-    layoutName: ["Circuito de guardia", "La doble vuelta", "Cruces de rescate"][Math.floor(rng() * 3)],
+    layoutName: era === "classic" ? ["Circuito de guardia", "La doble vuelta", "Cruces de rescate"][Math.floor(rng() * 3)] : ERA_COLORS[era].layouts[Math.min(2, plan!.shape)],
     rooms, walls: [], portals: [], furniture: [], wallArt: [], spawns: [], extinguisherStations: [], debris: [], npcSpots: [],
     playerStart: { x: start.x - 1.8, z: start.z - 1.5 },
     stairs: center(exitId),
-    palette: PALETTES[(floor - 1) % PALETTES.length],
+    palette: (era === "classic" ? PALETTES : ERA_PALETTES[era])[(floor - 1) % 3],
     width: WIDTH, depth: DEPTH, firstSpawnId: "",
   };
 
@@ -344,6 +354,7 @@ function createLayout(floor: number, seed: number): LevelDef {
       const makeWall = (from: number, to: number) => level.walls.push(acrossX
         ? { x: bound, z: (from + to) / 2, w: 0.28, d: to - from }
         : { x: (from + to) / 2, z: bound, w: to - from, d: 0.28 });
+      if (plan?.open.has(key)) continue;
       if (!edges.has(key)) {
         makeWall(low, low + CELL);
         continue;
@@ -365,17 +376,17 @@ function createLayout(floor: number, seed: number): LevelDef {
     const c = center(room.id);
     let serial = 0;
     const rotation = room.id === startId ? 0 : Math.floor(rng() * 4) * Math.PI / 2;
-    const add = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, burnable = true, rotOffset = 0, forcedVariant?: number) => {
+    const add = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, burnable = true, rotOffset = 0, forcedVariant?: number, elevation?: number) => {
       const variant = forcedVariant ?? Math.floor(rng() * 4);
       const f: FurnitureDef = {
         id: `sector-${room.id}-${serial++}-${kind}`, kind,
         x: c.x + x * Math.cos(rotation) + z * Math.sin(rotation),
         z: c.z - x * Math.sin(rotation) + z * Math.cos(rotation),
-        w, d, h, rot: rotation + rotOffset, room: room.id, burnable, variant,
+        w, d, h, rot: rotation + rotOffset, room: room.id, burnable, variant, ...(elevation === undefined ? {} : { elevation }),
       };
       level.furniture.push(f);
       if (burnable) level.spawns.push({
-        x: f.x, y: h, z: f.z, room: room.id, roomName: room.name,
+        x: f.x, y: (elevation ?? 0) + h, z: f.z, room: room.id, roomName: room.name,
         objectName: OBJECT_NAMES[kind], furnitureId: f.id,
         fireType: fireTypeForFurnitureKind(kind, variant),
       });
@@ -388,8 +399,11 @@ function createLayout(floor: number, seed: number): LevelDef {
     }
     if (room.id === startId) {
       level.firstSpawnId = add("printer", 0.6, 0.7, 1.1, 0.8, 0.9);
-      add("desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
-      add("chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
+      add(era === "executive" ? "execdesk" : "desk", 0.15, -0.65, 2.5, 0.85, 0.76, true, Math.PI); // la pantalla mira a la silla
+      add(era === "executive" ? "execchair" : "chair", 0.1, -1.5, 0.5, 0.5, 0.5, false);
+    } else if (themes) {
+      const pieces = plan!.corridor.has(room.id) ? furnishHall(era, rng) : furnish(themes[room.id][1], rng);
+      for (const p of pieces) add(p.kind, p.x, p.z, p.w, p.d, p.h, !!p.burn, p.turn ?? 0, p.variant, p.on);
     } else {
       switch (Math.floor(rng() * 6)) {
         case 0:
@@ -794,7 +808,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 
 /** Elementos que se pueden atravesar o sentar: no bloquean el paso. */
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
-  "chair", "mug", "papers",
+  "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
   "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt",
 ]);
@@ -810,6 +824,8 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
   box: 0.45,
   cooler: 0.5,
   shelf: 0.62,
+  vending: 0.8,
+  shower: 0.9,
   tree: 0.5,
   araucaria: 0.72,
   bigpine: 0.72,

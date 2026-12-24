@@ -33,6 +33,7 @@ import {
   TrophyIcon,
   FoxIcon, GoalIcon, RabbitIcon,
 } from "./Icons";
+import { TOP_FLOOR } from "@/game/tower";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
   return (
@@ -394,7 +395,7 @@ export function FloorClearOverlay({
   leaving: boolean;
   onExitWithoutSaving: () => void;
 }) {
-  const roof = info.floor === 99;
+  const roof = info.floor >= TOP_FLOOR;
   return (
     <Modal label="Piso superado">
       <div className="relative overflow-hidden rounded-2xl border border-moss/30 bg-moss/10 px-3 py-3 text-center">
@@ -406,7 +407,7 @@ export function FloorClearOverlay({
         </h2>
         <p className="mx-auto mt-1.5 max-w-[300px] text-[14px] leading-relaxed text-ink-soft/80">
           {roof
-            ? "El piso 99 está a salvo. La azotea te espera con una sorpresa."
+            ? "El piso 30 está a salvo. La azotea te espera con una sorpresa."
             : `La escalera ya está abierta. El piso ${String(info.nextFloor).padStart(2, "0")} te espera con más focos.`}
         </p>
       </div>

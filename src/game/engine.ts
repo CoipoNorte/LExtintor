@@ -23,6 +23,9 @@ import { BUU_AFTER, buuCorner } from "./buu";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
+import { castOf, ERA_WORK } from "./towerCast";
+import { ERA_GLOOM, ERA_INTRO, eraOf, TOP_FLOOR } from "./tower";
+import { TowerMood } from "./towerMood";
 import { emptyPad, readPad, type PadButton, type PadState } from "./pad";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
@@ -649,6 +652,8 @@ export class GameEngine {
   private guest: GameNpc | null = null;
   private tentFrom: Place = "camp";
   private gloom = 0;
+  /** Humo, chispas y vapor de los pisos altos. */
+  private mood: TowerMood | null = null;
   private promptSpot: CampSpot | null = null;
   private office: OfficeLife | null = null;
   private promptOffice: OfficeSpot | null = null;
@@ -1428,6 +1433,8 @@ export class GameEngine {
       relicsDone: () => this.finishRelics(),
       gloom: (k) => { this.gloom = k; this.applyLight(); },
     });
+    if (!scenario && !tutorial) this.gloom = ERA_GLOOM[eraOf(floor)];
+    this.mood = scenario || tutorial ? null : new TowerMood(level);
     this.applyLight();
     if (cabin) this.office = this.createOfficeLife();
     if (!tutorial && !scenario) {
@@ -3450,9 +3457,10 @@ export class GameEngine {
       return;
     }
     // Oficinistas: salen de la semilla del piso, así al recargar son los mismos.
-    const cast = pickCast(this.level.seed, this.level.npcSpots.length, OFFICE_CAST.length);
+    const folk = castOf(eraOf(this.floor));
+    const cast = pickCast(this.level.seed, this.level.npcSpots.length, folk.length);
     this.level.npcSpots.forEach((spot, i) => {
-      const character = OFFICE_CAST[cast[i]];
+      const character = folk[cast[i]];
       const npc = this.makeNpc(spot, undefined, undefined, character.look);
       npc.name = character.name;
       npc.thanks = character.thanks;
@@ -4219,7 +4227,8 @@ export class GameEngine {
     // De vuelta al trabajo, entre charla y charla se cuela lo pendiente.
     const busy = this.settled && (this.talkCounts.get("work-turn") ?? 0) % 2 === 0;
     this.talkCounts.set("work-turn", (this.talkCounts.get("work-turn") ?? 0) + 1);
-    if (busy) lines = WORK_LINES;
+    const era = eraOf(this.floor);
+    if (busy) lines = this.scenarioId || era === "classic" ? WORK_LINES : ERA_WORK[era];
     this.openScenarioDialogue(npc, npc.name, this.nextLine(busy ? "work" : npc.name, lines), [
       { id: "more", label: "Cuéntame más" },
       { id: "close", label: "¡Hasta luego!" },
@@ -5832,12 +5841,12 @@ export class GameEngine {
   }
 
   // ===================================================================== debug
-  /** Debug: salta al piso indicado (1-99). Solo en el Edificio. */
+  /** Debug: salta al piso indicado (1-30). Solo en el Edificio. */
   debugJumpToFloor(floor: number): boolean {
     if (this.demo || this.tutorial || this.scenarioId) return false;
     const wasPaused = this.paused;
     this.phase = "playing";
-    this.buildLevel(clamp(Math.round(floor), 1, 99), false);
+    this.buildLevel(clamp(Math.round(floor), 1, TOP_FLOOR), false);
     this.paused = wasPaused;
     this.checkpoint();
     return true;
@@ -6232,6 +6241,8 @@ export class GameEngine {
     this.phase = "playing";
     this.paused = false;
     this.buildLevel(this.floor + 1, false);
+    const intro = ERA_INTRO[this.floor];
+    if (intro) this.callbacks.onToast(intro, "good");
     this.checkpoint();
   }
 
@@ -7865,6 +7876,11 @@ export class GameEngine {
     }
     audio.fire(running ? Math.max(this.fires.length ? this.crackle : 0, this.camp?.crackle ?? 0) : 0);
     if (running) this.office?.ambient(dt);
+    if (running && this.mood) this.mood.update(dt, {
+      puffs: this.puffs, embers: this.embers, player: this.player,
+      spark: (far) => audio.sfx("click", Math.max(0.05, 0.4 - far * 0.04)),
+      smokers: this.npcs.filter((n) => n.state !== "panic" && n.rig.look.gear.includes("cigarette")),
+    });
     if (this.night) this.animateNight(t);
 
     // --- water stream
@@ -8759,7 +8775,7 @@ export class GameEngine {
           this.stillTime = 0;
         } });
         // Ratos largos: el computador trae juegos y en la cocina se hace café de verdad.
-        const game: ArcadeId | null = spot.kind === "mail" ? "retro" : spot.item.kind === "counter" || spot.kind === "coffee" ? "coffee" : null;
+        const game: ArcadeId | null = spot.kind === "mail" ? "retro" : spot.item.kind === "counter" || spot.item.kind === "stove" || spot.kind === "coffee" ? "coffee" : null;
         if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar el café perfecto", name: game === "retro" ? "Jugar" : "Café perfecto", target: { x: spot.x, z: spot.z }, run: () => this.playArcade(game) });
       }
     }

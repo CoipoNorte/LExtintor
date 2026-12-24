@@ -364,6 +364,11 @@ function addGear(add: Add, hand: (side: number) => Add, l: RabbitLook) {
     right(drum, "#c99a5e", [hx, 0.49, 0.185], [0.012, 0.23, 0.012], [0.2, 0, -0.2]);
     right(dot, "#e2543f", [hx + 0.028, 0.615, 0.21], [0.022, 0.04, 0.022], [0.2, 0, -0.2]);
   }
+  if (has("cigarette")) {
+    // Se lleva en la pata, casi siempre sin dar caladas.
+    right(drum, "#fffaf0", [hx + 0.01, 0.42, 0.215], [0.011, 0.085, 0.011], [1.2, 0, -0.5]);
+    right(dot, "#ef7a3a", [hx + 0.03, 0.436, 0.256], [0.013, 0.013, 0.013]);
+  }
   if (has("ladle")) {
     right(drum, "#b9bec2", [hx, 0.5, 0.185], [0.012, 0.25, 0.012], [0.2, 0, -0.15]);
     right(sphere, "#d5d9db", [hx + 0.02, 0.635, 0.22], [0.05, 0.036, 0.05]);
@@ -529,8 +534,10 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   const parts: THREE.BufferGeometry[] = [];
   const add: Add = (geometry, color, pos, scale, rot = [0, 0, 0]) => { parts.push(transform(colorize(geometry, color), pos, scale, rot)); };
 
-  add(sphere, l.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
-  add(sphere, l.light, [0, 0.3, 0.1], [0.135, 0.15, 0.108]);
+  // Con terno se lleva camisa.
+  const shirt = l.outfit === "coat" && (l.species === "goat" || l.species === "gorilla") ? "#f7f4ee" : null;
+  add(sphere, shirt ?? l.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
+  add(sphere, shirt ?? l.light, [0, 0.3, 0.1], [0.135, 0.15, 0.108]);
   if (!l.species || l.species === "rabbit") add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
   addClothes(add, l);
   const fineParts: THREE.BufferGeometry[] = [];
@@ -543,7 +550,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
-    : has("mug") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
+    : has("mug") || has("cigarette") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
   const rolled = l.outfit === "office" || l.outfit === "tropic";
   const sleeve = l.outfit === "vest" ? l.fur : l.outfit === "overalls" || l.outfit === "apron" ? l.trim : l.cloth;
   const paw = l.marking === "socks" ? l.mark : l.fur;
@@ -566,6 +573,13 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
       armParts.get(side)!.push(transform(colorize(geometry, color), pos, scale, rot).applyMatrix4(toArm));
     };
   };
+  // Hombros y brazos de gorila: aquí se nota quién carga los lingotes.
+  if (l.species === "gorilla") for (const sx of [-1, 1]) {
+    add(sphere, l.cloth, [sx * 0.17, 0.41, 0], [0.105, 0.095, 0.115]);
+    armParts.get(sx)!.push(piece(capsule, l.cloth, [sx * 0.012, -0.07, 0], [0.078, 0.06, 0.078]), piece(sphere, l.fur, [sx * 0.01, -0.185, 0.01], [0.074, 0.066, 0.074]));
+  }
+  // Rizos de lana asomando por el uniforme.
+  if (l.species === "sheep") for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; add(sphere, l.fur, [Math.sin(a) * 0.185, 0.14, Math.cos(a) * 0.172], [0.062, 0.055, 0.062]); }
   addGear(add, hand, l);
   // Los campistas llevan su propio sombrero; el resto de uniformes manda.
   if (costume && costume !== "campero" && costume !== "lentes") {

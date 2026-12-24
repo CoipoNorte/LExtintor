@@ -153,7 +153,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           />
         )}
         <Mode icon={<StairsIcon className="h-7 w-7" />} tone="#f9c9a4" title={savedRun ? "Turno nuevo" : "Turno normal"}
-          body="El Edificio X, piso a piso hasta la azotea." tag="99 pisos" onClick={go(onStart)} />
+          body="El Edificio X, piso a piso hasta la azotea." tag="30 pisos" onClick={go(onStart)} />
         <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#bcd9a4" title="Forestal"
           body="Oleadas de focos, un zorro con experiencia y una casona que visitar."
           tag={scenarioBest !== null ? `Récord ${formatScore(scenarioBest)}` : "Supervivencia"} reward="Nickolai" won={fox} onClick={go(onScenario)} />

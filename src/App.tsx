@@ -70,6 +70,7 @@ import {
   ConfirmNewRun,
   RouteMapOverlay,
 } from "@/components/Overlays";
+import { TOP_FLOOR } from "@/game/tower";
 
 type Screen = "menu" | "intro" | "victory" | "playing" | "paused" | "floorclear" | "gameover";
 
@@ -579,7 +580,7 @@ export default function App() {
   }, [screen]);
 
   const continueFloor = useCallback(() => {
-    if (clearInfo?.floor === 99) {
+    if (clearInfo && clearInfo.floor >= TOP_FLOOR) {
       const final = engineRef.current?.getSnapshot();
       if (final) recordScore(final);
       engineRef.current?.toMenu();

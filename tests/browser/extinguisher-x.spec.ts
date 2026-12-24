@@ -48,9 +48,9 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   expect(await page.evaluate(() => window.__engine.fires.length)).toBe(before + 1);
   const far = await page.evaluate(() => { const e = window.__engine, f = e.fires.at(-1)!.spawn; return Math.hypot(f.x - e.player.x, f.z - e.player.z); });
   expect(far).toBeLessThan(9);
-  await page.getByLabel("Elegir piso").fill("42");
+  await page.getByLabel("Elegir piso").fill("27");
   await page.getByRole("button", { name: "Ir", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { floor: number }).floor)).toBe(42);
+  await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { floor: number }).floor)).toBe(27);
   await button(page, "Volver al juego").click();
   await button(page, "Pausa").click();
   await button(page, "Guardar y salir").click();
@@ -65,11 +65,11 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await expect.poll(() => page.evaluate(() => !!(window.__engine as unknown as { duel: object | null }).duel)).toBe(true);
 });
 
-test("el Tipo X no aparece en el piso 99 y se gana al ver el final", async ({ page }) => {
+test("el Tipo X no aparece en el piso 30 y se gana al ver el final", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("raton-bombero:debug:v1", "1"));
   await startRun(page);
   expect(await hasX(page)).toBe(false);
-  await page.evaluate(() => (window.__engine as unknown as Inner).debugJumpToFloor(99));
+  await page.evaluate(() => (window.__engine as unknown as Inner).debugJumpToFloor(30));
   expect(await hasX(page)).toBe(false);
   await page.evaluate(() => {
     const e = window.__engine;

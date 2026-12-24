@@ -8,6 +8,7 @@ import {
 import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, PlayIcon, StairsIcon } from "./Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal } from "./Menu";
 import ResetData from "./ResetData";
+import { TOP_FLOOR } from "@/game/tower";
 
 interface DebugMenuProps {
   hud: HudState;
@@ -41,7 +42,7 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
         {building && (
           <MenuSection title="Piso" icon={StairsIcon}>
             <div className="debug-floor">
-              <input type="range" min={1} max={99} step={1} value={floor} aria-label="Elegir piso" onChange={(event) => setFloor(Number(event.target.value))} />
+              <input type="range" min={1} max={TOP_FLOOR} step={1} value={floor} aria-label="Elegir piso" onChange={(event) => setFloor(Number(event.target.value))} />
               <b className="tabular">{String(floor).padStart(2, "0")}</b>
               <button type="button" className="pill is-main" onClick={() => { setMessage(null); onFloor(floor); }}>Ir</button>
             </div>
