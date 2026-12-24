@@ -33,11 +33,17 @@ export interface ActivityHud {
   kind: CampSpotKind;
   /** Con false solo hay un comentario de quien acompaña: se sigue jugando. */
   active: boolean;
-  view: "world" | "bow" | "binoculars";
+  view: "world" | "bow" | "binoculars" | "scope";
   /** La pantalla hace de joystick: se arrastra para moverse. */
   stick?: boolean;
   /** Media pantalla para cada pulgar: la izquierda mira, la derecha tensa y apunta. */
   split?: boolean;
+  /** Andar con el pulgar izquierdo y mirar con el derecho; con ratón, se mira moviéndolo. */
+  dual?: boolean;
+  /** De 0 a 1: gotas en los bordes de la pantalla. */
+  wet?: number;
+  /** Otros botones de la partida. */
+  extras?: Array<{ id: string; label: string }> | null;
   /** Qué hacer ahora, en pocas palabras. */
   hint: string | null;
   /** Texto del botón de acción, o null si basta con tocar la pantalla. */

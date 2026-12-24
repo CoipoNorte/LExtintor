@@ -8,7 +8,7 @@ import type { Haul } from "./landFurniture";
 export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
-  araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco y carrera de canoas." },
+  araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas y guerra de agua." },
   olla: { id: "olla", one: "olla", many: "ollas", from: "Cazuela", holders: ["Cazuela", "Romero", "Laurel", "Pimienta"], color: "#c0563f", how: "Cortar verduras y armar sándwiches en la cocina." },
   uva: { id: "uva", one: "uva", many: "uvas", from: "Parra", holders: ["Parra", "Corcho"], color: "#7a4f9c", how: "La lluvia de uvas del viñedo." },
   rosa: { id: "rosa", one: "flor rosa", many: "flores rosas", from: "Flora", holders: ["Flora"], color: "#ee8fb0", how: "Las clases de jardinería." },
@@ -27,6 +27,7 @@ export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? 
 export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
 export const GOALS: Record<string, Goal> = {
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
+  water: { token: "araucaria", marks: [30, 80, 120] },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },
   grapes: { token: "uva", marks: [8, 26, 48] }, carrots: { token: "zanahoria", marks: [10, 20, 36] },
   skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },

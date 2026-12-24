@@ -2,7 +2,7 @@ import { ARCADE_NAMES, type ArcadeId } from "@/game/arcade";
 import type { CampSpotKind } from "@/game/campActivities";
 
 /** Minijuegos con escenario propio: se abren desde donde se esté. */
-export const LAND_GAMES: readonly ArcadeId[] = ["bow", "canoe", "snails", "birds", "bees", "ants", "photo", "carrots", "grapes", "chop", "stack", "skip", "kite"];
+export const LAND_GAMES: readonly ArcadeId[] = ["bow", "canoe", "snails", "birds", "bees", "ants", "photo", "carrots", "grapes", "chop", "stack", "skip", "kite", "water"];
 export const HOUSE_GAMES: readonly ArcadeId[] = ["coffee", "retro", "roulette", "slots"];
 /** Ratos libres que pasan en el propio campamento: hay que ir. */
 export const CAMP_VISITS: ReadonlyArray<[CampSpotKind, string]> = [

@@ -586,6 +586,8 @@ const CAMPERS = CAMPER_CAST.map((_, i) => i).filter((i) => CAMPER_CAST[i].name !
 const LOLA_HAUNTS = [{ x: 9.5, z: 3 }, { x: 12, z: 12 }, { x: 0, z: 14 }, { x: -12, z: 12 }, { x: -13, z: 2 }, { x: 19, z: 2 }];
 
 const MAX_FIRES = 12;
+/** Donde juegan los niños de las pistolas de agua. */
+const WATER_SPOT = { x: -2.6, z: 3.4 };
 /** Segundos de botón para calmar a alguien o cambiar de extintor. */
 const HOLD_TIME = 1;
 /** Tecla para cambiar entre varias interacciones. */
@@ -3557,6 +3559,7 @@ export class GameEngine {
       this.spawnHelper("lola", LOLA_HAUNTS[0].x, LOLA_HAUNTS[0].z);
       if (this.mate === "anya") this.spawnHelper("anya", 1.4, 4.6);
       for (const folk of LAND_SPOTS) this.spawnLander(folk);
+      this.spawnWaterKids();
       this.kids = new KidRange(this.builder, this.levelGroup, (hit, x, z) => audio.sfx("thud", (hit ? 0.5 : 0.18) * this.hearing(x, z, 9)));
       // Conejos fijos del centro seguro: bomberos, rescate, instructor y niños.
       for (const rabbit of def.center.rabbits) {
@@ -3607,6 +3610,38 @@ export class GameEngine {
     // En la cocina se mira a la olla; fuera, a quien llega.
     npc.facing = this.level.lodge === 1 ? Math.PI : Math.PI * 0.25;
     this.npcs.push(npc);
+  }
+
+  /** Charco y Remojo, a chorros en el centro: con ellos empieza la guerra de agua. */
+  private waterPair: { a: GameNpc; b: GameNpc; clock: number } | null = null;
+  private spawnWaterKids() {
+    const spots = [WATER_SPOT, { x: WATER_SPOT.x + 1.9, z: WATER_SPOT.z + 0.2 }].map((p) => this.nav?.nearestFree(p.x, p.z) ?? p);
+    const [a, b] = ["Charco", "Remojo"].map((name, i) => {
+      this.spawnLander({ name, job: name === "Charco" ? "Capitán de la pandilla del agua" : "Ingeniero de trincheras", ...spots[i], radius: 0, scale: 0.86 });
+      const npc = this.npcs[this.npcs.length - 1];
+      const gun = new THREE.Group();
+      const c = this.builder;
+      c.box(gun, 0, 0, 0.06, 0.07, 0.09, 0.22, "#7bc142"); c.cylinder(gun, 0, 0.01, 0.2, 0.022, 0.1, "#ffd24a").rotation.x = Math.PI / 2;
+      c.sphere(gun, 0, 0.075, 0.02, 0.055, "#a9e2f4"); c.box(gun, 0, -0.07, 0, 0.04, 0.1, 0.05, "#e2743d");
+      gun.position.set(0.19, 0.38, 0.3);
+      npc.rig.body.add(gun);
+      npc.rig.holding = "right";
+      return npc;
+    });
+    this.waterPair = { a, b, clock: 2 };
+  }
+  private updateWaterKids(dt: number) {
+    const pair = this.waterPair;
+    if (!pair || this.place !== "camp" || this.scenarioWaveActive || !this.npcs.includes(pair.a)) return;
+    pair.clock += dt;
+    // Se turnan: un chorro cada uno, y a reír.
+    const turn = pair.clock % 5;
+    const [from, to] = turn < 2.5 ? [pair.a, pair.b] : [pair.b, pair.a];
+    if (turn % 2.5 > 0.7 || Math.random() > dt * 40 || this.dialogueNpc === from) return;
+    const [dx, dz] = [to.x - from.x, to.z - from.z];
+    const long = Math.hypot(dx, dz) || 1;
+    const T = 0.42;
+    this.water.spawn(from.x + (dx / long) * 0.45, 0.48, from.z + (dz / long) * 0.45, (dx * 0.75) / T + rand(-0.3, 0.3), -0.5 * GRAVITY * T + rand(-0.2, 0.3), (dz * 0.75) / T + rand(-0.3, 0.3), T, 0xbfe8f2, rand(0.06, 0.09), 0.13, 0.9);
   }
 
   /** Flora, o Momo con su vestido si el jugador ya es Flora. */
@@ -3706,6 +3741,7 @@ export class GameEngine {
   }
 
   private updateHelpers(dt: number) {
+    this.updateWaterKids(dt);
     for (const h of this.helpers) this.updateHelper(h, dt);
   }
 
@@ -4568,6 +4604,7 @@ export class GameEngine {
       }
       return open(this.nextLine("wine-hello", WINE.hello), [{ id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
     }
+    if (npc.name === "Charco" || npc.name === "Remojo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:water", label: "¡Guerra de agua!" }]);
     if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "land-play:chop", label: "Cortar verduras" }, { id: "land-play:stack", label: "Armar el sándwich gigante" }, { id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
     if (npc.name === "Laurel") return open(this.nextLine(npc.name, LAND_LINES.Laurel), [{ id: "land-play:chop", label: "Cortar verduras" }]);
     if (npc.name === "Pimienta") return open(this.nextLine(npc.name, LAND_LINES.Pimienta), [{ id: "land-play:stack", label: "Armar el sándwich gigante" }]);
@@ -4781,7 +4818,10 @@ export class GameEngine {
     const game = this.arcade;
     if (!game) return;
     if (this.interactQueued) { this.interactQueued = false; game.tap(); }
-    const move = this.aimInput();
+    // Quien anda y mira a la vez necesita cada palanca por su lado.
+    const move = game.id === "water" ? this.readInput() : this.aimInput();
+    game.input.look.x = this.pad.look.x * bindings.padSpeed;
+    game.input.look.y = this.pad.look.y * bindings.padSpeed;
     game.input.move.x = move.x;
     game.input.move.y = move.y;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
@@ -5857,6 +5897,7 @@ export class GameEngine {
       this.pressedKeys.add(key);
       if (event.repeat) return;
       if (key === bindings.switchExtinguisher || key === "Backspace") this.activityLeave();
+      else if (key === SWAP_KEY || key === "ShiftLeft") this.activityChoose("scope");
       else if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(key)) {
         event.preventDefault();
         if (this.arcade.over) this.arcade.tap(); else this.arcade.press(true);
@@ -7034,6 +7075,7 @@ export class GameEngine {
     }
     if (this.arcade) {
       if (hit("b")) return this.activityLeave();
+      if (hit("rb") || hit("lt")) this.activityChoose("scope");
       if (grip && !gripped && this.arcade.over) this.arcade.tap();
       else if (grip !== gripped) this.arcade.press(grip);
       return;

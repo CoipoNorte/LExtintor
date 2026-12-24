@@ -57,6 +57,18 @@ function Lenses({ wide }: { wide: boolean }) {
   );
 }
 
+/** Mira telescópica: un solo cristal con su cruz. */
+function Scope() {
+  return (
+    <svg className="act-lens" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+      <path d="M-400-400h800v800h-800ZM0-52a52 52 0 1 0 0 104 52 52 0 1 0 0-104Z" fillRule="evenodd" fill="#141c22" />
+      <circle r="52" fill="none" stroke="#2f8fcb" strokeWidth="2.4" />
+      <path d="M-50 0h40M10 0h40M0-50v40M0 10v40" stroke="#16242c" strokeWidth="0.7" />
+      <circle r="1.1" fill="#e2543f" />
+    </svg>
+  );
+}
+
 /**
  * Un rato libre del campamento: toda la pantalla es el mando. Se mantiene, se
  * arrastra o se toca según lo que se esté haciendo.
@@ -70,6 +82,8 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // Si la actividad se cierra con el dedo puesto, nadie se queda andando.
   const { onStick } = controls;
+  const locked = !!activity.dual;
+  useEffect(() => () => { if (locked && document.pointerLockElement) document.exitPointerLock(); }, [locked]);
   useEffect(() => () => onStick(0, 0), [onStick]);
   const { result, arrows, aim, caption, hint, stats, meter } = activity;
   // En primera persona lo que se dice va a una esquina: el centro es para mirar.
@@ -83,11 +97,13 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
     if (finger.current?.id !== id) return;
     finger.current = null;
     if (stick) { setStick(null); controls.onStick(0, 0); }
-    controls.onPress(false);
+    if (!activity.dual) controls.onPress(false);
   };
   return (
     <div className={cn("act-layer", firstPerson && "is-first")} role="group" aria-label="Rato libre">
       {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
+      {activity.view === "scope" && <Scope />}
+      {!!activity.wet && activity.wet > 0.02 && <span className="act-wet" style={{ opacity: Math.min(1, activity.wet * 1.1) }} aria-hidden="true" />}
       <div
         className="act-pad"
         data-testid="activity-pad"
@@ -101,6 +117,18 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
             return;
           }
+          if (activity.dual) {
+            event.preventDefault();
+            // Con ratón se captura el puntero: mirar no gasta alfombrilla ni se sale de la ventana.
+            if (event.pointerType === "mouse") { void Promise.resolve(event.currentTarget.requestPointerLock?.()).catch(() => undefined); return; }
+            event.currentTarget.setPointerCapture(event.pointerId);
+            if (event.clientX < pad.left + pad.width * 0.45) {
+              if (finger.current) return;
+              finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+              setStick({ x: event.clientX - pad.left, y: event.clientY - pad.top, dx: 0, dy: 0 });
+            } else if (!gaze.current) gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            return;
+          }
           if (finger.current) return;
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -110,6 +138,10 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           controls.onPress(true);
         }}
         onPointerMove={(event) => {
+          if (activity.dual && event.pointerType === "mouse") {
+            if (document.pointerLockElement === event.currentTarget) controls.onLook(event.movementX, event.movementY);
+            return;
+          }
           if (gaze.current?.id === event.pointerId) {
             controls.onLook(event.clientX - gaze.current.x, event.clientY - gaze.current.y);
             gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -117,7 +149,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           }
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
-          point(event);
+          if (!activity.dual) point(event);
           if (stick) {
             const box = event.currentTarget.getBoundingClientRect();
             const [dx, dy] = [event.clientX - box.left - stick.x, event.clientY - box.top - stick.y];
@@ -131,10 +163,10 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         }}
         onPointerUp={(event) => release(event.pointerId)}
         onPointerCancel={(event) => release(event.pointerId)}
-        onContextMenu={(event) => event.preventDefault()}
+        onContextMenu={(event) => { event.preventDefault(); if (activity.dual) controls.onChoose("scope"); }}
       />
       {stick && <span className="act-stick" style={{ left: stick.x, top: stick.y }} aria-hidden="true"><i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} /></span>}
-      {aim && <span className="act-aim" style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}
+      {aim && activity.view !== "scope" && <span className={cn("act-aim", activity.dual && "is-dot")} style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}
       {arrows && (
         <div className="act-arrows" aria-label={`Flechas: ${arrows.left}. Puntos: ${arrows.score}`}>
           {Array.from({ length: arrows.total }, (_, i) => <i key={i} className={cn(i >= arrows.left && "is-used")} />)}
@@ -166,6 +198,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         ))}
         <div className="act-buttons">
           {activity.leave && <button type="button" className="act-btn" onClick={controls.onLeave}>{activity.leave}</button>}
+          {activity.extras?.map(({ id, label }) => <button key={id} type="button" className="act-btn" onClick={() => controls.onChoose(id)}>{label}</button>)}
           {activity.action && <button type="button" className="act-btn is-main" onClick={controls.onAction}>{activity.action}</button>}
         </div>
       </div>

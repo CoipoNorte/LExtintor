@@ -87,7 +87,7 @@ test("los focos de la planta noble sueltan monedas y con ellas se juega a la rul
   const casino = <T,>(read: (e: Casino) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
   await startRun(page);
   await expect(page.locator(".hud-coins")).toHaveCount(0);
-  await casino((e) => { e.debugJumpToFloor(24); e.npcs.length = 0; e.extinguisherType = "ABC"; e.extinguishFire(e.fires.find((f) => f.fireType === "A")); });
+  await casino((e) => { e.debugJumpToFloor(24); e.npcs.length = 0; const [fire] = e.fires; e.extinguisherType = fire.fireType === "C" ? "BC" : fire.fireType; e.extinguishFire(fire); });
   const won = await casino((e) => e.coins.left);
   expect(won).toBeGreaterThanOrEqual(2);
   expect(won).toBeLessThanOrEqual(4);

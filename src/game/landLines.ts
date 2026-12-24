@@ -1,5 +1,15 @@
 /** Lo que cuentan los vecinos de las afueras: viñedo, cocina, huerta y frutales. */
 export const LAND_LINES: Record<string, string[]> = {
+  Charco: [
+    "¡Alto! Contraseña. Es broma, no hay contraseña. Hay agua.",
+    "Mi pistola carga en la pila. La de Remojo, en el charco. Se nota en el olor.",
+    "La regla es fácil: si gotea, perdió. Si gotea y se ríe, empate.",
+  ],
+  Remojo: [
+    "Los castores no nos mojamos: nos entrenamos.",
+    "He construido una trinchera con mesas. Anya dice que son para comer. Discutimos.",
+    "Charco siempre avisa antes de disparar. Yo no se lo digo, pero gracias.",
+  ],
   Parra: [
     "Estas vides las plantó mi abuela con tres palos y mucha terquedad. Yo heredé las vides. Y lo otro.",
     "La uva no se empuja. Se la mira, se la deja al sol y se le habla poco, que se distrae.",

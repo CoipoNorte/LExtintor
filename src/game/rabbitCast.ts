@@ -174,6 +174,11 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
 
 /** Vecinos de las afueras: viñedo, cocina, huerta, frutales y los peques del comedor. */
 export const LAND_LOOKS: Record<string, RabbitLook> = {
+  // La pandilla del agua: Charco y Remojo juegan en el centro.
+  Charco: look({ fur: "#e8d3b0", light: "#fff6e4", mark: "#b88a5a", marking: "patch", ears: "half", eyes: "wide", brows: 1, girth: 1.02, height: 0.88, outfit: "stripes", cloth: "#5aa6d8", trim: "#fffaf0", head: "cap", headColor: "#e2543f", tempo: 1.2, bounce: 1.3 }),
+  Remojo: look({ species: "beaver", fur: "#8a5a3b", light: "#e6c49a", mark: "#4f3324", eyes: "round", brows: 1, girth: 1.12, height: 0.88, outfit: "overalls", cloth: "#7bc142", trim: "#ffe08a", head: "bandana", headColor: "#ffd24a", tempo: 1.1, bounce: 1.1 }),
+  Gota: look({ species: "sheep", fur: "#fbf5ea", light: "#fffdf6", mark: "#cfc4b2", ears: "lop", eyes: "lashes", girth: 1.1, height: 0.88, outfit: "dress", cloth: "#f29ab0", trim: "#fff3ea", head: "bow", headColor: "#7fc4e0", tempo: 1.1, bounce: 1.1 }),
+  Chubasco: look({ species: "cat", fur: "#8d939c", light: "#e8ebef", mark: "#5d636d", eyes: "sly", brows: 1, girth: 0.96, height: 0.9, outfit: "sweater", cloth: "#f2c33c", trim: "#4a5a6a", head: "beanie", headColor: "#4a5a6a", tempo: 1.25 }),
   Parra: look({ fur: "#d8c3dc", light: "#fbf3fb", mark: "#8f6aa0", earTips: true, ears: "long", eyes: "lashes", girth: 0.98, height: 1.04, outfit: "dress", cloth: "#7a4f6a", trim: "#f0d9a8", head: "straw", headColor: "#dcb964", gear: ["satchel"], tempo: 0.8 }),
   Corcho: look({ fur: "#8a6a50", light: "#e9d5bb", mark: "#5b4231", marking: "socks", ears: "lop", eyes: "sleepy", brows: 0, girth: 1.14, height: 0.96, outfit: "apron", cloth: "#6b3f52", trim: "#f0d9a8", head: "beret", headColor: "#5d6c3c", gear: ["mug"], tempo: 0.65, bounce: 0.6 }),
   Cazuela: look({ fur: "#f0dcc0", light: "#fffaf0", mark: "#c98f5e", marking: "patch", ears: "half", eyes: "happy", girth: 1.16, height: 1, outfit: "chef", cloth: "#fffaf0", trim: "#d9573f", head: "bandana", headColor: "#d9573f", gear: ["ladle"], tempo: 0.95 }),

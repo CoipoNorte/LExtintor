@@ -65,8 +65,12 @@ Hecho en 0.35:
 - Casino de los pisos 21 al 30: cada foco apagado suelta de dos a cuatro monedas. Con el piso despejado se juega a la ruleta y a las tragaperras.
 - Cambiar de extintor y calmar a alguien piden mantener el botón un segundo, con una barra que se llena.
 
+Hecho en 0.36:
+- Guerra de pistolas de agua. La empiezan Charco (conejo) y Remojo (castor) en el centro del Forestal, o desde el terrario de Anya.
+- Tres rondas en tercera persona con rifle a dos manos: andar, saltar, mesas de cobertura, disparo automático y porcentaje de mojado.
+- Mira en primera persona: medio segundo hasta el disparo y retroceso.
+
 # Pedido del 24-12-2026 (segunda tanda)
 
 Va después de la 0.33, por entregas.
 
-- [ ] Guerra de pistolas de agua contra los niños, en el centro de Forestal. La empiezan dos niños, un conejo y un castor, que juegan con pistolas de agua. En tercera persona: moverse, saltar, disparo automático y apuntado manual, porcentaje de mojado, mesas de cobertura. Con mira, primera persona como un francotirador: medio segundo hasta que sale el disparo, y retroceso. Nosotros llevamos un rifle de agua a dos manos; la manguera del extintor se oculta y se camina medio de lado.
