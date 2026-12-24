@@ -1,0 +1,49 @@
+import type { Page } from "@playwright/test";
+import { button, enterMode, expect, openMenu, test } from "./helpers";
+
+interface Point { x: number; z: number }
+interface Inner {
+  player: Point; npcs: Array<Point & { name: string }>; nav: { nearestFree(x: number, z: number): Point | null };
+  promptOptions: Array<{ id: string; label: string | null }>; promptChoice: string | null; promptLabel: string | null; actionCooldown: number;
+  arcade: { id: string; over: boolean; score: number; left: number } | null;
+  purse: { of(id: string): number; pin: string | null; earn(id: string, count: number): void };
+  playArcade(id: string): void;
+}
+const engine = <T,>(page: Page, read: (e: Inner) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
+const talk = (page: Page) => page.locator(".talk-layer");
+
+test.beforeEach(async ({ page }) => {
+  await openMenu(page);
+  await button(page, /^Iniciar turno/).click();
+  await enterMode(page, /^Forestal/);
+});
+
+test("un volantín da emblemas y Trébol los canjea por su insignia @clave", async ({ page }) => {
+  await engine(page, (e) => e.playArcade("kite"));
+  await expect.poll(() => engine(page, (e) => e.arcade?.id ?? null)).toBe("kite");
+  await engine(page, (e) => { e.arcade!.score = 40; e.arcade!.left = 0.01; });
+  await expect.poll(() => engine(page, (e) => e.purse.of("volantin"))).toBe(3);
+  await button(page, "Volver al prado").click();
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
+  await engine(page, (e) => e.purse.earn("volantin", 6));
+  await engine(page, (e) => { const n = e.npcs.find((o) => o.name === "Trébol")!; e.npcs = [n]; Object.assign(e.player, e.nav.nearestFree(n.x + 0.8, n.z + 0.3)); });
+  await expect.poll(() => engine(page, (e) => e.actionCooldown === 0 && /Trébol/.test(e.promptLabel ?? ""))).toBe(true);
+  await page.keyboard.press("KeyE", { delay: 80 });
+  const answers = talk(page).getByRole("group", { name: "Respuestas" });
+  const choose = (name: RegExp) => expect(async () => {
+    if (!await answers.getByRole("button", { name }).isVisible()) await page.keyboard.press("Space");
+    await answers.getByRole("button", { name }).click({ timeout: 4000 });
+  }).toPass();
+  await choose(/Canjear volantines \(9\)/);
+  await choose(/Insignia de volantín · 8/);
+  await expect.poll(() => engine(page, (e) => [e.purse.of("volantin"), e.purse.pin])).toEqual([1, "volantin"]);
+});
+
+test("los minijuegos nuevos abren, responden y se dejan", async ({ page }) => {
+  for (const id of ["chop", "stack", "skip", "coffee", "retro"]) {
+    await page.evaluate((game) => (window.__engine as unknown as Inner).playArcade(game), id);
+    await expect.poll(() => engine(page, (e) => e.arcade?.id ?? null)).toBe(id);
+    await button(page, "Dejarlo").click();
+    await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
+  }
+});

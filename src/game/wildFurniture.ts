@@ -69,6 +69,26 @@ export function buildStones(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll
   }
 }
 
+/** Embarcadero de salto: losas rectangulares bien ordenadas en cada orilla y un hito coral que se ve de lejos. */
+export function buildHop(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
+  const tones = ["#c9c3b1", "#b8b2a1", "#d6d0be"];
+  for (const s of [-1, 1]) {
+    const edge = s * (f.d / 2 - 0.5);
+    b.soft(g, 0, 0.075, edge, f.w + 0.12, 0.1, 1.06, "#8d8878", 0.03);
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) {
+      b.soft(g, (col - 1) * f.w / 3, 0.115 + roll(row * 3 + col + (s > 0 ? 6 : 0)) * 0.012, edge + (row - 0.5) * 0.5, f.w / 3 - 0.05, 0.08, 0.45, tones[(row + col) % 3], 0.025);
+    }
+    // Dos huellas y una punta de flecha marcan hacia dónde se salta.
+    for (const x of [-0.13, 0.13]) b.soft(g, x, 0.168, edge + s * 0.18, 0.13, 0.014, 0.21, "#e8644a", 0.006);
+    for (const x of [-1, 1]) b.soft(g, x * 0.1, 0.168, edge - s * 0.25, 0.28, 0.014, 0.09, "#e8644a", 0.006).rotation.y = x * s * 0.75;
+    // Hito: piedra coral con remate claro, a un lado para no estorbar.
+    const x = s * (f.w / 2 + 0.24);
+    b.taper(g, x, 0.27, edge, 0.23, 0.15, 0.5, "#e8644a", 7);
+    b.taper(g, x, 0.58, edge, 0.16, 0.05, 0.16, "#fff3da", 7);
+    b.hoop(g, x, 0.36, edge, 0.2, 0.022, "#fff3da").rotation.x = Math.PI / 2;
+  }
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 /** Tumba una pieza vertical hacia el rumbo `a`, `tilt` radianes desde la vertical. */
 function lean(mesh: THREE.Mesh, a: number, tilt: number) {

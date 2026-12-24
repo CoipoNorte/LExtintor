@@ -258,6 +258,7 @@ export function generateTutorialLevel(): LevelDef {
     hive: { w: 0.8, d: 0.7, h: 1.1, variant: 0 },
     plot: { w: 1.7, d: 1.1, h: 0.25, variant: 0 },
     tools: { w: 0.6, d: 0.6, h: 0.4, variant: 0 },
+    hop: { w: 1.5, d: 3.5, h: 0.2, variant: 0 },
     altar: { w: 3.5, d: 1.15, h: 0.9, variant: 0 },
     bigpine: { w: 1.4, d: 1.4, h: 11, variant: 0 },
     oak: { w: 1.4, d: 1.4, h: 11, variant: 0 },

@@ -62,7 +62,7 @@ export default function StartScreen({
           </div>
         )}
 
-        <button type="button" onClick={onOpenLevels} disabled={!ready} className="home-play">
+        <button type="button" onClick={onOpenLevels} disabled={!ready} className="home-play" data-pad-first>
           <span>
             <b>{!ready ? "Cargando…" : savedRun ? "Continuar turno" : "Iniciar turno"}</b>
             {ready && savedRun && <small>Piso {String(savedRun.floor).padStart(2, "0")} · {formatScore(savedRun.score)} pts</small>}

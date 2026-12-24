@@ -1,14 +1,15 @@
 import { usePeel } from "./peel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
-import { bindings, keyLabel, type LayoutProfile } from "@/game/controls";
+import { actLabel, swapLabel, type LayoutProfile } from "@/game/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
 import type { HudPrefs } from "@/game/storage";
 import { EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS } from "@/game/extinguishers";
 import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
 import Minimap from "./Minimap";
-import { BugIcon, ClockIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "./Icons";
+import { HAUL_NAMES } from "@/game/landLines";
+import { BugIcon, ClockIcon, HaulIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "./Icons";
 
 export interface ToastItem {
   id: number;
@@ -80,6 +81,15 @@ function useFleeting(text: string | null, complete: boolean): [shown: string | n
     return () => window.clearTimeout(timer);
   }, [key, complete, again]);
   return [!complete || key !== gone ? text : null, () => { setGone(null); setAgain((n) => n + 1); }];
+}
+
+/** Lo del bolsillo, sin repetir: cada cosa una vez, con su cuenta. */
+export function bagItems(hud: Pick<HudState, "bag" | "fruit">): Array<{ kind: string; count: number; name: string }> {
+  const items = [...new Set(hud.bag)].map((kind) => ({ kind, count: hud.bag.filter((k) => k === kind).length, name: HAUL_NAMES[kind as keyof typeof HAUL_NAMES] ?? kind }));
+  return hud.fruit > 0 ? [...items, { kind: "apple", count: hud.fruit, name: `${hud.fruit} de 5 frutas para una canasta` }] : items;
+}
+function BagStrip({ hud }: { hud: HudState }) {
+  return <>{bagItems(hud).map(({ kind, count, name }) => <span key={kind} role="img" className="hud-item" title={name} aria-label={name}><HaulIcon kind={kind} className="h-5 w-5" />{kind === "apple" ? `${count}/5` : count > 1 ? count : null}</span>)}</>;
 }
 
 /** El puntaje solo asoma cuando cambia; fijo, únicamente en la pausa. */
@@ -220,16 +230,17 @@ export default function GameHud({
         maxWidth: `calc((100% - ${scenario ? level?.landmarks ? "146px" : "108px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
         transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
-        {scenario?.duel ? <DuelScore duel={scenario.duel} /> : !scenario?.indoors && (
+        {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (
           <div className="hud-bar">
               <>
-                <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>
+                {!scenario?.indoors && <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>}
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
-                {!hud.shovel && <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
+                {!hud.shovel && !scenario?.indoors && <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
                   {hud.extinguisher}
                 </span>}
               </>
             {scenario?.companion && <span role="img" title={`${scenario.companion} te acompaña`} aria-label={`${scenario.companion} te acompaña`} className="hud-friend">{scenario.companionKind === "lola" ? <RabbitIcon className="h-5 w-5" /> : <FoxIcon className="h-5 w-5" />}</span>}
+            <BagStrip hud={hud} />
             <ScoreFlash value={hud.score} />
           </div>
         )}
@@ -266,10 +277,10 @@ export default function GameHud({
       {hud.activity?.caption && <Caption caption={hud.activity.caption} onSkip={activity.onSkip} />}
       {prompt && (
         <div className="hud-prompt">
-          <kbd>{keyLabel(bindings.interact)}</kbd>
+          <kbd>{actLabel()}</kbd>
           {hud.promptKind === "stairs" && <StairsIcon className="h-4 w-4" />}
           {prompt}
-          {hud.promptAlt && <span className="hud-swap"><kbd>Q</kbd>{hud.promptAlt}</span>}
+          {hud.promptAlt && <span className="hud-swap"><kbd>{swapLabel()}</kbd>{hud.promptAlt}</span>}
         </div>
       )}
       {scenario?.duel && scenario.duel.countdown > 0 && (

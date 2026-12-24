@@ -7,7 +7,7 @@ const FLY = 4;
 const COLORS = ["#f7b6c8", "#fff1b8", "#c7b4ec", "#ffd08a", "#fffaf0", "#f29a8a"];
 
 interface Flower { group: THREE.Group; x: number; z: number; delay: number; spin: number; way: number }
-interface Patch { x: number; z: number; age: number; flowers: Flower[] }
+interface Patch { x: number; z: number; age: number; life: number; flowers: Flower[] }
 
 /** Flores que nacen al regar el pasto y que al minuto se van volando. */
 export class Bloom {
@@ -37,12 +37,19 @@ export class Bloom {
 
   dry() { this.wet = 0; }
 
-  private grow(x: number, z: number) {
-    const flowers = Array.from({ length: 9 }, (_, i): Flower => {
+  /** Una flor suelta que dura poco: la dejan unas botas con semillas. */
+  sprout(x: number, z: number) {
+    if (this.patches.length > 16) return;
+    this.grow(x, z, 1);
+    this.patches[this.patches.length - 1].age = 0;
+    this.patches[this.patches.length - 1].life = 12;
+  }
+  private grow(x: number, z: number, count = 9) {
+    const flowers = Array.from({ length: count }, (_, i): Flower => {
       const a = i * 2.4;
       const r = 0.16 + Math.sqrt(i / 9) * 0.72;
       const group = new THREE.Group();
-      const paint = this.paints[i % this.paints.length];
+      const paint = this.paints[(count > 1 ? i : Math.floor(Math.random() * 6)) % this.paints.length];
       group.add(new THREE.Mesh(this.stem, this.green));
       for (let k = 0; k < 5; k++) {
         const petal = new THREE.Mesh(this.petal, paint);
@@ -57,8 +64,8 @@ export class Bloom {
       this.world.add(group);
       return { group, x: group.position.x, z: group.position.z, delay: i * 0.13, spin: Math.random() * 6, way: a };
     });
-    this.patches.push({ x, z, age: 0, flowers });
-    this.sound();
+    this.patches.push({ x, z, age: 0, life: BLOOM_LIFE, flowers });
+    if (count > 1) this.sound();
   }
 
   update(dt: number) {
@@ -67,14 +74,14 @@ export class Bloom {
       patch.age += dt;
       for (const { group, x, z, delay, spin, way } of patch.flowers) {
         const grown = Math.min(1, Math.max(0, (patch.age - delay) / 0.7));
-        const gone = Math.max(0, patch.age - BLOOM_LIFE - delay);
+        const gone = Math.max(0, patch.age - patch.life - delay);
         // Brotan con un rebote, se mecen y al final suben girando con la brisa.
         const size = (grown + Math.sin(grown * Math.PI) * 0.25) * (1 - Math.min(1, gone / FLY)) * 1.35;
         group.scale.setScalar(Math.max(0.001, size));
         group.position.set(x + Math.sin(gone * 1.6 + way) * gone * 0.22 + gone * 0.5, gone * gone * 0.16 + gone * 0.2, z + Math.cos(gone * 1.6 + way) * gone * 0.22 - gone * 0.25);
         group.rotation.set(Math.sin(patch.age * 1.7 + spin) * 0.09, spin + gone * 2.4, Math.cos(patch.age * 1.3 + spin) * 0.09);
       }
-      if (patch.age < BLOOM_LIFE + FLY + 1.4) continue;
+      if (patch.age < patch.life + FLY + 1.4) continue;
       for (const { group } of patch.flowers) group.removeFromParent();
       this.patches.splice(i, 1);
     }

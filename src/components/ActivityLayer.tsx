@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActivityHud } from "@/game/campActivities";
-import { bindings, keyLabel } from "@/game/controls";
+import { actLabel } from "@/game/controls";
 import { cn } from "@/utils/cn";
 import { PauseIcon } from "./Icons";
 
@@ -133,7 +133,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       <div className="act-low">
         {caption && !firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
         {result && <p key={result.text} className={cn("act-result", result.tone === "good" && "is-good")} role="status">{result.text}</p>}
-        {hint && <p className={cn("act-hint", hint === "¡AHORA!" && "is-now")}>{isTouch ? hint : hint.replace(/^Toca\b/, `Pulsa ${keyLabel(bindings.interact)}`)}</p>}
+        {hint && <p className={cn("act-hint", hint === "¡AHORA!" && "is-now")}>{isTouch ? hint : hint.replace(/^Toca\b/, `Pulsa ${actLabel()}`)}</p>}
         {meter && (
           <div className="act-meter" role="img" aria-label={meter.label ?? "Compás"}>
             {meter.to > meter.from && <i style={{ left: `${meter.from * 100}%`, width: `${(meter.to - meter.from) * 100}%` }} />}

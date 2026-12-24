@@ -77,7 +77,7 @@ test("Lola pide fotos: correr espanta al ave, ir despacio deja fotografiarla", a
     expect(await engine(page, (e) => e.arcade!.over)).toBe(true);
   }).toPass();
   await button(page, "Guardar la foto").click();
-  expect(await engine(page, (e) => [e.field.save.birds.size, e.field.photo, e.arcade])).toEqual([1, null, null]);
+  await expect.poll(() => engine(page, (e) => [e.field.save.birds.size, !e.field.photo, !e.arcade])).toEqual([1, true, true]);
 });
 
 test("Caléndula y el jugador llevan al bichito en camilla hasta la carpa", async ({ page }) => {
@@ -106,5 +106,5 @@ test("las hormigas se atrapan bajando el tarro", async ({ page }) => {
     expect(await engine(page, (e) => e.arcade!.caught)).toBeGreaterThan(0);
   }).toPass();
   await button(page, "Dejarlo").click();
-  expect(await engine(page, (e) => e.arcade)).toBeNull();
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
 });

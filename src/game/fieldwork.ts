@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildBird } from "./arcade/critters";
+import { birdOf } from "./arcade/critters";
 import type { Builder } from "./builder";
 import { BIRD_KINDS, BUG_KINDS, CALENDULA, PHOTO_FLED, PHOTO_MOVED, PHOTO_TIERS, photoTier, type BugKind } from "./fieldLines";
 import { storeField, type FieldSave } from "./fieldSave";
@@ -22,6 +22,9 @@ export const BUG_SPOTS: Spot[] = [
 export const ANT_HILLS: Spot[] = [{ x: 4.6, z: 10.4 }, { x: -38.6, z: 13.2 }, { x: 38.4, z: 10.6 }];
 export const AID_FRONT: Spot = { x: 6.6, z: -3.5 };
 
+/** Aves y bichos, más grandes que de verdad: desde la cámara tienen que verse. */
+export const WILD_BIRD = 1.45;
+export const WILD_BUG = 2.3;
 export const WARY = { near: 7, shot: 4, /** Por debajo de esta velocidad no la asustas. */ calm: 1.5, stay: 80 };
 /** Cuánto se inquieta un ave cada segundo, según lo cerca y lo deprisa que vayas. */
 export function alarm(distance: number, speed: number): number {
@@ -55,11 +58,14 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class FieldWork {
+  /** Ventajas ganadas: aves menos asustadizas y camilla más firme. */
+  hush = 1;
+  steady = 1;
   photo: Photo | null = null;
   rescue: Rescue | null = null;
   private host: FieldHost | null = null;
   private crumbs: Spot[] = [];
-  private bird: { key: number; rig: ReturnType<typeof buildBird>; ring: THREE.Mesh } | null = null;
+  private bird: { key: number; rig: ReturnType<typeof birdOf>; ring: THREE.Mesh } | null = null;
   private litter: { root: THREE.Group; bug: THREE.Group } | null = null;
   private patient: { key: number; mesh: THREE.Group } | null = null;
   private hills: { group: THREE.Group; ants: THREE.InstancedMesh } | null = null;
@@ -132,7 +138,7 @@ export class FieldWork {
     const { rescue } = this;
     if (rescue?.phase !== "carry") return false;
     if (rescue.stagger > 0) { rescue.stagger = Math.max(0, rescue.stagger - dt); rescue.sway = Math.max(0, rescue.sway - dt); return false; }
-    rescue.sway = Math.max(0, rescue.sway + swayRate(speed, turn) * dt);
+    rescue.sway = Math.max(0, rescue.sway + swayRate(speed, turn) * this.steady * dt);
     if (rescue.sway < 1) return false;
     rescue.sway = 0.9;
     rescue.stagger = LITTER.stagger;
@@ -225,7 +231,7 @@ export class FieldWork {
       return;
     }
     const near = dist(photo.spot, host.player);
-    photo.alert = Math.max(0, photo.alert + alarm(near, speed) * dt);
+    photo.alert = Math.max(0, photo.alert + (alarm(near, speed) > 0 ? alarm(near, speed) * this.hush : -0.5) * dt);
     if (near > WARY.near) photo.left -= dt;
     const fled = photo.alert >= 1;
     if (!fled && photo.left > 0) return;
@@ -307,16 +313,17 @@ export class FieldWork {
     if (!photo || !host) return;
     if (!this.bird) {
       const kind = BIRD_KINDS[photo.species];
-      const rig = buildBird(host.builder, kind.coat, kind.belly, kind.wing);
-      rig.root.scale.setScalar(0.8 * kind.size);
-      const ring = host.builder.hoop(host.group, 0, 0.09, 0, 0.62, 0.025, "#8fc97a");
+      const rig = birdOf(host.builder, kind);
+      rig.root.scale.setScalar(WILD_BIRD * kind.size);
+      const ring = host.builder.hoop(host.group, 0, 0.09, 0, 1.05, 0.04, "#8fc97a");
       ring.rotation.x = Math.PI / 2;
       ring.material = new THREE.MeshBasicMaterial({ color: "#8fc97a", transparent: true, opacity: 0.7 });
       host.group.add(rig.root);
       this.bird = { key: photo.species, rig, ring };
     }
     const { rig, ring } = this.bird;
-    const base = 0.24 * BIRD_KINDS[photo.species].size;
+    const base = rig.stand * WILD_BIRD * BIRD_KINDS[photo.species].size;
+    if (!photo.from) host.fx.glow(photo.spot.x, 0.09, photo.spot.z, 2.6 + Math.sin(this.time * 3) * 0.2, 0.3, true);
     const { root } = rig;
     if (photo.from) {
       const k = photo.fled / 1.3;
@@ -343,6 +350,7 @@ export class FieldWork {
     if (!show || !host) return;
     if (!this.patient) {
       const mesh = buildBug(host.builder, BUG_KINDS[rescue!.bug], true);
+      mesh.scale.multiplyScalar(WILD_BUG / 1.25);
       host.group.add(mesh);
       this.patient = { key: rescue!.bug, mesh };
     }
@@ -422,13 +430,18 @@ export function buildBug(b: Builder, kind: BugKind, hurt: boolean): THREE.Group 
   const root = new THREE.Group();
   const wings: THREE.Object3D[] = [];
   const hinge = (side: number, build: (g: THREE.Group) => void, lift = 0.3) => { const g = new THREE.Group(); g.position.set(side * 0.03, 0.1, 0); g.userData.side = side; g.rotation.z = side * lift; build(g); root.add(g); wings.push(g); };
-  const { body, wing, spot } = kind;
+  const { body, wing, spot, horns = 1 } = kind;
   if (kind.shape === "beetle") {
     const shell = b.sphere(root, 0, 0.09, -0.03, 0.12, wing, 0.62); shell.scale.z *= 1.35;
     b.box(root, 0, 0.165, -0.04, 0.008, 0.01, 0.25, spot);
     b.sphere(root, 0, 0.09, 0.14, 0.075, body, 0.8);
     for (const s of [-1, 1]) for (const z of [-0.1, 0.02]) b.sphere(root, s * 0.06, 0.135, z, 0.03, spot, 0.5);
-    for (const s of [-1, 1]) { const horn = b.hoop(root, s * 0.055, 0.12, 0.23, 0.07, 0.014, body, Math.PI * 0.8); horn.rotation.set(Math.PI / 2, 0, s > 0 ? -0.6 : 0.6 + Math.PI * 0.2); hinge(s, (g) => { b.sphere(g, s * 0.13, 0.02, -0.05, 0.11, "#eef6f2", 0.12); }, 0); }
+    for (const s of [-1, 1]) { const horn = b.hoop(root, s * 0.055, 0.12, 0.19 + 0.04 * horns, 0.07, 0.014, body, Math.PI * 0.8); horn.scale.y *= horns; horn.rotation.set(Math.PI / 2, 0, s > 0 ? -0.6 : 0.6 + Math.PI * 0.2); hinge(s, (g) => { b.sphere(g, s * 0.13, 0.02, -0.05, 0.11, "#eef6f2", 0.12); }, 0); }
+  } else if (kind.shape === "bee") {
+    const tail = b.sphere(root, 0, 0.14, -0.08, 0.14, body, 0.92); tail.scale.z *= 1.3;
+    for (const z of [-0.2, -0.1]) { const band = b.hoop(root, 0, 0.14, z, z < -0.15 ? 0.1 : 0.135, 0.018, spot); band.rotation.x = 0; }
+    b.sphere(root, 0, 0.17, 0.05, 0.125, body);
+    for (const s of [-1, 1]) { hinge(s, (g) => { for (const [z, r] of [[0.02, 0.15], [-0.08, 0.11]]) { const w = b.sphere(g, s * r, 0.12, z, r, wing, 0.09); w.scale.z *= 0.5; } }, 0.35); for (const z of [-0.08, 0.03]) b.sphere(root, s * 0.09, 0.05, z, 0.03, "#2b211c"); }
   } else {
     const long = kind.shape === "dragonfly";
     const trunk = b.sphere(root, 0, 0.1, long ? -0.12 : 0, long ? 0.042 : 0.05, body); trunk.scale.z *= long ? 4.4 : 2.6;
@@ -437,7 +450,7 @@ export function buildBug(b: Builder, kind: BugKind, hurt: boolean): THREE.Group 
       for (const [z, r] of long ? [[0.05, 0.17], [-0.05, 0.16]] : [[0.07, 0.15], [-0.08, 0.12]]) { const w = b.sphere(g, s * r, 0.01, z, r, wing, 0.09); w.scale.z *= long ? 0.32 : 0.85; b.sphere(g, s * r * 1.25, 0.022, z, r * (long ? 0.12 : 0.27), spot, 0.2); }
     });
   }
-  const z = kind.shape === "beetle" ? 0.2 : 0.13;
+  const z = kind.shape === "beetle" ? 0.2 : kind.shape === "bee" ? 0.17 : 0.13;
   b.sphere(root, 0, 0.13, z, 0.062, body);
   for (const s of [-1, 1]) {
     b.sphere(root, s * 0.034, 0.15, z + 0.042, 0.024, "#fffdf6"); b.sphere(root, s * 0.034, 0.152, z + 0.06, 0.013, "#231a17");

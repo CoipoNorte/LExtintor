@@ -247,6 +247,8 @@ export class Cinematic3D {
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    // Sin esto, el lienzo recién redimensionado se ve negro un instante.
+    if (this.elapsed > 0) this.renderer.render(this.scene, this.camera);
   }
 
   // ------------------------------------------------------------- textures

@@ -54,7 +54,7 @@ export function IntroCinematic({
 }
 
 const FLIGHTS = {
-  forest: { chip: "Campamento Forestal", title: "Respira. Ya estás en el bosque.", steps: [] as string[] },
+  forest: { chip: "Campamento Araucana", title: "Respira. Ya estás en el bosque.", steps: [] as string[] },
   ancient: { chip: "Bosque antiguo", title: "Mira hacia arriba. Aquí nadie tiene prisa.", steps: [] as string[] },
   tutorial: { chip: "Experiencia guiada", title: "El Conejo Científico te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },
 };

@@ -233,6 +233,28 @@ function addClothes(add: Add, l: RabbitLook) {
       add(box, l.trim, [0, 0.225, 0.229], [0.13, 0.06, 0.012], [0.28, 0, 0]);
       break;
   }
+  if (l.outfit === "dress") {
+    // Lazo a la cintura.
+    add(band, l.trim, [0, 0.262, 0], [0.24, 0.2, 0.224]);
+    for (const sx of [-1, 1]) add(dot, l.trim, [sx * 0.036, 0.268, 0.226], [0.036, 0.022, 0.014], [0, 0, sx * 0.35]);
+  }
+  if (l.outfit === "turnout") {
+    // Chaquetón de intervención cerrado: tapeta con broches, reflectantes, bolsillos y cuello alto.
+    const dark = "#243d52";
+    const trim = l.cloth === "#2f5066" ? dark : "#8f2d24";
+    add(COAT, l.cloth, [0, 0.12, 0], [0.246, 0.37, 0.232]);
+    for (const y of [0.18, 0.335]) {
+      const r = y < 0.2 ? 1.05 : 0.945;
+      for (const [dy, h, color, more] of [[0, 0.046, l.trim, 0], [0, 0.02, "#e6edef", 0.004]] as const) add(HOOP, color, [0, y + dy, 0], [0.246 * r + more, h, 0.232 * r + more]);
+    }
+    add(box, trim, [0, 0.255, 0.224], [0.07, 0.27, 0.026], [-0.12, 0, 0]);
+    for (const y of [0.15, 0.255, 0.3]) add(box, "#d8b25a", [0, y, 0.248 - Math.max(0, y - 0.2) * 0.16], [0.05, 0.013, 0.012]);
+    for (const sx of [-1, 1]) {
+      add(box, trim, [sx * 0.125, 0.252, 0.192], [0.082, 0.06, 0.024], [-0.1, sx * 0.55, 0]);
+      add(box, l.cloth, [sx * 0.127, 0.279, 0.198], [0.09, 0.02, 0.026], [-0.1, sx * 0.55, 0]);
+    }
+    if (!l.gear.includes("scarf")) add(ring, trim, [0, 0.478, 0.008], [0.13, 0.122, 0.26], [Math.PI / 2, 0, 0]);
+  }
   if (l.outfit === "sheet") {
     // Sábana hasta el suelo, con el bajo ondulado y un remiendo.
     add(torso, l.cloth, at, [0.232, 0.27, 0.216]);
@@ -425,6 +447,12 @@ function addHeadgear(add: Add, l: RabbitLook) {
   }
 }
 
+const lathe = (points: Array<[number, number]>) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 24);
+const COAT = lathe([[0.82, 0], [1, 0.01], [1.03, 0.1], [1.01, 0.3], [0.96, 0.52], [0.86, 0.72], [0.7, 0.88], [0.48, 0.98], [0.2, 1.01]]);
+const HOOP = lathe([[0.9, -0.5], [1, -0.5], [1, 0.5], [0.9, 0.5]]);
+const HELMET = lathe([[1, 0], [1.01, 0.18], [0.95, 0.48], [0.81, 0.74], [0.56, 0.93], [0.28, 1.01], [0, 1.03]]);
+const BRIM = lathe([[0.9, -0.05], [1.12, -0.07], [1.27, -0.13], [1.31, -0.09], [1.27, -0.03], [1.13, 0.03], [0.9, 0.06]]);
+
 /** Gorro o casco de uniforme. Sustituye al accesorio de cabeza del personaje. */
 function addUniform(add: Add, costume: RabbitCostume) {
   if (costume === "cocinero") {
@@ -439,11 +467,14 @@ function addUniform(add: Add, costume: RabbitCostume) {
     add(box, "#c1272d", [0, 0.865, 0.18], [0.035, 0.1, 0.03], [-0.55, 0, 0]);
     add(box, "#c1272d", [0, 0.865, 0.181], [0.1, 0.035, 0.03], [-0.55, 0, 0]);
   } else if (costume === "overol") {
-    // Casco de bombero: ala ancha detrás, cresta y escudo dorado.
-    add(dome, "#c9402f", [0, 0.775, 0.01], [0.222, 0.175, 0.205]);
-    add(drum, "#a53022", [0, 0.785, -0.015], [0.262, 0.024, 0.265]);
-    add(box, "#a53022", [0, 0.92, 0], [0.035, 0.07, 0.26]);
-    add(sphere, "#f5d25a", [0, 0.855, 0.182], [0.052, 0.062, 0.022], [-0.45, 0, 0]);
+    // Casco de cuero como el de Momo: banda, ala que baja por detrás, nervios y escudo.
+    add(HELMET, "#c9402f", [0, 0.768, 0.005], [0.225, 0.2, 0.212], [-0.05, 0, 0]);
+    add(drum, "#263c50", [0, 0.785, 0.005], [0.232, 0.03, 0.218], [-0.05, 0, 0]);
+    add(BRIM, "#a53022", [0, 0.772, -0.02], [0.225, 0.225, 0.236], [-0.13, 0, 0]);
+    for (const a of [-0.84, -0.42, 0, 0.42, 0.84]) add(arc, "#a53022", [0, 0.8, 0.004], a ? [0.216, 0.174, 0.12] : [0.218, 0.182, 0.24], [0, Math.PI / 2 + a, 0]);
+    add(sphere, "#263c50", [0, 0.862, 0.202], [0.064, 0.07, 0.024], [-0.45, 0, 0]);
+    add(dot, "#f5d25a", [0, 0.856, 0.224], [0.026, 0.026, 0.01], [-0.45, 0, 0]);
+    add(dot, "#f5d25a", [0.003, 0.882, 0.214], [0.013, 0.028, 0.009], [-0.45, 0, -0.16]);
   }
 }
 
@@ -520,6 +551,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     transform(colorize(capsule, sleeve), [0, -0.075, 0], [0.053, 0.052, 0.053]),
     transform(colorize(sphere, paw), [0, -0.175, 0.004], [0.052, 0.05, 0.052]),
     // Mangas remangadas: vuelta en el codo y antebrazo al aire.
+    ...(l.outfit === "turnout" ? [piece(drum, l.trim, [0, -0.105, 0], [0.056, 0.046, 0.056]), piece(drum, "#e6edef", [0, -0.105, 0], [0.0585, 0.02, 0.0585])] : []),
     ...(rolled ? [piece(ring, l.outfit === "office" ? "#ffffff" : l.cloth, [0, -0.095, 0], [0.053, 0.053, 0.09], [Math.PI / 2, 0, 0]), piece(capsule, l.fur, [0, -0.128, 0.002], [0.047, 0.03, 0.047])] : []),
   ]]));
   // Los objetos se colocan en coordenadas del cuerpo y se pasan a las del brazo en reposo.

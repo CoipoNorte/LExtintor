@@ -547,6 +547,25 @@ export class CampLife {
     this.care("douse");
   }
 
+  isLit(spot: CampSpot) { return spot.kind === "fire" && this.lit.has(spot.item.id); }
+  /** Fogata encendida a la que llega el chorro. */
+  litNear(x: number, z: number, facing: number): CampSpot | null {
+    return this.spots.find((s) => {
+      const d = Math.hypot(s.x - x, s.z - z);
+      return this.isLit(s) && d < 3.1 && (d < 0.9 || ((s.x - x) * Math.sin(facing) + (s.z - z) * Math.cos(facing)) / d > 0.55);
+    }) ?? null;
+  }
+  private damp = 0;
+  /** Agua sobre la fogata: chisporrotea, echa vapor y se apaga. */
+  wet(spot: CampSpot, dt: number) {
+    if (!this.isLit(spot)) return;
+    this.damp += dt;
+    this.host.puffs.spawn(spot.x + rand(-0.2, 0.2), 0.35, spot.z + rand(-0.2, 0.2), rand(-0.3, 0.3), rand(0.8, 1.6), rand(-0.3, 0.3), rand(0.8, 1.4), 0xf3efe6, 0.2, 0.7, 0.4);
+    if (this.damp < 0.9) return;
+    this.damp = 0;
+    this.putOut(spot);
+  }
+
   /** Apaga las fogatas: antes de una oleada no queda ni una brasa. */
   douse() {
     this.lit.clear();

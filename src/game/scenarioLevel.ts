@@ -249,8 +249,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   // Vida del centro: mesas, asadores y solo 4 troncos. Todo queda separado
   // entre sí para que se pueda rodear cada pieza sin quedar atrapado.
   const centerLife: FurnitureDef[] = [
-    { id: "forest-center-picnic-0", kind: "picnic", x: cx - 3.4, z: cz + 3.6, w: 2.1, d: 1.5, h: 0.74, rot: 0.12, room: 0, burnable: false, variant: 0 },
-    { id: "forest-center-picnic-1", kind: "picnic", x: cx + 3.5, z: cz - 3.3, w: 2.1, d: 1.5, h: 0.74, rot: -0.1, room: 0, burnable: false, variant: 1 },
+    { id: "forest-center-picnic-0", kind: "picnic", x: cx - 3.2, z: cz + 3.6, w: 2.1, d: 1.5, h: 0.74, rot: 0.12, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-picnic-1", kind: "picnic", x: cx + 3.4, z: cz - 3.3, w: 2.1, d: 1.5, h: 0.74, rot: -0.1, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-grill-0", kind: "grill", x: cx - 3.7, z: cz + 8.1, w: 1.5, d: 0.85, h: 0.95, rot: -0.9, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 2.47, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-log-0", kind: "log", x: cx + 4.4, z: cz + 2.6, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
@@ -269,7 +269,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
     z: cz - 18.6,
     w: 2.4,
     d: 2.4,
-    h: 4.2,
+    h: 5.5,
     rot: 0,
     room: 0,
     burnable: false,
@@ -279,7 +279,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   // Segunda torre, al norte: desde aquí el campamento se ve de frente. El
   // arroyo le pasa por detrás.
   furniture.push({
-    id: "forest-tower-north", kind: "tower", x: cx + 7.6, z: cz + 18.2, w: 2.4, d: 2.4, h: 4.2, rot: 0, room: 0, burnable: false, variant: 1,
+    id: "forest-tower-north", kind: "tower", x: cx + 7.6, z: cz + 18.2, w: 2.4, d: 2.4, h: 5.5, rot: 0, room: 0, burnable: false, variant: 1,
   });
   // Río: tramos de agua entre los bordes y todos los puentes. El agua bloquea
   // el paso; solo se cruza por los puentes (madera o cuerda).
@@ -386,7 +386,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   const picnicSpots: Array<{ x: number; z: number; rot: number }> = [
     { x: -21, z: 16.5, rot: 0.15 },
     { x: 17, z: 19, rot: -0.2 },
-    { x: -27, z: 12.5, rot: 0.5 },
+    { x: -26.6, z: 12.4, rot: 0.5 },
     { x: 21, z: 3, rot: 0.1 },
     { x: -20, z: -18, rot: 0.3 },
     { x: 9, z: -18.5, rot: -0.15 },
@@ -413,7 +413,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   const campDecor: Array<{ kind: FurnitureKind; x: number; z: number; w: number; d: number; h: number; rot: number; variant: number }> = [
     { kind: "target", x: -29.4, z: 14.4, w: 1.2, d: 0.6, h: 1.9, rot: 0.1, variant: 0 },
     { kind: "target", x: 29.4, z: 16.2, w: 1.2, d: 0.6, h: 1.9, rot: -1.45, variant: 1 },
-    { kind: "target", x: -26.0, z: 20.0, w: 1.2, d: 0.6, h: 1.9, rot: 1.4, variant: 2 },
+    { kind: "target", x: -26.0, z: 20.15, w: 1.2, d: 0.6, h: 1.9, rot: 1.4, variant: 2 },
     { kind: "canoe", x: -8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: 0.05, variant: 0 },
     { kind: "canoe", x: 8.5, z: -10.55, w: 3.2, d: 0.95, h: 0.45, rot: -0.05, variant: 1 },
     { kind: "canoe", x: -7.5, z: -17.45, w: 3.2, d: 0.95, h: 0.45, rot: 0.06, variant: 2 },
@@ -604,7 +604,31 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   };
   // Las afueras llevan su propio azar: el campamento de siempre no se mueve.
   plantLands(level, random(0x1a4d5));
+  clearWays(level);
   return level;
+}
+
+/** Hueco cómodo entre dos bultos: cabe quien juega sin rozar. */
+export const ELBOW_ROOM = 0.95;
+/** Lo que crece suelto se quita donde estorba: torres, losas de salto, arcos y pasos estrechos entre objetos. */
+function clearWays(level: LevelDef) {
+  const loose = (f: FurnitureDef) => !f.burnable && (f.kind === "tree" || f.kind === "rock" || f.kind === "crate" || f.kind === "stump" || f.kind === "pine" && Math.abs(f.x) < LAND.w / 2 && Math.abs(f.z) < LAND.d / 2);
+  const fixed = level.furniture.filter((f) => !loose(f));
+  const solid = fixed.map((f) => ({ f, box: furnitureCollider(f) })).filter((o) => o.box && o.f.kind !== "water");
+  level.furniture = level.furniture.filter((f) => {
+    if (!loose(f)) return true;
+    for (const o of fixed) {
+      const far = Math.hypot(o.x - f.x, o.z - f.z);
+      // Alrededor de la torre no hay copas que tapen la vista, y delante se llega andando.
+      if (o.kind === "tower" && (far < 4.6 || Math.abs(o.x - f.x) < 1.8 && f.z > o.z && f.z - o.z < 6)) return false;
+      if (o.kind === "hop" && far < 2.7 || o.kind === "arch" && far < 2.6) return false;
+    }
+    const box = furnitureCollider(f);
+    return !box || solid.every(({ box: b }) => {
+      const gap = Math.hypot(Math.max(0, Math.abs(b!.x - box.x) - (b!.w + box.w) / 2), Math.max(0, Math.abs(b!.z - box.z) - (b!.d + box.d) / 2));
+      return gap >= ELBOW_ROOM;
+    });
+  });
 }
 
 /** Comprueba que el jugador y todos los puntos de foco tengan una posición de tiro. */

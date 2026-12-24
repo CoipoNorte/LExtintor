@@ -237,7 +237,7 @@ test("el arco y las canoas se abren, se juegan y se cierran", async ({ page }) =
   await page.keyboard.up("KeyE");
   await expect(page.locator(".act-stats")).toContainText("Flechas4");
   await leave(page, "Dejarlo");
-  await expect.poll(() => engine(page, (e) => e.arcade)).toBeNull();
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
 
   const boat = await spot(page, "canoe");
   await act(page, /canoas/, boat.x, boat.z + 1.1);
@@ -254,7 +254,7 @@ test("los juegos de bichos piden compañía y se juegan con Lola", async ({ page
   const house = await spot(page, "birds");
   await act(page, /pájaros/, house.x + 0.8, house.z + 0.5);
   await expect(page.locator(".act-caption")).toContainText("Lola o Anya");
-  expect(await engine(page, (e) => e.arcade)).toBeNull();
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
 
   await engine(page, (e) => { e.changePlace("camp"); e.setMate("lola"); e.changePlace("trail"); });
   await chat(page, "Lola");
@@ -276,6 +276,6 @@ test("los juegos de bichos piden compañía y se juegan con Lola", async ({ page
     await expect.poll(() => engine(page, (e) => e.arcade?.id)).toBe(id);
     await expect(page.locator(".act-stats")).toBeVisible();
     await leave(page, "Dejarlo");
-    await expect.poll(() => engine(page, (e) => e.arcade)).toBeNull();
+    await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
   }
 });

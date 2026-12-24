@@ -7,7 +7,7 @@ export const FURNITURE_LABELS: Partial<Record<FurnitureKind, string>> = {
   fireplace: "Chimenea", bunk: "Litera", trophies: "Vitrina de trofeos", campmap: "Mapa del campamento",
   tree: "Árbol", pine: "Pino", log: "Tronco", stump: "Tocón", rock: "Roca", tent: "Carpa", cabin: "Casona", grill: "Asador", campfire: "Fogata", crate: "Cajas", arch: "Arco de entrada",
   picnic: "Mesa de pícnic", target: "Diana", canoe: "Canoa", fishing: "Puesto de pesca", tower: "Mirador",
-  crossing: "Puente de troncos", ring: "Aro de piedra", araucaria: "Araucaria", bigpine: "Pino gigante", oak: "Roble gigante",
+  crossing: "Puente de troncos", hop: "Losas de salto", ring: "Aro de piedra", araucaria: "Araucaria", bigpine: "Pino gigante", oak: "Roble gigante",
   lodge: "Cabaña", vine: "Vides", cask: "Barrica", longtable: "Mesa larga", carrots: "Zanahorias", fruittree: "Árbol frutal", well: "Pozo", scarecrow: "Espantapájaros", stall: "Puesto de la huerta", signpost: "Cartel", pot: "Olla gigante",
   blanket: "Manta de pícnic", court: "Cancha de paletas", quilt: "Colcha de mirar nubes", gallery: "Puesto de arco", snailtrack: "Pista de caracoles", birdhouse: "Casita de pájaros", hive: "Colmena", plot: "Bancal", tools: "Herramientas de jardín",
 };

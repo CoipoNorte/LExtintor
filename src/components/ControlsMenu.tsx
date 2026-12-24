@@ -247,8 +247,18 @@ export default function ControlsMenu({
             </p>
           </div>
           <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-ink-soft/65">
-            Stick izquierdo: moverte · RT o A: rociar · X, Y o B: interactuar · LB: cambiar extintor.
+            <b>Partida:</b> palanca izquierda o cruceta, moverte; derecha, mirar y apuntar; A, interactuar; X o RT, rociar; Y o LB, cambiar extintor; RB, otra opción; B, dejar un rato libre; Start, pausa; Atrás, mapa.
           </p>
+          <p className="mt-1 px-1 text-[12px] leading-relaxed text-ink-soft/65">
+            <b>Menús:</b> palanca o cruceta para elegir, A para aceptar, B para volver, palanca derecha para desplazarte.
+          </p>
+          <p className="mt-2 px-1 font-display text-[13px] font-bold">Rapidez al mirar</p>
+          <div className="mt-1 grid grid-cols-3 gap-1.5">
+            {([[0.6, "Suave"], [1, "Normal"], [1.6, "Rápida"]] as const).map(([speed, label]) => (
+              <button key={speed} type="button" aria-pressed={controls.padSpeed === speed} onClick={() => onChange({ ...controls, padSpeed: speed })}
+                className={cn("btn-chunky px-1 py-2 text-[13px]", controls.padSpeed === speed ? "bg-fire text-cream" : "bg-cream text-ink")}>{label}</button>
+            ))}
+          </div>
         </MenuSection>
 
         <MenuSection title="Rendimiento" icon={RestartIcon}>

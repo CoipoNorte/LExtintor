@@ -9,7 +9,7 @@ import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
 import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./habits";
-import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentTheme } from "./tentLevel";
+import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
 import { misuseOf } from "./extinguishers";
@@ -23,6 +23,7 @@ import { BUU_AFTER, buuCorner } from "./buu";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
+import { emptyPad, readPad, type PadButton, type PadState } from "./pad";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { copyGeometry, mergeSolid } from "./mergeSolid";
@@ -53,7 +54,10 @@ import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
 import { AncientSky } from "./ancientSky";
+import { amount, findOffer, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
+import { buildPin } from "./pins";
 import { NatureGuide } from "./natureGuide";
+import { Sighting } from "./sighting";
 import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOLA_JOIN, LOLA_LEAVE, LOLA_WITH, TRAIL_FOLK, type NatureTopic } from "./natureLines";
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
 import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
@@ -62,6 +66,7 @@ import { ARCADE_NAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } f
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
+import { cameraTop, Ceiling } from "./ceiling";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
@@ -248,6 +253,11 @@ export interface HudState {
   treat: HeroKind;
   /** El turno ya no cuenta para los récords. */
   xUsed: boolean;
+  /** Lo que se lleva en el bolsillo, y las frutas sueltas. */
+  bag: string[];
+  fruit: number;
+  /** Emblemas ganados. */
+  tokens: Array<{ id: TokenId; count: number }>;
 }
 
 export interface LevelInfo {
@@ -556,7 +566,12 @@ const MAX_FIRES = 12;
 export const SWAP_KEY = "KeyQ";
 const MAX_CHEESES = 3;
 const CHEESE_RANGE = 2.0;
+/** Segundos que dura el salto de un arroyo. */
+const LEAP_TIME = 0.55;
 const WALL_H = 1.0;
+/** Mantas, colchas, canchas y carpas: las losas de los caminos llegan a 0,1 de alto y las tapaban. */
+const FLAT_KINDS: ReadonlySet<string> = new Set(["blanket", "quilt", "court", "tent", "cabin", "lodge", "snailtrack", "plot"]);
+const FLAT_LIFT = 0.06;
 const GRAVITY = -9.5;
 /** Distancia (m) a la que dejan de oírse los pasos ajenos y el fuego. */
 const STEP_HEARING = 2.4;
@@ -705,12 +720,8 @@ export class GameEngine {
   private promptCheese: CheeseEntity | null = null;
   private interactHeld = false;
   private interactQueued = false;
-  private padInput = { x: 0, y: 0 };
-  private padSpray = false;
-  private padInteract = false;
-  private padInteractPrev = false;
-  private padSwapPrev = false;
-  private padSwitchPrev = false;
+  private pad: PadState = emptyPad();
+  private padStale = false;
   private rescuedCount = 0;
   private promptNpc: GameNpc | null = null;
   private actionCooldown = 0;
@@ -782,6 +793,8 @@ export class GameEngine {
   /** Compañía elegida: se conserva al cambiar de sitio. */
   private mate: HelperKind | null = null;
   private guide: NatureGuide | null = null;
+  /** Ave o bicho que se está señalando. */
+  private sighting: Sighting | null = null;
   private sky: AncientSky | null = null;
   private giants: Giants | null = null;
   private ancientSeen = false;
@@ -894,6 +907,8 @@ export class GameEngine {
   private shovelHeld = false;
   private viewCam = new ViewCam();
   private seeThrough: SeeThrough | null = null;
+  /** Solo bajo techo; se ve cuando la cámara está dentro. */
+  private ceiling: Ceiling | null = null;
   private dragAt: { id: number; x: number; y: number } | null = null;
   private pixelRatio = 1;
   private maxPixelRatio = 1;
@@ -1013,6 +1028,8 @@ export class GameEngine {
 
     this.rig = createHero(this.mobile, this.heroId);
     this.actorsGroup.add(this.rig.root);
+    this.wearPin();
+    this.usePerks();
 
     // DOM overlay for off-screen indicators and the target HP bar.
     this.overlay = document.createElement("div");
@@ -1039,7 +1056,8 @@ export class GameEngine {
     }
     this.fadeEl = document.createElement("div");
     this.fadeEl.className = "engine-fade";
-    this.overlay.appendChild(this.fadeEl);
+    this.ghostEl.className = "engine-ghost";
+    this.overlay.append(this.ghostEl, this.fadeEl);
     container.appendChild(this.overlay);
     this.veil = new Veil(container);
 
@@ -1119,6 +1137,8 @@ export class GameEngine {
     this.setHorizon(false);
     this.seeThrough?.dispose();
     this.seeThrough = null;
+    this.ceiling?.dispose();
+    this.ceiling = null;
     for (const child of [...this.levelGroup.children]) this.levelGroup.remove(child);
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
@@ -1169,6 +1189,7 @@ export class GameEngine {
     for (const { kit } of this.helpers) kit?.dispose();
     this.helpers = [];
     this.guide = null;
+    this.sighting = null;
     this.sky?.dispose();
     this.sky = null;
     this.giants?.dispose();
@@ -1303,12 +1324,16 @@ export class GameEngine {
       if (item.kind === "ball" || wild && GIANT_KINDS.has(item.kind)) continue;
       const from = g.children.length;
       buildFurniture(b, g, item, level.seed);
+      // Lo que se extiende en el suelo va por encima de la última losa del camino.
+      if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
       this.markElement(from);
     }
     this.colliders = levelColliders(level);
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
     this.stepY = this.stepV = 0;
     this.grounded = true;
+    this.leap = null;
+    this.soakAt = null;
     if (scenario) this.nav = new NavGrid(level.width, level.depth, this.colliders);
     if (!scenario) this.buildPortalMarkings();
     if (!scenario || cabin) this.buildWallArt();
@@ -1321,6 +1346,14 @@ export class GameEngine {
     }
     this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    const roofed = !scenario || cabin;
+    if (roofed) {
+      this.ceiling = new Ceiling(level, place === "tent" && level.lodge === undefined ? "tent" : scenario ? "wood" : "office", wallH);
+      this.scene.add(this.ceiling.group);
+    }
+    this.viewCam.top = this.ceiling ? cameraTop(this.ceiling.style, level.width) : null;
+    const thick = level.walls.filter((wall) => (wall.h ?? wallH) > 0.3);
+    this.viewCam.solid = roofed ? (x, z) => thick.some((wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.16 && Math.abs(z - wall.z) < wall.d / 2 + 0.16) || Math.abs(x) > level.width / 2 - 0.1 || z < -level.depth / 2 + 0.1 || !tutorial && z > level.depth / 2 - 0.1 : null;
     this.xStation = null;
     this.syncXStation();
     if (scenario && !cabin) {
@@ -1365,6 +1398,7 @@ export class GameEngine {
     this.spawnNpcs();
     if (scenario && (place === "camp" || place === "trail" || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
     if (scenario) this.larder.attach({
+      basket: () => this.pay("manzana", 1),
       place, level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, confetti: this.confetti, player: this.player,
       say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
       hero: () => heroInfo(this.heroId).name,
@@ -1378,7 +1412,7 @@ export class GameEngine {
       medic: () => this.npcs.find((n) => n.role === "rescatista") ?? null,
       camera: (species) => this.playArcade("photo", species),
       ants: () => this.playArcade("ants"),
-      points: (count) => { this.scenarioPoints += count; this.saveScenarioProgress(); },
+      points: (count) => { this.scenarioPoints += count; this.saveScenarioProgress(); this.pay("mariquita", count >= 14 ? 3 : 2); },
     });
     if (place === "trail") this.quests.attach({
       level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, embers: this.embers, confetti: this.confetti, player: this.player,
@@ -3947,7 +3981,7 @@ export class GameEngine {
       }
     }
     if (actor) this.player.facing = gap > 0.35 ? Math.atan2(this.player.vx, this.player.vz) : this.talkAngle(this.player, actor);
-    const tilt = Math.abs(this.padInput.y) > 0.5 ? Math.sign(this.padInput.y) : 0;
+    const tilt = Math.abs(this.pad.move.y) > 0.5 ? Math.sign(this.pad.move.y) : 0;
     if (tilt && !this.dialoguePadHeld) this.moveDialogueCursor(-tilt);
     this.dialoguePadHeld = tilt !== 0;
     if (this.interactQueued) {
@@ -4076,7 +4110,7 @@ export class GameEngine {
     this.scenarioRemaining = size;
     this.scenarioSpawnTimer = 0.4;
     this.scenarioRabbitTimer = 12 + Math.random() * 6;
-    this.scenarioTime = def.startTime;
+    this.scenarioTime = def.startTime + (this.purse.has("araucaria") ? 20 : 0);
     this.scenarioTimedOut = false;
     this.scenarioIntensity = clamp(1 + this.scenarioWave * 0.6, 1, 5);
     this.scenarioTick = -1;
@@ -4104,6 +4138,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (npc && this.chooseShopDialogue(optionId, npc)) { this.emitHud(); return; }
     if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.emitHud(); return; }
     if (optionId === "buu-more") {
       this.talkToBuu();
@@ -4203,6 +4238,7 @@ export class GameEngine {
     this.openScenarioDialogue(npc, npc.name, text, [
       { id: "fox-tip", label: "Hablar" },
       following ? { id: "fox-bye", label: "Despedir" } : { id: "fox-help", label: "Pedir ayuda" },
+      ...this.shopOptions(npc.name),
       { id: "close", label: "Nada" },
     ]);
   }
@@ -4221,6 +4257,7 @@ export class GameEngine {
     return [
       ...(quests.errand ? [] : [{ id: "flora-dig", label: "Buscar estatuillas" }]),
       ...(quests.errand ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
+      ...this.shopOptions("Flora"),
       { id: "flora-halo", label: "¿Qué es el Halo?" }, { id: "flora-life", label: "¿Y tú, qué tal?" }, { id: "close", label: "¡Hasta luego!" },
     ];
   }
@@ -4285,23 +4322,107 @@ export class GameEngine {
     return true;
   }
 
+  // ------------------------------------------------------------- emblemas
+  readonly purse = Purse.load();
+  /** Suma emblemas y lo cuenta. */
+  private pay(token: TokenId, count: number) {
+    if (count <= 0) return;
+    this.purse.earn(token, count);
+    this.callbacks.onToast(`+${amount(token, count)} de ${TOKENS[token].from}. Llevas ${this.purse.of(token)}.`, "good");
+    this.emitHud();
+  }
+  /** Al acabar un minijuego: medalla, puntos y emblemas. */
+  private payRound(game: string, value: number) {
+    const { medal, token, count } = this.purse.award(game, value);
+    if (!medal) return;
+    const points = medal * 5;
+    if (this.scenarioId) { this.scenarioPoints += points; this.saveScenarioProgress(); } else this.score += points * 10;
+    this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos`, "good");
+  }
+  private shopOptions(name: string): ScenarioDialogueOption[] {
+    return tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }));
+  }
+  private chooseShopDialogue(id: string, npc: GameNpc): boolean {
+    const { purse } = this;
+    const open = (token: TokenId, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
+      ...offersOf(token).map((offer) => ({
+        id: `buy:${offer.id}`,
+        label: purse.owned.has(offer.id) ? offer.kind === "pin" ? purse.pin === token ? "Quitarme la insignia" : `Ponerme la ${offer.label.toLowerCase()}` : `${offer.label} · ya es tuyo` : `${offer.label} · ${amount(token, offer.price)}`,
+      })),
+      { id: `how:${token}`, label: "¿Cómo gano más?" }, { id: "close", label: "¡Gracias!" },
+    ]);
+    if (id.startsWith("shop:")) {
+      const token = id.slice(5) as TokenId;
+      open(token, purse.of(token) ? `Llevas ${amount(token, purse.of(token))}. Mira con calma, que nada se echa a perder.` : `Aquí se paga en ${TOKENS[token].many}. ${TOKENS[token].how}`);
+    } else if (id.startsWith("how:")) open(id.slice(4) as TokenId, `${TOKENS[id.slice(4) as TokenId].how} Cuanto mejor te salga, más te llevas: una de bronce, dos de plata y tres de oro.`);
+    else if (id.startsWith("buy:")) {
+      const offer = findOffer(id.slice(4));
+      if (!offer) return false;
+      if (purse.owned.has(offer.id)) {
+        if (offer.kind === "pin") { purse.wear(purse.pin === offer.token ? null : offer.token); this.wearPin(); open(offer.token, purse.pin ? "Te queda que ni pintada." : "Guardada. En el bolsillo también presume."); }
+        else open(offer.token, `Eso ya lo llevas puesto. ${offer.note}`);
+      } else if (offer.haul && this.larder.full) open(offer.token, "Traes el bolsillo a reventar. Deja algo en un mantel y vuelve.");
+      else if (!purse.buy(offer)) open(offer.token, `Te ${offer.price - purse.of(offer.token) === 1 ? "falta" : "faltan"} ${amount(offer.token, offer.price - purse.of(offer.token))}. No hay prisa, no se lo doy a nadie más.`);
+      else {
+        audio.sfx("clear", 0.5);
+        this.burstConfetti(this.player.x, 1, this.player.z, offer.kind === "treat" ? 14 : 40);
+        if (offer.haul) this.larder.grab(offer.haul);
+        if (offer.points) { this.scenarioPoints += offer.points; this.saveScenarioProgress(); }
+        if (offer.kind === "pin") this.wearPin();
+        this.usePerks();
+        this.cheer = Math.max(this.cheer, 1.2);
+        open(offer.token, offer.points ? `${offer.note} +${offer.points} puntos.` : offer.note);
+      }
+    } else return false;
+    return true;
+  }
+  private pin: THREE.Group | null = null;
+  private wearPin() {
+    this.pin?.removeFromParent();
+    this.pin = this.purse.pin ? buildPin(this.purse.pin) : null;
+    if (this.pin) this.rig.body.add(this.pin);
+  }
+  /** Lo aprendido con cada vecino. */
+  private usePerks() {
+    const { purse, larder, field } = this;
+    larder.room = purse.has("olla") ? 8 : 6;
+    larder.pour = purse.has("zanahoria") ? 2 : 1;
+    larder.sap = purse.has("manzana") ? 0.5 : 1;
+    field.hush = purse.has("caracol") ? 0.5 : 1;
+    field.steady = purse.has("mariquita") ? 0.5 : 1;
+  }
+  /** Semillas en las botas: una flor cada pocos pasos. */
+  private seed = 0;
+  private sowSteps(dt: number) {
+    if (!this.purse.has("rosa") || !this.bloom || this.place === "tent" || this.place === "cabin") return;
+    this.seed += Math.hypot(this.player.vx, this.player.vz) * dt;
+    if (this.seed < 2.6) return;
+    this.seed = 0;
+    this.puffs.spawn(this.player.x, 0.1, this.player.z, rand(-0.2, 0.2), 0.7, rand(-0.2, 0.2), 0.9, 0xf4a6b8, 0.12, 0.3, 0.3);
+    this.bloom.sprout(this.player.x - Math.sin(this.player.facing) * 0.4, this.player.z - Math.cos(this.player.facing) * 0.4);
+  }
+
   /** Quien ofrece algo más que charla en las afueras. */
   private talkToLander(npc: GameNpc): boolean {
     const { larder } = this;
     const chat = { id: "wild-chat", label: "Cuéntame algo" };
     const bye = { id: "close", label: "¡Hasta luego!" };
-    const open = (text: string, options: ScenarioDialogueOption[]) => { this.openScenarioDialogue(npc, npc.name, text, [...options, chat, bye]); return true; };
+    const open = (text: string, options: ScenarioDialogueOption[]) => { this.openScenarioDialogue(npc, npc.name, text, [...options, ...this.shopOptions(npc.name), chat, bye]); return true; };
     if (npc.name === "Parra" || npc.name === "Corcho") {
       if (larder.bunches !== null) {
         if (larder.bunches < WINE.bunches) return open(WINE.wait, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }]);
-        if (larder.hands) return open("¡Los racimos! Vuelve con las patas libres y te doy la botella.", []);
+        if (larder.full) return open("¡Los racimos! Haz sitio en el bolsillo y te doy la botella.", []);
         larder.bunches = null;
         larder.grab("wine");
         return open(WINE.done, []);
       }
       return open(this.nextLine("wine-hello", WINE.hello), [{ id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
     }
-    if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
+    if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "land-play:chop", label: "Cortar verduras" }, { id: "land-play:stack", label: "Armar el sándwich gigante" }, { id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
+    if (npc.name === "Laurel") return open(this.nextLine(npc.name, LAND_LINES.Laurel), [{ id: "land-play:chop", label: "Cortar verduras" }]);
+    if (npc.name === "Pimienta") return open(this.nextLine(npc.name, LAND_LINES.Pimienta), [{ id: "land-play:stack", label: "Armar el sándwich gigante" }]);
+    if (npc.name === "Membrillo") return open(this.nextLine(npc.name, LAND_LINES.Membrillo), [{ id: "land-play:skip", label: "Lanzar piedras al arroyo" }]);
+    if (npc.name === "Trébol" || npc.name === "Rayo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:kite", label: "Encumbrar un volantín" }]);
     if (npc.name === "Terrón") return open(larder.crates ? `En el puesto te guardo ${larder.crates === 1 ? "una canasta" : `${larder.crates} canastas`}. ${this.nextLine(npc.name, LAND_LINES.Terrón)}` : this.nextLine(npc.name, LAND_LINES.Terrón), [{ id: "farm-play", label: "Cosechar zanahorias" }]);
     return false;
   }
@@ -4311,12 +4432,13 @@ export class GameEngine {
     const say = (text: string) => this.openScenarioDialogue(npc, npc.name, text);
     if (id === "wild-chat") this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-chat", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "wine-buy") {
-      if (larder.hands) say("Traes las patas llenas. Déjalo en un mantel y vuelve, que la botella no se mueve.");
+      if (larder.full) say("Traes el bolsillo a reventar. Deja algo en un mantel y vuelve, que la botella no se mueve.");
       else if (this.scenarioPoints < WINE.price) this.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
       else { this.scenarioPoints -= WINE.price; larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
     } else if (id === "wine-help") { larder.bunches ??= 0; this.openScenarioDialogue(npc, npc.name, WINE.ask, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "close", label: "Ahora no" }]); }
     else if (id === "wine-catch") { this.closeScenarioDialogue(); this.playArcade("grapes"); }
-    else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "¿Con qué patas? Deja eso en un mantel y vuelve.");
+    else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "No te cabe ni una miga más. Deja algo en un mantel y vuelve.");
+    else if (id.startsWith("land-play:")) { this.closeScenarioDialogue(); this.playArcade(id.slice(10) as ArcadeId); }
     else if (id === "farm-play") { this.closeScenarioDialogue(); this.playArcade("carrots"); }
     else return false;
     return true;
@@ -4327,6 +4449,7 @@ export class GameEngine {
     const { relic, save } = this.quests;
     const npc = this.npcs.find((n) => n.id === "flora");
     if (!npc || !relic) return;
+    if (this.paidRelic !== relic) { this.paidRelic = relic; this.pay("cobre", 2 + (this.purse.has("cobre") ? 1 : 0)); }
     const tier = tierJustDone(save);
     const more = [{ id: "relic-more", label: "Buscar más" }, { id: "flora-stop", label: "Recuperar el extintor" }];
     if (tier) {
@@ -4341,7 +4464,11 @@ export class GameEngine {
   }
 
   /** Flora se acerca a despedir la clase. */
+  private paidRelic: object | null = null;
+  private paidClass: object | null = null;
   private finishClass(level: number) {
+    const { garden } = this.quests;
+    if (garden && this.paidClass !== garden) { this.paidClass = garden; this.pay("rosa", 3); }
     const npc = this.npcs.find((n) => n.id === "flora");
     if (!npc) { this.quests.stopErrand(); }
     if (!npc) { if (level === 2) this.callbacks.onUnlock("flora"); return; }
@@ -4367,12 +4494,15 @@ export class GameEngine {
     const { pal } = this;
     this.arcade?.dispose();
     this.resetInput();
+    // Las frases al vuelo del campamento no entran en el minijuego.
+    for (const { el } of this.murmurs) el.remove();
+    this.murmurs = [];
     const { save } = this.quests;
     this.arcade = openArcade(id, {
       mobile: this.mobile, builder: this.builder, heroId: this.heroId, heroKind: heroInfo(this.heroId).kind, heroName: heroInfo(this.heroId).name,
       pal: pal ? { name: pal.npc.name, look: pal.npc.rig.look, costume: pal.kind === "fox" ? (this.who === "fox" ? undefined : "overol") : "campero" } : null,
       best: save.best,
-      keep: (key, value, low) => keepBest(save, key, value, low),
+      keep: (key, value, low) => { this.payRound(key, value); return keepBest(save, key, value, low); },
       sfx: (name, volume) => audio.sfx(name, volume),
       nature: (name, volume) => audio.nature(name, volume),
       bell: () => audio.office("bowl", 1),
@@ -4383,7 +4513,7 @@ export class GameEngine {
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
         else if (game === "grapes") this.larder.vintage(count);
-        else if (game === "photo") this.photoTaken();
+        else if (game === "photo") { this.photoTaken(); this.pay("caracol", 2); }
       },
     });
     this.subject = subject;
@@ -4474,11 +4604,11 @@ export class GameEngine {
     });
   }
   private updateArcade(dt: number) {
-    const game = this.arcade!;
-    this.pollGamepad();
+    this.pollGamepad(dt);
+    const game = this.arcade;
+    if (!game) return;
     if (this.interactQueued) { this.interactQueued = false; game.tap(); }
-    if (this.padInteract !== this.campPad) { this.campPad = this.padInteract; game.press(this.padInteract); }
-    const move = this.readInput();
+    const move = this.aimInput();
     game.input.move.x = move.x;
     game.input.move.y = move.y;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
@@ -4489,7 +4619,7 @@ export class GameEngine {
   private openLolaMenu(npc: GameNpc) {
     const following = this.mate === "lola";
     this.openScenarioDialogue(npc, npc.name, following ? this.nextLine("lola-with", LOLA_WITH) : this.nextLine("lola-hello", LOLA_HELLO), [
-      ...(following && this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : []), ...this.photoOption(), { id: "nature-menu", label: "Cuéntame algo" }, { id: "mate-life", label: "¿Y tú, qué tal?" },
+      ...(following && this.place === "trail" ? [{ id: "mate-play", label: "¿Jugamos?" }] : []), ...this.photoOption(), { id: "nature-menu", label: "Cuéntame algo" }, { id: "mate-life", label: "¿Y tú, qué tal?" }, ...this.shopOptions("Lola"),
       following ? { id: "mate-bye", label: "Despedir" } : { id: "mate-join", label: "Acompáñame" },
       { id: "close", label: "Nada" },
     ]);
@@ -4509,6 +4639,7 @@ export class GameEngine {
       : `Bienvenido a la casona. Soy Anya, la Líder Campista. Tengo un desafío para ti: una carrera contra ${rival}. ¿Te atreves?`, [
       { id: "anya-duel", label: "El desafío" },
       { id: "anya-chat", label: "Hablar" },
+      ...this.shopOptions("Anya"),
       { id: "mate-join", label: "Acompáñame" },
       { id: "close", label: "Nada" },
     ]);
@@ -4649,6 +4780,15 @@ export class GameEngine {
     this.runFade(ring);
     this.updateCamera(0, true);
     this.emitHud();
+  }
+
+  /** Entrar o salir de un sitio: el telón tapa el montaje. El aro conserva su destello. */
+  private travel(place: Place, tent: FurnitureDef | null = null) {
+    if (this.veil.busy) return;
+    if (place === "ancient" || this.place === "ancient") { this.changePlace(place, tent); return; }
+    const title = tent?.kind === "lodge" ? (tent.variant ? "Cocina" : "Bodega") : tent ? tentName(tent, this.level) : place === "cabin" ? "Casona" : place === "trail" ? "Sendero del Arroyo" : "Campamento";
+    this.resetInput();
+    this.veil.cover(title, () => { if (!this.disposed && this.scenarioId) this.changePlace(place, tent); });
   }
 
   private cabinDoor(): { x: number; z: number } | null {
@@ -4801,7 +4941,7 @@ export class GameEngine {
       const busy = !!this.field.rescue;
       this.openScenarioDialogue(npc, npc.name, busy ? this.field.tracker ?? CALENDULA.late : this.nextLine("calendula", CALENDULA.hello), busy
         ? [{ id: "close", label: "¡Sigamos!" }, { id: "bug-stop", label: "Dejarlo" }]
-        : [{ id: "bug-ask", label: "¿Necesitas ayuda?" }, { id: "bug-tip", label: "Un consejo" }, { id: "close", label: "¡Hasta luego!" }]);
+        : [{ id: "bug-ask", label: "¿Necesitas ayuda?" }, { id: "bug-tip", label: "Un consejo" }, ...this.shopOptions("Caléndula"), { id: "close", label: "¡Hasta luego!" }]);
       return;
     }
     if (npc.role === "instructor") {
@@ -5555,6 +5695,7 @@ export class GameEngine {
       }
       return;
     }
+    if (bindings.pad) { bindings.pad = false; this.emitHud(); }
     this.pressedKeys.add(key);
     if (key === bindings.spray) this.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.cycleExtinguisher();
@@ -5598,6 +5739,7 @@ export class GameEngine {
   };
 
   private resetInput() {
+    this.padStale = true;
     this.camp?.drop();
     this.arcade?.drop();
     this.pressedKeys.clear();
@@ -5830,6 +5972,7 @@ export class GameEngine {
     this.rig.dispose();
     this.rig = next;
     this.actorsGroup.add(next.root);
+    this.wearPin();
     // Lo escondido cambia con quien lo busca: queso, zanahoria o paleta.
     for (const cheese of this.cheeses) {
       if (cheese.eaten) continue;
@@ -5934,6 +6077,7 @@ export class GameEngine {
       if (this.inDialogue && this.speakingActor) this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
       this.viewCam.place(this.player, this.playerFallY + this.playerHeight, this.pinchScale, dt);
     }
+    if (this.ceiling) this.ceiling.group.visible = this.chasing;
     this.turnSigns();
     this.syncAxes();
     const from = { x: this.player.x, y: this.playerHeight, z: this.player.z };
@@ -6232,6 +6376,18 @@ export class GameEngine {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.viewW, this.viewH, false);
     this.updateCamera(0, true);
+    // Cambiar el tamaño vacía el lienzo: se vuelve a dibujar antes de que se vea en negro.
+    this.redraw();
+  }
+
+  /** Última cámara que dibujó: sirve para repetir el mismo fotograma. */
+  private lastShot: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
+  private draw(scene: THREE.Scene, camera: THREE.Camera) {
+    this.renderer.render(scene, camera);
+    this.lastShot = { scene, camera };
+  }
+  private redraw() {
+    if (this.lastShot && !this.warming) this.renderer.render(this.lastShot.scene, this.lastShot.camera);
   }
 
   /** Pisadas y altura del suelo del mapa actual. */
@@ -6249,6 +6405,54 @@ export class GameEngine {
   /** Suelo de verdad en ese punto: puentes, troncos o cero. */
   private floorAt(x: number, z: number): number {
     return this.surfaces ? Math.max(this.surfaces.height(x, z), this.surfaces.log(x, z)) : 0;
+  }
+
+  /** Salto de un arroyo en marcha. */
+  private leap: { from: { x: number; z: number }; to: { x: number; z: number }; time: number } | null = null;
+  /** Orilla de enfrente, si se está junto a unas losas de salto. */
+  private leapSpot(): { hop: FurnitureDef; to: { x: number; z: number } } | null {
+    if (this.leap || !this.scenarioId || this.scenarioTimedOut) return null;
+    const { player } = this;
+    for (const hop of this.level.furniture) {
+      if (hop.kind !== "hop") continue;
+      const [nx, nz] = [Math.sin(hop.rot), Math.cos(hop.rot)];
+      const [dx, dz] = [player.x - hop.x, player.z - hop.z];
+      const along = dx * nx + dz * nz;
+      const side = dx * nz - dz * nx;
+      const bank = hop.d / 2 - 0.45;
+      if (Math.abs(side) > 1.15 || Math.abs(along) > hop.d / 2 + 0.55) continue;
+      const s = along > 0 ? -1 : 1;
+      return { hop, to: { x: hop.x + nx * bank * s, z: hop.z + nz * bank * s } };
+    }
+    return null;
+  }
+  private startLeap(to: { x: number; z: number }) {
+    const { player } = this;
+    this.leap = { from: { x: player.x, z: player.z }, to, time: 0 };
+    player.vx = player.vz = 0;
+    player.facing = Math.atan2(to.x - player.x, to.z - player.z);
+    audio.sfx("step", 1);
+    for (let i = 0; i < 6; i++) this.puffs.spawn(player.x + rand(-0.2, 0.2), 0.12, player.z + rand(-0.2, 0.2), rand(-0.7, 0.7), rand(0.2, 0.6), rand(-0.7, 0.7), 0.5, 0xe8dcc6, 0.2, 0.4, 0.5);
+  }
+  private updateLeap(dt: number) {
+    const jump = this.leap!;
+    jump.time += dt;
+    const k = Math.min(1, jump.time / LEAP_TIME);
+    const { player } = this;
+    player.x = jump.from.x + (jump.to.x - jump.from.x) * k;
+    player.z = jump.from.z + (jump.to.z - jump.from.z) * k;
+    this.stepY = Math.sin(k * Math.PI) * 0.85;
+    if (k < 1) return;
+    this.leap = null;
+    this.stepY = 0;
+    this.grounded = true;
+    this.footstep(player.x, player.z, 1);
+    audio.sfx("thud", 0.35);
+    for (let i = 0; i < 9; i++) this.puffs.spawn(player.x, 0.12, player.z, rand(-1, 1), rand(0.2, 0.6), rand(-1, 1), 0.6, 0xe8dcc6, 0.22, 0.4, 0.5);
+    // Quien acompaña salta justo detrás.
+    const { pal } = this;
+    const near = pal && Math.hypot(pal.npc.x - player.x, pal.npc.z - player.z) < 9 ? this.nav?.nearestFree(player.x + 0.8, player.z + 0.5) : null;
+    if (pal && near) { pal.npc.x = near.x; pal.npc.z = near.z; pal.npc.vx = pal.npc.vz = 0; for (let i = 0; i < 5; i++) this.puffs.spawn(near.x, 0.12, near.z, rand(-0.7, 0.7), 0.4, rand(-0.7, 0.7), 0.5, 0xe8dcc6, 0.2, 0.4, 0.5); }
   }
 
   /** Los troncos no cortan el paso: se salta encima y se baja al otro lado. */
@@ -6330,7 +6534,7 @@ export class GameEngine {
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
       const awe = this.guide?.awe;
-      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? (awe ? { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
+      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
       const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
@@ -6341,7 +6545,7 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
@@ -6400,7 +6604,7 @@ export class GameEngine {
     if (this.arcade) {
       if (running) this.updateArcade(dt);
       this.arcade.resize(this.viewW / this.viewH);
-      this.renderer.render(this.arcade.scene, this.arcade.camera);
+      this.draw(this.arcade.scene, this.arcade.camera);
       this.updateOverlay(false);
       this.hudAccum += dt;
       if (running && this.hudAccum > 0.05) { this.hudAccum = 0; this.emitHud(); }
@@ -6422,7 +6626,7 @@ export class GameEngine {
     const view = this.lens;
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
-    if (!this.warming) this.renderer.render(this.scene, view ?? this.camera);
+    if (!this.warming) this.draw(this.scene, view ?? this.camera);
     this.updateOverlay(running && !this.inDialogue && !this.camp?.active && !this.flight);
 
     this.hudAccum += dt;
@@ -6452,7 +6656,7 @@ export class GameEngine {
   }
 
   private simulate(dt: number) {
-    this.pollGamepad();
+    this.pollGamepad(dt);
     this.updateTutorialSpeech(dt);
     this.voiceEnergy *= Math.exp(-13 * dt);
     this.actionCooldown = Math.max(0, this.actionCooldown - dt);
@@ -6477,6 +6681,7 @@ export class GameEngine {
       this.updateNpcs(dt);
       return;
     }
+    if (this.sighting && !this.sighting.update(dt, !this.guide?.awe)) { this.sighting.dispose(); this.sighting = null; }
     if (this.guide && this.updateGuide(dt)) return;
     if (this.scenarioId) this.updateScenario(dt);
     if (this.gameOverSent || this.phase !== "playing") return;
@@ -6569,29 +6774,55 @@ export class GameEngine {
     }
   }
 
-  private pollGamepad() {
-    this.padInput.x = 0;
-    this.padInput.y = 0;
-    this.padSpray = false;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const pad of pads) {
-      if (!pad || !pad.connected) continue;
-      const dz = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
-      this.padInput.x += dz(pad.axes[0] ?? 0);
-      this.padInput.y += dz(pad.axes[1] ?? 0);
-      if (this.chasing) this.viewCam.look(dz(pad.axes[2] ?? 0) * 0.045, dz(pad.axes[3] ?? 0) * 0.03);
-      const pressed = (i: number) => pad.buttons[i]?.pressed ?? false;
-      if (pressed(7) || pressed(0)) this.padSpray = true;
-      this.padInteract = pressed(2) || pressed(3) || pressed(1);
-      const padSwap = pressed(5);
-      if (padSwap && !this.padSwapPrev) this.swapPrompt();
-      this.padSwapPrev = padSwap;
-      const padSwitch = pressed(4);
-      if (padSwitch && !this.padSwitchPrev) this.cycleExtinguisher();
-      this.padSwitchPrev = padSwitch;
-      if (this.padInteract && !this.padInteractPrev) this.interactQueued = true;
-      this.padInteractPrev = this.padInteract;
+  /** A: interactuar. X o RT: extintor. Y o LB: cambiar de tipo. RB: otra opción. B: dejar. */
+  private pollGamepad(dt: number) {
+    const pad = readPad();
+    const before = this.pad;
+    this.pad = pad ?? emptyPad();
+    const { move, look } = this.pad;
+    // Lo que venía pulsado de un menú no cuenta hasta soltarlo.
+    if (this.padStale) {
+      const { a, b, x, y, rt } = this.pad;
+      if (a || b || x || y || rt) Object.assign(this.pad, { a: false, b: false, x: false, y: false, rt: false });
+      else this.padStale = false;
     }
+    const now = this.pad;
+    const hit = (key: PadButton) => now[key] && !before[key];
+    if (!bindings.pad && pad && (move.x || move.y || look.x || look.y || now.a || now.b || now.x)) { bindings.pad = true; this.emitHud(); }
+    if (this.chasing && !this.inDialogue && !this.arcade && !this.camp?.active) this.viewCam.look(look.x * 2.7 * bindings.padSpeed * dt, look.y * 1.6 * bindings.padSpeed * dt);
+    const grip = now.a || now.x || now.rt;
+    const gripped = before.a || before.x || before.rt;
+    if (this.inDialogue) {
+      if (hit("a") || hit("x")) this.interactQueued = true;
+      else if (hit("b")) {
+        const out = this.scenarioDialogue?.options?.find((option) => option.id === "close");
+        if (out) this.chooseDialogue(out.id); else if (!this.scenarioDialogue?.options) this.interactQueued = true;
+      }
+      return;
+    }
+    if (this.arcade) {
+      if (hit("b")) return this.activityLeave();
+      if (grip && !gripped && this.arcade.over) this.arcade.tap();
+      else if (grip !== gripped) this.arcade.press(grip);
+      return;
+    }
+    if (this.camp?.active) {
+      if (hit("b")) return this.activityLeave();
+      if (grip !== gripped) this.camp.press(grip);
+      if (grip && !gripped) this.camp.tapAction();
+      return;
+    }
+    if (hit("y") || hit("lb")) this.cycleExtinguisher();
+    if (hit("rb")) this.swapPrompt();
+    if (hit("a") || (hit("b") && this.office?.playing)) {
+      if (this.isNearExtinguisher() && !this.promptKind) this.cycleExtinguisher();
+      else this.interactQueued = true;
+    }
+  }
+  /** Palanca izquierda y teclado, más la derecha: en los ratos libres apuntan las dos. */
+  private aimInput() {
+    const input = this.readInput();
+    return { x: clamp(input.x + this.pad.look.x * bindings.padSpeed, -1.6, 1.6), y: clamp(input.y - this.pad.look.y * bindings.padSpeed, -1.6, 1.6) };
   }
 
   // ------------------------------------------------------------------ oficina en calma
@@ -6728,13 +6959,25 @@ export class GameEngine {
     const free = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0 && !this.spraying && !this.sprayHeld && !this.sprayButton
       && !!sage && Math.hypot(sage.x - this.player.x, sage.z - this.player.z) < 5;
     guide.update(dt, sage?.name ?? null, free, Math.hypot(input.x, input.y) > 0.3);
+    if (guide.awe?.creature && this.sighting?.creature !== guide.awe.creature) {
+      this.sighting?.dispose();
+      const { subject, creature } = guide.awe;
+      // Delante de lo señalado, del lado de la cámara: nada lo tapa.
+      const spot = { x: subject.x + this.cameraDir.x * 1.5, z: subject.z + this.cameraDir.z * 1.5 };
+      const at = this.nav?.nearestFree(spot.x, spot.z) ?? spot;
+      const gap = Math.hypot(at.x - this.player.x, at.z - this.player.z) || 1;
+      // Ni encima de quien mira ni fuera de su alcance.
+      const reach = clamp(gap, 1.5, 2.8) / gap;
+      this.sighting = new Sighting(this.builder, creature, { x: this.player.x + (at.x - this.player.x) * reach, z: this.player.z + (at.z - this.player.z) * reach }, this.levelGroup, { x: -0.7, z: -0.5 });
+      audio.nature(creature.kind === "bird" ? "flutter" : "chirp", 0.6);
+    }
     if (guide.caption) this.hush = Math.max(this.hush, 1.5);
     const { awe } = guide;
     if (!awe || !sage) return false;
     if (this.interactQueued && awe.time > 0.8) { guide.skip(); this.interactQueued = false; this.actionCooldown = 0.35; }
     this.player.vx = this.player.vz = this.input.x = this.input.y = 0;
     const look = (body: { x: number; z: number; facing: number }) => {
-      body.facing = this.angleLerp(body.facing, Math.atan2(awe.subject.x - body.x, awe.subject.z - body.z), dt * 7);
+      body.facing = this.angleLerp(body.facing, Math.atan2((this.sighting?.at ?? awe.subject).x - body.x, (this.sighting?.at ?? awe.subject).z - body.z), dt * 7);
     };
     look(this.player);
     for (const h of this.helpers) h.ally.stop();
@@ -6755,13 +6998,8 @@ export class GameEngine {
     this.nearHeat = false;
     for (const { ally } of this.helpers) if (ally.mode === "follow") ally.stop();
     if (this.interactQueued) {
-      // Mando: el botón también sostiene.
       this.interactQueued = false;
       camp.tapAction();
-    }
-    if (this.padInteract !== this.campPad) {
-      this.campPad = this.padInteract;
-      camp.press(this.padInteract);
     }
     this.updateNpcs(dt);
     this.promptKind = null;
@@ -6769,7 +7007,7 @@ export class GameEngine {
     this.promptTarget = null;
     this.promptSpot = null;
     this.safeTalk = null;
-    camp.update(dt, this.readInput());
+    camp.update(dt, this.aimInput());
     if (!camp.active) {
       this.cheer = Math.max(this.cheer, camp.takeJoy());
       this.actionCooldown = 0.45;
@@ -6778,7 +7016,6 @@ export class GameEngine {
       this.emitHud();
     }
   }
-  private campPad = false;
 
   activityPress(down: boolean) {
     if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.input.at = null; } return; }
@@ -6833,7 +7070,23 @@ export class GameEngine {
   }
 
   private rangerTurn = 0;
+  /** Copia de lo que se veía, que se disuelve sobre el plano nuevo. */
+  private ghostEl = document.createElement("canvas");
+  /** El cruce con destello queda para el aro y los sueños; lo demás se funde con el plano anterior, nunca con negro. */
   private runFade(flash = false) {
+    if (!flash) {
+      const source = this.renderer.domElement;
+      const ctx = this.lastShot && !this.warming ? this.ghostEl.getContext("2d") : null;
+      if (!ctx) return;
+      this.redraw();
+      this.ghostEl.width = Math.max(1, Math.round(source.width / 2));
+      this.ghostEl.height = Math.max(1, Math.round(source.height / 2));
+      ctx.drawImage(source, 0, 0, this.ghostEl.width, this.ghostEl.height);
+      this.ghostEl.classList.remove("run");
+      void this.ghostEl.offsetWidth;
+      this.ghostEl.classList.add("run");
+      return;
+    }
     this.fadeEl.classList.remove("run");
     this.fadeEl.classList.toggle("flash", flash);
     void this.fadeEl.offsetWidth;
@@ -6896,7 +7149,7 @@ export class GameEngine {
         this.applyLight();
       },
       isNight: () => this.night,
-      enterTent: (tent) => this.changePlace("tent", tent),
+      enterTent: (tent) => this.travel("tent", tent),
       arcade: (id) => this.playArcade(id),
       invite: (name) => this.invite(name),
       trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
@@ -7033,11 +7286,13 @@ export class GameEngine {
       this.input.y = 0;
       return;
     }
+    if (this.leap) { this.updateLeap(dt); return; }
     const { x, y } = this.readInput();
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
-    const speed = 3.9 * this.field.pace;
+    const speed = 3.9 * this.field.pace * (this.scenarioId && this.purse.has("volantin") ? 1.08 : 1);
+    this.sowSteps(dt);
     if (this.chasing) { this.viewCam.steer(this.input.x, dt); this.syncAxes(); }
     const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
     const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
@@ -7077,8 +7332,8 @@ export class GameEngine {
     if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
     if (k.has("KeyW") || k.has("ArrowUp")) y += 1;
     if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
-    x += this.virtualInput.x + this.padInput.x;
-    y += this.virtualInput.y + this.padInput.y;
+    x += this.virtualInput.x + this.pad.move.x;
+    y += this.virtualInput.y + this.pad.move.y;
     if (this.tiltEnabled && !this.gyroLook) {
       x += this.tilt.x;
       y += this.tilt.y;
@@ -7206,7 +7461,7 @@ export class GameEngine {
     this.targetFire = target;
     this.targetInRange = !!target && best <= SPRAY_RANGE;
     this.nearHeat = best < DANGER_RADIUS;
-    const wants = this.sprayHeld || this.sprayButton || this.padSpray;
+    const wants = this.sprayHeld || this.sprayButton || this.pad.x || this.pad.rt;
     // Con la pala en la pata no hay extintor: el mismo botón cava.
     if (this.quests.armed) {
       if (wants && !this.shovelHeld) this.quests.strike();
@@ -7222,8 +7477,18 @@ export class GameEngine {
       return;
     }
     this.spraying = true;
+    // Con agua y sin foco a tiro, el chorro busca una raíz sedienta o una fogata encendida.
+    this.soakAt = null;
+    if (this.extinguisherType === "A" && !(target && best <= SPRAY_RANGE)) {
+      const { x, z, facing } = this.player;
+      const fire = this.camp?.litNear(x, z, facing);
+      const tree = fire ? null : this.larder.aim(x, z, facing);
+      if (fire) { this.soakAt = { x: fire.x, y: 0.3, z: fire.z }; this.camp!.wet(fire, dt); }
+      else if (tree) { this.soakAt = { x: tree.x, y: 0.12, z: tree.z }; this.larder.water(tree, dt); }
+      if (this.soakAt) this.player.facing = this.angleLerp(facing, Math.atan2(this.soakAt.x - x, this.soakAt.z - z), dt * 8);
+    }
     // Agua tranquila sobre el pasto: al rato, algo brota.
-    const still = Math.hypot(this.player.vx, this.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE);
+    const still = !this.soakAt && Math.hypot(this.player.vx, this.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE);
     if (this.bloom && this.extinguisherType === "A" && still) {
       const x = this.player.x + Math.sin(this.player.facing) * 1.7;
       const z = this.player.z + Math.cos(this.player.facing) * 1.7;
@@ -7357,7 +7622,7 @@ export class GameEngine {
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
         sit: free?.sit || deed?.sit,
-        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || !!this.larder.hands && calmHands || this.field.rescue?.phase === "carry"),
+        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
@@ -7432,7 +7697,7 @@ export class GameEngine {
     // --- interact ring around whatever Momo can act on right now
     if (this.promptKind === "debris" && this.promptDebris) {
       const d = this.promptDebris;
-      const holding = this.interactHeld || this.padInteract;
+      const holding = this.interactHeld || this.pad.a;
       fx.decal(DECAL_RING, d.x, 0.048, d.z, Math.max(d.w, d.d) * 1.15, holding ? 0.75 : 0.4, 0xd8a24a, 0.4);
     }
     if (this.promptOffice) fx.decal(DECAL_RING, this.promptOffice.x, 0.052, this.promptOffice.z, 1.35, 0.4 + Math.sin(t * 5) * 0.15, 0xf7d774, 0.4);
@@ -7651,11 +7916,14 @@ export class GameEngine {
     fx.end();
   }
 
+  /** Dónde cae el chorro cuando riega una raíz o apaga una fogata. */
+  private soakAt: { x: number; y: number; z: number } | null = null;
   private emitWater(dt: number) {
     const tip = this.rig.nozzleTip.getWorldPosition(this.tmpV);
     const target = this.tmpV2;
     const locked = this.targetFire && this.targetInRange;
-    if (locked && this.targetFire) {
+    if (!locked && this.soakAt) target.set(this.soakAt.x, this.soakAt.y, this.soakAt.z);
+    else if (locked && this.targetFire) {
       target.set(this.targetFire.spawn.x, this.targetFire.spawn.y + 0.35, this.targetFire.spawn.z);
     } else {
       target.set(
@@ -8423,14 +8691,14 @@ export class GameEngine {
       const label = this.place === "camp" ? "Entrar" : "Salir";
       list.push({ id: "door", kind: "door", label, name: label, target: door, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
-        else this.changePlace(this.place === "camp" ? "cabin" : this.place === "tent" ? this.tentFrom : "camp");
+        else this.travel(this.place === "camp" ? "cabin" : this.place === "tent" ? this.tentFrom : "camp");
       } });
     }
     for (const way of this.scenarioId && !this.duel ? this.passages() : []) {
       if (Math.hypot(player.x - way.x, player.z - way.z) > 1.25) continue;
       list.push({ id: `way-${way.to}`, kind: "door", label: way.label, name: way.label, target: way, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
-        else this.changePlace(way.to);
+        else this.travel(way.to);
       } });
     }
     const scenarioDef = this.scenarioId && this.place === "camp" ? getScenario(this.scenarioId) : undefined;
@@ -8442,6 +8710,8 @@ export class GameEngine {
       list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
       return list;
     }
+    const hop = this.leapSpot();
+    if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     // Los ratos libres solo existen cuando no arde nada.
@@ -8454,6 +8724,8 @@ export class GameEngine {
         this.actionCooldown = 0.35;
       },
     })) : [];
+    // Encendida, además de asar se puede apagar como manda el manual.
+    for (const spot of spots) if (spot.camp && this.camp!.isLit(spot.camp)) { const at = spot.camp; spots.push({ id: `douse-${at.item.id}`, kind: "quest", label: "Apagar con agua", name: "Apagar", target: { x: at.x, z: at.z }, run: () => { this.camp!.wet(at, 9); this.actionCooldown = 0.35; } }); break; }
     const people: PromptOption[] = [];
     let chatty = false;
     if (promptNpc) {
@@ -8486,6 +8758,9 @@ export class GameEngine {
           this.actionCooldown = 0.4;
           this.stillTime = 0;
         } });
+        // Ratos largos: el computador trae juegos y en la cocina se hace café de verdad.
+        const game: ArcadeId | null = spot.kind === "mail" ? "retro" : spot.item.kind === "counter" || spot.kind === "coffee" ? "coffee" : null;
+        if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar el café perfecto", name: game === "retro" ? "Jugar" : "Café perfecto", target: { x: spot.x, z: spot.z }, run: () => this.playArcade(game) });
       }
     }
     return list;
@@ -8553,7 +8828,7 @@ export class GameEngine {
     if (kind === "cheese" && cheese && this.interactQueued) {
       this.eatCheese(cheese);
     }
-    if (kind === "debris" && debris && (this.interactHeld || this.padInteract)) {
+    if (kind === "debris" && debris && (this.interactHeld || this.pad.a)) {
       debris.progress = Math.min(1, debris.progress + dt / DEBRIS_CLEAR_TIME);
       debris.thud -= dt;
       if (debris.thud <= 0) {
@@ -8746,6 +9021,9 @@ export class GameEngine {
         : this.guide?.caption
           ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: { ...this.guide.caption }, arrows: null, aim: null }
           : null),
+      bag: this.scenarioId ? [...this.larder.bag] : [],
+      fruit: this.scenarioId ? this.larder.picked : 0,
+      tokens: this.scenarioId ? TOKEN_IDS.map((id) => ({ id, count: this.purse.of(id) })).filter((t) => t.count > 0) : [],
       xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {

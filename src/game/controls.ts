@@ -58,6 +58,10 @@ export interface ControlBindings {
   beeSteer: BeeSteer;
   /** Posiciones por orientación, guardadas de forma independiente. */
   layout: LayoutMap;
+  /** Rapidez de la palanca derecha al mirar y apuntar. */
+  padSpeed: number;
+  /** Se juega con mando: los carteles enseñan sus botones. No se guarda. */
+  pad?: boolean;
   /** Target frame rate cap (60, 40, 30, 24). Lower values save battery. */
   fps: number;
 }
@@ -71,6 +75,7 @@ export const DEFAULT_CONTROLS: ControlBindings = {
   joystickMode: "free",
   beeSteer: "drag",
   layout: DEFAULT_LAYOUT,
+  padSpeed: 1,
   fps: 60,
 };
 
@@ -123,6 +128,7 @@ export function loadControls(): ControlBindings {
           portrait: sanitizeLayout(storedLayout.portrait, DEFAULT_PORTRAIT_LAYOUT),
           landscape: sanitizeLayout(storedLayout.landscape, DEFAULT_LANDSCAPE_LAYOUT),
         },
+        padSpeed: [0.6, 1, 1.6].includes(raw.padSpeed) ? raw.padSpeed : 1,
         fps: [60, 40, 30, 24].includes(raw.fps) ? raw.fps : DEFAULT_CONTROLS.fps,
       };
     }
@@ -149,6 +155,10 @@ export function saveControls(controls: ControlBindings) {
 export function applyControls(controls: ControlBindings) {
   Object.assign(bindings, controls);
 }
+
+/** Rótulo del botón de interactuar, según con qué se juegue. */
+export const actLabel = () => (bindings.pad ? "A" : keyLabel(bindings.interact));
+export const swapLabel = () => (bindings.pad ? "RB" : "Q");
 
 export function keyLabel(code: string): string {
   if (code === "Space") return "Espacio";

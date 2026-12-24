@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BASKET_FRUIT, BLANKET_ROOM, Larder, RIPEN } from "../src/game/larder";
+import { BAG_ROOM, BASKET_FRUIT, BLANKET_ROOM, Larder, TREE } from "../src/game/larder";
 import { basketsOf, HARVEST, nextCrop, strokeDistance } from "../src/game/arcade/carrots";
 import { FEAST_BITES, HAUL_LAID, LAND_LINES } from "../src/game/landLines";
 import { LAND_SPOTS } from "../src/game/campLands";
@@ -8,26 +8,42 @@ import { generateLodgeLevel, LODGE_FOLK } from "../src/game/lodgeLevel";
 import { blocksPoint } from "../src/game/geometry";
 import { levelColliders } from "../src/game/level";
 
-it("un árbol regado da cinco frutas y con la quinta aparece la canasta", () => {
+it("el árbol se llena de agua, suelta tres frutas y descansa un minuto", () => {
   const larder = new Larder();
-  expect(larder.pluck("a")).toBeNull();
-  expect(larder.irrigate("a")).toBe(true);
-  expect(larder.irrigate("a")).toBe(false);
-  expect(larder.pluck("a")).toBeNull();
-  larder.grow(RIPEN);
-  for (let i = 1; i < BASKET_FRUIT; i++) expect(larder.pluck("a")?.basket).toBe(false);
-  expect(larder.pluck("a")?.basket).toBe(true);
-  expect(larder.hands).toBe("fruit");
-  expect(larder.irrigate("a"), "se puede volver a regar").toBe(true);
+  expect(larder.soak("a", TREE.fill / 2)).toBe("filling");
+  expect(larder.soak("a", TREE.fill / 2 + 0.01)).toBe("full");
+  expect(larder.soak("a", 5)).toBe("resting");
+  larder.grow(59);
+  expect(larder.soak("a", 5)).toBe("resting");
+  larder.grow(1.1);
+  expect(larder.soak("a", 0.5), "se puede volver a regar").toBe("filling");
+  expect([TREE.drop, TREE.rest]).toEqual([3, 60]);
+  // A medio regar, se va secando.
+  larder.grow(30);
+  expect(larder.trees.size).toBe(0);
+});
+
+it("cinco frutas hacen una canasta y va al bolsillo", () => {
+  const larder = new Larder();
+  for (let i = 1; i < BASKET_FRUIT; i++) expect(larder.gather()).toBe("fruit");
+  expect(larder.gather()).toBe("basket");
+  expect([larder.picked, larder.hands]).toEqual([0, "fruit"]);
+  expect(larder.holding, "primero se ve en las patas").toBe(true);
+  larder.update(4, false);
+  larder.grow(0);
+  while (larder.take("wine"));
+  expect(larder.bag).toHaveLength(BAG_ROOM);
+  larder.picked = BASKET_FRUIT - 1;
+  expect(larder.gather(), "sin sitio, la fruta espera en el suelo").toBeNull();
 });
 
 it("lo dejado en el mantel se queda hasta terminar el pícnic", () => {
   const larder = new Larder();
   const mat = { id: "m" };
-  for (const kind of ["fruit", "carrot", "sandwich", "wine"] as const) {
-    expect(larder.take(kind)).toBe(true);
-    expect(larder.take("wine"), "de una en una").toBe(false);
-    expect(larder.lay(larder.key(mat))).toBe(kind);
+  const kinds = ["fruit", "carrot", "sandwich", "wine"] as const;
+  for (const kind of kinds) expect(larder.take(kind)).toBe(true);
+  for (const kind of kinds) {
+    expect(larder.lay(larder.key(mat), kind)).toBe(kind);
     expect(FEAST_BITES[kind].line && HAUL_LAID[kind].length).toBeTruthy();
   }
   expect(larder.laidOn(mat)).toHaveLength(BLANKET_ROOM);

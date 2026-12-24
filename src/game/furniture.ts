@@ -3,13 +3,13 @@ import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
-import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildRing, buildStones } from "./wildFurniture";
+import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildHop, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
 import { LAND_FURNITURE } from "./landFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
-export const TOWER_PLATFORM_Y = 2.36;
+export const TOWER_PLATFORM_Y = 3.7;
 /** Variantes propias del sendero: tronco tallado y carpa de Flora. */
 export const CARVED = 9;
 export const FLORAL = 5;
@@ -502,7 +502,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       for (const sx of [-1, 1]) {
         b.box(g, sx * 0.23, legH * 0.6 + 0.16, f.d / 2 + 0.16, 0.07, legH + 0.42, 0.07, "#8a6844");
       }
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; 0.28 + i * 0.3 < legH + 0.1; i++) {
         b.box(g, 0, 0.28 + i * 0.3, f.d / 2 + 0.16, 0.5, 0.055, 0.07, "#c79a63");
       }
       // Mástil del banderín verde (la tela ondea en el motor).
@@ -902,6 +902,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     case "crossing": buildCrossing(b, g, f); break;
     case "ring": buildRing(b, g, f); break;
     case "stones": buildStones(b, g, f, roll); break;
+    case "hop": buildHop(b, g, f, roll); break;
     case "araucaria": buildAraucaria(b, g, f, roll); break;
     case "bigpine": buildBigPine(b, g, f, roll); break;
     case "oak": buildOak(b, g, f, roll); break;

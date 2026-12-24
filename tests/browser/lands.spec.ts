@@ -5,13 +5,13 @@ type Point = { x: number; z: number };
 type Spot = Point & { id: string; kind: string; w: number; d: number };
 interface Inner {
   place: string; player: Point & { facing: number }; level: { furniture: Spot[]; lodge?: number }; npcs: Array<Point & { name: string }>;
-  larder: { hands: string | null; picked: number; crates: number; laidOn(f: Spot): readonly string[] };
+  larder: { hands: string | null; picked: number; drops: Array<{ x: number; z: number; time: number }>; crates: number; laidOn(f: Spot): readonly string[] };
   arcade: { picked: number; left: number; holes: Array<{ x: number; z: number; crop: { kind: string } | null; age: number }>; onScreen(x: number, y: number, z: number): { x: number; y: number } } | null;
   nav: { nearestFree(x: number, z: number): Point | null };
   scenarioPoints: number; actionCooldown: number; promptOptions: Array<{ id: string; label: string }>; promptChoice: string | null; promptLabel: string | null;
   changePlace(place: string, tent?: object): void;
 }
-const engine = <T,>(page: Page, read: (e: Inner) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
+const engine = <T, A = null>(page: Page, read: (e: Inner, arg: A) => T, arg: A = null as A) => page.evaluate(`(${read.toString()})(window.__engine, ${JSON.stringify(arg)})`) as Promise<T>;
 /** Espera el aviso, lo elige si hay varios y pulsa la acción. */
 const act = async (page: Page, label: RegExp) => {
   await expect.poll(() => page.evaluate((source) => {
@@ -40,12 +40,20 @@ async function camp(page: Page) {
 test("se riega un frutal, se llena la canasta y se queda en el mantel al cambiar de sitio", async ({ page }) => {
   await camp(page);
   await goTo(page, "fruittree");
-  await act(page, /Regar el árbol/);
-  for (let i = 0; i < 5; i++) {
-    await act(page, new RegExp(`Recoger .*${i}/5`));
-    await expect.poll(() => engine(page, (e) => e.larder.picked + (e.larder.hands ? 5 : 0))).toBe(i + 1);
+  // Dos árboles: tres frutas cada uno, y con cinco sale la canasta.
+  for (const tree of [0, 1]) {
+    await engine(page, (e, i) => { const f = e.level.furniture.filter((o) => o.kind === "fruittree")[i]; const s = e.nav.nearestFree(f.x + 0.4, f.z + 1.4)!; e.player.x = s.x; e.player.z = s.z; }, tree);
+    await act(page, /Regar el árbol/);
+    await expect.poll(() => engine(page, (e) => e.larder.drops.length)).toBe(3);
+    await expect.poll(() => engine(page, (e) => {
+      const next = e.larder.drops.find((d) => d.time > 0.8);
+      if (next) { e.player.x = next.x; e.player.z = next.z; }
+      return e.larder.drops.length;
+    })).toBe(0);
+    expect(await engine(page, (e) => e.promptOptions.some((o) => o.label === "Regar el árbol")), "el árbol descansa").toBe(false);
   }
-  expect(await engine(page, (e) => e.larder.hands)).toBe("fruit");
+  expect(await engine(page, (e) => [e.larder.hands, e.larder.picked])).toEqual(["fruit", 1]);
+  await expect(page.getByRole("img", { name: "la canasta de frutas" })).toBeVisible();
   await goTo(page, "blanket");
   await act(page, /Dejar frutas/);
   await goTo(page, "longtable");
@@ -133,8 +141,15 @@ test("Parra lanza las uvas y con quince racimos regala la botella", async ({ pag
   });
   await expect.poll(() => engine(page, (e) => e.arcade?.over), { timeout: 70_000 }).toBe(true);
   await button(page, "Volver al viñedo").click();
-  await expect.poll(() => engine(page, (e) => e.arcade)).toBeNull();
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
   await parra();
   await act(page, /Parra/);
   await expect.poll(() => engine(page, (e) => e.larder.hands)).toBe("wine");
+});
+
+test("se salta un arroyo por las losas y se cae de pie en la otra orilla", async ({ page }) => {
+  await camp(page);
+  const from = await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "hop")!; const b = f.d / 2 - 0.45; e.player.x = f.x + Math.sin(f.rot) * b; e.player.z = f.z + Math.cos(f.rot) * b; return { x: 2 * f.x - e.player.x, z: 2 * f.z - e.player.z }; });
+  await act(page, /Saltar el arroyo/);
+  await expect.poll(() => engine(page, (e, to) => Math.hypot(e.player.x - to.x, e.player.z - to.z), from)).toBeLessThan(0.2);
 });

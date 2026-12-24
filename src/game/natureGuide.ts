@@ -1,5 +1,6 @@
 import { LOOK_HERE, NATURE_LINES, NATURE_POSE, type NatureTopic } from "./natureLines";
 import type { Gesture } from "./habits";
+import { BIRD_KINDS, BUG_KINDS } from "./fieldLines";
 import type { LevelDef } from "./level";
 
 /** Segundos entre comentarios y entre paradas para mirar algo de cerca. */
@@ -16,6 +17,8 @@ export interface GuideHost {
   speak: (ch: string, voice: number) => void;
 }
 interface Subject { topic: NatureTopic; x: number; z: number }
+/** Lo que se está señalando, para que aparezca de verdad. */
+export interface Creature { kind: "bird" | "bug"; species: number }
 interface Caption { name: string; text: string; revealed: number }
 
 /**
@@ -26,7 +29,7 @@ interface Caption { name: string; text: string; revealed: number }
 export class NatureGuide {
   caption: Caption | null = null;
   /** Parada en marcha: qué se mira y con qué gesto. */
-  awe: { subject: Subject; time: number; span: number; gesture: Gesture; gaze: -1 | 0 | 1 } | null = null;
+  awe: { subject: Subject; time: number; span: number; gesture: Gesture; gaze: -1 | 0 | 1; creature: Creature | null } | null = null;
   private wait = 6;
   private sinceAwe = 26;
   private letters = 0;
@@ -72,6 +75,16 @@ export class NatureGuide {
     return { topic: pool[Math.floor(this.random() * pool.length)], x: player.x + Math.sin(player.facing) * 3, z: player.z + Math.cos(player.facing) * 3 };
   }
 
+  /** Ave o bicho que toca: van pasando todos antes de repetir. */
+  private creature(topic: NatureTopic): Creature | null {
+    if (topic !== "aves" && topic !== "bichos") return null;
+    const kinds = topic === "aves" ? BIRD_KINDS : BUG_KINDS;
+    const at = this.seen[topic] ??= Math.floor(this.random() * kinds.length);
+    this.seen[topic] = at + 1;
+    return { kind: topic === "aves" ? "bird" : "bug", species: at % kinds.length };
+  }
+  private seen: Partial<Record<NatureTopic, number>> = {};
+
   say(name: string, text: string) {
     this.caption = { name, text, revealed: 0 };
     this.letters = 0;
@@ -81,11 +94,13 @@ export class NatureGuide {
   /** Empieza una parada. Las pruebas también la llaman directamente. */
   stopAndLook(name: string, subject = this.pick()) {
     const pose = NATURE_POSE[subject.topic];
-    const text = `${LOOK_HERE[Math.floor(this.random() * LOOK_HERE.length)]} ${this.line(subject.topic)}`;
+    const creature = this.creature(subject.topic);
+    const kind = creature && (creature.kind === "bird" ? BIRD_KINDS : BUG_KINDS)[creature.species];
+    const text = `${LOOK_HERE[Math.floor(this.random() * LOOK_HERE.length)]} ${kind ? `${kind.name}. ${kind.fact}` : this.line(subject.topic)}`;
     this.say(name, text);
     this.last = subject.topic;
     this.sinceAwe = 0;
-    this.awe = { subject, time: 0, span: 2.4 + text.length * 0.052, ...pose };
+    this.awe = { subject, time: 0, span: 2.4 + text.length * 0.052, ...pose, creature };
   }
 
   /** `name`: quién acompaña y sabe de esto, o null. `free`: no está pasando nada más. */

@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -41,6 +41,35 @@ export function FlameIcon(props: IconProps) {
       />
     </svg>
   );
+}
+
+/** Lo que cabe en el bolsillo, dibujado a color para distinguirlo de un vistazo. */
+export function HaulIcon({ kind, className }: { kind: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      {kind === "wine" ? <><path d="M10 2h4v5c0 1.6 2.4 2.6 2.4 5.4V21a1 1 0 0 1-1 1H8.600a1 1 0 0 1-1-1v-8.600C7.600 9.600 10 8.600 10 7Z" fill="#3f6b48" /><path d="M7.600 13h8.800v5H7.600z" fill="#fff0d0" /><circle cx="12" cy="15.500" r="1.500" fill="#7a4f9c" /><path d="M10 2h4v2.400h-4z" fill="#7a2f4a" /></>
+        : kind === "sandwich" ? <><path d="M2.500 15 12 4.500 21.500 15Z" fill="#e8b873" /><path d="M2.500 15h19v2h-19z" fill="#7fae55" /><path d="M3 17h18v1.800H3z" fill="#d9483b" /><path d="M3 18.800h18v1.400a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" fill="#c98d4b" /></>
+          : kind === "apple" ? <><path d="M12 8c-2-1.800-7.500-1.300-7.500 4.500 0 4.500 3 8.500 5.200 8.500 1 0 1.500-.5 2.300-.5s1.300.5 2.300.5c2.200 0 5.200-4 5.200-8.500C19.500 6.700 14 6.200 12 8Z" fill="#d9483b" /><path d="M12 8c0-2 .4-3.600 1.700-5" stroke="#6b4a30" strokeWidth="1.600" fill="none" strokeLinecap="round" /><path d="M13 5.500c1.500-2 3.600-2.200 5-1.700-.6 1.800-2.600 3-5 1.700Z" fill="#7fae55" /></>
+            : <>{kind === "carrot" ? <><path d="M7 11 5.500 4l3 2.500L10 3l1 4 2.500-3.500.5 4L17.500 5 16 11Z" fill="#7fae55" /><path d="M7 12.500 8.500 6h2L12 12.500l1-6h2.500l1 6Z" fill="#ef8a33" /></> : <><circle cx="8" cy="9.500" r="3.200" fill="#d9483b" /><circle cx="15.500" cy="9.800" r="3" fill="#e8b83f" /><circle cx="11.800" cy="7.800" r="3" fill="#7fae55" /></>}<path d="M3 11.500h18l-2 8.300a1.500 1.500 0 0 1-1.500 1.200h-11A1.500 1.500 0 0 1 5 19.800Z" fill="#b98350" /><path d="M4 14.500h16M4.700 17.500h14.600" stroke="#8a5a38" strokeWidth="1.100" /></>}
+    </svg>
+  );
+}
+
+/** Emblemas de los vecinos del Forestal. */
+export function TokenIcon({ id, className }: { id: string; className?: string }) {
+  const flower = (color: string, heart: string) => <>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx="12" cy="7.2" r="3.500" fill={color} transform={`rotate(${a} 12 12)`} />)}<circle cx="12" cy="12" r="2.600" fill={heart} /></>;
+  const art: Record<string, ReactNode> = {
+    araucaria: <><path d="M11 9h2v12h-2z" fill="#7a5638" /><path d="M2.500 8.500C5 3.500 19 3.500 21.500 8.500 18 7.800 6 7.800 2.500 8.500Z" fill="#2f6a44" /><path d="M5 11.800c2.500-3 11.500-3 14 0-3-.6-11-.6-14 0Z" fill="#3f7a52" /><path d="M7.500 14.800c1.500-2.200 7.500-2.200 9 0-2-.5-7-.5-9 0Z" fill="#4f9a62" /></>,
+    olla: <><path d="M4 10h16v6.500a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill="#4a4a50" /><path d="M1.800 11.500h2.400v2.300H1.800zM19.800 11.500h2.400v2.300h-2.400z" fill="#4a4a50" /><path d="M3.500 8.200h17V10h-17z" fill="#8f969c" /><circle cx="12" cy="6.500" r="1.700" fill="#d9483b" /></>,
+    uva: <>{[[8.500, 10], [12, 10], [15.500, 10], [10.200, 13.200], [13.800, 13.200], [12, 16.400]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.400" fill="#8a55b0" />)}<path d="M12 7.500c0-2 .6-3.500 1.700-4.500M13 6c2-1.800 4-1.600 5.500-.8-1 1.900-3.400 2.500-5.500.8Z" stroke="#4f7f35" strokeWidth="1.200" fill="#6fa04a" /></>,
+    rosa: flower("#f48fb5", "#ffe08a"), cobre: flower("#b8733d", "#f0c28a"),
+    zanahoria: <><path d="M8 9.500h8L12 21.500Z" fill="#ef8a33" /><path d="M11.500 9 7.500 3.500l3 1.500L12 2l1.500 3 3-1.500L12.500 9Z" fill="#6fa04a" /></>,
+    manzana: <><path d="M12 8c-2-1.800-7.500-1.300-7.500 4.500 0 4.500 3 8.500 5.200 8.500 1 0 1.500-.5 2.300-.5s1.300.5 2.300.5c2.200 0 5.200-4 5.200-8.500C19.500 6.700 14 6.200 12 8Z" fill="#d9483b" /><path d="M13 5.500c1.500-2 3.600-2.200 5-1.700-.6 1.800-2.600 3-5 1.700Z" fill="#6fa04a" /></>,
+    caracol: <><path d="M2.500 19.500c5-2 11 .3 15-1.500 2-1 1.500-5 1.500-7.500h2c.4 5 .3 10-4 10H3.500Z" fill="#dcc08a" /><circle cx="10" cy="12.500" r="6" fill="#c9823a" /><circle cx="10" cy="12.500" r="3.400" fill="#e8b06a" /><circle cx="10" cy="12.500" r="1.300" fill="#c9823a" /></>,
+    volantin: <><path d="M12 2.500 19.500 10 12 17.500 4.500 10Z" fill="#d9402f" /><path d="M12 2.500 15.700 6.200 8.200 13.700 4.500 10Z" fill="#fffdf6" /><path d="M12 2.500 8.200 6.300 12 10l3.700-3.800Z" fill="#2f5fa8" /><path d="M12 17.500c2 1.500-2 2.500 0 4.500" stroke="#a9794c" strokeWidth="1.300" fill="none" /></>,
+    mariquita: <><circle cx="12" cy="13.500" r="7" fill="#e0382f" /><path d="M7.500 8a4.800 4.800 0 0 1 9 0c-2.500 1.400-6.500 1.400-9 0Z" fill="#2b211c" /><path d="M11.500 9h1v11.500h-1z" fill="#2b211c" /><g fill="#2b211c"><circle cx="8.700" cy="12.500" r="1.400" /><circle cx="15.300" cy="12.500" r="1.400" /><circle cx="9.300" cy="17" r="1.300" /><circle cx="14.700" cy="17" r="1.300" /></g></>,
+  };
+  return <svg viewBox="0 0 24 24" className={className} aria-hidden="true">{art[id]}</svg>;
 }
 
 export function WaterDropIcon(props: IconProps) {

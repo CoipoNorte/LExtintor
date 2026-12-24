@@ -54,7 +54,12 @@ export const WINE = {
   wait: "Me faltan racimos para la botella. Quince en una ronda. ¿Lanzo otra vez?",
 } as const;
 
-export const FULL_HANDS = ["Ya llevo las patas llenas. Primero, a un mantel.", "Una cosa cada vez, que luego se me cae todo.", "Esto lo dejo en un mantel y vuelvo."];
+export const FULL_HANDS = ["El bolsillo ya no cierra. Primero, a un mantel.", "Si meto algo más, camino de lado.", "Dejo algo en un mantel y vuelvo."];
+/** Al regar un árbol: cuando suelta la fruta y cuando todavía descansa. */
+export const DROPS = {
+  fall: ["¡Tres de golpe! Gracias, árbol.", "Se ha sacudido como un perro mojado. Con premio.", "Bebió hasta la raíz y pagó en fruta."],
+  rest: ["Está lleno hasta las ramas.", "Este ya bebió. Que haga la digestión.", "Ni una gota más, dice. Con educación."],
+} as const;
 export const HAUL_NAMES = { fruit: "la canasta de frutas", carrot: "la canasta de zanahorias", sandwich: "los sándwiches", wine: "la botella de vino" } as const;
 /** Texto del botón: corto, para que quepa entero en el móvil. */
 export const HAUL_DROP = { fruit: "Dejar frutas", carrot: "Dejar zanahorias", sandwich: "Dejar sándwiches", wine: "Dejar el vino" } as const;

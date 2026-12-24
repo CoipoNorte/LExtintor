@@ -12,7 +12,8 @@ const colliders = levelColliders(level);
 
 it("a todas las tierras nuevas se llega andando", () => {
   const nav = new NavGrid(level.width, level.depth, colliders);
-  const goals = [...LAND_SPOTS, ...level.furniture.filter((f) => ["blanket", "quilt", "stall", "signpost", "lodge", "campfire"].includes(f.kind)).map((f) => ({ name: f.id, x: f.x, z: f.z + f.d / 2 + 0.9 })),
+  const goals = [...LAND_SPOTS, ...level.furniture.filter((f) => f.kind === "tower").map((f) => ({ name: f.id, x: f.x, z: f.z + f.d / 2 + 0.6 })),
+    ...level.furniture.filter((f) => f.kind === "hop").flatMap((f) => [-1, 1].map((s) => ({ name: `${f.id} ${f.x},${f.z}`, x: f.x + Math.sin(f.rot) * s * (f.d / 2 - 0.45), z: f.z + Math.cos(f.rot) * s * (f.d / 2 - 0.45) }))), ...level.furniture.filter((f) => ["blanket", "quilt", "stall", "signpost", "lodge", "campfire"].includes(f.kind)).map((f) => ({ name: f.id, x: f.x, z: f.z + f.d / 2 + 0.9 })),
     ...FRUIT_TREES.map((t) => ({ name: `árbol ${t.x}`, x: t.x, z: t.z + 1.3 })), { name: "puente del sendero", x: CROSSING.x, z: CROSSING.z - 1.5 }];
   for (const goal of goals) {
     const path = nav.path(level.playerStart, goal);
@@ -51,7 +52,7 @@ it("cada arroyo nace o muere en el río, en otro arroyo o fuera del mapa", () =>
 it("nada sólido flota en el agua y en los puentes girados se pisa madera", () => {
   const ground = new SurfaceMap(level);
   for (const f of level.furniture) {
-    if (!f.id.startsWith("land-") || ["water", "crossing", "stones", "pine", "undergrowth", "flower"].includes(f.kind)) continue;
+    if (!f.id.startsWith("land-") || ["water", "crossing", "hop", "stones", "pine", "undergrowth", "flower"].includes(f.kind)) continue;
     expect(ground.at(f.x, f.z), f.id).not.toBe("wet");
   }
   expect(ground.at(31.1, 0)).toBe("wood");
@@ -69,5 +70,20 @@ it("la rejilla de paso marca justo las celdas que tapa cada bulto", () => {
     const x = (i % cols + 0.5) * 0.5 - level.width / 2;
     const z = (Math.floor(i / cols) + 0.5) * 0.5 - level.depth / 2;
     if (Boolean(solid[i]) !== blocksPoint(solids, x, z, 0.34)) expect.fail(`celda ${x}, ${z}`);
+  }
+});
+
+it("se cae de pie al saltar un arroyo, y los postes de los arcos no se atraviesan", () => {
+  const hops = level.furniture.filter((f) => f.kind === "hop");
+  expect(hops.length).toBeGreaterThan(11);
+  for (const f of hops) for (const s of [-1, 1]) {
+    const bank = s * (f.d / 2 - 0.45);
+    expect(blocksPoint(colliders, f.x + Math.sin(f.rot) * bank, f.z + Math.cos(f.rot) * bank, 0.3), `${f.id} ${f.x},${f.z}`).toBe(false);
+  }
+  const arches = level.furniture.filter((f) => f.kind === "arch");
+  for (const f of arches) {
+    expect(blocksPoint(colliders, f.x, f.z, 0.3), "por el medio se pasa").toBe(false);
+    const reach = Math.max(1.1, f.w / 2 - 0.2);
+    expect(blocksPoint(colliders, f.x + Math.cos(f.rot) * reach, f.z - Math.sin(f.rot) * reach, 0.1)).toBe(true);
   }
 });

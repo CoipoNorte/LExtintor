@@ -46,13 +46,18 @@ test("se entra en las carpas y en la casona, y siempre se vuelve al campamento",
   await camp(page);
   const tents = await engine(page, (e) => e.level.furniture.filter((f) => f.kind === "tent").length);
   expect(tents).toBeGreaterThanOrEqual(6);
+  const seen = new Set<string>();
   for (const i of [0, 1, 3]) {
     await page.evaluate((k) => {
       const e = window.__engine as unknown as Inner;
       e.changePlace("tent", e.level.furniture.filter((f) => f.kind === "tent")[k]);
     }, i);
     await expect.poll(() => engine(page, (e) => e.place)).toBe("tent");
-    expect(await engine(page, (e) => ["cot", "nightstand", "lamp", "dream", "chair"].filter((k) => !e.level.furniture.some((f) => f.kind === k)))).toEqual([]);
+    // Cada carpa tiene su propio mobiliario: amueblada, y distinta de las otras.
+    const inside = await engine(page, (e) => [...new Set(e.level.furniture.map((f) => f.kind))].sort());
+    expect(inside.length).toBeGreaterThanOrEqual(4);
+    expect(seen.has(inside.join())).toBe(false);
+    seen.add(inside.join());
     await engine(page, (e) => e.changePlace("camp"));
   }
   await engine(page, (e) => e.changePlace("cabin"));

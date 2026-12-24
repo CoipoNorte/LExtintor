@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { BIRD_KINDS, PHOTO_SCENE } from "../fieldLines";
-import { buildBird } from "./critters";
+import { birdOf, type buildBird } from "./critters";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 
 /** Foto de un ave: hay que centrarla en el visor y disparar cuando se posa. */
-export const LENS = { /** Desvío máximo del centro, en radianes. */ reach: 0.075, yaw: 0.62, up: 0.34, down: -0.2 };
+export const LENS = { /** Desvío máximo del centro, en radianes. */ reach: 0.085, yaw: 0.62, up: 0.34, down: -0.2 };
 export const inFrame = (yaw: number, pitch: number, bird: { yaw: number; pitch: number }) => Math.hypot(yaw - bird.yaw, pitch - bird.pitch) < LENS.reach;
 const PERCHES: Array<[number, number, number]> = [[-3.1, 2.9, -8], [-1.1, 1.35, -7], [1, 3.3, -8.4], [2.9, 2, -7.4], [0.1, 0.75, -6.2], [3.9, 3.6, -9]];
 
@@ -44,8 +44,8 @@ export class BirdPhoto extends Arcade {
       }
       for (let i = 0; i < 40; i++) { const x = rand(-7, 7); const z = rand(-10, -4.6); const h = rand(0.2, 0.5); b.cylinder(g, x, h / 2, z, 0.015, h, "#5f8f3f"); b.sphere(g, x, h, z, 0.07, PETALS[i % 6], 0.6); }
     });
-    this.bird = buildBird(b, this.species.coat, this.species.belly, this.species.wing);
-    this.bird.root.scale.setScalar(this.species.size * 1.05);
+    this.bird = birdOf(b, this.species);
+    this.bird.root.scale.setScalar(this.big);
     this.scene.add(this.bird.root, this.camera);
     // Esquinas del visor, pegadas a la cámara.
     const line = this.keep(new THREE.MeshBasicMaterial({ color: "#fffdf4", depthTest: false, transparent: true, opacity: 0.92 }));
@@ -60,11 +60,13 @@ export class BirdPhoto extends Arcade {
     this.say(pick(PHOTO_SCENE), true);
   }
 
+  /** Tamaño en la foto: las grandes no se comen el encuadre y las chicas se ven bien. */
+  private get big() { return 1.25 + this.species.size * 0.3 - ((this.species.form?.neck ?? 0) + (this.species.form?.legs ?? 0)) * 0.3; }
   private get gaze() {
     const p = this.bird.root.position;
     const dx = p.x - this.camera.position.x;
     const dz = this.camera.position.z - p.z;
-    return { yaw: Math.atan2(-dx, dz), pitch: Math.atan2(p.y + 0.05 - this.camera.position.y, Math.hypot(dx, dz)) };
+    return { yaw: Math.atan2(-dx, dz), pitch: Math.atan2(p.y + 0.05 + (this.species.form?.neck ?? 0) * 0.5 * this.big - this.camera.position.y, Math.hypot(dx, dz)) };
   }
   get settled() { return this.hop >= 1; }
   /** Botón: disparar; con la foto hecha, no hay otra partida. */
@@ -103,7 +105,7 @@ export class BirdPhoto extends Arcade {
     const [a, b] = [PERCHES[this.at], PERCHES[this.to]];
     const k = this.hop * this.hop * (3 - 2 * this.hop);
     const flying = this.hop < 1;
-    root.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(k * Math.PI) * 0.5 + 0.28 * this.species.size + (flying ? 0 : Math.abs(Math.sin(this.time * 2.2)) * 0.02), a[2] + (b[2] - a[2]) * k);
+    root.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(k * Math.PI) * 0.5 + this.bird.stand * this.big + (flying ? 0 : Math.abs(Math.sin(this.time * 2.2)) * 0.02), a[2] + (b[2] - a[2]) * k);
     // Mira hacia +x: posada, tres cuartos hacia la cámara.
     root.rotation.set(0, flying ? (b[0] > a[0] ? 0 : Math.PI) : -1 + Math.sin(this.time * 0.9) * 0.35, 0);
     flap(flying ? Math.sin(this.time * 34) * 0.95 : 0.12);

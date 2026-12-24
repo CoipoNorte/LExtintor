@@ -1,21 +1,24 @@
-/** Aves del Forestal, bichitos protegidos y lo que se dice al ayudarlos. */
-export interface BirdKind { name: string; coat: string; belly: string; wing: string; size: number; fact: string }
+/** Aves de Chile de punta a punta, bichitos nativos y lo que se dice al ayudarlos. */
+export type Zone = "norte" | "centro" | "sur";
+/** Silueta: patas, cuello, pico (largo, grueso y curva hacia abajo), cola y adornos. */
+export interface BirdForm { legs?: number; neck?: number; beak?: [length: number, girth: number, bend: number]; beakColor?: string; tail?: number; head?: string; crest?: string; legColor?: string; wings?: number }
+export interface BirdKind { name: string; zone: Zone; coat: string; belly: string; wing: string; size: number; form?: BirdForm; fact: string }
 export const BIRD_KINDS: BirdKind[] = [
-  { name: "Petirrojo", coat: "#8a7355", belly: "#e8743b", wing: "#6f5b42", size: 0.9, fact: "Canta hasta de noche, si hay una farola que lo anime." },
-  { name: "Herrerillo", coat: "#5f9fd0", belly: "#f5d95a", wing: "#3f7fb8", size: 0.85, fact: "Come colgado boca abajo. Le parece lo normal." },
-  { name: "Mirlo", coat: "#38343a", belly: "#4b464e", wing: "#242126", size: 1.1, fact: "El pico naranja lo lleva él. Ella va de marrón, más discreta." },
-  { name: "Verdecillo", coat: "#a9b94a", belly: "#f1e277", wing: "#7a8a35", size: 0.8, fact: "Su canto parece un manojo de llaves diminutas." },
-  { name: "Abubilla", coat: "#e0a26a", belly: "#f3cfa2", wing: "#3a3230", size: 1.15, fact: "Abre la cresta como un abanico cuando algo la sorprende." },
-  { name: "Carbonero", coat: "#6d8a55", belly: "#f4d84f", wing: "#4f6f8a", size: 0.9, fact: "La raya negra del pecho es su corbata. Nunca se la quita." },
-  { name: "Jilguero", coat: "#c89b66", belly: "#f7ecd9", wing: "#f0c53a", size: 0.85, fact: "Le encantan los cardos. Tiene el pico justo para no pincharse." },
-  { name: "Arrendajo", coat: "#c49a86", belly: "#e7cbbb", wing: "#4f8fc9", size: 1.2, fact: "Entierra bellotas y olvida muchas. Así planta bosques enteros." },
-  { name: "Martín pescador", coat: "#2f8fc4", belly: "#f08a3c", wing: "#1f6f9f", size: 0.95, fact: "Entra en el agua tan limpio que casi no salpica." },
-  { name: "Pinzón", coat: "#7f95a8", belly: "#e0a18c", wing: "#4a4038", size: 0.85, fact: "Los pinzones de cada valle cantan con su propio acento." },
-  { name: "Lavandera", coat: "#a9b3ba", belly: "#fffdf6", wing: "#3b3d42", size: 0.9, fact: "Mueve la cola sin parar, como si llevara música dentro." },
-  { name: "Oropéndola", coat: "#f6cf3a", belly: "#fbe486", wing: "#2f2b28", size: 1.1, fact: "Es amarilla como el sol y, aun así, casi nadie la ve." },
-  { name: "Chochín", coat: "#94683f", belly: "#dcb98d", wing: "#6d4a2c", size: 0.65, fact: "Pesa como dos terrones de azúcar y canta como si fuera un oso." },
-  { name: "Pito real", coat: "#7fa24a", belly: "#e6ebc2", wing: "#55762f", size: 1.25, fact: "Le gustan las hormigas. Su lengua es más larga que su cabeza." },
-  { name: "Colirrojo", coat: "#5a5f66", belly: "#c9603a", wing: "#3d4147", size: 0.85, fact: "La cola le tiembla como una brasa. De ahí el nombre." },
+  { name: "Loica", zone: "centro", coat: "#6b5340", belly: "#e0382f", wing: "#4a3a2d", size: 1, form: { beak: [0.24, 0.045, 0.05], beakColor: "#8d8f94" }, fact: "Lleva el pecho rojo como si acabara de contar un secreto. Le gustan los potreros abiertos." },
+  { name: "Rayadito", zone: "sur", coat: "#5a4534", belly: "#fbf3df", wing: "#d9a24a", size: 0.78, form: { tail: 1.5, head: "#2f2723", beak: [0.14, 0.03, 0] }, fact: "Trepa por los troncos del bosque del sur y no deja una grieta sin revisar." },
+  { name: "Tenca", zone: "centro", coat: "#8b7c69", belly: "#f1e9d8", wing: "#5b5044", size: 1.05, form: { tail: 1.9, beak: [0.2, 0.035, 0.12], beakColor: "#3a3430" }, fact: "Imita a las demás aves. A veces, también a las alarmas." },
+  { name: "Chincol", zone: "centro", coat: "#a5835c", belly: "#e6ddcf", wing: "#6f5238", size: 0.76, form: { crest: "#6e6a66", beak: [0.12, 0.05, 0] }, fact: "Dicen que pregunta si has visto a su tío Agustín. Nadie lo ha visto todavía." },
+  { name: "Queltehue", zone: "centro", coat: "#9aa3a5", belly: "#fffdf6", wing: "#3d4a4c", size: 1.1, form: { legs: 0.34, legColor: "#c9525a", crest: "#23282b", beak: [0.18, 0.04, 0], beakColor: "#d9606a" }, fact: "Avisa a gritos de todo el que se acerca. Es el timbre del campo." },
+  { name: "Cachaña", zone: "sur", coat: "#4f8a4b", belly: "#8fb05a", wing: "#3b6d43", size: 1, form: { tail: 1.7, beak: [0.13, 0.085, 0.5], beakColor: "#4a4542" }, fact: "Es un loro del frío. En otoño va en bandada a buscar piñones de araucaria." },
+  { name: "Picaflor gigante", zone: "centro", coat: "#7f7350", belly: "#c9a06a", wing: "#4d4a3a", size: 0.85, form: { beak: [0.42, 0.022, 0.03], beakColor: "#2b2624", wings: 1.35 }, fact: "Es el picaflor más grande del mundo. Aun así, pesa menos que una carta con sello." },
+  { name: "Cóndor", zone: "centro", coat: "#2d2b30", belly: "#3c3940", wing: "#e9e6df", size: 1.5, form: { head: "#c98a7c", crest: "#8d5a52", neck: 0.12, beak: [0.2, 0.07, 0.55], beakColor: "#f1e4c4", wings: 1.5, legs: 0.12 }, fact: "Con las alas abiertas pasa de los tres metros. Casi no aletea: se deja llevar por el aire caliente." },
+  { name: "Flamenco chileno", zone: "norte", coat: "#f3a7a8", belly: "#fbd9d4", wing: "#e4596b", size: 1.15, form: { legs: 0.95, neck: 0.66, legColor: "#9aa7a8", beak: [0.2, 0.06, 0.6], beakColor: "#3a2f33" }, fact: "El color rosado le viene de lo que come. Vive en salares y lagunas, con las rodillas color salmón." },
+  { name: "Suri", zone: "norte", coat: "#9a8468", belly: "#d8c8ae", wing: "#7a664e", size: 1.4, form: { legs: 0.8, neck: 0.6, legColor: "#c2ac8a", beak: [0.2, 0.05, 0.1], wings: 1.2, tail: 0.6 }, fact: "Es el ñandú del altiplano. No vuela: corre. Y el papá es quien empolla los huevos." },
+  { name: "Bandurria", zone: "sur", coat: "#8d8f92", belly: "#5a5450", wing: "#c4c6c4", size: 1.25, form: { legs: 0.4, neck: 0.22, head: "#dcae5c", legColor: "#c95a5e", beak: [0.46, 0.035, 0.5], beakColor: "#37312f" }, fact: "Con ese pico curvo busca larvas en el pasto. Canta como una bocina oxidada, con mucho cariño." },
+  { name: "Cisne de cuello negro", zone: "sur", coat: "#fffdf8", belly: "#f3eee4", wing: "#ece6da", size: 1.35, form: { neck: 0.62, head: "#242228", beak: [0.2, 0.05, 0.05], beakColor: "#d8434a" }, fact: "Lleva a los polluelos en la espalda, entre las alas. Es el mejor barco del humedal." },
+  { name: "Chucao", zone: "sur", coat: "#6a4a35", belly: "#d9713c", wing: "#54392a", size: 0.9, form: { tail: 0.7, legs: 0.16, beak: [0.14, 0.04, 0] }, fact: "Si canta a tu derecha, dicen que trae suerte. Si canta a la izquierda, date la vuelta y listo." },
+  { name: "Carpintero negro", zone: "sur", coat: "#26242a", belly: "#35323a", wing: "#1c1b20", size: 1.25, form: { head: "#d8332c", crest: "#d8332c", tail: 1.4, beak: [0.32, 0.045, 0], beakColor: "#c9c3b4" }, fact: "Golpea el tronco para comer y para hablar. La cabeza roja la lleva él; ella solo un poco de rojo en la cara." },
+  { name: "Gaviota garuma", zone: "norte", coat: "#a9adb0", belly: "#c9ccce", wing: "#4e5256", size: 1.15, form: { legs: 0.2, head: "#eceae4", legColor: "#4a4446", beak: [0.2, 0.04, 0.08], beakColor: "#2c2a2c", wings: 1.25 }, fact: "Come en el mar, pero hace su nido en pleno desierto. Vuelve de noche, a oscuras." },
 ];
 /** Fotos que cierran cada etapa del álbum. */
 export const PHOTO_TIERS = [5, 10, 15] as const;
@@ -23,7 +26,7 @@ export const photoTier = (count: number) => PHOTO_TIERS.filter((n) => count >= n
 
 export const PHOTO_LINES = {
   Lola: {
-    ask: "Estoy haciendo un álbum de las aves del Forestal: quince especies. Yo tengo el oído y tú, las piernas. ¿Me ayudas con las fotos?",
+    ask: "Estoy haciendo un álbum de aves de todo Chile, del desierto al sur: quince especies. Yo tengo el oído y tú, las piernas. ¿Me ayudas con las fotos?",
     go: "¡Bien! Han visto una cerca: sigue la señal, que no se quedan mucho. Y al llegar, despacito.",
     tiers: ["¡Cinco! Ya tenemos la primera página. He dormido con el álbum bajo la almohada.", "¡Diez! Hay gente que vive aquí y no ha visto ni la mitad.", "Quince. Las quince. Perdona, es que se me ha metido una pluma en el ojo. Toma: esto lo he cosido para ti."],
   },
@@ -38,23 +41,23 @@ export const PHOTO_FLED = ["¡Se ha asustado! A la próxima, más despacio.", "D
 export const PHOTO_MOVED = "Se ha cansado de esperar. La han visto en otro sitio.";
 export const PHOTO_SCENE = ["Quietecita… quietecita…", "No respires. Bueno, un poco.", "Mira qué porte. Nació para esto."];
 
-export interface BugKind { name: string; shape: "butterfly" | "beetle" | "dragonfly"; body: string; wing: string; spot: string; fact: string; thanks: string }
+export interface BugKind { name: string; zone: Zone; shape: "butterfly" | "beetle" | "dragonfly" | "bee"; body: string; wing: string; spot: string; horns?: number; fact: string; thanks: string }
 export const BUG_KINDS: BugKind[] = [
-  { name: "Mariposa apolo", shape: "butterfly", body: "#6b5a4a", wing: "#fbf7ea", spot: "#d9483b", fact: "Vive en la montaña. Cuando el clima se calienta, se queda sin monte al que subir.", thanks: "Te ha dado dos vueltas a la cabeza. Eso es un abrazo." },
-  { name: "Mariposa isabelina", shape: "butterfly", body: "#c98a4a", wing: "#a9d8b0", spot: "#8a4a3a", fact: "De adulta ni siquiera come. Solo vuela de noche entre los pinos.", thanks: "Se ha ido hacia los pinos. Como tiene que ser." },
-  { name: "Rosalía alpina", shape: "beetle", body: "#7fb0cf", wing: "#8fc0dc", spot: "#2b2b33", fact: "Azul con lunares negros. Cría en madera muerta de haya: por eso no hay que limpiar tanto el bosque.", thanks: "Ha movido las antenas. La izquierda era para ti." },
-  { name: "Ciervo volante", shape: "beetle", body: "#4a2a20", wing: "#6b3a2a", spot: "#2e1a14", fact: "Pasa años siendo larva bajo un roble y solo un verano con esos cuernos.", thanks: "Impone, ¿verdad? Pues no ha soltado mi dedo en todo el rato." },
-  { name: "Caballito de Mercurio", shape: "dragonfly", body: "#3f8fd0", wing: "#dcf0f7", spot: "#23303a", fact: "Solo vive en arroyos limpios. Si lo ves, el agua está bien.", thanks: "Directo al arroyo. Buena señal para todos." },
-  { name: "Gran capricornio", shape: "beetle", body: "#35241d", wing: "#5a3a2a", spot: "#1f1512", fact: "Sus antenas miden más que él. Vive en los robles viejos.", thanks: "Se despide con las antenas. Tarda un poco, son muy largas." },
-  { name: "Hormiguera de lunares", shape: "butterfly", body: "#5a6a80", wing: "#7fa4d8", spot: "#2f3a55", fact: "De oruga convence a las hormigas de que es una de ellas. Y la cuidan.", thanks: "Va a dormir con las hormigas. Tienen sitio." },
-  { name: "Libélula espléndida", shape: "dragonfly", body: "#e0b93a", wing: "#eef6e2", spot: "#2e2a24", fact: "Le gustan los remansos hondos de los ríos. Quedan pocos sitios así.", thanks: "Zum. Eso ha sido un gracias. O un «quita». Un gracias." },
+  { name: "Mariposa del chagual", zone: "centro", shape: "butterfly", body: "#3b2f2a", wing: "#4a3b33", spot: "#f07a2c", fact: "Es de las mariposas más grandes de Chile. Sin chaguales donde criar, no hay mariposa.", thanks: "Te ha dado dos vueltas a la cabeza. Eso es un abrazo." },
+  { name: "Mariposa de los ojos", zone: "centro", shape: "butterfly", body: "#8a5a3a", wing: "#d9a05c", spot: "#2f3a6b", fact: "Vuela de noche. Si la molestan, abre las alas y enseña dos ojos enormes que no son ojos.", thanks: "Ha abierto las alas. Me ha mirado cuatro veces a la vez." },
+  { name: "Vaquita del desierto", zone: "norte", shape: "beetle", body: "#26211f", wing: "#2f2927", spot: "#fbf3df", fact: "Aparece en Atacama cuando llueve y el desierto florece. Los demás años, espera.", thanks: "Ha movido las antenas. La izquierda era para ti." },
+  { name: "Ciervo volante", zone: "sur", shape: "beetle", body: "#4a5a2c", wing: "#7d4f3a", spot: "#4f8a5a", horns: 2.1, fact: "El macho tiene unas mandíbulas más largas que el cuerpo. Darwin lo vio y también se impresionó.", thanks: "Impone, ¿verdad? Pues no ha soltado mi dedo en todo el rato." },
+  { name: "Matapiojos gigante", zone: "sur", shape: "dragonfly", body: "#5d5136", wing: "#e9eee0", spot: "#2a2620", fact: "Es una de las libélulas más grandes que existen. Vive junto a los humedales del bosque del sur.", thanks: "Directo al arroyo. Buena señal para todos." },
+  { name: "Madre de la culebra", zone: "centro", shape: "beetle", body: "#3a241c", wing: "#5b3527", spot: "#2a1813", horns: 1.3, fact: "Es el escarabajo más pesado de Chile. Con ese nombre asusta, pero solo busca troncos viejos.", thanks: "Se despide con las antenas. Tarda un poco, son muy largas." },
+  { name: "Pololo verde", zone: "centro", shape: "beetle", body: "#3f8a4a", wing: "#5fb05c", spot: "#3a7a44", fact: "Llega con los primeros calores y se choca contra todas las lámparas. Sin rencor.", thanks: "Se ha chocado conmigo dos veces. Eso es un gracias." },
+  { name: "Abejorro chileno", zone: "sur", shape: "bee", body: "#e8842a", wing: "#eef6f6", spot: "#c9601c", fact: "Es de los abejorros más grandes del mundo y queda muy poco. Las flores del sur lo echan de menos.", thanks: "Zum. Eso ha sido un gracias. O un «quita». Un gracias." },
 ];
 export const CALENDULA = {
   name: "Caléndula",
   hello: ["Soy Caléndula. Como la flor, la que cura los arañazos. Mi abuela decía que no era casualidad.", "Pasa, pasa. Aquí se cura a todo el que cabe. Y al que no cabe, también.", "Si te duele algo, dímelo. Si no te duele nada, dímelo también, que me alegro."],
   ask: "Los bichitos pequeños también se hacen daño. A veces los pisan sin querer. Son especies protegidas y quedan poquitas. ¿Me ayudas a traer uno?",
   why: ["Porque nadie más lleva una camilla de su tamaño. Bueno, la mía tampoco es de su tamaño.", "Un bosque sin bichos se calla. Y un bosque callado da miedo, ¿no te parece?", "Sin ellos no hay flores, sin flores no hay fruta y sin fruta no hay tarta. Lo hago por la tarta. Un poco."],
-  go: (name: string) => `Aviso nuevo: ${name.toLowerCase()}, con un ala tocada. Yo llevo la camilla; tú, encuentra al bichito. ¡Corre!`,
+  go: (name: string) => `Aviso nuevo: ${name.toLowerCase()}, con una patita tocada. Yo llevo la camilla; tú, encuentra al bichito. ¡Corre!`,
   found: ["Ahí está. Qué poquita cosa. Con cuidado… ya. Tú delante, yo detrás.", "La tengo. Ahora, despacio: la camilla es grande y el bichito, no."],
   sway: ["¡Uy, uy, uy! Quieto un momento.", "¡Que se ladea! Respira. Ya está.", "Despacio, que no llevamos sillas."],
   late: "No pasa nada, aguanta bien. Más vale despacio que mal.",

@@ -1,0 +1,104 @@
+import type { Haul } from "./landFurniture";
+
+/**
+ * Emblemas: cada vecino del Forestal paga con el suyo a quien hace sus
+ * actividades, y solo con ese se canjea lo que ofrece. Los precios salen de
+ * lo que cuesta ganarlos: una ronda da de uno a tres.
+ */
+export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita";
+export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
+export const TOKENS: Record<TokenId, TokenInfo> = {
+  araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco y carrera de canoas." },
+  olla: { id: "olla", one: "olla", many: "ollas", from: "Cazuela", holders: ["Cazuela", "Romero", "Laurel", "Pimienta"], color: "#c0563f", how: "Cortar verduras y armar sándwiches en la cocina." },
+  uva: { id: "uva", one: "uva", many: "uvas", from: "Parra", holders: ["Parra", "Corcho"], color: "#7a4f9c", how: "La lluvia de uvas del viñedo." },
+  rosa: { id: "rosa", one: "flor rosa", many: "flores rosas", from: "Flora", holders: ["Flora"], color: "#ee8fb0", how: "Las clases de jardinería." },
+  cobre: { id: "cobre", one: "flor de cobre", many: "flores de cobre", from: "Flora", holders: ["Flora"], color: "#b8733d", how: "Buscar y limpiar estatuillas." },
+  zanahoria: { id: "zanahoria", one: "zanahoria", many: "zanahorias", from: "Terrón", holders: ["Terrón"], color: "#ef8a33", how: "La cosecha de la huerta." },
+  manzana: { id: "manzana", one: "manzana", many: "manzanas", from: "Membrillo", holders: ["Membrillo"], color: "#d9483b", how: "Regar frutales y lanzar piedras al arroyo." },
+  caracol: { id: "caracol", one: "caracol", many: "caracoles", from: "Lola", holders: ["Lola"], color: "#d99a4e", how: "Caracoles, pájaros, abejas y fotos de aves." },
+  volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines en el prado." },
+  mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
+};
+export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
+export const tokensOf = (name: string): TokenInfo[] => TOKEN_IDS.map((id) => TOKENS[id]).filter((token) => token.holders.includes(name));
+export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? TOKENS[id].one : TOKENS[id].many}`;
+
+/** Marcas de bronce, plata y oro. Con `low` gana el número más pequeño. */
+export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
+export const GOALS: Record<string, Goal> = {
+  bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
+  chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },
+  grapes: { token: "uva", marks: [8, 20, 34] }, carrots: { token: "zanahoria", marks: [10, 20, 30] },
+  skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },
+  snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 40, 80] },
+  ants: { token: "mariquita", marks: [8, 20, 36] },
+  coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
+};
+export const MEDALS = ["", "Bronce", "Plata", "Oro"] as const;
+/** De cero a tres: también es lo que se gana. */
+export function medal(game: string, value: number): number {
+  const goal = GOALS[game];
+  return goal ? goal.marks.filter((mark) => (goal.low ? value <= mark : value >= mark)).length : 0;
+}
+
+export interface Offer { id: string; token: TokenId; label: string; note: string; price: number; kind: "treat" | "pin" | "perk"; haul?: Haul; points?: number }
+export const PRICE = { treat: 3, pin: 8, perk: 18 } as const;
+const treat = (token: TokenId, label: string, note: string, gift: { haul?: Haul; points?: number }): Offer => ({ id: `${token}-treat`, token, label, note, price: PRICE.treat, kind: "treat", ...gift });
+const perk = (token: TokenId, label: string, note: string): Offer => ({ id: `${token}-perk`, token, label, note, price: PRICE.perk, kind: "perk" });
+const GOODS: Record<TokenId, [Offer, Offer]> = {
+  araucaria: [treat("araucaria", "Piñones tostados", "Recién salidos del rescoldo. Quitan el frío y dan ánimo.", { points: 15 }), perk("araucaria", "Temple araucano", "Las oleadas te dan veinte segundos más. Hay árboles que llevan mil años sin prisa.")],
+  olla: [treat("olla", "Merienda de campeones", "Para quien trabaja con hambre. O sea, para ti.", { points: 15 }), perk("olla", "Bolsillo con fuelle", "Lo he cosido yo: ahora te caben dos cosas más.")],
+  uva: [treat("uva", "Botella de la casa", "Ganada con sudor y un poco de mosto.", { haul: "wine" }), perk("uva", "Canasta de doble fondo", "Desde hoy, cada actividad que te salga de oro da un emblema más.")],
+  rosa: [treat("rosa", "Ramo de bolsillo", "Pequeño, para que no te pese el día.", { points: 15 }), perk("rosa", "Semillas en las botas", "Pisa sin miedo: por donde andes, saldrán flores.")],
+  cobre: [treat("cobre", "Moneda pulida", "No vale nada y brilla muchísimo. Son mis favoritas.", { points: 15 }), perk("cobre", "Ojo de arqueóloga", "Te he enseñado a mirar. Cada búsqueda te dará una flor de cobre más.")],
+  zanahoria: [treat("zanahoria", "Canasta de la huerta", "Con tierra y todo. La tierra es de regalo.", { haul: "carrot" }), perk("zanahoria", "Mano de hortelano", "El agua te cunde el doble. Es la muñeca, no la manguera.")],
+  manzana: [treat("manzana", "Canasta de frutas", "Cinco. Ni una más, ni una menos.", { haul: "fruit" }), perk("manzana", "Savia nueva", "Les he hablado de ti. Los árboles descansarán la mitad.")],
+  caracol: [treat("caracol", "Hoja con dibujo", "La ha firmado un caracol. Se nota en el brillo.", { points: 15 }), perk("caracol", "Pasitos de Lola", "Ya sabes pisar. Las aves tardarán el doble en asustarse.")],
+  volantin: [treat("volantin", "Cintas de colores", "De un volantín que se fue. Buen viaje, volantín.", { points: 15 }), perk("volantin", "Viento a favor", "Corres un poquito más rápido. ¡Pero a nosotros no nos ganas!")],
+  mariquita: [treat("mariquita", "Tirita con lunares", "No te pasa nada. Es por si acaso, y porque es bonita.", { points: 15 }), perk("mariquita", "Pulso firme", "La camilla se te moverá la mitad. Respiras mejor, ¿a que sí?")],
+};
+export const offersOf = (token: TokenId): Offer[] => {
+  const [small, big] = GOODS[token];
+  const emblem = TOKENS[token];
+  return [small, { id: `${token}-pin`, token, label: `Insignia de ${emblem.one}`, note: "Queda de maravilla en la chaqueta. Póntela y se te verá venir.", price: PRICE.pin, kind: "pin" }, big];
+};
+export const findOffer = (id: string): Offer | undefined => TOKEN_IDS.flatMap(offersOf).find((offer) => offer.id === id);
+
+export const TOKENS_KEY = "raton-bombero:tokens:v1";
+export class Purse {
+  readonly count: Partial<Record<TokenId, number>> = {};
+  readonly owned = new Set<string>();
+  pin: TokenId | null = null;
+
+  static load(): Purse {
+    const purse = new Purse();
+    try {
+      const raw = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}") as { count?: Record<string, unknown>; owned?: unknown; pin?: unknown };
+      for (const id of TOKEN_IDS) { const n = raw.count?.[id]; if (typeof n === "number" && Number.isInteger(n) && n > 0) purse.count[id] = Math.min(999, n); }
+      if (Array.isArray(raw.owned)) for (const id of raw.owned) if (typeof id === "string" && findOffer(id)) purse.owned.add(id);
+      if (TOKEN_IDS.includes(raw.pin as TokenId) && purse.owned.has(`${raw.pin}-pin`)) purse.pin = raw.pin as TokenId;
+    } catch { /* sin almacenamiento o dañado: bolsa vacía */ }
+    return purse;
+  }
+  private store() { try { localStorage.setItem(TOKENS_KEY, JSON.stringify({ count: this.count, owned: [...this.owned], pin: this.pin })); } catch { /* sin almacenamiento */ } }
+  of(id: TokenId) { return this.count[id] ?? 0; }
+  has(token: TokenId) { return this.owned.has(`${token}-perk`); }
+  earn(id: TokenId, count: number) { if (count > 0) { this.count[id] = Math.min(999, this.of(id) + count); this.store(); } }
+  /** Lo que paga una ronda; se apunta y se devuelve. */
+  award(game: string, value: number): { medal: number; token: TokenId | null; count: number } {
+    const won = medal(game, value);
+    const token = GOALS[game]?.token ?? null;
+    const count = token && won ? won + (won === 3 && this.has("uva") ? 1 : 0) : 0;
+    if (token) this.earn(token, count);
+    return { medal: won, token, count };
+  }
+  buy(offer: Offer): boolean {
+    if (this.of(offer.token) < offer.price || offer.kind !== "treat" && this.owned.has(offer.id)) return false;
+    this.count[offer.token] = this.of(offer.token) - offer.price;
+    if (offer.kind !== "treat") this.owned.add(offer.id);
+    if (offer.kind === "pin") this.pin = offer.token;
+    this.store();
+    return true;
+  }
+  wear(id: TokenId | null) { this.pin = id && this.owned.has(`${id}-pin`) ? id : null; this.store(); }
+}

@@ -202,7 +202,7 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
 
 export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "scientist") return createCritterHero(mobile, id, CREW_LOOKS.cientifico);
-  if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
+  if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, outfit: "turnout", cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);

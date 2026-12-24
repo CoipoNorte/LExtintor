@@ -3,12 +3,12 @@ import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
 import { TENT_THEMES } from "./tentLevel";
 
-const BLANKETS = ["#dd8450", "#7b5ea0", "#3f6d8c", "#f7f2e4", "#c9483a", "#5f8a5a"];
+const BLANKETS = ["#dd8450", "#7b5ea0", "#3f6d8c", "#f7f2e4", "#c9483a", "#5f8a5a", "#e9a3b2", "#ffd26b", "#51679e"];
 
 /** Catre con saco y almohada. */
 export function buildCot(b: Builder, g: THREE.Group, f: FurnitureDef) {
   const { w, d, h } = f;
-  const color = BLANKETS[f.variant % 6];
+  const color = BLANKETS[f.variant % 9];
   for (const x of [-1, 1]) for (const z of [-1, 0, 1]) b.cylinder(g, x * (w / 2 - 0.07), h * 0.32, z * (d / 2 - 0.12), 0.03, h * 0.64, "#8a6242");
   for (const x of [-1, 1]) b.cylinder(g, x * (w / 2 - 0.05), h * 0.66, 0, 0.035, d, "#a87a4b").rotation.x = Math.PI / 2;
   b.soft(g, 0, h * 0.72, 0, w - 0.1, 0.09, d - 0.08, "#e9d8b0", 0.03);
@@ -28,13 +28,13 @@ export function buildNightstand(b: Builder, g: THREE.Group, f: FurnitureDef) {
   b.taper(g, -0.12, h + 0.06, 0, 0.09, 0.1, 0.05, "#3d4247");
   b.taper(g, -0.12, h + 0.18, 0, 0.07, 0.07, 0.2, "#ffe08a");
   b.taper(g, -0.12, h + 0.32, 0, 0.02, 0.1, 0.08, "#3d4247");
-  b.soft(g, 0.16, h + 0.05, 0.04, 0.2, 0.05, 0.27, ["#5f8a82", "#7b5ea0", "#3f6d8c", "#d0493c", "#e0a63f", "#5f8a5a"][f.variant % 6], 0.012).rotation.y = 0.3;
+  b.soft(g, 0.16, h + 0.05, 0.04, 0.2, 0.05, 0.27, ["#5f8a82", "#7b5ea0", "#3f6d8c", "#d0493c", "#e0a63f", "#5f8a5a", "#e9a3b2", "#e2806a", "#f0dc8a"][f.variant % 9], 0.012).rotation.y = 0.3;
 }
 
 /** Atrapasueños: aro, red, cuentas y plumas. */
 export function buildDream(b: Builder, g: THREE.Group, f: FurnitureDef) {
   const y = f.elevation ?? 1;
-  const tint = ["#e2806a", "#7b5ea0", "#5f93b0", "#d0493c", "#e0a63f", "#5f9a72"][f.variant % 6];
+  const tint = ["#e2806a", "#7b5ea0", "#5f93b0", "#d0493c", "#e0a63f", "#5f9a72", "#e9a3b2", "#ffd26b", "#f0dc8a"][f.variant % 9];
   b.hoop(g, 0, y, 0, 0.2, 0.022, "#8a5a38");
   for (let i = 0; i < 6; i++) b.box(g, 0, y, 0, 0.38, 0.007, 0.007, "#fff6e4", false).rotation.z = (i * Math.PI) / 6;
   b.hoop(g, 0, y, 0.005, 0.08, 0.007, "#fff6e4");
@@ -49,7 +49,7 @@ export function buildDream(b: Builder, g: THREE.Group, f: FurnitureDef) {
 /** Lo que solo hay en esa carpa. */
 export function buildGear(b: Builder, g: THREE.Group, f: FurnitureDef) {
   const { w, d } = f;
-  const theme = TENT_THEMES[f.variant % 6];
+  const theme = TENT_THEMES[f.variant];
   const wood = "#a87a4b";
   const dark = "#7a5638";
   const rack = (h = 1.15) => {
@@ -105,6 +105,29 @@ export function buildGear(b: Builder, g: THREE.Group, f: FurnitureDef) {
     b.sphere(g, 0.98, 0.55, 0.12, 0.11, "#c1272d", 0.7);
     b.cylinder(g, 0.98, 0.66, 0.12, 0.03, 0.09, "#3d4247");
     b.box(g, 0.98, 0.34, 0.235, 0.13, 0.13, 0.01, "#fffaf0", false);
+  } else if (theme === "musica") {
+    // Tarima con tambor, guitarra, acordeón y un micrófono que nadie necesita.
+    b.soft(g, 0, 0.07, 0, w, 0.14, d + 0.3, "#8a5a38", 0.03);
+    for (let i = 0; i < 6; i++) b.box(g, -w / 2 + 0.24 + i * (w - 0.48) / 5, 0.145, 0, 0.02, 0.008, d + 0.26, dark, false);
+    b.taper(g, -0.85, 0.42, 0, 0.3, 0.3, 0.5, "#d0493c", 18); b.taper(g, -0.85, 0.68, 0, 0.31, 0.31, 0.05, "#fff3da", 18);
+    for (let i = 0; i < 8; i++) b.box(g, -0.85 + Math.cos(i * 0.785) * 0.3, 0.42, Math.sin(i * 0.785) * 0.3, 0.02, 0.44, 0.02, "#ffd26b", false).rotation.z = 0.3;
+    for (const s of [-1, 1]) b.cylinder(g, -0.85 + s * 0.1, 0.74, 0.02, 0.014, 0.42, "#e6d2a8").rotation.z = Math.PI / 2 + s * 0.35;
+    b.sphere(g, 0.05, 0.42, 0.05, 0.2, "#d98a3a", 1.1).scale.z = 0.12; b.sphere(g, 0.05, 0.7, 0.05, 0.15, "#d98a3a", 1).scale.z = 0.12;
+    b.soft(g, 0.05, 1.05, 0.05, 0.06, 0.62, 0.04, dark, 0.01); b.soft(g, 0.05, 1.4, 0.05, 0.11, 0.14, 0.04, "#5a3a28", 0.02);
+    b.cylinder(g, 0.05, 0.5, 0.12, 0.055, 0.01, "#3f2a1a").rotation.x = Math.PI / 2;
+    b.soft(g, 0.7, 0.42, 0, 0.2, 0.42, 0.32, "#5f8a82", 0.04); b.soft(g, 1.08, 0.42, 0, 0.2, 0.42, 0.32, "#5f8a82", 0.04);
+    for (let i = 0; i < 5; i++) b.soft(g, 0.8 + i * 0.045, 0.42, 0, 0.03, 0.38, 0.29, i % 2 ? "#fff3da" : "#e2806a", 0.01);
+    for (let i = 0; i < 5; i++) b.box(g, 1.19, 0.3 + i * 0.06, 0.06, 0.012, 0.045, 0.14, "#fffaf0", false);
+    b.cylinder(g, 0.42, 0.75, 0.24, 0.014, 1.25, "#5d6468"); b.sphere(g, 0.42, 1.42, 0.27, 0.06, "#3d4247", 1.2);
+  } else if (theme === "estrellas") {
+    // Telescopio de latón sobre trípode y una alfombra con constelaciones.
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; const leg = b.cylinder(g, Math.cos(a) * 0.22, 0.42, Math.sin(a) * 0.22, 0.028, 0.92, dark); leg.rotation.set(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42); }
+    b.sphere(g, 0, 0.88, 0, 0.09, "#c99a3e");
+    const tube = new THREE.Group(); tube.position.set(0, 0.98, 0); tube.rotation.set(-0.75, 0.5, 0, "YXZ"); g.add(tube);
+    const part = (z: number, r: number, long: number, c: string) => { b.taper(tube, 0, 0, z, r, r, long, c, 18).rotation.x = Math.PI / 2; };
+    part(0, 0.13, 0.95, "#3c5490"); part(0.5, 0.155, 0.12, "#e0b04a"); part(-0.42, 0.145, 0.08, "#e0b04a"); part(-0.6, 0.06, 0.3, "#e0b04a"); part(-0.77, 0.075, 0.05, "#3d4247");
+    part(0.565, 0.13, 0.012, "#cfe9f5"); b.cylinder(tube, 0.13, 0.12, -0.1, 0.03, 0.4, "#e0b04a").rotation.x = Math.PI / 2;
+    for (let i = 0; i < 9; i++) { const a = i * 2.4; const r = 0.28 + (i % 4) * 0.13; b.taper(g, Math.cos(a) * r, 0.045, Math.sin(a) * r, 0.045, 0.045, 0.01, "#f0dc8a", 5); }
   } else if (theme === "natura") {
     b.soft(g, -0.45, 0.42, 0, 1.25, 0.84, d * 0.75, wood, 0.03);
     b.soft(g, -0.45, 0.88, 0, 1.33, 0.06, d * 0.8, dark, 0.02);

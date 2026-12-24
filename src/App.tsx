@@ -1,4 +1,5 @@
 import { askMotion, resumeMotion } from "@/utils/motion";
+import { usePadMenu } from "@/components/padMenu";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GameEngine,
@@ -108,7 +109,7 @@ const DEFAULT_HUD: HudState = {
   promptCamp: null,
   activity: null,
   treat: "mouse",
-  xUsed: false,
+  bag: [], fruit: 0, tokens: [], xUsed: false,
   scenario: null,
 };
 
@@ -756,6 +757,8 @@ export default function App() {
     setIsRecord(false);
   }, []);
 
+  usePadMenu(screen === "playing" && !hud.flight && !duel && !reward);
+
   // global menu / state keyboard shortcuts
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -859,7 +862,7 @@ export default function App() {
       <div className="pointer-events-none absolute -right-16 bottom-0 h-[280px] w-[280px] rounded-full bg-sage/8 blur-[100px]" />
 
       <main className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col">
-        <div className="grain relative flex-1 overflow-clip border-ink/35 bg-[#14100c]">
+        <div className="grain relative flex-1 overflow-clip border-ink/35 bg-[#3f5a3c]">
           <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
 
           {/* atmosphere so the HUD stays legible over the diorama */}

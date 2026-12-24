@@ -16,11 +16,18 @@ export function saveView(view: ViewMode) {
 
 /** Distancia por detrás, altura del punto de mira, desvío a la derecha e inclinación de partida. */
 const RIGS: Record<Exclude<ViewMode, "iso">, { back: number; up: number; side: number; pitch: number; fov: number }> = {
-  left: { back: 2.7, up: 1.35, side: -0.85, pitch: 0.16, fov: 58 },
-  right: { back: 2.7, up: 1.35, side: 0.85, pitch: 0.16, fov: 58 },
+  left: { back: 3.1, up: 1.3, side: -0.6, pitch: 0.18, fov: 58 },
+  right: { back: 3.1, up: 1.3, side: 0.6, pitch: 0.18, fov: 58 },
   first: { back: 0, up: 1.02, side: 0, pitch: 0.06, fov: 68 },
   third: { back: 4.4, up: 1.15, side: 0, pitch: 0.36, fov: 55 },
 };
+/** Medio cuerpo con el extintor, y el aire que se deja hasta el borde. */
+const BODY = 0.46;
+/** Desvío que deja al personaje entero en pantalla: en un teléfono de pie cabe mucho menos. */
+export function shoulderShift(side: number, back: number, fov: number, aspect: number): number {
+  const half = Math.tan((fov * Math.PI) / 360) * aspect * back;
+  return Math.sign(side) * Math.max(0, Math.min(Math.abs(side), half * 0.36, half - BODY));
+}
 /** Giro al andar de lado, en radianes por segundo. */
 const TURN = 1.7;
 
@@ -33,6 +40,12 @@ export class ViewCam {
   yaw = 0;
   pitch = 0;
   private y = 0;
+  /** Parte de la distancia que queda libre de paredes. */
+  private room = 1;
+  /** Hay pared en ese punto: la cámara se queda del lado de dentro. */
+  /** Alto máximo bajo techo, o null al aire libre. */
+  top: ((x: number) => number) | null = null;
+  solid: ((x: number, z: number) => boolean) | null = null;
 
   /** Se coloca detrás del personaje. */
   reset(facing: number) {
@@ -58,16 +71,28 @@ export class ViewCam {
     const rig = RIGS[this.mode];
     this.y += (height - this.y) * (dt ? Math.min(1, dt * 12) : 1);
     const [fx, fz] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    const back = rig.back * zoom;
-    const flat = Math.cos(this.pitch);
+    const side = shoulderShift(rig.side, rig.back * zoom, rig.fov, this.eye.aspect);
+    let free = 1;
+    if (this.solid && rig.back) for (let i = 1; i <= 14; i++) {
+      const d = (i / 14) * rig.back * zoom;
+      if (this.solid(player.x - fz * side * (i / 14) - fx * d, player.z + fx * side * (i / 14) - fz * d)) { free = Math.max(0.16, (i - 1.4) / 14); break; }
+    }
+    // Se acerca de golpe para no ver el otro lado del muro y se aleja con calma.
+    this.room = !dt || free < this.room ? free : this.room + (free - this.room) * Math.min(1, dt * 4);
+    const back = rig.back * zoom * this.room;
+    // Con la espalda contra una pared, la vista sube por encima de la cabeza.
+    const squeeze = rig.back ? Math.max(0, 1 - back / 1.9) : 0;
+    const pitch = Math.min(1.15, this.pitch + squeeze * 0.5);
+    const flat = Math.cos(pitch);
     const { eye } = this;
     if (eye.fov !== rig.fov) { eye.fov = rig.fov; eye.updateProjectionMatrix(); }
+    const ex = player.x - fz * side * this.room - fx * back * flat;
     eye.position.set(
-      player.x - fz * rig.side - fx * back * flat,
-      Math.max(0.2, this.y + rig.up + Math.sin(this.pitch) * back),
-      player.z + fx * rig.side - fz * back * flat,
+      ex,
+      Math.min(this.top ? this.top(ex) : Infinity, Math.max(0.2, this.y + rig.up + squeeze * 1.15 + Math.sin(pitch) * back)),
+      player.z + fx * side * this.room - fz * back * flat,
     );
-    eye.lookAt(eye.position.x + fx * flat, eye.position.y - Math.sin(this.pitch), eye.position.z + fz * flat);
+    eye.lookAt(eye.position.x + fx * flat, eye.position.y - Math.sin(pitch), eye.position.z + fz * flat);
     eye.updateMatrixWorld();
   }
 }

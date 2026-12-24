@@ -8,7 +8,7 @@ import type { StreamDef } from "./waterways";
 
 export const GENERATOR_VERSION = 18;
 export type FurnitureKind = "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
-  | "crossing" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
+  | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar";
 
@@ -221,7 +221,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   crate: "caja de madera", arch: "arco de madera", undergrowth: "maleza", flower: "flor silvestre",
   picnic: "mesa de picnic", target: "diana de tiro con arco", canoe: "canoa", fishing: "caña de pescar", paddle: "paleta", ball: "pelota", tower: "torre de observación", water: "agua del río", bridge: "puente", fireplace: "chimenea", bunk: "litera", trophies: "vitrina", campmap: "mapa del bosque",
   cot: "catre", nightstand: "mesita", gear: "equipo", dream: "atrapasueños", terrarium: "terrario",
-  crossing: "puente de troncos", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
+  crossing: "puente de troncos", hop: "losas de salto", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
   lodge: "cabaña", vine: "hilera de vides", cask: "barrica", longtable: "mesa larga", carrots: "bancal de zanahorias", fruittree: "árbol frutal", well: "pozo", scarecrow: "espantapájaros", stall: "puesto de la huerta", signpost: "cartel", pot: "olla gigante",
   blanket: "manta de pícnic", court: "cancha de paletas", quilt: "colcha", gallery: "puesto de tiro con arco", snailtrack: "pista de caracoles", birdhouse: "casita de pájaros", hive: "colmena", plot: "bancal", tools: "herramienta de jardín", altar: "mesa de las tallas",
 };
@@ -795,8 +795,8 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 /** Elementos que se pueden atravesar o sentar: no bloquean el paso. */
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "mug", "papers",
-  "arch", "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "ring", "stones", "blanket", "quilt",
+  "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt",
 ]);
 
 /**
@@ -818,13 +818,13 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
   rock: 0.72,
   tent: 0.78,
   cabin: 0.88,
-  picnic: 0.45,
+  picnic: 0.7,
   grill: 0.72,
   campfire: 0.76,
-  crate: 0.78,
-  target: 0.65,
+  crate: 0.92,
+  target: 0.85,
   canoe: 0.7,
-  tower: 0.68,
+  tower: 0.82,
   fruittree: 0.5,
   lodge: 0.98,
   longtable: 0.94,
@@ -836,11 +836,19 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
 /** Rectángulo de colisión real de un mueble, o null si es atravesable. */
 export function furnitureCollider(f: FurnitureDef): Rect | null {
   if (PASSABLE_KINDS.has(f.kind) || f.elevation !== undefined) return null;
+  // Los postes de los arcos van aparte: por el medio se pasa.
+  if (f.kind === "arch") return null;
   // De la cancha solo estorba la red.
   if (f.kind === "court") return { x: f.x, z: f.z, w: 0.16, d: f.d };
   const bounds = furnitureBounds(f);
   const scale = COLLIDER_SCALE[f.kind] ?? 1;
   return { x: bounds.x, z: bounds.z, w: bounds.w * scale, d: bounds.d * scale };
+}
+
+/** Los dos postes de cada arco, con su basa. */
+function archPosts(f: FurnitureDef): Rect[] {
+  const reach = Math.max(1.1, f.w / 2 - 0.2);
+  return [-1, 1].map((s) => ({ x: f.x + Math.cos(f.rot) * reach * s, z: f.z - Math.sin(f.rot) * reach * s, w: 0.38, d: 0.38 }));
 }
 
 /** Barandillas de los puentes: por los lados no se sube ni se cae. */
@@ -854,6 +862,7 @@ function bridgeRails(level: LevelDef): Rect[] {
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...bridgeRails(level),
+    ...level.furniture.filter((f) => f.kind === "arch").flatMap(archPosts),
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),

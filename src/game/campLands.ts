@@ -1,6 +1,6 @@
 import type { Rect } from "./geometry";
 import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./level";
-import { RIVER, RIVER_LENGTH, riverAt } from "./river";
+import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "./river";
 import { Stream, type Line, type StreamDef } from "./waterways";
 
 /**
@@ -35,6 +35,12 @@ const LOOP_BRIDGES = [
   { id: "west", x: -RIVER.side, z: 0, rot: Math.PI / 2 },
 ];
 const BRIDGE = { w: 2.2, d: 3.6 };
+/** Dónde saltar los arroyos estrechos: lejos de puentes y vados, para no dar rodeos. */
+const HOPS: Array<[brook: number, x: number, z: number]> = [
+  [0, -33.2, -25.5], [0, -34.4, -18.5], [1, 28.6, -30.6], [1, 33.3, -19.5], [2, 37.4, 9], [3, -44.6, -7.8], [4, 27.4, 27.4], [4, 24.4, 38.6], [5, -32.2, 30],
+];
+/** Lo mismo en la vuelta estrecha del río. */
+const RIVER_HOPS: Array<[number, number]> = [[RIVER.side, 9.5], [-RIVER.side, 10.6], [RIVER.side, -6], [-14, RIVER.north], [14.6, RIVER.north]];
 
 /** Caminos de tierra de las afueras. */
 export const LAND_PATHS: Line[] = [
@@ -150,6 +156,13 @@ export function plantLands(level: LevelDef, rng: () => number) {
   const openView = (x: number, z: number, r = 1.5) => { for (const k of [1.9, 3.5]) solids.push({ x: x + k, z: z + k, r }); };
 
   // Agua y pasos.
+  const hop = (p: { x: number; z: number; facing: number; width: number }) => {
+    // `facing` es la corriente: se salta de través.
+    add("hop", p.x, p.z, 1.5, p.width + 2, 0.2, { rot: p.facing + Math.PI / 2 });
+    const [nx, nz] = [Math.cos(p.facing), -Math.sin(p.facing)];
+    for (const s of [-1, 1]) solids.push({ x: p.x + nx * s * (p.width / 2 + 0.9), z: p.z + nz * s * (p.width / 2 + 0.9), r: 1.5 });
+  };
+  for (const [x, z] of RIVER_HOPS) hop(riverAt(riverNear(x, z)));
   const water = (x: number, z: number, size: number) => add("water", x, z, size, size, 0.08);
   loopWater(water);
   for (const { id, x, z, rot } of LOOP_BRIDGES) add("crossing", x, z, BRIDGE.w, BRIDGE.d, 1.6, { id: `land-bridge-${id}`, rot }, 2.6);
@@ -160,6 +173,7 @@ export function plantLands(level: LevelDef, rng: () => number) {
     add("stones", p.x, p.z, 2.4, 2.2, 0.16, { rot: p.facing }, 1.9);
     return p;
   });
+  for (const [brook, x, z] of HOPS) hop(streams[brook].samples(0.2).reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a)));
   streams.forEach((s) => {
     for (const p of s.samples(0.7)) {
       if (Math.abs(p.x) > LAND.w / 2 || Math.abs(p.z) > LAND.d / 2 || fords.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1.65)) continue;

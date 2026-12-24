@@ -8,7 +8,9 @@ import { EXTINGUISHER_ORDER } from "@/game/extinguishers";
 import ExtinguisherMark from "./ExtinguisherMark";
 import SaveIndicator from "./SaveIndicator";
 import Minimap from "./Minimap";
-import { objective } from "./GameHud";
+import { bagItems, objective } from "./GameHud";
+import { HaulIcon, TokenIcon } from "./Icons";
+import { amount, TOKENS } from "@/game/tokens";
 import {
   KeyHint,
   MenuAction,
@@ -299,6 +301,18 @@ export function PauseOverlay({
             {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
             {hud.scenario?.companion && <li>{hud.scenario.companionKind === "lola" ? <RabbitIcon className="h-4 w-4" /> : <FoxIcon className="h-4 w-4" />}{hud.scenario.companion} te acompaña.</li>}
             {hud.xUsed && <li><TrophyIcon className="h-4 w-4" />Usaste el Tipo X: este turno no cuenta para los récords.</li>}
+          </ul>
+        )}
+        {bagItems(hud).length > 0 && (
+          <ul className="pause-bag" aria-label="Bolsillo">
+            {bagItems(hud).map(({ kind, count, name }) => <li key={kind}><HaulIcon kind={kind} className="h-6 w-6" />{name.replace(/^(la|los) /, "").replace(/^./, (c) => c.toUpperCase())}{kind !== "apple" && count > 1 ? ` × ${count}` : ""}</li>)}
+            <small>Lo que llevas en el bolsillo se deja en un mantel de pícnic.</small>
+          </ul>
+        )}
+        {hud.tokens.length > 0 && (
+          <ul className="pause-bag" aria-label="Emblemas">
+            {hud.tokens.map(({ id, count }) => <li key={id} title={TOKENS[id].from}><TokenIcon id={id} className="h-6 w-6" />{amount(id, count)}</li>)}
+            <small>Los emblemas se canjean con quien te los dio.</small>
           </ul>
         )}
       </div>
