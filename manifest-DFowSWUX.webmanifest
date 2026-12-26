@@ -1,0 +1,33 @@
+{
+  "id": "/LExtintor/",
+  "name": "Patitas al Rescate",
+  "short_name": "Patitas",
+  "lang": "es",
+  "description": "Apaga fuegos, tranquiliza conejos y descubre rutas en un rescatador isométrico por circuitos.",
+  "iarc_rating_id": "región",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#17110d",
+  "background_color": "#17110d",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "./screenshots/mobile.png", "sizes": "887x1774", "type": "image/png", "form_factor": "narrow", "label": "Apaga un foco y ayuda a un conejo a evacuar." },
+    { "src": "./screenshots/wide.png", "sizes": "1672x941", "type": "image/png", "form_factor": "wide", "label": "Recorre el circuito y lleva al equipo a la escalera." }
+  ],
+  "shortcuts": [
+    {
+      "name": "Continuar turno",
+      "short_name": "Continuar",
+      "description": "Abre directamente tu partida guardada localmente.",
+      "url": "./?action=continue",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
