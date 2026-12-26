@@ -65,3 +65,19 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
   merged.setIndex(new THREE.BufferAttribute(index, 1));
   return merged;
 }
+
+/**
+ * Separa caras que caen justo en el mismo plano (una viga a ras de un muro):
+ * cada pieza crece un pelo, distinto del de sus vecinas. No se
+ * nota, y dos colores dejan de parpadear peleándose por el mismo sitio.
+ */
+export function unflush(mesh: THREE.Mesh, order: number) {
+  const { geometry, matrixWorld } = mesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+  const real = new THREE.Vector3().setFromMatrixScale(matrixWorld).multiply(size);
+  // Las láminas finas ya llevan su altura medida: no se tocan.
+  if (Math.min(real.x, real.y, real.z) < 0.03) return;
+  const grow = 0.0006 + (order % 13) * 0.0013;
+  matrixWorld.scale(new THREE.Vector3(1 + grow / real.x, 1 + grow / real.y, 1 + grow / real.z));
+}

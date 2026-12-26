@@ -172,6 +172,15 @@ export function buildOak(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: R
 export const GIANT_KINDS = new Set(["araucaria", "bigpine", "oak"]);
 const BUILD = { araucaria: buildAraucaria, bigpine: buildBigPine, oak: buildOak } as const;
 
+/**
+ * Marca lo recién puesto como pintura del suelo. Son losas casi pegadas: se
+ * dibujan en orden, unas sobre otras, en vez de competir por la profundidad,
+ * que de lejos y en primera persona las hacía parpadear.
+ */
+export function paintLayer(g: THREE.Object3D, from: number, layer: number) {
+  for (let i = from; i < g.children.length; i++) g.children[i].userData.paint = layer;
+}
+
 /** Suelo del sendero y del bosque: manchas de hierba, tierra y el camino. */
 export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) {
   const map = level.wild!;
@@ -179,8 +188,12 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
   const rng = groundRandom(level.seed);
   const patches = groundPatches(level.width, level.depth, rng);
   const [grass, grassDark, dirt, path] = dark ? ["#5f7a42", "#4c6637", "#5b4d36", "#8d7a56"] : ["#7a9650", "#688544", "#7d6d48", "#b09a70"];
+  const from = g.children.length;
   patches.grass.forEach((p, i) => b.cylinder(g, p.x, 0.02 + i * 0.00012, p.z, p.r * 1.25, 0.008, i % 3 ? grass : grassDark, false));
+  paintLayer(g, from, 0);
+  const soil = g.children.length;
   patches.dirt.forEach((p, i) => { if (i % 2) b.cylinder(g, p.x, 0.041 + i * 0.00012, p.z, p.r * 0.8, 0.007, dirt, false); });
+  paintLayer(g, soil, 1);
   let layer = 0;
   const trace = (line: Line) => {
     for (let i = 1; i < line.length; i++) {
@@ -189,7 +202,7 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
       const steps = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.8));
       for (let s = 0; s < steps; s++) {
         const t = s / steps;
-        b.cylinder(g, ax + (bx - ax) * t + (rng() - 0.5) * 0.3, 0.056 + layer++ * 0.00002, az + (bz - az) * t + (rng() - 0.5) * 0.3, 0.44 + rng() * 0.2, 0.006, path, false);
+        b.cylinder(g, ax + (bx - ax) * t + (rng() - 0.5) * 0.3, 0.056 + layer++ * 0.00002, az + (bz - az) * t + (rng() - 0.5) * 0.3, 0.44 + rng() * 0.2, 0.006, path, false).userData.paint = 2;
       }
     }
   };

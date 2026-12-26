@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { blockedAt, groundAt, offRay, waterScore, type Cover } from "../src/game/arcade/water";
+import { blockedAt, fury, groundAt, gunSound, kidsAt, offRay, splashOf, throwersAt, waterScore, type Cover } from "../src/game/arcade/water";
 import { medal } from "../src/game/tokens";
 import { WATER_KIDS } from "../src/game/waterKids";
 
@@ -22,10 +22,18 @@ test("la mira mide lo lejos que queda el blanco y a las mesas se sube desde arri
   assert.equal(groundAt(3, 0, 0.9, [table]), 0);
 });
 
-test("la pandilla empieza con un conejo y un castor, y ganar en seco vale oro", () => {
+test("cada nivel aprieta: más gente, globos y sonido de batalla", () => {
   assert.deepEqual(WATER_KIDS.map((k) => k.look?.species ?? "rabbit").slice(0, 2), ["rabbit", "beaver"]);
-  assert.equal(waterScore(9, true, 0), 140);
-  assert.equal(medal("water", waterScore(9, true, 0)), 3);
-  assert.equal(medal("water", waterScore(9, true, 90)), 2);
-  assert.equal(medal("water", waterScore(2, false, 100)), 0);
+  assert.deepEqual([1, 2, 5, 20].map(kidsAt), [2, 3, 6, 6]);
+  assert.deepEqual([1, 2, 3, 9].map(throwersAt), [0, 0, 1, 3]);
+  assert.deepEqual([1, 3, 6].map(gunSound), ["squirt", "jet", "shot"]);
+  assert.ok(fury(1) === 0 && fury(4) > 0.4 && fury(50) === 1);
+  assert.ok(splashOf(0, 60) > splashOf(1.5, 60) && splashOf(9, 60) === 0);
+});
+
+test("las medallas piden subir de nivel", () => {
+  assert.equal(medal("water", waterScore(0, 1)), 0);
+  assert.equal(medal("water", waterScore(5, 3)), 1);
+  assert.equal(medal("water", waterScore(9, 4)), 2);
+  assert.equal(medal("water", waterScore(20, 6)), 3);
 });

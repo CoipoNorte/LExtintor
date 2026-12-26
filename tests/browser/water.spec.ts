@@ -5,7 +5,7 @@ type Kid = { x: number; z: number; wet: number; out: number; crouch: number; sta
 type Inner = {
   promptOptions: Array<{ id: string }>; promptChoice: string | null; actionCooldown: number; player: { x: number; z: number };
   npcs: Array<{ id: string; name: string; x: number; z: number }>; nav: { nearestFree(x: number, z: number): { x: number; z: number } | null };
-  arcade: { id: string; over: boolean; round: number; kids: Kid[]; yaw: number; pitch: number; pos: { x: number; y: number; z: number }; wet: number; scoped: boolean; soaked: number; throw: unknown; end(won: boolean): void } | null;
+  arcade: { id: string; over: boolean; level: number; kids: Kid[]; yaw: number; pitch: number; pos: { x: number; y: number; z: number }; wet: number; scoped: boolean; soaked: number; throw: unknown; end(): void } | null;
 };
 const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
 const start = async (page: Page) => { await openMenu(page); await button(page, /^Iniciar turno/).click(); await enterMode(page, /^Forestal/); };
@@ -18,7 +18,7 @@ test("Charco y Remojo empiezan la guerra de agua: se anda, se salta, el rifle di
   const play = page.locator(".talk-layer").getByRole("button", { name: "¡Guerra de agua!" });
   await expect(async () => { if (!await play.isVisible()) await page.keyboard.press("Space"); await play.click({ timeout: 3000 }); }).toPass();
   await expect.poll(() => engine(page, (e) => e.arcade?.id ?? null)).toBe("water");
-  await expect.poll(() => engine(page, (e) => [e.arcade!.round, e.arcade!.kids.length])).toEqual([1, 2]);
+  await expect.poll(() => engine(page, (e) => [e.arcade!.level, e.arcade!.kids.length])).toEqual([1, 2]);
 
   const from = await engine(page, (e) => ({ ...e.arcade!.pos }));
   await page.keyboard.down("KeyA");
@@ -43,8 +43,8 @@ test("Charco y Remojo empiezan la guerra de agua: se anda, se salta, el rifle di
     await expect(button(page, "Quitar la mira")).toBeVisible();
   }
   await expect.poll(() => engine(page, (e) => e.arcade!.soaked)).toBeGreaterThan(0);
-  await expect(page.locator(".act-stats")).toContainText("Ronda");
-  await engine(page, (e) => { window.clearInterval((window as unknown as { pin: number }).pin); e.arcade!.end(true); });
+  await expect(page.locator(".act-stats")).toContainText("Nivel");
+  await engine(page, (e) => { window.clearInterval((window as unknown as { pin: number }).pin); e.arcade!.end(); });
   await expect(page.locator(".act-result")).toContainText("puntos");
   await button(page, "Volver al campamento").click();
   await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);

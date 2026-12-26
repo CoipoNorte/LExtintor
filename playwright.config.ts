@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 const gpu = process.platform === "linux" && existsSync("/dev/dri/renderD128") && !process.env.CI;
 // Equipo frenado por el calor: `LENTO=3` alarga las esperas sin quitar comprobaciones.
 const slow = Number(process.env.LENTO) || 1;
-const URL = "http://127.0.0.1:4173/LExtintor/";
+const HOME = "http://127.0.0.1:4173/LExtintor/";
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -15,7 +15,9 @@ export default defineConfig({
   workers: 2,
   reporter: "list",
   use: {
-    baseURL: URL,
+    baseURL: HOME,
+    // La charla de bienvenida de cada zona ya se dio por oída: aquí estorbaría.
+    storageState: { cookies: [], origins: [{ origin: new URL(HOME).origin, localStorage: [{ name: "raton-bombero:zones:v1", value: '["forest","gasolinera","cocina","servidores"]' }] }] },
     actionTimeout: 20000 * slow,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -35,7 +37,7 @@ export default defineConfig({
   // Se prueba la versión compilada: es la que reciben los jugadores.
   webServer: {
     command: "npm run build && node tests/serve.mjs",
-    url: URL,
+    url: HOME,
     timeout: 180000,
     reuseExistingServer: false,
   },

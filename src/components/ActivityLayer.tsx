@@ -58,6 +58,22 @@ function Lenses({ wide }: { wide: boolean }) {
   );
 }
 
+/** Barro pegado a la pantalla: cuanto más, más pegotes; siempre deja libre el centro. */
+const BLOBS = [[4, 12, 9], [93, 20, 11], [12, 82, 12], [84, 88, 10], [50, 3, 8], [2, 48, 8], [98, 60, 9], [30, 97, 9], [70, 5, 7], [22, 26, 5], [80, 40, 5], [35, 8, 5]] as const;
+function Mud({ level }: { level: number }) {
+  return (
+    <svg className="act-mud" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {BLOBS.map(([x, y, r], i) => {
+        const k = Math.max(0, Math.min(1, level * 1.6 - i * 0.075));
+        return k > 0 && <g key={i} opacity={Math.min(0.92, k * 1.3)} transform={`translate(${x} ${y}) scale(${0.5 + k * 0.6})`}>
+          <path d={`M${-r} 0C${-r} ${-r * 0.9} ${-r * 0.2} ${-r * 0.7} 0 ${-r}S${r} ${-r * 0.6} ${r * 0.9} 0 ${r * 0.5} ${r * 0.8} ${r * 0.1} ${r * 0.8} ${-r} ${r * 0.9} ${-r} 0Z`} fill={i % 2 ? "#5d4229" : "#6f5033"} />
+          <circle cx={r * 1.15} cy={-r * 0.5} r={r * 0.16} fill="#5d4229" /><circle cx={-r * 0.7} cy={r * 1.1} r={r * 0.13} fill="#6f5033" />
+        </g>;
+      })}
+    </svg>
+  );
+}
+
 /** Mira telescópica: un solo cristal con su cruz. */
 function Scope() {
   return (
@@ -109,6 +125,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
       {activity.view === "scope" && <Scope />}
       {!!activity.wet && activity.wet > 0.02 && <span className="act-wet" style={{ opacity: Math.min(1, activity.wet * 1.1) }} aria-hidden="true" />}
+      {!!activity.mud && activity.mud > 0.03 && <Mud level={activity.mud} />}
       <div
         className="act-pad"
         data-testid="activity-pad"

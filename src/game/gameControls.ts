@@ -17,7 +17,7 @@ const TAP = [] as const;
 export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   bow: { group: "look", modes: LOOK, how: "Izquierda mira; derecha tensa, apunta y suelta." },
   archery: { group: "look", modes: LOOK, how: "Mantén para tensar y suelta en lo verde." },
-  water: { group: "look", modes: LOOK, how: "Izquierda anda, derecha mira. Dispara solo." },
+  water: { group: "look", modes: LOOK, how: "Izquierda anda, derecha mira. Dispara solo; botones para saltar, cubrirse, mira y globo." },
   ants: { group: "look", modes: LOOK, how: "Mira la fila y toca para bajar el tarro." },
   photo: { group: "look", modes: LOOK, how: "Encuadra y toca para hacer la foto." },
   tower: { group: "look", modes: LOOK, how: "Mira alrededor con los binoculares." },

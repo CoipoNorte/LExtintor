@@ -34,9 +34,20 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 - [ ] Comprobar en un iPad de verdad que Safari ya no selecciona (aquí solo hay Chromium).
 - [x] **Tenis**: joystick para moverse y botones izquierda, arriba, abajo y derecha para decir adónde va la bola. Se eligen con mucho margen, antes del golpe: no hay que acertar el instante.
 - [x] **Halcón**: vista desde arriba, como un arcade futurista de aviones y disparos, adaptado al Forestal.
-- [ ] **Guerra de agua**: joystick y un botón con icono por acción (saltar, cubrirse, apuntar, globo de agua), sin tener que leer. Por niveles: cuanto más dura, más parece un campo de batalla (sonidos, charcos, agua y barro en la pantalla, y la pistola acaba sonando a disparos).
-- [ ] **Parpadeo de texturas** en el Forestal: superficies pegadas unas a otras. Separarlas.
-- [ ] **Minitutorial de cada zona** la primera vez que se entra. En el Forestal lo da Nickolai: cómo reconocer a quien da actividades, para qué estamos allí, cómo funciona todo y que se puede explorar, hablar con quien se quiera y usar lo que se encuentre. Motivo: el héroe es un bombero nuevo que se está formando y no está hecho a una ciudad con tantos focos por culpa de esas empresas malvadas.
+- [x] **Guerra de agua**: joystick y un botón con icono por acción (saltar, cubrirse, apuntar, globo de agua), sin tener que leer. Por niveles: cuanto más dura, más parece un campo de batalla (sonidos, charcos, agua y barro en la pantalla, y la pistola acaba sonando a disparos).
+- [x] **Parpadeo de texturas** en el Forestal: superficies pegadas unas a otras. Separarlas.
+- [x] **Minitutorial de cada zona** la primera vez que se entra. En el Forestal lo da Nickolai: cómo reconocer a quien da actividades, para qué estamos allí, cómo funciona todo y que se puede explorar, hablar con quien se quiera y usar lo que se encuentre. Motivo: el héroe es un bombero nuevo que se está formando y no está hecho a una ciudad con tantos focos por culpa de esas empresas malvadas.
+- [ ] Jugar a mano, en iPad y con mando: tenis, halcón y guerra de agua nuevos (solo probados con robots y capturas). Ajustar dificultad y volumen de los sonidos de batalla.
+- [ ] Parpadeo: quedan caras casi juntas en el piso de la cabaña (Forestal), los surtidores (Gasolinera), el congelador y el horno de leña (Cocina).
+
+### Minijuegos especiales, uno grande por mapa (pedido el 26-12-2026)
+
+Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios del juego.
+
+- [ ] **Gasolinera**: carreras de karts con objetos (como Mario Kart).
+- [ ] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
+- [ ] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
+- [ ] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar. Va con el mapa, que aún no existe.
 
 ## Qué enseña cada modo
 
@@ -135,8 +146,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.50 | Guerra de agua por niveles |
-| 0.51 | Parpadeos del Forestal y tutorial de cada zona |
 | 0.52 | Centro de datos completo |
 | 0.53 | Fundidora jugable |
 | 0.54 | Fundidora completa |

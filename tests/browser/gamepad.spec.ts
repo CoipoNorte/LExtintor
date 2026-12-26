@@ -64,14 +64,14 @@ test("con mando se juega al tenis y se vuela con Felipito; vibra, y si se descon
   await expect.poll(() => page.evaluate(() => !(window as unknown as { __engine: { arcade: unknown } }).__engine.arcade)).toBe(true);
 
   await open("falcon");
-  await expect(page.getByRole("button", { name: "Voltereta · RB" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Voltereta" })).toBeVisible();
   // El ratón encima de la pantalla no estorba al mando.
   await page.mouse.move(300, 300);
   const cries = await game((g) => g.cries);
   await press(page, 0);
   await expect.poll(() => game((g) => g.cries)).toBeLessThan(cries);
   await press(page, 5, 60);
-  await expect(page.getByRole("button", { name: /Girando/ })).toBeVisible();
+  await expect(page.getByTestId("pad-roll")).toHaveClass(/is-resting/);
   expect(await page.evaluate(() => (window as unknown as { __buzz: number }).__buzz)).toBeGreaterThan(0);
 
   await page.evaluate(() => { navigator.getGamepads = () => []; });

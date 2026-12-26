@@ -65,6 +65,27 @@ it("Felipito: quieto cae pronto; esquivando se limpia el primer sector", () => {
   expect(best).toBe(2);
 });
 
+it("guerra de agua: quieto acaba empapado; apuntando y con globos se sube de nivel", () => {
+  const idle = play("water", () => undefined, 240);
+  expect(idle.over).toBe(true);
+  expect(idle.score).toBeLessThan(40);
+  let level = 0;
+  play("water", (g) => {
+    level = Math.max(level, g.level);
+    if (level >= 4) { g.over = true; return; }
+    g.wet = Math.min(g.wet, 60);
+    const kid = g.kids.find((k: Loose) => !k.out);
+    if (!kid) return;
+    const want = Math.atan2(-(kid.x - g.eye.x), -(kid.z - g.eye.z));
+    g.yaw += clamp(Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)), 0.05);
+    g.pitch = -0.12;
+    if (Math.hypot(kid.x - g.pos.x, kid.z - g.pos.z) > 6) g.input.move.y = 1; else g.input.move.y = 0;
+    if (chance(0.01)) g.choose("balloon");
+    if (chance(0.005)) g.choose("jump");
+  }, 240);
+  expect(level).toBe(4);
+});
+
 it("café y matcha: tocando sin mirar se llega al final con su nota", () => {
   for (const id of ["coffee", "matcha"] as const) {
     const run = play(id, (g, t) => { g.input.held = Math.floor(t) % 3 !== 0; if (chance(0.03)) g.input.pressed = true; if (Math.floor(t * 6) % 2) g.input.move.x = 1; else g.input.move.x = -1; }, 180);

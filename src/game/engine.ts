@@ -38,7 +38,7 @@ import { buzz, emptyPad, readPad, type PadButton, type PadState } from "./pad";
 import type { MusicTheme } from "./music";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
-import { copyGeometry, mergeSolid } from "./mergeSolid";
+import { copyGeometry, mergeSolid, unflush } from "./mergeSolid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
@@ -48,6 +48,8 @@ import { findPath } from "./level";
 import { pruneEmpty, restWhenHidden } from "./lighten";
 import { SolidGrid } from "./solidGrid";
 import { groundLayers, siteOf } from "./sites";
+import { ZONE_INTROS } from "./zoneIntro";
+import { markZone, zoneSeen } from "./storage";
 import { SiteLife } from "./sites/siteLife";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
@@ -79,7 +81,7 @@ import { NatureGuide } from "./natureGuide";
 import { Sighting } from "./sighting";
 import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOLA_JOIN, LOLA_LEAVE, LOLA_WITH, TRAIL_FOLK, type NatureTopic } from "./natureLines";
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
-import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
+import { buildWildGround, GIANT_KINDS, Giants, paintLayer } from "./wildFurniture";
 import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
@@ -392,6 +394,8 @@ interface GameNpc {
   button: number;
   blink: number;
   panicSign: THREE.Sprite;
+  /** Moneda sobre la cabeza: propone actividades. */
+  coin: THREE.Sprite | null;
   seed: number;
   stuckTimer: number;
   lastX: number;
@@ -1937,8 +1941,12 @@ export class GameEngine {
     const patches = groundPatches(width, depth, rng, this.level.centerZ);
     // La Pradera es más verde: otros tonos, manchas mayores y menos tierra.
     if (this.level.meadow) b.flat(g, 0, 0.0135, MEADOW.z, MEADOW.w, MEADOW.d, "#84854f");
+    let from = g.children.length;
+    const paint = (layer: number) => { paintLayer(g, from, layer); from = g.children.length; };
     patches.grass.forEach((p, i) => { const lush = inMeadow(p.z); b.cylinder(g, p.x, 0.020 + i * 0.00005, p.z, p.r * (lush ? 1.25 : 1), 0.008, lush ? i % 3 ? "#7a9650" : "#688544" : i % 3 === 0 ? ground.grassDark : ground.grass); });
+    paint(0);
     patches.dirt.forEach((p, i) => { const lush = inMeadow(p.z); if (!lush || i % 2) b.cylinder(g, p.x, 0.041 + i * 0.00004, p.z, p.r * (lush ? 0.8 : 1), 0.007, lush ? "#7d6d48" : ground.dirtDark); });
+    paint(1);
     // Explanada del centro seguro: plaza de piedra con losas y caminos de
     // piedra hacia los arcos, la casona y la carpa de salida.
     const cx = def.center.x;
@@ -1957,6 +1965,7 @@ export class GameEngine {
         b.cylinder(g, sx, stoneY(), sz, 0.3 + rng() * 0.12, 0.006, (i + ringIndex) % 2 ? "#b6ab97" : "#a49a86");
       }
     });
+    paint(2);
     const ring: Array<[number, number]> = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
@@ -2008,6 +2017,7 @@ export class GameEngine {
         b.cylinder(g, x, stoneY(), z, 0.42 + rng() * 0.16, 0.006, ground.path);
       }
     }
+    paint(3);
   }
 
   /** El río entero en una sola cinta cerrada: orilla, agua, fondo y dos capas de ondas. */
@@ -3276,6 +3286,7 @@ export class GameEngine {
       originals.push(object);
     });
     for (const mesh of originals) mesh.parent?.remove(mesh);
+    solid.forEach((mesh, i) => { if (mesh.userData.paint === undefined) unflush(mesh, i); });
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
     const tile = this.level.brooks ? 17 : 0;
@@ -3284,21 +3295,28 @@ export class GameEngine {
     for (const mesh of solid) {
       const e = mesh.matrixWorld.elements;
       const wide = Math.hypot(e[0], e[1], e[2]) > tile || Math.hypot(e[8], e[9], e[10]) > tile;
-      const { element } = mesh.userData;
+      const { element, paint } = mesh.userData;
       let key = !tile || wide ? "" : `${Math.floor(e[12] / tile)},${Math.floor(e[14] / tile)}`;
       if (element !== undefined) { const home = homes.get(element); if (home === undefined) homes.set(element, key); else key = home; }
+      if (paint !== undefined) key = `paint${paint}:${key}`;
       const list = plots.get(key);
       if (list) list.push(mesh); else plots.set(key, [mesh]);
     }
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.levelDisposables.push(material);
+    // La pintura del suelo no escribe profundidad: manda el orden en que se puso.
+    const painted = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
+    let coat = 0;
+    this.levelDisposables.push(material, painted);
     this.seeThrough = new SeeThrough(this.levelGroup, !this.mobile);
-    for (const list of plots.values()) {
+    for (const [key, list] of plots) {
       const merged = mergeSolid(list);
       if (!merged) continue;
       merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, material);
-      mesh.castShadow = !this.mobile;
+      const paint = /^paint(\d)/.exec(key);
+      const mesh = new THREE.Mesh(merged, paint ? painted : material);
+      // Después de todo lo macizo, capa a capa; cada parcela con su turno fijo.
+      if (paint) mesh.renderOrder = 1 + Number(paint[1]) * 0.1 + coat++ * 0.0001;
+      mesh.castShadow = !this.mobile && !paint;
       mesh.receiveShadow = !this.mobile;
       this.levelGroup.add(mesh);
       this.levelDisposables.push(merged);
@@ -3908,6 +3926,7 @@ export class GameEngine {
       button: Math.random() * 2,
       blink: Math.random() * 4 + 1.5,
       panicSign: this.makePanicSign(),
+      coin: center && this.scenarioId && (tokensOf(center.name).length || SITE_OFFERS[center.name]) ? this.makeCoin(tokensOf(center.name)[0]?.color ?? "#c1452f") : null,
       seed: Math.random(),
       stuckTimer: 0,
       lastX: spot.x,
@@ -3927,6 +3946,7 @@ export class GameEngine {
     npc.panicSign.position.set(0, 1.25, 0);
     npc.panicSign.visible = !center;
     npc.rig.root.add(npc.panicSign);
+    if (npc.coin) npc.rig.root.add(npc.coin);
     this.actorsGroup.add(rig.root);
     return npc;
   }
@@ -4157,6 +4177,7 @@ export class GameEngine {
 
   private closeScenarioDialogue() {
     const wasTalking = this.scenarioDialogue !== null;
+    this.endIntro();
     this.scenarioDialogue = null;
     this.asking = null;
     this.dialogueNpc = null;
@@ -4449,6 +4470,8 @@ export class GameEngine {
       this.talkToRescued(npc);
       return;
     }
+    if (optionId === "intro:next" && this.intro) { this.intro.step++; this.sayIntro(); return; }
+    if (optionId === "intro:again") { this.startIntro(); this.emitHud(); return; }
     if (optionId === "close") {
       this.closeScenarioDialogue();
       this.emitHud();
@@ -4554,6 +4577,7 @@ export class GameEngine {
       following ? { id: "fox-bye", label: "Despedir" } : { id: "fox-help", label: "Pedir ayuda" },
       { id: "play:falcon", label: "Volar con Felipito" },
       ...this.shopOptions(npc.name),
+      { id: "intro:again", label: "¿Cómo va todo esto?" },
       { id: "close", label: "Nada" },
     ]);
   }
@@ -5381,7 +5405,8 @@ export class GameEngine {
     if (this.site) {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: ARCADE_NAMES[id] })),
-        ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" },
+        ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" },
+        ...(npc.name === this.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
       return;
     }
@@ -5693,6 +5718,22 @@ export class GameEngine {
       this.scenarioTick = whole;
       audio.sfx("thud", 0.55);
     }
+  }
+
+  /** Ficha con estrella, del color de quien la da. */
+  private makeCoin(color: string) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    const disc = (r: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(48, 48, r, 0, Math.PI * 2); ctx.fill(); };
+    disc(46, "#8a5a1c"); disc(42, "#ffd35c"); disc(33, color);
+    ctx.fillStyle = "#fff6dc";
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 10 : 23; ctx.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); }
+    ctx.fill();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
   }
 
   private makePanicSign() {
@@ -6502,7 +6543,40 @@ export class GameEngine {
     this.runFade(true);
     audio.sfx("clear");
     this.updateCamera(0, true);
+    if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
     this.emitHud();
+  }
+
+  /** Presentación de la zona: quién habla, por qué paso va y de dónde vino. */
+  private intro: { npc: GameNpc; step: number; from: { x: number; z: number } } | null = null;
+  private get introDef() { return this.scenarioId ? ZONE_INTROS[this.scenarioId] : undefined; }
+  /** En el bosque presenta Nickolai (o Momo, si el jugador es Nickolai). */
+  private introHost(): GameNpc | undefined { return this.fox?.npc ?? this.npcs.find((n) => n.name === this.introDef?.host); }
+  private startIntro() {
+    const npc = this.introHost();
+    if (!npc || !this.introDef || !this.scenarioId) return;
+    markZone(this.scenarioId);
+    this.intro = { npc, step: 0, from: { x: npc.x, z: npc.z } };
+    const at = this.nav?.nearestFree(this.player.x + 1.2, this.player.z + 0.5);
+    if (at) { npc.x = at.x; npc.z = at.z; }
+    npc.vx = npc.vz = 0;
+    npc.path = [];
+    this.sayIntro();
+  }
+  private sayIntro() {
+    const { intro, introDef } = this;
+    if (!intro || !introDef) return;
+    const last = intro.step >= introDef.steps.length - 1;
+    this.openScenarioDialogue(intro.npc, intro.npc.name, introDef.steps[intro.step], last ? [{ id: "close", label: "¡Vamos allá!" }] : [{ id: "intro:next", label: "Sigue" }, { id: "close", label: "Ya me lo sé" }]);
+  }
+  /** Quien vino de su puesto a saludar, vuelve a él. */
+  private endIntro() {
+    const { intro } = this;
+    this.intro = null;
+    if (!intro || this.helperOf(intro.npc) || Math.hypot(intro.from.x - intro.npc.x, intro.from.z - intro.npc.z) < 3) return;
+    this.runFade();
+    intro.npc.x = intro.from.x;
+    intro.npc.z = intro.from.z;
   }
 
   /** Cámara en perspectiva, si la escena la pide. */
@@ -8460,6 +8534,12 @@ export class GameEngine {
       }
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
+      if (npc.coin) {
+        npc.coin.visible = !scared && !this.scenarioDialogue && !this.scenarioWaveActive && !this.camp?.active && npc !== this.guest;
+        npc.coin.position.y = 1.42 + Math.sin(t * 2.2 + npc.seed * 50) * 0.05;
+        // Gira como una moneda de verdad.
+        npc.coin.scale.set(0.34 * (0.35 + 0.65 * Math.abs(Math.cos(t * 1.3 + npc.seed * 20))), 0.34, 1);
+      }
     }
 
     this.animateMurmurs(dt);

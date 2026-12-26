@@ -241,7 +241,7 @@ export function saveDuelTime(level: string, time: number): boolean {
 
 /** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
 export function clearGameKeys() {
-  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:trail:v1", "raton-bombero:field:v1", "raton-bombero:tokens:v1", "raton-bombero:welcome:v1", "raton-bombero:buu:v1", "raton-bombero:catch:v1"];
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:trail:v1", "raton-bombero:field:v1", "raton-bombero:tokens:v1", "raton-bombero:welcome:v1", "raton-bombero:buu:v1", "raton-bombero:catch:v1", ZONES_KEY];
   try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
 }
 
@@ -256,6 +256,16 @@ export function wasWelcomed(): boolean {
 }
 export function markWelcomed() {
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* sin almacenamiento */ }
+}
+
+const ZONES_KEY = "raton-bombero:zones:v1";
+const seenZones = (): string[] => {
+  try { const list: unknown = JSON.parse(localStorage.getItem(ZONES_KEY) ?? "[]"); return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []; } catch { return []; }
+};
+/** Zonas cuya presentación ya se ha oído. */
+export const zoneSeen = (id: string) => seenZones().includes(id);
+export function markZone(id: string) {
+  try { localStorage.setItem(ZONES_KEY, JSON.stringify([...new Set([...seenZones(), id])])); } catch { /* sin almacenamiento */ }
 }
 
 const HUD_KEY = "raton-bombero:hud:v1";

@@ -29,7 +29,7 @@ export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? 
 export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
 export const GOALS: Record<string, Goal> = {
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
-  water: { token: "araucaria", marks: [30, 80, 120] },
+  water: { token: "araucaria", marks: [40, 120, 240] },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },
   grapes: { token: "uva", marks: [8, 26, 48] }, carrots: { token: "zanahoria", marks: [10, 20, 36] },
   skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },
