@@ -5,8 +5,8 @@ import type { LevelDef } from "./level";
  * Techos y remate de los muros. En la vista isométrica no existen: solo se
  * enseñan cuando se juega desde dentro (hombro, primera o tercera persona).
  */
-export type RoofStyle = "office" | "wood" | "tent";
-export const CEILING = { office: 2.75, wood: 2.8, tent: 2.75, /** Alto de la lona en los costados. */ eave: 1.45 } as const;
+export type RoofStyle = "office" | "wood" | "tent" | "hall" | "foundry";
+export const CEILING = { hall: 3.6, foundry: 5.4, office: 2.75, wood: 2.8, tent: 2.75, /** Alto de la lona en los costados. */ eave: 1.45 } as const;
 
 /** Alto máximo de la cámara bajo ese techo. La lona baja hacia los costados. */
 export const cameraTop = (style: RoofStyle, width: number) => (x: number): number => (
@@ -22,8 +22,11 @@ export class Ceiling {
     const top = style === "tent" ? CEILING.eave : CEILING[style];
     const lift: Array<[number, number, number, number, number, number]> = [];
     const bands: typeof lift = [];
+    const nave = style === "hall" || style === "foundry";
     for (const wall of level.walls) {
       const tall = wall.h ?? wallHeight;
+      // En las naves, las mamparas de dentro no llegan al techo.
+      if (nave && Math.abs(wall.x) < w / 2 - 0.5 && Math.abs(wall.z) < d / 2 - 0.5) continue;
       // Umbrales y cristales bajos se quedan como están.
       if (tall < 0.3) continue;
       lift.push([wall.x, (tall + top) / 2, wall.z, wall.w, top - tall, wall.d]);
@@ -45,6 +48,18 @@ export class Ceiling {
       const gable = this.keep(new THREE.ShapeGeometry(shape));
       for (const s of [-1, 1]) { const mesh = new THREE.Mesh(gable, this.paint(palette.wall, true)); mesh.position.set(0, top, s * d / 2); this.group.add(mesh); }
       const ridge = this.box(0.09, 0.09, d, "#8a6242"); ridge.position.set(0, CEILING.tent - 0.07, 0);
+    } else if (nave) {
+      // Lucernarios translúcidos entre cerchas: la nave se ve amplia y con luz de día.
+      const steel = style === "hall" ? "#8f9bab" : "#4a4248";
+      this.box(w + 0.3, 0.1, d + 0.3, style === "hall" ? "#e6ebf0" : "#6e5a55").position.set(0, top + 0.05, 0);
+      const n = Math.round(w / 6);
+      const beams: typeof lift = [], lights: typeof lift = [], lamps: typeof lift = [];
+      for (let i = 0; i <= n; i++) beams.push([-w / 2 + i * w / n, top - 0.16, 0, 0.2, 0.32, d]);
+      for (const z of [-d / 4, d / 4]) beams.push([0, top - 0.1, z, w, 0.14, 0.14]);
+      for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * w / n; if (i % 2) lights.push([x, top - 0.01, 0, 1.7, 0.03, d * 0.86]); else for (const z of [-d * 0.36, -d * 0.12, d * 0.12, d * 0.36]) lamps.push([x, top - 0.28, z, 0.34, 0.08, 1.8]); }
+      this.boxes(beams, steel);
+      this.boxes(lights, style === "hall" ? "#cfeaf7" : "#f2b98a", true);
+      this.boxes(lamps, "#fffbe8", true);
     } else if (style === "wood") {
       this.box(w + 0.3, 0.1, d + 0.3, "#c99a66").position.set(0, top + 0.05, 0);
       this.boxes(Array.from({ length: Math.round(w / 1.6) }, (_, i, n = Math.round(w / 1.6)) => [-w / 2 + (i + 0.5) * w / n, top - 0.08, 0, 0.18, 0.18, d]), "#8a5a38");

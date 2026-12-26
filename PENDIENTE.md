@@ -48,7 +48,7 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
 - [x] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
 - [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
-- [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). El laberinto y la forja aún no dan fichas: faltan los emblemas chip y lingote.
+- [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). La forja aún no da fichas: falta el emblema lingote.
 
 ## Qué enseña cada modo
 
@@ -59,7 +59,7 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 | Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
 | **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Hecho |
-| **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Jugable (0.47); faltan minijuegos |
+| **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Hecho |
 | **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Jugable, con el forjador (0.55); faltan minijuegos |
 
 Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104×90). Menos caminar y más cosas por metro. **Lo principal es aprender a atender focos**; los minijuegos acompañan.
@@ -86,7 +86,6 @@ Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104
 ## Base común (hecha en la 0.43)
 
 Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan de riesgos, vecinos y clientes. Falta para los siguientes:
-- [ ] Mapas bajo techo: paredes, techo translúcido y luz propia (llega con la Cocina).
 
 ## Gasolinera (hecha en la 0.44): lo que quedó fuera
 
@@ -95,32 +94,15 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 
 ## Cocina (hecha en la 0.46): lo que quedó fuera
 
-- [ ] Techo translúcido y luz de interior (sirve también para el Centro de datos).
 - [ ] Un rincón especial que visitar (idea: el reservado donde Nube Oscura se reúne con Evilla).
 - [ ] Probar a mano los cinco minijuegos en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
 
-## Entregas 6 y 7 · Centro de datos
+## Centro de datos (hecho en la 0.56): lo que quedó fuera
 
-**Lugar:** edificio frío, de luz azul. Pasillo frío y pasillo caliente, sala de control, sala de baterías, refrigeración, generador y recepción con control de acceso.
-**Vecinos:** Tronco (informático, ya modelado) y dos técnicos nuevos.
-**Historia:** enlaza con Nube Oscura, la empresa que quiere el bosque de Lola. Entre oleadas se reúnen pistas de su plan.
-**Peligro propio:** el equipo con corriente. Si no se corta la energía de esa fila, el foco vuelve a prender. El calor pasa de un rack al vecino.
-**Botón propio:** corte de energía por filas. Cortar de más apaga servicios y quita puntos.
-**Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
-**Lección:** cortar la corriente y usar CO₂, nunca agua. El CO₂ desplaza el oxígeno: en una sala cerrada se avisa, se sale y se ventila. Una batería de litio hinchada no se toca: se evacúa y se llama a bomberos.
-
-Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
-
-- [ ] Sin probar: una oleada completa a mano, móvil y mando. Ajustar entonces los 7 s de reencendido, los 15 s de contagio y la multa de 10 puntos (`LIVE` en `siteLife.ts`).
-
-Minijuegos:
-- [ ] Cables en orden: unir cada color sin cruzarlos.
-- [ ] Corta la fila correcta: leer el plano y bajar el interruptor que toca.
-- [ ] Aire frío: girar rejillas para enfriar los racks calientes.
-- [ ] Cámara térmica: encontrar el equipo a punto de arder, en primera persona.
-- [ ] Atrapa el virus: arcade retro en la sala de control.
-
-**Premio:** Tronco jugable. **Emblema:** chip.
+- [ ] Una oleada completa a mano, en móvil y con mando. Ajustar entonces los 7 s de reencendido, los 15 s de contagio y la multa de 10 puntos (`LIVE` en `siteLife.ts`).
+- [ ] Jugar a mano los cuatro minijuegos pequeños (cables, fila correcta, aire frío y cámara térmica) y ajustar dificultad y medallas. Solo los han jugado robots.
+- [ ] El Forestal aún no cambia al salvar el bosque: solo lo celebra Lola. Idea: un cartel o una fiesta.
+- [ ] Ver el techo de la Cocina y de la Fundidora en primera y tercera persona: solo se ha mirado el del Centro de datos.
 
 ## Entregas 8 y 9 · Fundidora
 
@@ -138,7 +120,7 @@ Minijuegos:
 - [ ] Grúa puente: llevar la carga sin balancearla.
 - [ ] Manto de polvo: cubrir el metal ardiendo sin levantar la viruta.
 
-Hecho en la 0.55: mapa, vecinos, riesgos, colada por turnos con luces, charcos, parada de colada, equipo de protección, música, tutorial y forja. Falta lo demás de esta sección, el techo y un rincón que visitar.
+Hecho en la 0.55: mapa, vecinos, riesgos, colada por turnos con luces, charcos, parada de colada, equipo de protección, música, tutorial y forja. El techo llegó en la 0.56. Falta lo demás de esta sección y un rincón que visitar.
 
 - [ ] Sin probar: una oleada completa a mano, en móvil y con mando. Ajustar entonces los turnos de la colada y los segundos que quita (`POUR` en `siteLife.ts`).
 - [ ] La protección se nota en el juego, pero no se ve puesta en el personaje.
@@ -152,7 +134,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.56 | Centro de datos completo |
 | 0.57 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
@@ -160,4 +141,3 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 ## Decidido (24-12-2026)
 
 - Los cuatro mapas están abiertos desde el principio.
-- El centro de datos es de Nube Oscura: al completarlo se consiguen las pruebas que salvan el bosque de Lola.

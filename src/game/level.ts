@@ -20,7 +20,8 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
 export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat"
   | "range" | "fryer" | "woodoven" | "prep" | "diner" | "lids" | "menuboard" | "coffeebar"
   | "serverbank" | "breaker" | "ups" | "chiller" | "genset" | "controldesk" | "screenwall" | "accessgate"
-  | "furnace" | "ladle" | "mold" | "crane" | "scrap" | "sawbench" | "suitrack" | "anvil" | "quench" | "forgefire";
+  | "furnace" | "ladle" | "mold" | "crane" | "scrap" | "sawbench" | "suitrack" | "anvil" | "quench" | "forgefire"
+  | "archive" | "maquette";
 
 export interface FurnitureDef {
   id: string;
@@ -265,7 +266,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   charger: "cargador eléctrico", tanker: "camión cisterna", truck: "camión", busstop: "parada de bus", totem: "cartel de precios", seat: "banco",
   range: "fogones", fryer: "freidora", woodoven: "horno de leña", prep: "mesa de trabajo", diner: "mesa del comedor", lids: "colgador de tapas", menuboard: "pizarra", coffeebar: "barra de café",
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
-  furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua",
+  furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
 };
 const COLS = 4;
 const ROWS = 3;

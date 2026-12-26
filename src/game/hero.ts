@@ -9,9 +9,9 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -87,6 +87,12 @@ HEROES.push({
   id: "canela", who: "canela", outfit: "Uniforme de cocina", kind: "fox", name: "Canela", title: "Cocinera de guardia",
   about: "Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Le falta una pizca de canela. A ella no." }, color: "#e8a45c",
+});
+
+HEROES.push({
+  id: "tronco", who: "tronco", outfit: "Jersey de guardia", kind: "rabbit", name: "Tronco", title: "Informático de guardia",
+  about: "Hace copia de seguridad hasta del almuerzo. Si algo arde, primero corta la corriente.", unlock: "Gana medalla en los cuatro minijuegos pequeños del Centro de datos.", from: { map: "Centro de datos", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
+  treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Crujen casi como la madera. Casi." }, color: "#8a5a3b",
 });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -227,6 +233,7 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
   if (id === "chispita") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look);
   if (id === "canela") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, "cocinero");
+  if (id === "tronco") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);

@@ -1,6 +1,7 @@
 import { TOWER_FURNITURE } from "../src/game/towerFurniture";
 import { LUXURY_FURNITURE } from "../src/game/towerLuxury";
 import { SERVER_FURNITURE } from "../src/game/sites/serverFurniture";
+import * as proofs from "../src/game/proofs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { Builder } from "../src/game/builder";
@@ -71,4 +72,20 @@ it("cada fila tiene un interruptor de su color", () => {
 it("los muebles nuevos no pisan a los de la Torre", () => {
   const old = new Set([...Object.keys(TOWER_FURNITURE), ...Object.keys(LUXURY_FURNITURE)]);
   expect(Object.keys(SERVER_FURNITURE).filter((k) => old.has(k))).toEqual([]);
+});
+
+it("cada prueba tiene su mueble, se alcanza y se recoge una vez", () => {
+  const { PROOFS: list } = proofs;
+  const got = new Set<string>();
+  const player = { x: 0, z: 10 };
+  const life = new SiteLife({ level, player, group: new THREE.Group(), builder: new Builder(false), fires: () => [], ignite: () => {}, reward: () => {}, toast: () => {}, sound: () => {}, proofs: { has: (id) => got.has(id), add: (id) => got.add(id) } }, { ...site.plan, hazards: [] }, () => 0.4);
+  for (const proof of list) {
+    const f = level.furniture.find((o) => o.kind === proof.kind)!;
+    const spot = Array.from({ length: 32 }, (_, i) => ({ a: (i % 16) * Math.PI / 8, r: i < 16 ? 1.1 : 1.6 })).map(({ a, r }) => ({ x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r }))
+      .find((p) => !blocksPoint(solids, p.x, p.z, 0.3) && (Object.assign(player, p), life.options(true).some((o) => o.id === `proof-${proof.id}`)));
+    expect(spot, proof.id).toBeTruthy();
+    life.options(true).find((o) => o.id === `proof-${proof.id}`)!.run();
+    expect(life.options(true).some((o) => o.id === `proof-${proof.id}`)).toBe(false);
+  }
+  expect(got.size).toBe(5);
 });

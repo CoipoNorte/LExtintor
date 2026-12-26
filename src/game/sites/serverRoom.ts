@@ -16,7 +16,9 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
   ["Refrigeración", 13.4, 23.6, -17.6, -4.4, "#bfe6f0"],
   ["Control", -23.6, -8.6, -3.4, 17.6, "#d5cbe8"],
   ["Recepción segura", -7.6, 7.6, 3, 17.6, "#c9e5b0"],
-  ["Generador", 8.6, 23.6, -3.4, 17.6, "#efd9a6"],
+  ["Generador", 8.6, 23.6, -3.4, 10.6, "#efd9a6"],
+  ["Carga", 8.6, 16.6, 10.6, 17.6, "#e2d3b4"],
+  ["Despacho de Risco Alto", 17.2, 23.6, 11, 17.6, "#d9a6ae"],
 ];
 
 const WALLS: WallDef[] = [
@@ -28,6 +30,8 @@ const WALLS: WallDef[] = [
   { x: -21.8, z: -4, w: 4.4, d: 0.24 }, { x: -12, z: -4, w: 9.4, d: 0.24 }, { x: 0, z: -4, w: 8.6, d: 0.24 }, { x: 12, z: -4, w: 9.4, d: 0.24 }, { x: 21.8, z: -4, w: 4.4, d: 0.24 },
   // Mamparas de la recepción.
   { x: -8.1, z: 14, w: 0.24, d: 7.6 }, { x: 8.1, z: 14, w: 0.24, d: 7.6 },
+  // Despacho al fondo del generador: se entra por el costado.
+  { x: 20.4, z: 10.8, w: 7, d: 0.24 }, { x: 17, z: 15.8, w: 0.24, d: 4.2 },
 ];
 
 export const ROW_NAMES = ["naranja", "verde", "morada", "roja"] as const;
@@ -54,7 +58,9 @@ const PIECES: Piece[] = [
   // --- generador
   ["genset", 13.4, 1.6, 3.4, 1.5, 1.7, { fire: "B", name: "generador diésel" }], ["genset", 20, 1.6, 3.4, 1.5, 1.7, { fire: "B", name: "generador de reserva" }],
   ["drums", 21.8, 7, 1.3, 0.9, 1, { variant: 1, fire: "B", name: "bidones de diésel" }], ["workbench", 13, 7.6, 2.4, 0.8, 1, { fire: "A", name: "banco con trapos" }],
-  ["crate", 21.6, 12, 1, 0.9, 0.8, { fire: "A", name: "palés de embalaje" }], ["dumpster", 14.2, 15.4, 2, 1.1, 1.15, { fire: "A", name: "contenedor de cartón" }],
+  ["crate", 18.4, 8.4, 1, 0.9, 0.8, { fire: "A", name: "palés de embalaje" }], ["dumpster", 14, 15.6, 2, 1.1, 1.15, { fire: "A", name: "contenedor de cartón" }],
+  // --- despacho de Risco Alto
+  ["archive", 22.4, 17, 1.3, 0.7, 1.5], ["maquette", 19.85, 14, 2.2, 1.4, 0.9], ["sofa", 23, 13, 2.2, 0.9, 0.8, { rot: -Math.PI / 2, fire: "A", name: "sofá de dirección" }], ["plant", 18, 16.9, 0.8, 0.8, 1],
   // --- recepción
   ["accessgate", 0, 0.6, 2.4, 0.8, 1.05], ["till", 5.8, 7.4, 2.2, 0.8, 1], ["menuboard", -5.6, 15.4, 1.4, 0.4, 1.45], ["plant", 6.6, 16, 0.8, 0.8, 1], ["seat", 3, 16, 1.6, 0.6, 0.8],
 ];
@@ -68,6 +74,7 @@ export const SERVER_GROUND: Array<[x: number, z: number, w: number, d: number, c
   [0, -11, 25.8, 13.6, "#c5ced9"], [-18.5, -11, 10.6, 13.6, "#a9adb0"], [18.5, -11, 10.6, 13.6, "#b7d3dd"],
   [0.6, -13.9, 16.4, 1.7, "#8fc3e8"], [0.6, -10.9, 16.4, 1.7, "#e8b59a"], [0.6, -7.9, 16.4, 1.7, "#8fc3e8"],
   [-16.3, 7, 14.8, 20.6, "#8f8fb0"], [16.3, 7, 14.8, 20.6, "#9a978f"],
+  [20.4, 14.2, 6.4, 6.6, "#6a4a58"], [19.85, 14, 4, 3.4, "#8a5f6e"],
   [16.7, 1.6, 12.4, 3.4, "#e0b63f"], [16.7, 1.6, 12, 3, "#85827b"],
   [0, 9.8, 9.6, 9.6, "#3f5f7f"], [0, 9.8, 8.8, 8.8, "#55799b"],
 ];
@@ -100,7 +107,10 @@ export const SERVER_PLAN: SitePlan = {
     "Batería de litio hinchada: no se toca. Se evacúa y se llama a los bomberos.",
     "El calor pasa de un equipo al vecino. Cuanto antes cortes, menos arde.",
   ],
+  proofs: true,
   uses: {
+    archive: { label: "Mirar el archivador", name: "Mirar", lines: ["Carpetas: «Multas», «Más multas» y «Multas (tapa blanda)».", "El último cajón guarda una siesta: antifaz, mantita y un despertador sin pilas."] },
+    maquette: { label: "Mirar la maqueta", name: "Mirar", lines: ["Veinte naves y un árbol de plástico. El árbol lleva una etiqueta: «provisional».", "El río está pintado de gris. Alguien ha dibujado un pececito triste."] },
     controldesk: { label: "Mirar la pantalla", name: "Mirar", lines: ["Correo sin leer: «El río del Forestal enfriará gratis el nuevo centro. Los animales, ya se irán».", "Una alerta parpadea desde enero: «Temperatura alta». Alguien le puso una pegatina encima.", "Carpeta «No abrir». Dentro, otra carpeta: «En serio»."] },
     screenwall: { label: "Mirar el panel", name: "Mirar", lines: ["Plano en pantalla: «Forestal, fase uno: despejar». Debajo, la firma de Risco Alto.", "Carga del sistema: 140 %. La barra se ha salido del dibujo."] },
     shelf: { label: "Hojear un manual", name: "Leer", lines: ["«Capítulo 1: en caso de fuego, siga trabajando». Alguien lo tachó con rabia.", "Un informe de inspección: suspenso en todo. Grapado a un cheque de Evilla."] },
@@ -127,7 +137,7 @@ export function generateServerRoom(def: ScenarioDef): LevelDef {
     walls: WALLS.map((wall) => ({ ...wall })), portals: [], furniture, wallArt: [], debris: [], spawns,
     npcSpots: WANDER.map(([x, z], i) => ({ id: `dc-visitor-${i}`, roomId: 0, x, z })),
     extinguisherStations: ([
-      ["BC", -11.6, -7.9], ["BC", 11.6, -13.8], ["BC", -14.4, -13.4], ["BC", -9.6, 5], ["A", -10.4, 13], ["B", 10, 4], ["ABC", 4.4, 2.6], ["A", 17.8, 13.8], ["BC", 14.6, -10.6],
+      ["BC", -11.6, -7.9], ["BC", 11.6, -13.8], ["BC", -14.4, -13.4], ["BC", -9.6, 5], ["A", -10.4, 13], ["B", 10, 4], ["ABC", 4.4, 2.6], ["A", 15.6, 11.6], ["BC", 14.6, -10.6],
     ] as const).map(([extinguisher, x, z], i) => ({ id: `dc-station-${i}`, room: 0, extinguisher, x, z })),
     playerStart: { x: 0, z: 10 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,

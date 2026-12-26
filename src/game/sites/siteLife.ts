@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FurnitureKind, LevelDef, SpawnPoint } from "../level";
 import { mergeSolid } from "../mergeSolid";
+import { PROOFS, type ProofId } from "../proofs";
 import { PROPS, type PropKind } from "./siteFurniture";
 
 /**
@@ -27,6 +28,8 @@ export interface SitePlan {
   pour?: { lanes: ReadonlyArray<Lane>; lamps: ReadonlyArray<readonly [x: number, z: number]>; suit: FurnitureKind };
   cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
   lessons: string[];
+  /** Aquí están los papeles que salvan el bosque. */
+  proofs?: boolean;
   /** Muebles que se pueden tocar en calma, con lo que pasa. */
   uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[] }>>;
 }
@@ -45,6 +48,8 @@ export interface SiteHost {
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
+  /** Pruebas contra Nube Oscura: las que ya se tienen y cómo guardar otra. */
+  proofs?: { has: (id: ProofId) => boolean; add: (id: ProofId) => void };
 }
 export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
 
@@ -207,6 +212,16 @@ export class SiteLife {
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
       if (Math.hypot(Math.max(0, Math.abs(x - f.x) - w / 2), Math.max(0, Math.abs(z - f.z) - d / 2)) > 0.7) continue;
+      const proof = this.plan.proofs && this.host.proofs ? PROOFS.find((p) => p.kind === f.kind && !this.host.proofs!.has(p.id)) : undefined;
+      if (proof) {
+        out.push({ id: `proof-${proof.id}`, label: "Fotografiar la prueba", name: "Prueba", x: f.x, z: f.z, run: () => {
+          this.host.proofs!.add(proof.id);
+          this.host.sound("clear");
+          this.host.reward("+25", proof.title, f.x, f.z, 25, 0);
+          this.host.toast(`${this.proofCount()} ${proof.text}`, "good");
+        } });
+        continue;
+      }
       out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, run: () => {
         const n = this.used.get(f.kind) ?? 0;
         this.used.set(f.kind, n + 1);
@@ -368,10 +383,12 @@ export class SiteLife {
     this.newRound();
   }
 
+  private get taken() { return PROOFS.filter((p) => this.host.proofs?.has(p.id)).length; }
+  private proofCount() { return this.taken === PROOFS.length ? "¡Las cinco pruebas! Llévaselas a Tronco." : `Prueba ${this.taken} de ${PROOFS.length}.`; }
   /** Qué toca ahora, para el banderín. */
   tracker(): string | null {
     const total = this.fixed + this.left;
-    return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.${this.plan.pour && !this.geared ? " Y vístete en el vestuario." : ""}` : null;
+    return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.${this.plan.pour && !this.geared ? " Y vístete en el vestuario." : ""}` : this.plan.proofs && this.host.proofs && this.taken && this.taken < PROOFS.length ? `Pruebas: ${this.taken} de ${PROOFS.length}. Tronco sabe dónde mirar.` : null;
   }
   alert(): string | null {
     const row = this.wave ? this.hotRow() : null;

@@ -85,7 +85,8 @@ import { buildWildGround, GIANT_KINDS, Giants, paintLayer } from "./wildFurnitur
 import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
-import { ARCADE_NAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { PROOF_TALK, ProofBook } from "./proofs";
+import { ARCADE_NAMES, DATA_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
@@ -461,7 +462,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze"], Fragua: ["forge"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -1460,9 +1461,10 @@ export class GameEngine {
     }
     if (!this.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
-    const roofed = !scenario || cabin;
+    const hall = place === "site" ? siteOf(scenario)?.roof : undefined;
+    const roofed = !scenario || cabin || !!hall;
     if (roofed) {
-      this.ceiling = new Ceiling(level, place === "tent" && level.lodge === undefined ? "tent" : scenario ? "wood" : "office", wallH);
+      this.ceiling = new Ceiling(level, hall ?? (place === "tent" && level.lodge === undefined ? "tent" : scenario ? "wood" : "office"), wallH);
       this.scene.add(this.ceiling.group);
     }
     this.viewCam.top = this.ceiling ? cameraTop(this.ceiling.style, level.width) : null;
@@ -3715,7 +3717,11 @@ export class GameEngine {
       },
       toast: (text, kind) => this.callbacks.onToast(text, kind),
       sound: (name) => audio.sfx(name),
-      flow: () => (this.purse.has(this.scenarioId === "cocina" ? "gorro" : "tapa") ? 0.5 : 1),
+      flow: () => {
+        const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip" } as const)[this.scenarioId as "cocina"];
+        return token && this.purse.has(token) ? 0.5 : 1;
+      },
+      proofs: { has: (id) => this.proofs.found.has(id), add: (id) => { this.proofs.add(id); this.emitHud(); } },
     }, siteOf(this.scenarioId)!.plan);
   }
 
@@ -4471,6 +4477,7 @@ export class GameEngine {
       return;
     }
     if (optionId === "intro:next" && this.intro) { this.intro.step++; this.sayIntro(); return; }
+    if (npc && optionId.startsWith("proofs:")) { this.chooseProofs(optionId.slice(7), npc); this.emitHud(); return; }
     if (optionId === "intro:again") { this.startIntro(); this.emitHud(); return; }
     if (optionId === "close") {
       this.closeScenarioDialogue();
@@ -4665,6 +4672,7 @@ export class GameEngine {
   // ------------------------------------------------------------- emblemas
   readonly purse = Purse.load();
   readonly coins = CoinBag.load();
+  private proofs = ProofBook.load();
   /** Suma emblemas y lo cuenta. */
   private pay(token: TokenId, count: number) {
     if (count <= 0) return;
@@ -4968,7 +4976,7 @@ export class GameEngine {
       this.arcade?.dispose();
       this.arcade = null;
       const { best } = this.quests.save;
-      for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"]] as const)
+      for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"], [DATA_GAMES, "tronco"]] as const)
         if (game && games.includes(game) && games.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.callbacks.onUnlock(prize);
       this.syncMotion();
       this.actionCooldown = 0.45;
@@ -5029,9 +5037,27 @@ export class GameEngine {
     input.move.y = clamp(input.move.y, -1, 1);
   }
 
+  /** Lo que se cuenta de las pruebas: a Tronco, para publicarlas; a Lola, para celebrarlo. */
+  private proofOptions(name: string): ScenarioDialogueOption[] {
+    const { proofs } = this;
+    if (name === "Lola") return proofs.stage === 1 ? [{ id: "proofs:lola", label: "¡El bosque está a salvo!" }] : [];
+    if (name !== "Tronco" || this.scenarioId !== "servidores") return [];
+    if (proofs.stage) return [{ id: "proofs:after", label: "¿Qué fue de las pruebas?" }];
+    return [proofs.full ? { id: "proofs:give", label: "Entregar las cinco pruebas" } : { id: "proofs:ask", label: `Pruebas contra Nube Oscura (${proofs.found.size} de 5)` }];
+  }
+  private chooseProofs(id: string, npc: GameNpc) {
+    const { proofs } = this;
+    const say = (text: string) => this.openScenarioDialogue(npc, npc.name, text);
+    if (id === "ask") say(`${proofs.found.size ? "Vas bien. " : "Nube Oscura quiere talar el Forestal para poner otro centro como este. Con cinco pruebas, no podrá. "}${proofs.missing?.hint ?? ""}`);
+    else if (id === "give" && proofs.full && !proofs.stage) { proofs.tell(1); this.cheer = 2; audio.sfx("clear"); say(PROOF_TALK.give); this.pay("chip", 6); }
+    else if (id === "lola" && proofs.stage === 1) { proofs.tell(2); this.cheer = 2; audio.sfx("rescue"); say(PROOF_TALK.lola); this.pay("caracol", 6); }
+    else say(PROOF_TALK.after);
+  }
+
   private openLolaMenu(npc: GameNpc) {
     const following = this.mate === "lola";
     this.openScenarioDialogue(npc, npc.name, following ? this.nextLine("lola-with", LOLA_WITH) : this.nextLine("lola-hello", LOLA_HELLO), [
+      ...this.proofOptions("Lola"),
       ...(following && this.onMeadow ? [{ id: "mate-play", label: "¿Jugamos?" }] : []), ...this.photoOption(), { id: "nature-menu", label: "Cuéntame algo" }, { id: "mate-life", label: "¿Y tú, qué tal?" }, ...this.shopOptions("Lola"),
       following ? { id: "mate-bye", label: "Despedir" } : { id: "mate-join", label: "Acompáñame" },
       { id: "close", label: "Nada" },
@@ -5404,6 +5430,7 @@ export class GameEngine {
 
     if (this.site) {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
+        ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: ARCADE_NAMES[id] })),
         ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" },
         ...(npc.name === this.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },

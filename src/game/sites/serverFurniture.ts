@@ -85,6 +85,18 @@ export const SERVER_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     for (const [x, y, r] of [[-0.14, 0.9, 0.11], [0, 0.96, 0.15], [0.15, 0.9, 0.11]]) { const puff = b.sphere(g, x, y, f.d * 0.3, r, "#11151d"); puff.scale.z = 0.05; }
     b.hoop(g, 0, 0.93, f.d * 0.33, 0.07, 0.012, "#f4f0e6", Math.PI).rotation.z = Math.PI;
   },
+  archive: (b, g, f) => {
+    b.soft(g, 0, f.h / 2, 0, f.w, f.h, f.d, "#5b4038", 0.05);
+    for (let k = 0; k < 4; k++) { const open = k === 2 ? 0.12 : 0; const y = f.h * (0.14 + k * 0.24); b.soft(g, 0, y, f.d * 0.48 + open, f.w * 0.88, f.h * 0.2, 0.08 + open, "#7a574b", 0.02); b.box(g, 0, y, f.d * 0.54 + open * 1.6, f.w * 0.3, 0.05, 0.04, "#d8b25a"); if (open) for (let i = 0; i < 3; i++) b.box(g, -0.14 + i * 0.14, y + 0.12, f.d * 0.5 + 0.03, 0.12, 0.16, 0.06, ["#fff6e4", "#f3d58a", "#e8b0a0"][i]); }
+    b.soft(g, 0, f.h + 0.1, 0, f.w * 0.5, 0.2, f.d * 0.5, NIGHT, 0.04); b.sphere(g, 0, f.h + 0.26, 0, 0.09, "#d8b25a");
+  },
+  maquette: (b, g, f) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(g, sx * f.w * 0.42, 0.34, sz * f.d * 0.4, 0.1, 0.68, 0.1, "#5b4038");
+    b.soft(g, 0, 0.72, 0, f.w, 0.12, f.d, "#7a574b", 0.03); b.box(g, 0, 0.79, 0, f.w * 0.92, 0.03, f.d * 0.9, "#a8a294", false); b.box(g, f.w * 0.06, 0.81, 0, 0.2, 0.02, f.d * 0.9, "#c98a4a", false);
+    for (let i = 0; i < 10; i++) { const x = (i % 5 - 2) * f.w * 0.18 + (i % 5 > 2 ? 0.08 : 0), z = (i > 4 ? 0.22 : -0.24) * f.d; const tall = 0.14 + (i % 3) * 0.05; b.box(g, x, 0.8 + tall / 2, z, 0.26, tall, 0.34, i % 2 ? "#8b93a0" : "#6f7785"); b.box(g, x, 0.81 + tall, z, 0.1, 0.03, 0.1, RED, false); }
+    b.cylinder(g, f.w * 0.42, 0.87, f.d * 0.4, 0.02, 0.12, "#7a5638"); b.sphere(g, f.w * 0.42, 0.99, f.d * 0.4, 0.09, "#5f9a4c");
+    b.box(g, -f.w * 0.3, 0.68, f.d * 0.52, 0.6, 0.14, 0.02, "#d8b25a");
+  },
   accessgate: (b, g, f) => {
     for (const s of [-1, 1]) { b.soft(g, s * f.w * 0.36, 0.5, 0, f.w * 0.24, 1, f.d, "#dfe5ea", 0.06); b.box(g, s * f.w * 0.36, 1.02, 0, f.w * 0.2, 0.04, f.d * 0.8, s > 0 ? "#5ff0a0" : ICE, false); }
     b.cylinder(g, 0, 0.72, 0, 0.035, f.w * 0.5, STEEL).rotation.z = Q;

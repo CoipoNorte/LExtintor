@@ -5,7 +5,7 @@ import type { Haul } from "./landFurniture";
  * actividades, y solo con ese se canjea lo que ofrece. Los precios salen de
  * lo que cuesta ganarlos: una ronda da de uno a tres.
  */
-export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro";
+export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro" | "chip";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
   araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
@@ -19,6 +19,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines y jugar al tenis en el prado." },
   tapa: { id: "tapa", one: "tapa de gasolina", many: "tapas de gasolina", from: "la Gasolinera", holders: ["Bidón", "Chispita"], color: "#d0342f", how: "Las carreras de karts y los minijuegos de la Gasolinera." },
   gorro: { id: "gorro", one: "gorro de chef", many: "gorros de chef", from: "la Cocina", holders: ["Bruno Osorio", "Juan Chonguito"], color: "#c1452f", how: "El comedor lleno y los minijuegos de la Cocina." },
+  chip: { id: "chip", one: "chip", many: "chips", from: "el Centro de datos", holders: ["Tronco"], color: "#3fae8c", how: "Los virus de la red y los minijuegos del Centro de datos." },
   mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
@@ -40,7 +41,8 @@ export const GOALS: Record<string, Goal> = {
   pizza: { token: "gorro", marks: [35, 65, 90] }, tray: { token: "gorro", marks: [35, 70, 95] },
   ants: { token: "mariquita", marks: [8, 24, 45] },
   matcha: { token: "rosa", marks: [50, 75, 92] }, tennis: { token: "volantin", marks: [25, 55, 85] }, pingpong: { token: "uva", marks: [15, 35, 50] }, falcon: { token: "araucaria", marks: [200, 500, 1000] },
-  forge: { token: null, marks: [60, 180, 380] }, maze: { token: null, marks: [60, 180, 450] }, coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
+  forge: { token: null, marks: [60, 180, 380] }, maze: { token: "chip", marks: [60, 180, 450] },
+  wires: { token: "chip", marks: [24, 60, 110] }, breakers: { token: "chip", marks: [24, 50, 85] }, air: { token: "chip", marks: [16, 40, 70] }, thermal: { token: "chip", marks: [30, 80, 130] }, coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
 };
 export const MEDALS = ["", "Bronce", "Plata", "Oro"] as const;
 /** De cero a tres: también es lo que se gana. */
@@ -65,6 +67,7 @@ const GOODS: Record<TokenId, [Offer, Offer]> = {
   volantin: [treat("volantin", "Cintas de colores", "De un volantín que se fue. Buen viaje, volantín.", { points: 15 }), perk("volantin", "Viento a favor", "Corres un poquito más rápido. ¡Pero a nosotros no nos ganas!")],
   tapa: [treat("tapa", "Café de guardia", "Cargado, como los surtidores. Pero este se bebe.", { points: 15 }), perk("tapa", "Olfato de mecánica", "Hueles la fuga antes que nadie: los derrames crecen a la mitad de velocidad.")],
   gorro: [treat("gorro", "Lomito al paso", "Con doble salsa. Cómetelo caliente y no me manches el casco.", { points: 15 }), perk("gorro", "Ojo de chef", "Ya hueles el humo antes de verlo: las sartenes tardan el doble en prender.")],
+  chip: [treat("chip", "Galleta de madera", "Receta de mi abuela castor. Cruje. Mucho.", { points: 15 }), perk("chip", "Vigilante de red", "Te avisan los sensores: lo apagado con corriente tarda el doble en volver a prender.")],
   mariquita: [treat("mariquita", "Tirita con lunares", "No te pasa nada. Es por si acaso, y porque es bonita.", { points: 15 }), perk("mariquita", "Pulso firme", "La camilla se te moverá la mitad. Respiras mejor, ¿a que sí?")],
 };
 export const offersOf = (token: TokenId): Offer[] => {
