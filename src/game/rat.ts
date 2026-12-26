@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { copyGeometry } from "./mergeSolid";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
@@ -19,6 +20,8 @@ export interface RatRig {
   earL: THREE.Object3D;
   earR: THREE.Object3D;
   tail: THREE.Object3D;
+  /** Huesos de la cola, de la base a la punta. */
+  bones: THREE.Bone[];
   footL: THREE.Object3D;
   footR: THREE.Object3D;
   arm: THREE.Group;
@@ -480,7 +483,11 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   tailKit.push(tailGeo, P.pink);
   tailGeo.dispose();
   tailKit.add(geo.sphere, P.pink, [-0.17, 0.26, -0.24], [0.0155, 0.0155, 0.0155]);
-  tail.add(mesh(tailKit.bake(), false));
+  const tailSkin = tailKit.bake();
+  const { mesh: tailMesh, bones } = boneTail(tailSkin, toon, tailPath);
+  tailMesh.castShadow = !mobile;
+  disposables.push(tailSkin, tailMesh.skeleton);
+  tail.add(tailMesh);
 
   // --- right arm and original nozzle, animated together at the shoulder
   const arm = new THREE.Group();
@@ -677,6 +684,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     earL,
     earR,
     tail,
+    bones,
     footL,
     footR,
     arm,

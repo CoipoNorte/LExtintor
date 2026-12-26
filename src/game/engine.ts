@@ -8,6 +8,9 @@ import { type FurnitureDef, generateLevel, usableFurniture, northEdge, southEdge
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
+import { Inertia, sculptBody } from "./look/body";
+import { Finish } from "./look/finish";
+import { defaultAmbience, lighter, type Ambience } from "./look/prefs";
 import { Protection } from "./sites/protection";
 import { turnOutside } from "./sites/outFurniture";
 import { CareBook, CareLife } from "./sites/care";
@@ -372,6 +375,8 @@ export interface EngineCallbacks {
   /** El jugador salió del modo Forestal por la carpa EXIT. */
   onScenarioExit: (info: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
+  /** El motor aligera la ambientación por su cuenta. */
+  onAmbience: (prefs: Ambience) => void;
   onAutoPause: () => void;
   onDuelEnd: (result: DuelResult) => void;
   /** Algo se ganó en el sendero: un personaje o un traje. */
@@ -1039,6 +1044,8 @@ export class GameEngine {
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = !this.mobile;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.finish = new Finish(this.renderer, this.mobile);
+    this.finish.set(this.ambience);
     const canvas = this.renderer.domElement;
     canvas.style.display = "block";
     canvas.style.width = "100%";
@@ -1245,6 +1252,7 @@ export class GameEngine {
     this.care = this.buddy = null;
     this.spinners = [];
     this.riverPaint = [];
+    this.hasWater = false;
     this.flight = null;
     this.promptOptions = [];
     this.promptChoice = null;
@@ -2085,6 +2093,8 @@ export class GameEngine {
     ribbon(0.16, 0.09, paint("#6b5839"));
     for (const [pad, y, color] of [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]] as const) {
       const mat = paint(color);
+      mat.defines = { MIRROR: "" };
+      this.hasWater = true;
       ribbon(pad, y, mat);
       if (this.level.outside) this.riverPaint.push({ mat, clear: new THREE.Color(color) });
     }
@@ -7144,12 +7154,30 @@ export class GameEngine {
   /** Última cámara que dibujó: sirve para repetir el mismo fotograma. */
   private lastShot: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
   private draw(scene: THREE.Scene, camera: THREE.Camera) {
-    this.renderer.render(scene, camera);
+    this.paint(scene, camera);
     this.lastShot = { scene, camera };
   }
   private redraw() {
-    if (this.lastShot && !this.warming) this.renderer.render(this.lastShot.scene, this.lastShot.camera);
+    if (this.lastShot && !this.warming) this.paint(this.lastShot.scene, this.lastShot.camera);
   }
+  private finish!: Finish;
+  private ambience: Ambience = defaultAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+  private inertia = new Inertia();
+  private carved: HeroRig | null = null;
+  private hasWater = false;
+  private haze = new THREE.Color();
+  setAmbience(prefs: Ambience) {
+    this.ambience = prefs;
+    this.finish.set(prefs);
+    this.carved = null;
+  }
+  private paint(scene: THREE.Scene, camera: THREE.Camera) {
+    const world = scene === this.scene;
+    const open = this.place !== "tent" && this.place !== "cabin";
+    this.haze.set(0xf4f1e8).multiply(this.dirLight.color).multiplyScalar(0.2 + Math.min(1, this.dirLight.intensity / 2.3) * 0.62);
+    this.finish.render(scene, camera, { world, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000, hull: this.level.hull && { x: 0, z: 0, ...this.level.hull } });
+  }
+
 
   /** Pisadas y altura del suelo del mapa actual. */
   private surfaces: SurfaceMap | null = null;
@@ -7409,7 +7437,11 @@ export class GameEngine {
     const load = this.pacer.load(this.frameAccum / this.frameCount);
     this.frameAccum = 0;
     this.frameCount = 0;
-    if (load > 1.25 && this.pixelRatio > 1) {
+    if (load > 1.25 && this.pixelRatio <= 1 && this.ambience.auto) {
+      // Nadie la ha elegido y el equipo va justo: se baja un escalón.
+      const next = lighter(this.ambience);
+      if (next) { this.setAmbience(next); this.callbacks.onAmbience(next); }
+    } else if (load > 1.25 && this.pixelRatio > 1) {
       this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
       this.resize();
     } else if (load < 1.04 && this.pixelRatio < Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75)) {
@@ -8510,6 +8542,8 @@ export class GameEngine {
       t,
       dt
     );
+    if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
+    this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
     if (this.switchAnim > 0) {
       const s = Math.sin(this.switchAnim * Math.PI); // 0->1->0
       this.rig.arm.rotation.x -= s * 0.9;
@@ -10233,6 +10267,7 @@ export class GameEngine {
     for (const part of Object.values(this.lanternParts ?? {})) part.dispose();
     this.builder.dispose();
     this.fineBuilder?.dispose();
+    this.finish.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.overlay.remove();

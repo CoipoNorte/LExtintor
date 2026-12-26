@@ -1,0 +1,26 @@
+import { EFFECTS, preset, presetOf, PRESETS, TONES, type Ambience } from "@/game/look/prefs";
+import { Choices, MenuSection, ToggleRow } from "./Menu";
+
+const GROUPS = [["model", "Modelado"], ["light", "Luz y sombra"], ["air", "Aire, agua y tinta"]] as const;
+
+/** Los doce efectos de imagen: tres recetas, y cada uno por separado. */
+export default function AmbienceSection({ value, onChange }: { value: Ambience; onChange: (value: Ambience) => void }) {
+  return (
+    <div className="space-y-2">
+      <MenuSection title="Receta">
+        <Choices label="Receta" columns={2} value={presetOf(value)} options={PRESETS} onChange={(id) => onChange(preset(id, value.tone))} />
+        <p className="set-note px-1.5">{value.auto ? "Si el juego va lento, bajará solo a una más ligera." : "Si notas tirones, elige una más ligera."}</p>
+      </MenuSection>
+      {GROUPS.map(([group, title]) => (
+        <MenuSection key={group} title={title}>
+          {EFFECTS.filter((e) => e.group === group).map((e) => (
+            <ToggleRow key={e.id} title={e.label} subtitle={"heavy" in e ? `${e.hint} Pide más equipo.` : e.hint} checked={value[e.id]} onChange={() => onChange({ ...value, [e.id]: !value[e.id], auto: false })} />
+          ))}
+        </MenuSection>
+      ))}
+      <MenuSection title="Mapeo tonal">
+        <Choices label="Mapeo tonal" columns={2} value={value.tone} options={TONES} onChange={(tone) => onChange({ ...value, tone, auto: false })} />
+      </MenuSection>
+    </div>
+  );
+}

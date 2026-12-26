@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { DEFAULT_HUD_PREFS, HUD_LIMITS, type AudioSettings, type HudPrefs, type MusicSettings } from "@/game/storage";
 import { VIEWS, type ViewMode } from "@/game/viewCam";
+import type { Ambience } from "@/game/look/prefs";
 import type { Orientation } from "@/game/controls";
+import AmbienceSection from "./AmbienceSection";
 import AudioSection from "./AudioSection";
 import ControlsMenu, { type ControlsProps } from "./ControlsMenu";
 import LayoutEditor from "./LayoutEditor";
@@ -26,6 +28,8 @@ export interface SettingsProps {
   onToggleDebug: () => void;
   hudPrefs: HudPrefs;
   onHudPrefs: (prefs: HudPrefs) => void;
+  ambience: Ambience;
+  onAmbience: (prefs: Ambience) => void;
   view: ViewMode;
   onView: (view: ViewMode) => void;
   controls: ControlsProps;
@@ -41,10 +45,10 @@ const FPS_OPTIONS = [
   { id: 30, label: "30 fps", hint: "Menos batería" },
   { id: 24, label: "24 fps", hint: "Ahorro" },
 ];
-type SettingsTab = "sound" | "screen" | "game" | "controls" | "hud" | "view";
+type SettingsTab = "sound" | "screen" | "game" | "controls" | "hud" | "view" | "look";
 const TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: "sound", label: "Sonido" }, { id: "screen", label: "Pantalla" }, { id: "game", label: "Juego" },
-  { id: "controls", label: "Controles" }, { id: "hud", label: "HUD" }, { id: "view", label: "Vista" },
+  { id: "controls", label: "Controles" }, { id: "hud", label: "HUD" }, { id: "view", label: "Vista" }, { id: "look", label: "Ambientación" },
 ];
 
 export default function SettingsModal(props: SettingsProps) {
@@ -112,6 +116,7 @@ export default function SettingsModal(props: SettingsProps) {
           <p className="set-note px-1.5">{props.view === "iso" ? "La cámara de siempre, desde arriba." : "Arrastra la pantalla para mirar alrededor."}</p>
         </div>
       )}
+      {tab === "look" && <AmbienceSection value={props.ambience} onChange={props.onAmbience} />}
       {layoutOpen && <LayoutEditor layout={controls.layout} initialOrientation={props.orientation} onChange={(layout) => onChange({ ...controls, layout })} onClose={() => setLayoutOpen(false)} />}
     </Modal>
   );

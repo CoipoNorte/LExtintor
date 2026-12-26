@@ -149,6 +149,9 @@ export interface HeroRig {
   /** Enseña o guarda el extintor entero. */
   gear: (on: boolean) => void;
   marker: THREE.Mesh;
+  /** Cola, de la base a la punta. `loose`: nadie más la mueve hueso a hueso. */
+  bones: THREE.Object3D[];
+  loose: boolean;
   setExtinguisher: (type: ExtinguisherType) => void;
   /** `pace` es la velocidad real en m/s; `pose.speed`, la misma de 0 a 1. */
   animate: (pose: RatPose, t: number, dt: number) => void;
@@ -242,6 +245,8 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
     hand,
     back,
     gear: kit.show,
+    bones: rig.tail,
+    loose: false,
     marker,
     setExtinguisher: kit.setExtinguisher,
     animate: (pose, t, dt) => {
@@ -285,5 +290,5 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);
   const rig = createRat(mobile, id);
   rig.root.scale.setScalar(HERO_SCALE);
-  return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
+  return { ...rig, id, loose: true, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
 }

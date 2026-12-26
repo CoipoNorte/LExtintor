@@ -50,21 +50,36 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
 - [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). La forja aún no da fichas: falta el emblema lingote.
 
-### Ambientación y modelado (pedido el 26-12-2026)
+### Rediseño de los mapas de trabajo (pedido el 26-12-2026)
+
+Gasolinera, Restaurante, Centro de datos y Fundidora «se sienten mal». El ejemplo a seguir es el Forestal; ni el Forestal ni el Edificio se tocan.
+- [ ] Mundo abierto como el Forestal: interconectado, poblado, con detalles únicos y hermosos; que se sienta vivo.
+- [ ] Los interiores, aparte: se entra por una puerta a otra escena, como la cabaña del Forestal. Fuera solo se ve la fachada.
+- [ ] Gasolinera.
+- [ ] Restaurante.
+- [ ] Centro de datos.
+- [ ] Fundidora.
+
+## Ambientación y modelado (pedido el 26-12-2026)
 
 Mantener el diseño inspirado en Animal Crossing, pero mejorado. Cada concepto, con su opción en Configuración / Ambientación:
-- [ ] Malla esculpida
-- [ ] Esqueleto
-- [ ] Ruido procedural
-- [ ] Oclusión ambiental
-- [ ] Sombras suaves
-- [ ] Contorno de tinta
-- [ ] Dispersión interna
-- [ ] Reflejo plano
-- [ ] Luz de borde
-- [ ] Niebla volumétrica
-- [ ] Resplandor
-- [ ] Mapeo tonal
+- [x] Malla esculpida
+- [x] Esqueleto
+- [x] Ruido procedural
+- [x] Oclusión ambiental
+- [x] Sombras suaves
+- [x] Contorno de tinta
+- [x] Dispersión interna
+- [x] Reflejo plano
+- [x] Luz de borde
+- [x] Niebla volumétrica
+- [x] Resplandor
+- [x] Mapeo tonal
+
+Hecho en la 0.61: Ajustes / Ambientación, con cuatro recetas (Sin extras, Ligera, Bonita y Completa) y un interruptor por efecto. Queda:
+- [ ] Verlo en el iPad: allí no hay sombras proyectadas, así que «Sombras suaves» no cambia nada.
+- [ ] Medir fluidez en un equipo real; solo se ha medido por software, donde Ligera cuesta algo más del doble por imagen que Sin extras.
+- [ ] La malla esculpida funde piezas solo en quien juega; en vecinos y mapa es relieve de superficie.
 
 ## Mapas con ecosistema (pedido el 26-12-2026)
 
@@ -187,7 +202,7 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.61 | Ambientación: doce efectos de luz, agua y modelado, con sus opciones |
+| 0.62 a 0.65 | Rediseño de los cuatro mapas de trabajo: mundo abierto e interiores aparte |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

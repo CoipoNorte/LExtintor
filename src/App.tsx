@@ -1,3 +1,4 @@
+import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
 import { askMotion, resumeMotion } from "@/utils/motion";
 import { needsMotion } from "@/game/gameControls";
 import { usePadMenu } from "@/components/padMenu";
@@ -165,6 +166,7 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
+  const [ambience, setAmbience] = useState<Ambience>(() => loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
   const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
   const [view, setView] = useState<ViewMode>(() => loadView());
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
@@ -219,6 +221,7 @@ export default function App() {
     if (!el) return;
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
+      onAmbience: setAmbience,
       onAutoPause: () => { setScreen("paused"); },
       onHud: setHud,
       onLevel: setLevel,
@@ -326,6 +329,7 @@ export default function App() {
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
     engine.setView(loadView());
+    engine.setAmbience(loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
     return () => {
       engine.dispose();
       engineRef.current = null;
@@ -348,6 +352,7 @@ export default function App() {
   }, [xUnlocked, xEnabled]);
 
   useEffect(() => saveHudPrefs(hudPrefs), [hudPrefs]);
+  useEffect(() => { saveAmbience(ambience); engineRef.current?.setAmbience(ambience); }, [ambience]);
 
   useEffect(() => {
     saveView(view);
@@ -1100,6 +1105,8 @@ export default function App() {
               onToggleDebug={toggleDebugMode}
               hudPrefs={hudPrefs}
               onHudPrefs={setHudPrefs}
+              ambience={ambience}
+              onAmbience={setAmbience}
               view={view}
               onView={setView}
               controls={{ controls, tiltOn, canTilt, onChange: setControls, onToggleTilt: toggleTiltSafe, gyroOn, onToggleGyro: () => void toggleGyro() }}
