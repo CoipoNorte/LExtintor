@@ -58,6 +58,26 @@ function Lenses({ wide }: { wide: boolean }) {
   );
 }
 
+const FOODS = {
+  lettuce: { label: "lechuga", art: <><circle cx="12" cy="13" r="8" fill="#7fb84c" /><path d="M12 20V8M12 14l-4-3M12 12l4-3" stroke="#e4f3c4" strokeWidth="1.800" fill="none" strokeLinecap="round" /></> },
+  tomato: { label: "tomate", art: <><circle cx="12" cy="13" r="8" fill="#dc4430" /><path d="M12 7l-4-2 4 .5L13 2l1 4 4-1-4 2.500Z" fill="#5a8a48" /></> },
+  meat: { label: "carne", art: <><rect x="3" y="7" width="18" height="11" rx="5" fill="#8a4f2f" /><path d="M7 10.500h9M7 14h7" stroke="#d99a6a" strokeWidth="1.800" strokeLinecap="round" /></> },
+  bread: { label: "pan", art: <><path d="M3 13c0-5 4-8 9-8s9 3 9 8Z" fill="#dc9a4a" /><rect x="3" y="15" width="18" height="4.500" rx="2.200" fill="#c5823a" /></> },
+} as const;
+/** Comandas: dibujos, sin leer, y la barra de paciencia de cada cliente. */
+function Tickets({ orders }: { orders: NonNullable<ActivityHud["orders"]> }) {
+  return (
+    <ul className="act-tickets" aria-label="Pedidos">
+      {orders.map((order, i) => (
+        <li key={i} className={cn(order.left < 0.3 && "is-late")} aria-label={`${order.name}: ${order.foods.map((f) => FOODS[f].label).join(", ")}`}>
+          <i><b style={{ width: `${order.left * 100}%` }} /></i>
+          <span>{order.foods.map((f) => <svg key={f} viewBox="0 0 24 24" aria-hidden="true">{FOODS[f].art}</svg>)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Barro pegado a la pantalla: cuanto más, más pegotes; siempre deja libre el centro. */
 const BLOBS = [[4, 12, 9], [93, 20, 11], [12, 82, 12], [84, 88, 10], [50, 3, 8], [2, 48, 8], [98, 60, 9], [30, 97, 9], [70, 5, 7], [22, 26, 5], [80, 40, 5], [35, 8, 5]] as const;
 function Mud({ level }: { level: number }) {
@@ -125,6 +145,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
       {activity.view === "scope" && <Scope />}
       {!!activity.wet && activity.wet > 0.02 && <span className="act-wet" style={{ opacity: Math.min(1, activity.wet * 1.1) }} aria-hidden="true" />}
+      {!!activity.orders?.length && <Tickets orders={activity.orders} />}
       {!!activity.mud && activity.mud > 0.03 && <Mud level={activity.mud} />}
       <div
         className="act-pad"

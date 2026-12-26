@@ -13,6 +13,14 @@ const ICONS: Record<PadButtonHud["icon"], ReactNode> = {
   scope: <><circle cx="12" cy="12" r="7" /><path d="M12 2v6M12 16v6M2 12h6M16 12h6" /><circle cx="12" cy="12" r="1" fill="currentColor" /></>,
   balloon: <><path d="M12 7c4 3.500 5.500 6 5.500 8.500a5.500 5.500 0 0 1-11 0C6.500 13 8 10.500 12 7Z" fill="currentColor" fillOpacity="0.35" /><path d="M10.200 4.500h3.600L12 7ZM9.500 16c.3 1.400 1.200 2.200 2.500 2.400" /></>,
   cry: <><path d="M4 10v4l4 .5L13 19V5L8 9.500Z" fill="currentColor" fillOpacity="0.35" /><path d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11" /></>,
+  hand: <><path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6h-1c-2.500 0-4-1-5.500-3.500L4 13.500c-.6-1.200 1-2.500 2-1.300Z" fill="currentColor" fillOpacity="0.3" /></>,
+  knife: <><path d="M20 3 8 15l3 3C17 14 20 9 20 3Z" fill="currentColor" fillOpacity="0.35" /><path d="M8 15l-4.500 4.500a1.800 1.800 0 0 0 2.500 2.500" /></>,
+  spray: <><path d="M8 9h6v12H8Z" fill="currentColor" fillOpacity="0.35" /><path d="M9 9V6h4v3M13 6h3M19 4.500l2-1M19 7h2.500M19 9.500l2 1" /></>,
+  drift: <><path d="M4 19c5 0 7-2 8-6s3-6 8-6" /><path d="M16 3.500 20 7l-4 3.500M4 14.500c2.500 0 4-1 5-3" /></>,
+  box: <><path d="M4 8l8-4 8 4v8l-8 4-8-4Z" /><path d="M4 8l8 4 8-4M12 12v8" /></>,
+  boost: <><path d="M8 8h8l-1 12.500H9Z" fill="currentColor" fillOpacity="0.35" /><path d="M7 8h10M12 8l2-5h2.500M10.500 12.500h3" /></>,
+  foam: <><circle cx="9" cy="14" r="4.500" fill="currentColor" fillOpacity="0.35" /><circle cx="15.500" cy="15" r="3.500" /><circle cx="13" cy="8.500" r="3.500" /></>,
+  oil: <><path d="M3 16c0-3 3-3 5-4s2-4 5-4 3 3 5 4 3 1 3 4-4 4-9 4-9-1-9-4Z" fill="currentColor" fillOpacity="0.35" /><path d="M8 16h4" /></>,
   roll: <><path d="M19.500 12a7.500 7.500 0 1 1-2.600-5.700" /><path d="M20 3v4.500h-4.500" /></>,
 };
 

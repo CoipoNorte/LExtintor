@@ -35,7 +35,7 @@ type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste
 /** Botón con dibujo de un minijuego. `at` es su sitio en la cruz; `rest`, lo que le falta para recargarse (0 a 1). */
 export interface PadButtonHud {
   id: string; label: string; at: "n" | "s" | "w" | "e"; on?: boolean; rest?: number; count?: number;
-  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll";
+  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray";
   /** Tecla que se enseña cuando no se juega con los dedos. */
   key?: string;
 }
@@ -59,6 +59,8 @@ export interface ActivityHud {
   wet?: number;
   /** Botones de acción con icono, bajo el pulgar derecho. */
   pad?: PadButtonHud[] | null;
+  /** Pedidos en espera: lo que llevan y cuánto les queda, de 0 a 1. */
+  orders?: Array<{ name: string; foods: Array<"lettuce" | "tomato" | "meat" | "bread">; left: number }>;
   /** De 0 a 1: barro pegado a la pantalla. */
   mud?: number;
   /** Otros botones de la partida. */

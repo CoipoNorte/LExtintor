@@ -44,10 +44,11 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 
 Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios del juego.
 
-- [ ] **Gasolinera**: carreras de karts con objetos (como Mario Kart).
-- [ ] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
-- [ ] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
+- [x] **Gasolinera**: carreras de karts con objetos (como Mario Kart).
+- [x] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
+- [x] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
 - [ ] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar. Va con el mapa, que aún no existe.
+- [ ] Jugar a mano, en iPad y con mando, los tres grandes: karts, comedor y laberinto (solo probados con robots y capturas). El laberinto aún no da fichas: falta el emblema chip.
 
 ## Qué enseña cada modo
 
@@ -146,9 +147,9 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.52 | Centro de datos completo |
-| 0.53 | Fundidora jugable |
-| 0.54 | Fundidora completa |
+| 0.55 | Centro de datos completo |
+| 0.56 | Fundidora jugable |
+| 0.57 | Fundidora completa, con el forjador |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

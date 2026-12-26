@@ -29,6 +29,6 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
   servidores: { host: "Tronco", steps: [
     "Pasa, pasa, y no pises los cables. Soy Tronco, informático. Esto es el centro de datos de Nube Oscura: mil máquinas, mucho calor y muy pocas ganas de gastar en seguridad.",
     "Si arde una fila, córtale la corriente antes de nada. Mientras tenga corriente, el fuego vuelve. Después, CO₂: apaga y no moja. Agua aquí, jamás.",
-    "El Conejo Bombero, en la recepción, lanza las oleadas. Entre una y otra, curiosea: hay consolas, puertas y gente con cosas que contar sobre esta empresa. Tú escucha, que aquí las paredes parpadean.",
+    "El Conejo Bombero, en la recepción, lanza las oleadas. Yo llevo una moneda encima: tengo virus sueltos en la red y te toca cazarlos. Y curiosea: hay consolas, puertas y gente con cosas que contar sobre esta empresa. Tú escucha, que aquí las paredes parpadean.",
   ] },
 };

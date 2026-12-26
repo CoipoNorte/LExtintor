@@ -1108,6 +1108,13 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-stick.is-aim i { background: #ffd27a; }
 .act-aim { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 3px solid #fff8ea; border-radius: 50%; box-shadow: 0 0 0 2px rgba(58, 44, 33, 0.6), inset 0 0 0 2px rgba(58, 44, 33, 0.6); pointer-events: none; }
 .act-aim.is-dot { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-width: 2px; }
+.act-tickets { position: absolute; top: var(--safe-t); right: calc(var(--safe-r) + 58px); display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.act-tickets li { padding: 5px 6px 4px; border-radius: 4px 4px 10px 10px; background: #fff9ec; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.3); }
+.act-tickets i { display: block; height: 5px; margin-bottom: 4px; border-radius: 3px; background: #e6d8bf; overflow: hidden; }
+.act-tickets i b { display: block; height: 100%; background: #6fae4a; }
+.act-tickets .is-late i b { background: #d9483b; }
+@media (orientation: portrait) { .act-tickets { top: calc(var(--safe-t) + 112px); right: var(--safe-r); } }
+.act-tickets span { display: flex; } .act-tickets svg { width: 26px; height: 26px; }
 .act-mud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .act-wet { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 48%, rgba(120, 200, 236, 0.55) 100%); }
 .act-aim::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #e2543f; box-shadow: 0 0 0 1.5px #fff8ea; }
