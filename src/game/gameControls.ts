@@ -39,6 +39,11 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   coffee: { group: "tap", modes: TAP, how: "Mantén y suelta, o toca al compás." },
   matcha: { group: "tap", modes: TAP, how: "Toca, mantén y bate de lado a lado." },
   roulette: { group: "tap", modes: TAP, how: "Elige la apuesta y gira." },
+  fuel: { group: "tap", modes: TAP, how: "Mantén para cargar y suelta a tiempo." },
+  spill: { group: "tap", modes: TAP, how: "Dibuja con el dedo un cerco de arena." },
+  unload: { group: "tap", modes: TAP, how: "Elige los pasos en orden." },
+  wash: { group: "tap", modes: TAP, how: "Frota con el dedo y luego enjuaga." },
+  tires: { group: "tap", modes: TAP, how: "Toca rápido y luego a tiempo." },
   slots: { group: "tap", modes: TAP, how: "Toca para tirar de la palanca." },
 };
 export type GameModes = Partial<Record<PlayId, GameMode>>;

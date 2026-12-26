@@ -14,7 +14,7 @@ import { TASTING, type Dish, type Taste } from "./tastingLines";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
+export type ArcadeId = "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -40,7 +40,7 @@ export interface ArcadeHost {
   coins?: CoinBag;
 }
 /** Adónde se vuelve al terminar. */
-const LEAVE: Partial<Record<ArcadeId, string>> = { chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
+const LEAVE: Partial<Record<ArcadeId, string>> = { fuel: "Volver al surtidor", spill: "Volver a la gasolinera", unload: "Volver a la descarga", wash: "Salir del lavado", tires: "Volver al taller", chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
 export interface ArcadeStat { label: string; value: string }
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);

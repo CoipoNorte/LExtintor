@@ -33,7 +33,7 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 | Laboratorio (tutorial) | Qué extintor va con cada fuego | Todos | Hecho |
 | Edificio | Modo principal, para jugar relajado | Todos | Hecho |
 | Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
-| **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Jugable (0.43); faltan minijuegos |
+| **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
 | **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Por hacer |
 | **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Por hacer |
 | **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
@@ -64,25 +64,10 @@ Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104
 Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan de riesgos, vecinos y clientes. Falta para los siguientes:
 - [ ] Mapas bajo techo: paredes, techo translúcido y luz propia (llega con la Cocina).
 
-## Entregas 2 y 3 · Gasolinera
+## Gasolinera (hecha en la 0.44): lo que quedó fuera
 
-**Lugar:** estación de carretera al atardecer. Surtidores bajo la marquesina, minimarket, taller, lavado de autos, descarga del camión cisterna y descanso de camioneros.
-**Vecinos (ya modelados):** Bidón (encargado), Chispita (mecánica) y Eucalipto (minimarket).
-**Peligro propio:** el derrame. El charco crece y lleva el fuego de un sitio a otro; se frena con arena.
-**Botón propio:** parada de emergencia, que corta todos los surtidores.
-**Riesgos:** motor encendido al cargar, cigarrillo, teléfono en la mano, bidón sin tapa, trapos con aceite, manguera gastada, cisterna sin conexión a tierra.
-**Lección:** el agua esparce el combustible. Espuma o polvo, a la base de la llama y con el viento a la espalda.
-
-Falta para la 0.44: minijuegos, premio, emblema, un rincón especial que visitar e interacciones con los muebles.
-
-Minijuegos:
-- [ ] Carga justa: soltar la manguera en la cifra exacta, sin derramar.
-- [ ] Contén el derrame: rodear el charco con arena antes de que llegue al desagüe.
-- [ ] Descarga segura: cuñas, conexión a tierra y manguera, en orden y contra el reloj.
-- [ ] Lavado de autos: espuma y agua a presión.
-- [ ] Cambio de rueda en boxes, con Chispita.
-
-**Premio:** Chispita jugable. **Emblema:** tapa de gasolina.
+- [ ] Un interior o rincón especial que visitar (idea: la oficina de Bidón, con sus apuntes de los camiones de la Fundidora).
+- [ ] Probar los cinco minijuegos a mano en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
 
 ## Entregas 4 y 5 · Cocina de restaurante
 
@@ -147,7 +132,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.44 | Gasolinera completa |
 | 0.45 | Cocina jugable |
 | 0.46 | Cocina completa |
 | 0.47 | Centro de datos jugable |

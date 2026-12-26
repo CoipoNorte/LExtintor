@@ -72,7 +72,7 @@ import { Wildlife } from "./wildlife";
 import { AncientSky } from "./ancientSky";
 import { CoinBag, fireCoins, paysCoins } from "./casino";
 import { CoinFx } from "./coinFx";
-import { amount, findOffer, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
+import { amount, findOffer, medal, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
 import { buildPin } from "./pins";
 import { NatureGuide } from "./natureGuide";
 import { Sighting } from "./sighting";
@@ -82,7 +82,7 @@ import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
 import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
-import { ARCADE_NAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { ARCADE_NAMES, GAS_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
@@ -455,6 +455,8 @@ interface CheeseEntity {
 }
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
+/** Los juegos que propone cada vecino de un mapa de trabajo. */
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["fuel", "spill"], Chispita: ["unload", "tires", "wash"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -3683,6 +3685,7 @@ export class GameEngine {
       },
       toast: (text, kind) => this.callbacks.onToast(text, kind),
       sound: (name) => audio.sfx(name),
+      flow: () => (this.purse.has("tapa") ? 0.5 : 1),
     }, siteOf(this.scenarioId)!.plan);
   }
 
@@ -4918,8 +4921,11 @@ export class GameEngine {
   private closeArcade() {
     if (!this.arcade || this.veil.busy) return;
     this.veil.cover(null, () => {
+      const game = this.arcade?.id;
       this.arcade?.dispose();
       this.arcade = null;
+      const { best } = this.quests.save;
+      if (game && GAS_GAMES.includes(game) && GAS_GAMES.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.callbacks.onUnlock("chispita");
       this.syncMotion();
       this.actionCooldown = 0.45;
       this.resetInput();
@@ -5353,7 +5359,10 @@ export class GameEngine {
     }
 
     if (this.site) {
-      this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
+      this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
+        ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: ARCADE_NAMES[id] })),
+        ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" },
+      ]);
       return;
     }
 

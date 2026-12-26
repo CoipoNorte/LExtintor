@@ -19,6 +19,8 @@ export interface SitePlan {
   spills: Array<{ x: number; z: number }>;
   cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
   lessons: string[];
+  /** Muebles que se pueden tocar en calma, con lo que pasa. */
+  uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[] }>>;
 }
 interface Burning { id: string; age: number; spawn: { x: number; z: number } }
 export interface SiteHost {
@@ -32,6 +34,8 @@ export interface SiteHost {
   reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
   toast: (text: string, kind: "good" | "fire" | "info") => void;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
+  /** Cuánto corre el derrame: 1, o menos con el olfato de mecánica. */
+  flow?: () => number;
 }
 export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
 
@@ -117,9 +121,11 @@ export class SiteLife {
     const { x, z } = this.host.player;
     const near = (p: { x: number; z: number }, reach: number) => Math.hypot(p.x - x, p.z - z) < reach;
     if (calm) {
-      return this.live.filter((l) => near(l.hazard, 1.35)).map((l) => ({
+      const risks = this.live.filter((l) => near(l.hazard, 1.35)).map((l) => ({
         id: `risk-${l.hazard.id}`, label: l.hazard.label, name: "Corregir", x: l.hazard.x, z: l.hazard.z, run: () => this.fix(l),
       }));
+      // Primero lo que importa: con un riesgo a mano, no se ofrece nada más.
+      return risks.length ? risks : this.uses(x, z);
     }
     const list: SiteOption[] = [];
     if (!this.wave) return list;
@@ -130,6 +136,25 @@ export class SiteLife {
       if (f.kind === "estop" && !this.cut && near(f, 1.4)) list.push({ id: `cut-${f.id}`, label: this.plan.cut.label, name: "Cortar", x: f.x, z: f.z, run: () => this.stop(f) });
     }
     return list;
+  }
+
+  private used = new Map<string, number>();
+  private uses(x: number, z: number): SiteOption[] {
+    const out: SiteOption[] = [];
+    for (const f of this.host.level.furniture) {
+      const use = this.plan.uses?.[f.kind];
+      if (!use) continue;
+      const turned = Math.abs(Math.sin(f.rot)) > 0.7;
+      const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
+      if (Math.hypot(Math.max(0, Math.abs(x - f.x) - w / 2), Math.max(0, Math.abs(z - f.z) - d / 2)) > 0.7) continue;
+      out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, run: () => {
+        const n = this.used.get(f.kind) ?? 0;
+        this.used.set(f.kind, n + 1);
+        this.host.sound("pickup");
+        this.host.toast(use.lines[n % use.lines.length], "info");
+      } });
+    }
+    return out;
   }
 
   private stop(at: { x: number; z: number }) {
@@ -224,7 +249,7 @@ export class SiteLife {
       if (this.clock <= 0 && !this.cut) this.startSpill();
       return;
     }
-    if (!this.cut) spill.r = Math.min(SPILL.max, spill.r + SPILL.grow * dt);
+    if (!this.cut) spill.r = Math.min(SPILL.max, spill.r + SPILL.grow * (this.host.flow?.() ?? 1) * dt);
     spill.mesh.scale.set(spill.r, 1, spill.r);
     if (this.host.fires().some((f) => f.age > 0 && Math.hypot(f.spawn.x - spill.x, f.spawn.z - spill.z) < spill.r + SPILL.heat)) this.flash(spill);
   }

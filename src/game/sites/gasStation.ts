@@ -141,6 +141,17 @@ export const GAS_GROUND: Array<[x: number, z: number, w: number, d: number, colo
 export const GAS_PLAN: SitePlan = {
   open: "Aquí el peligro no siempre se ve: la gasolina suelta vapores que arden con una chispa. Antes de la oleada, busca descuidos y corrígelos.",
   perRound: 6,
+  uses: {
+    vending: { label: "Comprar algo", name: "Comprar", lines: ["Cae una galleta. Está un poco triste, pero es tuya.", "La máquina se queda pensando. Tú también.", "Dos galletas por el precio de una. No se lo digas a Evilla."] },
+    freezer: { label: "Mirar la nevera", name: "Mirar", lines: ["Aire fresquito. Cierra pronto: si la nevera trabaja de más, se calienta por detrás.", "Quedan tres helados y una nota: «Los de Eucalipto NO».", "Zumba bajito. Bien: el motor respira."] },
+    gondola: { label: "Curiosear", name: "Curiosear", lines: ["Papas con sabor a queso, a jamón y a «misterio».", "Una revista de 1998 todavía a la venta. Es optimismo.", "Un mapa de carreteras. Alguien marcó el Forestal con un corazón."] },
+    till: { label: "Tocar el timbre", name: "Timbre", lines: ["¡Ding! Eucalipto levanta una oreja. La otra sigue durmiendo.", "Un cartel: «Prohibido descansar. Firmado: Evilla Corporativa». Alguien le dibujó bigotes."] },
+    dumpster: { label: "Mirar entre los papeles", name: "Mirar", lines: ["Recibos rotos: «Fundidora, 3.000 litros, sin declarar». Qué raro que los tiren.", "Otro papel: «Nube Oscura paga el turno de noche». Bidón querrá guardarlo.", "Solo quedan cáscaras de plátano. Y son inocentes."] },
+    gascage: { label: "Revisar las bombonas", name: "Revisar", lines: ["Cerradas, de pie y al aire libre. Así deben estar.", "El candado está puesto. Nadie juega con bombonas."] },
+    charger: { label: "Mirar el cargador", name: "Mirar", lines: ["El cable, bien enrollado y seco. Un cable pisado acaba soltando chispas.", "Si este se quema, CO₂. Agua, jamás."] },
+    totem: { label: "Leer los precios", name: "Leer", lines: ["Normal, súper y «súper cara».", "Debajo, en pequeño: «Una empresa de Evilla Corporativa»."] },
+    busstop: { label: "Mirar los horarios", name: "Horarios", lines: ["El próximo bus pasa en cinco minutos. Lo pone desde el martes.", "Alguien escribió: «Vendrá. Hay que creer»."] },
+  },
   hazards: [
     { id: "motor", x: -1.3, z: -6.8, prop: "exhaust", label: "Pedir que apague el motor", done: "¡Motor apagado!", lesson: "Motor apagado antes de cargar: una chispa basta para prender los vapores." },
     { id: "colilla", x: 1.6, z: -5.8, prop: "butt", label: "Apagar la colilla", done: "¡Colilla apagada!", lesson: "Nadie fuma en una gasolinera. Los vapores viajan pegados al suelo." },

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
+import { FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
@@ -8,9 +9,9 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -76,6 +77,12 @@ HEROES.push({
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias en flor!", finaleSub: "Nadie sabía que florecían así. Ella sí." }, color: "#f2a3b5",
 });
 HEROES.push(suit("flora", { id: "flora-garden", outfit: "Día de huerto", title: "Jardinera con sombrero", about: "Peto, sombrero de paja y tierra hasta los codos." }));
+
+HEROES.push({
+  id: "chispita", who: "chispita", outfit: "Mono de taller", kind: "fox", name: "Chispita", title: "Mecánica de guardia",
+  about: "Huele una fuga a tres manzanas. Y un bocadillo, a cuatro.", unlock: "Gana medalla en los cinco minijuegos de la Gasolinera.", from: { map: "Gasolinera", how: "Al ganar medalla en sus cinco minijuegos." },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Ni el motor más grande hace tanta ilusión." }, color: "#d5653a",
+});
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
 export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
@@ -213,6 +220,7 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
+  if (id === "chispita") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);

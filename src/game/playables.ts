@@ -11,6 +11,11 @@ export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
   pingpong: { game: "pingpong", label: "Jugar al ping-pong", name: "Ping-pong" },
   teaset: { game: "matcha", label: "Preparar un matcha", name: "Matcha" },
   roulette: { game: "roulette", label: "Jugar a la ruleta", name: "Jugar" },
+  pump: { game: "fuel", label: "Atender el surtidor", name: "Repostar" },
+  sandbin: { game: "spill", label: "Practicar con la arena", name: "Practicar" },
+  tanker: { game: "unload", label: "Descargar la cisterna", name: "Descargar" },
+  washer: { game: "wash", label: "Lavar coches", name: "Lavar" },
+  lift: { game: "tires", label: "Cambiar ruedas", name: "Boxes" },
   slots: { game: "slots", label: "Jugar a las tragaperras", name: "Jugar" },
 };
 /** Alcance desde el borde del mueble, en metros. */
