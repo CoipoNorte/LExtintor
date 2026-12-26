@@ -13,12 +13,16 @@ export interface Hazard { id: string; x: number; z: number; prop: PropKind; labe
 export interface SitePlan {
   /** Con qué recibe el instructor. */
   open: string;
+  /** Lo primero que hay que hacer en la oleada. */
+  first?: string;
   /** Cuántos descuidos salen en cada ronda. */
   perRound: number;
   hazards: Hazard[];
   spills: Array<{ x: number; z: number }>;
   /** Sartenes que humean antes de prender, y el mueble de donde se cogen las tapas. */
   pans?: { kinds: FurnitureKind[]; tool: FurnitureKind };
+  /** Equipos con corriente por filas: hasta cortar la suya, lo apagado vuelve a prender. */
+  rows?: { of: (furnitureId: string) => number | null; names: readonly string[] };
   cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
   lessons: string[];
   /** Muebles que se pueden tocar en calma, con lo que pasa. */
@@ -44,6 +48,8 @@ export interface SiteOption { id: string; label: string; name: string; x: number
 export const SPILL = { start: 0.5, max: 2.8, grow: 0.11, first: 9, pause: 24, heat: 1.1, reach: 6.5 } as const;
 /** Segundos que humea una sartén antes de prender, primera y descanso. */
 export const PAN = { burn: 17, first: 7, pause: 15 } as const;
+/** Segundos hasta que un equipo con corriente vuelve a prender, hasta que contagia al vecino, y multa por cortar una fila sana. */
+export const LIVE = { back: 7, spread: 15, fine: 10 } as const;
 /** Por muchos riesgos que se corrijan, siempre queda oleada. */
 export const waveAfter = (size: number, fixed: number) => Math.max(4, size - fixed);
 
@@ -58,6 +64,13 @@ export class SiteLife {
   cut = false;
   spill: Spill | null = null;
   pan: Pan | null = null;
+  /** Filas sin corriente en esta oleada. */
+  readonly off = new Set<number>();
+  /** Equipos apagados que aún tienen corriente, con lo que les queda para volver. */
+  private embers = new Map<string, number>();
+  private seen = new Map<string, { age: number; spread: boolean }>();
+  private goodCuts = 0;
+  private badCuts = 0;
   private pansSeen = 0;
   private pansSaved = 0;
   private puff = new THREE.SphereGeometry(1, 10, 7);
@@ -145,6 +158,10 @@ export class SiteLife {
     for (const f of this.host.level.furniture) {
       if (f.kind === "sandbin" && spill && !this.carrying && near(f, 1.5)) list.push({ id: `sand-${f.id}`, label: "Coger arena", name: "Arena", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas arena. ¡Al derrame!", "info"); } });
       if (pan && !this.carrying && f.kind === this.plan.pans?.tool && near(f, 1.7)) list.push({ id: `lid-${f.id}`, label: "Coger una tapa", name: "Tapa", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas la tapa. ¡A la sartén que humea!", "info"); } });
+      if (f.kind === "breaker" && near(f, 1.45)) {
+        const row = this.plan.rows?.of(f.id) ?? null;
+        if (row !== null && !this.off.has(row)) list.push({ id: `row-${row}`, label: `Cortar la fila ${this.plan.rows!.names[row]}`, name: "Cortar", x: f.x, z: f.z, run: () => this.cutRow(row, f) });
+      }
       if (f.kind === "estop" && !this.cut && near(f, 1.4)) list.push({ id: `cut-${f.id}`, label: this.plan.cut.label, name: "Cortar", x: f.x, z: f.z, run: () => this.stop(f) });
     }
     return list;
@@ -168,6 +185,64 @@ export class SiteLife {
     }
     return out;
   }
+
+  /** Fila que pide corte: la que arde o la que está a punto de volver. */
+  private hotRow(): number | null {
+    const { rows } = this.plan;
+    if (!rows) return null;
+    for (const id of [...this.embers.keys(), ...this.host.fires().map((f) => f.id)]) { const row = rows.of(id); if (row !== null && !this.off.has(row)) return row; }
+    return null;
+  }
+
+  private cutRow(row: number, at: { x: number; z: number }) {
+    const { rows, cut } = this.plan;
+    const hot = [...this.embers.keys(), ...this.host.fires().map((f) => f.id)].some((id) => rows!.of(id) === row);
+    this.off.add(row);
+    for (const id of [...this.embers.keys()]) if (rows!.of(id) === row) this.embers.delete(id);
+    if (hot) {
+      this.goodCuts += 1;
+      this.host.sound("clear");
+      this.host.reward("+8 s", cut.done, at.x, at.z, 20, 8);
+      this.host.toast(cut.lesson, "good");
+    } else {
+      this.badCuts += 1;
+      this.host.sound("thud");
+      this.host.reward(`−${LIVE.fine}`, "Fila sana apagada", at.x, at.z, -LIVE.fine, 0);
+      this.host.toast("Esa fila no ardía: has dejado a alguien sin servicio. Mira el color antes de cortar.", "fire");
+    }
+  }
+
+  private updateRows(dt: number) {
+    const { rows } = this.plan;
+    const { spawns } = this.host.level;
+    const now = new Set<string>();
+    const live = (id: string) => { const row = rows!.of(id); return row !== null && !this.off.has(row); };
+    const pace = this.host.flow?.() ?? 1;
+    for (const f of [...this.host.fires()]) {
+      now.add(f.id);
+      this.embers.delete(f.id);
+      const known = this.seen.get(f.id) ?? { age: 0, spread: false };
+      known.age += dt * pace;
+      this.seen.set(f.id, known);
+      if (known.spread || known.age < LIVE.spread || !live(f.id)) continue;
+      // El calor pasa al armario de al lado, una vez por foco.
+      known.spread = true;
+      const next = spawns.filter((s) => rows!.of(s.furnitureId) === rows!.of(f.id) && s.furnitureId !== f.id && !this.host.fires().some((o) => o.id === s.furnitureId)).sort((a, b) => Math.abs(a.x - f.spawn.x) - Math.abs(b.x - f.spawn.x))[0];
+      if (next) { this.host.ignite(next); this.host.sound("spread"); this.host.toast("El calor pasó al servidor de al lado. ¡Corta esa fila!", "fire"); }
+    }
+    for (const id of [...this.seen.keys()]) if (!now.has(id)) {
+      this.seen.delete(id);
+      if (live(id)) { this.embers.set(id, LIVE.back); this.host.toast("Apagado, pero sigue con corriente. ¡Corta su fila o volverá!", "info"); }
+    }
+    for (const [id, left] of [...this.embers]) {
+      if (left - dt * pace > 0) { this.embers.set(id, left - dt * pace); continue; }
+      this.embers.delete(id);
+      const spawn = spawns.find((s) => s.furnitureId === id);
+      if (spawn) { this.host.ignite(spawn); this.host.sound("spread"); this.host.toast("Volvió a prender: tenía corriente.", "fire"); }
+    }
+  }
+
+  private clearRows() { this.off.clear(); this.embers.clear(); this.seen.clear(); }
 
   private cover() {
     const { pan } = this;
@@ -214,6 +289,8 @@ export class SiteLife {
 
   /** Puede prender: tras el corte, lo que se cortó ya no arde. */
   allows(spawn: SpawnPoint): boolean {
+    const row = this.plan.rows?.of(spawn.furnitureId) ?? null;
+    if (row !== null && this.off.has(row)) return false;
     if (!this.cut) return true;
     const item = this.host.level.furniture.find((f) => f.id === spawn.furnitureId);
     return !item || !this.plan.cut.kinds.includes(item.kind);
@@ -224,6 +301,8 @@ export class SiteLife {
     this.wave = true;
     this.cut = this.carrying = false;
     this.spilled = this.contained = this.wrongs = 0;
+    this.clearRows();
+    this.goodCuts = this.badCuts = 0;
     this.pansSeen = this.pansSaved = 0;
     this.clock = this.plan.pans ? PAN.first : SPILL.first;
     for (const { group } of this.live) group.visible = false;
@@ -237,7 +316,8 @@ export class SiteLife {
     const parts = [`Riesgos corregidos: ${this.fixed}`];
     if (this.spilled) parts.push(`derrames contenidos: ${this.contained} de ${this.spilled}`);
     if (this.pansSeen) parts.push(`sartenes a salvo: ${this.pansSaved} de ${this.pansSeen}`);
-    parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
+    if (this.plan.rows) { parts.push(`filas cortadas a tiempo: ${this.goodCuts}`); if (this.badCuts) parts.push(`filas sanas apagadas: ${this.badCuts}`); }
+    else parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
     parts.push(this.wrongs ? `extintor equivocado: ${this.wrongs} ${this.wrongs === 1 ? "vez" : "veces"}` : "siempre con el extintor adecuado");
     const lesson = this.plan.lessons[this.lesson++ % this.plan.lessons.length];
     this.rest();
@@ -247,6 +327,7 @@ export class SiteLife {
   /** De vuelta a la calma, se haya ganado o no. */
   rest() {
     this.wave = this.cut = this.carrying = false;
+    this.clearRows();
     this.coolPan();
     this.drain();
     this.newRound();
@@ -258,12 +339,16 @@ export class SiteLife {
     return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.` : null;
   }
   alert(): string | null {
+    const row = this.wave ? this.hotRow() : null;
+    if (row !== null) return `¡Fila ${this.plan.rows!.names[row]} con corriente! Corta su interruptor.`;
     if (this.pan) return this.carrying ? "¡Tapa la sartén que humea!" : "¡Una sartén humea! Coge una tapa o corta el gas.";
     if (!this.spill) return null;
     return this.carrying ? "¡Echa la arena sobre el derrame!" : "¡Derrame! Coge arena de un cajón rojo.";
   }
   /** Sitio al que ir: el derrame, o el cajón de arena más cercano. */
   beacon(): { x: number; z: number } | null {
+    const row = this.wave ? this.hotRow() : null;
+    if (row !== null) return this.host.level.furniture.find((f) => f.kind === "breaker" && this.plan.rows!.of(f.id) === row) ?? null;
     const trouble = this.pan ?? this.spill;
     if (!trouble) return null;
     if (this.carrying) return trouble;
@@ -280,6 +365,7 @@ export class SiteLife {
       sign.position.y = 1.15 + Math.sin(this.time * 3 + hazard.x) * 0.07;
     }
     if (!this.wave) return;
+    if (this.plan.rows) { this.updateRows(dt); return; }
     if (this.plan.pans) { this.updatePan(dt); return; }
     const { spill } = this;
     if (!spill) {

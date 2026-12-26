@@ -35,7 +35,7 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 | Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
 | **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Hecho |
-| **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Por hacer |
+| **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Jugable (0.47); faltan minijuegos |
 | **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
 
 Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104×90). Menos caminar y más cosas por metro. **Lo principal es aprender a atender focos**; los minijuegos acompañan.
@@ -85,6 +85,8 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 **Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
 **Lección:** cortar la corriente y usar CO₂, nunca agua. El CO₂ desplaza el oxígeno: en una sala cerrada se avisa, se sale y se ventila. Una batería de litio hinchada no se toca: se evacúa y se llama a bomberos.
 
+Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta para la 0.48: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
+
 Minijuegos:
 - [ ] Cables en orden: unir cada color sin cruzarlos.
 - [ ] Corta la fila correcta: leer el plano y bajar el interruptor que toca.
@@ -119,7 +121,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.47 | Centro de datos jugable |
 | 0.48 | Centro de datos completo |
 | 0.49 | Fundidora jugable |
 | 0.50 | Fundidora completa |

@@ -10,7 +10,7 @@ import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
 import { MenuAction, MenuHeader, Modal } from "./Menu";
 import {
-  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, RabbitIcon,
+  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, RabbitIcon, ServerIcon,
   StairsIcon, TreeIcon, TrophyIcon,
 } from "./Icons";
 
@@ -164,6 +164,9 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
         <Mode icon={<PanIcon className="h-7 w-7" />} tone="#f2d58a" title="Cocina"
           body="Tapa las sartenes que humean y corta el gas a tiempo."
           tag={record("cocina")} onClick={go(() => onScenario("cocina"))} />
+        <Mode icon={<ServerIcon className="h-7 w-7" />} tone="#b9cdea" title="Centro de datos"
+          body="Corta la corriente de la fila que arde. Solo de esa."
+          tag={record("servidores")} onClick={go(() => onScenario("servidores"))} />
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
           body="El Conejo Científico te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
       </div>

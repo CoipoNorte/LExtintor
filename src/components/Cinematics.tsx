@@ -57,6 +57,7 @@ const FLIGHTS = {
   forest: { chip: "Campamento Araucana", title: "Respira. Ya estás en el bosque.", steps: [] as string[] },
   gasolinera: { chip: "Gasolinera Evilla 24 h", title: "Respira… pero lejos de los surtidores.", steps: ["Previene", "Avisa", "Apaga"] },
   cocina: { chip: "LomitosAlpaso Juan Chonguito", title: "Huele a lomito. Y un poco a humo.", steps: ["Previene", "Corta el gas", "Tapa"] },
+  servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },
   ancient: { chip: "Bosque antiguo", title: "Mira hacia arriba. Aquí nadie tiene prisa.", steps: [] as string[] },
   tutorial: { chip: "Experiencia guiada", title: "El Conejo Científico te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },
 };

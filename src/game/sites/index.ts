@@ -4,6 +4,8 @@ import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCa
 import { GAS_GROUND, GAS_PLAN, generateGasStation } from "./gasStation";
 import { KITCHEN_FOLK, KITCHEN_VISITORS } from "./kitchenCast";
 import { generateKitchen, KITCHEN_GROUND, KITCHEN_PLAN } from "./kitchen";
+import { SERVER_FOLK, SERVER_VISITORS } from "./serverCast";
+import { generateServerRoom, SERVER_GROUND, SERVER_PLAN } from "./serverRoom";
 import type { SitePlan } from "./siteLife";
 
 /** Todo lo propio de un mapa de trabajo. El motor solo conoce esta ficha. */
@@ -14,9 +16,9 @@ export interface SiteDef {
   plan: SitePlan;
   folk: SiteFolk[];
   visitors: SiteVisitor[];
-  music: "road" | "diner";
-  /** Luz de atardecer; sin ella, la de interior. */
-  dusk: boolean;
+  music: "road" | "diner" | "servers";
+  /** Luz de atardecer, fría de máquinas o, sin nada, la de siempre. */
+  light?: "dusk" | "cold";
 }
 
 type Patch = SiteDef["ground"][number];
@@ -29,8 +31,9 @@ export function groundLayers(ground: SiteDef["ground"]): number[] {
 }
 
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
-  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", dusk: true },
-  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", dusk: false },
+  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk" },
+  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner" },
+  servidores: { generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: SERVER_FOLK, visitors: SERVER_VISITORS, music: "servers", light: "cold" },
 };
 /** El Forestal no tiene ficha: es un mundo aparte. */
 export const siteOf = (id: ScenarioId | null | undefined): SiteDef | undefined => (id ? SITES[id] : undefined);

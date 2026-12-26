@@ -260,4 +260,24 @@ const diner: ZoneScore = {
   },
 };
 
-export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner };
+// -------------------------------------------------------------- centro de datos
+/** «Fila siete». Arpegio frío que no descansa, bajo largo y un pitido de máquina lejana. */
+const SERVERS = 60 / 112 / 4;
+const SERVERS_CHORDS = [[45, 57, 64, 71], [45, 57, 64, 72], [41, 57, 65, 72], [43, 59, 62, 74], [45, 57, 64, 71], [48, 60, 64, 71], [41, 57, 65, 69], [40, 56, 64, 71]];
+const servers: ZoneScore = {
+  step: SERVERS, mix: 0.76, cutoff: 5200,
+  play(band, step, time) {
+    const bar = Math.floor(step / 16) % 8;
+    const beat = step % 16;
+    const chord = SERVERS_CHORDS[bar];
+    if (beat === 0) band.tone("sawtooth", hz(chord[0] - 12), time, { attack: 0.05, hold: SERVERS * 11, release: 0.5, gain: 0.05, pan: 0, wet: 0.2, cutoff: 420, spread: 8 });
+    if (beat % 2 === 0) band.tone("triangle", hz(chord[1 + [0, 1, 2, 1, 2, 0, 2, 1][beat / 2]] + (bar % 2 && beat > 8 ? 12 : 0)), time, { attack: 0.003, hold: 0.02, release: 0.2, gain: 0.052, pan: beat % 4 ? 0.35 : -0.35, wet: 0.5 });
+    if (Math.floor(step / 128) && (beat === 6 || beat === 7) && bar % 2) band.tone("sine", hz(88), time, { attack: 0.002, hold: 0.03, release: 0.06, gain: 0.02, pan: 0.6, wet: 0.7 });
+    if (band.calm) return;
+    if (beat % 4 === 0) band.hit("kick", time, 0.36, 0);
+    if (beat % 4 === 2) band.hit("hat", time, 0.08, 0.3);
+    if (beat === 4 || beat === 12) band.hit("snare", time, 0.1 + band.intensity * 0.12, -0.1);
+  },
+};
+
+export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner, servers };

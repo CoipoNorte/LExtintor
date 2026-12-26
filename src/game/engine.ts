@@ -3679,8 +3679,9 @@ export class GameEngine {
       fires: () => this.fires,
       ignite: (spawn) => this.addFire(spawn, -0.3),
       reward: (text, note, x, z, points, seconds) => {
-        this.scenarioPoints += points;
-        this.score += points;
+        // Una multa nunca deja en números rojos.
+        this.scenarioPoints = Math.max(0, this.scenarioPoints + points);
+        this.score = Math.max(0, this.score + points);
         if (this.scenarioWaveActive) this.scenarioTime += seconds;
         this.emitPopup(text, x, 1.5, z, note, "score");
         this.saveScenarioProgress();
@@ -4376,7 +4377,7 @@ export class GameEngine {
       npc,
       npc.name,
       this.site
-        ? `¡Oleada ${this.scenarioWave + 1}! ${spared ? `Serán ${this.scenarioRemaining} focos: tu ronda evitó ${spared}. ` : `Serán ${this.scenarioRemaining} focos. `}Primero, la parada de emergencia. Después, el extintor que toque: hay varios repartidos.`
+        ? `¡Oleada ${this.scenarioWave + 1}! ${spared ? `Serán ${this.scenarioRemaining} focos: tu ronda evitó ${spared}. ` : `Serán ${this.scenarioRemaining} focos. `}${this.site.plan.first ?? "Primero, la parada de emergencia."} Después, el extintor que toque: hay varios repartidos.`
         : `¡Oleada ${this.scenarioWave + 1} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
   }
 
@@ -6537,7 +6538,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }
@@ -7710,12 +7711,12 @@ export class GameEngine {
     this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
     this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
     // En los mapas de trabajo siempre atardece.
-    const dusk = !night && this.place === "site" && !!siteOf(this.scenarioId)?.dusk;
-    if (dusk) this.hemiLight.color.set(0xffe2c4);
+    const mood = !night && this.place === "site" ? siteOf(this.scenarioId)?.light : undefined;
+    if (mood) this.hemiLight.color.set(mood === "dusk" ? 0xffe2c4 : 0xdcebff);
     this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
-    this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : 0xffe9cd);
+    this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : mood === "cold" ? 0xd6e6ff : 0xffe9cd);
     this.ambientLight.intensity = night ? 0.75 : 0.45;
-    this.dirLight.color.set(night ? 0xa9bcff : dusk ? 0xffc48a : 0xffe4bd);
+    this.dirLight.color.set(night ? 0xa9bcff : mood === "dusk" ? 0xffc48a : mood === "cold" ? 0xe2eeff : 0xffe4bd);
     this.dirLight.intensity = (night ? 0.8 : 2.3) * (1 - this.gloom * 0.6);
     this.hemiLight.intensity *= 1 - this.gloom * 0.28;
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors);

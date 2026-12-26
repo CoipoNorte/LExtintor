@@ -187,7 +187,7 @@ export const SITE_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
 };
 
 /** Descuidos: piezas pequeñas que se retiran al corregirlos. */
-export type PropKind = "exhaust" | "butt" | "phone" | "can" | "hose" | "rags" | "cable" | "boxes" | "plug" | "oil" | "pan";
+export type PropKind = "exhaust" | "butt" | "phone" | "can" | "hose" | "rags" | "cable" | "boxes" | "plug" | "oil" | "pan" | "strip" | "coffee" | "dust" | "battery";
 export const PROPS: Record<PropKind, (b: Builder, g: THREE.Object3D) => void> = {
   exhaust: (b, g) => { for (const [x, y, r] of [[-0.25, 0.3, 0.15], [0, 0.42, 0.21], [0.32, 0.6, 0.27]]) b.sphere(g, x, y, 0, r, "#8d8f94"); },
   butt: (b, g) => { b.cylinder(g, 0, 0.09, 0, 0.05, 0.4, CREAM).rotation.z = Q; b.cylinder(g, 0.24, 0.09, 0, 0.052, 0.1, "#ff6a2a").rotation.z = Q; b.sphere(g, 0.3, 0.32, 0, 0.09, "#b9babd"); b.sphere(g, 0.24, 0.52, 0, 0.12, "#cfd0d2"); },
@@ -198,6 +198,10 @@ export const PROPS: Record<PropKind, (b: Builder, g: THREE.Object3D) => void> = 
   cable: (b, g) => { b.hoop(g, 0, 0.06, 0, 0.26, 0.035, "#3f9a58").rotation.x = Q; b.cylinder(g, 0.4, 0.26, 0, 0.03, 0.52, STEEL); b.soft(g, 0.4, 0.54, 0, 0.18, 0.1, 0.1, "#3f9a58", 0.03); },
   boxes: (b, g) => { b.box(g, -0.18, 0.24, 0, 0.5, 0.48, 0.46, "#c99a5e"); b.box(g, 0.32, 0.18, 0.06, 0.4, 0.36, 0.38, "#b98650"); b.box(g, -0.08, 0.64, 0, 0.42, 0.32, 0.38, "#d8ac70").rotation.y = 0.3; },
   plug: (b, g) => { b.taper(g, 0, 0.02, 0, 0.46, 0.46, 0.02, "#7fc4dc"); b.soft(g, 0, 0.1, 0, 0.5, 0.12, 0.18, CREAM, 0.04); for (const x of [-0.14, 0.06]) b.soft(g, x, 0.2, 0, 0.13, 0.12, 0.12, DARK, 0.03); b.sphere(g, 0.2, 0.24, 0, 0.06, YELLOW); },
+  strip: (b, g) => { for (const [x, z, r] of [[-0.2, -0.1, 0.3], [0.22, 0.12, -0.4]]) { b.soft(g, x, 0.06, z, 0.56, 0.1, 0.16, CREAM, 0.03).rotation.y = r; for (const dx of [-0.14, 0, 0.14]) b.box(g, x + dx, 0.12, z, 0.07, 0.03, 0.07, DARK); } b.tube(g, [[0.4, 0.06, 0.1], [0.6, 0.05, -0.1], [0.3, 0.05, -0.36], [-0.3, 0.05, -0.3]], 0.03, DARK); },
+  coffee: (b, g) => { b.taper(g, 0.12, 0.018, 0.06, 0.42, 0.42, 0.02, "#6a4a30"); b.taper(g, -0.1, 0.18, 0, 0.1, 0.14, 0.32, CREAM); b.cylinder(g, -0.1, 0.36, 0, 0.15, 0.04, RED); },
+  dust: (b, g) => { for (const [x, z, r] of [[-0.24, 0, 0.2], [0.08, 0.1, 0.26], [0.32, -0.08, 0.17], [0, -0.2, 0.15]]) b.sphere(g, x, r * 0.4, z, r, "#a59f97", 0.6); },
+  battery: (b, g) => { b.soft(g, 0, 0.26, 0, 0.66, 0.44, 0.4, "#3b4454", 0.06); b.sphere(g, 0, 0.36, 0, 0.32, "#4d586c", 0.7); for (const s of [-1, 1]) b.cylinder(g, s * 0.2, 0.6, 0, 0.05, 0.1, s > 0 ? RED : STEEL); b.box(g, 0, 0.26, 0.29, 0.2, 0.2, 0.02, YELLOW).rotation.z = Math.PI / 4; },
   pan: (b, g) => { b.cylinder(g, 0, 0.06, 0, 0.26, 0.1, DARK); b.cylinder(g, 0, 0.115, 0, 0.21, 0.02, "#e8a33a"); b.box(g, 0.42, 0.09, 0, 0.42, 0.04, 0.06, "#4a3324"); },
   oil: (b, g) => { b.taper(g, 0, 0.018, 0, 0.55, 0.55, 0.02, "#3a332c"); b.taper(g, 0.36, 0.022, 0.24, 0.26, 0.26, 0.02, "#3a332c"); b.taper(g, -0.1, 0.034, -0.06, 0.2, 0.2, 0.01, "#7a5ea8"); },
 };
