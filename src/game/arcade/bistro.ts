@@ -9,7 +9,7 @@ const Q = Math.PI / 2;
 const DARK = "#2b2d33";
 const STEEL = "#b9c0c4";
 
-abstract class BistroGame extends Arcade {
+export abstract class BistroGame extends Arcade {
   protected prop(kind: FurnitureKind, w: number, d: number, h: number, variant = 0): THREE.Group {
     return this.bake((g) => KITCHEN_FURNITURE[kind]!(this.host.builder, g, { id: kind, kind, x: 0, z: 0, w, d, h, rot: 0, room: 0, burnable: false, variant } as FurnitureDef));
   }

@@ -72,7 +72,7 @@ function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState
         <MapView hud={hud} level={level} heroColor={heroColor} layers={layers} onPicnic={onPicnic} />
       </div>
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-soft/75">
-        {!hud.folk && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
+        {!hud.folk && !site && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
         {hud.picnics.length > 0 && <>Toca una canasta para quitar o devolver su marca. </>}
         {site ? "Quien lleva una moneda encima tiene un encargo o un juego para ti." : "¿Fotos de aves? Pídeselas a Lola o a Anya. Los bichitos heridos, con Caléndula."}
       </p>

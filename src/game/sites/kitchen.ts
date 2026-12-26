@@ -1,3 +1,5 @@
+import { KITCHEN_OUT } from "./kitchenOutskirts";
+import { gated, growOutskirts } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -21,8 +23,9 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 ];
 
 const WALLS: WallDef[] = [
-  { x: 0, z: -D / 2, w: W, d: 0.3 }, { x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 },
-  { x: -W / 2, z: 0, w: 0.3, d: D }, { x: W / 2, z: 0, w: 0.3, d: D },
+  // Cuatro salidas: al monte, al mercado, a las huertas y al río.
+  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[15.1, 17.6]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-2, 2], [-16.6, -13.6], [13.6, 16.6]]),
+  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[-1.6, 1.6]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[-1.6, 1.6]]),
   // Entre la despensa y la cocina.
   { x: -8.7, z: -12.4, w: 0.24, d: 6.9 }, { x: -8.7, z: -4.6, w: 0.24, d: 3.2 },
   // Entre la cocina y el callejón.
@@ -72,6 +75,10 @@ const WANDER: Array<[number, number]> = [
 
 /** Suelo a cuadros en la cocina, madera en el comedor y alfombra en la entrada. */
 export const KITCHEN_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
+  // Paseo de adoquines y plaza del mercado; luego, la tarima del edificio.
+  [-12, 19.6, 84, 4.4, "#b8a68c"], ...Array.from({ length: 28 }, (_, i): [number, number, number, number, string] => [-52.4 + i * 3, 19.6, 1.4, 3.8, "#c6b59b"]),
+  [-6, 38.6, 15.6, 8.6, "#c9a77c"], [-6, 38.6, 14.6, 7.6, "#dcc096"], ...[-11, -6, -1].map((x): [number, number, number, number, string] => [x, 38.9, 2.4, 2.4, "#c98a5f"]),
+  [0, 0, 44, 32, "#a8754c"],
   [0.9, -9.5, 19.2, 12.8, "#d9d6cb"],
   ...Array.from({ length: 60 }, (_, i): [number, number, number, number, string] => [-7.8 + (i % 10) * 1.92 + (Math.floor(i / 10) % 2) * 0.96, -14.8 + Math.floor(i / 10) * 2.1, 0.96, 1.05, "#c3c4bd"]),
   [-15.3, -9.5, 12.9, 12.8, "#b9c0ab"], [16.4, -9.5, 11, 12.8, "#7c8188"],
@@ -105,6 +112,11 @@ export const KITCHEN_PLAN: SitePlan = {
     "Si no puedes con el fuego, sal, cierra la puerta y pide ayuda.",
   ],
   uses: {
+    market: { label: "Mirar el puesto", name: "Mirar", lines: ["Tomates, calabazas y una risa de fondo. Huele a mañana.", "Cartel: «Lo feo también alimenta. Mitad de precio». Una zanahoria con piernas te saluda.", "Junto al toldo, un extintor y un cubo de arena. Merienda piensa en todo."] },
+    greenhouse: { label: "Mirar el invernadero", name: "Mirar", lines: ["Dentro llueve hacia arriba. Es el vaho de las plantas, que respiran.", "Una nota: «Puerros: hoy, dos gritos»."] },
+    mural: { label: "Mirar el mural", name: "Mirar", lines: ["El valle entero pintado con remolacha y cúrcuma. Si llueve, se vuelve sopa.", "Abajo pone: «Aquí se cocina despacio»."] },
+    home: { label: "Llamar a la puerta", name: "Llamar", lines: ["«¡Pasa! No, espera, que apago el fogón. ¡Ahora sí!»", "Se oye una cazuela, una radio y a alguien probando la salsa.", "Junto al timbre: «Vecinos vigilados por sus propias abuelas»."] },
+    windmill: { label: "Escuchar el molino", name: "Escuchar", lines: ["Muele harina y da luz. Hace dos trabajos y no se queja.", "Fuuum… Las aspas huelen un poco a pan."] },
     freezer: { label: "Abrir la cámara", name: "Abrir", lines: ["Frío, verdura y una tarta con cartel: «De Bruno. Ni la mires».", "La puerta cierra bien. Si no, el motor trabaja de más y se calienta."] },
     gondola: { label: "Mirar el estante", name: "Mirar", lines: ["Harina, arroz y especias de colores. La harina en el aire también arde: con cuidado.", "Un frasco sin etiqueta. Tizón dice que es «sorpresa»."] },
     menuboard: { label: "Leer el menú", name: "Leer", lines: ["Lomito al paso, lomito al plato y lomito al vuelo. Este último es para llevar.", "Abajo, tachado: «Cuenta de Nube Oscura: 14 cenas pendientes»."] },
@@ -122,7 +134,7 @@ export function generateKitchen(def: ScenarioDef): LevelDef {
     furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0 });
     if (extra.fire) spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: def.name, objectName: extra.name ?? kind, furnitureId: id, fireType: extra.fire });
   });
-  return {
+  const level: LevelDef = {
     floor: 0, seed: 0xc0c, layoutName: def.name, scenario: def.id,
     rooms: [room(0, def.name, -W / 2, W / 2, -D / 2, D / 2, def.ground.path)],
     zones: ZONES.map(([name, x0, x1, z0, z1, tint], i) => room(i, name, x0, x1, z0, z1, tint)),
@@ -134,4 +146,6 @@ export function generateKitchen(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 9.6 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
+  growOutskirts(level, KITCHEN_OUT);
+  return level;
 }

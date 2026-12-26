@@ -9,7 +9,7 @@ export type RoofStyle = "office" | "wood" | "tent" | "hall" | "foundry";
 export const CEILING = { hall: 3.6, foundry: 5.4, office: 2.75, wood: 2.8, tent: 2.75, /** Alto de la lona en los costados. */ eave: 1.45 } as const;
 
 /** Alto máximo de la cámara bajo ese techo. La lona baja hacia los costados. */
-export const cameraTop = (style: RoofStyle, width: number) => (x: number): number => (
+export const cameraTop = (style: RoofStyle, width: number, depth = Infinity) => (x: number, z = 0): number => (Math.abs(x) > width / 2 || Math.abs(z) > depth / 2 ? Infinity :
   style === "tent" ? CEILING.eave + (CEILING.tent - CEILING.eave) * Math.max(0, 1 - Math.abs(x) / (width / 2)) - 0.3 : CEILING[style] - 0.3);
 
 export class Ceiling {
@@ -18,13 +18,16 @@ export class Ceiling {
 
   constructor(level: LevelDef, readonly style: RoofStyle, wallHeight: number) {
     this.group.visible = false;
-    const { width: w, depth: d, palette } = level;
+    const { palette } = level;
+    // Con terreno alrededor, el techo cubre solo el edificio.
+    const { w, d } = level.hull ?? { w: level.width, d: level.depth };
     const top = style === "tent" ? CEILING.eave : CEILING[style];
     const lift: Array<[number, number, number, number, number, number]> = [];
     const bands: typeof lift = [];
     const nave = style === "hall" || style === "foundry";
     for (const wall of level.walls) {
       const tall = wall.h ?? wallHeight;
+      if (Math.abs(wall.x) > w / 2 + 0.3 || Math.abs(wall.z) > d / 2 + 0.3) continue;
       // En las naves, las mamparas de dentro no llegan al techo.
       if (nave && Math.abs(wall.x) < w / 2 - 0.5 && Math.abs(wall.z) < d / 2 - 0.5) continue;
       // Umbrales y cristales bajos se quedan como están.

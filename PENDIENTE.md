@@ -54,13 +54,17 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 
 La Gasolinera, la Cocina, el Centro de datos y la Fundidora no son solo un edificio: hay que proteger también el sitio donde están. Idea que debe quedar al final: **solo la prevención nos puede salvar**.
 
-**Estado:** la Gasolinera ya lo tiene (0.57). Faltan la Cocina, el Centro de datos y la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
+**Estado:** ya lo tienen la Gasolinera (0.57) y la Cocina (0.58). Faltan el Centro de datos y la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
 
 Queda de la Gasolinera:
 - [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos, «Arroyo limpio» y la oleada en los alrededores (tiempo extra: 25 s al empezar y 8 s por foco). Solo se ha comprobado con robots.
 - [ ] Mirar el rendimiento en el iPad: el mapa es unas cinco veces más grande.
 - [ ] Una escena animada para el final de Doña Brasa: hoy es un diálogo con confeti.
-- [ ] Las aspas de los molinos no giran.
+- [x] Las aspas de los molinos giran (0.58).
+
+Queda de la Cocina:
+- [ ] Jugar a mano los seis cuidados, los cinco juegos secretos y «Cada cosa a su cubo», en móvil y con mando.
+- [ ] Una oleada en los alrededores.
 
 Cada uno de los otros tres mapas necesita:
 - [ ] **Terreno**: área principal, viviendas y mucho terreno alrededor para recorrer, sin sentirse encerrado, con el ecosistema que lo rodea.
@@ -158,7 +162,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.58 | Cocina con ecosistema |
 | 0.59 | Centro de datos con ecosistema |
 | 0.60 | Fundidora completa, con ecosistema |
 

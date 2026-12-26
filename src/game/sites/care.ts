@@ -7,7 +7,7 @@ import type { TokenId } from "../tokens";
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
  * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
  */
-export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush";
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest";
 export interface CareSet {
   id: string; title: string; giver: string;
   /** Lo que pide, y lo que dice al terminar. */
@@ -68,6 +68,13 @@ const PROPS: Record<CareProp, Build> = {
     b.cylinder(g, 0.26, 0.4, 0, 0.018, 0.8, "#c9a26b"); b.soft(g, 0.26, 0.62, 0.03, 0.16, 0.1, 0.02, ["#f7cf5b", "#f4a6b8", "#8fc0e0"][i % 3], 0.02);
   },
   drip: (b, g) => { b.cylinder(g, 0, 0.35, 0, 0.05, 0.7, "#8f969c"); b.cylinder(g, 0, 0.66, 0.12, 0.045, 0.26, "#aeb6bb").rotation.x = Math.PI / 2; b.hoop(g, 0, 0.8, 0, 0.09, 0.022, "#d9402f").rotation.x = Math.PI / 2; for (const [z, r] of [[0.3, 0.46], [0.36, 0.3]]) b.cylinder(g, 0, 0.075 + (0.46 - r) * 0.05, z, r, 0.012, r > 0.4 ? "#4f93b0" : "#8fd0e6", false); },
+  /** Restos de comida: cáscaras, pan duro y un hueso. */
+  peel: (b, g, i) => { const c = ["#f2c43f", "#e8742e", "#8fbf5a"][i % 3]; for (let k = 0; k < 4; k++) { const a = k * 1.57 + i; const strip = b.soft(g, Math.cos(a) * 0.16, 0.1, Math.sin(a) * 0.16, 0.3, 0.05, 0.11, c, 0.02); strip.rotation.y = -a; } b.sphere(g, 0.3, 0.12, 0.2, 0.12, "#d9402f", 0.8); b.soft(g, -0.28, 0.11, 0.22, 0.24, 0.14, 0.13, "#d9a25a", 0.05); b.cylinder(g, 0.02, 0.1, -0.32, 0.03, 0.3, "#fff6e4").rotation.z = 1.4; for (const s of [-1, 1]) b.sphere(g, 0.02 + s * 0.15, 0.1 + s * 0.02, -0.32, 0.055, "#fff6e4"); },
+  nestbox: (b, g) => { b.soft(g, 0, 0.16, 0, 0.6, 0.14, 0.4, "#c99a66", 0.02).rotation.y = 0.4; b.soft(g, 0.1, 0.28, 0.05, 0.5, 0.1, 0.1, "#a9794c", 0.02).rotation.y = -0.5; for (let i = 0; i < 6; i++) b.cylinder(g, -0.3 + i * 0.07, 0.1, 0.34, 0.03, 0.34, i % 2 ? "#dcb75c" : "#b98f3c").rotation.x = Math.PI / 2; b.taper(g, -0.4, 0.5, -0.1, 0.05, 0.05, 1, "#8a5f3d", 6); },
+  beehotel: (b, g, i) => { for (const s of [-1, 1]) b.cylinder(g, s * 0.34, 0.4, 0, 0.045, 0.8, "#8a5f3d"); b.soft(g, 0, 1.08, 0, 0.9, 0.7, 0.3, "#c99a66", 0.03); for (const s of [-1, 1]) b.soft(g, s * 0.26, 1.56, 0, 0.66, 0.08, 0.44, "#c9573f", 0.02).rotation.z = -s * 0.5; for (let k = 0; k < 15; k++) b.cylinder(g, -0.32 + (k % 5) * 0.16, 0.86 + Math.floor(k / 5) * 0.2, 0.15, 0.055, 0.06, (k + i) % 3 ? "#7a5638" : "#dcb75c").rotation.x = Math.PI / 2; for (const [x, y] of [[0.3, 1.8], [-0.5, 1.5]]) { b.sphere(g, x, y, 0.3, 0.06, "#f7cf5b"); b.sphere(g, x + 0.05, y, 0.3, 0.045, "#2b211c"); } },
+  nest: (b, g, i) => { b.cylinder(g, 0, 0.7, 0, 0.05, 1.4, "#8a5f3d"); b.soft(g, 0, 1.6, 0, 0.42, 0.46, 0.4, ["#5f97b0", "#d98a5a", "#7fa857"][i % 3], 0.04); for (const s of [-1, 1]) b.soft(g, s * 0.13, 1.9, 0, 0.38, 0.06, 0.52, "#7a4a30", 0.02).rotation.z = -s * 0.7; b.cylinder(g, 0, 1.64, 0.2, 0.08, 0.04, "#2f2219").rotation.x = Math.PI / 2; b.sphere(g, 0.05, 1.44, 0.3, 0.09, "#f4a03a"); b.sphere(g, 0.05, 1.54, 0.33, 0.065, "#3f6f9a"); },
+  ewaste: (b, g, i) => { if (i % 2) { b.soft(g, 0, 0.22, 0, 0.56, 0.4, 0.42, "#c9c2b0", 0.04).rotation.y = 0.4; b.box(g, 0.08, 0.24, 0.21, 0.36, 0.26, 0.03, "#33474f").rotation.y = 0.4; } else { b.soft(g, 0, 0.1, 0, 0.7, 0.1, 0.3, "#59667c", 0.03).rotation.y = -0.3; for (let k = 0; k < 8; k++) b.box(g, -0.24 + (k % 4) * 0.16, 0.17, -0.06 + Math.floor(k / 4) * 0.12, 0.1, 0.03, 0.08, "#dfe5ea", false); } b.hoop(g, 0.42, 0.09, 0.24, 0.15, 0.025, "#d9573f").rotation.x = Math.PI / 2; b.soft(g, -0.44, 0.1, 0.24, 0.2, 0.1, 0.12, "#3fae8c", 0.02); },
+  slagbit: (b, g, i) => { for (const [x, y, z, r, c] of [[0, 0.2, 0, 0.34, "#4a4248"], [0.34, 0.14, 0.14, 0.22, "#b5663a"], [-0.3, 0.14, 0.12, 0.24, "#38343c"], [0.05, 0.42, -0.04, 0.2, "#6a605e"]] as const) b.sphere(g, x, y, z, r + (i % 2) * 0.03, c, 0.75); },
   brush: (b, g, i) => { for (let k = 0; k < 9; k++) { const a = k * 0.7 + i; const twig = b.taper(g, Math.cos(a) * 0.24, 0.28, Math.sin(a) * 0.24, 0.02, 0.008, 0.62, k % 2 ? "#c9a24f" : "#a97f3c", 4); twig.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); } b.sphere(g, 0, 0.14, 0, 0.32, "#b8924a", 0.5); },
 };
 

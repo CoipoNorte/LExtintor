@@ -26,6 +26,7 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "¡Bienvenido a mi cocina! Soy Bruno. Regla número uno, la única que grito: al aceite ardiendo, NUNCA agua. Tapa puesta, fuego cortado y a respirar.",
     "Primero cierra el gas con la llave de corte. Luego, extintor K para las grasas. Si lo que arde es un enchufe, CO₂. Un trapo o una caja, con agua o polvo.",
     "El Conejo Bombero, en el comedor, lanza las oleadas de focos. Quien lleva una moneda encima tiene un minijuego para ti y paga en gorros de chef. Los demás invitan a charla. ¡Y prueba todo, menos los cuchillos!",
+    "¡Y no te quedes entre fogones! Al sur está el mercado; al oeste, las huertas; al norte, el monte; al este, el río. Lo que sale de esta cocina llega a todos. Ayuda a los vecinos, pídeles un paseo y verás qué esconden.",
   ] },
   servidores: { host: "Tronco", steps: [
     "Pasa, pasa, y no pises los cables. Soy Tronco, informático. Esto es el centro de datos de Nube Oscura: mil máquinas, mucho calor y muy pocas ganas de gastar en seguridad.",

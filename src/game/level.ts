@@ -23,7 +23,8 @@ export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sa
   | "furnace" | "ladle" | "mold" | "crane" | "scrap" | "sawbench" | "suitrack" | "anvil" | "quench" | "forgefire"
   | "archive" | "maquette"
   /** Alrededores de los mapas de trabajo. */
-  | "home" | "windmill" | "solar" | "haybale" | "reeds" | "culvert" | "netpost" | "mural";
+  | "home" | "windmill" | "solar" | "haybale" | "reeds" | "culvert" | "netpost" | "mural"
+  | "market" | "greenhouse" | "compost" | "dish" | "telescope" | "slag" | "minecart" | "belltower";
 
 export interface FurnitureDef {
   id: string;
@@ -211,6 +212,8 @@ export interface LevelDef {
   brooks?: StreamDef[];
   /** La Pradera, al sur del Forestal y en su mismo mapa. */
   meadow?: WildMap;
+  /** Medidas del edificio, cuando el mapa sigue por fuera. */
+  hull?: { w: number; d: number };
   /** Alrededores de un mapa de trabajo: sus aguas y caminos, y lo que está asfaltado. */
   outside?: WildMap;
   bare?: Rect[];
@@ -274,7 +277,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   range: "fogones", fryer: "freidora", woodoven: "horno de leña", prep: "mesa de trabajo", diner: "mesa del comedor", lids: "colgador de tapas", menuboard: "pizarra", coffeebar: "barra de café",
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
   furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
-  home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio",
+  home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio", market: "puesto del mercado", greenhouse: "invernadero", compost: "compostera", dish: "antena", telescope: "telescopio", slag: "montón de escoria", minecart: "vagoneta", belltower: "campanario",
 };
 const COLS = 4;
 const ROWS = 3;

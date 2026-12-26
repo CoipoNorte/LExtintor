@@ -93,6 +93,7 @@ export function growOutskirts(level: LevelDef, out: Outskirts) {
   for (const s of level.spawns) if (s.out) s.furnitureId = (plant.furniture.find((f) => f.burnable && f.x === s.x && f.z === s.z) as FurnitureDef).id;
   level.furniture.push(...plant.furniture);
   for (const [x, z, ww, dd] of [[0, north, w, 0.3], [0, south, w, 0.3], [-w / 2, centerZ, 0.3, d], [w / 2, centerZ, 0.3, d]]) level.walls.push({ x, z, w: ww, d: dd, h: 0.42 });
+  level.hull = { w: level.width, d: level.depth };
   level.outside = map;
   level.bare = out.bare;
   level.width = w;

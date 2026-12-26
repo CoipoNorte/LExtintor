@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { nextScrap, patience, SCRAPS, SORT, sortPoints, type Scrap } from "../src/game/arcade/sort";
 import { alive, DRIFT_POINTS, driftSpeed, nextDrift, STREAM } from "../src/game/arcade/stream";
 import { Builder } from "../src/game/builder";
 import { blocksPoint } from "../src/game/geometry";
@@ -12,7 +13,7 @@ import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
 import { wildReach } from "../src/game/wildPlaces";
 
-describe.each(["gasolinera"] as const)("alrededores de %s", (id) => {
+describe.each(["gasolinera", "cocina"] as const)("alrededores de %s", (id) => {
   const level = generateScenarioLevel(id);
   const out = siteOf(id)!.out!;
   const solids = levelColliders(level);
@@ -30,7 +31,7 @@ describe.each(["gasolinera"] as const)("alrededores de %s", (id) => {
     for (const s of out.secrets) expect(out.folk.find((f) => f.name === s.who)?.roams).toBe(true);
     expect(names).toContain(out.finale.who);
     const builder = new Builder(false);
-    for (const [kind, build] of Object.entries(OUT_FURNITURE)) { const f = level.furniture.find((item) => item.kind === kind)!; const g = new THREE.Group(); build(builder, g, f); expect(g.children.length, kind).toBeGreaterThan(1); }
+    for (const [kind, build] of Object.entries(OUT_FURNITURE)) { const f = level.furniture.find((item) => item.kind === kind); if (!f) continue; const g = new THREE.Group(); build(builder, g, f); expect(g.children.length, kind).toBeGreaterThan(1); }
   });
   it("cuidar todo aclara el agua y se guarda", () => {
     const store = new Map<string, string>();
@@ -82,4 +83,27 @@ it("arroyo limpio: jugar bien da medalla y quedarse quieto, no", () => {
   expect(medal("stream", good)).toBeGreaterThanOrEqual(2);
   expect(medal("stream", idle)).toBe(0);
   expect(driftSpeed(50)).toBeGreaterThan(driftSpeed(0));
+});
+
+it("cada cosa a su cubo: acertar da medalla y elegir al azar, no", () => {
+  const play = (react: number, hit: number) => {
+    let [time, streak, points, last] = [0.6, 0, 0, null as Scrap | null];
+    while (time < SORT.seconds) {
+      last = nextScrap(last);
+      expect(SCRAPS[last]).toBeTruthy();
+      const total = patience(time);
+      const took = react * (0.8 + Math.random() * 0.4);
+      if (took >= total) streak = 0;
+      else if (Math.random() < hit) points += sortPoints(1 - took / total, streak++);
+      else { streak = 0; points = Math.max(0, points - 1); }
+      time += Math.min(took, total) + SORT.gap;
+    }
+    return points;
+  };
+  const mean = (react: number, hit: number) => Array.from({ length: 60 }, () => play(react, hit)).reduce((a, b) => a + b) / 60;
+  const [good, slow, random] = [mean(0.85, 0.96), mean(1.4, 0.88), mean(0.6, 0.25)];
+  console.log(JSON.stringify({ good, slow, random }));
+  expect(medal("sort", good)).toBeGreaterThanOrEqual(2);
+  expect(medal("sort", slow)).toBeGreaterThanOrEqual(1);
+  expect(medal("sort", random)).toBe(0);
 });

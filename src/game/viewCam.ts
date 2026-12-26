@@ -44,7 +44,7 @@ export class ViewCam {
   private room = 1;
   /** Hay pared en ese punto: la cámara se queda del lado de dentro. */
   /** Alto máximo bajo techo, o null al aire libre. */
-  top: ((x: number) => number) | null = null;
+  top: ((x: number, z: number) => number) | null = null;
   solid: ((x: number, z: number) => boolean) | null = null;
 
   /** Se coloca detrás del personaje. */
@@ -89,7 +89,7 @@ export class ViewCam {
     const ex = player.x - fz * side * this.room - fx * back * flat;
     eye.position.set(
       ex,
-      Math.min(this.top ? this.top(ex) : Infinity, Math.max(0.2, this.y + rig.up + squeeze * 1.15 + Math.sin(pitch) * back)),
+      Math.min(this.top ? this.top(ex, player.z + fx * side * this.room - fz * back * flat) : Infinity, Math.max(0.2, this.y + rig.up + squeeze * 1.15 + Math.sin(pitch) * back)),
       player.z + fx * side * this.room - fz * back * flat,
     );
     eye.lookAt(eye.position.x + fx * flat, eye.position.y - Math.sin(pitch), eye.position.z + fz * flat);

@@ -9,6 +9,7 @@ import { generateKitchen, KITCHEN_GROUND, KITCHEN_PLAN } from "./kitchen";
 import { SERVER_FOLK, SERVER_VISITORS } from "./serverCast";
 import { generateServerRoom, SERVER_GROUND, SERVER_PLAN } from "./serverRoom";
 import { GAS_OUT } from "./gasOutskirts";
+import { KITCHEN_OUT } from "./kitchenOutskirts";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 
@@ -40,7 +41,7 @@ export function groundLayers(ground: SiteDef["ground"]): number[] {
 
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT },
-  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", roof: "hall" },
+  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", roof: "hall", out: KITCHEN_OUT },
   servidores: { generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: SERVER_FOLK, visitors: SERVER_VISITORS, music: "servers", light: "cold", roof: "hall" },
   fundidora: { generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: FOUNDRY_FOLK, visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", roof: "foundry" },
 };

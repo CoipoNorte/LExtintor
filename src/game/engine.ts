@@ -8,6 +8,7 @@ import { type FurnitureDef, generateLevel, usableFurniture, northEdge, southEdge
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
+import { turnOutside } from "./sites/outFurniture";
 import { CareBook, CareLife } from "./sites/care";
 import { Mastery, FIRE_KINDS, GAIN } from "./mastery";
 import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./habits";
@@ -468,7 +469,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -1241,6 +1242,7 @@ export class GameEngine {
     this.site = null;
     this.care?.dispose();
     this.care = this.buddy = null;
+    this.spinners = [];
     this.riverPaint = [];
     this.flight = null;
     this.promptOptions = [];
@@ -1477,9 +1479,9 @@ export class GameEngine {
       this.ceiling = new Ceiling(level, hall ?? (place === "tent" && level.lodge === undefined ? "tent" : scenario ? "wood" : "office"), wallH);
       this.scene.add(this.ceiling.group);
     }
-    this.viewCam.top = this.ceiling ? cameraTop(this.ceiling.style, level.width) : null;
+    this.viewCam.top = this.ceiling ? cameraTop(this.ceiling.style, level.hull?.w ?? level.width, level.hull?.d) : null;
     const thick = level.walls.filter((wall) => (wall.h ?? wallH) > 0.3);
-    this.viewCam.solid = roofed ? (x, z) => thick.some((wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.16 && Math.abs(z - wall.z) < wall.d / 2 + 0.16) || Math.abs(x) > level.width / 2 - 0.1 || z < -level.depth / 2 + 0.1 || !tutorial && z > level.depth / 2 - 0.1 : null;
+    this.viewCam.solid = roofed ? (x, z) => thick.some((wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.16 && Math.abs(z - wall.z) < wall.d / 2 + 0.16) || !level.hull && (Math.abs(x) > level.width / 2 - 0.1 || z < -level.depth / 2 + 0.1 || !tutorial && z > level.depth / 2 - 0.1) : null;
     // Lo que llevas en la mano no está también en la pared.
     if (this.swaps) level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== this.extinguisherType);
     this.syncXStation();
@@ -1530,6 +1532,7 @@ export class GameEngine {
       this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
       this.care = this.createCareLife();
       this.tintWater();
+      this.levelGroup.traverse((o) => { if (o.userData.spin || o.userData.sway) this.spinners.push(o); });
     }
     this.spawnNpcs();
     if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
@@ -3323,7 +3326,7 @@ export class GameEngine {
     solid.forEach((mesh, i) => { if (mesh.userData.paint === undefined) unflush(mesh, i); });
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
-    const tile = this.level.brooks ? 17 : 0;
+    const tile = this.level.brooks || this.level.outside ? 17 : 0;
     // Las piezas de un mismo elemento van seguidas y en la misma parcela.
     const homes = new Map<string, string>();
     for (const mesh of solid) {
@@ -3741,6 +3744,8 @@ export class GameEngine {
   private care: CareLife | null = null;
   /** La oleada en marcha ocurre fuera del recinto. */
   private waveOut = false;
+  /** Aspas y ruedas que giran solas. */
+  private spinners: THREE.Object3D[] = [];
   private riverPaint: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
   private createCareLife(): CareLife | null {
     const out = siteOf(this.scenarioId)?.out;
@@ -8739,6 +8744,7 @@ export class GameEngine {
     // Volver al campamento con la pala en la mano da por terminado el encargo.
     if (this.quests.errand?.armed && this.place === "camp" && this.player.z < MEADOW_Z - 4) this.leaveErrand();
     if (running) this.lab?.update(dt, t, this.tutorialDone);
+    turnOutside(this.spinners, this.simTime, dt);
     if (running) this.care?.update(dt);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
