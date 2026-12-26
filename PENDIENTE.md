@@ -34,7 +34,7 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 | Edificio | Modo principal, para jugar relajado | Todos | Hecho |
 | Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
-| **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Jugable (0.45); faltan minijuegos |
+| **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Hecho |
 | **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Por hacer |
 | **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
 
@@ -69,26 +69,11 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 - [ ] Un interior o rincón especial que visitar (idea: la oficina de Bidón, con sus apuntes de los camiones de la Fundidora).
 - [ ] Probar los cinco minijuegos a mano en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
 
-## Entregas 4 y 5 · Cocina de restaurante
+## Cocina (hecha en la 0.46): lo que quedó fuera
 
-**Lugar:** restaurante lleno en hora punta. Cocina caliente, freidoras, horno de leña, cámara fría, despensa, comedor y callejón con las bombonas de gas.
-**Vecinos (ya modelados):** Bruno Osorio (chef), Canela (cocinera) y Tizón (pinche).
-**Peligro propio:** la sartén que se calienta. Primero humea y después prende: si se tapa a tiempo, no hay foco.
-**Botón propio:** corte del gas, que apaga todos los fogones.
-**Riesgos:** sartén sola, trapo junto al fogón, campana con grasa, mango hacia fuera, freidora demasiado llena, manguera de gas suelta, enchufe mojado.
-**Lección:** nunca agua sobre aceite. Apagar el fogón, tapar y, si sigue, extintor K. No mover la sartén.
-
-Hecho en la 0.45: mapa, vecinos, riesgos, sartén que humea y corte del gas. Falta para la 0.46: minijuegos, premio, emblema, techo translúcido y un rincón que visitar.
-
-Minijuegos:
-- [ ] ¡Tapa la sartén!: elegir la tapa correcta y deslizarla antes de la llamarada.
-- [ ] Hora punta: preparar pedidos en cadena sin dejar fogones solos.
-- [ ] Campana reluciente: quitar la grasa antes de que gotee.
-- [ ] Pizza al vuelo: girar la masa y hornearla en su punto.
-- [ ] Bandeja en equilibrio por el comedor.
-- [ ] Reutilizar cortar verduras, sándwich gigante y café perfecto con decorado de restaurante.
-
-**Premio:** Canela jugable. **Emblema:** gorro de chef.
+- [ ] Techo translúcido y luz de interior (sirve también para el Centro de datos).
+- [ ] Un rincón especial que visitar (idea: el reservado donde Nube Oscura se reúne con Evilla).
+- [ ] Probar a mano los cinco minijuegos en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
 
 ## Entregas 6 y 7 · Centro de datos
 
@@ -134,7 +119,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.46 | Cocina completa |
 | 0.47 | Centro de datos jugable |
 | 0.48 | Centro de datos completo |
 | 0.49 | Fundidora jugable |

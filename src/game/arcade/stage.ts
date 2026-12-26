@@ -14,7 +14,7 @@ import { TASTING, type Dish, type Taste } from "./tastingLines";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
+export type ArcadeId = "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -32,6 +32,8 @@ export interface ArcadeHost {
   speak: (ch: string) => void;
   /** Control elegido para este juego. */
   mode?: GameMode;
+  /** Quien manda en los fogones cuando se cocina en el restaurante y no en el campamento. */
+  cook?: string;
   /** Qué se fotografía. */
   subject?: number;
   /** Lo que se gana jugando y se lleva al mundo. */
@@ -40,7 +42,7 @@ export interface ArcadeHost {
   coins?: CoinBag;
 }
 /** Adónde se vuelve al terminar. */
-const LEAVE: Partial<Record<ArcadeId, string>> = { fuel: "Volver al surtidor", spill: "Volver a la gasolinera", unload: "Volver a la descarga", wash: "Salir del lavado", tires: "Volver al taller", chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
+const LEAVE: Partial<Record<ArcadeId, string>> = { pans: "Volver a la cocina", rush: "Volver a la cocina", hood: "Volver a la cocina", pizza: "Volver a la cocina", tray: "Volver al comedor", fuel: "Volver al surtidor", spill: "Volver a la gasolinera", unload: "Volver a la descarga", wash: "Salir del lavado", tires: "Volver al taller", chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
 export interface ArcadeStat { label: string; value: string }
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -157,7 +159,7 @@ export abstract class Arcade {
       kind: "arcade", active: true, view: "bow",
       hint: this.over ? null : (this.time < 4.5 && MODE_HINT[this.host.mode ?? "drag"]) || this.hint,
       action: this.over ? "Otra vez" : this.action(),
-      leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "grapes" ? "Volver al viñedo" : this.id === "ants" ? "Levantarse" : LEAVE[this.id] ?? "Volver al sendero" : "Dejarlo",
+      leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "grapes" ? "Volver al viñedo" : this.id === "ants" ? "Levantarse" : (this.id === "coffee" && this.host.cook ? "Volver al comedor" : LEAVE[this.id]) ?? "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),
       caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
       stats: this.stats(), meter: this.over ? null : this.meter(), split: this.split && !this.over, twin: this.twin && !this.over, hover: this.hover && !this.over,

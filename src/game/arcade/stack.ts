@@ -56,7 +56,7 @@ export class SandwichTower extends Arcade {
     this.top = 0.52;
     this.spawn();
     this.hint = "Toca cuando la capa esté justo encima.";
-    this.tell("Pimienta", "¡El sándwich más alto del campamento! Nadie lo ha pedido. Eso es lo mejor.");
+    this.tell(this.host.cook ?? "Pimienta", "¡El sándwich más alto del campamento! Nadie lo ha pedido. Eso es lo mejor.");
   }
   private slice(kind: (typeof LAYERS)[number], w: number, parent: THREE.Object3D = this.tower) {
     const { builder: b } = this.host;
@@ -129,7 +129,7 @@ export class SandwichTower extends Arcade {
       this.scraps.push({ mesh: bit, vx: side * 1.6, vy: 1.4 });
     }
     if (this.layers > 2) this.hint = null;
-    if (this.layers === 10) this.tell("Pimienta", "¡Diez! Que nadie respire cerca.");
+    if (this.layers === 10) this.tell(this.host.cook ?? "Pimienta", "¡Diez! Que nadie respire cerca.");
     this.spawn();
   }
   /** Capas, más una por cada dos perfectas. */
@@ -138,7 +138,7 @@ export class SandwichTower extends Arcade {
     const record = this.host.keep("stack", this.score);
     this.finish(`${this.layers} capas, ${this.perfects} perfectas.${record && this.layers ? " ¡El más alto hasta hoy!" : ""}`, this.layers >= 5);
     this.taste("sandwich", tasteOf(this.layers, [3, 7, 12]), this.filling);
-    this.tell("Pimienta", pick(["Se ha caído con mucha dignidad.", "Lo de arriba era decoración. ¡A comer!", "Garbanzo ya viene. Lo ha olido."]));
+    this.tell(this.host.cook ?? "Pimienta", pick(["Se ha caído con mucha dignidad.", "Lo de arriba era decoración. ¡A comer!", "Garbanzo ya viene. Lo ha olido."]));
   }
   protected stats() { return [{ label: "Capas", value: String(this.layers) }, { label: "Perfectas", value: String(this.perfects) }, { label: "Mejor", value: String(Math.max(this.host.best.stack ?? 0, this.score)) }]; }
 }

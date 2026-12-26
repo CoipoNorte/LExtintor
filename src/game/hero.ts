@@ -9,9 +9,9 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -82,6 +82,11 @@ HEROES.push({
   id: "chispita", who: "chispita", outfit: "Mono de taller", kind: "fox", name: "Chispita", title: "Mecánica de guardia",
   about: "Huele una fuga a tres manzanas. Y un bocadillo, a cuatro.", unlock: "Gana medalla en los cinco minijuegos de la Gasolinera.", from: { map: "Gasolinera", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Ni el motor más grande hace tanta ilusión." }, color: "#d5653a",
+});
+HEROES.push({
+  id: "canela", who: "canela", outfit: "Uniforme de cocina", kind: "fox", name: "Canela", title: "Cocinera de guardia",
+  about: "Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Le falta una pizca de canela. A ella no." }, color: "#e8a45c",
 });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -221,6 +226,7 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
   if (id === "chispita") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look);
+  if (id === "canela") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, "cocinero");
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);

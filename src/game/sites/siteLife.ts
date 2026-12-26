@@ -36,7 +36,7 @@ export interface SiteHost {
   reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
   toast: (text: string, kind: "good" | "fire" | "info") => void;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
-  /** Cuánto corre el derrame: 1, o menos con el olfato de mecánica. */
+  /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
 }
 export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
@@ -301,7 +301,7 @@ export class SiteLife {
     }
     // Si el fogón ya arde por su cuenta, no hay sartén que salvar.
     if (this.host.fires().some((f) => f.id === pan.id || f.spawn.x === pan.x && f.spawn.z === pan.z)) { this.carrying = false; this.coolPan(); return; }
-    pan.heat += dt / PAN.burn;
+    pan.heat += dt / PAN.burn * (this.host.flow?.() ?? 1);
     pan.smoke.children.forEach((puff, i) => {
       const k = (this.time * 0.55 + i / 5) % 1;
       const mesh = puff as THREE.Mesh;

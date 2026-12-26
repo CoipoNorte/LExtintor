@@ -5,7 +5,7 @@ import type { Haul } from "./landFurniture";
  * actividades, y solo con ese se canjea lo que ofrece. Los precios salen de
  * lo que cuesta ganarlos: una ronda da de uno a tres.
  */
-export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa";
+export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
   araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
@@ -18,6 +18,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   caracol: { id: "caracol", one: "caracol", many: "caracoles", from: "Lola", holders: ["Lola"], color: "#d99a4e", how: "Caracoles, pájaros, abejas y fotos de aves." },
   volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines y jugar al tenis en el prado." },
   tapa: { id: "tapa", one: "tapa de gasolina", many: "tapas de gasolina", from: "la Gasolinera", holders: ["Bidón", "Chispita"], color: "#d0342f", how: "Los cinco minijuegos de la Gasolinera." },
+  gorro: { id: "gorro", one: "gorro de chef", many: "gorros de chef", from: "la Cocina", holders: ["Bruno Osorio", "Juan Chonguito"], color: "#c1452f", how: "Los cinco minijuegos de la Cocina." },
   mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
@@ -35,6 +36,8 @@ export const GOALS: Record<string, Goal> = {
   snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 50, 100] },
   fuel: { token: "tapa", marks: [40, 65, 85] }, spill: { token: "tapa", marks: [25, 55, 80] }, unload: { token: "tapa", marks: [45, 85, 105] },
   wash: { token: "tapa", marks: [15, 32, 50] }, tires: { token: "tapa", marks: [60, 38, 26], low: true },
+  pans: { token: "gorro", marks: [18, 34, 50] }, rush: { token: "gorro", marks: [20, 42, 60] }, hood: { token: "gorro", marks: [15, 40, 65] },
+  pizza: { token: "gorro", marks: [35, 65, 90] }, tray: { token: "gorro", marks: [35, 70, 95] },
   ants: { token: "mariquita", marks: [8, 24, 45] },
   matcha: { token: "rosa", marks: [50, 75, 92] }, tennis: { token: "volantin", marks: [25, 55, 85] }, pingpong: { token: "uva", marks: [15, 35, 50] }, falcon: { token: "araucaria", marks: [200, 500, 1000] },
   coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
@@ -61,6 +64,7 @@ const GOODS: Record<TokenId, [Offer, Offer]> = {
   caracol: [treat("caracol", "Hoja con dibujo", "La ha firmado un caracol. Se nota en el brillo.", { points: 15 }), perk("caracol", "Pasitos de Lola", "Ya sabes pisar. Las aves tardarán el doble en asustarse.")],
   volantin: [treat("volantin", "Cintas de colores", "De un volantín que se fue. Buen viaje, volantín.", { points: 15 }), perk("volantin", "Viento a favor", "Corres un poquito más rápido. ¡Pero a nosotros no nos ganas!")],
   tapa: [treat("tapa", "Café de guardia", "Cargado, como los surtidores. Pero este se bebe.", { points: 15 }), perk("tapa", "Olfato de mecánica", "Hueles la fuga antes que nadie: los derrames crecen a la mitad de velocidad.")],
+  gorro: [treat("gorro", "Lomito al paso", "Con doble salsa. Cómetelo caliente y no me manches el casco.", { points: 15 }), perk("gorro", "Ojo de chef", "Ya hueles el humo antes de verlo: las sartenes tardan el doble en prender.")],
   mariquita: [treat("mariquita", "Tirita con lunares", "No te pasa nada. Es por si acaso, y porque es bonita.", { points: 15 }), perk("mariquita", "Pulso firme", "La camilla se te moverá la mitad. Respiras mejor, ¿a que sí?")],
 };
 export const offersOf = (token: TokenId): Offer[] => {

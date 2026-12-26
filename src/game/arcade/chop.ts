@@ -68,7 +68,7 @@ export class ChopShop extends Arcade {
     for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(dot, this.keep(new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthTest: false }))); m.renderOrder = 9; this.trail.push(m); this.scene.add(m); }
     this.order = this.nextOrder();
     this.hint = "Desliza para cortar en el aire. ¡El cucharón no se toca!";
-    this.tell("Cazuela", "¡Que vuela, que vuela! Tú corta, que yo tiro.");
+    this.tell(this.host.cook ?? "Cazuela", "¡Que vuela, que vuela! Tú corta, que yo tiro.");
   }
   private nextOrder() { return { kind: pick(KINDS), left: CHOP.order }; }
 
@@ -160,7 +160,7 @@ export class ChopShop extends Arcade {
         f.vy = -2; f.spin = 9;
         this.host.sfx("thud", 0.7); this.host.buzz(60);
         this.note("¡Clonc! El cucharón, no. −4", false);
-        this.tell("Cazuela", pick(["¡Ese era de mi abuela!", "¡El cucharón es de la casa!", "Eso no lleva piel, corazón. Lleva apellido."]));
+        this.tell(this.host.cook ?? "Cazuela", pick(["¡Ese era de mi abuela!", "¡El cucharón es de la casa!", "Eso no lleva piel, corazón. Lleva apellido."]));
         continue;
       }
       const v = VEGS[f.kind];
@@ -176,7 +176,7 @@ export class ChopShop extends Arcade {
         this.note(`¡Pedido listo! +8`, true, 1.6);
         this.host.bell();
         this.order = this.nextOrder();
-        this.tell("Cazuela", pick(["¡Oído! Marchando el siguiente.", "Eso es cortar. Lo demás es partir.", "¡A la olla con ellos!"]));
+        this.tell(this.host.cook ?? "Cazuela", pick(["¡Oído! Marchando el siguiente.", "Eso es cortar. Lo demás es partir.", "¡A la olla con ellos!"]));
       }
     }
   }
@@ -198,7 +198,7 @@ export class ChopShop extends Arcade {
     const record = this.host.keep("chop", this.score);
     this.finish(`${this.score} puntos y ${this.served === 1 ? "un pedido" : `${this.served} pedidos`}.${record ? " ¡Récord de la cocina!" : ""}`, this.score >= 15);
     this.taste("soup", tasteOf(this.score, [15, 25, 35]));
-    this.tell("Cazuela", this.score >= 35 ? "Tú has nacido con delantal. No me lo discutas." : "Bien, bien. Mañana, sopa de trozos grandes.");
+    this.tell(this.host.cook ?? "Cazuela", this.score >= 35 ? "Tú has nacido con delantal. No me lo discutas." : "Bien, bien. Mañana, sopa de trozos grandes.");
   }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Puntos", value: String(this.score) }, { label: "Pedido", value: `${this.order.left} ${this.order.left === 1 ? VEGS[this.order.kind].name : VEGS[this.order.kind].many}` }]; }
 }

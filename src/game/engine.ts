@@ -82,7 +82,7 @@ import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
 import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
-import { ARCADE_NAMES, GAS_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { ARCADE_NAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
@@ -456,7 +456,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["fuel", "spill"], Chispita: ["unload", "tires", "wash"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["fuel", "spill"], Chispita: ["unload", "tires", "wash"], "Bruno Osorio": ["rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["tray"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -3687,7 +3687,7 @@ export class GameEngine {
       },
       toast: (text, kind) => this.callbacks.onToast(text, kind),
       sound: (name) => audio.sfx(name),
-      flow: () => (this.purse.has("tapa") ? 0.5 : 1),
+      flow: () => (this.purse.has(this.scenarioId === "cocina" ? "gorro" : "tapa") ? 0.5 : 1),
     }, siteOf(this.scenarioId)!.plan);
   }
 
@@ -4835,6 +4835,7 @@ export class GameEngine {
       speak: (ch) => this.speak(ch),
       subject,
       mode: modeOf(id, bindings.games, this.gyroOn),
+      cook: this.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.coins,
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
@@ -4927,7 +4928,8 @@ export class GameEngine {
       this.arcade?.dispose();
       this.arcade = null;
       const { best } = this.quests.save;
-      if (game && GAS_GAMES.includes(game) && GAS_GAMES.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.callbacks.onUnlock("chispita");
+      for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"]] as const)
+        if (game && games.includes(game) && games.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.callbacks.onUnlock(prize);
       this.syncMotion();
       this.actionCooldown = 0.45;
       this.resetInput();

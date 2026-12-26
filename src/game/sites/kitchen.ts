@@ -107,8 +107,6 @@ export const KITCHEN_PLAN: SitePlan = {
   uses: {
     freezer: { label: "Abrir la cámara", name: "Abrir", lines: ["Frío, verdura y una tarta con cartel: «De Bruno. Ni la mires».", "La puerta cierra bien. Si no, el motor trabaja de más y se calienta."] },
     gondola: { label: "Mirar el estante", name: "Mirar", lines: ["Harina, arroz y especias de colores. La harina en el aire también arde: con cuidado.", "Un frasco sin etiqueta. Tizón dice que es «sorpresa»."] },
-    woodoven: { label: "Oler el horno", name: "Oler", lines: ["Leña, masa y tomate. La barriga aplaude.", "La leña se guarda aparte, a más de un metro de la boca."] },
-    coffeebar: { label: "Pedir un café", name: "Café", lines: ["Corto, fuerte y con espuma en forma de oreja.", "La cafetera silba una canción. Casi afina."] },
     menuboard: { label: "Leer el menú", name: "Leer", lines: ["Lomito al paso, lomito al plato y lomito al vuelo. Este último es para llevar.", "Abajo, tachado: «Cuenta de Nube Oscura: 14 cenas pendientes»."] },
     till: { label: "Tocar la campanilla", name: "Timbre", lines: ["¡Ding! Tres animales piden la cuenta a la vez.", "En el cajón hay una carta de compra de Nube Oscura. Sin firmar, por suerte."] },
     diner: { label: "Mirar la mesa", name: "Mirar", lines: ["Una vela junto a la servilleta. Mejor un poco más lejos.", "Alguien dejó una nota: «El mejor lomito del mundo. Volveré con mi abuela».", "Reservado para «R. Alto y socios». Don Juan le dio la vuelta al cartel."] },
