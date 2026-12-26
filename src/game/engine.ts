@@ -46,7 +46,7 @@ import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LO
 import { findPath } from "./level";
 import { pruneEmpty, restWhenHidden } from "./lighten";
 import { SolidGrid } from "./solidGrid";
-import { siteOf } from "./sites";
+import { groundLayers, siteOf } from "./sites";
 import { SiteLife } from "./sites/siteLife";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
@@ -1404,7 +1404,9 @@ export class GameEngine {
     } else if (wild) {
       buildWildGround(b, g, level);
     } else if (place === "site") {
-      siteOf(scenario)?.ground.forEach(([x, z, w, d, color], i) => b.flat(g, x, 0.016 + i * 0.001, z, w, d, color));
+      const ground = siteOf(scenario)?.ground ?? [];
+      const layers = groundLayers(ground);
+      ground.forEach(([x, z, w, d, color], i) => b.flat(g, x, 0.016 + layers[i] * 0.003, z, w, d, color));
     } else if (scenario) {
       this.buildScenarioGround();
     } else {
@@ -4960,7 +4962,7 @@ export class GameEngine {
     if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
     const place = this.place === "tent" ? this.tentFrom : this.place;
     if (place === "ancient") return "ancient";
-    if (place === "site") return "road";
+    if (place === "site") return siteOf(this.scenarioId)?.music ?? "road";
     // El prado del oeste también es pradera. Se sale con margen, para que la música no baile en el borde.
     const { x, z } = this.player;
     const edge = this.inMeadow ? 4 : 0;
@@ -6533,7 +6535,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(siteOf(id) ? "gasolinera" : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }
@@ -7706,7 +7708,7 @@ export class GameEngine {
     this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
     this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
     // En los mapas de trabajo siempre atardece.
-    const dusk = !night && this.place === "site";
+    const dusk = !night && this.place === "site" && !!siteOf(this.scenarioId)?.dusk;
     if (dusk) this.hemiLight.color.set(0xffe2c4);
     this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
     this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : 0xffe9cd);

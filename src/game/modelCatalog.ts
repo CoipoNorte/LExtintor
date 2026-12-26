@@ -84,7 +84,7 @@ let cache: CatalogGroup[] | null = null;
 export function modelCatalog(): CatalogGroup[] {
   if (cache) return cache;
   const seen = new Set<string>();
-  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateAncientLevel(), generateScenarioLevel("gasolinera")].flatMap((level) => level.furniture)
+  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateAncientLevel(), generateScenarioLevel("gasolinera"), generateScenarioLevel("cocina")].flatMap((level) => level.furniture)
     .filter((f) => FURNITURE_LABELS[f.kind] && !seen.has(f.kind) && !!seen.add(f.kind));
   const home = new Set<string>(CABIN_FURNITURE_KINDS);
   cache = [

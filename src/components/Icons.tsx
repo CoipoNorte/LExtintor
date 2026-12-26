@@ -367,6 +367,14 @@ export function RabbitIcon(props: IconProps) {
     </svg>
   );
 }
+export function PanIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M2.500 13h13v2.500a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4ZM15.500 14.500 22 11.500M6 9.500c-1.200-1.500 1.200-2.500 0-4.500M11 9.500c-1.200-1.500 1.200-2.500 0-4.500" />
+    </svg>
+  );
+}
+
 export function PumpIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>

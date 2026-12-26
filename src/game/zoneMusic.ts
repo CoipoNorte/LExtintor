@@ -237,4 +237,27 @@ const road: ZoneScore = {
   },
 };
 
-export const ZONE_SCORES = { meadow, ancient, corporate, executive, road };
+// -------------------------------------------------------------- cocina
+/** «Lomito al paso». Bajo a saltitos, piano de restaurante y platillo con escobillas. */
+const DINER = 60 / 126 / 4;
+const DINER_CHORDS = [[48, 60, 64, 69], [45, 57, 61, 67], [50, 60, 65, 69], [43, 59, 65, 69], [48, 60, 64, 69], [45, 57, 61, 67], [50, 60, 65, 69], [43, 59, 62, 67]];
+const DINER_TUNE: Note[][] = [[[0, 76, 2], [3, 79, 2], [6, 81, 4]], [[0, 79, 2], [3, 76, 2], [6, 73, 5]], [[0, 74, 2], [3, 77, 2], [6, 81, 4], [12, 79, 3]], [[2, 77, 3], [6, 74, 6]], [[0, 76, 2], [3, 79, 2], [6, 84, 5]], [[0, 82, 2], [3, 79, 2], [6, 76, 5]], [[0, 77, 3], [4, 76, 3], [8, 74, 4]], [[0, 71, 3], [6, 72, 8]]];
+const diner: ZoneScore = {
+  step: DINER, mix: 0.78, cutoff: 6400,
+  play(band, step, time) {
+    const bar = Math.floor(step / 16) % 8;
+    const beat = step % 16;
+    const chord = DINER_CHORDS[bar];
+    if (beat % 4 === 0) band.tone("triangle", hz(chord[0] - 12 + [0, 7, 9, 7][beat / 4]), time, { attack: 0.005, hold: 0.06, release: 0.16, gain: 0.14, pan: 0, wet: 0.05, cutoff: 850 });
+    if (beat === 3 || beat === 11) chord.slice(1).forEach((note, i) => band.tone("triangle", hz(note + 12), time + i * 0.006, { attack: 0.003, hold: 0.02, release: 0.18, gain: 0.034, pan: 0.3 - i * 0.1, wet: 0.2, spread: 3 }));
+    // La melodía descansa una vuelta de cada dos.
+    if (Math.floor(step / 128) || bar >= 4) for (const [at, note, length] of DINER_TUNE[bar]) if (at === beat) band.tone("triangle", hz(note), time, { attack: 0.004, hold: length * DINER * 0.4, release: 0.3, gain: 0.07, pan: -0.2, wet: 0.35, spread: 3 });
+    if (beat % 4 === 0 || beat % 8 === 7) band.hit("hat", time, 0.045, 0.3);
+    if (band.calm) return;
+    if (beat % 2 === 0) band.hit("hat", time, 0.07, 0.35);
+    if (beat === 0 || beat === 8) band.hit("kick", time, 0.38, 0);
+    if (beat === 4 || beat === 12) band.hit("snare", time, 0.13 + band.intensity * 0.12, -0.1);
+  },
+};
+
+export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner };

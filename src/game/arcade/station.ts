@@ -104,7 +104,7 @@ export class FuelStop extends StationGame {
     this.finish(`${this.points} de 100.${this.spills ? ` Derrames: ${this.spills}.` : " Sin derrames."}${record && this.points ? " ¡Récord del surtidor!" : ""}`, this.points >= 40);
     this.tell("Bidón", this.spills ? "Lo que cae al suelo también arde. Suelta un poco antes." : "Suelo seco y cliente contento. Así da gusto.");
   }
-  protected stats() { return [{ label: "Coches", value: `${Math.min(this.served + 1, FUEL.cars)}/${FUEL.cars}` }, { label: "Piden", value: `${this.target} L` }, { label: "Puntos", value: String(this.points) }]; }
+  protected stats() { return [{ label: "Coches", value: `${Math.min(this.served + 1, FUEL.cars)}/${FUEL.cars}` }, { label: "Piden", value: `${this.target} L` }, { label: "Llevas", value: `${this.litres.toFixed(1)} L` }, { label: "Puntos", value: String(this.points) }]; }
 }
 
 /** Charco sobre una cuadrícula: avanza cuesta abajo, hacia el desagüe, y la arena lo detiene. */

@@ -2,6 +2,8 @@ import type { LevelDef } from "../level";
 import type { ScenarioDef, ScenarioId } from "../scenarios";
 import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCast";
 import { GAS_GROUND, GAS_PLAN, generateGasStation } from "./gasStation";
+import { KITCHEN_FOLK, KITCHEN_VISITORS } from "./kitchenCast";
+import { generateKitchen, KITCHEN_GROUND, KITCHEN_PLAN } from "./kitchen";
 import type { SitePlan } from "./siteLife";
 
 /** Todo lo propio de un mapa de trabajo. El motor solo conoce esta ficha. */
@@ -12,10 +14,23 @@ export interface SiteDef {
   plan: SitePlan;
   folk: SiteFolk[];
   visitors: SiteVisitor[];
+  music: "road" | "diner";
+  /** Luz de atardecer; sin ella, la de interior. */
+  dusk: boolean;
+}
+
+type Patch = SiteDef["ground"][number];
+/** Altura de cada rectángulo: solo sube si pisa a otro anterior. */
+export function groundLayers(ground: SiteDef["ground"]): number[] {
+  const out: number[] = [];
+  const over = (a: Patch, b: Patch) => Math.abs(a[0] - b[0]) < (a[2] + b[2]) / 2 && Math.abs(a[1] - b[1]) < (a[3] + b[3]) / 2;
+  ground.forEach((patch, i) => out.push(ground.slice(0, i).reduce((top, other, k) => (over(patch, other) ? Math.max(top, out[k] + 1) : top), 0)));
+  return out;
 }
 
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
-  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS },
+  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", dusk: true },
+  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", dusk: false },
 };
 /** El Forestal no tiene ficha: es un mundo aparte. */
 export const siteOf = (id: ScenarioId | null | undefined): SiteDef | undefined => (id ? SITES[id] : undefined);

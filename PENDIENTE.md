@@ -34,7 +34,7 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 | Edificio | Modo principal, para jugar relajado | Todos | Hecho |
 | Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
-| **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Por hacer |
+| **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Jugable (0.45); faltan minijuegos |
 | **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Por hacer |
 | **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
 
@@ -77,6 +77,8 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 **Botón propio:** corte del gas, que apaga todos los fogones.
 **Riesgos:** sartén sola, trapo junto al fogón, campana con grasa, mango hacia fuera, freidora demasiado llena, manguera de gas suelta, enchufe mojado.
 **Lección:** nunca agua sobre aceite. Apagar el fogón, tapar y, si sigue, extintor K. No mover la sartén.
+
+Hecho en la 0.45: mapa, vecinos, riesgos, sartén que humea y corte del gas. Falta para la 0.46: minijuegos, premio, emblema, techo translúcido y un rincón que visitar.
 
 Minijuegos:
 - [ ] ¡Tapa la sartén!: elegir la tapa correcta y deslizarla antes de la llamarada.
@@ -132,7 +134,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.45 | Cocina jugable |
 | 0.46 | Cocina completa |
 | 0.47 | Centro de datos jugable |
 | 0.48 | Centro de datos completo |

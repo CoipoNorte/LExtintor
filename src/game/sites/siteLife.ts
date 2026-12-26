@@ -17,6 +17,8 @@ export interface SitePlan {
   perRound: number;
   hazards: Hazard[];
   spills: Array<{ x: number; z: number }>;
+  /** Sartenes que humean antes de prender, y el mueble de donde se cogen las tapas. */
+  pans?: { kinds: FurnitureKind[]; tool: FurnitureKind };
   cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
   lessons: string[];
   /** Muebles que se pueden tocar en calma, con lo que pasa. */
@@ -40,10 +42,13 @@ export interface SiteHost {
 export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
 
 export const SPILL = { start: 0.5, max: 2.8, grow: 0.11, first: 9, pause: 24, heat: 1.1, reach: 6.5 } as const;
+/** Segundos que humea una sartén antes de prender, primera y descanso. */
+export const PAN = { burn: 17, first: 7, pause: 15 } as const;
 /** Por muchos riesgos que se corrijan, siempre queda oleada. */
 export const waveAfter = (size: number, fixed: number) => Math.max(4, size - fixed);
 
 interface Live { hazard: Hazard; group: THREE.Group; sign: THREE.Sprite; geometry: THREE.BufferGeometry | null }
+interface Pan { id: string; x: number; z: number; heat: number; smoke: THREE.Group }
 interface Spill { x: number; z: number; r: number; mesh: THREE.Group }
 
 export class SiteLife {
@@ -52,6 +57,11 @@ export class SiteLife {
   carrying = false;
   cut = false;
   spill: Spill | null = null;
+  pan: Pan | null = null;
+  private pansSeen = 0;
+  private pansSaved = 0;
+  private puff = new THREE.SphereGeometry(1, 10, 7);
+  private smokes = ["#e9e4dc", "#b9b2aa", "#6f6862"].map((color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false }));
   private live: Live[] = [];
   private wave = false;
   private clock = 0;
@@ -129,10 +139,12 @@ export class SiteLife {
     }
     const list: SiteOption[] = [];
     if (!this.wave) return list;
-    const { spill } = this;
+    const { spill, pan } = this;
+    if (pan && this.carrying && near(pan, 1.75)) list.push({ id: "pan-lid", label: "Tapar la sartén", name: "Tapar", x: pan.x, z: pan.z, run: () => this.cover() });
     if (spill && this.carrying && near(spill, spill.r + 0.9)) list.push({ id: "sand-drop", label: "Echar arena al derrame", name: "Echar arena", x: spill.x, z: spill.z, run: () => this.contain() });
     for (const f of this.host.level.furniture) {
       if (f.kind === "sandbin" && spill && !this.carrying && near(f, 1.5)) list.push({ id: `sand-${f.id}`, label: "Coger arena", name: "Arena", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas arena. ¡Al derrame!", "info"); } });
+      if (pan && !this.carrying && f.kind === this.plan.pans?.tool && near(f, 1.7)) list.push({ id: `lid-${f.id}`, label: "Coger una tapa", name: "Tapa", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas la tapa. ¡A la sartén que humea!", "info"); } });
       if (f.kind === "estop" && !this.cut && near(f, 1.4)) list.push({ id: `cut-${f.id}`, label: this.plan.cut.label, name: "Cortar", x: f.x, z: f.z, run: () => this.stop(f) });
     }
     return list;
@@ -157,8 +169,27 @@ export class SiteLife {
     return out;
   }
 
+  private cover() {
+    const { pan } = this;
+    if (!pan) return;
+    this.carrying = false;
+    this.pansSaved += 1;
+    this.host.sound("clear");
+    this.host.reward("+8 s", "¡Sartén tapada!", pan.x, pan.z, 25, 8);
+    this.host.toast("Sin aire no hay fuego. No levantes la tapa hasta que enfríe.", "good");
+    this.coolPan();
+  }
+
+  private coolPan() {
+    this.pan?.smoke.removeFromParent();
+    this.pan = null;
+    this.clock = PAN.pause;
+  }
+
   private stop(at: { x: number; z: number }) {
     this.cut = true;
+    // Sin gas, la sartén que humeaba se enfría sola.
+    if (this.pan) { this.pansSaved += 1; this.carrying = false; this.coolPan(); }
     this.host.sound("clear");
     this.host.reward("+10 s", this.plan.cut.done, at.x, at.z, 20, 10);
     this.host.toast(this.plan.cut.lesson, "good");
@@ -193,7 +224,8 @@ export class SiteLife {
     this.wave = true;
     this.cut = this.carrying = false;
     this.spilled = this.contained = this.wrongs = 0;
-    this.clock = SPILL.first;
+    this.pansSeen = this.pansSaved = 0;
+    this.clock = this.plan.pans ? PAN.first : SPILL.first;
     for (const { group } of this.live) group.visible = false;
     return waveAfter(size, this.fixed);
   }
@@ -204,6 +236,7 @@ export class SiteLife {
   finish(): string {
     const parts = [`Riesgos corregidos: ${this.fixed}`];
     if (this.spilled) parts.push(`derrames contenidos: ${this.contained} de ${this.spilled}`);
+    if (this.pansSeen) parts.push(`sartenes a salvo: ${this.pansSaved} de ${this.pansSeen}`);
     parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
     parts.push(this.wrongs ? `extintor equivocado: ${this.wrongs} ${this.wrongs === 1 ? "vez" : "veces"}` : "siempre con el extintor adecuado");
     const lesson = this.plan.lessons[this.lesson++ % this.plan.lessons.length];
@@ -214,6 +247,7 @@ export class SiteLife {
   /** De vuelta a la calma, se haya ganado o no. */
   rest() {
     this.wave = this.cut = this.carrying = false;
+    this.coolPan();
     this.drain();
     this.newRound();
   }
@@ -224,15 +258,18 @@ export class SiteLife {
     return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.` : null;
   }
   alert(): string | null {
+    if (this.pan) return this.carrying ? "¡Tapa la sartén que humea!" : "¡Una sartén humea! Coge una tapa o corta el gas.";
     if (!this.spill) return null;
     return this.carrying ? "¡Echa la arena sobre el derrame!" : "¡Derrame! Coge arena de un cajón rojo.";
   }
   /** Sitio al que ir: el derrame, o el cajón de arena más cercano. */
   beacon(): { x: number; z: number } | null {
-    if (!this.spill) return null;
-    if (this.carrying) return this.spill;
+    const trouble = this.pan ?? this.spill;
+    if (!trouble) return null;
+    if (this.carrying) return trouble;
     const { x, z } = this.host.player;
-    return this.host.level.furniture.filter((f) => f.kind === "sandbin").sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
+    const tool = this.pan ? this.plan.pans!.tool : "sandbin";
+    return this.host.level.furniture.filter((f) => f.kind === tool).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
   }
 
   update(dt: number) {
@@ -243,6 +280,7 @@ export class SiteLife {
       sign.position.y = 1.15 + Math.sin(this.time * 3 + hazard.x) * 0.07;
     }
     if (!this.wave) return;
+    if (this.plan.pans) { this.updatePan(dt); return; }
     const { spill } = this;
     if (!spill) {
       this.clock -= dt;
@@ -252,6 +290,46 @@ export class SiteLife {
     if (!this.cut) spill.r = Math.min(SPILL.max, spill.r + SPILL.grow * (this.host.flow?.() ?? 1) * dt);
     spill.mesh.scale.set(spill.r, 1, spill.r);
     if (this.host.fires().some((f) => f.age > 0 && Math.hypot(f.spawn.x - spill.x, f.spawn.z - spill.z) < spill.r + SPILL.heat)) this.flash(spill);
+  }
+
+  private updatePan(dt: number) {
+    const { pan } = this;
+    if (!pan) {
+      this.clock -= dt;
+      if (this.clock <= 0 && !this.cut) this.heatPan();
+      return;
+    }
+    // Si el fogón ya arde por su cuenta, no hay sartén que salvar.
+    if (this.host.fires().some((f) => f.id === pan.id || f.spawn.x === pan.x && f.spawn.z === pan.z)) { this.carrying = false; this.coolPan(); return; }
+    pan.heat += dt / PAN.burn;
+    pan.smoke.children.forEach((puff, i) => {
+      const k = (this.time * 0.55 + i / 5) % 1;
+      const mesh = puff as THREE.Mesh;
+      mesh.position.set(Math.sin(k * 5 + i) * 0.16, 1.05 + k * 1.5, Math.cos(k * 4 + i) * 0.12);
+      mesh.scale.setScalar((0.12 + k * 0.3) * (0.6 + pan.heat));
+      mesh.material = this.smokes[Math.min(2, Math.floor(pan.heat * 3))];
+    });
+    if (pan.heat < 1) return;
+    const spawn = this.host.level.spawns.find((s) => s.furnitureId === pan.id);
+    this.carrying = false;
+    this.coolPan();
+    if (spawn) this.host.ignite(spawn);
+    this.host.sound("spread");
+    this.host.toast("La sartén prendió. Extintor K, y nada de agua.", "fire");
+  }
+
+  private heatPan() {
+    const burning = this.host.fires();
+    const free = this.host.level.furniture.filter((f) => this.plan.pans!.kinds.includes(f.kind) && burning.every((b) => Math.hypot(b.spawn.x - f.x, b.spawn.z - f.z) > 0.6));
+    if (!free.length) { this.clock = 3; return; }
+    const f = free[Math.floor(this.random() * free.length)];
+    const smoke = new THREE.Group();
+    for (let i = 0; i < 5; i++) smoke.add(new THREE.Mesh(this.puff, this.smokes[0]));
+    smoke.position.set(f.x - f.w * 0.26, 0, f.z);
+    this.host.group.add(smoke);
+    this.pan = { id: f.id, x: f.x, z: f.z, heat: 0, smoke };
+    this.pansSeen += 1;
+    this.host.toast("¡Una sartén humea! Tápala o corta el gas antes de que prenda.", "fire");
   }
 
   private startSpill() {
@@ -296,6 +374,10 @@ export class SiteLife {
     this.clearHazards();
     this.spill?.mesh.removeFromParent();
     this.spill = null;
+    this.pan?.smoke.removeFromParent();
+    this.pan = null;
+    this.puff.dispose();
+    for (const smoke of this.smokes) smoke.dispose();
     this.disc.dispose();
     this.material.dispose();
     for (const oil of this.oils) oil.dispose();

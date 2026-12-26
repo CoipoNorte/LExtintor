@@ -17,7 +17,8 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
   | "perch" | "pingpong" | "teaset" | "mess" | SiteKind;
 /** Muebles de los mapas de trabajo: gasolinera y siguientes. */
-export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat";
+export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat"
+  | "range" | "fryer" | "woodoven" | "prep" | "diner" | "lids" | "menuboard" | "coffeebar";
 
 export interface FurnitureDef {
   id: string;
@@ -260,6 +261,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   pump: "surtidor", canopy: "marquesina", post: "poste", car: "coche", lift: "elevador", bin: "papelera", sandbin: "cajón de arena", estop: "parada de emergencia", freezer: "nevera", gondola: "góndola", till: "caja",
   gascage: "jaula de bombonas", dumpster: "contenedor", panel: "tablero eléctrico", drums: "bidones", workbench: "banco de trabajo", tires: "neumáticos", washer: "rodillo de lavado", vacuum: "aspiradora",
   charger: "cargador eléctrico", tanker: "camión cisterna", truck: "camión", busstop: "parada de bus", totem: "cartel de precios", seat: "banco",
+  range: "fogones", fryer: "freidora", woodoven: "horno de leña", prep: "mesa de trabajo", diner: "mesa del comedor", lids: "colgador de tapas", menuboard: "pizarra del menú", coffeebar: "barra de café",
 };
 const COLS = 4;
 const ROWS = 3;
