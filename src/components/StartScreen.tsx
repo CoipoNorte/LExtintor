@@ -138,7 +138,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
   };
   const record = (id: ScenarioId) => {
     const best = loadScenarioRecord(id)?.score;
-    return best === undefined ? "Supervivencia" : `Récord ${formatScore(best)}`;
+    return best === undefined ? "Explorar" : `Récord ${formatScore(best)}`;
   };
   return (
     <Modal label="Elegir nivel" wide>
@@ -159,7 +159,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="Oleadas de focos, un zorro con experiencia y una casona que visitar."
           tag={record("forest")} onClick={go(() => onScenario("forest"))} />
         <Mode icon={<PumpIcon className="h-7 w-7" />} tone="#f3b9a2" title="Gasolinera"
-          body="Busca descuidos, frena derrames y elige bien el extintor."
+          body="Surtidores, un pueblo con encargos y un arroyo que cuidar."
           tag={record("gasolinera")} onClick={go(() => onScenario("gasolinera"))} />
         <Mode icon={<PanIcon className="h-7 w-7" />} tone="#f2d58a" title="Cocina"
           body="Tapa las sartenes que humean y corta el gas a tiempo."

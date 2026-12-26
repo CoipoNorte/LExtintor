@@ -95,6 +95,7 @@ export class SiteLife {
   private smokes = ["#e9e4dc", "#b9b2aa", "#6f6862"].map((color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false }));
   private live: Live[] = [];
   private wave = false;
+  private away = false;
   private clock = 0;
   private spilled = 0;
   private contained = 0;
@@ -343,8 +344,9 @@ export class SiteLife {
   }
 
   /** Empieza la oleada. Devuelve cuántos focos trae tras lo prevenido. */
-  begin(size: number): number {
+  begin(size: number, out = false): number {
     this.wave = true;
+    this.away = out;
     this.cut = this.carrying = false;
     this.spilled = this.contained = this.wrongs = 0;
     this.clearRows();
@@ -352,7 +354,8 @@ export class SiteLife {
     this.pansSeen = this.pansSaved = 0;
     this.burns = this.sore = 0;
     this.pour = { phase: "idle", left: POUR.first };
-    this.clock = this.plan.pans ? PAN.first : SPILL.first;
+    // Lejos del recinto no hay derrames ni sartenes que vigilar.
+    this.clock = out ? Infinity : this.plan.pans ? PAN.first : SPILL.first;
     for (const { group } of this.live) group.visible = false;
     return waveAfter(size, this.fixed);
   }
@@ -366,7 +369,7 @@ export class SiteLife {
     if (this.pansSeen) parts.push(`sartenes a salvo: ${this.pansSaved} de ${this.pansSeen}`);
     if (this.plan.pour) parts.push(this.geared ? "protección puesta: sí" : "protección puesta: no", ...(this.burns ? [`quemaduras: ${this.burns}`] : []));
     if (this.plan.rows) { parts.push(`filas cortadas a tiempo: ${this.goodCuts}`); if (this.badCuts) parts.push(`filas sanas apagadas: ${this.badCuts}`); }
-    else parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
+    else if (!this.away) parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
     parts.push(this.wrongs ? `extintor equivocado: ${this.wrongs} ${this.wrongs === 1 ? "vez" : "veces"}` : "siempre con el extintor adecuado");
     const lesson = this.plan.lessons[this.lesson++ % this.plan.lessons.length];
     this.rest();

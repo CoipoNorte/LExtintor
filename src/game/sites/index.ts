@@ -8,6 +8,8 @@ import { KITCHEN_FOLK, KITCHEN_VISITORS } from "./kitchenCast";
 import { generateKitchen, KITCHEN_GROUND, KITCHEN_PLAN } from "./kitchen";
 import { SERVER_FOLK, SERVER_VISITORS } from "./serverCast";
 import { generateServerRoom, SERVER_GROUND, SERVER_PLAN } from "./serverRoom";
+import { GAS_OUT } from "./gasOutskirts";
+import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 
 /** Todo lo propio de un mapa de trabajo. El motor solo conoce esta ficha. */
@@ -23,6 +25,8 @@ export interface SiteDef {
   light?: "dusk" | "cold";
   /** Techo que se ve al jugar desde dentro: nave con lucernarios, normal o alta. */
   roof?: "hall" | "foundry";
+  /** Terreno, vecindario y cuidados de alrededor. */
+  out?: Outskirts;
 }
 
 type Patch = SiteDef["ground"][number];
@@ -35,7 +39,7 @@ export function groundLayers(ground: SiteDef["ground"]): number[] {
 }
 
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
-  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk" },
+  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT },
   cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", roof: "hall" },
   servidores: { generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: SERVER_FOLK, visitors: SERVER_VISITORS, music: "servers", light: "cold", roof: "hall" },
   fundidora: { generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: FOUNDRY_FOLK, visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", roof: "foundry" },

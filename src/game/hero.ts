@@ -3,15 +3,16 @@ import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { TOTORA_LOOK } from "./sites/gasOutskirts";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
 
 /**
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -93,6 +94,13 @@ HEROES.push({
   id: "tronco", who: "tronco", outfit: "Jersey de guardia", kind: "rabbit", name: "Tronco", title: "Informático de guardia",
   about: "Hace copia de seguridad hasta del almuerzo. Si algo arde, primero corta la corriente.", unlock: "Gana medalla en los cuatro minijuegos pequeños del Centro de datos.", from: { map: "Centro de datos", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Crujen casi como la madera. Casi." }, color: "#8a5a3b",
+});
+HEROES.push({ ...suit("chispita", { id: "chispita-campo", outfit: "Ropa de humedal", title: "Mecánica con botas", about: "Cosida con lonas recicladas. Impermeable. Casi." }),
+  key: "chispita-campo", unlock: "Recoge la basura del humedal con Lata, junto a la Gasolinera.", from: { map: "Gasolinera", how: "Al dejar el humedal sin basura, con Lata." }, color: "#3f8f86" });
+HEROES.push({
+  id: "totora", who: "totora", outfit: "Botas de humedal", kind: "fox", name: "Totora", title: "Bióloga de patrulla",
+  about: "Una gata que adora el agua. Conoce a cada rana por su nombre.", unlock: "Completa los cinco cuidados alrededor de la Gasolinera y habla con Doña Brasa.", from: { map: "Gasolinera", how: "Al completar los cinco cuidados de Villa Retén." },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Se derrite despacio. Ni una gota al arroyo." }, color: "#7f8f7a",
 });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -232,6 +240,8 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
   if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
   if (id === "chispita") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look);
+  if (id === "chispita-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look, outfit: "overalls", cloth: "#3f8f86", trim: "#f2d25a", head: "straw", headColor: "#e2b75e", gear: ["satchel"] });
+  if (id === "totora") return createCritterHero(mobile, id, TOTORA_LOOK);
   if (id === "canela") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, "cocinero");
   if (id === "tronco") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);

@@ -8,6 +8,8 @@ import { type FurnitureDef, generateLevel, usableFurniture, northEdge, southEdge
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
+import { CareBook, CareLife } from "./sites/care";
+import { Mastery, FIRE_KINDS, GAIN } from "./mastery";
 import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./habits";
 import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
 import { moreOf, weave } from "./chatter";
@@ -316,6 +318,8 @@ export interface LevelInfo {
   waters?: Array<{ width: number; points: Array<{ x: number; z: number }> }>;
   landmarks?: ReadonlyArray<{ name: string; x: number; z: number }>;
   trails?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
+  /** Recinto, carretera y plazas, en los mapas con alrededores. */
+  paved?: ReadonlyArray<{ x: number; z: number; w: number; d: number }>;
   /** Actividades y sitios con su icono. */
   marks?: MapMark[];
   /** Mapa de trabajo: las salas del plano son sus zonas. */
@@ -427,6 +431,8 @@ interface GameNpc {
   lantern?: THREE.Group;
   /** Gestos y manías, y el recado que tenga entre manos. */
   habit?: Habit;
+  /** Vecino que va y viene, y que acompaña si se le pide. */
+  roams?: boolean;
   errand?: Errand | null;
   errandWait?: number;
   /** Tarea en el fondo de la portada. */
@@ -462,7 +468,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -1233,6 +1239,9 @@ export class GameEngine {
     this.balls = null;
     this.site?.dispose();
     this.site = null;
+    this.care?.dispose();
+    this.care = this.buddy = null;
+    this.riverPaint = [];
     this.flight = null;
     this.promptOptions = [];
     this.promptChoice = null;
@@ -1408,7 +1417,7 @@ export class GameEngine {
     const cz = level.centerZ ?? 0;
     b.box(g, 0, -0.28, cz, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
     b.box(g, 0, -0.6, cz, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
-    b.flat(g, 0, 0.012, cz, level.width, level.depth, level.palette.floor);
+    b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? "#74935a" : level.palette.floor);
     // Bajo techo: la casona o una carpa.
     const cabin = this.indoors;
     const { wild } = level;
@@ -1418,6 +1427,7 @@ export class GameEngine {
     } else if (wild) {
       buildWildGround(b, g, level);
     } else if (place === "site") {
+      if (level.outside) buildWildGround(b, g, level);
       const ground = siteOf(scenario)?.ground ?? [];
       const layers = groundLayers(ground);
       ground.forEach(([x, z, w, d, color], i) => b.flat(g, x, 0.016 + layers[i] * 0.003, z, w, d, color));
@@ -1514,9 +1524,16 @@ export class GameEngine {
       this.lab = this.createSecretLab();
     }
     if (place === "site") this.site = this.createSiteLife();
+    if (level.outside) {
+      this.buildRiver();
+      this.wild = this.createWildlife();
+      this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
+      this.care = this.createCareLife();
+      this.tintWater();
+    }
     this.spawnNpcs();
-    if (scenario && (place === "camp" || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
-    if (scenario && place !== "site") this.larder.attach({
+    if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
+    if (scenario && (place !== "site" || level.outside)) this.larder.attach({
       basket: () => this.pay("manzana", 1),
       place, level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, confetti: this.confetti, player: this.player,
       say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
@@ -1619,7 +1636,7 @@ export class GameEngine {
       walls: level.walls,
       portals: level.portals,
       obstacles: [
-        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind) && !(level.zones && ["canopy", "crane", "post", "pine"].includes(f.kind))).map(furnitureBounds),
+        ...level.furniture.filter((f) => !((level.brooks || level.outside) && ["reeds", "water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind) && !(level.zones && ["canopy", "crane", "post", "pine"].includes(f.kind))).map(furnitureBounds),
         ...(level.zones ? [] : [stairsBounds(level)]),
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
@@ -1633,6 +1650,16 @@ export class GameEngine {
       depth: level.depth,
       centerZ: level.centerZ,
       ...this.labMap(),
+      ...(level.outside && {
+        waters: this.waterways().map((way) => ({
+          width: way.at(way.length * 0.3).width,
+          points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
+        })),
+        landmarks: siteOf(this.scenarioId)!.out!.marks,
+        marks: mapMarks(level),
+        trails: level.outside.paths,
+        paved: level.bare,
+      }),
       ...(level.brooks && {
         waters: this.waterways().map((way) => ({
           width: way.at(way.length * 0.3).width,
@@ -2033,11 +2060,12 @@ export class GameEngine {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ (t + Math.imul(t ^ (t >>> 14), 61 | t));
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    const { wild, meadow } = this.level;
+    const { meadow } = this.level;
+    const wild = this.level.wild ?? this.level.outside;
     const streams = wild?.streams.map((s) => new Stream(s)) ?? [...brookStreams(), ...(meadow?.streams ?? []).map((s) => new Stream(s))];
     const lakes = meadow ? [meadow.lake, ...(meadow.ponds ?? [])] : [];
     const ribbon = (pad: number, y: number, mat: THREE.Material, order = 0) => {
-      const shapes = wild ? [...streams.map((s) => s.ribbon(pad, y)), lakeDisc(wild.lake, pad, y)] : [riverRibbon(pad, y), ...streams.map((s) => s.ribbon(pad, y - 0.0015)), ...lakes.map((l) => lakeDisc(l, pad, y))];
+      const shapes = wild ? [...streams.map((s) => s.ribbon(pad, y)), ...[wild.lake, ...(wild.ponds ?? [])].map((l) => lakeDisc(l, pad, y))] : [riverRibbon(pad, y), ...streams.map((s) => s.ribbon(pad, y - 0.0015)), ...lakes.map((l) => lakeDisc(l, pad, y))];
       for (const geo of shapes) {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = order;
@@ -2051,8 +2079,11 @@ export class GameEngine {
     const paint = (color: string) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
     ribbon(0.34, 0.086, paint("#7d6a48"));
     ribbon(0.16, 0.09, paint("#6b5839"));
-    ribbon(0, 0.094, paint("#3f86a6"));
-    ribbon(-0.34, 0.098, paint("#4b9cbd"));
+    for (const [pad, y, color] of [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]] as const) {
+      const mat = paint(color);
+      ribbon(pad, y, mat);
+      if (this.level.outside) this.riverPaint.push({ mat, clear: new THREE.Color(color) });
+    }
     {
       for (let layer = 0; layer < 2; layer++) {
         const canvas = document.createElement("canvas");
@@ -2103,7 +2134,8 @@ export class GameEngine {
 
   /** Cursos de agua del sitio: el río del campamento, o arroyos y lago. */
   private waterways(): Waterway[] {
-    const { wild, meadow } = this.level;
+    const { meadow } = this.level;
+    const wild = this.level.wild ?? this.level.outside;
     const ways = (map: WildMap): Waterway[] => [...map.streams.map((s) => new Stream(s)), ...[map.lake, ...(map.ponds ?? [])].map(({ x, z, r }): Waterway => {
       const loop = r * 0.66;
       return { length: loop * Math.PI * 2, at: (d) => { const a = d / loop; return { x: x + Math.cos(a) * loop, z: z + Math.sin(a) * loop, facing: -a, width: r * 0.68 }; } };
@@ -2113,7 +2145,7 @@ export class GameEngine {
 
   private createWildlife(): Wildlife {
     return new Wildlife({
-      ways: this.level.wild || this.level.brooks ? this.waterways() : undefined,
+      ways: this.level.wild || this.level.outside || this.level.brooks ? this.waterways() : undefined,
       level: this.level, world: this.levelGroup, player: this.player, puffs: this.puffs, water: this.water,
       blocked: (x, z, r) => blocksPoint(this.colliders, x, z, r),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.12, age: 0, size }); },
@@ -3624,10 +3656,11 @@ export class GameEngine {
     const site = siteOf(this.scenarioId);
     if (def && site) {
       this.spawnCrew(def);
-      for (const { name, job, x, z, look, lines } of site.folk) {
+      for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? [])]) {
         const npc = this.makeNpc({ id: `site-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0.4 }, look);
         npc.job = job;
         npc.lines = lines;
+        npc.roams = roams;
         npc.facing = Math.PI * 0.25;
         this.npcs.push(npc);
       }
@@ -3700,6 +3733,123 @@ export class GameEngine {
     npc.job = job[0].toUpperCase() + job.slice(1);
     npc.lines = lines;
     return npc;
+  }
+
+  /** Lo que se cuida alrededor de cada mapa, y lo que se sabe de cada fuego. */
+  private readonly careBook = CareBook.load();
+  private readonly mastery = Mastery.load();
+  private care: CareLife | null = null;
+  /** La oleada en marcha ocurre fuera del recinto. */
+  private waveOut = false;
+  private riverPaint: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
+  private createCareLife(): CareLife | null {
+    const out = siteOf(this.scenarioId)?.out;
+    if (!out) return null;
+    return new CareLife({
+      group: this.levelGroup, builder: this.builder, player: this.player, book: this.careBook,
+      sound: (name, volume) => audio.sfx(name, volume),
+      reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); this.saveScenarioProgress(); },
+      toast: (text) => this.callbacks.onToast(text, "good"),
+      puff: (x, y, z, wet) => { for (let i = 0; i < 6; i++) this.puffs.spawn(x + rand(-0.3, 0.3), y, z + rand(-0.3, 0.3), rand(-0.6, 0.6), rand(0.5, 1.4), rand(-0.6, 0.6), rand(0.4, 0.8), wet ? 0x9fd8ea : 0xc9ad7f, 0.1, 0.4, 0.6); },
+      changed: () => { this.tintWater(); this.emitHud(); },
+    }, out.care);
+  }
+  /** Cuanto más se cuida, más claro baja el arroyo. */
+  private tintWater() {
+    const k = this.care?.clean ?? 1;
+    for (const { mat, clear } of this.riverPaint) mat.color.set("#5d6f5c").lerp(clear, k);
+  }
+
+  /** Vecino que pasea contigo. */
+  private buddy: GameNpc | null = null;
+  private buddyWay: { path: Array<{ x: number; z: number }>; cursor: number; next: number } = { path: [], cursor: 0, next: 0 };
+  private walkBuddy(npc: GameNpc, dt: number) {
+    const dx = this.player.x - npc.x;
+    const dz = this.player.z - npc.z;
+    const far = Math.hypot(dx, dz);
+    npc.errand = null;
+    if (far < 1.7) { npc.vx = npc.vz = 0; npc.facing = this.angleLerp(npc.facing, Math.atan2(dx, dz), dt * 6); return; }
+    const way = this.buddyWay;
+    if ((way.next -= dt) <= 0) { way.next = 0.5; way.path = this.nav?.path(npc, this.player) ?? []; way.cursor = 0; }
+    const to = way.path[way.cursor];
+    if (!to) { npc.vx = npc.vz = 0; return; }
+    const [tx, tz] = [to.x - npc.x, to.z - npc.z];
+    const d = Math.hypot(tx, tz);
+    const pace = far > 5 ? 4.8 : 3.4;
+    if (d <= pace * dt) { npc.x = to.x; npc.z = to.z; way.cursor++; return; }
+    npc.vx = tx / d * pace;
+    npc.vz = tz / d * pace;
+    npc.x += npc.vx * dt;
+    npc.z += npc.vz * dt;
+  }
+  private careOptions(name: string): ScenarioDialogueOption[] {
+    const { care, careBook: book } = this;
+    if (!care) return [];
+    const { finale } = siteOf(this.scenarioId)!.out!;
+    const list = care.setsOf(name).filter((set) => !book.thanked.has(set.id)).map((set) => ({ id: `care:${set.id}`, label: book.full(set) ? `¡Hecho! ${set.title}` : book.count(set) ? `${set.title} (${book.count(set)} de ${set.spots.length})` : set.title }));
+    if (name === finale.who && care.sets.every((set) => book.thanked.has(set.id))) list.unshift({ id: "care-finale", label: "Todo está cuidado" });
+    if (this.npcs.find((n) => n.name === name)?.roams) list.push(this.buddy?.name === name ? { id: "buddy-bye", label: "Seguir por mi cuenta" } : { id: "buddy-go", label: "¿Damos un paseo?" });
+    return list;
+  }
+  private chooseCareDialogue(id: string, npc: GameNpc): boolean {
+    const { care, careBook: book } = this;
+    const out = siteOf(this.scenarioId)?.out;
+    if (!care || !out) return false;
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc.name, text, options);
+    const set = id.startsWith("care:") ? care.sets.find((s) => s.id === id.slice(5)) : undefined;
+    if (set && book.full(set)) {
+      book.thank(set.id);
+      if (care.task === set) care.task = null;
+      this.pay(set.token, set.pay);
+      this.cheer = 1;
+      this.burstConfetti(npc.x, 1.3, npc.z, 28);
+      npc.habit?.play("dance");
+      const left = care.sets.filter((s) => !book.thanked.has(s.id));
+      say(`${set.done} ${left.length ? `Quedan ${left.length === 1 ? "un cuidado" : `${left.length} cuidados`} por aquí: pregunta a ${left[0].giver}.` : `Ya está todo cuidado. ${out.finale.who} quiere hablar contigo.`}`);
+      if (set.suit) this.callbacks.onUnlock(set.suit as HeroId);
+    } else if (set) { care.task = set; say(set.ask, [{ id: "close", label: "¡Voy!" }]); }
+    else if (id === "care-finale") {
+      this.cheer = 1;
+      this.burstConfetti(this.player.x, 1.4, this.player.z, 40);
+      audio.sfx("rescue");
+      say(out.finale.text);
+      this.callbacks.onUnlock(out.finale.hero as HeroId);
+    } else if (id === "buddy-go") {
+      this.buddy = npc;
+      this.buddyWay.next = 0;
+      const secret = out.secrets.find((s) => s.who === npc.name);
+      say(secret ? book.secrets.has(secret.id) ? `¡Vamos! ¿Repetimos en ${secret.hint}?` : `¡Vamos! Oye, si pasamos por ${secret.hint}, te enseño una cosa que no sabe nadie.` : "¡Vamos! Tú marcas el paso.");
+    } else if (id === "buddy-bye") { this.buddy = null; say("Buen paseo. Vuelvo a lo mío, que se me acumula."); }
+    else return false;
+    return true;
+  }
+  /** Minijuegos que solo se abren llegando con la compañía adecuada. */
+  private secretOptions(): Array<{ id: string; label: string; x: number; z: number; run: () => void }> {
+    const { buddy } = this;
+    if (!buddy) return [];
+    return (siteOf(this.scenarioId)?.out?.secrets ?? []).filter((s) => s.who === buddy.name && Math.hypot(s.x - this.player.x, s.z - this.player.z) < 2.6 && Math.hypot(buddy.x - this.player.x, buddy.z - this.player.z) < 6)
+      .map((s) => ({ id: `secret-${s.id}`, label: s.label, x: s.x, z: s.z, run: () => {
+        if (this.careBook.secret(s.id)) { this.callbacks.onToast(s.found, "good"); audio.sfx("clear"); }
+        this.playArcade(s.game, undefined, true);
+      } }));
+  }
+  /** Tipos de fuego que puede haber en este mapa. */
+  private fireKinds() { return [...new Set(this.level.spawns.map((s) => s.fireType))].sort(); }
+  private openMastery(npc: GameNpc, text = "") {
+    const { mastery } = this;
+    this.openScenarioDialogue(npc, npc.name, `${text || "Cada foco que apagas te enseña. Si tienes prisa, te entreno yo."} Tienes ${this.scenarioPoints} puntos.`, [
+      ...this.fireKinds().map((type) => { const price = mastery.price(type); return { id: `train:${type}`, label: `${type}, ${FIRE_KINDS[type]}: nivel ${mastery.level(type)}${price === null ? " (máximo)" : ` · subir por ${price}`}` }; }),
+      { id: "bombero-menu", label: "Volver" },
+    ]);
+  }
+  private trainMastery(npc: GameNpc, type: FireType) {
+    const price = this.mastery.price(type);
+    if (price === null) { this.openMastery(npc, `De ${FIRE_KINDS[type]} ya sabes más que yo.`); return; }
+    if (this.scenarioPoints < price) { this.openMastery(npc, `Para entrenar ${FIRE_KINDS[type]} hacen falta ${price} puntos.`); return; }
+    this.scenarioPoints -= price;
+    this.saveScenarioProgress();
+    const level = this.mastery.train(type) ?? 0;
+    this.openMastery(npc, `¡Bien! Ahora apagas ${FIRE_KINDS[type]} un ${Math.round(level * GAIN * 100)} % más rápido.`);
   }
 
   private createSiteLife(): SiteLife {
@@ -3932,7 +4082,7 @@ export class GameEngine {
       button: Math.random() * 2,
       blink: Math.random() * 4 + 1.5,
       panicSign: this.makePanicSign(),
-      coin: center && this.scenarioId && (tokensOf(center.name).length || SITE_OFFERS[center.name]) ? this.makeCoin(tokensOf(center.name)[0]?.color ?? "#c1452f") : null,
+      coin: center && this.scenarioId && (tokensOf(center.name).length || SITE_OFFERS[center.name] || siteOf(this.scenarioId)?.out?.care.some((set) => set.giver === center.name)) ? this.makeCoin(tokensOf(center.name)[0]?.color ?? "#c1452f") : null,
       seed: Math.random(),
       stuckTimer: 0,
       lastX: spot.x,
@@ -4021,10 +4171,12 @@ export class GameEngine {
 
   private spawnScenarioFire() {
     const active = new Set(this.fires.map((f) => f.id));
-    const free = this.level.spawns.filter((spawn) => !active.has(spawn.furnitureId) && (this.site?.allows(spawn) ?? true));
+    const free = this.level.spawns.filter((spawn) => !active.has(spawn.furnitureId) && (this.site?.allows(spawn) ?? true) && !!spawn.out === this.waveOut);
     const away = free.filter((spawn) => Math.hypot(spawn.x - this.player.x, spawn.z - this.player.z) > 2.6);
-    const pool = away.length ? away : free;
+    let pool = away.length ? away : free;
     if (!pool.length) return;
+    // Fuera hay mucho terreno: el siguiente foco sale entre los más cercanos.
+    if (this.waveOut) pool = [...pool].sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)).slice(0, 5);
     const spawn = pool[Math.floor(Math.random() * pool.length)];
     this.addFire(spawn, -0.7);
     audio.sfx("spread", 0.55);
@@ -4333,6 +4485,7 @@ export class GameEngine {
       [
         { id: "bombero-ext", label: "Cambiar extintor" },
         { id: "bombero-upgrade", label: "Mejorar habilidad" },
+        { id: "bombero-mastery", label: "Maestría por tipo de fuego" },
         { id: "bombero-chat", label: "Hablar" },
         { id: "close", label: "No, gracias" },
       ],
@@ -4387,7 +4540,7 @@ export class GameEngine {
 
   private openWaveMenu(npc: GameNpc) {
     const options: ScenarioDialogueOption[] = [
-      { id: "wave-yes", label: "Sí" },
+      ...(this.level.outside ? [{ id: "wave-yes", label: "Sí, aquí dentro" }, { id: "wave-out", label: "Sí, en los alrededores" }] : [{ id: "wave-yes", label: "Sí" }]),
       { id: "inst-chat", label: "Hablar" },
       { id: "wave-no", label: "No" },
     ];
@@ -4418,7 +4571,7 @@ export class GameEngine {
       npc,
       npc.name,
       this.site
-        ? `¡Oleada ${this.scenarioWave + 1}! ${spared ? `Serán ${this.scenarioRemaining} focos: tu ronda evitó ${spared}. ` : `Serán ${this.scenarioRemaining} focos. `}${this.site.plan.first ?? "Primero, la parada de emergencia."} Después, el extintor que toque: hay varios repartidos.`
+        ? `¡Oleada ${this.scenarioWave + 1}! ${spared ? `Serán ${this.scenarioRemaining} focos: tu ronda evitó ${spared}. ` : `Serán ${this.scenarioRemaining} focos. `}${this.waveOut ? "Arde el pasto, la leña y algún cuadro eléctrico: mira la letra y sigue las flechas." : this.site.plan.first ?? "Primero, la parada de emergencia."} Después, el extintor que toque: hay varios repartidos.`
         : `¡Oleada ${this.scenarioWave + 1} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
   }
 
@@ -4426,11 +4579,11 @@ export class GameEngine {
     const waveNumber = this.scenarioWave + 1;
     this.scenarioWaveActive = true;
     this.camp?.douse();
-    if (this.site) size = this.site.begin(size);
+    if (this.site) size = this.site.begin(size, this.waveOut);
     this.scenarioRemaining = size;
     this.scenarioSpawnTimer = 0.4;
     this.scenarioRabbitTimer = 12 + Math.random() * 6;
-    this.scenarioTime = def.startTime + (this.purse.has("araucaria") ? 20 : 0);
+    this.scenarioTime = def.startTime + (this.waveOut ? 25 : 0) + (this.purse.has("araucaria") ? 20 : 0);
     this.scenarioTimedOut = false;
     this.scenarioIntensity = clamp(1 + this.scenarioWave * 0.6, 1, 5);
     this.scenarioTick = -1;
@@ -4466,6 +4619,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (npc && this.chooseCareDialogue(optionId, npc)) { this.emitHud(); return; }
     if (npc && this.chooseShopDialogue(optionId, npc)) { this.emitHud(); return; }
     if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.emitHud(); return; }
     if (optionId === "buu-more") {
@@ -4511,6 +4665,8 @@ export class GameEngine {
       this.openExtinguisherList(npc);
       return;
     }
+    if (optionId === "bombero-mastery") { this.openMastery(npc); return; }
+    if (optionId.startsWith("train:")) { this.trainMastery(npc, optionId.slice(6) as FireType); return; }
     if (optionId === "bombero-upgrade") {
       this.tryUpgradeFireControl(def, npc);
       return;
@@ -4523,7 +4679,8 @@ export class GameEngine {
       this.equipScenarioExtinguisher(type, npc);
       return;
     }
-    if (optionId === "wave-yes") {
+    if (optionId === "wave-yes" || optionId === "wave-out") {
+      this.waveOut = optionId === "wave-out";
       this.openWaveSizeMenu(npc, def);
       return;
     }
@@ -4872,7 +5029,7 @@ export class GameEngine {
     const { save } = this.quests;
     this.arcade = openArcade(id, {
       mobile: this.mobile, builder: this.fineBuilder ??= new Builder(this.mobile, true), heroId: this.heroId, heroKind: heroInfo(this.heroId).kind, heroName: heroInfo(this.heroId).name,
-      pal: pal ? { name: pal.npc.name, look: pal.npc.rig.look, costume: pal.kind === "fox" ? (this.who === "fox" ? undefined : "overol") : "campero" } : null,
+      pal: pal ? { name: pal.npc.name, look: pal.npc.rig.look, costume: pal.kind === "fox" ? (this.who === "fox" ? undefined : "overol") : "campero" } : this.buddy ? { name: this.buddy.name, look: this.buddy.rig.look } : null,
       best: save.best,
       keep: (key, value, low) => { this.payRound(key, value); return keepBest(save, key, value, low); },
       sfx: (name, volume) => audio.sfx(name, volume),
@@ -5354,7 +5511,8 @@ export class GameEngine {
     if (npc.id === "flora") { this.talkToFlora(npc); return; }
     if (npc.name === "Encino") { this.talkToRanger(npc); return; }
     if (npc.role === "paseante" && this.talkToLander(npc)) return;
-    if (npc.role === "paseante") {
+    // En los mapas de trabajo tienen encargos, juegos y tienda: van más abajo.
+    if (npc.role === "paseante" && !this.site) {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
       return;
     }
@@ -5430,6 +5588,7 @@ export class GameEngine {
 
     if (this.site) {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
+        ...this.careOptions(npc.name),
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: ARCADE_NAMES[id] })),
         ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" },
@@ -5864,8 +6023,12 @@ export class GameEngine {
       const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
       this.score += points;
       this.extinguished += 1;
+      if (!this.tutorial && !this.demo) {
+        const level = this.mastery.gain(fire.fireType);
+        if (level) this.callbacks.onToast(`¡MAESTRÍA EN ${FIRE_KINDS[fire.fireType].toUpperCase()}, NIVEL ${level}! LOS APAGAS UN ${Math.round(level * GAIN * 100)} % MÁS RÁPIDO`, "good");
+      }
       if (this.scenarioId && !this.duel) {
-        const bonus = getScenario(this.scenarioId)?.bonusTime ?? 15;
+        const bonus = (getScenario(this.scenarioId)?.bonusTime ?? 15) + (this.waveOut ? 8 : 0);
         this.scenarioTime += bonus;
         this.emitPopup(`+${bonus} s`, x, y + 1.7, z, "tiempo extra", "info");
       }
@@ -7118,7 +7281,7 @@ export class GameEngine {
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
       const awe = this.guide?.awe;
-      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
+      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
       const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
@@ -7129,7 +7292,7 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
@@ -7258,7 +7421,7 @@ export class GameEngine {
       this.updateOfficePlay(dt);
       return;
     }
-    if (this.quests.busy || this.larder.busy) {
+    if (this.quests.busy || this.larder.busy || this.care?.busy) {
       this.guide?.end();
       this.player.vx = this.player.vz = 0;
       this.interactQueued = false;
@@ -7775,7 +7938,7 @@ export class GameEngine {
       cameraDir: this.cameraDir, player: this.player,
       heroKind: () => heroInfo(this.heroId).kind,
       heroName: () => heroInfo(this.heroId).name,
-      pal: () => this.guest ?? this.pal?.npc ?? null,
+      pal: () => this.guest ?? this.pal?.npc ?? this.buddy,
       blocked: (x, z, r) => this.blocked(x, z, r),
       fade: () => this.runFade(),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
@@ -8202,7 +8365,7 @@ export class GameEngine {
         const speed = this.globalExtinguishSpeed > 1
           ? this.globalExtinguishSpeed
           : 1;
-        target.hp -= (56 + this.floor * 4.5) * speed * dt;
+        target.hp -= (56 + this.floor * 4.5) * speed * this.mastery.speed(fireType) * dt;
         target.hit = 1;
         if (target.hp <= 0) this.extinguishFire(target);
       } else if (this.simTime - this.lastWrongExtinguisherAt > 1.6) {
@@ -8311,7 +8474,7 @@ export class GameEngine {
     /** Sin fuego cerca se pueden llevar cosas en las patas. */
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
-    const chore = this.quests.pose ?? this.larder.pose;
+    const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.chasing && this.viewCam.mode === "first");
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
@@ -8526,7 +8689,7 @@ export class GameEngine {
       const before = npc.rig.root.position.y;
       npc.rig.root.position.set(npc.x, npc.y || (Math.abs(ground - before) < 0.02 ? ground : before + (ground - before) * Math.min(1, dt * 14)), npc.z);
       const helper = this.helperOf(npc);
-      const isPal = helper?.ally.mode === "follow" || npc === this.guest;
+      const isPal = helper?.ally.mode === "follow" || npc === this.guest || npc === this.buddy && !!this.camp?.active;
       const speed = isPal && this.camp?.palStride ? this.camp.palStride * 3.4 : Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
@@ -8576,6 +8739,7 @@ export class GameEngine {
     // Volver al campamento con la pala en la mano da por terminado el encargo.
     if (this.quests.errand?.armed && this.place === "camp" && this.player.z < MEADOW_Z - 4) this.leaveErrand();
     if (running) this.lab?.update(dt, t, this.tutorialDone);
+    if (running) this.care?.update(dt);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
     if (running && this.mate === "lola" && this.lolaMap.walk(dt)) {
@@ -8871,7 +9035,7 @@ export class GameEngine {
     };
 
     let used = 0;
-    const lead = this.site ? this.site.beacon() : this.field.beacon;
+    const lead = this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.field.beacon;
     if (running && lead && this.place === this.home) place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
     else this.fieldIndicator.el.style.display = "none";
     // Canastas: se ven con las patas libres y se esconden durante cualquier actividad.
@@ -9107,7 +9271,7 @@ export class GameEngine {
     const everyone = [...this.npcs, ...this.rangers.map((ranger) => ranger.npc)];
     for (const npc of everyone) {
       const calm = !alarm && (npc.role !== null || npc.state === "safe" || !!this.scenarioId) && npc !== this.dialogueNpc;
-      if (!calm || npc.busy || !!this.camp?.active && (npc === this.guest || this.helperOf(npc)?.ally.mode === "follow")) { npc.habit?.stop(); continue; }
+      if (!calm || npc.busy || !!this.camp?.active && (npc === this.guest || npc === this.buddy || this.helperOf(npc)?.ally.mode === "follow")) { npc.habit?.stop(); continue; }
       npc.habit ??= new Habit(plainName(npc.name));
       const distance = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
       const free = Math.hypot(npc.vx, npc.vz) < 0.9 && npc.errand?.stage !== "go" && npc.errand?.stage !== "back";
@@ -9312,6 +9476,11 @@ export class GameEngine {
   private runErrand(npc: GameNpc, dt: number): boolean {
     const errand = npc.errand;
     if (!errand) {
+      // Lejos de casa tras un paseo o una oleada: vuelve por el camino, no en línea recta.
+      if (npc.roams && this.fires.length === 0 && Math.hypot(npc.homeX - npc.x, npc.homeZ - npc.z) > 3) {
+        const path = this.nav?.path(npc, { x: npc.homeX, z: npc.homeZ });
+        if (path) { npc.errand = { path, cursor: 0, look: { x: npc.homeX, z: npc.homeZ }, stage: "back", left: 0, friend: null }; return true; }
+      }
       npc.errandWait = (npc.errandWait ?? 4 + npc.seed * 30) - dt;
       if (npc.errandWait <= 0) {
         npc.errandWait = 14 + Math.random() * 26;
@@ -9375,7 +9544,7 @@ export class GameEngine {
   private planErrand(npc: GameNpc): Errand | null {
     const name = plainName(npc.name);
     const buddies = FRIENDS.filter(([a]) => a === name).map(([, b]) => b);
-    const idle = this.npcs.filter((n) => n !== npc && !n.role && !n.errand && n !== this.dialogueNpc);
+    const idle = this.npcs.filter((n) => n !== npc && (!n.role || n.roams && n !== this.buddy) && !n.errand && n !== this.dialogueNpc);
     const friend = Math.random() < 0.55
       ? idle.find((n) => buddies.includes(plainName(n.name))) ?? idle.filter((n) => Math.hypot(n.x - npc.x, n.z - npc.z) < 16)[0]
       : undefined;
@@ -9417,7 +9586,11 @@ export class GameEngine {
           // Se mueve por su cuenta (foxAlly.ts).
         } else if (this.field.leads(npc)) {
           // Lleva la otra punta de la camilla (fieldwork.ts).
-        } else if (talking || npc.habit?.still || npc === this.guest || this.attends(npc)) {
+        } else if (npc === this.buddy && !talking && !this.camp?.active && !this.scenarioWaveActive) {
+          this.walkBuddy(npc, dt);
+        } else if (npc.roams && !talking && npc !== this.buddy && !this.scenarioWaveActive && this.runErrand(npc, dt)) {
+          // Va o está en lo suyo: ya se ha movido.
+        } else if (talking || npc.habit?.still || npc === this.guest || npc === this.buddy || this.attends(npc)) {
           npc.vx = 0;
           npc.vz = 0;
         } else {
@@ -9438,6 +9611,7 @@ export class GameEngine {
           if (this.scenarioWaveActive) continue;
           if (this.pal?.npc === npc) distance += 0.7;
         }
+        if (npc === this.buddy) distance += 0.7;
         if (distance < closestDist) {
           closest = npc;
           closestDist = distance;
@@ -9625,7 +9799,7 @@ export class GameEngine {
     const hop = this.leapSpot();
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
-    for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
@@ -9942,7 +10116,7 @@ export class GameEngine {
       folk: this.folk(),
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
-      goal: this.site ? this.site.beacon() : this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
+      goal: this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
       cleared: this.cleared,
       nearHeat: this.nearHeat,
       spraying: this.spraying,
@@ -10004,7 +10178,7 @@ export class GameEngine {
             tent: this.place === "tent" ? this.level.layoutName : null,
             site: !!this.site,
             alert: this.site?.alert() ?? null,
-            quest: this.site ? this.site.tracker() : (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
+            quest: this.site ? this.care?.tracker() ?? this.site.tracker() : (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
             wild: this.onMeadow ? "trail" : this.place === "ancient" ? "ancient" : null,
             companion: this.pal?.npc.name ?? null,
             companionKind: this.pal?.kind ?? null,

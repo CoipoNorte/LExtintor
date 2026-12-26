@@ -43,7 +43,7 @@ export const ANCIENT_SPOTS: WildFolk[] = [
   { name: "Canelo", x: -9.4, z: 6.2 }, { name: "Moka", x: 7.4, z: -7.6 },
 ];
 
-function random(seed: number) {
+export function seeded(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -80,7 +80,7 @@ export function waterDistance(map: WildMap, x: number, z: number): number {
 }
 
 /** Reparte objetos al azar sin pisar agua, caminos ni otros objetos. */
-class Planter {
+export class Planter {
   readonly furniture: FurnitureDef[] = [];
   readonly solids: Array<{ x: number; z: number; r: number }> = [];
   constructor(readonly map: WildMap, readonly rng: () => number, private inside: (x: number, z: number) => boolean, private area?: [halfW: number, halfD: number, centerZ: number]) {}
@@ -173,7 +173,7 @@ export function plantMeadow(level: LevelDef) {
   const { w } = MEADOW;
   const south = MEADOW_Z + MEADOW.d;
   const { x: rx, z: rz } = TRAIL_RING;
-  const plant = new Planter(map, random(0x7a11e4), (x, z) => Math.abs(x) < w / 2 - 1.8 && z > MEADOW_Z + 1.6 && z < south - 1.8 && brookDistance(x, z) > 1.2 && landPathDistance(x, z) > 1.3, [w / 2, MEADOW.d / 2, MEADOW.z]);
+  const plant = new Planter(map, seeded(0x7a11e4), (x, z) => Math.abs(x) < w / 2 - 1.8 && z > MEADOW_Z + 1.6 && z < south - 1.8 && brookDistance(x, z) > 1.2 && landPathDistance(x, z) > 1.3, [w / 2, MEADOW.d / 2, MEADOW.z]);
   // Entradas despejadas: el puente, el vado y el paso del oeste.
   plant.solids.push({ x: CROSSING.x, z: CROSSING.z + 1.8, r: 2.6 }, { x: 34, z: 46, r: 2.6 }, { x: -42, z: 46, r: 2 }, { x: 21, z: 47, r: 2.4 });
   plant.add("ring", rx, rz, 4.6, 0.7, 4.2, { variant: 0 });
@@ -252,7 +252,7 @@ export function generateAncientLevel(): LevelDef {
     lake: { x: 0, z: 0, r: LAKE_R },
     paths: [circle, [[0, ANCIENT_RING.z + 1.2], [0.5, -13], polar(-Math.PI / 2, WALK_R)], [polar(-Math.PI / 2, WALK_R), [0.2, -5.6]], [polar(0.75, WALK_R), polar(0.8, 5.6)], [polar(2.7, WALK_R), polar(2.7, 5.6)]],
   };
-  const plant = new Planter(map, random(0xa27c1e), (x, z) => Math.hypot(x, z) < ANCIENT_R - 0.7);
+  const plant = new Planter(map, seeded(0xa27c1e), (x, z) => Math.hypot(x, z) < ANCIENT_R - 0.7);
   plant.add("ring", ANCIENT_RING.x, ANCIENT_RING.z, 4.6, 0.7, 4.2, { variant: 1 });
   for (const side of [-1, 1]) plant.add("barrier", ANCIENT_RING.x + side * 1.9, ANCIENT_RING.z, 0.9, 0.8, 1);
   // El borde del claro: raíces y troncos tan juntos que nadie pasa.

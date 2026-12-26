@@ -1,7 +1,7 @@
 import { FUTURE_CAST } from "../futureCast";
 import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
 
-export interface SiteFolk { name: string; job: string; x: number; z: number; look: RabbitLook; lines: string[] }
+export interface SiteFolk { name: string; job: string; x: number; z: number; look: RabbitLook; lines: string[]; /** Va y viene por el barrio, y acompaña si se le pide. */ roams?: boolean }
 export interface SiteVisitor { name: string; job: string; look: RabbitLook; lines: string[] }
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 const cast = (id: string) => FUTURE_CAST.find((c) => c.id === id)!.look;

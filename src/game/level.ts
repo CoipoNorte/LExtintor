@@ -21,7 +21,9 @@ export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sa
   | "range" | "fryer" | "woodoven" | "prep" | "diner" | "lids" | "menuboard" | "coffeebar"
   | "serverbank" | "breaker" | "ups" | "chiller" | "genset" | "controldesk" | "screenwall" | "accessgate"
   | "furnace" | "ladle" | "mold" | "crane" | "scrap" | "sawbench" | "suitrack" | "anvil" | "quench" | "forgefire"
-  | "archive" | "maquette";
+  | "archive" | "maquette"
+  /** Alrededores de los mapas de trabajo. */
+  | "home" | "windmill" | "solar" | "haybale" | "reeds" | "culvert" | "netpost" | "mural";
 
 export interface FurnitureDef {
   id: string;
@@ -72,6 +74,8 @@ export interface SpawnPoint {
   furnitureId: string;
   /** Clase del fuego que puede prender en este mueble (A/B/C/D/K). */
   fireType: FireType;
+  /** Nace en los alrededores, fuera del recinto. */
+  out?: boolean;
 }
 
 /** Estación decorativa de pared/suelo con el extintor ideal de la sala. Sin collider ni pickup: Momo porta todos los tipos. */
@@ -207,6 +211,9 @@ export interface LevelDef {
   brooks?: StreamDef[];
   /** La Pradera, al sur del Forestal y en su mismo mapa. */
   meadow?: WildMap;
+  /** Alrededores de un mapa de trabajo: sus aguas y caminos, y lo que está asfaltado. */
+  outside?: WildMap;
+  bare?: Rect[];
   /** Centro del mapa de norte a sur, si no es el origen. */
   centerZ?: number;
   /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
@@ -267,6 +274,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   range: "fogones", fryer: "freidora", woodoven: "horno de leña", prep: "mesa de trabajo", diner: "mesa del comedor", lids: "colgador de tapas", menuboard: "pizarra", coffeebar: "barra de café",
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
   furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
+  home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -928,7 +936,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds",
 ]);
 
 /**
@@ -990,7 +998,7 @@ function archPosts(f: FurnitureDef): Rect[] {
 /** Barandillas de los puentes: por los lados no se sube ni se cae. */
 function bridgeRails(level: LevelDef): Rect[] {
   // Los puentes de troncos que se cruzan andando también tienen barandilla.
-  const logs = level.brooks ? level.furniture.filter((f) => f.kind === "crossing").flatMap(crossingRails) : [];
+  const logs = level.brooks || level.outside ? level.furniture.filter((f) => f.kind === "crossing").flatMap(crossingRails) : [];
   return logs.concat(level.furniture.filter((f) => f.kind === "bridge").flatMap((f) => [-1, 1].map((side) => (
     { x: f.x + side * (f.w / 2 - 0.06), z: f.z, w: 0.12, d: f.d - 1.5 }))));
 }

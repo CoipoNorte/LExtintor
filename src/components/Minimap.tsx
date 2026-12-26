@@ -58,6 +58,8 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
       {level?.trails?.map((line, i) => (
         <polyline key={i} points={line.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ")} fill="none" stroke="#ecd9a6" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
       ))}
+      {level?.paved?.map((r, i) => <rect key={i} x={X(r.x - r.w / 2)} y={Y(r.z - r.d / 2)} width={r.w * k} height={r.d * k} rx="2" fill={i ? "#cfc8b8" : "#b9bec6"} />)}
+      {level?.paved && level.rooms.map((r) => <rect key={r.id} x={X(r.x0)} y={Y(r.z0)} width={(r.x1 - r.x0) * k} height={(r.z1 - r.z0) * k} rx="1.5" fill={r.rug} opacity="0.75" />)}
       {!outdoors && level?.rooms.filter((room) => !room.hall).map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
           fill={room.rug} className="map-paper" fillOpacity={room === here ? 1 : 0.5} />

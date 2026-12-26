@@ -17,6 +17,7 @@ export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
   woodoven: { game: "pizza", label: "Hacer pizzas", name: "Pizza" },
   prep: { game: "chop", label: "Cortar verduras", name: "Cortar" },
   coffeebar: { game: "coffee", label: "Preparar un café", name: "Café" },
+  netpost: { game: "stream", label: "Limpiar el arroyo", name: "Red" },
   pump: { game: "fuel", label: "Atender el surtidor", name: "Repostar" },
   sandbin: { game: "spill", label: "Practicar con la arena", name: "Practicar" },
   tanker: { game: "unload", label: "Descargar la cisterna", name: "Descargar" },

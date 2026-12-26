@@ -50,6 +50,30 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
 - [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). La forja aún no da fichas: falta el emblema lingote.
 
+### Mapas con ecosistema (pedido el 26-12-2026)
+
+La Gasolinera, la Cocina, el Centro de datos y la Fundidora no son solo un edificio: hay que proteger también el sitio donde están. Idea que debe quedar al final: **solo la prevención nos puede salvar**.
+
+**Estado:** la Gasolinera ya lo tiene (0.57). Faltan la Cocina, el Centro de datos y la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
+
+Queda de la Gasolinera:
+- [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos, «Arroyo limpio» y la oleada en los alrededores (tiempo extra: 25 s al empezar y 8 s por foco). Solo se ha comprobado con robots.
+- [ ] Mirar el rendimiento en el iPad: el mapa es unas cinco veces más grande.
+- [ ] Una escena animada para el final de Doña Brasa: hoy es un diálogo con confeti.
+- [ ] Las aspas de los molinos no giran.
+
+Cada uno de los otros tres mapas necesita:
+- [ ] **Terreno**: área principal, viviendas y mucho terreno alrededor para recorrer, sin sentirse encerrado, con el ecosistema que lo rodea.
+- [ ] **Medio ambiente**: actividades de cuidado del entorno y del agua, acordes con el lugar.
+- [ ] **Focos**: actividades de focos acordes también fuera del edificio.
+- [ ] **Mejoras**: subir la eficacia al apagar por tipo de fuego.
+- [ ] **Premios**: trajes y personajes que conseguir.
+- [ ] **Pasar el rato**: cosas que coger y usar, como el pícnic del Forestal.
+- [ ] **Minijuegos**: recreativos, y ocultos que se abren según quién acompañe.
+- [ ] **Vida**: personajes con mucha personalidad, rutinas y gestos distintos, diálogos propios y referencias a quien causa los focos (Nube Oscura y Evilla).
+- [ ] **Animaciones** para introducir, explicar, enseñar y mostrar.
+- [ ] **Ambientación**: decoración hermosa, detalles, profundidad e interacciones variadas.
+
 ## Qué enseña cada modo
 
 | Modo | Para qué sirve | Fuegos | Estado |
@@ -134,7 +158,9 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.57 | Fundidora completa |
+| 0.58 | Cocina con ecosistema |
+| 0.59 | Centro de datos con ecosistema |
+| 0.60 | Fundidora completa, con ecosistema |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

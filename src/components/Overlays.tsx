@@ -60,9 +60,11 @@ function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState
   const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(LAYERS.map(([id]) => id)));
   const toggle = (id: MapLayer) => setLayers((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
   const time = `${Math.floor(hud.lolaLeft / 60)}:${String(hud.lolaLeft % 60).padStart(2, "0")}`;
+  const site = !!level.paved;
+  const title = site ? `Alrededores: ${level.layoutName}` : "Mapa del Forestal";
   return (
-    <Modal wide label="Mapa del Forestal">
-      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={hud.folk ? "Mapa de Lola" : "Forestal"} title="Mapa del Forestal" subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
+    <Modal wide label={title}>
+      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={hud.folk ? "Mapa de Lola" : site ? level.layoutName : "Forestal"} title={title} subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
       <div className="map-filters" role="group" aria-label="Qué se ve en el mapa">
         {LAYERS.filter(([id]) => id !== "folk" || hud.folk).map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}
       </div>
@@ -72,7 +74,7 @@ function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-soft/75">
         {!hud.folk && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
         {hud.picnics.length > 0 && <>Toca una canasta para quitar o devolver su marca. </>}
-        ¿Fotos de aves? Pídeselas a Lola o a Anya. Los bichitos heridos, con Caléndula.
+        {site ? "Quien lleva una moneda encima tiene un encargo o un juego para ti." : "¿Fotos de aves? Pídeselas a Lola o a Anya. Los bichitos heridos, con Caléndula."}
       </p>
       <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
     </Modal>

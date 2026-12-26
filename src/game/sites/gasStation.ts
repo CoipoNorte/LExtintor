@@ -1,3 +1,5 @@
+import { GAS_OUT } from "./gasOutskirts";
+import { gated, growOutskirts } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -28,8 +30,8 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 
 const WALLS: WallDef[] = [
   // Borde del recinto; hacia la carretera, solo un guardarraíl.
-  { x: 0, z: -D / 2, w: W, d: 0.3 }, { x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 },
-  { x: -W / 2, z: 0, w: 0.3, d: D }, { x: W / 2, z: 0, w: 0.3, d: D },
+  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[1.9, 4.7]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-21.6, -18.4], [-2, 2], [16, 19]]),
+  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[3.6, 6.4], [14.5, 19.9]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[8.9, 11.7], [14.5, 19.9]]),
   // Minimarket, con puerta al sur.
   { x: -17, z: -18, w: 14, d: 0.24 }, { x: -24, z: -13.5, w: 0.24, d: 9 }, { x: -10, z: -13.5, w: 0.24, d: 9 },
   { x: -21.3, z: -9, w: 5.4, d: 0.24 }, { x: -12.7, z: -9, w: 5.4, d: 0.24 },
@@ -105,14 +107,7 @@ export function generateGasStation(def: ScenarioDef): LevelDef {
     furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0 });
     if (extra.fire) spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: def.name, objectName: extra.name ?? kind, furnitureId: id, fireType: extra.fire });
   });
-  // Pinos detrás de la valla: el fondo que se ve desde la cámara.
-  for (let row = 0; row < 2; row++) for (let i = 0; i < 16; i++) {
-    const size = 1.7 + ((i * 7 + row * 5) % 5) * 0.18;
-    const tree = (id: string, x: number, z: number) => furniture.push({ id, kind: "pine", x, z, w: size, d: size, h: 3.6 + ((i * 3 + row) % 5) * 0.28, rot: i * 1.3, room: 0, burnable: false, variant: (i + row) % 4 });
-    tree(`gas-pine-n-${row}-${i}`, -W / 2 + 1 + i * 3.4 + row * 1.6, -D / 2 - 2.2 - row * 2.6);
-    if (i < 10) tree(`gas-pine-w-${row}-${i}`, -W / 2 - 2.2 - row * 2.6, -D / 2 + 1 + i * 3.4 + row * 1.6);
-  }
-  return {
+  const level: LevelDef = {
     floor: 0, seed: 0x6a5, layoutName: def.name, scenario: def.id,
     rooms: [room(0, def.name, -W / 2, W / 2, -D / 2, D / 2, def.ground.path)],
     zones: ZONES.map(([name, x0, x1, z0, z1, tint], i) => room(i, name, x0, x1, z0, z1, tint)),
@@ -124,12 +119,15 @@ export function generateGasStation(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 8 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
+  growOutskirts(level, GAS_OUT);
+  return level;
 }
 
 /** Suelo: pintura de la carretera, plazas y zonas. Cada capa, con su altura. */
 // La luz de atardecer lo calienta todo: los grises van azulados para que en pantalla se vean como asfalto.
 export const GAS_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
-  [0, 17.3, 51.4, 5, "#4d4f55"], ...Array.from({ length: 13 }, (_, i): [number, number, number, number, string] => [-24 + i * 4, 17.3, 1.8, 0.16, "#f4e9c8"]),
+  [7, 42.6, 13.6, 8, "#c9b48c"], [7, 42.6, 12.6, 7, "#dcc9a2"], ...[-4, 0, 4].flatMap((dx): Array<[number, number, number, number, string]> => [[7 + dx, 42.6, 2.6, 2.6, "#cbb68e"], [7 + dx, 42.6, 1.6, 1.6, "#e6d6b4"]]),
+  [0, 0, 52, 40, "#6c7788"], [0, 17.3, 112, 5.2, "#4d4f55"], ...Array.from({ length: 27 }, (_, i): [number, number, number, number, string] => [-52 + i * 4, 17.3, 1.8, 0.16, "#f4e9c8"]),
   [0, 14.72, 51.4, 0.12, "#f4e9c8"],
   [0, -1.8, 15, 9, "#8f98a6"], [-3.6, -4, 2.4, 1.5, "#d8d4c6"], [3.6, -4, 2.4, 1.5, "#d8d4c6"], [-3.6, 0.4, 2.4, 1.5, "#d8d4c6"], [3.6, 0.4, 2.4, 1.5, "#d8d4c6"],
   [-17, -13.5, 13.8, 8.8, "#efe4cc"], [17, -13.5, 13.8, 8.8, "#a7a2a6"], [-20, -1.3, 5, 8.6, "#9ec6d6"],
@@ -142,6 +140,10 @@ export const GAS_PLAN: SitePlan = {
   open: "Aquí el peligro no siempre se ve: la gasolina suelta vapores que arden con una chispa. Antes de la oleada, busca descuidos y corrígelos.",
   perRound: 6,
   uses: {
+    mural: { label: "Mirar el mural", name: "Mirar", lines: ["Un arroyo azul, tres árboles y el barrio entero pintado con los dedos. En la esquina: «Aquí nadie vende».", "Hay un hueco sin pintar. Dice: «Reservado para quien nos ayude»."] },
+    windmill: { label: "Escuchar el molino", name: "Escuchar", lines: ["Fuuum… fuuum… Suena a mar, pero sin mojarte.", "Una placa: «Energía limpia. No gotea, no explota y no huele»."] },
+    solar: { label: "Mirar el panel", name: "Mirar", lines: ["El cable, sujeto y sin roces. Un panel mal conectado también prende.", "Sol gratis desde hace cuatro mil millones de años. Evilla aún busca cómo cobrarlo."] },
+    home: { label: "Llamar a la puerta", name: "Llamar", lines: ["«¡Está abierto! Y la estufa, apagada.» Así da gusto.", "Huele a pan y a detector de humo recién probado.", "Un cartel: «No vendemos la casa. Ni a Evilla ni a su primo.»"] },
     vending: { label: "Comprar algo", name: "Comprar", lines: ["Cae una galleta. Está un poco triste, pero es tuya.", "La máquina se queda pensando. Tú también.", "Dos galletas por el precio de una. No se lo digas a Evilla."] },
     freezer: { label: "Mirar la nevera", name: "Mirar", lines: ["Aire fresquito. Cierra pronto: si la nevera trabaja de más, se calienta por detrás.", "Quedan tres helados y una nota: «Los de Eucalipto NO».", "Zumba bajito. Bien: el motor respira."] },
     gondola: { label: "Curiosear", name: "Curiosear", lines: ["Papas con sabor a queso, a jamón y a «misterio».", "Una revista de 1998 todavía a la venta. Es optimismo.", "Un mapa de carreteras. Alguien marcó el Forestal con un corazón."] },

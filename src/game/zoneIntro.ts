@@ -20,6 +20,7 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "¡Alto ahí! Motor apagado y teléfono guardado. Ya. Soy Bidón, el encargado. Aquí no arde la gasolina: arden sus vapores, y no avisan.",
     "Antes de apagar, corta: los postes rojos son la parada de emergencia y cierran los surtidores. Para un derrame, arena del cajón. Para líquidos, espuma o polvo; para tableros, CO₂.",
     "El Conejo Bombero, en la entrada, lanza las oleadas de focos. Chispita y yo llevamos una moneda encima: con eso sabes que tenemos faena de la divertida. Y mira bien todo lo que tenga botón. ¡Con cuidado!",
+    "¡Y sal de aquí! Al sur, mi pueblo, Villa Retén; al oeste, el humedal; al norte, un bosque que ardió. Lo que gotea en mis surtidores acaba en ese arroyo. Ayuda a los vecinos y pídeles un paseo: esconden secretos.",
   ] },
   cocina: { host: "Bruno Osorio", steps: [
     "¡Bienvenido a mi cocina! Soy Bruno. Regla número uno, la única que grito: al aceite ardiendo, NUNCA agua. Tapa puesta, fuego cortado y a respirar.",

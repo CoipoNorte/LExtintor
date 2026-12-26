@@ -16,10 +16,11 @@ const ANCIENT: Shot[] = [
   { at: 0.5, eye: [-3.4, 2.6, 7.4], look: [1.5, 5, -10] },
   { at: 1, eye: [-1.6, 4.2, 4.6], look: [0, 0.8, -13] },
 ];
-/** De la carretera a los surtidores, y de vuelta a la plaza. */
+/** Del humedal al pueblo, y por la carretera hasta los surtidores y la plaza. */
 const GAS: Shot[] = [
-  { at: 0, eye: [22, 17, 27], look: [2, 0, -2] },
-  { at: 0.5, eye: [10, 6.5, 13], look: [-1, 1.2, -3] },
+  { at: 0, eye: [-20, 9, 60], look: [-31, 0, 42] },
+  { at: 0.36, eye: [16, 12, 52], look: [8, 0.6, 32] },
+  { at: 0.7, eye: [10, 6.5, 13], look: [-1, 1.2, -3] },
   { at: 1, eye: [0.6, 3, 15.4], look: [0, 1.1, 4] },
 ];
 /** De los fogones al comedor, y a la puerta. */
@@ -40,7 +41,7 @@ const FOUNDRY: Shot[] = [
   { at: 0.5, eye: [-7, 5.5, -1.5], look: [0, 1.4, -14] },
   { at: 1, eye: [0.6, 3, 16], look: [0, 1, 4.6] },
 ];
-const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 6.6, cocina: 6.4, servidores: 6.4, fundidora: 6.6 };
+const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 9.4, cocina: 6.4, servidores: 6.4, fundidora: 6.6 };
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
 export class Flight {

@@ -35,7 +35,7 @@ export const GOALS: Record<string, Goal> = {
   grapes: { token: "uva", marks: [8, 26, 48] }, carrots: { token: "zanahoria", marks: [10, 20, 36] },
   skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },
   snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 50, 100] },
-  kart: { token: "tapa", marks: [40, 60, 100] }, fuel: { token: "tapa", marks: [40, 65, 85] }, spill: { token: "tapa", marks: [25, 55, 80] }, unload: { token: "tapa", marks: [45, 85, 105] },
+  stream: { token: "tapa", marks: [25, 60, 100] }, kart: { token: "tapa", marks: [40, 60, 100] }, fuel: { token: "tapa", marks: [40, 65, 85] }, spill: { token: "tapa", marks: [25, 55, 80] }, unload: { token: "tapa", marks: [45, 85, 105] },
   wash: { token: "tapa", marks: [15, 32, 50] }, tires: { token: "tapa", marks: [60, 38, 26], low: true },
   frenzy: { token: "gorro", marks: [50, 120, 210] }, pans: { token: "gorro", marks: [18, 34, 50] }, rush: { token: "gorro", marks: [20, 42, 60] }, hood: { token: "gorro", marks: [15, 40, 65] },
   pizza: { token: "gorro", marks: [35, 65, 90] }, tray: { token: "gorro", marks: [35, 70, 95] },

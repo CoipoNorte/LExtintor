@@ -1,0 +1,175 @@
+import * as THREE from "three";
+import type { Builder } from "../builder";
+import { mergeSolid } from "../mergeSolid";
+import type { TokenId } from "../tokens";
+
+/**
+ * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
+ * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
+ */
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush";
+export interface CareSet {
+  id: string; title: string; giver: string;
+  /** Lo que pide, y lo que dice al terminar. */
+  ask: string; done: string;
+  label: string; name: string;
+  /** Segundos de faena en cada punto. */
+  work: number;
+  before: CareProp; after?: CareProp;
+  spots: Array<[x: number, z: number]>;
+  lessons: readonly string[];
+  token: TokenId; pay: number;
+  /** Al completarse, el arroyo corre más limpio. */
+  clears?: boolean;
+  /** Traje que se gana. */
+  suit?: string;
+}
+export const CARE_KEY = "raton-bombero:care:v1";
+
+export class CareBook {
+  private spots = new Map<string, Set<number>>();
+  readonly thanked = new Set<string>();
+  readonly secrets = new Set<string>();
+  static load(): CareBook {
+    const book = new CareBook();
+    try {
+      const raw = JSON.parse(localStorage.getItem(CARE_KEY) ?? "{}") as { spots?: Record<string, unknown>; thanked?: unknown; secrets?: unknown };
+      for (const [id, list] of Object.entries(raw.spots ?? {})) if (Array.isArray(list)) book.spots.set(id, new Set(list.filter((n): n is number => Number.isInteger(n))));
+      for (const [from, to] of [[raw.thanked, book.thanked], [raw.secrets, book.secrets]] as const) if (Array.isArray(from)) for (const id of from) if (typeof id === "string") to.add(id);
+    } catch { /* sin almacenamiento o dañado: se empieza de cero */ }
+    return book;
+  }
+  count(set: CareSet) { return set.spots.filter((_, i) => this.has(set, i)).length; }
+  has(set: CareSet, i: number) { return !!this.spots.get(set.id)?.has(i); }
+  full(set: CareSet) { return this.count(set) === set.spots.length; }
+  mark(set: CareSet, i: number) { this.spots.set(set.id, (this.spots.get(set.id) ?? new Set<number>()).add(i)); this.store(); }
+  thank(id: string) { this.thanked.add(id); this.store(); }
+  secret(id: string): boolean { if (this.secrets.has(id)) return false; this.secrets.add(id); this.store(); return true; }
+  private store() {
+    try { localStorage.setItem(CARE_KEY, JSON.stringify({ spots: Object.fromEntries([...this.spots].map(([id, set]) => [id, [...set]])), thanked: [...this.thanked], secrets: [...this.secrets] })); } catch { /* sin almacenamiento */ }
+  }
+}
+
+type Build = (b: Builder, g: THREE.Object3D, i: number) => void;
+const PROPS: Record<CareProp, Build> = {
+  oil: (b, g) => { for (const [x, z, r, c] of [[0, 0, 0.7, "#2f2a3a"], [0.35, 0.2, 0.42, "#6d5a94"], [-0.3, -0.12, 0.34, "#4f93b0"]] as const) b.cylinder(g, x, 0.12 + (0.7 - r) * 0.06, z, r, 0.012, c, false); },
+  boom: (b, g) => { for (let i = 0; i < 9; i++) b.soft(g, -1 + i * 0.25, 0.17, Math.sin(i * 0.8) * 0.12, 0.23, 0.16, 0.18, i % 2 ? "#f2742e" : "#fff3dc", 0.06); for (const s of [-1, 1]) { b.cylinder(g, s * 1.2, 0.3, 0, 0.04, 0.6, "#7a5638"); b.sphere(g, s * 1.2, 0.62, 0, 0.06, "#f7cf5b"); } },
+  trash: (b, g, i) => {
+    if (i % 3 === 0) { b.cylinder(g, 0, 0.1, 0, 0.09, 0.24, "#d9402f").rotation.z = 1.4; b.cylinder(g, 0.22, 0.09, 0.16, 0.08, 0.2, "#4f8fc0").rotation.x = 1.4; b.box(g, -0.2, 0.05, 0.12, 0.26, 0.02, 0.2, "#fff6e4"); }
+    else if (i % 3 === 1) { b.sphere(g, 0, 0.18, 0, 0.24, "#3b3f48", 0.8); b.taper(g, 0, 0.42, 0, 0.1, 0.03, 0.14, "#3b3f48", 8); b.box(g, 0.3, 0.06, 0.05, 0.16, 0.1, 0.16, "#e0a23a"); }
+    else { b.hoop(g, 0, 0.1, 0, 0.28, 0.1, "#2b2d33").rotation.x = Math.PI / 2; b.cylinder(g, 0.34, 0.09, 0.1, 0.06, 0.3, "#8fd0c0").rotation.z = 1.5; }
+  },
+  hole: (b, g) => { b.cylinder(g, 0, 0.07, 0, 0.44, 0.04, "#4a3727", false); b.cylinder(g, 0, 0.095, 0, 0.32, 0.02, "#2f2219", false); b.sphere(g, 0.52, 0.12, 0.1, 0.2, "#6b4f36", 0.6); b.taper(g, -0.5, 0.3, 0.2, 0.015, 0.012, 0.6, "#8a5f3d", 5); b.soft(g, -0.5, 0.62, 0.2, 0.2, 0.12, 0.03, "#8fbf5a", 0.02); },
+  sprout: (b, g, i) => {
+    b.cylinder(g, 0, 0.07, 0, 0.46, 0.05, "#5a4330", false);
+    b.taper(g, 0, 0.42, 0, 0.05, 0.03, 0.8, "#7a5638", 7);
+    const greens = ["#5f9a4c", "#79b35a", "#93c76a"];
+    for (const [x, y, z, r] of [[0, 0.98, 0, 0.3], [0.2, 0.8, 0.08, 0.2], [-0.19, 0.82, -0.05, 0.2]]) b.sphere(g, x, y, z, r, greens[(i + Math.round(r * 10)) % 3], 0.9);
+    b.cylinder(g, 0.26, 0.4, 0, 0.018, 0.8, "#c9a26b"); b.soft(g, 0.26, 0.62, 0.03, 0.16, 0.1, 0.02, ["#f7cf5b", "#f4a6b8", "#8fc0e0"][i % 3], 0.02);
+  },
+  drip: (b, g) => { b.cylinder(g, 0, 0.35, 0, 0.05, 0.7, "#8f969c"); b.cylinder(g, 0, 0.66, 0.12, 0.045, 0.26, "#aeb6bb").rotation.x = Math.PI / 2; b.hoop(g, 0, 0.8, 0, 0.09, 0.022, "#d9402f").rotation.x = Math.PI / 2; for (const [z, r] of [[0.3, 0.46], [0.36, 0.3]]) b.cylinder(g, 0, 0.075 + (0.46 - r) * 0.05, z, r, 0.012, r > 0.4 ? "#4f93b0" : "#8fd0e6", false); },
+  brush: (b, g, i) => { for (let k = 0; k < 9; k++) { const a = k * 0.7 + i; const twig = b.taper(g, Math.cos(a) * 0.24, 0.28, Math.sin(a) * 0.24, 0.02, 0.008, 0.62, k % 2 ? "#c9a24f" : "#a97f3c", 4); twig.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); } b.sphere(g, 0, 0.14, 0, 0.32, "#b8924a", 0.5); },
+};
+
+export interface CareHost {
+  group: THREE.Group; builder: Builder; player: { x: number; z: number; facing: number };
+  book: CareBook;
+  sound: (name: "pickup" | "clear" | "splash" | "thud", volume?: number) => void;
+  /** Texto sobre el sitio y puntos para mejorar. */
+  reward: (text: string, note: string, x: number, z: number, points: number) => void;
+  toast: (text: string) => void;
+  puff: (x: number, y: number, z: number, wet: boolean) => void;
+  /** Algo cambió: el agua puede correr más clara. */
+  changed: () => void;
+}
+export interface CareOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
+interface Point { set: CareSet; i: number; x: number; z: number; mesh: THREE.Group; grow: number; done: boolean }
+
+export class CareLife {
+  /** Encargo en marcha: es el que marcan la flecha y el banderín. */
+  task: CareSet | null = null;
+  private points: Point[] = [];
+  private work: { point: Point; time: number; beat: number } | null = null;
+  private lesson = 0;
+  private material = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+  constructor(private host: CareHost, readonly sets: readonly CareSet[]) {
+    for (const set of sets) set.spots.forEach(([x, z], i) => {
+      const point: Point = { set, i, x, z, mesh: new THREE.Group(), grow: 1, done: host.book.has(set, i) };
+      point.mesh.position.set(x, 0, z);
+      point.mesh.userData.dynamic = true;
+      host.group.add(point.mesh);
+      this.points.push(point);
+      this.dress(point);
+    });
+  }
+
+  private dress(p: Point) {
+    this.strip(p);
+    const prop = p.done ? p.set.after : p.set.before;
+    if (!prop) return;
+    const raw = new THREE.Group();
+    PROPS[prop](this.host.builder, raw, p.i);
+    raw.updateMatrixWorld(true);
+    const parts: THREE.Mesh[] = [];
+    raw.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+    const geometry = mergeSolid(parts);
+    if (geometry) { const mesh = new THREE.Mesh(geometry, this.material); mesh.castShadow = !this.host.builder.mobile; p.mesh.add(mesh); }
+  }
+  private strip(p: Point) { for (const o of [...p.mesh.children]) if (o instanceof THREE.Mesh) o.geometry.dispose(); p.mesh.clear(); }
+  dispose() { for (const p of this.points) { this.strip(p); p.mesh.removeFromParent(); } this.points = []; this.work = null; this.material.dispose(); }
+
+  /** De 0 a 1: cuánto del agua está ya cuidada. */
+  get clean(): number {
+    const water = this.sets.filter((s) => s.clears);
+    const all = water.reduce((n, s) => n + s.spots.length, 0);
+    return all ? water.reduce((n, s) => n + this.host.book.count(s), 0) / all : 1;
+  }
+  get complete() { return this.sets.every((s) => this.host.book.full(s)); }
+  get busy() { return !!this.work; }
+  get pose() { return this.work ? { hold: true, dip: 0.12 + Math.sin(this.work.time * 9) * 0.07 } : null; }
+  get focus() { return this.work ? { x: this.work.point.x, z: this.work.point.z } : null; }
+  setsOf(name: string) { return this.sets.filter((s) => s.giver === name); }
+  tracker(): string | null { const { task } = this; return task ? this.host.book.full(task) ? `${task.title}: listo. Cuéntaselo a ${task.giver}.` : `${task.title}: ${this.host.book.count(task)} de ${task.spots.length}.` : null; }
+  /** El punto pendiente más cercano del encargo en marcha. */
+  beacon(): { x: number; z: number } | null {
+    const { x, z } = this.host.player;
+    return this.points.filter((p) => p.set === this.task && !p.done).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
+  }
+
+  options(): CareOption[] {
+    if (this.work) return [];
+    const { x, z } = this.host.player;
+    return this.points.filter((p) => !p.done && Math.hypot(p.x - x, p.z - z) < 1.7).slice(0, 1).map((p) => ({
+      id: `care-${p.set.id}-${p.i}`, label: p.set.label, name: p.set.name, x: p.x, z: p.z, run: () => { this.work = { point: p, time: 0, beat: 0 }; this.task ??= p.set; },
+    }));
+  }
+
+  update(dt: number) {
+    for (const p of this.points) if (p.grow < 1) { p.grow = Math.min(1, p.grow + dt * 1.7); p.mesh.scale.setScalar(Math.max(0.01, p.grow + Math.sin(p.grow * Math.PI) * 0.28)); }
+    const { work, host } = this;
+    if (!work) return;
+    const { point } = work;
+    work.time += dt;
+    host.player.facing = Math.atan2(point.x - host.player.x, point.z - host.player.z);
+    const wet = ["oil", "drip"].includes(point.set.before);
+    if ((work.beat -= dt) <= 0) { work.beat = 0.32; host.puff(point.x, 0.3, point.z, wet); host.sound(wet ? "splash" : "thud", 0.25); }
+    if (!point.set.after) point.mesh.scale.setScalar(Math.max(0.01, 1 - work.time / point.set.work));
+    if (work.time < point.set.work) return;
+    this.work = null;
+    this.finish(point);
+  }
+
+  private finish(p: Point) {
+    const { host } = this;
+    p.done = true;
+    host.book.mark(p.set, p.i);
+    this.dress(p);
+    if (p.set.after) p.grow = 0; else p.mesh.scale.setScalar(1);
+    const full = host.book.full(p.set);
+    host.sound(full ? "clear" : "pickup", 0.7);
+    host.reward("+10", `${host.book.count(p.set)} de ${p.set.spots.length}`, p.x, p.z, 10);
+    host.toast(full ? `¡${p.set.title}: completado! Cuéntaselo a ${p.set.giver}.` : p.set.lessons[this.lesson++ % p.set.lessons.length]);
+    host.changed();
+  }
+}

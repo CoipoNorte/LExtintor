@@ -24,6 +24,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   clouds: { group: "look", modes: LOOK, how: "Recorre el cielo y di qué ves." },
   bees: { group: "move", modes: MOVE, how: "Lleva la abeja de lado a lado." },
   canoe: { group: "move", modes: MOVE, how: "Esquiva de lado y mantén pulsado para remar." },
+  stream: { group: "move", modes: MOVE, how: "Lleva la red de lado: basura sí, animales no." },
   grapes: { group: "move", modes: MOVE, how: "Corre de lado con la canasta." },
   falcon: { group: "move", modes: FLY, tall: true, how: "Vuela y dispara solo. Botones: grito y voltereta." },
   kite: { group: "move", modes: FLY, tall: true, how: "Lleva el volantín y mantén para dar hilo." },
