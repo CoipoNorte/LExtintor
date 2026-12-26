@@ -4,6 +4,7 @@ import { FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
+import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { TOTORA_LOOK } from "./sites/gasOutskirts";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
 
@@ -11,9 +12,9 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -109,6 +110,13 @@ HEROES.push({
   id: "pepino", who: "pepino", outfit: "Delantal de aprendiz", kind: "fox", name: "Pepino", title: "Chef bombero (en prácticas)",
   about: "Sabe hacer pan con pan y apagar un fuego sin correr. Bueno, corriendo un poco.", unlock: "Completa los seis cuidados alrededor de la Cocina y habla con Cucharón.", from: { map: "Cocina", how: "Al completar los seis cuidados de Vega del Perejil." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "De pepino. Alguien tenía que inventarla." }, color: "#e58a45",
+});
+HEROES.push({ ...suit("tronco", { id: "tronco-campo", outfit: "Ropa de embalse", title: "Informático al aire libre", about: "Bolsillos dentro de los bolsillos. En uno hay un pez. Está bien, tiene agua." }),
+  key: "tronco-campo", unlock: "Recoge los aparatos viejos con Reciclón, junto al Centro de datos.", from: { map: "Centro de datos", how: "Al recoger los ocho aparatos viejos, con Reciclón." }, color: "#3fae8c" });
+HEROES.push({
+  id: "cometa", who: "cometa", outfit: "Abrigo de noche", kind: "rabbit", name: "Cometa", title: "Astrónoma de guardia",
+  about: "Una koala que ve un punto naranja en el monte antes que nadie. Si está despierta.", unlock: "Completa los cinco cuidados alrededor del Centro de datos y habla con Abuela Dial.", from: { map: "Centro de datos", how: "Al completar los cinco cuidados de la Colonia Antena." },
+  treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Una pasó volando. Pidió un deseo: siesta." }, color: "#6a5fb0",
 });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -253,6 +261,8 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "canela") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, "cocinero");
   if (id === "canela-huerto") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, outfit: "overalls", cloth: "#5f9a5c", trim: "#f7e3a0", head: "straw", headColor: "#e2b75e", gear: ["satchel"] });
   if (id === "pepino") return createCritterHero(mobile, id, PEPINO_LOOK);
+  if (id === "tronco-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, outfit: "vest", cloth: "#3fae8c", trim: "#fff3dc", head: "explorer", headColor: "#d9c08a", gear: ["satchel", "glasses"] });
+  if (id === "cometa") return createCritterHero(mobile, id, COMETA_LOOK);
   if (id === "tronco") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);

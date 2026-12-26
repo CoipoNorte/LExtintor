@@ -32,6 +32,7 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Pasa, pasa, y no pises los cables. Soy Tronco, informático. Esto es el centro de datos de Nube Oscura: mil máquinas, mucho calor y muy pocas ganas de gastar en seguridad.",
     "Si arde una fila, córtale la corriente antes de nada. Mientras tenga corriente, el fuego vuelve. Después, CO₂: apaga y no moja. Agua aquí, jamás.",
     "El Conejo Bombero, en la recepción, lanza las oleadas. Quien lleva una moneda encima tiene faena para ti, y yo pago en chips. Y un favor, en voz baja: esta empresa quiere talar el Forestal. Hay cinco pruebas por aquí. Curiosea, fotografíalas y tráemelas.",
+    "Y sal a que te dé el aire, que aquí es de mentira. Al sur, la Colonia Antena; al oeste, el embalse que se beben estas máquinas; al este, el observatorio; al norte, el bosque. Ayuda a los vecinos y pídeles un paseo.",
   ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Bienvenido a la Fundidora de Evilla. El metal fundido no lee carteles, así que te lo cuento a ti.",

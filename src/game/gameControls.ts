@@ -26,6 +26,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   canoe: { group: "move", modes: MOVE, how: "Esquiva de lado y mantén pulsado para remar." },
   stream: { group: "move", modes: MOVE, how: "Lleva la red de lado: basura sí, animales no." },
   sort: { group: "tap", modes: TAP, how: "Elige el cubo de cada cosa antes de que caiga." },
+  stars: { group: "tap", modes: TAP, how: "Mira la figura y une sus estrellas en orden." },
   grapes: { group: "move", modes: MOVE, how: "Corre de lado con la canasta." },
   falcon: { group: "move", modes: FLY, tall: true, how: "Vuela y dispara solo. Botones: grito y voltereta." },
   kite: { group: "move", modes: FLY, tall: true, how: "Lleva el volantín y mantén para dar hilo." },

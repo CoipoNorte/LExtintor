@@ -165,7 +165,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="Fogones, un mercado con vecinos, huertas y un río que cuidar."
           tag={record("cocina")} onClick={go(() => onScenario("cocina"))} />
         <Mode icon={<ServerIcon className="h-7 w-7" />} tone="#b9cdea" title="Centro de datos"
-          body="Corta la corriente de la fila que arde. Solo de esa."
+          body="Mil servidores, una colonia con antenas, un embalse y un observatorio."
           tag={record("servidores")} onClick={go(() => onScenario("servidores"))} />
         <Mode icon={<AnvilIcon className="h-7 w-7" />} tone="#f0b48a" title="Fundidora"
           body="Vístete para el calor y no cruces el canal en rojo."

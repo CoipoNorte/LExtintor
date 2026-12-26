@@ -28,6 +28,7 @@ import { VirusMaze } from "./maze";
 import { ForgeWork } from "./forge";
 import { ColdAir, HeatWatch, RowCut, WireTidy } from "./netroom";
 import { SortOut } from "./sort";
+import { StarDraw } from "./stars";
 import { StreamClean } from "./stream";
 import { CarWash, FuelStop, SpillGuard, TireSwap, UnloadDrill } from "./station";
 
@@ -41,18 +42,18 @@ export const BIG_GAMES: readonly ArcadeId[] = ["kart", "frenzy", "maze", "forge"
 /** Los de la Cocina: con medalla en todos se consigue a Canela. */
 export const KITCHEN_GAMES: readonly ArcadeId[] = ["pans", "rush", "hood", "pizza", "tray"];
 /** Los de los alrededores: cuidar el sitio también se juega. */
-export const OUT_GAMES: readonly ArcadeId[] = ["stream", "sort"];
+export const OUT_GAMES: readonly ArcadeId[] = ["stream", "sort", "stars"];
 /** Los del Centro de datos: con medalla en todos se consigue a Tronco. */
 export const DATA_GAMES: readonly ArcadeId[] = ["wires", "breakers", "air", "thermal"];
 /** Los que se miran en primera persona aceptan el giroscopio: cuánto gira cada uno por arrastre, a lo ancho y a lo alto. */
 export const GAZED: Partial<Record<ArcadeId, readonly [number, number]>> = { bow: [0.55, 0.55], ants: [0.8, 0.8], photo: [0.5, 0.5], water: [2.9, 2.1], thermal: [0.9, 0.9] };
 /** Título que se lee en el telón mientras se monta la escena. */
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
-  stream: "Arroyo limpio", sort: "Cada cosa a su cubo", wires: "Cables en orden", breakers: "Corta la fila correcta", air: "Aire frío", thermal: "Cámara térmica",
+  stream: "Arroyo limpio", sort: "Cada cosa a su cubo", stars: "El cielo de Cometa", wires: "Cables en orden", breakers: "Corta la fila correcta", air: "Aire frío", thermal: "Cámara térmica",
   forge: "La forja de Fragua", maze: "Virus en la red", frenzy: "¡Comedor lleno!", kart: "Gran Premio Surtidor", pans: "¡Tapa la sartén!", rush: "Hora punta", hood: "Campana reluciente", pizza: "Pizza al vuelo", tray: "Bandeja en equilibrio",
   fuel: "Carga justa", spill: "Contén el derrame", unload: "Descarga segura", wash: "Lavado de autos", tires: "Cambio de rueda",
   bow: "Galería de arco", canoe: "Carrera de canoas", snails: "Carrera de caracoles", birds: "Vuelo de pájaros", bees: "Salto de abejas",
   carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras", water: "Guerra de agua", matcha: "Matcha con Flora", tennis: "Tenis en el prado", pingpong: "Ping-pong en la bodega", falcon: "Vuela, Felipito",
 };
-const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { stream: StreamClean, sort: SortOut, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
+const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { stream: StreamClean, sort: SortOut, stars: StarDraw, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
 export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => new GAMES[id](host);

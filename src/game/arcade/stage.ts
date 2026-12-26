@@ -15,7 +15,7 @@ import { TASTING, type Dish, type Taste } from "./tastingLines";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
+export type ArcadeId = "stars" | "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -45,7 +45,7 @@ export interface ArcadeHost {
   coins?: CoinBag;
 }
 /** Adónde se vuelve al terminar. */
-const LEAVE: Partial<Record<ArcadeId, string>> = { sort: "Volver a las huertas", stream: "Volver al arroyo", wires: "Volver al centro de datos", breakers: "Volver al centro de datos", air: "Volver al centro de datos", thermal: "Volver al centro de datos", forge: "Volver a la Fundidora", maze: "Volver al centro de datos", frenzy: "Volver al comedor", kart: "Volver a la gasolinera", pans: "Volver a la cocina", rush: "Volver a la cocina", hood: "Volver a la cocina", pizza: "Volver a la cocina", tray: "Volver al comedor", fuel: "Volver al surtidor", spill: "Volver a la gasolinera", unload: "Volver a la descarga", wash: "Salir del lavado", tires: "Volver al taller", chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
+const LEAVE: Partial<Record<ArcadeId, string>> = { stars: "Volver al observatorio", sort: "Volver a las huertas", stream: "Volver al arroyo", wires: "Volver al centro de datos", breakers: "Volver al centro de datos", air: "Volver al centro de datos", thermal: "Volver al centro de datos", forge: "Volver a la Fundidora", maze: "Volver al centro de datos", frenzy: "Volver al comedor", kart: "Volver a la gasolinera", pans: "Volver a la cocina", rush: "Volver a la cocina", hood: "Volver a la cocina", pizza: "Volver a la cocina", tray: "Volver al comedor", fuel: "Volver al surtidor", spill: "Volver a la gasolinera", unload: "Volver a la descarga", wash: "Salir del lavado", tires: "Volver al taller", chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
 export interface ArcadeStat { label: string; value: string }
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);

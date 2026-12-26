@@ -54,7 +54,7 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 
 La Gasolinera, la Cocina, el Centro de datos y la Fundidora no son solo un edificio: hay que proteger también el sitio donde están. Idea que debe quedar al final: **solo la prevención nos puede salvar**.
 
-**Estado:** ya lo tienen la Gasolinera (0.57) y la Cocina (0.58). Faltan el Centro de datos y la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
+**Estado:** ya lo tienen la Gasolinera (0.57), la Cocina (0.58) y el Centro de datos (0.59). Falta la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
 
 Queda de la Gasolinera:
 - [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos, «Arroyo limpio» y la oleada en los alrededores (tiempo extra: 25 s al empezar y 8 s por foco). Solo se ha comprobado con robots.
@@ -64,6 +64,10 @@ Queda de la Gasolinera:
 
 Queda de la Cocina:
 - [ ] Jugar a mano los seis cuidados, los cinco juegos secretos y «Cada cosa a su cubo», en móvil y con mando.
+- [ ] Una oleada en los alrededores.
+
+Queda del Centro de datos:
+- [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos y «El cielo de Cometa», en móvil y con mando.
 - [ ] Una oleada en los alrededores.
 
 Cada uno de los otros tres mapas necesita:
@@ -162,7 +166,6 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.59 | Centro de datos con ecosistema |
 | 0.60 | Fundidora completa, con ecosistema |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.

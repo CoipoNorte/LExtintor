@@ -1,5 +1,6 @@
 import type { RabbitRig } from "./npc";
 import { KITCHEN_FRIENDS, KITCHEN_HABITS, KITCHEN_HAUNTS } from "./sites/kitchenOutskirts";
+import { SERVER_FRIENDS, SERVER_HABITS, SERVER_HAUNTS } from "./sites/serverOutskirts";
 import { VILLAGE_FRIENDS, VILLAGE_HABITS, VILLAGE_HAUNTS } from "./sites/gasOutskirts";
 
 /**
@@ -20,6 +21,7 @@ const MOBILE: ReadonlySet<Gesture> = new Set(["nod", "scratch", "salute"]);
 /** Cada costumbre: el gesto y lo que se le escapa en voz baja al hacerlo. */
 type Custom = [Gesture, ...string[]];
 export const HABITS: Record<string, Custom[]> = {
+  ...(SERVER_HABITS as unknown as Record<string, Custom[]>),
   ...(KITCHEN_HABITS as unknown as Record<string, Custom[]>),
   ...(VILLAGE_HABITS as unknown as Record<string, Custom[]>),
   // Campamento
@@ -91,14 +93,14 @@ const ANYONE: Custom[] = [["stretch"], ["scratch"], ["lookout"], ["yawn"], ["thi
 
 /** Adónde les gusta ir a cada rato, por si hay alguno cerca. */
 export const HAUNTS: Record<string, string[]> = {
-  ...VILLAGE_HAUNTS, ...KITCHEN_HAUNTS,
+  ...VILLAGE_HAUNTS, ...KITCHEN_HAUNTS, ...SERVER_HAUNTS,
   "Miga": ["grill", "picnic"], "Pepa": ["grill", "campfire"], "Tomás": ["log", "picnic"], "Tino": ["log", "tree"], "Nube": ["bridge", "flower"], "Rita": ["canoe", "flower"],
   "Pipo": ["target", "ball"], "Boni": ["ball", "picnic"], "Maní": ["log", "tent"], "Trufa": ["tent", "log"], "Lola": ["flower", "rock"], "Chispa": ["bridge", "tower"],
   "Bruno": ["fishing", "canoe"], "Bruma": ["fishing", "rock"], "Ceniza": ["log", "campfire"], "Coco": ["log", "stump"],
 };
 /** Amistades, y lo que se dicen al encontrarse: primero quien llega. */
 export const FRIENDS: Array<[string, string, string, string]> = [
-  ...VILLAGE_FRIENDS, ...KITCHEN_FRIENDS,
+  ...VILLAGE_FRIENDS, ...KITCHEN_FRIENDS, ...SERVER_FRIENDS,
   ["Miga", "Pepa", "¿Has tocado mi sal?", "¿Tu sal? ¡Mi sal!"], ["Pepa", "Miga", "Prueba esto y calla.", "Mmm… no pienso decir nada."],
   ["Pipo", "Boni", "¿Te sabes el del extintor?", "¡Ja, ja! ¡Que no me lo cuentes!"], ["Boni", "Pipo", "Toc, toc.", "¿Quién es? No, espera, que me río."],
   ["Maní", "Trufa", "¿Siesta?", "Siesta."], ["Trufa", "Maní", "He soñado que dormía.", "Qué envidia."],

@@ -41,7 +41,7 @@ export const GOALS: Record<string, Goal> = {
   pizza: { token: "gorro", marks: [35, 65, 90] }, tray: { token: "gorro", marks: [35, 70, 95] },
   ants: { token: "mariquita", marks: [8, 24, 45] },
   matcha: { token: "rosa", marks: [50, 75, 92] }, tennis: { token: "volantin", marks: [25, 55, 85] }, pingpong: { token: "uva", marks: [15, 35, 50] }, falcon: { token: "araucaria", marks: [200, 500, 1000] },
-  forge: { token: null, marks: [60, 180, 380] }, maze: { token: "chip", marks: [60, 180, 450] },
+  stars: { token: "chip", marks: [20, 50, 85] }, forge: { token: null, marks: [60, 180, 380] }, maze: { token: "chip", marks: [60, 180, 450] },
   wires: { token: "chip", marks: [24, 60, 110] }, breakers: { token: "chip", marks: [24, 50, 85] }, air: { token: "chip", marks: [16, 40, 70] }, thermal: { token: "chip", marks: [30, 80, 130] }, coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
 };
 export const MEDALS = ["", "Bronce", "Plata", "Oro"] as const;

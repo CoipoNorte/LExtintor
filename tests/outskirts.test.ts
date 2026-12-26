@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { FIGURES, figureAt, lookTime, STARS, starsOf, strokes } from "../src/game/arcade/stars";
 import { nextScrap, patience, SCRAPS, SORT, sortPoints, type Scrap } from "../src/game/arcade/sort";
 import { alive, DRIFT_POINTS, driftSpeed, nextDrift, STREAM } from "../src/game/arcade/stream";
 import { Builder } from "../src/game/builder";
@@ -13,7 +14,7 @@ import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
 import { wildReach } from "../src/game/wildPlaces";
 
-describe.each(["gasolinera", "cocina"] as const)("alrededores de %s", (id) => {
+describe.each(["gasolinera", "cocina", "servidores"] as const)("alrededores de %s", (id) => {
   const level = generateScenarioLevel(id);
   const out = siteOf(id)!.out!;
   const solids = levelColliders(level);
@@ -106,4 +107,23 @@ it("cada cosa a su cubo: acertar da medalla y elegir al azar, no", () => {
   expect(medal("sort", good)).toBeGreaterThanOrEqual(2);
   expect(medal("sort", slow)).toBeGreaterThanOrEqual(1);
   expect(medal("sort", random)).toBe(0);
+});
+
+it("el cielo de Cometa: cada figura se puede trazar y recordarla da medalla", () => {
+  for (const f of FIGURES) { const path = strokes(f); expect(Math.max(...path)).toBeLessThan(starsOf(f).length); for (let i = 1; i < path.length; i++) expect(path[i]).not.toBe(path[i - 1]); }
+  const play = (pace: number, hit: number) => {
+    let [left, points, done] = [STARS.seconds as number, 0, 0];
+    while (left > 0) {
+      const n = strokes(figureAt(done)).length;
+      left -= lookTime(n) + pace;
+      for (let i = 1; i < n && left > 0;) { left -= pace; if (Math.random() < hit) { points++; i++; } else { left -= STARS.wrong + 0.7; points = Math.max(0, points - 1); } }
+      if (left > 0) { points += n - 1; done++; left -= 1; }
+    }
+    return points;
+  };
+  const mean = (pace: number, hit: number) => Array.from({ length: 60 }, () => play(pace, hit)).reduce((a, b) => a + b) / 60;
+  const [good, random] = [mean(0.55, 0.95), mean(0.4, 0.15)];
+  console.log(JSON.stringify({ stars: good, random }));
+  expect(medal("stars", good)).toBeGreaterThanOrEqual(2);
+  expect(medal("stars", random)).toBe(0);
 });
