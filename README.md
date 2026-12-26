@@ -96,6 +96,8 @@ El joystick, el extintor y el botón de calmar conservan un `pointerId` independ
 - **Música por zona**: además del tema principal y el del bosque, praderas (andina), bosque antiguo, pisos 11 a 20 y pisos 21 a 30. Se sintetiza en `src/game/zoneMusic.ts`.
 - **Nube Oscura**: la trama de la empresa dueña del edificio se cuenta en los diálogos, el tablón de normas, los correos y la sala de juntas (`src/game/nubeLore.ts`).
 - **Interacción por objetos** (`src/game/interact.ts`): el botón de cambio elige con qué objeto o vecino; si ese objeto ofrece varias cosas, un diálogo pregunta cuál. Quien ofrece algo solo declara la acción y su dueño (`owner`); `gatherThings` las junta. Los textos están en `src/game/interactText.ts`.
+- **Degustación** (`src/game/arcade/tasting.ts`): al acabar café, matcha, sopa o sándwich, el personaje lo prueba en primer plano y opina según la nota. Las frases están en `tastingLines.ts`.
+- **Dormir**: en cualquier cama o al acampar, el personaje se tumba, cambia la luz y se levanta solo (`NAP` y `bedSpot` en `officeLife.ts`).
 - **Frutas**: `treeFruit` (`landFurniture.ts`) decide la fruta de cada árbol, y la usan tanto el dibujo como lo que cae al regarlo.
 - **Mochila**: en los mapas especiales, junto a la pausa (tecla I). Reúne el bolsillo, los emblemas, las colecciones y las medallas (`BackpackModal.tsx`).
 - **Mapa del Forestal**: se acerca con dos dedos, rueda o botones, y se arrastra (`MapView.tsx`).

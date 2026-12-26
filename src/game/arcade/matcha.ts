@@ -29,6 +29,7 @@ const SAYS: Record<string, string[]> = {
 export class MatchaBar extends BrewBar {
   readonly id = "matcha" as const;
   protected readonly steps = MATCHA_STEPS;
+  protected readonly dish = "matcha" as const;
   private flora: RabbitRig;
   private joy = 0;
   private shock = 0;

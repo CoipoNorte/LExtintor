@@ -20,6 +20,7 @@ const AT = { mill: -5, fire: -2.3, drip: 0.6, jug: 3.1, cup: 5.4 };
 export class CoffeeBar extends BrewBar {
   readonly id = "coffee" as const;
   protected readonly steps = STEPS;
+  protected readonly dish = "coffee" as const;
   private started = false;
   private flow = 0;
   private inBand = 0;

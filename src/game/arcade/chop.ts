@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { strokeDistance, type Point } from "./carrots";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
+import { tasteOf } from "./tastingLines";
 
 /**
  * A cortar: en la cocina todo sale volando y se corta en el aire de un gesto.
@@ -196,6 +197,7 @@ export class ChopShop extends Arcade {
     this.closeStreak();
     const record = this.host.keep("chop", this.score);
     this.finish(`${this.score} puntos y ${this.served === 1 ? "un pedido" : `${this.served} pedidos`}.${record ? " ¡Récord de la cocina!" : ""}`, this.score >= 15);
+    this.taste("soup", tasteOf(this.score, [15, 25, 35]));
     this.tell("Cazuela", this.score >= 35 ? "Tú has nacido con delantal. No me lo discutas." : "Bien, bien. Mañana, sopa de trozos grandes.");
   }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Puntos", value: String(this.score) }, { label: "Pedido", value: `${this.order.left} ${this.order.left === 1 ? VEGS[this.order.kind].name : VEGS[this.order.kind].many}` }]; }

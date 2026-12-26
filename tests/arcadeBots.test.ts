@@ -1,6 +1,10 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Builder } from "../src/game/builder";
 import { openArcade, type ArcadeHost, type ArcadeId } from "../src/game/arcade";
+import { TASTING, type Dish, type Taste } from "../src/game/arcade/tastingLines";
+
+// Los personajes pintan alguna textura; aquí basta con un lienzo de mentira.
+vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 
 /** Partidas jugadas por un robot: ninguna se atasca y ganar depende de jugar bien. */
 interface Loose { [key: string]: any } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -62,4 +66,23 @@ it("café y matcha: tocando sin mirar se llega al final con su nota", () => {
     expect(run.over, id).toBe(true);
     expect(run.score, id).toBeLessThanOrEqual(100);
   }
+});
+
+it("cada receta se prueba al acabar y el comentario depende de cómo quedó", () => {
+  const cook = (id: ArcadeId, end: (g: Loose) => void) => {
+    const host = { mobile: true, builder: new Builder(true), heroId: "cream", heroKind: "mouse", heroName: "Momo", pal: null, best: {}, keep: () => false, sfx: nothing, nature: nothing, bell: nothing, buzz: nothing, speak: nothing } as unknown as ArcadeHost;
+    const game = openArcade(id, host) as unknown as Loose;
+    end(game);
+    const said = new Set<string>();
+    for (let t = 0; t < 9; t += 1 / 30) { game.update(1 / 30); if (game.meal?.told && game.voice?.name === "Momo") said.add(game.voice.text); }
+    const { meal, camera } = game;
+    expect(meal.scene.bites, id).toBeGreaterThanOrEqual(3);
+    expect(camera.position.x, "la cámara mira a quien come").toBeGreaterThan(70);
+    game.dispose();
+    return [meal.dish, meal.taste, [...said]] as [Dish, Taste, string[]];
+  };
+  const brew = (total: number) => (g: Loose) => { g.step = g.steps.length - 1; g.total = total; g.advance(); };
+  const runs = [cook("coffee", brew(20)), cook("coffee", brew(96)), cook("matcha", brew(80)), cook("chop", (g) => { g.score = 40; g.end(); }), cook("stack", (g) => { g.layers = 8; g.end(); })];
+  expect(runs.map(([dish, taste]) => `${dish} ${taste}`)).toEqual(["coffee 0", "coffee 3", "matcha 2", "soup 3", "sandwich 2"]);
+  for (const [dish, taste, said] of runs) { expect(said, dish).toHaveLength(1); expect(TASTING[dish][taste]).toContain(said[0]); }
 });

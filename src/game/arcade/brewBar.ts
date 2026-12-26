@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import type { Builder } from "../builder";
 import { Arcade, clamp, type ArcadeHost } from "./stage";
+import { tasteOf, type Dish } from "./tastingLines";
+
+export { cup, saucer } from "./cups";
 
 /**
  * Lo común de las bebidas que se preparan paso a paso (café y matcha): una
@@ -33,6 +36,7 @@ export abstract class BrewBar extends Arcade {
   protected abstract work(id: string, dt: number, press: boolean): void;
   protected abstract dress(id: string, dt: number): void;
   protected abstract close(total: number): string;
+  protected abstract readonly dish: Dish;
   /** Por dónde sale el vapor y cuánto, o null. */
   protected abstract vapor(id: string): { x: number; y: number; z: number; much: number } | null;
 
@@ -108,6 +112,7 @@ export abstract class BrewBar extends Arcade {
     if (this.step < this.steps.length) { this.hint = this.steps[this.step].hint; return; }
     const record = this.host.keep(this.id, this.total);
     this.finish(`${this.total} de 100. ${this.close(this.total)}${record ? " ¡Tu mejor taza!" : ""}`, this.total >= 50);
+    this.taste(this.dish, tasteOf(this.total, [50, 75, 92]));
   }
   private puff(from: { x: number; y: number; z: number; much: number } | null) {
     this.steam.forEach((m, i) => {
@@ -129,14 +134,6 @@ export function jar(b: Builder, g: THREE.Object3D, x: number, y: number, z: numb
   b.cylinder(g, x, y + h * 0.93, z, r * 0.8, h * 0.15, "#c99a63");
   b.soft(g, x, y + h * 0.4, z + r * 0.97, r * 1.05, h * 0.26, 0.03, "#fff6e2", 0.02);
 }
-/** Taza o cuenco con grosor: se ve por dentro. */
-export function cup(b: Builder, g: THREE.Object3D, x: number, y: number, z: number, foot: number, rim: number, h: number, color: string, inside: string) {
-  b.lathe(g, x, y, z, [[0, 0], [foot * 0.8, 0], [foot * 0.86, h * 0.07], [foot, h * 0.12], [rim * 0.92, h * 0.55], [rim, h], [rim * 0.95, h * 1.025], [rim * 0.9, h]], color);
-  // La cara de dentro mira al revés que la de fuera.
-  b.lathe(g, x, y, z, [[rim * 0.9, h], [rim * 0.83, h * 0.55], [foot * 0.7, h * 0.18], [0.001, h * 0.15]], inside);
-}
-/** Plato con borde levantado. */
-export const saucer = (b: Builder, g: THREE.Object3D, x: number, y: number, z: number, r: number, color: string) => b.lathe(g, x, y, z, [[0, 0], [r * 0.55, 0], [r * 0.62, 0.02], [r, 0.1], [r * 0.99, 0.125], [r * 0.6, 0.05], [0, 0.04]], color);
 /** Hornillo de hierro con parrilla. */
 export function burner(b: Builder, g: THREE.Object3D, x: number, z: number) {
   b.lathe(g, x, 0, z, [[0.66, 0], [0.7, 0.05], [0.66, 0.17], [0.58, 0.21], [0.2, 0.19], [0, 0.19]], "#4d4b52");

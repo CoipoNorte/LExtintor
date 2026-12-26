@@ -155,7 +155,7 @@ test("la canoa lleva hasta el segundo mirador", async ({ page }) => {
   expect(await engine(page, (e) => e.player.z)).toBeGreaterThan(18);
 });
 
-test("acampar cambia el día por la noche y al revés", async ({ page }) => {
+test("acampar es acostarse en la cama de la carpa, y al despertar ha cambiado la luz", async ({ page }) => {
   await camp(page);
   for (const night of [true, false]) {
     await goTo(page, "tent");
@@ -166,8 +166,13 @@ test("acampar cambia el día por la noche y al revés", async ({ page }) => {
     }).toPass();
     await page.waitForTimeout(300);
     await button(page, "Sí, acampar").click();
+    // Se le ve tumbado antes de que cambie la luz, y después se levanta solo.
+    type Bed = { rig: { root: { rotation: { x: number }; position: { y: number } } }; office: { spot: object | null } | null; place: string; changePlace(to: string): void };
+    const bed = <T,>(run: (e: Bed) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
+    await expect.poll(() => bed((e) => e.place === "tent" && e.rig.root.rotation.x < -1.2 && e.rig.root.position.y > 0.5), { intervals: [100] }).toBe(true);
     await expect.poll(() => engine(page, (e) => e.night)).toBe(night);
-    await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(false);
+    await expect.poll(() => bed((e) => !e.office!.spot && Math.abs(e.rig.root.rotation.x) < 0.1)).toBe(true);
+    await bed((e) => e.changePlace("camp"));
   }
 });
 

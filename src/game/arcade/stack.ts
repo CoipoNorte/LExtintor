@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Arcade, pick, type ArcadeHost } from "./stage";
+import { tasteOf } from "./tastingLines";
 
 /** El sándwich imposible: cada capa pasa de largo y hay que soltarla justo encima. Lo que sobresale, se cae. */
 export const STACK = { width: 2.6, thick: 0.3, perfect: 0.09, swing: 3.1, speed: 2.1 };
@@ -22,6 +23,8 @@ export class SandwichTower extends Arcade {
   private slabs: Slab[] = [{ x: 0, w: STACK.width }];
   private top = 0.42;
   private layers = 0;
+  /** Colores de lo que lleva, de abajo arriba: es el que se prueba al final. */
+  private filling: string[] = [];
   private perfects = 0;
   private run = 0;
   private live: { mesh: THREE.Group; kind: (typeof LAYERS)[number]; phase: number } | null = null;
@@ -111,6 +114,7 @@ export class SandwichTower extends Arcade {
     this.slabs.push(spot.slab);
     this.top += live.kind.thick;
     this.layers++;
+    this.filling.push(live.kind.color);
     if (spot.perfect) {
       this.perfects++; this.run++;
       this.host.sfx("pickup", 0.6); this.host.buzz(12);
@@ -133,6 +137,7 @@ export class SandwichTower extends Arcade {
   private end() {
     const record = this.host.keep("stack", this.score);
     this.finish(`${this.layers} capas, ${this.perfects} perfectas.${record && this.layers ? " ¡El más alto hasta hoy!" : ""}`, this.layers >= 5);
+    this.taste("sandwich", tasteOf(this.layers, [3, 7, 12]), this.filling);
     this.tell("Pimienta", pick(["Se ha caído con mucha dignidad.", "Lo de arriba era decoración. ¡A comer!", "Garbanzo ya viene. Lo ha olido."]));
   }
   protected stats() { return [{ label: "Capas", value: String(this.layers) }, { label: "Perfectas", value: String(this.perfects) }, { label: "Mejor", value: String(Math.max(this.host.best.stack ?? 0, this.score)) }]; }

@@ -8,15 +8,6 @@ Reglas que siguen valiendo:
 
 > En pausa: los cuatro mapas nuevos esperan a que el usuario lo diga.
 
-# Pedido del 26-12-2026: probar lo que se cocina
-
-- [ ] Al acabar Café, Matcha, ¡A cortar! (sopa) y Sándwich gigante, primer plano del personaje bebiendo o comiendo lo que preparó.
-- [ ] Comentario suyo según cómo quedó: flojo, pasable, bueno o perfecto.
-
-# Pedido del 26-12-2026: dormir en la cama
-
-- [ ] Al dormir para que pase el día o la noche, el personaje se recuesta en la cama (o en el saco) y se ve tumbado.
-
 # Pedido del 26-12-2026: un solo Forestal
 
 - [ ] Unir Forestal y Pradera en un único mapa grande, ampliando la Pradera hasta la medida del Forestal.
@@ -167,14 +158,14 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.41 | Base común y Gasolinera jugable |
-| 0.42 | Gasolinera completa |
-| 0.43 | Cocina jugable |
-| 0.44 | Cocina completa |
-| 0.45 | Centro de datos jugable |
-| 0.46 | Centro de datos completo |
-| 0.47 | Fundidora jugable |
-| 0.48 | Fundidora completa |
+| 0.42 | Base común y Gasolinera jugable |
+| 0.43 | Gasolinera completa |
+| 0.44 | Cocina jugable |
+| 0.45 | Cocina completa |
+| 0.46 | Centro de datos jugable |
+| 0.47 | Centro de datos completo |
+| 0.48 | Fundidora jugable |
+| 0.49 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 
@@ -182,7 +173,7 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 
 - Los cuatro mapas están abiertos desde el principio.
 - El centro de datos es de Nube Oscura: al completarlo se consiguen las pruebas que salvan el bosque de Lola.
-- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.41 (base común y Gasolinera jugable).
+- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.42 (base común y Gasolinera jugable).
 
 ## Para retomar
 

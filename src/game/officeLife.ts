@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { AudioEngine } from "./audio";
 import type { FxLayer } from "./fx";
 import { blocksPoint, type Rect } from "./geometry";
@@ -18,7 +19,15 @@ import { TENT_THEMES } from "./tentLevel";
 export type OfficePlay = "chair" | "cook" | "disco" | "chess" | "cookie" | "read" | "plant" | "lamp" | "cooler" | "papers" | "files" | "mail" | "fridge" | "art"
   | "warm" | "coffee" | "terrarium" | "trophies" | "map" | "rest" | "dream" | "gear" | "stew" | "cask" | "tower";
 export interface OfficeSpot { kind: OfficePlay; /** Solo en los cuadros. */ art?: WallArtDef; item: FurnitureDef; x: number; z: number }
-export interface OfficePose { eating: boolean; sit: boolean; dancing: boolean; reach: boolean }
+export interface OfficePose { eating: boolean; sit: boolean; /** Tumbado en una cama. */ lie: boolean; dancing: boolean; reach: boolean }
+
+/** Dormir: cuándo se cierran los ojos, cuándo cambia la luz y cuándo se despierta. */
+export const NAP = { doze: 1.1, turn: 3, wake: 4.1 };
+/** Sitio de quien se acuesta: cabeza en la almohada y pies hacia fuera. En la litera, arriba, donde se le ve. */
+export function bedSpot(bed: FurnitureDef) {
+  const along = 0.66 - (bed.d / 2 - 0.28);
+  return { x: bed.x + Math.sin(bed.rot) * along, z: bed.z + Math.cos(bed.rot) * along, lift: bed.kind === "bunk" ? 1.54 : bed.h * 1.04 + 0.2, facing: bed.rot };
+}
 
 interface Spot { x: number; z: number; lift: number; facing: number }
 interface Worker { x: number; z: number; vx: number; vz: number; facing: number; seed: number }
@@ -72,7 +81,7 @@ const LABELS: Record<OfficePlay, string> = {
 /** Lo que dura cada gesto, en segundos. Sentarse no tiene fin: se deja al andar. */
 const SPAN: Record<OfficePlay, number> = {
   chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.25, cooler: 3, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3, art: 5,
-  warm: 6, coffee: 4.6, terrarium: 5, trophies: 4, map: 4, rest: 0.3, dream: 4.5, gear: 4.5, stew: 4.2, cask: 3.6, tower: 4,
+  warm: 6, coffee: 4.6, terrarium: 5, trophies: 4, map: 4, rest: 5, dream: 4.5, gear: 4.5, stew: 4.2, cask: 3.6, tower: 4,
 };
 const DISCO = [0xff5f8a, 0x5fd0ff, 0xffd84d, 0x8fe08a, 0xc08bff];
 
@@ -218,7 +227,20 @@ export class OfficeLife {
       case "map": this.say("Mapa del bosque", pick(INDOOR_LINES.map), 4); break;
       case "dream": this.say("Atrapasueños", pick(INDOOR_LINES.dream), 4.5); break;
       case "gear": this.say(host.level.layoutName, pick(GEAR_LINES[TENT_THEMES[spot.item.variant] ?? "viajero"]), 4.5); audio.sfx("thud", 0.25); break;
-      case "rest": break;
+      case "rest": {
+        const bed = bedSpot(spot.item);
+        this.sitOn(spot.item, bed);
+        // La manta lo tapa hasta el pecho, con el embozo blanco doblado y cayendo por los lados.
+        const wide = spot.item.w + 0.04;
+        this.food = this.piece(new RoundedBoxGeometry(wide, 0.44, 1.05, 4, 0.16), "#e8806a");
+        this.food.position.set(bed.x + Math.sin(bed.facing) * 0.2, bed.lift + 0.06, bed.z + Math.cos(bed.facing) * 0.2);
+        this.piece(new RoundedBoxGeometry(wide + 0.02, 0.45, 0.17, 4, 0.08), "#fff6e4", this.food).position.z = -0.47;
+        for (const z of [-0.12, 0.22]) this.piece(new RoundedBoxGeometry(wide + 0.012, 0.452, 0.07, 4, 0.034), "#f6c667", this.food).position.z = z;
+        this.food.rotation.y = bed.facing;
+        this.food.visible = false;
+        this.say("A dormir", pick(["Solo cierro los ojos un momentito…", "Cinco minutos. O hasta que cambie el cielo.", "La almohada ha ganado. Buenas…"]), 2.6);
+        break;
+      }
       case "tower": { const play = TOWER_PLAYS[spot.item.kind]; this.say(play.title, pick(play.lines), play.span); audio.sfx(play.sound, 0.5); break; }
       case "stew": this.say("Olla gigante", pick(["Tres vueltas a la derecha, una a la izquierda. Ya soy del oficio.", "Aquí cabe un campamento entero. De hombros para abajo.", "Huele a que hoy nadie se queda con hambre."]), 4.2); break;
       case "cask": this.say("Barrica", pick(["Pego la oreja. Dentro alguien piensa muy despacio.", "Huele a madera, a uva y a no tener prisa.", "Toc, toc. No contesta. Está madurando."]), 3.6); audio.sfx("thud", 0.4); break;
@@ -254,6 +276,16 @@ export class OfficeLife {
         audio.sfx("click", 0.9);
         break;
     }
+  }
+
+  /** Se acuesta en la cama más cercana del sitio. Falso si no hay ninguna. */
+  turnIn(): boolean {
+    const { player } = this.host;
+    const [bed] = this.spots.filter((s) => s.kind === "rest").sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+    if (!bed) return false;
+    Object.assign(player, this.exitFrom(bed.item));
+    this.start(bed);
+    return true;
   }
 
   /** Pide dejarlo. De una silla se baja con un saltito, por delante si hay sitio. */
@@ -318,7 +350,8 @@ export class OfficeLife {
     if (!this.spot) return null;
     const { kind } = this.spot;
     return {
-      sit: this.seat !== null && !this.hop?.leaving && this.lift > 0.3,
+      sit: kind !== "rest" && this.seat !== null && !this.hop?.leaving && this.lift > 0.3,
+      lie: kind === "rest" && !this.hop && this.time < NAP.wake,
       dancing: kind === "disco" || kind === "tower" && TOWER_PLAYS[this.spot.item.kind].move === "dance",
       eating: kind === "cookie" && this.time > 0.5 || kind === "cook" && this.time > 3.1 || kind === "coffee" && this.time > 0.8 && this.time % 1.6 < 0.7,
       reach: kind === "tower" && TOWER_PLAYS[this.spot.item.kind].move === "reach" || kind === "warm" || kind === "coffee" || kind === "gear" || kind === "stew" || kind === "plant" || kind === "files" || kind === "mail" || kind === "cook" && this.time <= 3.1,
@@ -359,9 +392,11 @@ export class OfficeLife {
         return;
       }
     }
-    if (kind === "rest" && time >= SPAN.rest) {
-      this.stop();
-      host.rest?.();
+    if (kind === "rest") {
+      this.food!.visible = time > 0.8 && time < NAP.wake;
+      if (time > NAP.doze && time < NAP.wake && beat(0.55)) host.puffs.spawn(player.x - Math.sin(player.facing) * 0.6, this.lift + 0.35, player.z - Math.cos(player.facing) * 0.6, 0.12, 0.32, 0, 1.3, 0xffffff, 0.04, 0.12, 0.5);
+      if (time >= NAP.turn && time - dt < NAP.turn) host.rest?.();
+      if (time >= SPAN.rest) this.leave();
       return;
     }
     if (kind === "coffee" && this.food) {

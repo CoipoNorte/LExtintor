@@ -29,7 +29,7 @@ import { DERBY_LINES, GUEST_NAMES } from "./trailLines";
  * Este módulo lleva la lógica y sus objetos; el motor le presta el mundo.
  */
 export type CampSpotKind = "fire" | "grill" | "archery" | "fishing" | "sit" | "tower" | "canoe" | "tent" | "arcade" | "gallery" | "race" | "birds" | "bees" | "picnic" | "paddles" | "clouds" | "altar";
-type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "sleep" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop" | "act";
+type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop" | "act";
 
 export interface ActivityHud {
   kind: CampSpotKind;
@@ -106,8 +106,8 @@ export interface CampHost {
   footstep: (x: number, z: number, volume: number) => void;
   /** Personajes del mapa que se pueden reconocer con los binoculares. */
   people: () => Array<{ x: number; z: number; name: string }>;
-  toggleNight: () => void;
-  enterTent: (tent: FurnitureDef) => void;
+  /** `sleep`: directo a la cama. */
+  enterTent: (tent: FurnitureDef, sleep?: boolean) => void;
   isNight: () => boolean;
   /** Abre un minijuego con escenario propio. */
   arcade?: (id: ArcadeId) => void;
@@ -276,8 +276,8 @@ export class CampLife {
       cheer: this.joy > 0 && !(this.phase === "taste" && this.time < 1.3),
       hold: this.phase === "roast" || this.phase === "fish" && this.cast !== "rest",
       sit: this.phase === "sit" || this.phase === "slide" || this.phase === "sail",
-      walk: this.phase === "walk" && this.walkers[0]?.path.length ? 0.72 : this.phase === "climb" || this.phase === "descend" ? 0.6 : this.phase === "sleep" && this.time < 0.45 ? 0.5 : 0,
-      hidden: this.firstPerson || (this.phase === "sleep" && this.time > 0.45),
+      walk: this.phase === "walk" && this.walkers[0]?.path.length ? 0.72 : this.phase === "climb" || this.phase === "descend" ? 0.6 : 0,
+      hidden: this.firstPerson,
     };
   }
 
@@ -451,17 +451,11 @@ export class CampLife {
       this.launch();
       return true;
     }
-    if (id === "tent-enter") {
+    if (id === "tent-enter" || id === "camp-sleep") {
       const { item } = this.spot!;
       this.spot = null;
       host.closeTalk();
-      host.enterTent(item);
-    } else if (id === "camp-sleep") {
-      host.closeTalk();
-      this.begin();
-      const { item } = this.spot!;
-      host.player.facing = item.rot + Math.PI;
-      this.set("sleep");
+      host.enterTent(item, id === "camp-sleep");
     } else if (id === "tower-watch") {
       host.closeTalk();
       this.startWatch();
@@ -749,7 +743,6 @@ export class CampLife {
       case "act": this.act?.update(dt, { pressed: this.pressed, held: this.held, drag: this.drag, move }); if (this.act) this.lift = this.act.lift; break;
       case "watch": this.watch(dt, move); break;
       case "sail": this.sail(dt); break;
-      case "sleep": this.sleep(dt); break;
     }
     this.pressed = this.released = false;
     this.drag.x = this.drag.y = 0;
@@ -1582,28 +1575,6 @@ export class CampLife {
     const shore = z > 0 ? { x: x - 1.8, z: 20.1 } : { x: x + 2, z: -10 };
     this.finish(host.blocked(shore.x, shore.z, 0.3) ? this.beside(shore.x, shore.z, 0.8) : shore);
     this.say("arrive");
-  }
-
-  // ------------------------------------------------------------------ acampar
-  private sleep(dt: number) {
-    const { host } = this;
-    const { item } = this.spot!;
-    const k = clamp(this.time / 0.45, 0, 1);
-    const mouth = { x: item.x + Math.sin(item.rot) * (item.d / 2 + 0.35), z: item.z + Math.cos(item.rot) * (item.d / 2 + 0.35) };
-    host.player.x = this.back!.x + (mouth.x - this.back!.x) * k;
-    host.player.z = this.back!.z + (mouth.z - this.back!.z) * k;
-    if (this.time >= 1.5 && this.time - dt < 1.5) {
-      host.fade();
-      host.toggleNight();
-      host.audio.sfx("rescue");
-    }
-    if (this.time > 2.2) {
-      const out = { x: item.x + Math.sin(item.rot) * (item.d / 2 + 0.75), z: item.z + Math.cos(item.rot) * (item.d / 2 + 0.75) };
-      this.finish(host.blocked(out.x, out.z, 0.3) ? this.beside(item.x, item.z, 2) : out);
-      host.player.facing = item.rot;
-      this.joy = 1.4;
-      this.say(host.isNight() ? "night" : "morning");
-    }
   }
 
   // ------------------------------------------------------------------ interfaz

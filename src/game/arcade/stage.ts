@@ -7,6 +7,8 @@ import type { HeroId, HeroKind } from "../hero";
 import { mergeSolid } from "../mergeSolid";
 import type { RabbitCostume } from "../npc";
 import type { RabbitLook } from "../rabbitCast";
+import { Tasting } from "./tasting";
+import { TASTING, type Dish, type Taste } from "./tastingLines";
 
 /**
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
@@ -119,6 +121,7 @@ export abstract class Arcade {
     this.flash = Math.max(0, this.flash - dt);
     if (this.flash === 0 && !this.over) this.result = null;
     this.play(dt);
+    this.updateTasting(dt);
     this.updateBits(dt);
     this.updateVoice(dt);
     const { input } = this;
@@ -171,6 +174,31 @@ export abstract class Arcade {
     this.overAt = this.time;
     this.result = { text, tone: good ? "good" : "soft" };
     this.host.sfx(good ? "clear" : "rescue", 0.7);
+  }
+
+  private meal: { dish: Dish; taste: Taste; layers: readonly string[]; wait: number; scene: Tasting | null; told: boolean } | null = null;
+  /** Al acabar una receta, quien juega la prueba en primer plano y opina según cómo quedó. */
+  protected taste(dish: Dish, taste: Taste, layers: readonly string[] = []) {
+    this.meal = { dish, taste, layers: [...layers], wait: 1.5, scene: null, told: false };
+  }
+  private updateTasting(dt: number) {
+    const { meal, host } = this;
+    if (!meal || (meal.wait -= dt) > 0) return;
+    if (!meal.scene) {
+      const drink = meal.dish !== "sandwich";
+      meal.scene = new Tasting({
+        mobile: host.mobile, builder: host.builder, heroId: host.heroId, bake: (build, parent) => this.bake(build, parent),
+        burst: (...args) => this.burst(...args), sound: () => (drink ? host.nature("plop", 0.3) : host.sfx("cheese", 0.35)),
+      }, this.scene, meal.dish, meal.taste, meal.layers);
+      this.keep(meal.scene.rig);
+      this.frame = { v: 32, h: 30 };
+      this.resize(this.camera.aspect);
+    }
+    meal.scene.update(dt, this.camera);
+    if (meal.told || !meal.scene.tasted) return;
+    meal.told = true;
+    host.sfx(meal.taste >= 2 ? "rescue" : meal.taste ? "pickup" : "thud", 0.5);
+    this.tell(host.heroName, pick(TASTING[meal.dish][meal.taste]));
   }
 
   /** Comenta quien acompaña; a solas, silencio o el propio personaje. */

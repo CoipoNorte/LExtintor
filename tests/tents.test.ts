@@ -4,6 +4,7 @@ import { levelColliders } from "../src/game/level";
 import { NavGrid } from "../src/game/navgrid";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { generateTentLevel, TENT_D, TENT_THEMES, TENT_W, tentThemes } from "../src/game/tentLevel";
+import { bedSpot } from "../src/game/officeLife";
 import { shoulderShift } from "../src/game/viewCam";
 
 it("ninguna carpa del campamento repite dueño", () => {
@@ -37,5 +38,20 @@ it("sobre el hombro, el cuerpo entero cabe hasta en un teléfono estrecho", () =
     const shift = Math.abs(shoulderShift(0.6, 3.1, 58, aspect));
     const half = Math.tan((58 * Math.PI) / 360) * aspect * 3.1;
     expect(shift + 0.4, `aspecto ${aspect}`).toBeLessThan(half + 0.02);
+  }
+});
+
+it("en cada carpa donde se acampa hay una cama, y la cabeza cae en la almohada", () => {
+  const level = generateScenarioLevel("forest");
+  const themes = new Set([...tentThemes(level).values()].filter((theme) => theme !== "flora"));
+  expect(themes.size).toBeGreaterThan(4);
+  for (const theme of themes) {
+    const bed = generateTentLevel(theme).furniture.find((f) => f.kind === "cot" || f.kind === "bunk");
+    expect(bed, theme).toBeTruthy();
+    const at = bedSpot(bed!);
+    // La cabeza queda 0,66 por detrás de los pies.
+    const along = (at.x - bed!.x) * Math.sin(bed!.rot) + (at.z - bed!.z) * Math.cos(bed!.rot) - 0.66;
+    expect(along, theme).toBeCloseTo(-(bed!.d / 2 - 0.28), 5);
+    expect(at.lift, theme).toBeGreaterThan(bed!.kind === "bunk" ? 1.3 : bed!.h);
   }
 });

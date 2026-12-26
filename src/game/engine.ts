@@ -5048,12 +5048,12 @@ export class GameEngine {
   }
 
   /** Entrar o salir de un sitio: el telón tapa el montaje. El aro conserva su destello. */
-  private travel(place: Place, tent: FurnitureDef | null = null) {
+  private travel(place: Place, tent: FurnitureDef | null = null, sleep = false) {
     if (this.veil.busy) return;
     if (place === "ancient" || this.place === "ancient") { this.changePlace(place, tent); return; }
     const title = tent?.kind === "lodge" ? lodgeName(tent.variant) : tent ? tentName(tent, this.level) : place === "cabin" ? "Casona" : place === "trail" ? "Sendero del Arroyo" : "Campamento";
     this.resetInput();
-    this.veil.cover(title, () => { if (!this.disposed && this.scenarioId) this.changePlace(place, tent); });
+    this.veil.cover(title, () => { if (this.disposed || !this.scenarioId) return; this.changePlace(place, tent); if (sleep) this.office?.turnIn(); });
   }
 
   private cabinDoor(): { x: number; z: number } | null {
@@ -7539,12 +7539,8 @@ export class GameEngine {
       route: (from, to) => this.nav?.path(from, to) ?? null,
       footstep: (x, z, volume) => this.footstep(x, z, volume),
       people: () => this.npcs.map((n) => ({ x: n.x, z: n.z, name: n.camperTrait === undefined ? n.name : n.name.replace(/^Conejo /, "") })),
-      toggleNight: () => {
-        this.night = !this.night;
-        this.applyLight();
-      },
       isNight: () => this.night,
-      enterTent: (tent) => this.travel("tent", tent),
+      enterTent: (tent, sleep) => this.travel("tent", tent, sleep),
       arcade: (id) => this.playArcade(id),
       invite: (name) => this.invite(name),
       trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
@@ -8014,13 +8010,14 @@ export class GameEngine {
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.chasing && this.viewCam.mode === "first");
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
-    this.recline(this.rig.root, !!free?.lie, dt);
+    this.recline(this.rig.root, !!free?.lie || !!deed?.lie, dt);
     if (this.cheer > 0) this.cheer -= dt;
     if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     this.rig.animate(
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
         sit: free?.sit || deed?.sit,
+        asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,

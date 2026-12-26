@@ -50,6 +50,8 @@ export interface RatPose {
   eating?: boolean;
   /** Sentado, con los pies colgando hacia delante. */
   sit?: boolean;
+  /** Con los ojos cerrados. */
+  asleep?: boolean;
 }
 
 const OUTLINE_VERT = /* glsl */ `
@@ -766,7 +768,7 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   }
   if (rig.blinkLeft > 0) rig.blinkLeft -= dt;
   const shock = pose.heat || pose.blocked;
-  const targetY = rig.blinkLeft > 0 ? 0.12 : shock ? 1.28 : pose.cheer ? 0.55 : 1;
+  const targetY = pose.asleep ? 0.08 : rig.blinkLeft > 0 ? 0.12 : shock ? 1.28 : pose.cheer ? 0.55 : 1;
   rig.eyes.scale.y += (targetY - rig.eyes.scale.y) * Math.min(1, dt * 30);
   rig.eyes.scale.x = shock ? 1.15 : 1;
 
