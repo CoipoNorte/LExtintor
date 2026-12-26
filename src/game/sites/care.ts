@@ -10,6 +10,8 @@ import type { TokenId } from "../tokens";
 export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest";
 export interface CareSet {
   id: string; title: string; giver: string;
+  /** Rótulo de su capítulo en la escena final. */
+  scene: string;
   /** Lo que pide, y lo que dice al terminar. */
   ask: string; done: string;
   label: string; name: string;

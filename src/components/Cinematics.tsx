@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { savePhoto } from "@/game/photo";
 import { Cinematic3D, type CinematicKind } from "@/game/cinematics3d";
 import { heroInfo, type HeroId } from "@/game/hero";
+import type { EndingHud } from "@/game/sites/ending";
 
 const INTRO_MS = 6000;
 
@@ -74,6 +75,20 @@ export function FlightTitle({ kind, onSkip }: { kind: keyof typeof FLIGHTS; onSk
         {steps.length > 0 && <ol>{steps.map((step, i) => <li key={step} style={{ animationDelay: `${0.9 + i * 1.3}s` }}><b>{i + 1}</b>{step}</li>)}</ol>}
       </div>
       <button type="button" className="cine-skip" onClick={(event) => { event.stopPropagation(); onSkip(); }}>Saltar ›</button>
+    </div>
+  );
+}
+
+/** Rótulos de la escena final de un mapa: un capítulo por cuidado. Un toque pasa al siguiente. */
+export function EndingTitle({ title, line, step, of, last, onNext, onSkip }: EndingHud & { onNext: () => void; onSkip: () => void }) {
+  return (
+    <div className="flight flight--ending" role="dialog" aria-label="Escena final" onClick={onNext}>
+      <div className="flight-card" key={step} aria-live="polite">
+        <h2>{title}</h2>
+        <p>{line}</p>
+        <div className="flight-dots" aria-hidden="true">{Array.from({ length: of }, (_, i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>
+      </div>
+      <button type="button" className="cine-skip" onClick={(event) => { event.stopPropagation(); onSkip(); }}>{last ? "Terminar ›" : "Saltar ›"}</button>
     </div>
   );
 }

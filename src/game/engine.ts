@@ -22,6 +22,7 @@ import { Acting, EMOTES, meetEyes } from "./expression";
 import { PLAYABLES, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
+import { castMarks, chaptersOf, Ending, type EndingHud, type Mark } from "./sites/ending";
 import { EXTINGUISHER_ORDER, misuseOf } from "./extinguishers";
 import { ELBOW, slide, stepAside, YIELD } from "./bodies";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
@@ -269,7 +270,9 @@ export interface HudState {
   /** Qué haría el botón de cambio, si hay más de una cosa a mano. */
   promptAlt: string | null;
   /** Vuelo de presentación en marcha. */
-  flight: FlightKind | null;
+  flight: FlightKind | "ending" | null;
+  /** Rótulo de la escena final de un mapa, si es lo que se ve. */
+  ending: EndingHud | null;
   promptAt: { x: number; z: number } | null;
   streak: number;
   hint: string;
@@ -735,7 +738,9 @@ export class GameEngine {
   /** Opción elegida con el botón de cambio; se olvida al alejarse. */
   private promptChoice: string | null = null;
   private balls: Balls | null = null;
-  private flight: Flight | null = null;
+  private flight: Flight | Ending | null = null;
+  /** Reparto de la escena final y dónde estaba cada cual antes. */
+  private cast: { marks: Map<GameNpc, Mark>; was: Map<GameNpc, Mark & { y?: number }>; hero: Mark; night: boolean; prize: HeroId } | null = null;
   /** Altura del suelo bajo los pies y salto a los troncos. */
   private stepY = 0;
   private stepV = 0;
@@ -1252,6 +1257,7 @@ export class GameEngine {
     this.site = null;
     this.care?.dispose();
     this.care = this.buddy = null;
+    this.cast = null;
     this.spinners = [];
     this.riverPaint = [];
     this.hasWater = false;
@@ -3829,6 +3835,70 @@ export class GameEngine {
     if (this.npcs.find((n) => n.name === name)?.roams) list.push(this.buddy?.name === name ? { id: "buddy-bye", label: "Seguir por mi cuenta" } : { id: "buddy-go", label: "¿Damos un paseo?" });
     return list;
   }
+  /** La escena final: un paseo por lo cuidado y todo el mundo a la plaza. */
+  private startEnding() {
+    const out = this.siteDef?.out;
+    if (!out || this.level.wing || this.cast) return;
+    const was = new Map(this.npcs.map((n) => [n, { x: n.x, z: n.z, facing: n.facing, y: n.y }] as const));
+    this.cast = { marks: new Map(), was, hero: { x: this.player.x, z: this.player.z, facing: this.player.facing }, night: this.night, prize: out.finale.hero as HeroId };
+    this.player.vx = this.player.vz = 0;
+    for (const npc of this.npcs) { npc.vx = npc.vz = 0; npc.habit?.stop(); }
+    this.flight = new Ending(chaptersOf(out, this.level.furniture));
+    this.stageChapter();
+  }
+  /** Coloca al reparto del capítulo y devuelve a los del anterior. */
+  private stageChapter() {
+    const { cast, flight } = this;
+    if (!cast || !(flight instanceof Ending)) return;
+    const { chapter } = flight;
+    for (const npc of cast.marks.keys()) Object.assign(npc, cast.was.get(npc));
+    cast.marks.clear();
+    const lead = this.npcs.find((n) => n.name === chapter.who);
+    const group = chapter.crowd ? [lead, ...this.npcs.filter((n) => n !== lead)] : [lead];
+    const [hero, ...marks] = castMarks(chapter, group.length + 1, (x, z) => this.nav?.nearestFree(x, z) ?? null);
+    if (hero) Object.assign(this.player, hero);
+    group.forEach((npc, i) => { const mark = marks[i]; if (npc && mark) { cast.marks.set(npc, mark); Object.assign(npc, mark, { y: 0 }); } });
+    this.runFade(true);
+    if (chapter.crowd) { this.dimEnding(true); audio.sfx("rescue"); } else audio.sfx("clear", 0.5);
+    this.emitHud();
+  }
+  private dimEnding(night: boolean) {
+    if (this.night === night) return;
+    this.night = night;
+    this.applyLight();
+    // El cielo de fondo se rehace con la luz nueva.
+    this.setHorizon(false);
+  }
+  /** Un toque pasa al capítulo siguiente. */
+  nextScene() {
+    if (!(this.flight instanceof Ending) || this.flight.time < 0.5) return;
+    this.flight.next();
+    if (this.flight.done) this.skipFlight(); else this.stageChapter();
+  }
+  private updateEnding(ending: Ending, dt: number) {
+    const { step, time } = ending;
+    ending.update(dt);
+    if (ending.done) { this.skipFlight(); return; }
+    if (ending.step !== step) { this.stageChapter(); return; }
+    const { chapter } = ending;
+    // Primero se mira; luego se celebra.
+    const at = (s: number) => time < s && ending.time >= s;
+    if (ending.time > 1.3) this.cheer = Math.max(this.cheer, 0.2);
+    if (at(1.3)) this.burstConfetti(chapter.at.x, 0.6, chapter.at.z, chapter.crowd ? 40 : 14);
+    if (chapter.crowd) for (const [s, side] of [[3, -3], [4.6, 3], [6.4, 0]] as const) if (at(s)) this.burstConfetti(chapter.at.x + side, 1.6, chapter.at.z - 1.5, 34);
+  }
+  /** Todo vuelve a su sitio, y se entrega el premio también si se saltó. */
+  private closeEnding() {
+    const { cast } = this;
+    if (!cast) return;
+    this.cast = null;
+    for (const [npc, was] of cast.was) { Object.assign(npc, was); npc.vx = npc.vz = 0; }
+    Object.assign(this.player, cast.hero);
+    this.player.vx = this.player.vz = 0;
+    this.dimEnding(cast.night);
+    this.actionCooldown = 0.6;
+    this.callbacks.onUnlock(cast.prize);
+  }
   private chooseCareDialogue(id: string, npc: GameNpc): boolean {
     const { care, careBook: book } = this;
     const out = this.siteDef?.out;
@@ -3847,11 +3917,10 @@ export class GameEngine {
       if (set.suit) this.callbacks.onUnlock(set.suit as HeroId);
     } else if (set) { care.task = set; say(set.ask, [{ id: "close", label: "¡Voy!" }]); }
     else if (id === "care-finale") {
-      this.cheer = 1;
-      this.burstConfetti(this.player.x, 1.4, this.player.z, 40);
-      audio.sfx("rescue");
-      say(out.finale.text);
-      this.callbacks.onUnlock(out.finale.hero as HeroId);
+      say(out.finale.text, [{ id: "care-scene", label: "Ver lo que cuidamos" }]);
+    } else if (id === "care-scene") {
+      this.closeScenarioDialogue();
+      this.startEnding();
     } else if (id === "buddy-go") {
       this.buddy = npc;
       this.buddyWay.next = 0;
@@ -6773,10 +6842,12 @@ export class GameEngine {
   /** Termina la presentación: destello blanco y a jugar. */
   skipFlight() {
     if (!this.flight) return;
+    const scene = this.cast;
     this.flight = null;
     this.resetInput();
     this.runFade(true);
     audio.sfx("clear");
+    if (scene) { this.closeEnding(); this.updateCamera(0, true); this.emitHud(); return; }
     this.updateCamera(0, true);
     if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
     this.emitHud();
@@ -7424,8 +7495,8 @@ export class GameEngine {
       return;
     }
     if (running && this.flight) {
-      this.flight.update(dt);
-      if (this.flight.done) this.skipFlight();
+      if (this.flight instanceof Ending) this.updateEnding(this.flight, dt);
+      else { this.flight.update(dt); if (this.flight.done) this.skipFlight(); }
     } else if (running) {
       if (!this.inDialogue) this.elapsed += dt;
       const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
@@ -8763,7 +8834,9 @@ export class GameEngine {
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
       const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
-      if ((helper || npc === this.guest) && !talking) {
+      const mark = this.cast?.marks.get(npc);
+      if (mark) npc.facing = mark.facing;
+      else if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
       } else if (talking || greet || npc === this.safeTalk || npc === this.waking?.npc || this.attends(npc)) {
         npc.facing = this.angleLerp(npc.facing, talking ? this.talkAngle(npc, this.player) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
@@ -8782,7 +8855,7 @@ export class GameEngine {
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
-      const action = talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const action = mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
@@ -8794,7 +8867,7 @@ export class GameEngine {
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
       if (npc.coin) {
-        npc.coin.visible = !scared && !this.scenarioDialogue && !this.scenarioWaveActive && !this.camp?.active && npc !== this.guest;
+        npc.coin.visible = !scared && !this.cast && !this.scenarioDialogue && !this.scenarioWaveActive && !this.camp?.active && npc !== this.guest;
         npc.coin.position.y = 1.42 + Math.sin(t * 2.2 + npc.seed * 50) * 0.05;
         // Gira como una moneda de verdad.
         npc.coin.scale.set(0.34 * (0.35 + 0.65 * Math.abs(Math.cos(t * 1.3 + npc.seed * 20))), 0.34, 1);
@@ -10197,6 +10270,7 @@ export class GameEngine {
       promptLabel: this.promptLabel,
       promptAlt: this.promptAlt,
       flight: this.flight?.kind ?? null,
+      ending: this.flight instanceof Ending ? this.flight.hud : null,
       promptAt: this.promptTarget,
       streak: this.streak,
       hint,

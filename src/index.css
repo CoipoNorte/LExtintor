@@ -1019,6 +1019,10 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .flight-card ol { display: flex; justify-content: center; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 .flight-card li { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 99px; background: #d9e8ef; font-size: 14px; font-weight: 700; animation: flightCard .5s ease-out both; }
 .flight-card li b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2c6e8f; color: #fff; font-size: 12px; }
+.flight-card p { margin: 6px 0 0; font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.flight-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.flight-dots i { width: 8px; height: 8px; border-radius: 50%; background: #dccfb4; }
+.flight-dots i.on { background: #ed6a36; }
 @keyframes flightBar { from { transform: scaleY(0); } }
 @keyframes flightCard { from { opacity: 0; translate: 0 14px; } }
 @media (orientation: landscape) and (max-height: 520px) { .flight-card { bottom: calc(9% + 8px); padding: 8px 18px; } }

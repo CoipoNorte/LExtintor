@@ -33,7 +33,7 @@ export interface Outskirts {
   care: CareSet[];
   secrets: Secret[];
   /** Quien cierra la historia cuando todo está cuidado, y lo que dice. */
-  finale: { who: string; text: string; hero: string };
+  finale: { who: string; text: string; hero: string; /** Rótulo de la escena final, en la plaza. */ scene: string };
 }
 
 const inside = (r: Rect, x: number, z: number, pad: number) => Math.abs(x - r.x) < r.w / 2 + pad && Math.abs(z - r.z) < r.d / 2 + pad;

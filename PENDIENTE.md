@@ -94,8 +94,10 @@ La Gasolinera, la Cocina, el Centro de datos y la Fundidora no son solo un edifi
 Queda de la Gasolinera:
 - [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos, «Arroyo limpio» y la oleada en los alrededores (tiempo extra: 25 s al empezar y 8 s por foco). Solo se ha comprobado con robots.
 - [ ] Mirar el rendimiento en el iPad: el mapa es unas cinco veces más grande.
-- [ ] Una escena animada para el final de Doña Brasa: hoy es un diálogo con confeti.
+- [x] Una escena animada para el final (pedida el 26-12-2026, hecha en la 0.63), en los cuatro mapas: la cámara visita cada rincón cuidado, con quien lo pidió, y acaba con todo el vecindario en la plaza al anochecer.
 - [x] Las aspas de los molinos giran (0.58).
+
+- [ ] Ver la escena final llegando a ella jugando, y en vertical; en la Cocina y el Centro de datos solo la cubren las pruebas automáticas.
 
 Queda de la Cocina:
 - [ ] Jugar a mano los seis cuidados, los cinco juegos secretos y «Cada cosa a su cubo», en móvil y con mando.
@@ -207,6 +209,7 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 | Versión | Contenido |
 |---|---|
 | 0.62 | Rediseño de los cuatro mapas de trabajo: mundo abierto e interiores aparte (hecho) |
+| 0.63 | Escena animada del final en los cuatro mapas (hecho) |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

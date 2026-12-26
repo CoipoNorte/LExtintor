@@ -59,7 +59,7 @@ import SettingsModal from "@/components/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/viewCam";
 import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
-import { FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
+import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
 import DebugMenu from "@/components/DebugMenu";
@@ -100,6 +100,7 @@ const DEFAULT_HUD: HudState = {
   promptKind: null,
   promptAlt: null,
   flight: null,
+  ending: null,
   nearExtinguisher: false,
   promptAt: null,
   spraying: false,
@@ -988,7 +989,8 @@ export default function App() {
             />
           )}
 
-          {screen === "playing" && hud.flight && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
+          {screen === "playing" && hud.ending && <EndingTitle {...hud.ending} onNext={() => engineRef.current?.nextScene()} onSkip={() => engineRef.current?.skipFlight()} />}
+          {screen === "playing" && hud.flight && hud.flight !== "ending" && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
 
           {screen === "intro" && (
             <IntroCinematic hero={hero} onDone={finishIntro} />
