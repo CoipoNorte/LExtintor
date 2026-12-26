@@ -14,7 +14,7 @@ Reglas que siguen valiendo:
 
 ## Diseño
 
-**Mapa único (0.41).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
+**Mapa único (0.42).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
 
 - Los encargos de Flora, la abeja y la música miran hoy si `place === "trail"`: pasan a mirar en qué zona se está.
 - El guardado no cambia de claves.
@@ -158,14 +158,14 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.42 | Base común y Gasolinera jugable |
-| 0.43 | Gasolinera completa |
-| 0.44 | Cocina jugable |
-| 0.45 | Cocina completa |
-| 0.46 | Centro de datos jugable |
-| 0.47 | Centro de datos completo |
-| 0.48 | Fundidora jugable |
-| 0.49 | Fundidora completa |
+| 0.43 | Base común y Gasolinera jugable |
+| 0.44 | Gasolinera completa |
+| 0.45 | Cocina jugable |
+| 0.46 | Cocina completa |
+| 0.47 | Centro de datos jugable |
+| 0.48 | Centro de datos completo |
+| 0.49 | Fundidora jugable |
+| 0.50 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 
@@ -173,7 +173,7 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 
 - Los cuatro mapas están abiertos desde el principio.
 - El centro de datos es de Nube Oscura: al completarlo se consiguen las pruebas que salvan el bosque de Lola.
-- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.42 (base común y Gasolinera jugable).
+- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.43 (base común y Gasolinera jugable).
 
 ## Para retomar
 

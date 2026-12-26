@@ -7,7 +7,7 @@ import { LORE_TALK } from "./nubeLore";
 export const MORE_TALK: Record<string, string[]> = {
   // Líderes y cuerpo de bomberos del Forestal
   Nickolai: [
-    "¿Has visto mi cabaña, arriba, junto al viñedo? No está desordenada. Está… estratégicamente repartida.",
+    "¿Has visto mi cabaña, arriba a la derecha, cruzando el arroyo? No está desordenada. Está… estratégicamente repartida.",
     "Felipito me trajo ayer un calcetín. ¡Mío! De hace dos inviernos. Es un halcón de Chicureo: no olvida NADA.",
     "Entre tú y yo: Felipito manda en casa. Yo solo pago el alquiler.",
     "¡Ja, ja! Le pedí a Felipito que ordenara la leña. La ordenó. En el tejado.",

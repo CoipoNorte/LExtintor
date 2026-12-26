@@ -97,6 +97,7 @@ El joystick, el extintor y el botón de calmar conservan un `pointerId` independ
 - **Nube Oscura**: la trama de la empresa dueña del edificio se cuenta en los diálogos, el tablón de normas, los correos y la sala de juntas (`src/game/nubeLore.ts`).
 - **Interacción por objetos** (`src/game/interact.ts`): el botón de cambio elige con qué objeto o vecino; si ese objeto ofrece varias cosas, un diálogo pregunta cuál. Quien ofrece algo solo declara la acción y su dueño (`owner`); `gatherThings` las junta. Los textos están en `src/game/interactText.ts`.
 - **Degustación** (`src/game/arcade/tasting.ts`): al acabar café, matcha, sopa o sándwich, el personaje lo prueba en primer plano y opina según la nota. Las frases están en `tastingLines.ts`.
+- **Choques entre personajes** (`src/game/bodies.ts`): se resbala alrededor de los vecinos; si se insiste, se apartan. Calmar y cambiar de extintor piden medio segundo de botón (`HOLD_TIME`).
 - **Dormir**: en cualquier cama o al acampar, el personaje se tumba, cambia la luz y se levanta solo (`NAP` y `bedSpot` en `officeLife.ts`).
 - **Frutas**: `treeFruit` (`landFurniture.ts`) decide la fruta de cada árbol, y la usan tanto el dibujo como lo que cae al regarlo.
 - **Mochila**: en los mapas especiales, junto a la pausa (tecla I). Reúne el bolsillo, los emblemas, las colecciones y las medallas (`BackpackModal.tsx`).

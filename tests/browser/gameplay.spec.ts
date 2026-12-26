@@ -50,7 +50,7 @@ test("un conejo se calma con E, no con el chorro, y el guardado lo recuerda", as
   await page.waitForTimeout(500);
   await page.keyboard.up("Space");
   expect(await page.evaluate((n) => window.__engine.npcs.find((x) => x.id === n)!.state, id)).toBe("panic");
-  // Un toque no basta: hay que mantener un segundo.
+  // Un toque no basta: hay que mantener medio segundo.
   await page.keyboard.press("KeyE", { delay: 150 });
   await page.waitForTimeout(300);
   expect(await page.evaluate((n) => window.__engine.npcs.find((x) => x.id === n)!.state, id)).toBe("panic");
@@ -111,4 +111,28 @@ test("la escalera solo sube al pulsar E, no al pisarla", async ({ page }) => {
   await expect(page.getByText("Planta 01 despejada")).toBeVisible();
   await button(page, "Subir al piso 02").click();
   await expect.poll(async () => (await savedRun(page))?.floor).toBe(2);
+});
+
+test("no se atraviesa a los vecinos: se choca, y si se insiste se apartan", async ({ page }) => {
+  await startRun(page);
+  const seen = await page.evaluate(() => {
+    type P = { x: number; z: number; y?: number; vx: number; vz: number; rig: { root: { visible: boolean } } };
+    const e = window.__engine as unknown as { npcs: P[]; player: P; colliders: unknown[]; debris: unknown[]; stepTime: number; tryMove(dx: number, dz: number): void };
+    const npc = e.npcs[0];
+    // Sin muebles de por medio, para medir solo el choque.
+    const [solids, debris, before] = [e.colliders, e.debris, { x: npc.x, z: npc.z }];
+    e.colliders = []; e.debris = []; e.npcs.splice(1);
+    Object.assign(npc, { x: 0, z: 0, vx: 0, vz: 0 }); Object.assign(e.player, { x: -1.5, z: 0.02 });
+    let nearest = 9;
+    for (let i = 0; i < 12; i++) { e.stepTime = 0.016; e.tryMove(0.08, 0); nearest = Math.min(nearest, Math.hypot(e.player.x - npc.x, e.player.z - npc.z)); }
+    const stopped = e.player.x;
+    for (let i = 0; i < 60; i++) { e.tryMove(0.06, 0); nearest = Math.min(nearest, Math.hypot(e.player.x - npc.x, e.player.z - npc.z)); }
+    const out = { nearest, stopped, after: e.player.x, moved: Math.hypot(npc.x, npc.z) };
+    e.colliders = solids; e.debris = debris; Object.assign(npc, before);
+    return out;
+  });
+  expect(seen.nearest).toBeGreaterThan(0.55);
+  expect(seen.stopped, "se para delante").toBeLessThan(-0.5);
+  expect(seen.moved, "el vecino se hace a un lado").toBeGreaterThan(0.2);
+  expect(seen.after, "y se acaba pasando").toBeGreaterThan(0.5);
 });

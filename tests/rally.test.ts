@@ -85,6 +85,8 @@ it("el terrario queda a la derecha de la puerta y los muebles con juego están e
   const terrarium = cabin.furniture.find((f) => f.kind === "terrarium")!;
   expect([terrarium.x, terrarium.z]).toEqual([TERRARIUM.x, TERRARIUM.z]);
   expect(terrarium.x).toBeGreaterThan(0.7);
+  // La maqueta del mapa parecía un segundo terrario y estorbaba junto a la cocina.
+  expect(cabin.furniture.filter((f) => ["terrarium", "campmap"].includes(f.kind)).length).toBe(1);
   expect(cabin.depth / 2 - terrarium.z).toBeLessThan(2.6);
   expect(generateLodgeLevel(2).furniture.some((f) => PLAYABLES[f.kind]?.game === "falcon")).toBe(true);
   expect(generateLodgeLevel(0).furniture.some((f) => PLAYABLES[f.kind]?.game === "pingpong")).toBe(true);

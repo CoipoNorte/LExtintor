@@ -48,6 +48,8 @@ export const LAND_PATHS: Line[] = [
   [[0, -21], [0.4, -25.5], [-1.4, -30], [-8.6, -33.2]],
   [[0.4, -25.5], [8, -28.4], [18, -31.6], [27, -35.6], [36, -33], [41, -24], [42, -12], [39.4, -3], [36, 0.8], [30, 0]],
   [[-8.6, -33.2], [-22, -35], [-34.4, -36.2], [-37.4, -37], [-41, -31], [-41.4, -17], [-38.4, -7.4], [-37, 0], [-30, 0]],
+  // El senderito a la puerta de Nickolai.
+  [[36, -33], [35.8, -36.4]],
   // A los lados: los frutales y el prado.
   [[36, 0.8], [41, 3.4], [43.2, 7.6], [42.4, 14], [40, 21], [35.6, 25.4], [31.4, 30], [31.6, 35.4]],
   [[-37, 0], [-41.6, 5], [-41, 14], [-43, 23], [-40.6, 32], [-32.2, 36.6], [-24, 36.6], [-20.2, 33.8], [-12, 33.4]],
@@ -66,14 +68,14 @@ const FORDS: Array<{ brook: number; x: number; z: number }> = [
 export type LandId = "vinedo" | "cocina" | "huerta" | "frutales" | "prado" | "cabana";
 /** Nombres que se leen en el mapa. */
 export const LANDMARKS: Array<{ id: LandId | "campamento" | "sendero"; name: string; x: number; z: number }> = [
-  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "cabana", name: "Cabaña de Nickolai", x: 21, z: -41.6 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Al sendero", x: 0, z: 40 },
+  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "cabana", name: "Cabaña de Nickolai", x: 35.8, z: -42.6 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Al sendero", x: 0, z: 40 },
   { id: "frutales", name: "Frutales", x: 42, z: -8 }, { id: "cocina", name: "Cocina", x: -12, z: 27 }, { id: "huerta", name: "Huerta", x: 41, z: 33 },
 ];
 
 export const WINERY = { x: -10.4, z: -37.2, w: 5, d: 3.6 };
 export const COOKHOUSE = { x: -13.4, z: 29, w: 6.2, d: 4 };
-/** Cabaña de Nickolai y Felipito, apartada y con vistas al viñedo. */
-export const FOX_DEN = { x: 19.6, z: -37.2, w: 4.6, d: 3.4 };
+/** Cabaña de Nickolai y Felipito: al otro lado del arroyo, para no confundirla con la bodega. */
+export const FOX_DEN = { x: 35.8, z: -39, w: 4.6, d: 3.4 };
 export const FRUIT_TREES: Array<{ x: number; z: number; fruit: number }> = [
   { x: 37.4, z: -17.6, fruit: 0 }, { x: 46.4, z: -18.4, fruit: 1 }, { x: 47, z: -12.4, fruit: 2 }, { x: 37, z: -10.6, fruit: 3 }, { x: 46.2, z: -6, fruit: 0 }, { x: 47.4, z: 0.8, fruit: 1 },
   { x: -46.6, z: 4.4, fruit: 2 }, { x: -36.6, z: 9.4, fruit: 0 }, { x: -47, z: 16.4, fruit: 3 }, { x: -36.8, z: 18, fruit: 1 },

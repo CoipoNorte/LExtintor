@@ -512,7 +512,7 @@ function TouchControls({
               event.currentTarget.setPointerCapture(event.pointerId);
               rescueId.current = event.pointerId;
               setCalming(true);
-              // Cambiar de extintor y calmar piden mantenerlo un segundo: lo cuenta el motor.
+              // Cambiar de extintor y calmar piden mantenerlo medio segundo: lo cuenta el motor.
               callbacks.current.onRescue(true);
               navigator.vibrate?.(10);
             }}

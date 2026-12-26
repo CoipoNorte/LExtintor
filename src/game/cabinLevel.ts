@@ -33,8 +33,6 @@ export function generateCabinLevel(): LevelDef {
   // Dormitorio del este y cocina del oeste.
   add("bunk", CABIN_W / 2 - 0.85, 0.65, 1.15, 2.3, 1.7);
   add("counter", west + 0.62, 1.4, 2.2, 0.8, 0.9, { rot: Math.PI / 2 });
-  // Mapa del bosque y equipo junto a la entrada.
-  add("campmap", -2.45, 1.75, 1.7, 0.9, 0.85);
   // El gran terrario de los minijuegos: lo primero que se ve a la derecha al entrar.
   add("terrarium", TERRARIUM.x, TERRARIUM.z, 1.75, 1, 1.15, { variant: 1 });
   add("plant", west + 0.6, north + 0.6, 0.6, 0.6, 1, { variant: 2 });

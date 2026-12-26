@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { blocksPoint } from "../src/game/geometry";
-import { BROOKS, brookStreams, CROSSING, FRUIT_TREES, LAND, LAND_PATHS, LAND_SPOTS } from "../src/game/campLands";
+import { BROOKS, brookStreams, CROSSING, FRUIT_TREES, LAND, LAND_PATHS, LAND_SPOTS, FOX_DEN, WINERY } from "../src/game/campLands";
 import { levelColliders } from "../src/game/level";
 import { NavGrid } from "../src/game/navgrid";
 import { riverAt, riverNear } from "../src/game/river";
@@ -86,4 +86,13 @@ it("se cae de pie al saltar un arroyo, y los postes de los arcos no se atraviesa
     const reach = Math.max(1.1, f.w / 2 - 0.2);
     expect(blocksPoint(colliders, f.x + Math.cos(f.rot) * reach, f.z - Math.sin(f.rot) * reach, 0.1)).toBe(true);
   }
+});
+
+it("la casa de Nickolai queda al otro lado del arroyo, lejos de la bodega, y se llega por el camino", () => {
+  expect(FOX_DEN.x - WINERY.x).toBeGreaterThan(40);
+  const brook = brookStreams()[1].samples(0.3).filter((p) => Math.abs(p.z - FOX_DEN.z) < 3);
+  expect(brook.every((p) => p.x < FOX_DEN.x - FOX_DEN.w / 2 - 2)).toBe(true);
+  const door = { x: FOX_DEN.x, z: FOX_DEN.z + FOX_DEN.d / 2 + 0.7 };
+  expect(blocksPoint(colliders, door.x, door.z, 0.3)).toBe(false);
+  expect(new NavGrid(level.width, level.depth, colliders).path(level.playerStart, door)).not.toBeNull();
 });

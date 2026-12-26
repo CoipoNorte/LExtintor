@@ -16,6 +16,7 @@ import { PLAYABLES, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
 import { EXTINGUISHER_ORDER, misuseOf } from "./extinguishers";
+import { ELBOW, slide, stepAside, YIELD } from "./bodies";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
@@ -592,7 +593,7 @@ const MAX_FIRES = 12;
 /** Donde juegan los niños de las pistolas de agua. */
 const WATER_SPOT = { x: -2.6, z: 3.4 };
 /** Segundos de botón para calmar a alguien o cambiar de extintor. */
-const HOLD_TIME = 1;
+const HOLD_TIME = 0.5;
 /** Tecla para cambiar entre varias interacciones. */
 export const SWAP_KEY = "KeyQ";
 const MAX_CHEESES = 3;
@@ -1397,6 +1398,7 @@ export class GameEngine {
     this.stepY = this.stepV = 0;
     this.grounded = true;
     this.leap = null;
+    this.shove = null;
     this.soakAt = null;
     if (scenario) this.nav = new NavGrid(level.width, level.depth, this.colliders);
     if (!scenario) this.buildPortalMarkings();
@@ -6228,7 +6230,7 @@ export class GameEngine {
     if (this.isNearExtinguisher()) this.swapHeld = true;
     else this.cycleExtinguisher();
   }
-  /** Calmar a alguien y cambiar de extintor piden un segundo de botón. */
+  /** Calmar a alguien y cambiar de extintor piden medio segundo de botón. */
   private updateHold(dt: number, current: PromptOption | null) {
     const act = this.interactHeld || this.pad.a;
     const swap = this.swapHeld || this.pad.y || this.pad.lb;
@@ -7016,6 +7018,7 @@ export class GameEngine {
     const wasNearHeat = this.nearHeat;
     this.updateCombat(dt);
     this.updateNpcs(dt);
+    this.keepApart(dt);
     this.updateInteractables(dt);
     if (this.phase !== "playing") return;
 
@@ -7690,6 +7693,7 @@ export class GameEngine {
     const kv = 1 - Math.exp(-20 * dt);
     this.player.vx += (dx - this.player.vx) * kv;
     this.player.vz += (dz - this.player.vz) * kv;
+    this.stepTime = dt;
     this.tryMove(this.player.vx * dt, this.player.vz * dt);
     this.updateStep(dt);
     const moving = Math.hypot(this.player.vx, this.player.vz);
@@ -7739,9 +7743,45 @@ export class GameEngine {
     return { x, y };
   }
 
+  /** Contra quién se empuja y desde cuándo. */
+  private shove: { npc: GameNpc; time: number } | null = null;
+  /** El paso que queda al chocar con los vecinos. Si se insiste, se hacen a un lado. */
+  private bump(dx: number, dz: number): [number, number] {
+    const { player } = this;
+    const step = Math.hypot(dx, dz);
+    if (step < 1e-5 || this.climbY > 0) return [dx, dz];
+    const stubborn = this.shove && this.shove.time > YIELD.through ? this.shove.npc : null;
+    const others = this.npcs.filter((n) => n !== stubborn && n.rig.root.visible && !this.field.leads(n));
+    const at = slide(player, { x: player.x + dx, z: player.z + dz }, others);
+    if (!at.hit) {
+      // Al que se le deja pasar por encima sigue contando hasta separarse.
+      if (this.shove && Math.hypot(this.shove.npc.x - player.x, this.shove.npc.z - player.z) > ELBOW + 0.12) this.shove = null;
+      return [dx, dz];
+    }
+    const time = (this.shove?.npc === at.hit ? this.shove.time : 0) + this.stepTime;
+    this.shove = { npc: at.hit, time };
+    if (time > YIELD.aside) this.giveWay(at.hit, this.stepTime * 1.5);
+    return [at.x - player.x, at.z - player.z];
+  }
+  private giveWay(npc: GameNpc, step: number) {
+    const to = stepAside(npc, this.player, step);
+    if (!this.blocked(to.x, npc.z, 0.28)) npc.x = to.x;
+    if (!this.blocked(npc.x, to.z, 0.28)) npc.z = to.z;
+  }
+  /** Quien camina hacia el jugador lo rodea en vez de meterse dentro. */
+  private keepApart(dt: number) {
+    if (this.climbY > 0) return;
+    for (const npc of this.npcs) {
+      if (npc.y || Math.hypot(npc.vx, npc.vz) < 0.05 || npc === this.shove?.npc || this.field.leads(npc)) continue;
+      if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < ELBOW) this.giveWay(npc, dt * 3.6);
+    }
+  }
+
+  private stepTime = 0;
   private tryMove(dx: number, dz: number) {
     const r = 0.3;
     const free = (x: number, z: number) => !this.blocked(x, z, r) || this.inPassage(x, z);
+    [dx, dz] = this.bump(dx, dz);
     const nx = this.player.x + dx;
     if (free(nx, this.player.z)) this.player.x = nx;
     else this.player.vx *= 0.3;
