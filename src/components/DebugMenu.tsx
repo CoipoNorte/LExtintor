@@ -52,7 +52,7 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
 
   return (
     <Modal wide label="Modo debug">
-      <MenuHeader icon={BugIcon} title="Panel de pruebas" subtitle={building ? "Edificio" : scenario ? "Forestal" : "Tutorial"} onClose={onClose} />
+      <MenuHeader icon={BugIcon} title="Panel de pruebas" subtitle={building ? "Edificio" : scenario ? scenario.name : "Tutorial"} onClose={onClose} />
       <div className="mt-3 space-y-2.5">
         {building && (
           <MenuSection title="Piso" icon={StairsIcon}>
@@ -80,9 +80,9 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
               <button type="button" className="pill" onClick={() => onCalm(false)}>Apagar todo</button>
               {building && <button type="button" className="pill" onClick={() => onCalm(true)}>Apagar y calmar</button>}
               {scenario && <button type="button" className="pill" onClick={onNight}>Día / noche</button>}
-              {scenario && <button type="button" className="pill" onClick={() => onTravel("camp")}>Campamento</button>}
-              {scenario && <button type="button" className="pill" onClick={() => onTravel("cabin")}>Casona</button>}
-              {scenario && <button type="button" className="pill" onClick={() => onTravel("meadow")}>Pradera</button>}
+              {scenario && !scenario.site && <button type="button" className="pill" onClick={() => onTravel("camp")}>Campamento</button>}
+              {scenario && !scenario.site && <button type="button" className="pill" onClick={() => onTravel("cabin")}>Casona</button>}
+              {scenario && !scenario.site && <button type="button" className="pill" onClick={() => onTravel("meadow")}>Pradera</button>}
             </div>
           </MenuSection>
         )}
@@ -91,20 +91,20 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
             <GamePicker games={[...LAND_GAMES, ...HOUSE_GAMES]} onPlay={onPlay} />
           </MenuSection>
         )}
-        {scenario && <MenuSection title="Actividades del campamento"><VisitPicker onVisit={onVisit} /></MenuSection>}
+        {scenario && !scenario.site && <MenuSection title="Actividades del campamento"><VisitPicker onVisit={onVisit} /></MenuSection>}
 
         {scenario && (
           <>
             <MenuSection title="Empezar oleada" icon={FlameIcon}>
               <div className="debug-row">
-                {(getScenario("forest")?.waves ?? []).map((size) => <button key={size} type="button" className="pill" onClick={() => onWave(size)}>{size} focos</button>)}
+                {(getScenario(scenario.id)?.waves ?? []).map((size) => <button key={size} type="button" className="pill" onClick={() => onWave(size)}>{size} focos</button>)}
               </div>
             </MenuSection>
-            <MenuSection title="Desafío contra Nickolai" icon={FoxIcon}>
+            {!scenario.site && <MenuSection title="Desafío contra Nickolai" icon={FoxIcon}>
               <div className="debug-row">
                 {DUEL_LEVELS.map((level) => <button key={level.id} type="button" className="pill" onClick={() => onDuel(level.id)}>{level.name}</button>)}
               </div>
-            </MenuSection>
+            </MenuSection>}
           </>
         )}
 

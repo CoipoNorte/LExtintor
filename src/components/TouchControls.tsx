@@ -491,7 +491,7 @@ function TouchControls({
                         : promptKind === "camp" || (promptKind === "office" || promptKind === "quest")
                           ? promptLabel ?? "Usar"
                         : promptKind === "exit"
-                          ? "Salir del campamento"
+                          ? promptLabel ?? "Salir"
                           : "Calmar al conejito"
             }
             aria-pressed={calming}

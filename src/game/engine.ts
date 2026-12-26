@@ -46,6 +46,8 @@ import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LO
 import { findPath } from "./level";
 import { pruneEmpty, restWhenHidden } from "./lighten";
 import { SolidGrid } from "./solidGrid";
+import { siteOf } from "./sites";
+import { SiteLife } from "./sites/siteLife";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
 import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -208,6 +210,10 @@ export interface ScenarioHud {
   duel: DuelHud | null;
   /** Dentro de la casona de Anya. */
   indoors: boolean;
+  /** Mapa de trabajo, con riesgos que corregir. */
+  site: boolean;
+  /** Peligro propio del mapa que pide actuar ya. */
+  alert: string | null;
   /** Nombre de la carpa en la que se está. */
   tent?: string | null;
   /** Encargo en marcha en el sendero. */
@@ -308,6 +314,8 @@ export interface LevelInfo {
   trails?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
   /** Actividades y sitios con su icono. */
   marks?: MapMark[];
+  /** Mapa de trabajo: las salas del plano son sus zonas. */
+  zoned?: boolean;
 }
 
 type FloatKind = "score" | "danger" | "info" | "clear";
@@ -447,7 +455,8 @@ interface CheeseEntity {
 }
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
-type Place = "camp" | "cabin" | "tent" | "ancient";
+/** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
+type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
 /** Una de las cosas que se pueden hacer donde está el jugador. */
 interface PromptOption extends Prompt {
@@ -604,6 +613,17 @@ const CHEESE_RANGE = 2.0;
 const LEAP_TIME = 0.55;
 const WALL_H = 1.0;
 /** Mantas, colchas, canchas y carpas: las losas de los caminos llegan a 0,1 de alto y las tapaban. */
+/** Cómo llama el bombero a cada extintor y para qué lo recomienda. */
+const AGENT_NAMES: Record<ExtinguisherType, string> = { A: "Agua", B: "Espuma", ABC: "Polvo", BC: "CO₂", D: "Polvo especial", K: "Acetato", X: "Tipo X" };
+const AGENT_TIPS: Record<ExtinguisherType, string> = {
+  A: "El agua es lo mejor para la madera.",
+  B: "La espuma tapa el combustible y corta los vapores.",
+  ABC: "El polvo ABC apaga madera, líquidos y eléctrico.",
+  BC: "El CO₂ no conduce la electricidad ni moja. Ideal para tableros y neveras.",
+  D: "Solo para metales. Se echa suave, sin levantar la viruta.",
+  K: "Para aceite de cocina, y siempre con el fogón apagado.",
+  X: "¡El Tipo X lo apaga todo! Cuídalo mucho.",
+};
 const FLAT_KINDS: ReadonlySet<string> = new Set(["blanket", "quilt", "court", "tent", "cabin", "lodge", "snailtrack", "plot"]);
 const FLAT_LIFT = 0.06;
 const GRAVITY = -9.5;
@@ -842,6 +862,10 @@ export class GameEngine {
   private sky: AncientSky | null = null;
   private giants: Giants | null = null;
   private ancientSeen = false;
+  /** Riesgos, derrames y resumen de los mapas de trabajo. */
+  private site: SiteLife | null = null;
+  /** El sitio al aire libre de este modo, donde nacen los focos. */
+  private get home(): Place { return siteOf(this.scenarioId) ? "site" : "camp"; }
   private get indoors() { return this.place === "cabin" || this.place === "tent"; }
   private duel: { level: DuelLevel; me: { fires: number; rabbits: number }; them: { fires: number; rabbits: number }; countdown: number; time: number; spawn: number } | null = null;
   private helperName: string | null = null;
@@ -1191,6 +1215,8 @@ export class GameEngine {
     this.bloom?.dispose();
     this.bloom = null;
     this.balls = null;
+    this.site?.dispose();
+    this.site = null;
     this.flight = null;
     this.promptOptions = [];
     this.promptChoice = null;
@@ -1375,6 +1401,8 @@ export class GameEngine {
       this.buildCabinFloor();
     } else if (wild) {
       buildWildGround(b, g, level);
+    } else if (place === "site") {
+      siteOf(scenario)?.ground.forEach(([x, z, w, d, color], i) => b.flat(g, x, 0.016 + i * 0.001, z, w, d, color));
     } else if (scenario) {
       this.buildScenarioGround();
     } else {
@@ -1427,7 +1455,7 @@ export class GameEngine {
     if (this.swaps) level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== this.extinguisherType);
     this.syncXStation();
     this.holograms = scenario || tutorial ? null : new Holograms(level, this.levelGroup);
-    if (scenario && !cabin) {
+    if (scenario && !cabin && place !== "site") {
       this.buildRiver();
       this.wild = this.createWildlife();
       this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
@@ -1466,9 +1494,10 @@ export class GameEngine {
       this.spawnTutorialScientists();
       this.lab = this.createSecretLab();
     }
+    if (place === "site") this.site = this.createSiteLife();
     this.spawnNpcs();
     if (scenario && (place === "camp" || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
-    if (scenario) this.larder.attach({
+    if (scenario && place !== "site") this.larder.attach({
       basket: () => this.pay("manzana", 1),
       place, level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, confetti: this.confetti, player: this.player,
       say: (name, text) => (this.camp ? this.camp.comment(name, text) : this.callbacks.onToast(text, "good")),
@@ -1566,12 +1595,13 @@ export class GameEngine {
     if (!level) return;
     this.callbacks.onLevel({
       floor: this.floor,
-      rooms: level.rooms.map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug, hall: r.hall })),
+      rooms: (level.zones ?? level.rooms).map((r) => ({ id: r.id, name: r.name, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, rug: r.rug, hall: r.hall })),
+      zoned: !!level.zones,
       walls: level.walls,
       portals: level.portals,
       obstacles: [
-        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind)).map(furnitureBounds),
-        stairsBounds(level),
+        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind) && !(level.zones && ["canopy", "post", "pine"].includes(f.kind))).map(furnitureBounds),
+        ...(level.zones ? [] : [stairsBounds(level)]),
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
       stations: level.extinguisherStations
@@ -3558,6 +3588,21 @@ export class GameEngine {
       this.npcs.push(anya);
       return;
     }
+    const site = siteOf(this.scenarioId);
+    if (def && site) {
+      this.spawnCrew(def);
+      for (const { name, job, x, z, look, lines } of site.folk) {
+        const npc = this.makeNpc({ id: `site-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0.4 }, look);
+        npc.job = job;
+        npc.lines = lines;
+        npc.facing = Math.PI * 0.25;
+        this.npcs.push(npc);
+      }
+      const spots = this.level.npcSpots;
+      const count = Math.min(def.maxRabbits, site.visitors.length);
+      for (let i = 0; i < count; i++) this.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));
+      return;
+    }
     if (def) {
       this.spawnHelper("fox", -1.6, 3.4);
       this.spawnHelper("lola", LOLA_HAUNTS[0].x, LOLA_HAUNTS[0].z);
@@ -3569,18 +3614,7 @@ export class GameEngine {
       }
       this.spawnWaterKids();
       this.kids = new KidRange(this.builder, this.levelGroup, (hit, x, z) => audio.sfx("thud", (hit ? 0.5 : 0.18) * this.hearing(x, z, 9)));
-      // Conejos fijos del centro seguro: bomberos, rescate, instructor y niños.
-      for (const rabbit of def.center.rabbits) {
-        const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
-        this.npcs.push(this.makeNpc(spot, rabbit.costume, {
-          role: rabbit.role,
-          name: rabbit.name,
-          homeX: rabbit.x,
-          homeZ: rabbit.z,
-          homeRadius: rabbit.role === "nino" ? 1.0 : Math.min(2.2, def.center.radius * 0.35),
-          scale: rabbit.scale,
-        }, rabbit.look));
-      }
+      this.spawnCrew(def);
       // Conejos campistas repartidos por todo el mapa (no solo los primeros).
       const total = this.level.npcSpots.length;
       const count = Math.min(def.maxRabbits, total);
@@ -3608,6 +3642,48 @@ export class GameEngine {
       if (character.carefree && !this.demo) { npc.carefree = true; npc.state = "safe"; npc.panicSign.visible = false; this.initSafeOrbit(npc); }
       this.npcs.push(npc);
     });
+  }
+
+  /** Conejos fijos del centro seguro: bomberos, rescate, instructor y niños. */
+  private spawnCrew(def: ScenarioDef) {
+    for (const rabbit of def.center.rabbits) {
+      const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
+      this.npcs.push(this.makeNpc(spot, rabbit.costume, {
+        role: rabbit.role,
+        name: rabbit.name,
+        homeX: rabbit.x,
+        homeZ: rabbit.z,
+        homeRadius: rabbit.role === "nino" ? 1.0 : Math.min(2.2, def.center.radius * 0.35),
+        scale: rabbit.scale,
+      }, rabbit.look));
+    }
+  }
+
+  /** Cliente de paso de un mapa de trabajo: con nombre, aspecto y charla propios. */
+  private makeVisitor(spot: { id: string; roomId: number; x: number; z: number }, index: number): GameNpc {
+    const { name, job, look, lines } = siteOf(this.scenarioId)!.visitors[index];
+    const npc = this.makeNpc(spot, undefined, undefined, look);
+    npc.name = name;
+    npc.job = job[0].toUpperCase() + job.slice(1);
+    npc.lines = lines;
+    return npc;
+  }
+
+  private createSiteLife(): SiteLife {
+    return new SiteLife({
+      level: this.level, group: this.levelGroup, builder: this.builder, player: this.player,
+      fires: () => this.fires,
+      ignite: (spawn) => this.addFire(spawn, -0.3),
+      reward: (text, note, x, z, points, seconds) => {
+        this.scenarioPoints += points;
+        this.score += points;
+        if (this.scenarioWaveActive) this.scenarioTime += seconds;
+        this.emitPopup(text, x, 1.5, z, note, "score");
+        this.saveScenarioProgress();
+      },
+      toast: (text, kind) => this.callbacks.onToast(text, kind),
+      sound: (name) => audio.sfx(name),
+    }, siteOf(this.scenarioId)!.plan);
   }
 
   /** Quien pasea por la Pradera o por el bosque antiguo. */
@@ -3890,6 +3966,12 @@ export class GameEngine {
     const spot = free[Math.floor(Math.random() * free.length)];
     // Llega alguien que no esté ya en el campamento: nunca hay dos iguales.
     const present = new Set(this.npcs.map((n) => n.name));
+    const visitors = siteOf(this.scenarioId)?.visitors;
+    if (visitors) {
+      const next = visitors.map((_, i) => i).filter((i) => !present.has(visitors[i].name));
+      if (next.length) this.npcs.push(this.makeVisitor(spot, next[Math.floor(Math.random() * next.length)]));
+      return;
+    }
     const absent = CAMPERS.filter((i) => !present.has(`Conejo ${CAMPER_CAST[i].name}`));
     const index = absent.length ? absent[Math.floor(Math.random() * absent.length)] : 0;
     this.npcs.push(this.makeCamper(spot, def.costume, index));
@@ -3898,7 +3980,7 @@ export class GameEngine {
 
   private spawnScenarioFire() {
     const active = new Set(this.fires.map((f) => f.id));
-    const free = this.level.spawns.filter((spawn) => !active.has(spawn.furnitureId));
+    const free = this.level.spawns.filter((spawn) => !active.has(spawn.furnitureId) && (this.site?.allows(spawn) ?? true));
     const away = free.filter((spawn) => Math.hypot(spawn.x - this.player.x, spawn.z - this.player.z) > 2.6);
     const pool = away.length ? away : free;
     if (!pool.length) return;
@@ -3949,7 +4031,7 @@ export class GameEngine {
       score: this.score,
       floor: 0,
       extinguished: this.extinguished,
-      cause: "Saliste del campamento. ¡Hasta la próxima!",
+      cause: `Saliste de ${def.name}. ¡Hasta la próxima!`,
       scenario: {
         id: def.id,
         name: def.name,
@@ -4188,11 +4270,7 @@ export class GameEngine {
     audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]);
     audio.playSwitch();
     this.switchAnim = 1;
-    const extra = type === "A"
-      ? "El agua es lo mejor para la madera."
-      : type === "ABC"
-        ? "El polvo ABC apaga madera, líquidos y eléctrico."
-        : "¡El Tipo X lo apaga todo! Cuídalo mucho.";
+    const extra = AGENT_TIPS[type];
     this.emitPopup(EXTINGUISHER_NAMES[type], this.player.x, 1.5, this.player.z, undefined, "info");
     this.openScenarioDialogue(
       npc,
@@ -4215,10 +4293,7 @@ export class GameEngine {
   }
 
   private openExtinguisherList(npc: GameNpc) {
-    const options: ScenarioDialogueOption[] = [
-      { id: "ext:A", label: `Agua (${EXTINGUISHER_NAMES.A})` },
-      { id: "ext:ABC", label: `Polvo (${EXTINGUISHER_NAMES.ABC})` },
-    ];
+    const options: ScenarioDialogueOption[] = (getScenario(this.scenarioId!)?.extinguishers ?? []).map((type) => ({ id: `ext:${type}`, label: `${AGENT_NAMES[type]} (${EXTINGUISHER_NAMES[type]})` }));
     if (this.xAvailable()) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
     options.push({ id: "bombero-menu", label: "Volver" });
     this.openScenarioDialogue(npc, npc.name, "Elige el extintor que quieras llevar.", options);
@@ -4254,11 +4329,11 @@ export class GameEngine {
     this.score += 25;
     audio.sfx("pickup");
     this.emitPopup(`+25`, npc.x, 1.6, npc.z, `CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade}`, "score");
-    this.callbacks.onToast(`CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade} · -${pct}% TIEMPO EN FUEGOS A`, "good");
+    this.callbacks.onToast(`CONTROL CONTRA FOCOS Nv. ${this.scenarioUpgrade} · -${pct}% TIEMPO${this.site ? "" : " EN FUEGOS A"}`, "good");
     this.openScenarioDialogue(
       npc,
       npc.name,
-      `¡Listo! Subí tu Control Contra Focos a nivel ${this.scenarioUpgrade} de ${def.fireControlMaxLevel}. Ahora apagas los fuegos tipo A un ${pct}% más rápido. Te quedan ${this.scenarioPoints} puntos.`,
+      `¡Listo! Subí tu Control Contra Focos a nivel ${this.scenarioUpgrade} de ${def.fireControlMaxLevel}. Ahora apagas los fuegos${this.site ? "" : " tipo A"} un ${pct}% más rápido. Te quedan ${this.scenarioPoints} puntos.`,
       back,
     );
   }
@@ -4272,7 +4347,9 @@ export class GameEngine {
     this.openScenarioDialogue(
       npc,
       npc.name,
-      "¿Quieres iniciar una oleada de focos? Puedes elegir de 10, 20, 30 o 40 focos.",
+      this.site
+        ? `${this.nextLine("site-open", [this.site.plan.open, "¿Diste la ronda? Cada descuido corregido es un foco menos en la oleada."])} ¿Empezamos una oleada?`
+        : "¿Quieres iniciar una oleada de focos? Puedes elegir de 10, 20, 30 o 40 focos.",
       options,
     );
   }
@@ -4289,16 +4366,20 @@ export class GameEngine {
   private startScenarioWave(def: ScenarioDef, npc: GameNpc, size: number) {
     if (this.scenarioTimedOut) return;
     this.beginScenarioWave(def, size);
+    const spared = size - this.scenarioRemaining;
     this.openScenarioDialogue(
       npc,
       npc.name,
-      `¡Oleada ${this.scenarioWave + 1} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
+      this.site
+        ? `¡Oleada ${this.scenarioWave + 1}! ${spared ? `Serán ${this.scenarioRemaining} focos: tu ronda evitó ${spared}. ` : `Serán ${this.scenarioRemaining} focos. `}Primero, la parada de emergencia. Después, el extintor que toque: hay varios repartidos.`
+        : `¡Oleada ${this.scenarioWave + 1} de ${size} focos! Aparecerán en tandas. Apágalos todos antes de que se acabe el tiempo.`);
   }
 
   private beginScenarioWave(def: ScenarioDef, size: number) {
     const waveNumber = this.scenarioWave + 1;
     this.scenarioWaveActive = true;
     this.camp?.douse();
+    if (this.site) size = this.site.begin(size);
     this.scenarioRemaining = size;
     this.scenarioSpawnTimer = 0.4;
     this.scenarioRabbitTimer = 12 + Math.random() * 6;
@@ -4366,7 +4447,7 @@ export class GameEngine {
       return;
     }
     if (optionId === "bombero-chat" || optionId === "inst-chat") {
-      const lines = [...(PERSONAL[npc.name] ?? []), ...(optionId === "bombero-chat" ? BOMBERO_CHAT : INSTRUCTOR_CHAT)];
+      const lines = this.site ? this.site.plan.lessons : [...(PERSONAL[npc.name] ?? []), ...(optionId === "bombero-chat" ? BOMBERO_CHAT : INSTRUCTOR_CHAT)];
       this.openScenarioDialogue(npc, npc.name, this.nextLine(optionId, lines), [
         { id: optionId, label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" },
       ]);
@@ -4388,7 +4469,7 @@ export class GameEngine {
       const type = parseExtinguisherType(optionId.slice(4));
       if (!type) return;
       if (type === "X" && !this.xAvailable()) return;
-      if (type !== "A" && type !== "ABC" && type !== "X") return;
+      if (type !== "X" && !def.extinguishers.includes(type)) return;
       this.equipScenarioExtinguisher(type, npc);
       return;
     }
@@ -4704,7 +4785,7 @@ export class GameEngine {
   }
   /** Va a un rincón del campamento y empieza lo que allí se hace. */
   visitSpot(kind: CampSpotKind) {
-    if (!this.scenarioId || this.veil.busy) return;
+    if (!this.scenarioId || this.site || this.veil.busy) return;
     this.resetInput();
     this.veil.cover("Campamento", () => {
       if (this.disposed || !this.scenarioId) return;
@@ -4873,6 +4954,7 @@ export class GameEngine {
     if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
     const place = this.place === "tent" ? this.tentFrom : this.place;
     if (place === "ancient") return "ancient";
+    if (place === "site") return "road";
     // El prado del oeste también es pradera. Se sale con margen, para que la música no baile en el borde.
     const { x, z } = this.player;
     const edge = this.inMeadow ? 4 : 0;
@@ -5270,6 +5352,11 @@ export class GameEngine {
       return;
     }
 
+    if (this.site) {
+      this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-more", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
+      return;
+    }
+
     // Conejo del campamento: habla mientras no hay oleada.
     const lore = [
       "¡Qué gusto verte! Me encanta estar en el bosque. Aquí el aire huele a pino y se escuchan los pájaros todo el día.",
@@ -5489,6 +5576,7 @@ export class GameEngine {
     this.scenarioTime = 0;
     this.scenarioWaveActive = false;
     this.scenarioRemaining = 0;
+    this.site?.rest();
     const active = [...this.fires];
     audio.sfx("thud", 0.6);
     if (!active.length) {
@@ -5506,7 +5594,8 @@ export class GameEngine {
     const def = getScenario(this.scenarioId!);
     if (!def) return;
     this.updateHelpers(dt);
-    if (this.place !== "camp") return;
+    if (this.place !== this.home) return;
+    this.site?.update(dt);
     if (this.duel) {
       this.updateDuel(dt);
       return;
@@ -5558,7 +5647,9 @@ export class GameEngine {
       buzz([20, 40, 20]);
       this.burstConfetti(this.player.x, 1.2, this.player.z, 28);
       const instructor = this.npcs.find((n) => n.role === "instructor") ?? null;
-      if (!this.scenarioDialogue && instructor && Math.hypot(instructor.x - this.player.x, instructor.z - this.player.z) < 5) {
+      const report = this.site?.finish();
+      if (report && !this.scenarioDialogue) this.openScenarioDialogue(null, "Conejo Instructor", `¡Oleada ${clearedWave} superada! ${report}`);
+      else if (!this.scenarioDialogue && instructor && Math.hypot(instructor.x - this.player.x, instructor.z - this.player.z) < 5) {
         this.openScenarioDialogue(
           instructor,
           instructor.name,
@@ -6048,7 +6139,7 @@ export class GameEngine {
   cycleExtinguisher() {
     if (this.phase !== "playing" || this.paused) return;
     // En supervivencia el extintor está fijado al del escenario.
-    if (this.scenarioId) return;
+    if (this.scenarioId && !this.site) return;
     // Se coge el del sitio y el que llevabas se queda ahí.
     const station = this.nearbyStation();
     if (station && station.extinguisher !== this.extinguisherType) {
@@ -6153,7 +6244,7 @@ export class GameEngine {
     // Cerca, pero no encima; y antes a la vista que al otro lado de un muro.
     const cost = (s: SpawnPoint) => distance(s) + (distance(s) < DANGER_RADIUS + 0.3 ? 8 : 0) + (clearLine(this.level.walls, x, z, s.x, s.z) ? 0 : 5);
     const spawn = free.sort((a, b) => cost(a) - cost(b))[0];
-    if (!spawn) return { ok: false, message: this.place !== "camp" ? "En la casona no hay focos: sal al campamento." : "No queda ningún sitio libre." };
+    if (!spawn) return { ok: false, message: this.place !== this.home ? "En la casona no hay focos: sal al campamento." : "No queda ningún sitio libre." };
     const type = this.scenarioId ? spawn.fireType : fireType;
     this.addFire({ ...spawn, fireType: type }, 0);
     if (!this.scenarioId) {
@@ -6171,7 +6262,8 @@ export class GameEngine {
   private debugCalmCamp() {
     this.closeScenarioDialogue();
     if (this.camp?.active) this.camp.finish();
-    if (this.place !== "camp") this.changePlace("camp");
+    if (this.place !== this.home) this.changePlace("camp");
+    if (this.scenarioWaveActive) this.site?.rest();
     this.duel = null;
     this.fires = [];
     this.scenarioWaveActive = false;
@@ -6194,7 +6286,7 @@ export class GameEngine {
     this.emitHud();
   }
   debugTravel(place: "camp" | "cabin" | "meadow") {
-    if (!this.scenarioId || this.place === place) return;
+    if (!this.scenarioId || this.site || this.place === place) return;
     this.debugCalmCamp();
     if (place === "cabin") this.travel(place);
     if (place !== "meadow") return;
@@ -6219,7 +6311,7 @@ export class GameEngine {
 
   debugStartDuel(levelId: string) {
     const level = DUEL_LEVELS.find((item) => item.id === levelId);
-    if (!level || !this.scenarioId) return;
+    if (!level || !this.scenarioId || this.site) return;
     this.debugCalmCamp();
     this.startDuel(level);
   }
@@ -6244,7 +6336,7 @@ export class GameEngine {
   }
   /** Extintor al alcance que se puede coger: no vale el mismo que ya se lleva. */
   private isNearExtinguisher(): boolean {
-    const station = this.scenarioId ? null : this.nearbyStation();
+    const station = this.scenarioId && !this.site ? null : this.nearbyStation();
     return !!station && station.extinguisher !== this.extinguisherType;
   }
   /** Junto a otro extintor empieza a contar; lejos, solo se le echa un vistazo al que se lleva. */
@@ -6431,8 +6523,8 @@ export class GameEngine {
     this.phase = "playing";
     this.paused = false;
     this.gameOverSent = false;
-    this.buildLevel(0, false, generateScenarioLevel(id), false, id);
-    this.flight = new Flight("forest");
+    this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
+    this.flight = new Flight(siteOf(id) ? "gasolinera" : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }
@@ -7604,10 +7696,13 @@ export class GameEngine {
     const { indoors } = this;
     this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
     this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
+    // En los mapas de trabajo siempre atardece.
+    const dusk = !night && this.place === "site";
+    if (dusk) this.hemiLight.color.set(0xffe2c4);
     this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
     this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : 0xffe9cd);
     this.ambientLight.intensity = night ? 0.75 : 0.45;
-    this.dirLight.color.set(night ? 0xa9bcff : 0xffe4bd);
+    this.dirLight.color.set(night ? 0xa9bcff : dusk ? 0xffc48a : 0xffe4bd);
     this.dirLight.intensity = (night ? 0.8 : 2.3) * (1 - this.gloom * 0.6);
     this.hemiLight.intensity *= 1 - this.gloom * 0.28;
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors);
@@ -7846,7 +7941,7 @@ export class GameEngine {
 
   /** Punto visto desde la carpa EXIT: cuánto delante y cuánto al lado. */
   private exitLocal(x: number, z: number): { front: number; side: number } | null {
-    const tent = this.scenarioId && this.place === "camp" ? getScenario(this.scenarioId)?.exitTent : undefined;
+    const tent = this.scenarioId && this.place === this.home ? getScenario(this.scenarioId)?.exitTent : undefined;
     if (!tent) return null;
     const dx = x - tent.x;
     const dz = z - tent.z;
@@ -7976,6 +8071,7 @@ export class GameEngine {
   /** Lo que ocurre de verdad con el extintor equivocado. Insistir enciende otro foco. */
   private suffer(fire: ActiveFire) {
     const { effect, title, lesson, spreads } = misuseOf(this.extinguisherType, fire.fireType);
+    this.site?.wrong();
     const { x, y, z } = fire.spawn;
     this.misuse = this.misuse.fire === fire.id ? { fire: fire.id, count: this.misuse.count + 1 } : { fire: fire.id, count: 1 };
     this.emitPopup(title, x, y + 1.35, z, `Fuego ${fire.fireType}: usa ${idealExtinguisherForFireType(fire.fireType)}`, "danger");
@@ -8611,8 +8707,8 @@ export class GameEngine {
     };
 
     let used = 0;
-    const lead = this.field.beacon;
-    if (running && lead && this.place === "camp") place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
+    const lead = this.site ? this.site.beacon() : this.field.beacon;
+    if (running && lead && this.place === this.home) place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
     else this.fieldIndicator.el.style.display = "none";
     // Canastas: se ven con las patas libres y se esconden durante cualquier actividad.
     const spreads = running && !this.scenarioWaveActive && !this.duel && !this.camp?.active && !this.reading && this.fires.length === 0 ? this.picnics().filter((p) => !p.muted) : [];
@@ -9230,10 +9326,10 @@ export class GameEngine {
         else this.travel(way.to);
       } });
     }
-    const scenarioDef = this.scenarioId && this.place === "camp" ? getScenario(this.scenarioId) : undefined;
+    const scenarioDef = this.scenarioId && this.place === this.home ? getScenario(this.scenarioId) : undefined;
     const exit = this.exitLocal(player.x, player.z);
     if (scenarioDef && exit && exit.front < 0.95 && exit.front > 0 && Math.abs(exit.side) < 0.55 && !this.duel) {
-      list.push({ id: "exit", kind: "exit", label: null, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.exitScenario() });
+      list.push({ id: "exit", kind: "exit", label: scenarioDef.exitLabel, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.exitScenario() });
     }
     if (!this.scenarioId && this.cleared && (this.tutorial ? Math.hypot(player.x - s.x, player.z - s.z) < 0.95 : this.climbY > 1.7)) {
       list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
@@ -9243,6 +9339,7 @@ export class GameEngine {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
@@ -9458,14 +9555,14 @@ export class GameEngine {
       ? "¡FUEGO DEMASIADO CERCA!"
       : this.scenarioId
         ? this.promptKind === "exit"
-          ? "PULSA ACCIÓN PARA SALIR DEL CAMPAMENTO"
+          ? "PULSA ACCIÓN PARA SALIR"
           : this.promptKind === "talk"
           ? "PULSA ACCIÓN PARA HABLAR"
           : !this.scenarioWaveActive && this.fires.length === 0
             ? this.scenarioWave === 0
               ? "HABLA CON EL CONEJO INSTRUCTOR PARA EMPEZAR LA OLEADA"
               : "DESCANSA EN EL CENTRO Y HABLA CON EL INSTRUCTOR"
-            : `APAGA EL FUEGO CLASE ${scenarioDef?.fireType ?? "A"}`
+            : this.site ? "MIRA LA LETRA DEL FUEGO Y ELIGE EL EXTINTOR" : `APAGA EL FUEGO CLASE ${scenarioDef?.fireType ?? "A"}`
         : this.tutorial
         ? this.playerFallPhase !== "none"
           ? "¡TE CAES POR EL AGUJERO!"
@@ -9558,7 +9655,7 @@ export class GameEngine {
       folk: this.folk(),
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
-      goal: this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
+      goal: this.site ? this.site.beacon() : this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
       cleared: this.cleared,
       nearHeat: this.nearHeat,
       spraying: this.spraying,
@@ -9618,7 +9715,9 @@ export class GameEngine {
             } : null,
             indoors: this.indoors,
             tent: this.place === "tent" ? this.level.layoutName : null,
-            quest: (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
+            site: !!this.site,
+            alert: this.site?.alert() ?? null,
+            quest: this.site ? this.site.tracker() : (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
             wild: this.onMeadow ? "trail" : this.place === "ancient" ? "ancient" : null,
             companion: this.pal?.npc.name ?? null,
             companionKind: this.pal?.kind ?? null,

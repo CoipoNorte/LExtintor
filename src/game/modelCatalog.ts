@@ -11,6 +11,7 @@ import { CORPORATE_CAST, EXECUTIVE_CAST } from "./towerCast";
 import { generateCabinLevel } from "./cabinLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { generateAncientLevel } from "./wildPlaces";
+import { GAS_VISITORS } from "./sites/gasCast";
 import { ANCIENT_FOLK, TRAIL_FOLK } from "./natureLines";
 
 /** Todo lo que se puede ver en el inspector, con lo que sabe hacer cada cosa. */
@@ -83,7 +84,7 @@ let cache: CatalogGroup[] | null = null;
 export function modelCatalog(): CatalogGroup[] {
   if (cache) return cache;
   const seen = new Set<string>();
-  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateAncientLevel()].flatMap((level) => level.furniture)
+  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateAncientLevel(), generateScenarioLevel("gasolinera")].flatMap((level) => level.furniture)
     .filter((f) => FURNITURE_LABELS[f.kind] && !seen.has(f.kind) && !!seen.add(f.kind));
   const home = new Set<string>(CABIN_FURNITURE_KINDS);
   cache = [
@@ -107,7 +108,8 @@ export function modelCatalog(): CatalogGroup[] {
     ] },
     { id: "wild", label: "Sendero y bosque antiguo", items: Object.entries({ ...TRAIL_FOLK, ...ANCIENT_FOLK }).map(([name, { job }]) => critter(`salvaje-${name}`, name, job, WILD_LOOKS[name])) },
     { id: "objects", label: "Oficina y casona", items: pieces.filter((f) => home.has(f.kind)).map(furniture) },
-    { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind)).map(furniture) },
+    { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind) && !f.id.startsWith("gas-")).map(furniture) },
+    { id: "gas", label: "Gasolinera", items: [...GAS_VISITORS.map((c) => critter(`gas-${c.name}`, c.name, c.job[0].toUpperCase() + c.job.slice(1), c.look)), ...pieces.filter((f) => !home.has(f.kind) && f.id.startsWith("gas-")).map(furniture)] },
   ];
   return cache;
 }

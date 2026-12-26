@@ -93,6 +93,14 @@ export function RouteMapOverlay({
   onPicnic: (id: string) => void;
 }) {
   if (level?.landmarks) return <ForestMap hud={hud} level={level} heroColor={heroColor} onClose={onClose} onPicnic={onPicnic} />;
+  if (level?.zoned) return (
+    <Modal wide label="Mapa">
+      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={level.layoutName} title="Mapa" subtitle="Las letras son extintores: elige el que pida el fuego." onClose={onClose} />
+      <div className="mt-3 rounded-2xl border border-ink/12 bg-white/45 p-2">
+        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
+      </div>
+    </Modal>
+  );
   return (
     <Modal wide label="Mapa del piso">
       <MenuHeader

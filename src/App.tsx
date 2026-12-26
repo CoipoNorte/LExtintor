@@ -294,7 +294,7 @@ export default function App() {
         setClearInfo(null);
         setScreen("menu");
         setLevelsOpen(true);
-        addToast("SALISTE DEL CAMPAMENTO · ¡HASTA PRÓXIMA!", "good");
+        addToast(info.cause, "good");
       },
       onGameOver: (info) => {
         if (info.scenario) {
@@ -510,7 +510,7 @@ export default function App() {
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
     engineRef.current?.startScenario(id);
     setScreen("playing");
-    addToast("El centro es seguro: aquí no nacen focos.", "info");
+    addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
   }, [ready, muted, addToast]);
 
   const startTutorial = useCallback(() => {
@@ -831,7 +831,7 @@ export default function App() {
         if (!hud.dialogue) openBag();
         return;
       }
-      if (event.code === "Tab" && screen === "playing" && (!hud.scenario || level?.landmarks && !hud.scenario.duel)) {
+      if (event.code === "Tab" && screen === "playing" && (!hud.scenario || (level?.landmarks || level?.zoned) && !hud.scenario.duel)) {
         event.preventDefault();
         if (!hud.dialogue) openMap();
         return;
@@ -1124,8 +1124,7 @@ export default function App() {
           onContinue={continueSavedGame}
           onStart={requestNewGame}
           onTutorial={startTutorial}
-          onScenario={() => startScenario("forest")}
-          scenarioBest={scenarioBest}
+          onScenario={startScenario}
         />
       )}
       {reward && (

@@ -8,8 +8,8 @@ import { CREW_LOOKS, type RabbitLook } from "./rabbitCast";
  *
  * Un escenario es un único mapa abierto, sin salas ni escalera, con un
  * extintor fijo, focos espontáneos y un temporizador que sube al apagar.
- * Por ahora solo está disponible el Forestal; los demás se añadirán en sus
- * propias entregas.
+ * Están el Forestal y la Gasolinera; los demás se añadirán en sus propias
+ * entregas. Lo propio de cada mapa de trabajo vive en `sites/`.
  */
 export type ScenarioId = "forest" | "gasolinera" | "servidores" | "cocina" | "fundidora";
 
@@ -50,7 +50,12 @@ export interface ScenarioDef {
   name: string;
   tagline: string;
   fireType: FireType;
+  /** Con el que se empieza. */
   extinguisher: ExtinguisherType;
+  /** Los que ofrece el bombero. */
+  extinguishers: ExtinguisherType[];
+  /** Lo que se lee al ir a salir. */
+  exitLabel: string;
   costume: RabbitCostume;
   width: number;
   depth: number;
@@ -83,6 +88,8 @@ export const SCENARIO_FOREST: ScenarioDef = {
   tagline: "Un claro enorme entre pinos. El viento aviva las brasas.",
   fireType: "A",
   extinguisher: "A",
+  extinguishers: ["A", "ABC"],
+  exitLabel: "Salir del campamento",
   costume: "campero",
   width: 104,
   depth: 90,
@@ -126,8 +133,42 @@ export const SCENARIO_FOREST: ScenarioDef = {
   },
 };
 
+export const SCENARIO_GAS: ScenarioDef = {
+  id: "gasolinera",
+  name: "Gasolinera",
+  tagline: "Vapores, derrames y mucha prisa. Prevenir vale más que apagar.",
+  fireType: "B",
+  extinguisher: "B",
+  extinguishers: ["B", "BC", "A", "ABC"],
+  exitLabel: "Tomar el bus de vuelta",
+  costume: "lentes",
+  width: 52,
+  depth: 40,
+  startTime: 25,
+  bonusTime: 15,
+  maxFires: 4,
+  maxRabbits: 7,
+  center: {
+    x: 0,
+    z: 9.8,
+    radius: 6.4,
+    rabbits: [
+      { id: "gas-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.6, z: 9.2, costume: "overol", look: CREW_LOOKS.bombero },
+      { id: "gas-center-instructor", role: "instructor", name: "Conejo Instructor", x: 1.8, z: 10.4, costume: "lentes", look: CREW_LOOKS.instructor },
+    ],
+  },
+  waves: [10, 15, 20, 30],
+  exitTent: { x: -5.4, z: 11.2, rot: 0 },
+  fireControlMaxLevel: 3,
+  fireControlBaseCost: 100,
+  fireControlCostStep: 80,
+  fireControlReduction: 0.12,
+  palette: { wall: "#e9dcc3", wallTrim: "#c9473a", floor: "#6c7788", corridor: "#a9a69d", stair: "#f2b968", ink: "#2a2119" },
+  ground: { dirt: "#8f8d88", dirtDark: "#7d7b77", grass: "#9fb36c", grassDark: "#879a58", path: "#a9a69d" },
+};
+
 /** Escenarios jugables. La lista crece con cada entrega. */
-export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST];
+export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST, SCENARIO_GAS];
 
 export function getScenario(id: ScenarioId): ScenarioDef | undefined {
   return SCENARIOS.find((scenario) => scenario.id === id);

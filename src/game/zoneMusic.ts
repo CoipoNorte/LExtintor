@@ -210,4 +210,31 @@ const executive: ZoneScore = {
   },
 };
 
-export const ZONE_SCORES = { meadow, ancient, corporate, executive };
+// -------------------------------------------------------------- gasolinera
+/**
+ * «Último surtidor». Carretera al atardecer: bajo que camina, guitarra con eco
+ * largo y una armónica que solo contesta. En la oleada entra la batería entera.
+ */
+const ROAD = 60 / 104 / 4;
+const ROAD_CHORDS = [[52, 59, 64, 67], [52, 59, 64, 67], [55, 62, 67, 71], [50, 57, 62, 66], [52, 59, 64, 67], [48, 55, 60, 64], [50, 57, 62, 66], [52, 59, 64, 67]];
+const TWANG: Note[][] = [[[0, 76, 4], [6, 79, 2], [8, 76, 6]], [[2, 74, 2], [4, 71, 8]], [[0, 74, 4], [6, 79, 2], [8, 78, 6]], [[4, 74, 3], [8, 69, 6]], [[0, 76, 4], [6, 79, 2], [8, 83, 6]], [[2, 81, 2], [4, 79, 8]], [[0, 78, 4], [6, 74, 2], [8, 76, 2], [10, 78, 4]], [[0, 76, 10]]];
+const HARP: Note[][] = [[], [[10, 83, 6]], [], [[10, 81, 6]], [], [[8, 79, 3], [12, 76, 4]], [], [[8, 83, 2], [10, 81, 2], [12, 79, 4]]];
+const road: ZoneScore = {
+  step: ROAD, mix: 0.8, cutoff: 6200,
+  play(band, step, time) {
+    const bar = Math.floor(step / 16) % 8;
+    const beat = step % 16;
+    const part = Math.floor(step / 128); // 0 guitarra, 1 con armónica
+    const chord = ROAD_CHORDS[bar];
+    if (beat % 4 === 0) band.tone("triangle", hz(chord[0] - 12 + [0, 7, 12, 7][beat / 4]), time, { attack: 0.006, hold: 0.1, release: 0.2, gain: 0.13, pan: 0, wet: 0.06, cutoff: 900 });
+    if (beat === 4 || beat === 12) chord.slice(1).forEach((note, i) => band.tone("triangle", hz(note + 12), time + i * 0.012, { attack: 0.003, hold: 0, release: 0.32, gain: 0.032, pan: 0.35 - i * 0.1, wet: 0.35, spread: 6 }));
+    for (const [at, note, length] of TWANG[bar]) if (at === beat) band.tone("triangle", hz(note), time, { attack: 0.004, hold: length * ROAD * 0.35, release: 0.7, gain: 0.075, pan: -0.25, wet: 0.6, spread: 4, vibrato: length > 5 });
+    if (part) for (const [at, note, length] of HARP[bar]) if (at === beat) band.tone("sawtooth", hz(note - 12), time, { attack: 0.05, hold: length * ROAD * 0.7, release: 0.25, gain: 0.03, pan: 0.4, wet: 0.5, cutoff: 1900, vibrato: true });
+    if (band.calm) return;
+    if (beat % 4 === 2 || band.intensity > 0.3 && beat % 2 === 0) band.hit("hat", time, 0.08, 0.35);
+    if (beat === 0 || beat === 10) band.hit("kick", time, 0.4, 0);
+    if (beat === 4 || beat === 12) band.hit("snare", time, 0.14 + band.intensity * 0.12, -0.1);
+  },
+};
+
+export const ZONE_SCORES = { meadow, ancient, corporate, executive, road };

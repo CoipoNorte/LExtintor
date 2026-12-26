@@ -52,7 +52,7 @@ export class SurfaceMap {
   private stones: LevelDef["furniture"];
 
   constructor(private level: LevelDef, private indoor: "interior" | "wood" = "interior") {
-    const forest = !!level.scenario && indoor === "interior";
+    const forest = !!level.scenario && !level.zones && indoor === "interior";
     this.bridges = level.furniture.filter((f) => f.kind === "bridge" || f.kind === "crossing");
     this.plants = level.furniture.filter((f) => f.kind === "undergrowth");
     this.logs = level.furniture.filter((f) => f.kind === "log" || f.kind === "stump");
@@ -62,6 +62,7 @@ export class SurfaceMap {
 
   /** Siempre devuelve una superficie válida, esté donde esté el personaje. */
   at(x: number, z: number): Surface {
+    if (this.level.zones) return "stone";
     if (!this.ground) return this.indoor;
     if (this.bridge(x, z) || this.log(x, z)) return "wood";
     const inside = (p: Patch) => Math.hypot(p.x - x, p.z - z) < p.r;

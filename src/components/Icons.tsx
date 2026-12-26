@@ -366,6 +366,15 @@ export function RabbitIcon(props: IconProps) {
     </svg>
   );
 }
+export function PumpIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16M3.5 21h12M7.5 6.5h4v4h-4z" />
+      <path d="M14 12h1.5a1.5 1.5 0 0 1 1.5 1.5V17a1.6 1.6 0 0 0 3.2 0V9.5L17 6.3" />
+    </svg>
+  );
+}
+
 export function TreeIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

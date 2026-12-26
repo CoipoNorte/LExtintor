@@ -1,0 +1,295 @@
+import * as THREE from "three";
+import type { Builder } from "../builder";
+import type { FurnitureKind, LevelDef, SpawnPoint } from "../level";
+import { mergeSolid } from "../mergeSolid";
+import { PROPS, type PropKind } from "./siteFurniture";
+
+/**
+ * Lo que distingue a los mapas de trabajo (gasolinera, cocina…): una ronda de
+ * riesgos en calma, un peligro propio y un corte de emergencia en la oleada, y
+ * un resumen al terminar. Cada mapa trae su plan; aquí solo está el motor.
+ */
+export interface Hazard { id: string; x: number; z: number; prop: PropKind; label: string; done: string; lesson: string }
+export interface SitePlan {
+  /** Con qué recibe el instructor. */
+  open: string;
+  /** Cuántos descuidos salen en cada ronda. */
+  perRound: number;
+  hazards: Hazard[];
+  spills: Array<{ x: number; z: number }>;
+  cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
+  lessons: string[];
+}
+interface Burning { id: string; age: number; spawn: { x: number; z: number } }
+export interface SiteHost {
+  level: LevelDef;
+  group: THREE.Group;
+  builder: Builder;
+  player: { x: number; z: number };
+  fires: () => readonly Burning[];
+  ignite: (spawn: SpawnPoint) => void;
+  /** Puntos y segundos extra, con su texto sobre el sitio. */
+  reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
+  toast: (text: string, kind: "good" | "fire" | "info") => void;
+  sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
+}
+export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
+
+export const SPILL = { start: 0.5, max: 2.8, grow: 0.11, first: 9, pause: 24, heat: 1.1, reach: 6.5 } as const;
+/** Por muchos riesgos que se corrijan, siempre queda oleada. */
+export const waveAfter = (size: number, fixed: number) => Math.max(4, size - fixed);
+
+interface Live { hazard: Hazard; group: THREE.Group; sign: THREE.Sprite; geometry: THREE.BufferGeometry | null }
+interface Spill { x: number; z: number; r: number; mesh: THREE.Group }
+
+export class SiteLife {
+  /** Corregidos en esta ronda. */
+  fixed = 0;
+  carrying = false;
+  cut = false;
+  spill: Spill | null = null;
+  private live: Live[] = [];
+  private wave = false;
+  private clock = 0;
+  private spilled = 0;
+  private contained = 0;
+  private wrongs = 0;
+  private lesson = 0;
+  private lastHazards = new Set<string>();
+  private time = 0;
+  private material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private signMaterial: THREE.SpriteMaterial;
+  private disc = new THREE.CircleGeometry(1, 36);
+  private oils = ["#3a332c", "#6d5a94", "#4f93b0"].map((color, i) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: i ? 0.55 : 0.82, depthWrite: false }));
+
+  constructor(private host: SiteHost, readonly plan: SitePlan, private random: () => number = Math.random) {
+    this.signMaterial = new THREE.SpriteMaterial({ map: warningTexture(), transparent: true, depthWrite: false });
+    this.newRound();
+  }
+
+  get left() { return this.live.length; }
+  get hazards(): readonly Hazard[] { return this.live.map((l) => l.hazard); }
+
+  /** Descuidos nuevos; se evita repetir los de la ronda anterior. */
+  newRound() {
+    this.clearHazards();
+    this.fixed = 0;
+    const order = [...this.plan.hazards].map((hazard) => ({ hazard, k: this.random() + (this.lastHazards.has(hazard.id) ? 0.6 : 0) })).sort((a, b) => a.k - b.k);
+    for (const { hazard } of order.slice(0, this.plan.perRound)) this.place(hazard);
+    this.lastHazards = new Set(this.live.map((l) => l.hazard.id));
+  }
+
+  private place(hazard: Hazard) {
+    const group = new THREE.Group();
+    PROPS[hazard.prop](this.host.builder, group);
+    group.updateMatrixWorld(true);
+    const parts: THREE.Mesh[] = [];
+    group.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+    const geometry = mergeSolid(parts);
+    group.clear();
+    if (geometry) { const mesh = new THREE.Mesh(geometry, this.material); mesh.castShadow = !this.host.builder.mobile; group.add(mesh); }
+    const sign = new THREE.Sprite(this.signMaterial);
+    sign.scale.setScalar(0.46);
+    group.add(sign);
+    group.position.set(hazard.x, 0.03, hazard.z);
+    this.host.group.add(group);
+    this.live.push({ hazard, group, sign, geometry });
+  }
+
+  private remove(live: Live) {
+    live.group.removeFromParent();
+    live.geometry?.dispose();
+    this.live = this.live.filter((l) => l !== live);
+  }
+
+  private fix(live: Live) {
+    const { hazard } = live;
+    this.remove(live);
+    this.fixed += 1;
+    this.host.sound("pickup");
+    this.host.reward("+15", hazard.done, hazard.x, hazard.z, 15, 0);
+    this.host.toast(hazard.lesson, "good");
+    if (this.left === 0) this.host.toast("¡Todo en orden! La próxima oleada traerá menos focos.", "good");
+  }
+
+  /** Lo que se puede hacer junto al jugador. `calm`: no arde nada ni hay oleada. */
+  options(calm: boolean): SiteOption[] {
+    const { x, z } = this.host.player;
+    const near = (p: { x: number; z: number }, reach: number) => Math.hypot(p.x - x, p.z - z) < reach;
+    if (calm) {
+      return this.live.filter((l) => near(l.hazard, 1.35)).map((l) => ({
+        id: `risk-${l.hazard.id}`, label: l.hazard.label, name: "Corregir", x: l.hazard.x, z: l.hazard.z, run: () => this.fix(l),
+      }));
+    }
+    const list: SiteOption[] = [];
+    if (!this.wave) return list;
+    const { spill } = this;
+    if (spill && this.carrying && near(spill, spill.r + 0.9)) list.push({ id: "sand-drop", label: "Echar arena al derrame", name: "Echar arena", x: spill.x, z: spill.z, run: () => this.contain() });
+    for (const f of this.host.level.furniture) {
+      if (f.kind === "sandbin" && spill && !this.carrying && near(f, 1.5)) list.push({ id: `sand-${f.id}`, label: "Coger arena", name: "Arena", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas arena. ¡Al derrame!", "info"); } });
+      if (f.kind === "estop" && !this.cut && near(f, 1.4)) list.push({ id: `cut-${f.id}`, label: this.plan.cut.label, name: "Cortar", x: f.x, z: f.z, run: () => this.stop(f) });
+    }
+    return list;
+  }
+
+  private stop(at: { x: number; z: number }) {
+    this.cut = true;
+    this.host.sound("clear");
+    this.host.reward("+10 s", this.plan.cut.done, at.x, at.z, 20, 10);
+    this.host.toast(this.plan.cut.lesson, "good");
+  }
+
+  private contain() {
+    const { spill } = this;
+    if (!spill) return;
+    this.carrying = false;
+    this.contained += 1;
+    this.host.sound("splash");
+    this.host.reward("+8 s", "¡Derrame contenido!", spill.x, spill.z, 25, 8);
+    this.host.toast("La arena absorbe el combustible y corta el paso al fuego.", "good");
+    this.drain();
+  }
+
+  private drain() {
+    this.spill?.mesh.removeFromParent();
+    this.spill = null;
+    this.clock = SPILL.pause;
+  }
+
+  /** Puede prender: tras el corte, lo que se cortó ya no arde. */
+  allows(spawn: SpawnPoint): boolean {
+    if (!this.cut) return true;
+    const item = this.host.level.furniture.find((f) => f.id === spawn.furnitureId);
+    return !item || !this.plan.cut.kinds.includes(item.kind);
+  }
+
+  /** Empieza la oleada. Devuelve cuántos focos trae tras lo prevenido. */
+  begin(size: number): number {
+    this.wave = true;
+    this.cut = this.carrying = false;
+    this.spilled = this.contained = this.wrongs = 0;
+    this.clock = SPILL.first;
+    for (const { group } of this.live) group.visible = false;
+    return waveAfter(size, this.fixed);
+  }
+
+  wrong() { if (this.wave) this.wrongs += 1; }
+
+  /** Termina la oleada: resumen de lo hecho y una lección. */
+  finish(): string {
+    const parts = [`Riesgos corregidos: ${this.fixed}`];
+    if (this.spilled) parts.push(`derrames contenidos: ${this.contained} de ${this.spilled}`);
+    parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
+    parts.push(this.wrongs ? `extintor equivocado: ${this.wrongs} ${this.wrongs === 1 ? "vez" : "veces"}` : "siempre con el extintor adecuado");
+    const lesson = this.plan.lessons[this.lesson++ % this.plan.lessons.length];
+    this.rest();
+    return `${parts.join(", ")}. Recuerda: ${lesson}`;
+  }
+
+  /** De vuelta a la calma, se haya ganado o no. */
+  rest() {
+    this.wave = this.cut = this.carrying = false;
+    this.drain();
+    this.newRound();
+  }
+
+  /** Qué toca ahora, para el banderín. */
+  tracker(): string | null {
+    const total = this.fixed + this.left;
+    return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.` : null;
+  }
+  alert(): string | null {
+    if (!this.spill) return null;
+    return this.carrying ? "¡Echa la arena sobre el derrame!" : "¡Derrame! Coge arena de un cajón rojo.";
+  }
+  /** Sitio al que ir: el derrame, o el cajón de arena más cercano. */
+  beacon(): { x: number; z: number } | null {
+    if (!this.spill) return null;
+    if (this.carrying) return this.spill;
+    const { x, z } = this.host.player;
+    return this.host.level.furniture.filter((f) => f.kind === "sandbin").sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
+  }
+
+  update(dt: number) {
+    this.time += dt;
+    for (const { hazard, sign } of this.live) {
+      // La señal aparece al acercarse: hay que buscar.
+      sign.visible = Math.hypot(hazard.x - this.host.player.x, hazard.z - this.host.player.z) < 6;
+      sign.position.y = 1.15 + Math.sin(this.time * 3 + hazard.x) * 0.07;
+    }
+    if (!this.wave) return;
+    const { spill } = this;
+    if (!spill) {
+      this.clock -= dt;
+      if (this.clock <= 0 && !this.cut) this.startSpill();
+      return;
+    }
+    if (!this.cut) spill.r = Math.min(SPILL.max, spill.r + SPILL.grow * dt);
+    spill.mesh.scale.set(spill.r, 1, spill.r);
+    if (this.host.fires().some((f) => f.age > 0 && Math.hypot(f.spawn.x - spill.x, f.spawn.z - spill.z) < spill.r + SPILL.heat)) this.flash(spill);
+  }
+
+  private startSpill() {
+    const burning = this.host.fires();
+    // Nunca nace ya ardiendo: tiene que dar tiempo a contenerlo.
+    const free = this.plan.spills.filter((p) => burning.every((f) => Math.hypot(f.spawn.x - p.x, f.spawn.z - p.z) > SPILL.start + SPILL.heat + 0.8));
+    if (!free.length) { this.clock = 3; return; }
+    const at = free[Math.floor(this.random() * free.length)];
+    const mesh = new THREE.Group();
+    for (const [i, size] of [1, 0.66, 0.34].entries()) {
+      const layer = new THREE.Mesh(this.disc, this.oils[i]);
+      layer.rotation.x = -Math.PI / 2;
+      layer.scale.setScalar(size);
+      layer.position.y = 0.07 + i * 0.006;
+      layer.renderOrder = 3 + i;
+      mesh.add(layer);
+    }
+    mesh.position.set(at.x, 0, at.z);
+    mesh.scale.set(SPILL.start, 1, SPILL.start);
+    this.host.group.add(mesh);
+    this.spill = { ...at, r: SPILL.start, mesh };
+    this.spilled += 1;
+    this.host.sound("splash");
+    this.host.toast("¡Derrame de gasolina! Cúbrelo con arena antes de que llegue el fuego.", "fire");
+  }
+
+  /** El fuego alcanza el charco y salta a lo que haya cerca. */
+  private flash(spill: Spill) {
+    const burning = new Set(this.host.fires().map((f) => f.id));
+    const far = (s: SpawnPoint) => Math.hypot(s.x - spill.x, s.z - spill.z);
+    const next = this.host.level.spawns.filter((s) => !burning.has(s.furnitureId) && this.allows(s) && far(s) < SPILL.reach).sort((a, b) => far(a) - far(b)).slice(0, 2);
+    this.carrying = false;
+    this.drain();
+    for (const spawn of next) this.host.ignite(spawn);
+    this.host.sound("spread");
+    this.host.toast("El derrame llevó el fuego a otro sitio. La próxima vez, ¡arena primero!", "fire");
+  }
+
+  private clearHazards() { for (const l of [...this.live]) this.remove(l); }
+
+  dispose() {
+    this.clearHazards();
+    this.spill?.mesh.removeFromParent();
+    this.spill = null;
+    this.disc.dispose();
+    this.material.dispose();
+    for (const oil of this.oils) oil.dispose();
+    this.signMaterial.map?.dispose();
+    this.signMaterial.dispose();
+  }
+}
+
+function warningTexture(): THREE.Texture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(32, 8); ctx.lineTo(58, 54); ctx.lineTo(6, 54); ctx.closePath();
+  ctx.fillStyle = "#f6b92c"; ctx.strokeStyle = "#3a2c21"; ctx.lineWidth = 5; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3a2c21"; ctx.font = "800 32px system-ui"; ctx.textAlign = "center"; ctx.fillText("!", 32, 49);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}

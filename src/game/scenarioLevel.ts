@@ -16,6 +16,7 @@ import { plantMeadow } from "./wildPlaces";
 import { BROOKS, CORE, LAND, landPathDistance, landWalls, plantLands } from "./campLands";
 import { RIVER } from "./river";
 import { getScenario, type ScenarioId } from "./scenarios";
+import { siteOf } from "./sites";
 
 /**
  * Generador del escenario Forestal: un campamento abierto con un centro
@@ -211,6 +212,8 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
 function growScenarioLevel(id: ScenarioId): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
+  const site = siteOf(id);
+  if (site) return site.generate(def);
 
   const rng = random(0x51f0a2 + 7);
   const rooms: RoomDef[] = [{

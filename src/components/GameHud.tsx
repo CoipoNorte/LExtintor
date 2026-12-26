@@ -64,7 +64,7 @@ export function promptText(hud: HudState): string | null {
     case "debris": return "Mantén para apartar";
     case "cheese": return "Comer";
     case "camp": case "office": case "quest": return hud.promptLabel;
-    case "exit": return "Salir del campamento";
+    case "exit": return hud.promptLabel;
     case "door": return hud.scenario?.wild ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
     default: return hud.nearExtinguisher ? "Mantén para cambiar de extintor" : null;
   }
@@ -117,7 +117,7 @@ export function goalOf(hud: HudState): Goal | null {
   // «Flores: 1 de 3.» se cuenta aparte, con puntos en vez de texto.
   const count = tutorial ? null : /\s*([^.:!?]+): (\d+) de (\d+)[^.]*\.?/.exec(text);
   const title = tutorial ? "Entrenamiento" : count ? count[1].trim()
-    : scenario ? scenario.timedOut || scenario.waveActive ? "Oleada" : scenario.quest ? "Encargo" : scenario.wild || scenario.tent || scenario.indoors ? "Paseo" : "Campamento"
+    : scenario ? scenario.timedOut || scenario.waveActive ? "Oleada" : scenario.quest ? "Encargo" : scenario.wild || scenario.tent || scenario.indoors ? "Paseo" : scenario.site ? scenario.name : "Campamento"
       : "Piso despejado";
   const rest = count ? text.replace(count[0], "").trim() : text;
   return { title, text: rest, ...(count ? { done: Number(count[2]), total: Number(count[3]) } : {}) };
@@ -150,6 +150,7 @@ export function objective(hud: HudState): string | null {
     if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Al este, la carpa de Flora. Al oeste, los juegos." : "Mira, escucha y respira.";
     if (scenario.duel) return null;
     if (scenario.timedOut) return "Los bomberos apagan lo que quedó. Respira.";
+    if (scenario.waveActive && scenario.alert) return scenario.alert;
     if (scenario.waveActive) return scenario.remaining > 0 ? scenario.remaining === 1 ? "¡Queda un foco por salir!" : `Quedan ${scenario.remaining} focos por salir.` : "¡Apaga los últimos focos!";
     if (scenario.quest) return scenario.quest;
     return scenario.wave === 0 ? "Habla con el Conejo Instructor para empezar." : null;
@@ -212,7 +213,7 @@ export default function GameHud({
           {isFullscreen ? <ExitFullscreenIcon className="h-3.5 w-3.5" /> : <FullscreenIcon className="h-3.5 w-3.5" />}
         </button>
       )}
-      {scenario && !scenario.duel && level?.landmarks && (
+      {scenario && !scenario.duel && (level?.landmarks || level?.zoned) && (
         <button type="button" className="hud-btn" onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
       )}
       {scenario && !scenario.duel && (
@@ -231,7 +232,7 @@ export default function GameHud({
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
       <div className="hud-column" style={{
-        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
+        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
         transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (

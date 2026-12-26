@@ -84,7 +84,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
         <rect key={p.id} x={X(p.x - p.w / 2)} y={Y(p.z - p.d / 2)} width={p.w * k} height={p.d * k} rx="1.5" fill="#4fb8a4" />
       ))}
       {expanded && !outdoors && level?.rooms.filter((room) => !room.hall || room.name !== "Pasillo" || room === sign).map((room) => (
-        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{room.name}</text>
+        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={level.zoned ? Y((room.z0 + room.z1) / 2) + 1.7 : Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{room.name}</text>
       ))}
       {level?.debris.map((d, i) => (
         <g key={i} transform={at(d.x, d.z)}>
@@ -112,7 +112,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
           <path d="M-3.2 3 H-1 V1 H1 V-1 H3.2" fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       )}
-      {(outdoors && hud.scenario && !hud.scenario.waveActive ? [] : hud.npcs).filter((n) => expanded || n.state !== "safe").map((npc, i) => (
+      {(hud.scenario && !hud.scenario.waveActive ? [] : hud.npcs).filter((n) => expanded || n.state !== "safe").map((npc, i) => (
         <g key={i} transform={at(npc.x, npc.z)}>
           <title>{npc.state === "panic" ? "Conejo asustado" : npc.state === "safe" ? "Conejo a salvo" : "Conejo en camino"}</title>
           <g fill={npc.state === "panic" ? "#fffdf6" : "#9ed3a2"} stroke={INK} strokeWidth="0.9">

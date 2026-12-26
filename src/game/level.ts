@@ -15,7 +15,9 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
   | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
-  | "perch" | "pingpong" | "teaset" | "mess";
+  | "perch" | "pingpong" | "teaset" | "mess" | SiteKind;
+/** Muebles de los mapas de trabajo: gasolinera y siguientes. */
+export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat";
 
 export interface FurnitureDef {
   id: string;
@@ -206,6 +208,8 @@ export interface LevelDef {
   /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
   lodge?: number;
   rooms: RoomDef[];
+  /** Zonas con nombre de un mapa de trabajo: solo para el plano. */
+  zones?: RoomDef[];
   walls: WallDef[];
   portals: PortalDef[];
   furniture: FurnitureDef[];
@@ -253,6 +257,9 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   lodge: "cabaña", vine: "hilera de vides", cask: "barrica", longtable: "mesa larga", carrots: "bancal de zanahorias", fruittree: "árbol frutal", well: "pozo", scarecrow: "espantapájaros", stall: "puesto de la huerta", signpost: "cartel", pot: "olla gigante",
   blanket: "manta de pícnic", court: "cancha de tenis", quilt: "colcha", gallery: "puesto de tiro con arco", snailtrack: "pista de caracoles", birdhouse: "casita de pájaros", hive: "colmena", plot: "bancal", tools: "herramienta de jardín", altar: "mesa de las tallas",
   perch: "percha de Felipito", pingpong: "mesa de ping-pong", teaset: "mesita de té", mess: "desorden",
+  pump: "surtidor", canopy: "marquesina", post: "poste", car: "coche", lift: "elevador", bin: "papelera", sandbin: "cajón de arena", estop: "parada de emergencia", freezer: "nevera", gondola: "góndola", till: "caja",
+  gascage: "jaula de bombonas", dumpster: "contenedor", panel: "tablero eléctrico", drums: "bidones", workbench: "banco de trabajo", tires: "neumáticos", washer: "rodillo de lavado", vacuum: "aspiradora",
+  charger: "cargador eléctrico", tanker: "camión cisterna", truck: "camión", busstop: "parada de bus", totem: "cartel de precios", seat: "banco",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -914,7 +921,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy",
 ]);
 
 /**
