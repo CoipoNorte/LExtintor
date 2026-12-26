@@ -50,13 +50,9 @@ test("un conejo se calma con E, no con el chorro, y el guardado lo recuerda", as
   await page.waitForTimeout(500);
   await page.keyboard.up("Space");
   expect(await page.evaluate((n) => window.__engine.npcs.find((x) => x.id === n)!.state, id)).toBe("panic");
-  // Un toque no basta: hay que mantener medio segundo.
-  await page.keyboard.press("KeyE", { delay: 150 });
-  await page.waitForTimeout(300);
-  expect(await page.evaluate((n) => window.__engine.npcs.find((x) => x.id === n)!.state, id)).toBe("panic");
-  await page.keyboard.down("KeyE");
+  // Un toque basta: lo sacude y espabila.
+  await page.keyboard.press("KeyE", { delay: 60 });
   await expect.poll(stateOf).not.toBe("panic");
-  await page.keyboard.up("KeyE");
   expect((await savedRun(page))!.score).toBeGreaterThan(0);
   await reloadAndContinue(page);
   await expect.poll(() => page.evaluate((n) => window.__engine.npcs.find((x) => x.id === n)?.state, id)).toMatch(/walk|safe/);

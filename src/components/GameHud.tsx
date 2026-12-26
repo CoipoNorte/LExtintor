@@ -58,7 +58,7 @@ function Note({ children, className, sound = 0 }: { children: ReactNode; classNa
 export function promptText(hud: HudState): string | null {
   const name = hud.promptLabel?.replace(/^Conejo /, "");
   switch (hud.promptKind) {
-    case "rescue": return name ? `Mantén para calmar a ${name}` : "Mantén para calmar";
+    case "rescue": return name ? `Calmar a ${name}` : "Calmar";
     case "talk": return name ? `Hablar con ${name}` : "Hablar";
     case "stairs": return hud.tutorial ? "Salir por la puerta" : "Subir la escalera";
     case "debris": return "Mantén para apartar";
@@ -66,7 +66,7 @@ export function promptText(hud: HudState): string | null {
     case "camp": case "office": case "quest": return hud.promptLabel;
     case "exit": return hud.promptLabel;
     case "door": return hud.scenario?.wild ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
-    default: return hud.nearExtinguisher ? "Mantén para cambiar de extintor" : null;
+    default: return hud.nearExtinguisher ? "Cambiar de extintor" : null;
   }
 }
 

@@ -26,6 +26,18 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 
 # Plan: cuatro mapas nuevos (pedido del 24-12-2026)
 
+## Pedido el 26-12-2026 (probando en iPad)
+
+- [x] Al mantener pulsado en Safari se selecciona toda la ventana: quitarlo en Safari, Chrome y Firefox.
+- [x] Calmar a un vecino: una pulsación y un gesto (el héroe lo sujeta y lo sacude, y espabila). Sin parar el juego ni enfocar; la frase sale sobre su cabeza, como quien se despide rápido.
+- [x] Cambiar de extintor: pulsación mínima y animación de soltar uno y tomar el otro, que quedan intercambiados. Al menos un 75 % menos de espera.
+- [ ] Comprobar en un iPad de verdad que Safari ya no selecciona (aquí solo hay Chromium).
+- [ ] **Tenis**: joystick para moverse y botones izquierda, arriba, abajo y derecha para decir adónde va la bola. Se eligen con mucho margen, antes del golpe: no hay que acertar el instante.
+- [ ] **Halcón**: vista desde arriba, como un arcade futurista de aviones y disparos, adaptado al Forestal.
+- [ ] **Guerra de agua**: joystick y un botón con icono por acción (saltar, cubrirse, apuntar, globo de agua), sin tener que leer. Por niveles: cuanto más dura, más parece un campo de batalla (sonidos, charcos, agua y barro en la pantalla, y la pistola acaba sonando a disparos).
+- [ ] **Parpadeo de texturas** en el Forestal: superficies pegadas unas a otras. Separarlas.
+- [ ] **Minitutorial de cada zona** la primera vez que se entra. En el Forestal lo da Nickolai: cómo reconocer a quien da actividades, para qué estamos allí, cómo funciona todo y que se puede explorar, hablar con quien se quiera y usar lo que se encuentre. Motivo: el héroe es un bombero nuevo que se está formando y no está hecho a una ciudad con tantos focos por culpa de esas empresas malvadas.
+
 ## Qué enseña cada modo
 
 | Modo | Para qué sirve | Fuegos | Estado |
@@ -85,7 +97,9 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 **Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
 **Lección:** cortar la corriente y usar CO₂, nunca agua. El CO₂ desplaza el oxígeno: en una sala cerrada se avisa, se sale y se ventila. Una batería de litio hinchada no se toca: se evacúa y se llama a bomberos.
 
-Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta para la 0.48: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
+Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta para la 0.49: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
+
+- [ ] Sin probar: una oleada completa a mano, móvil y mando. Ajustar entonces los 7 s de reencendido, los 15 s de contagio y la multa de 10 puntos (`LIVE` en `siteLife.ts`).
 
 Minijuegos:
 - [ ] Cables en orden: unir cada color sin cruzarlos.
@@ -121,9 +135,9 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.48 | Centro de datos completo |
-| 0.49 | Fundidora jugable |
-| 0.50 | Fundidora completa |
+| 0.49 | Centro de datos completo |
+| 0.50 | Fundidora jugable |
+| 0.51 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

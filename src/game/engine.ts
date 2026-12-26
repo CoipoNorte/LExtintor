@@ -26,6 +26,7 @@ import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { BUU_AFTER, buuCorner } from "./buu";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
+import { envelope, gripPull, LEAVE_TIME, QUICK_THANKS, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "./gestures";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { CAREFREE_LINES, ERA_WORK, floorCast } from "./towerCast";
@@ -605,8 +606,6 @@ const LOLA_HAUNTS = [{ x: 9.5, z: 3 }, { x: 12, z: 12 }, { x: 0, z: 14 }, { x: -
 const MAX_FIRES = 12;
 /** Donde juegan los niños de las pistolas de agua. */
 const WATER_SPOT = { x: -2.6, z: 3.4 };
-/** Segundos de botón para calmar a alguien o cambiar de extintor. */
-const HOLD_TIME = 0.5;
 /** Tecla para cambiar entre varias interacciones. */
 export const SWAP_KEY = "KeyQ";
 const MAX_CHEESES = 3;
@@ -780,8 +779,17 @@ export class GameEngine {
   private interactHeld = false;
   /** Tecla de cambiar extintor, mientras se mantiene. */
   private swapHeld = false;
-  /** Lo que se está haciendo a fuerza de mantener el botón, de 0 a 1. */
-  private hold: { id: string; t: number; x: number; z: number } | null = null;
+  /** Un toque más corto que un fotograma también cuenta. */
+  private swapQueued = false;
+  /** Extintor que se va a coger y segundos de botón que lleva. */
+  private hold: { id: string; t: number } | null = null;
+  /** A quien se está sacudiendo para que espabile. */
+  private waking: { npc: GameNpc; t: number } | null = null;
+  /** Calmados que se van corriendo de un mapa abierto; ya no cuentan para nada. */
+  private leaving: Array<{ npc: GameNpc; left: number; way: number }> = [];
+  /** Cambio de extintor a la vista: el viejo va al soporte y el nuevo, a la espalda. */
+  private swapping: { t: number; x: number; z: number; models: [THREE.Object3D, THREE.Object3D]; placed: boolean } | null = null;
+  private swapModels = new Map<ExtinguisherType, THREE.Object3D>();
   /** Tras completar algo hay que soltar antes de empezar otra cosa. */
   private holdSpent = false;
   private coinFx: CoinFx;
@@ -1214,6 +1222,7 @@ export class GameEngine {
     this.promptOffice = null;
     for (const { el } of this.murmurs) el.remove();
     this.murmurs = [];
+    this.dropGestures();
     this.bloom?.dispose();
     this.bloom = null;
     this.balls = null;
@@ -3996,10 +4005,15 @@ export class GameEngine {
   }
 
   /** Calmar un conejo en un escenario: se va de la escena y deja puntos. */
-  private calmScenarioRabbit(npc: GameNpc) {
+  private calmScenarioRabbit(npc: GameNpc, runs = false) {
     this.npcs = this.npcs.filter((n) => n !== npc);
-    this.actorsGroup.remove(npc.rig.root);
-    npc.rig.dispose();
+    if (runs) {
+      npc.panicSign.visible = false;
+      this.leaving.push({ npc, left: LEAVE_TIME, way: Math.atan2(npc.x - this.player.x, npc.z - this.player.z) });
+    } else {
+      this.actorsGroup.remove(npc.rig.root);
+      npc.rig.dispose();
+    }
     const by = this.helperName;
     if (this.duel) (by ? this.duel.them : this.duel.me).rabbits += 1;
     if (this.helperScores) this.scenarioCalmed += 1;
@@ -4900,7 +4914,7 @@ export class GameEngine {
 
   private rescueTip(npc: GameNpc): string {
     const tips = [
-      "Cuando un conejo tiembla de pánico, acércate sin correr y mantén Acción cerca de él. Se calmará y se irá a un lugar seguro.",
+      "Cuando un conejo tiembla de pánico, acércate y pulsa Acción. Un buen meneo, espabilará y se irá a un lugar seguro.",
       "El pánico se contagia: si muchos focos arden a la vez, los conejos corren sin rumbo. Apaga primero el que esté junto a una salida.",
       "Un lugar seguro es amplio, sin humo y con dos salidas despejadas. El centro del campamento es uno de ellos.",
       "Si el humo te rodea, busca una zona abierta y agáchate. El aire fresco está cerca del suelo.",
@@ -6132,7 +6146,7 @@ export class GameEngine {
     this.pressedKeys.clear();
     this.sprayHeld = false;
     this.sprayButton = false;
-    this.swapHeld = false;
+    this.swapHeld = this.swapQueued = false;
     this.hold = null;
     this.interactHeld = false;
     this.interactQueued = false;
@@ -6159,9 +6173,9 @@ export class GameEngine {
     if (station && station.extinguisher !== this.extinguisherType) {
       const left = this.extinguisherType;
       this.extinguisherType = station.extinguisher;
+      this.startSwap(station, left);
       if (this.swaps) {
         station.extinguisher = left;
-        this.refreshRack();
         this.emitLevelInfo();
         this.callbacks.onToast(`Llevas el ${EXTINGUISHER_NAMES[this.extinguisherType]}. Aquí queda el ${EXTINGUISHER_NAMES[left]}.`, "info");
         this.checkpoint();
@@ -6169,7 +6183,7 @@ export class GameEngine {
     }
     this.rig.setExtinguisher(this.extinguisherType);
     audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
-    this.switchAnim = 1;
+    this.switchAnim = this.swapping ? 0 : 1;
     this.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
     this.emitHud();
   }
@@ -6355,26 +6369,37 @@ export class GameEngine {
   }
   /** Junto a otro extintor empieza a contar; lejos, solo se le echa un vistazo al que se lleva. */
   private pressSwap() {
-    if (this.isNearExtinguisher()) this.swapHeld = true;
+    if (this.isNearExtinguisher()) this.swapHeld = this.swapQueued = true;
     else this.cycleExtinguisher();
   }
-  /** Calmar a alguien y cambiar de extintor piden medio segundo de botón. */
+  /** Calmar es una pulsación; cambiar de extintor, un instante de botón (aunque se suelte antes). */
   private updateHold(dt: number, current: PromptOption | null) {
-    const act = this.interactHeld || this.pad.a;
-    const swap = this.swapHeld || this.pad.y || this.pad.lb;
+    const act = this.interactHeld || this.interactQueued || this.pad.a;
+    const swap = this.swapHeld || this.swapQueued || this.pad.y || this.pad.lb;
+    this.swapQueued = false;
     if (!act && !swap) this.holdSpent = false;
     const free = !this.holdSpent && this.phase === "playing" && !this.paused && !this.inDialogue && this.actionCooldown === 0;
-    const npc = free && act && current?.kind === "rescue" ? current.npc : undefined;
-    const station = free && !npc && (swap || act && (!current || current.id === "extinguisher")) && this.isNearExtinguisher() ? this.nearbyStation() : null;
-    const target = npc ? { id: npc.id, x: npc.x, z: npc.z } : station ? { id: station.id, x: station.x, z: station.z } : null;
-    if (!target) { this.hold = null; return; }
-    const t = (this.hold?.id === target.id ? this.hold.t : 0) + dt / HOLD_TIME;
-    this.hold = { ...target, t };
-    if (t < 1) return;
+    if (!free) { this.hold = null; return; }
+    if (act && current?.kind === "rescue" && current.npc) {
+      this.hold = null;
+      this.holdSpent = true;
+      this.interactQueued = false;
+      this.actionCooldown = 0.2;
+      this.startShake(current.npc);
+      this.promptNpc = null;
+      this.emitHud();
+      return;
+    }
+    const wants = swap || !!this.hold || act && (!current || current.id === "extinguisher");
+    const station = wants && this.isNearExtinguisher() ? this.nearbyStation() : null;
+    if (!station) { this.hold = null; return; }
+    const t = (this.hold?.id === station.id ? this.hold.t : 0) + dt;
+    this.hold = { id: station.id, t };
+    if (t < SWAP_HOLD) return;
     this.hold = null;
     this.holdSpent = true;
-    this.actionCooldown = 0.55;
-    if (npc) { this.rescue(npc); this.promptNpc = null; } else this.cycleExtinguisher();
+    this.actionCooldown = 0.2;
+    this.cycleExtinguisher();
     this.emitHud();
   }
 
@@ -7148,6 +7173,7 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.keepApart(dt);
     this.updateInteractables(dt);
+    this.updateShake(dt);
     if (this.phase !== "playing") return;
 
     this.freeFromGate();
@@ -7882,7 +7908,7 @@ export class GameEngine {
     const step = Math.hypot(dx, dz);
     if (step < 1e-5 || this.climbY > 0) return [dx, dz];
     const stubborn = this.shove && this.shove.time > YIELD.through ? this.shove.npc : null;
-    const others = this.npcs.filter((n) => n !== stubborn && n.rig.root.visible && !this.field.leads(n));
+    const others = this.npcs.filter((n) => n !== stubborn && n !== this.waking?.npc && n.rig.root.visible && !this.field.leads(n));
     const at = slide(player, { x: player.x + dx, z: player.z + dz }, others);
     if (!at.hit) {
       // Al que se le deja pasar por encima sigue contando hasta separarse.
@@ -7903,7 +7929,7 @@ export class GameEngine {
   private keepApart(dt: number) {
     if (this.climbY > 0) return;
     for (const npc of this.npcs) {
-      if (npc.y || Math.hypot(npc.vx, npc.vz) < 0.05 || npc === this.shove?.npc || this.field.leads(npc)) continue;
+      if (npc.y || Math.hypot(npc.vx, npc.vz) < 0.05 || npc === this.shove?.npc || npc === this.waking?.npc || this.field.leads(npc)) continue;
       if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < ELBOW) this.giveWay(npc, dt * 3.6);
     }
   }
@@ -8210,6 +8236,18 @@ export class GameEngine {
       this.rig.root.position.y += s * 0.06;
     }
 
+    if (this.waking) {
+      // Lo agarra con las dos patas y lo menea; las piernas siguen a lo suyo.
+      const k = this.waking.t / SHAKE_TIME;
+      const grip = envelope(k);
+      const swing = wobble(k);
+      if (!this.spraying) this.rig.arm.rotation.set(-1.5 * grip + swing * 0.3, 0, -0.18 * grip);
+      this.rig.armL.rotation.set(-1.5 * grip - swing * 0.3, 0, 0.18 * grip);
+      this.rig.body.rotation.x += 0.12 * grip;
+      this.rig.body.rotation.y += swing * 0.16;
+    }
+    this.animateSwap(running ? dt : 0);
+    this.animateLeaving(running ? dt : 0, t);
     if (this.startle > 0) { this.startle = Math.max(0, this.startle - dt); this.rig.body.position.y += Math.sin(this.startle / 0.45 * Math.PI) * 0.07; this.rig.body.rotation.x -= Math.sin(this.startle / 0.45 * Math.PI) * 0.12; }
     // Mientras escucha, asiente y ladea el cuerpo hacia quien habla.
     if (this.inDialogue && this.speakingActor && speed < 0.1) { this.rig.body.rotation.x += 0.03 + Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.1; this.rig.body.rotation.z += Math.sin(t * 0.9) * 0.03; }
@@ -8390,7 +8428,7 @@ export class GameEngine {
       const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
       if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
-      } else if (talking || greet || npc === this.safeTalk || this.attends(npc)) {
+      } else if (talking || greet || npc === this.safeTalk || npc === this.waking?.npc || this.attends(npc)) {
         npc.facing = this.angleLerp(npc.facing, talking ? this.talkAngle(npc, this.player) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
         npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
@@ -8410,6 +8448,7 @@ export class GameEngine {
       const action = talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
+      if (npc === this.waking?.npc) this.poseShaken(npc);
       if (!scared && !action) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
@@ -8762,11 +8801,6 @@ export class GameEngine {
       this.debrisBar.style.display = "block";
       this.debrisBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
       this.debrisFill.style.transform = `scaleX(${clamp(this.promptDebris.progress, 0, 1)})`;
-    } else if (this.hold && running) {
-      const p = this.project(this.hold.x, 1.9, this.hold.z);
-      this.debrisBar.style.display = "block";
-      this.debrisBar.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
-      this.debrisFill.style.transform = `scaleX(${clamp(this.hold.t, 0, 1)})`;
     } else if (this.debrisBar.style.display !== "none") {
       this.debrisBar.style.display = "none";
     }
@@ -8906,7 +8940,7 @@ export class GameEngine {
 
   private rescue(npc: GameNpc) {
     if (this.scenarioId) {
-      this.calmScenarioRabbit(npc);
+      this.calmScenarioRabbit(npc, true);
       return;
     }
     npc.state = "walk";
@@ -8922,7 +8956,6 @@ export class GameEngine {
     npc.pathCursor = 1;
     npc.path[0] = { x: npc.x, z: npc.z };
     this.emitPopup(`+${savedPoints}`, npc.x, 1.5, npc.z, npc.name, "score");
-    this.callbacks.onToast(`${npc.name}: «${npc.thanks ?? "¡Gracias!"}»`, "good");
     audio.sfx("rescue");
     buzz([12, 18, 12]);
     this.checkpoint();
@@ -9009,8 +9042,137 @@ export class GameEngine {
   }
   private startle = 0;
 
+  /** Lo sujeta y lo sacude mientras se sigue jugando; el rescate cuenta al soltarlo. */
+  private startShake(npc: GameNpc) {
+    this.finishShake();
+    this.waking = { npc, t: 0 };
+    audio.sfx("thud", 0.35);
+    buzz([10, 30, 10, 30, 10]);
+  }
+
+  private updateShake(dt: number) {
+    const shake = this.waking;
+    if (!shake) return;
+    const { npc } = shake;
+    if (!this.spraying) this.player.facing = this.angleLerp(this.player.facing, Math.atan2(npc.x - this.player.x, npc.z - this.player.z), dt * 16);
+    shake.t += dt;
+    if (shake.t >= SHAKE_TIME) this.finishShake();
+  }
+
+  private finishShake() {
+    const npc = this.waking?.npc;
+    this.waking = null;
+    // En ese instante pudo calmarlo otra persona.
+    if (!npc || npc.state !== "panic" || !this.npcs.includes(npc)) return;
+    const line = npc.thanks ?? QUICK_THANKS[Math.floor(Math.random() * QUICK_THANKS.length)];
+    npc.vx = npc.vz = 0;
+    this.rescue(npc);
+    this.murmur(npc, line, true, Math.min(2.2, 1.1 + line.length * 0.02));
+    this.emitHud();
+  }
+
+  private poseShaken(npc: GameNpc) {
+    const k = this.waking!.t / SHAKE_TIME;
+    const grip = envelope(k);
+    const swing = wobble(k);
+    npc.rig.body.rotation.x += swing * 0.3;
+    npc.rig.body.rotation.z += Math.sin(k * Math.PI * 9) * 0.16 * grip;
+    npc.rig.body.position.y += grip * 0.05;
+    npc.rig.armL.rotation.set(-0.5 - swing * 0.9, 0, -0.7 * grip);
+    npc.rig.armR.rotation.set(-0.5 + swing * 0.9, 0, 0.7 * grip);
+  }
+
+  /** Ya espabilados: se alejan corriendo y desaparecen en una nubecilla. */
+  private animateLeaving(dt: number, t: number) {
+    if (!this.leaving.length) return;
+    this.leaving = this.leaving.filter((l) => {
+      const { npc } = l;
+      l.left -= dt;
+      if (l.left <= 0) {
+        for (let i = 0; i < 8; i++) this.puffs.spawn(npc.x, 0.35, npc.z, rand(-1, 1), rand(0.5, 1.5), rand(-1, 1), 0.7, 0xe8dcc6, 0.2, 0.5, 0.55);
+        this.actorsGroup.remove(npc.rig.root);
+        npc.rig.dispose();
+        return false;
+      }
+      if (dt > 0) {
+        npc.vx = Math.sin(l.way) * 3;
+        npc.vz = Math.cos(l.way) * 3;
+        this.moveNpc(npc, dt);
+      }
+      npc.facing = this.angleLerp(npc.facing, l.way, dt * 12);
+      npc.rig.root.position.set(npc.x, this.floorAt(npc.x, npc.z), npc.z);
+      npc.rig.root.rotation.y = npc.facing;
+      animateRabbit(npc.rig, "walk", false, dt > 0 ? 3 : 0, t, dt);
+      return true;
+    });
+  }
+
+  /** El extintor nuevo ya funciona: esto es solo lo que se ve. */
+  private startSwap(station: ExtinguisherStation, left: ExtinguisherType) {
+    this.finishSwap();
+    const model = (type: ExtinguisherType) => {
+      let made = this.swapModels.get(type);
+      if (!made) this.swapModels.set(type, made = buildExtinguisher(this.builder, new THREE.Group(), type));
+      return made;
+    };
+    this.swapping = { t: 0, x: station.x, z: station.z, models: [model(left), model(station.extinguisher)], placed: false };
+    this.rig.gear(false);
+  }
+
+  /** Deja a la vista el soporte tal como está de verdad. */
+  private placeSwap() {
+    if (!this.swapping || this.swapping.placed) return;
+    this.swapping.placed = true;
+    if (this.swaps) this.refreshRack();
+  }
+
+  private finishSwap() {
+    if (!this.swapping) return;
+    this.placeSwap();
+    for (const model of this.swapping.models) model.removeFromParent();
+    this.swapping = null;
+    this.rig.gear(!this.quests.armed);
+  }
+
+  private animateSwap(dt: number) {
+    const { swapping } = this;
+    if (!swapping) return;
+    swapping.t += dt;
+    const k = swapping.t / SWAP_TIME;
+    // Si ya está rociando, el gesto sobra.
+    if (k >= 1 || this.spraying) { this.finishSwap(); return; }
+    if (k >= 0.5) this.placeSwap();
+    const { rig, player } = this;
+    const grip = envelope(k);
+    let turn = Math.atan2(swapping.x - player.x, swapping.z - player.z) - rig.root.rotation.y;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    rig.body.rotation.y += clamp(turn, -0.9, 0.9) * grip * 0.7;
+    rig.arm.rotation.set(-1.5 * grip, 0, -0.12 * grip);
+    rig.armL.rotation.set(-1.25 * grip, 0, 0.2 * grip);
+    const back = rig.back.getWorldPosition(this.tmpV);
+    const at = swapFlight(k, { x: back.x, y: back.y - 0.2, z: back.z }, { x: swapping.x, y: 0, z: swapping.z });
+    const [old, fresh] = swapping.models;
+    const [shown, hidden] = at.fresh ? [fresh, old] : [old, fresh];
+    hidden.removeFromParent();
+    if (shown.parent !== this.actorsGroup) this.actorsGroup.add(shown);
+    shown.position.set(at.x, at.y, at.z);
+    shown.scale.setScalar(at.scale);
+  }
+
+  /** Al cambiar de nivel no queda ningún gesto a medias. */
+  private dropGestures() {
+    this.waking = null;
+    this.hold = null;
+    for (const { npc } of this.leaving) { this.actorsGroup.remove(npc.rig.root); npc.rig.dispose(); }
+    this.leaving = [];
+    if (!this.swapping) return;
+    for (const model of this.swapping.models) model.removeFromParent();
+    this.swapping = null;
+    this.rig.gear(true);
+  }
+
   /** Un murmullo sobre la cabeza; de uno en uno, para que no sea un gallinero. */
-  private murmur(npc: GameNpc, text: string, force = false) {
+  private murmur(npc: GameNpc, text: string, force = false, time = 1.7 + text.length * 0.045) {
     if (!force && this.hush > 0 || this.inDialogue || this.camp?.active || this.flight) return;
     this.hush = 3.4;
     const old = this.murmurs.findIndex((m) => m.npc === npc);
@@ -9019,7 +9181,7 @@ export class GameEngine {
     el.className = "npc-say";
     el.textContent = text;
     this.overlay.appendChild(el);
-    this.murmurs.push({ npc, el, left: 1.7 + text.length * 0.045 });
+    this.murmurs.push({ npc, el, left: time });
   }
 
   private animateMurmurs(dt: number) {
@@ -9258,7 +9420,7 @@ export class GameEngine {
         if (busy) {
           // Va o está en lo suyo: ya se ha movido. Se le puede hablar igual.
           npc.lastX = Infinity;
-        } else if (talking || this.hold?.id === npc.id || (calmWild && (distPlayer < 2.8 || npc.habit?.still))) {
+        } else if (talking || (calmWild && (distPlayer < 2.8 || npc.habit?.still))) {
           npc.vx = dampSimple(npc.vx, 0, dt);
           npc.vz = dampSimple(npc.vz, 0, dt);
         } else {
@@ -9271,18 +9433,18 @@ export class GameEngine {
           npc.vz = dampSimple(npc.vz, steerZ, dt);
         }
       } else {
-        if (this.crowd?.holds(npc)) continue; // un compañero ya le está hablando
+        if (npc !== this.waking?.npc && this.crowd?.holds(npc)) continue; // un compañero ya le está hablando
         // panic in place, tiny scared shuffles with clear floor contact
-        const steady = this.hold?.id === npc.id ? 0 : 1; // quieto mientras se le calma
         const t = this.simTime + npc.seed * 100;
         const steer = Math.sin(t * 0.7 + npc.seed) * 0.6;
-        npc.vx = dampSimple(npc.vx, steer * speedPanic * steady, dt);
-        npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55 * steady, dt);
+        npc.vx = dampSimple(npc.vx, steer * speedPanic, dt);
+        npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55, dt);
       }
+      if (npc === this.waking?.npc) Object.assign(npc, gripPull(npc, this.player));
       if (npc.lastX === Infinity) npc.lastX = npc.x;
       else this.moveNpc(npc, dt);
       const distance = Math.hypot(this.player.x - npc.x, this.player.z - npc.z);
-      if (npc.state === "panic" && distance < closestDist) {
+      if (npc.state === "panic" && npc !== this.waking?.npc && distance < closestDist) {
         closest = npc;
         closestDist = distance;
       }
