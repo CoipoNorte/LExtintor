@@ -74,6 +74,8 @@ import { Sighting } from "./sighting";
 import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOLA_JOIN, LOLA_LEAVE, LOLA_WITH, TRAIL_FOLK, type NatureTopic } from "./natureLines";
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
 import { buildWildGround, GIANT_KINDS, Giants } from "./wildFurniture";
+import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
+import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, type WildKind } from "./wildPlaces";
 import { ARCADE_NAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
@@ -445,20 +447,16 @@ interface CheeseEntity {
 type Place = "camp" | "cabin" | "tent" | WildKind;
 
 /** Una de las cosas que se pueden hacer donde está el jugador. */
-interface PromptOption {
-  id: string;
+interface PromptOption extends Prompt {
   /** Null: cambiar de extintor, que la interfaz ya sabe pintar. */
   kind: PromptKind | null;
-  label: string | null;
-  /** Texto corto para el botón de cambio. */
-  name: string;
   target: { x: number; z: number };
   npc?: GameNpc;
   debris?: DebrisEntity;
   cheese?: CheeseEntity;
   camp?: CampSpot;
   office?: OfficeSpot;
-  run?: () => void;
+  actions?: readonly PromptOption[];
 }
 
 interface Collider {
@@ -3985,6 +3983,7 @@ export class GameEngine {
   /** Abre una conversación. Se queda abierta hasta que el jugador responde o la pasa. */
   private openScenarioDialogue(npc: GameNpc | null, speaker: string, text: string, options: ScenarioDialogueOption[] | null = null) {
     this.guide?.end();
+    this.asking = null;
     this.dialogueNpc = npc;
     this.dialoguePages = this.paginate(text);
     this.dialogueOptions = options;
@@ -4042,6 +4041,7 @@ export class GameEngine {
   private closeScenarioDialogue() {
     const wasTalking = this.scenarioDialogue !== null;
     this.scenarioDialogue = null;
+    this.asking = null;
     this.dialogueNpc = null;
     this.dialogueOptions = null;
     this.dialogueRevealActive = false;
@@ -4300,6 +4300,14 @@ export class GameEngine {
     const npc = this.dialogueNpc;
     if (this.paused || !this.scenarioDialogue?.options || this.dialogueOptionsAge < 0.2) return;
     audio.sfx("pickup");
+    if (this.asking) {
+      const action = answeredAction(this.asking, optionId);
+      this.closeScenarioDialogue();
+      this.promptChoice = null;
+      action?.run?.();
+      this.emitHud();
+      return;
+    }
     if (this.camp?.choose(optionId)) {
       this.emitHud();
       return;
@@ -9169,19 +9177,21 @@ export class GameEngine {
     const hop = this.leapSpot();
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
-    for (const { id, label, x, z, run } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options()] : [])]) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
-      id: `camp-${spot.kind}-${spot.item.id}`, kind: "camp", label, name: label, target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
+      id: `camp-${spot.kind}-${spot.item.id}`, kind: "camp", label, name: label, owner: spot.item, target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
         this.resetInput();
         this.camp!.start(spot);
         // Encender la fogata no arranca nada: evita asar con el mismo toque.
         this.actionCooldown = 0.35;
       },
     })) : [];
+    // La canoa sirve para viajar y para competir.
+    for (const { camp: at } of [...spots]) if (at?.kind === "canoe" && !this.level.wild) spots.push({ id: `race-${at.item.id}`, kind: "camp", label: CANOE.race, name: CANOE.race, owner: at.item, target: { x: at.x, z: at.z }, camp: at, run: () => this.playArcade("canoe") });
     // Encendida, además de asar se puede apagar como manda el manual.
-    for (const spot of spots) if (spot.camp && this.camp!.isLit(spot.camp)) { const at = spot.camp; spots.push({ id: `douse-${at.item.id}`, kind: "quest", label: "Apagar con agua", name: "Apagar", target: { x: at.x, z: at.z }, run: () => { this.camp!.wet(at, 9); this.actionCooldown = 0.35; } }); break; }
+    for (const spot of spots) if (spot.camp && this.camp!.isLit(spot.camp)) { const at = spot.camp; spots.push({ id: `douse-${at.item.id}`, kind: "quest", label: "Apagar con agua", name: "Apagar", owner: at.item, target: { x: at.x, z: at.z }, run: () => { this.camp!.wet(at, 9); this.actionCooldown = 0.35; } }); break; }
     const people: PromptOption[] = [];
     let chatty = false;
     if (promptNpc) {
@@ -9214,21 +9224,21 @@ export class GameEngine {
         if (!play) continue;
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
-        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, target: { x: item.x, z: item.z }, run: () => this.playArcade(play.game) });
+        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => this.playArcade(play.game) });
       }
     }
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
-        if (spot.kind === "terrarium" && this.scenarioId) list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
+        if (spot.kind === "terrarium" && this.scenarioId) list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
         if (PLAYABLES[spot.item.kind]) continue;
-        list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
+        list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, owner: spot.item, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
           this.actionCooldown = 0.4;
           this.stillTime = 0;
         } });
         // Ratos largos: el computador trae juegos y en la cocina se hace café de verdad.
         const game: ArcadeId | null = spot.kind === "mail" ? "retro" : spot.item.kind === "counter" || spot.item.kind === "stove" || spot.kind === "coffee" ? "coffee" : null;
-        if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar el café perfecto", name: game === "retro" ? "Jugar" : "Café perfecto", target: { x: spot.x, z: spot.z }, run: () => this.playArcade(game) });
+        if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar el café perfecto", name: game === "retro" ? "Jugar" : "Café perfecto", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => this.playArcade(game) });
       }
     }
     return list;
@@ -9260,6 +9270,15 @@ export class GameEngine {
     return current;
   }
 
+  /** Objeto con varias acciones: el diálogo pregunta cuál. */
+  private asking: readonly PromptOption[] | null = null;
+  private askWhat({ name, actions }: PromptOption) {
+    this.openScenarioDialogue(null, name, ASK.question, actionAnswers(actions!));
+    this.scenarioDialogue!.role = ASK.role;
+    this.asking = actions!;
+    this.emitHud();
+  }
+
   private get promptAlt(): string | null {
     const { promptOptions } = this;
     if (promptOptions.length < 2) return null;
@@ -9275,10 +9294,15 @@ export class GameEngine {
       this.interactQueued = false;
       return;
     }
-    this.promptOptions = this.promptChoices();
+    this.promptOptions = gatherThings(this.promptChoices());
     const current = this.showPrompt();
     this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };
+    if (current?.actions && this.interactQueued && this.actionCooldown === 0) {
+      this.interactQueued = false;
+      this.askWhat(current);
+      return;
+    }
     if (current?.run && current.id !== "extinguisher" && this.interactQueued && (this.actionCooldown === 0 || kind === "stairs")) {
       this.interactQueued = false;
       this.promptChoice = null;

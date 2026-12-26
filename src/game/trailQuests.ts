@@ -1,3 +1,4 @@
+import type { Owner } from "./interact";
 import * as THREE from "three";
 import type { AudioEngine } from "./audio";
 import type { Builder } from "./builder";
@@ -38,7 +39,7 @@ export interface QuestHost {
   /** Cuánto se nubla el sendero, de 0 a 1. */
   gloom: (k: number) => void;
 }
-export interface QuestOption { id: string; label: string; x: number; z: number; run: () => void }
+export interface QuestOption { id: string; label: string; x: number; z: number; run: () => void; /** De qué mueble es, para juntar sus acciones. */ owner?: Owner }
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 

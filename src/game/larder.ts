@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { DECAL_RING } from "./fx";
-import { buildFruit, buildHaul, FRUIT_SLOTS, type Haul } from "./landFurniture";
+import { buildFruit, buildHaul, FRUIT_SLOTS, treeFruit, type Haul } from "./landFurniture";
 import { DROPS, FULL_HANDS, HAUL_DROP, HAUL_LAID, HAUL_NAMES, SIGNS, TABLE_SHARE, WINE } from "./landLines";
 import type { FurnitureDef } from "./level";
 import type { QuestHost, QuestOption } from "./trailQuests";
@@ -166,7 +166,7 @@ export class Larder {
     if (!host || this.work) return [];
     const { player, level } = host;
     const list: QuestOption[] = [];
-    const add = (id: string, label: string, at: { x: number; z: number }, run: () => void) => list.push({ id: `larder-${id}`, label, x: at.x, z: at.z, run });
+    const add = (id: string, label: string, at: { x: number; z: number }, run: () => void) => list.push({ id: `larder-${id}`, label, x: at.x, z: at.z, run, owner: "kind" in at ? at as FurnitureDef : undefined });
     const near = (f: FurnitureDef, reach: number) => {
       const dx = Math.max(0, Math.abs(player.x - f.x) - f.w / 2);
       const dz = Math.max(0, Math.abs(player.z - f.z) - f.d / 2);
@@ -227,7 +227,7 @@ export class Larder {
     let best: FurnitureDef | null = null;
     let score = Infinity;
     for (const f of this.host?.level.furniture ?? []) {
-      if (f.kind !== "fruittree" && f.kind !== "tree") continue;
+      if (treeFruit(f, this.host!.level.seed) === null) continue;
       const dx = f.x - x;
       const dz = f.z - z;
       const far = Math.hypot(dx, dz);
@@ -248,7 +248,7 @@ export class Larder {
       return;
     }
     if (state === "filling") return;
-    const kind = f.kind === "fruittree" ? f.variant : 0;
+    const kind = treeFruit(f, host.level.seed)!;
     this.sulk = 7;
     host.audio.sfx("cheese", 0.6);
     host.say(host.hero(), pick(DROPS.fall));

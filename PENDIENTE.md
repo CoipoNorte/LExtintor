@@ -8,32 +8,22 @@ Reglas que siguen valiendo:
 
 > En pausa: los cuatro mapas nuevos esperan a que el usuario lo diga.
 
-# Pedido del 26-12-2026: un solo Forestal e interacción por objetos
+# Pedido del 26-12-2026: probar lo que se cocina
+
+- [ ] Al acabar Café, Matcha, ¡A cortar! (sopa) y Sándwich gigante, primer plano del personaje bebiendo o comiendo lo que preparó.
+- [ ] Comentario suyo según cómo quedó: flojo, pasable, bueno o perfecto.
+
+# Pedido del 26-12-2026: dormir en la cama
+
+- [ ] Al dormir para que pase el día o la noche, el personaje se recuesta en la cama (o en el saco) y se ve tumbado.
+
+# Pedido del 26-12-2026: un solo Forestal
 
 - [ ] Unir Forestal y Pradera en un único mapa grande, ampliando la Pradera hasta la medida del Forestal.
-- [ ] Cada árbol da su propia fruta: la que se ve es la que cae al regarlo (un naranjo da naranjas, no manzanas).
-- [ ] Interacción en dos pasos, igual para todo:
-  - El botón B (blanco) solo elige **con qué objeto** se interactúa cuando hay varios a mano.
-  - Al interactuar, si ese objeto ofrece varias cosas, un diálogo pregunta **qué hacer**. Canoa o vehículo: viajar, actividad. Computadora: correo, videojuegos. Vecino: hablar, pedir, canjear.
-- [ ] Hacerlo con objetos (cada interactuable declara sus acciones) para que sea sólido, modificable, auditable, permanente, optimizable, transportable y traducible.
 
 ## Diseño
 
-**Interacción (0.39).** Hoy cada parte del juego devuelve acciones sueltas en una lista y B las recorre una a una, aunque sean del mismo objeto. Pasa a ser:
-
-- `Interactable`: un objeto o vecino, con `id`, `name`, posición y una lista de `Action`.
-- `Action`: `id`, `label`, si está disponible y qué hace.
-- B recorre objetos. Al interactuar: con una acción se hace; con varias, se pregunta en el diálogo de siempre, con «Nada, gracias» al final.
-- Los vecinos siguen con su propio diálogo, que ya funciona así.
-- Quedan fuera las urgencias: con fuego cerca, calmar, apartar escombros y cambiar de extintor siguen siendo directos.
-- Los textos van en un solo archivo por idioma, sin frases dentro de la lógica.
-- Una prueba recorre todos los mapas y comprueba que ningún objeto repite acciones ni se queda sin nombre.
-
-Objetos con varias acciones: canoa (navegar, carrera), computadora (correo, videojuegos), fogata (asar, apagar), cocina y cafetera (café rápido, café perfecto), manta (pícnic, dejar cada cosa), terrario (mirar, jugar), mesa larga (tomar, compartir).
-
-**Frutas (0.39).** `FRUITS` y `variant` mandan en todo: el dibujo del árbol, lo que cae, la canasta y su nombre. Los frutales decorativos (`tree`) usan hoy otra lista de colores: pasan a la misma.
-
-**Mapa único (0.40).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
+**Mapa único (0.41).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
 
 - Los encargos de Flora, la abeja y la música miran hoy si `place === "trail"`: pasan a mirar en qué zona se está.
 - El guardado no cambia de claves.

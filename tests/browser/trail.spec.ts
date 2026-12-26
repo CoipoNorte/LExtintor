@@ -41,8 +41,20 @@ const closeTalk = (page: Page) => expect(async () => { await page.keyboard.press
 const chat = (page: Page, name: string) => engine(page, (e, who) => { const n = e.npcs.find((o) => o.name === who)!; e.player.x = n.x + 1; e.player.z = n.z + 0.5; e.talkToScenarioRabbit(n); }, name);
 /** Va a un sitio, comprueba qué se ofrece y pulsa acción como en una partida. */
 async function act(page: Page, label: RegExp, x: number, z: number) {
-  await expect.poll(() => engine(page, (e, to) => { e.player.x = to.x; e.player.z = to.z; return e.actionCooldown === 0 ? e.promptLabel ?? "" : ""; }, { x, z })).toMatch(label);
+  type Option = { id: string; label: string | null; actions?: Array<{ label: string | null }> };
+  let asks = false;
+  await expect.poll(async () => {
+    const [current, actions] = await engine(page, (e, to) => {
+      e.player.x = to.x; e.player.z = to.z;
+      const { promptOptions, promptLabel } = e as unknown as { promptOptions: Option[]; promptLabel: string | null };
+      return e.actionCooldown === 0 ? [promptLabel ?? "", (promptOptions.find((o) => o.label === promptLabel)?.actions ?? []).map((a) => a.label ?? "")] as const : ["", []] as const;
+    }, { x, z });
+    // Un objeto con varias acciones enseña su nombre y las ofrece en el diálogo.
+    asks = !label.test(current) && actions.some((a) => label.test(a));
+    return asks || label.test(current);
+  }, { message: String(label) }).toBe(true);
   await page.keyboard.press("KeyE", { delay: 120 });
+  if (asks) await talk(page).getByRole("button", { name: label }).click();
 }
 const spot = (page: Page, kind: string) => engine(page, (e, k) => { const s = e.camp!.spots.find((o) => o.kind === k)!; return { x: s.x, z: s.z }; }, kind);
 const tent = (page: Page) => engine(page, (e) => e.changePlace("tent", e.level.furniture.find((f) => f.kind === "tent")!));

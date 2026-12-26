@@ -63,9 +63,12 @@ test("se asa en la fogata: hay que soltar con el ¡bum! del humo", async ({ page
   await goTo(page, "fire");
   expect(await engine(page, (e) => e.promptLabel)).toBe("Encender fogata");
   await page.keyboard.press("KeyE", { delay: 80 });
-  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Asar queso");
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Fogata");
   await expect.poll(() => engine(page, (e) => e.actionCooldown)).toBe(0);
   await page.keyboard.press("KeyE", { delay: 80 });
+  // Encendida ofrece dos cosas: se pregunta.
+  await expect(page.locator(".talk-layer").getByRole("button", { name: "Apagar con agua" })).toBeVisible();
+  await page.locator(".talk-layer").getByRole("button", { name: "Asar queso" }).click();
   await expect(pad(page)).toBeVisible();
   await page.keyboard.down("KeyE");
   await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.boomed, undefined, { polling: 20 });
@@ -137,7 +140,16 @@ test("se sube al mirador, se mira con binoculares y se baja al suelo", async ({ 
 test("la canoa lleva hasta el segundo mirador", async ({ page }) => {
   await camp(page);
   await goTo(page, "canoe");
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Canoa");
+  // La canoa pregunta: viajar o competir. Decir que no, no hace nada.
+  const ask = page.locator(".talk-layer");
   await page.keyboard.press("KeyE", { delay: 80 });
+  await expect(ask.getByRole("button", { name: "Carrera de canoas" })).toBeVisible();
+  await ask.getByRole("button", { name: "Nada, gracias" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect.poll(() => engine(page, (e) => e.actionCooldown)).toBe(0);
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await ask.getByRole("button", { name: "Navegar a la otra orilla" }).click();
   await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(true);
   await expect.poll(() => engine(page, (e) => e.camp!.active), { timeout: 60_000 }).toBe(false);
   expect(await engine(page, (e) => e.player.z)).toBeGreaterThan(18);
@@ -181,7 +193,10 @@ test.describe("táctil", () => {
 test("sentarse se hace andando y al levantarse se queda junto al asiento", async ({ page }) => {
   await camp(page);
   await goTo(page, "sit");
-  await page.keyboard.press("e");
+  // La mesa también sirve para un pícnic: se elige en el diálogo.
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Mesa de pícnic");
+  await page.keyboard.press("KeyE", { delay: 80 });
+  await page.locator(".talk-layer").getByRole("button", { name: "Sentarse" }).click();
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { camp: { phase: string } }).camp.phase)).toBe("sit");
   expect(await engine(page, (e) => e.camp!.lift)).toBeGreaterThan(0.2);
   await button(page, "Levantarse").click();
@@ -259,12 +274,9 @@ test("en las mesas se puede sentar o hacer un pícnic en el banco", async ({ pag
     return e.camp.near(table.x, table.z + 1.3).map((o) => o.label);
   });
   expect(labels.slice(0, 2)).toEqual(["Sentarse", "Hacer un pícnic"]);
-  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Sentarse");
-  await expect(async () => {
-    await page.keyboard.press("KeyQ");
-    expect(await engine(page, (e) => e.promptLabel)).toBe("Hacer un pícnic");
-  }).toPass();
+  await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Mesa de pícnic");
   await page.keyboard.press("KeyE", { delay: 60 });
+  await page.locator(".talk-layer").getByRole("button", { name: "Hacer un pícnic" }).click({ timeout: 15_000 });
   await page.locator(".talk-layer").getByRole("button", { name: "Un ratito a solas" }).click({ timeout: 15_000 });
   await expect(button(page, /^Probar/)).toBeVisible({ timeout: 15_000 });
   expect(await engine(page, (e) => e.camp!.lift)).toBeCloseTo(0.4);
@@ -288,11 +300,12 @@ test("el terrario de Anya abre los minijuegos sin salir de la casona, y el panel
     for (let x = -1.4; x <= 1.4; x += 0.1) for (let z = 0; z <= 1.4; z += 0.1) if (Math.hypot(x, z) < best && !e.blocked(t.x + x, t.z + z, 0.35)) { best = Math.hypot(x, z); e.player.x = t.x + x; e.player.z = t.z + z; }
   });
   await expect(async () => {
-    if (await engine(page, (e) => e.promptLabel) !== "Jugar en el terrario") await page.keyboard.press("KeyQ");
-    expect(await engine(page, (e) => e.promptLabel)).toBe("Jugar en el terrario");
+    if (await engine(page, (e) => e.promptLabel) !== "Terrario") await page.keyboard.press("KeyQ");
+    expect(await engine(page, (e) => e.promptLabel)).toBe("Terrario");
   }).toPass();
   await expect.poll(() => engine(page, (e) => e.actionCooldown)).toBe(0);
   await page.keyboard.press("KeyE", { delay: 80 });
+  await page.locator(".talk-layer").getByRole("button", { name: "Jugar en el terrario" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Carrera de caracoles" }).click();
   await expect.poll(place).toEqual(["cabin", "fox-casual", "snails"]);
   await button(page, "Dejarlo").click();

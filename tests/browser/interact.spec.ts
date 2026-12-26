@@ -31,7 +31,7 @@ test("con dos cosas a mano, el cambio pasa de una a otra", async ({ page }) => {
     setInterval(() => { fox.x = seat.x + 0.8; fox.z = seat.z + 1.2; }, 16);
   });
   await expect.poll(() => engine(page, (e) => e.promptAlt)).not.toBeNull();
-  // En las mesas hay tres: hablar, sentarse y hacer un pícnic. La vuelta completa pasa por todas.
+  // El cambio elige con quién o con qué: el vecino y la mesa, una vez cada uno.
   const ids = await engine(page, (e) => e.promptOptions.map((o) => o.id));
   expect(ids.length).toBeGreaterThan(1);
   for (const id of [...ids.slice(1), ids[0]]) {

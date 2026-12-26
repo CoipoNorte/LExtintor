@@ -8,7 +8,7 @@ interface Inner {
   larder: { hands: string | null; picked: number; drops: Array<{ x: number; z: number; time: number }>; crates: number; laidOn(f: Spot): readonly string[] };
   arcade: { picked: number; left: number; holes: Array<{ x: number; z: number; crop: { kind: string } | null; age: number }>; onScreen(x: number, y: number, z: number): { x: number; y: number } } | null;
   nav: { nearestFree(x: number, z: number): Point | null };
-  scenarioPoints: number; actionCooldown: number; promptOptions: Array<{ id: string; label: string }>; promptChoice: string | null; promptLabel: string | null;
+  scenarioPoints: number; actionCooldown: number; promptOptions: Array<{ id: string; label: string; actions?: Array<{ label: string }> }>; promptChoice: string | null; promptLabel: string | null;
   changePlace(place: string, tent?: object): void;
 }
 const engine = <T, A = null>(page: Page, read: (e: Inner, arg: A) => T, arg: A = null as A) => page.evaluate(`(${read.toString()})(window.__engine, ${JSON.stringify(arg)})`) as Promise<T>;
@@ -17,12 +17,15 @@ const act = async (page: Page, label: RegExp) => {
   await expect.poll(() => page.evaluate((source) => {
     const e = window.__engine as unknown as Inner;
     const wanted = new RegExp(source);
-    const option = e.promptOptions.find((o) => wanted.test(o.label));
+    const option = e.promptOptions.find((o) => wanted.test(o.label) || o.actions?.some((a) => wanted.test(a.label)));
     if (option) e.promptChoice = option.id;
     // Tras cambiar de sitio hay un respiro en el que el juego no atiende la acción.
-    return e.actionCooldown === 0 && wanted.test(e.promptLabel ?? "");
+    return !!option && e.actionCooldown === 0 && e.promptLabel === option.label;
   }, label.source), { message: String(label) }).toBe(true);
+  const asks = await page.evaluate((source) => !(window.__engine as unknown as Inner).promptOptions.some((o) => new RegExp(source).test(o.label)), label.source);
   await page.keyboard.press("KeyE", { delay: 80 });
+  // Si ese objeto ofrece varias cosas, se elige en el diálogo.
+  if (asks) await page.locator(".talk-layer").getByRole("button", { name: label }).click();
 };
 const goTo = (page: Page, kind: string, index = 0) => page.evaluate(([k, i]) => {
   const e = window.__engine as unknown as Inner;

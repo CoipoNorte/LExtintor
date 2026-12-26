@@ -1,4 +1,5 @@
 import { COZY_FURNITURE } from "./cozyFurniture";
+import { furnitureDice } from "./officeFurniture";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef, FurnitureKind } from "./level";
@@ -10,6 +11,17 @@ export const FRUITS = [
   { name: "manzana", many: "manzanas", color: "#d9483b" }, { name: "naranja", many: "naranjas", color: "#ef9a35" },
   { name: "pera", many: "peras", color: "#c6cf5a" }, { name: "ciruela", many: "ciruelas", color: "#8a5aa8" },
 ] as const;
+/**
+ * Fruta de cualquier árbol, o null si no es frutal. Es la única regla: la usan
+ * el dibujo de la copa y lo que cae al regarlo, así que nunca se contradicen.
+ */
+export function treeFruit(f: FurnitureDef, seed: number): number | null {
+  if (f.kind === "fruittree") return f.variant % FRUITS.length;
+  if (f.kind !== "tree") return null;
+  const { roll, pick } = furnitureDice(f, seed);
+  const species = roll(1);
+  return species >= 0.42 && species < 0.7 ? pick([0, 1, 2], 2) : null;
+}
 /** Dónde cuelga cada fruta de la copa: siempre del lado de la cámara. */
 export const FRUIT_SLOTS: Array<[number, number, number]> = [[0.15, 1.62, 1.02], [0.78, 1.85, 0.72], [1.04, 1.55, 0.05], [-0.4, 2, 0.86], [0.62, 2.35, 0.5]];
 

@@ -7,7 +7,7 @@ interface Inner {
   field: { photo: { spot: Point; alert: number; from: Point | null } | null; rescue: { spot: Point; phase: string; falls: number } | null; save: { birds: Set<number>; bugs: Set<number> } };
   arcade: { id: string; yaw: number; pitch: number; settled: boolean; gaze: { yaw: number; pitch: number }; caught: number; ants: Point[]; jar: { position: Point }; over: boolean } | null;
   nav: { nearestFree(x: number, z: number): Point | null };
-  promptOptions: Array<{ id: string; label: string }>; promptChoice: string | null; promptLabel: string | null; actionCooldown: number; scenarioPoints: number;
+  promptOptions: Array<{ id: string; label: string; actions?: Array<{ label: string }> }>; promptChoice: string | null; promptLabel: string | null; actionCooldown: number; scenarioPoints: number;
 }
 const engine = <T,>(page: Page, read: (e: Inner) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
 const put = (page: Page, x: number, z: number) => page.evaluate(([a, b]) => {
@@ -20,11 +20,13 @@ const act = async (page: Page, label: RegExp) => {
   await expect.poll(() => page.evaluate((source) => {
     const e = window.__engine as unknown as Inner;
     const wanted = new RegExp(source);
-    const option = e.promptOptions.find((o) => wanted.test(o.label));
+    const option = e.promptOptions.find((o) => wanted.test(o.label) || o.actions?.some((a) => wanted.test(a.label)));
     if (option) e.promptChoice = option.id;
-    return e.actionCooldown === 0 && wanted.test(e.promptLabel ?? "");
+    return !!option && e.actionCooldown === 0 && e.promptLabel === option.label;
   }, label.source), { message: String(label) }).toBe(true);
+  const asks = await page.evaluate((source) => !(window.__engine as unknown as Inner).promptOptions.some((o) => new RegExp(source).test(o.label)), label.source);
   await page.keyboard.press("KeyE", { delay: 80 });
+  if (asks) await page.locator(".talk-layer").getByRole("button", { name: label }).click();
 };
 const talk = (page: Page) => page.locator(".talk-layer");
 /** Conversa eligiendo esas respuestas hasta que el encargo empieza. La tecla que pasa frases puede elegir ya la primera. */

@@ -1,3 +1,4 @@
+import { CANOE } from "./interactText";
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
 import { lodgeName } from "./lodgeLevel";
@@ -323,7 +324,7 @@ export class CampLife {
       case "fishing": return "Pescar";
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
-      case "canoe": return this.host.level.wild ? "Carrera de canoas" : "Navegar";
+      case "canoe": return this.host.level.wild ? CANOE.race : CANOE.sail;
       case "tent": return spot.item.kind === "lodge" ? `Entrar a la ${lodgeName(spot.item.variant).replace(/^./, (c) => c.toLowerCase())}` : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
       case "gallery": return "Galería de arco";
       case "race": return "Carrera de caracoles";

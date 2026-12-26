@@ -82,7 +82,7 @@ test("los focos de la planta noble sueltan monedas y con ellas se juega a la rul
     floor: number; debugJumpToFloor(floor: number): void; extinguisherType: string; actionCooldown: number; coins: { left: number; add(n: number): void };
     fires: Array<{ fireType: string }>; extinguishFire(fire: unknown): void; npcs: unknown[]; cleared: boolean; player: { x: number; z: number };
     level: { furniture: Array<{ kind: string; x: number; z: number }> }; blocked(x: number, z: number, r: number): boolean;
-    promptOptions: Array<{ id: string }>; promptChoice: string | null; arcade: { id: string; spinning: boolean } | null;
+    promptOptions: Array<{ id: string; actions?: Array<{ id: string }> }>; promptChoice: string | null; arcade: { id: string; spinning: boolean } | null;
   };
   const casino = <T,>(read: (e: Casino) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
   await startRun(page);
@@ -102,8 +102,11 @@ test("los focos de la planta noble sueltan monedas y con ellas se juega a la rul
       }
     }, kind);
     const id = `play-${kind}`;
-    await expect.poll(() => page.evaluate((start) => { const e = window.__engine as unknown as Casino; const o = e.promptOptions.find((p) => p.id.startsWith(start)); if (o) e.promptChoice = o.id; return !!o && e.actionCooldown === 0; }, id)).toBe(true);
+    await expect.poll(() => page.evaluate((start) => { const e = window.__engine as unknown as Casino; const o = e.promptOptions.find((p) => p.id.startsWith(start) || p.actions?.some((act) => act.id.startsWith(start))); if (o) e.promptChoice = o.id; return !!o && e.actionCooldown === 0; }, id)).toBe(true);
+    const asks = await page.evaluate((start) => !(window.__engine as unknown as Casino).promptOptions.some((p) => p.id.startsWith(start)), id);
     await page.keyboard.press("KeyE", { delay: 150 });
+    // Se puede mirar o jugar: se elige en el diálogo.
+    if (asks) await page.locator(".talk-layer").getByRole("button", { name: /^Jugar a la/ }).click();
     await expect.poll(() => casino((e) => e.arcade?.id ?? null)).toBe(kind);
     const before = await casino((e) => e.coins.left);
     if (kind === "roulette") { await button(page, /^Negro/).click(); await expect(button(page, /^Negro/)).toHaveAttribute("aria-pressed", "true"); }

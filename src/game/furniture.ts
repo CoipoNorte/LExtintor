@@ -7,7 +7,7 @@ import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildHop, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
-import { LAND_FURNITURE } from "./landFurniture";
+import { buildFruit, LAND_FURNITURE, treeFruit } from "./landFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
@@ -108,9 +108,9 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       b.sphere(g, 0, f.h * 0.78, 0, r, leaf, 0.86);
       b.sphere(g, r * 0.5, f.h * 0.9, r * 0.2, r * 0.62, light, 0.9);
       if (species < 0.7) {
-        // Frutal: manzanas o naranjas a la vista de la cámara.
-        const fruit = pick(["#e0503f", "#f09a3e", "#f2c94c"], 2);
-        for (const [x, y, z] of [[0.5, 0.62, 0.78], [-0.1, 0.72, 0.98], [0.9, 0.7, 0.4], [-0.55, 0.86, 0.72], [0.62, 0.98, 0.74]]) b.sphere(g, x * r, f.h * y, z * r, 0.1, fruit);
+        // Frutal, con la fruta a la vista de la cámara.
+        const fruit = treeFruit(f, seed)!;
+        for (const [x, y, z] of [[0.5, 0.62, 0.78], [-0.1, 0.72, 0.98], [0.9, 0.7, 0.4], [-0.55, 0.86, 0.72], [0.62, 0.98, 0.74]]) buildFruit(b, g, x * r, f.h * y, z * r, fruit);
       } else {
         // Roble frondoso, a veces con nido.
         b.sphere(g, -r * 0.55, f.h * 0.86, -r * 0.1, r * 0.6, light, 0.92);
