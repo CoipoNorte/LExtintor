@@ -8,15 +8,15 @@ import type { Haul } from "./landFurniture";
 export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
-  araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas y guerra de agua." },
+  araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
   olla: { id: "olla", one: "olla", many: "ollas", from: "Cazuela", holders: ["Cazuela", "Romero", "Laurel", "Pimienta"], color: "#c0563f", how: "Cortar verduras y armar sándwiches en la cocina." },
-  uva: { id: "uva", one: "uva", many: "uvas", from: "Parra", holders: ["Parra", "Corcho"], color: "#7a4f9c", how: "La lluvia de uvas del viñedo." },
-  rosa: { id: "rosa", one: "flor rosa", many: "flores rosas", from: "Flora", holders: ["Flora"], color: "#ee8fb0", how: "Las clases de jardinería." },
+  uva: { id: "uva", one: "uva", many: "uvas", from: "Parra", holders: ["Parra", "Corcho"], color: "#7a4f9c", how: "La lluvia de uvas del viñedo y el ping-pong con Corcho." },
+  rosa: { id: "rosa", one: "flor rosa", many: "flores rosas", from: "Flora", holders: ["Flora"], color: "#ee8fb0", how: "Las clases de jardinería y un buen matcha." },
   cobre: { id: "cobre", one: "flor de cobre", many: "flores de cobre", from: "Flora", holders: ["Flora"], color: "#b8733d", how: "Buscar y limpiar estatuillas." },
   zanahoria: { id: "zanahoria", one: "zanahoria", many: "zanahorias", from: "Terrón", holders: ["Terrón"], color: "#ef8a33", how: "La cosecha de la huerta." },
   manzana: { id: "manzana", one: "manzana", many: "manzanas", from: "Membrillo", holders: ["Membrillo"], color: "#d9483b", how: "Regar frutales y lanzar piedras al arroyo." },
   caracol: { id: "caracol", one: "caracol", many: "caracoles", from: "Lola", holders: ["Lola"], color: "#d99a4e", how: "Caracoles, pájaros, abejas y fotos de aves." },
-  volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines en el prado." },
+  volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines y jugar al tenis en el prado." },
   mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
@@ -33,6 +33,7 @@ export const GOALS: Record<string, Goal> = {
   skip: { token: "manzana", marks: [8, 16, 26] }, kite: { token: "volantin", marks: [10, 22, 36] },
   snails: { token: "caracol", marks: [3, 2, 1], low: true }, birds: { token: "caracol", marks: [4, 10, 20] }, bees: { token: "caracol", marks: [15, 50, 100] },
   ants: { token: "mariquita", marks: [8, 24, 45] },
+  matcha: { token: "rosa", marks: [50, 75, 92] }, tennis: { token: "volantin", marks: [25, 55, 85] }, pingpong: { token: "uva", marks: [15, 35, 50] }, falcon: { token: "araucaria", marks: [200, 500, 1000] },
   coffee: { token: null, marks: [50, 75, 92] }, retro: { token: null, marks: [10, 25, 45] },
 };
 export const MEDALS = ["", "Bronce", "Plata", "Oro"] as const;

@@ -1,0 +1,17 @@
+import type { ArcadeId } from "./arcade";
+import type { FurnitureKind } from "./level";
+
+/**
+ * Muebles que traen un juego dentro. Basta con ponerlos en cualquier mapa
+ * (piso, casona, carpa o cabaña) para que se pueda jugar al acercarse.
+ */
+export interface Playable { game: ArcadeId; label: string; name: string }
+export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
+  perch: { game: "falcon", label: "Volar con Felipito", name: "Volar" },
+  pingpong: { game: "pingpong", label: "Jugar al ping-pong", name: "Ping-pong" },
+  teaset: { game: "matcha", label: "Preparar un matcha", name: "Matcha" },
+  roulette: { game: "roulette", label: "Jugar a la ruleta", name: "Jugar" },
+  slots: { game: "slots", label: "Jugar a las tragaperras", name: "Jugar" },
+};
+/** Alcance desde el borde del mueble, en metros. */
+export const PLAY_REACH = 0.75;

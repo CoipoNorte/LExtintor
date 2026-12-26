@@ -12,7 +12,7 @@ import type { RabbitLook } from "../rabbitCast";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water";
+export type ArcadeId = "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -38,7 +38,7 @@ export interface ArcadeHost {
   coins?: CoinBag;
 }
 /** Adónde se vuelve al terminar. */
-const LEAVE: Partial<Record<ArcadeId, string>> = { chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento" };
+const LEAVE: Partial<Record<ArcadeId, string>> = { chop: "Volver a la cocina", stack: "Volver a la cocina", skip: "Volver al arroyo", kite: "Volver al prado", coffee: "Volver a la oficina", retro: "Apagar el computador", water: "Volver al campamento", matcha: "Volver con Flora", tennis: "Dejar la cancha", pingpong: "Volver a la bodega", falcon: "Aterrizar" };
 export interface ArcadeStat { label: string; value: string }
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -69,6 +69,12 @@ export abstract class Arcade {
   private bits: Bit[] = [];
   private bitMesh: THREE.InstancedMesh;
   private voice: { name: string; text: string; revealed: number; acc: number; hold: number } | null = null;
+  /** Una palanca para moverse y otra para apuntar, cada una por su lado. */
+  readonly twin: boolean = false;
+  /** Con ratón, basta con moverlo: no hace falta mantener pulsado. */
+  readonly hover: boolean = false;
+  private readonly sun: THREE.DirectionalLight;
+  private shaded = false;
   /** Encuadre: ángulo vertical deseado y horizontal mínimo, en grados. */
   protected frame = { v: 42, h: 52 };
 
@@ -76,7 +82,7 @@ export abstract class Arcade {
     this.scene.background = new THREE.Color(sky);
     this.scene.fog = new THREE.Fog(sky, fog[0], fog[1]);
     this.scene.add(new THREE.HemisphereLight(0xfff6e4, 0xb5b394, 1.9), new THREE.AmbientLight(0xffeed8, 0.4));
-    const sun = new THREE.DirectionalLight(0xffe6c2, 2);
+    const sun = this.sun = new THREE.DirectionalLight(0xffe6c2, 2);
     sun.position.set(6, 11, 8);
     this.scene.add(sun);
     const geometry = this.keep(new THREE.IcosahedronGeometry(1, 0));
@@ -85,6 +91,21 @@ export abstract class Arcade {
     this.bitMesh.frustumCulled = false;
     this.bitMesh.count = 0;
     this.scene.add(this.bitMesh);
+  }
+
+  /** Sombras de verdad alrededor de un punto. Hay que pedirlas antes de montar la escena. */
+  protected shadeAt(x: number, z: number, reach: number) {
+    if (this.host.mobile) return;
+    const { sun } = this;
+    this.shaded = sun.castShadow = true;
+    sun.position.set(x + reach * 0.45, reach * 1.7 + 2, z + reach * 0.7);
+    sun.target.position.set(x, 0, z);
+    this.scene.add(sun.target);
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: reach * 5 + 8 });
+    sun.shadow.mapSize.set(1536, 1536);
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    this.keep(sun.shadow);
   }
 
   protected abstract play(dt: number): void;
@@ -136,7 +157,7 @@ export abstract class Arcade {
       leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "grapes" ? "Volver al viñedo" : this.id === "ants" ? "Levantarse" : LEAVE[this.id] ?? "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),
       caption: voice ? { name: voice.name, text: voice.text, revealed: voice.revealed } : null,
-      stats: this.stats(), meter: this.over ? null : this.meter(), split: this.split && !this.over,
+      stats: this.stats(), meter: this.over ? null : this.meter(), split: this.split && !this.over, twin: this.twin && !this.over, hover: this.hover && !this.over,
     };
   }
 
@@ -187,7 +208,9 @@ export abstract class Arcade {
     const geometry = mergeSolid(parts);
     if (geometry) {
       geometry.computeBoundingSphere();
-      holder.add(new THREE.Mesh(this.keep(geometry), this.keep(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+      const mesh = new THREE.Mesh(this.keep(geometry), this.keep(new THREE.MeshLambertMaterial({ vertexColors: true })));
+      mesh.castShadow = mesh.receiveShadow = this.shaded;
+      holder.add(mesh);
     }
     parent.add(holder);
     return holder;

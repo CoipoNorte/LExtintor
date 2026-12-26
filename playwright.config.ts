@@ -3,18 +3,20 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Con tarjeta gráfica el WebGL va mucho más rápido; sin ella se usa el render por software.
 const gpu = process.platform === "linux" && existsSync("/dev/dri/renderD128") && !process.env.CI;
+// Equipo frenado por el calor: `LENTO=3` alarga las esperas sin quitar comprobaciones.
+const slow = Number(process.env.LENTO) || 1;
 const URL = "http://127.0.0.1:4173/LExtintor/";
 
 export default defineConfig({
   testDir: "./tests/browser",
-  timeout: 90000,
-  expect: { timeout: 20000 },
+  timeout: 90000 * slow,
+  expect: { timeout: 20000 * slow },
   fullyParallel: true,
   workers: 2,
   reporter: "list",
   use: {
     baseURL: URL,
-    actionTimeout: 20000,
+    actionTimeout: 20000 * slow,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // Solo pwa.spec.ts prueba el service worker; en el resto su caché estorbaría.

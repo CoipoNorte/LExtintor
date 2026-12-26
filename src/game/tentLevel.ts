@@ -86,6 +86,7 @@ export function generateTentLevel(theme: TentTheme): LevelDef {
     add("nightstand", west + 0.6, 0.3, 0.62, 0.55, 0.52);
     add("table", 2.3, 0.9, 0.95, 0.95, 0.5, { variant: 1 });
     add("chair", 2.3, 1.75, 0.5, 0.5, 0.5, { rot: Math.PI });
+    add("teaset", 2.35, -0.95, 0.95, 0.6, 0.62);
     add("dream", west + 0.3, -1.3, 0.6, 0.1, 0.9, { rot: Math.PI / 2, elevation: 1.05 });
     add("plant", west + 0.5, 1.9, 0.6, 0.6, 1, { variant: 2 });
   } else {

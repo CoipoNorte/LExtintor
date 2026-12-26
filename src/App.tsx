@@ -1130,8 +1130,6 @@ export default function App() {
           onTutorial={startTutorial}
           onScenario={() => startScenario("forest")}
           scenarioBest={scenarioBest}
-          scientist={unlocked.has("scientist")}
-          fox={unlocked.has("fox")}
         />
       )}
       {reward && (

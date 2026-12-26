@@ -6,6 +6,7 @@ export const CABIN_D = 8;
 export const CABIN_DOOR = { x: 0, z: CABIN_D / 2 - 0.25 };
 /** Hueco de las dos ventanas de la esquina noreste. */
 export const CABIN_WINDOWS = { sill: 0.42, head: 1.36, north: { from: 2.95 }, east: { to: -1.75 } };
+export const TERRARIUM = { x: 2.05, z: 1.95 };
 export const CABIN_HOST = { x: 0.4, z: -1.1 };
 
 export function generateCabinLevel(): LevelDef {
@@ -28,13 +29,14 @@ export function generateCabinLevel(): LevelDef {
   add("table", -0.95, -0.35, 1.0, 1.0, 0.5, { variant: 1 });
   // Rincón de Anya: las dos ventanas de la esquina que se ven desde fuera.
   add("sofa", CABIN_W / 2 - 0.75, north + 1.35, 1.75, 0.85, 0.85, { rot: -Math.PI / 2, variant: 1 });
-  add("terrarium", 3.45, north + 0.5, 0.85, 0.5, 0.95);
   add("table", 3.35, north + 1.55, 0.8, 0.8, 0.48, { variant: 1 });
   // Dormitorio del este y cocina del oeste.
   add("bunk", CABIN_W / 2 - 0.85, 0.65, 1.15, 2.3, 1.7);
   add("counter", west + 0.62, 1.4, 2.2, 0.8, 0.9, { rot: Math.PI / 2 });
   // Mapa del bosque y equipo junto a la entrada.
-  add("campmap", 2.3, 1.9, 1.7, 0.9, 0.85);
+  add("campmap", -2.45, 1.75, 1.7, 0.9, 0.85);
+  // El gran terrario de los minijuegos: lo primero que se ve a la derecha al entrar.
+  add("terrarium", TERRARIUM.x, TERRARIUM.z, 1.75, 1, 1.15, { variant: 1 });
   add("plant", west + 0.6, north + 0.6, 0.6, 0.6, 1, { variant: 2 });
   add("plant", CABIN_W / 2 - 0.6, CABIN_D / 2 - 0.6, 0.6, 0.6, 1, { variant: 2 });
   add("lamp", west + 0.55, -2.15, 0.45, 0.45, 1.25);

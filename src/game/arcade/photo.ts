@@ -79,8 +79,8 @@ export class BirdPhoto extends Arcade {
     const { input } = this;
     this.camera.position.set(Math.sin(this.time * 0.8) * 0.02, 1.45 + Math.sin(this.time * 1.4) * 0.012, 0);
     if (!this.over) {
-      this.yaw = clamp(this.yaw + input.drag.x * 0.5 - input.move.x * dt * 0.42, -LENS.yaw, LENS.yaw);
-      this.pitch = clamp(this.pitch + input.drag.y * 0.5 + input.move.y * dt * 0.34, LENS.down, LENS.up);
+      this.yaw = clamp(this.yaw - input.drag.x * 0.5 - input.move.x * dt * 0.42, -LENS.yaw, LENS.yaw);
+      this.pitch = clamp(this.pitch - input.drag.y * 0.5 + input.move.y * dt * 0.34, LENS.down, LENS.up);
       if (input.pressed) this.travel = 0;
       this.travel += Math.hypot(input.drag.x, input.drag.y);
       if (input.released && this.travel < 0.025 || this.queued) this.shoot();

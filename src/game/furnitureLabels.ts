@@ -9,7 +9,8 @@ export const FURNITURE_LABELS: Partial<Record<FurnitureKind, string>> = {
   picnic: "Mesa de pícnic", target: "Diana", canoe: "Canoa", fishing: "Puesto de pesca", tower: "Mirador",
   crossing: "Puente de troncos", hop: "Losas de salto", ring: "Aro de piedra", araucaria: "Araucaria", bigpine: "Pino gigante", oak: "Roble gigante",
   lodge: "Cabaña", vine: "Vides", cask: "Barrica", longtable: "Mesa larga", carrots: "Zanahorias", fruittree: "Árbol frutal", well: "Pozo", scarecrow: "Espantapájaros", stall: "Puesto de la huerta", signpost: "Cartel", pot: "Olla gigante",
-  blanket: "Manta de pícnic", court: "Cancha de paletas", quilt: "Colcha de mirar nubes", gallery: "Puesto de arco", snailtrack: "Pista de caracoles", birdhouse: "Casita de pájaros", hive: "Colmena", plot: "Bancal", tools: "Herramientas de jardín",
+  blanket: "Manta de pícnic", court: "Cancha de tenis", quilt: "Colcha de mirar nubes", gallery: "Puesto de arco", snailtrack: "Pista de caracoles", birdhouse: "Casita de pájaros", hive: "Colmena", plot: "Bancal", tools: "Herramientas de jardín",
+  perch: "Percha de Felipito", pingpong: "Mesa de ping-pong", teaset: "Mesita de té", terrarium: "Terrario",
 };
 export const CABIN_FURNITURE_KINDS: FurnitureKind[] = [
   "desk", "chair", "table", "sofa", "shelf", "cabinet", "plant", "cooler", "printer", "rack", "counter", "fridge", "cart", "tank", "ingot", "lamp", "fireplace", "bunk", "trophies", "campmap",

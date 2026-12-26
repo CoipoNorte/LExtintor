@@ -77,7 +77,11 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
     setAction("idle");
   };
   const name = inspecting ? item?.name : !open ? "???" : step === "who" ? hero.name : hero.outfit;
-  const note = inspecting ? item?.note : open ? hero.about : hero.unlock;
+  // En «Personaje» basta con el mapa; el cómo se cuenta en «Traje».
+  const map = hero.from?.map;
+  const note = inspecting ? item?.note : open ? hero.about : step === "who" ? "Todavía no lo conoces." : hero.unlock;
+  const origin = inspecting ? null : step === "who" ? (map ? `Se consigue en: ${map}` : "Desde el principio")
+    : !hero.from ? "Tuyo desde el principio" : open ? `Desbloqueado en ${map}. ${hero.from.how}` : `Mapa: ${map}`;
   const count = inspecting ? group?.items.length ?? 1 : step === "who" ? CAST.length : outfits.length;
   const at = inspecting ? index : step === "who" ? CAST.indexOf(hero.who) : outfits.indexOf(hero);
 
@@ -108,6 +112,7 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
         <div className="cast-info">
           <b aria-live="polite">{name}</b>
           <p>{note}</p>
+          {origin && <p className="cast-origin" data-testid="hero-origin">{origin}</p>}
 
           {step === "who" && (open
             ? <button type="button" className="pill is-main" onClick={() => { onChange(shown); setStep("outfit"); }}>{heroInfo(value).who === hero.who ? "Ver sus trajes" : `Elegir a ${hero.name}`}</button>

@@ -189,7 +189,7 @@ test("Encino avisa del humo, llueve solo sobre el foco y él lo encuentra normal
   expect(await engine(page, (e) => [e.quests.smoke, e.quests.save.rains])).toEqual([null, 1]);
 });
 
-test("pícnic con invitado, paletas, nubes y competencia de pesca", async ({ page }) => {
+test("pícnic con invitado, tenis, nubes y competencia de pesca", async ({ page }) => {
   await trail(page);
   const cloth = await spot(page, "picnic");
   await act(page, /pícnic/, cloth.x, cloth.z + 1.2);
@@ -200,16 +200,11 @@ test("pícnic con invitado, paletas, nubes y competencia de pesca", async ({ pag
   await expect.poll(() => engine(page, (e) => [e.camp!.active, e.guest])).toEqual([false, null]);
 
   const court = await spot(page, "paddles");
-  await act(page, /paletas/, court.x - 1.7, court.z);
-  await answer(page, /Invitar a/);
-  await expect.poll(() => engine(page, (e) => e.camp!.phase), { timeout: 12_000 }).toBe("act");
-  // Solo hay que colocarse: la paleta golpea sola.
-  await page.evaluate(() => {
-    const e = (window as unknown as { __engine: { player: { z: number }; camp: { act: { aim: number; toMe: boolean; item: { z: number } } | null } } }).__engine;
-    const timer = setInterval(() => { const a = e.camp.act; if (!a) { clearInterval(timer); return; } if (a.toMe) e.player.z = a.item.z + a.aim; }, 15);
-  });
-  await expect.poll(() => engine(page, (e) => e.camp!.act?.rally ?? 0), { timeout: 20_000 }).toBeGreaterThan(3);
+  await act(page, /tenis/, court.x - 1.7, court.z);
+  await expect.poll(() => engine(page, (e) => (e.arcade as { id?: string } | null)?.id), { timeout: 12_000 }).toBe("tennis");
+  await expect(page.locator(".act-stats")).toContainText("Juegos");
   await leave(page, "Dejarlo");
+  await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
 
   const quilt = await spot(page, "clouds");
   await act(page, /nubes/, quilt.x - 0.4, quilt.z + 1);

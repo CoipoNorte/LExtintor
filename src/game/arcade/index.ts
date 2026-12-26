@@ -13,6 +13,10 @@ import { KiteFlight } from "./kite";
 import { RetroDesk } from "./retro";
 import { RouletteTable } from "./roulette";
 import { SlotMachine } from "./slots";
+import { FalconFlight } from "./falcon";
+import { MatchaBar } from "./matcha";
+import { PingPong } from "./pingpong";
+import { TennisMatch } from "./tennis";
 import { StoneSkip } from "./skip";
 import { SnailRace } from "./snails";
 import { WaterWar } from "./water";
@@ -21,12 +25,12 @@ import { SandwichTower } from "./stack";
 export type { Arcade, ArcadeHost, ArcadeId } from "./stage";
 /** Los que hay que jugar con Lola o Anya al lado. */
 export const GUIDED: readonly ArcadeId[] = ["snails", "birds", "bees"];
-/** Los que se miran en primera persona: aceptan el giroscopio. */
-export const GAZED: readonly ArcadeId[] = ["bow", "ants", "photo", "water"];
+/** Los que se miran en primera persona aceptan el giroscopio: cuánto gira cada uno por arrastre, a lo ancho y a lo alto. */
+export const GAZED: Partial<Record<ArcadeId, readonly [number, number]>> = { bow: [0.55, 0.55], ants: [0.8, 0.8], photo: [0.5, 0.5], water: [2.9, 2.1] };
 /** Título que se lee en el telón mientras se monta la escena. */
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
   bow: "Galería de arco", canoe: "Carrera de canoas", snails: "Carrera de caracoles", birds: "Vuelo de pájaros", bees: "Salto de abejas",
-  carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras", water: "Guerra de agua",
+  carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras", water: "Guerra de agua", matcha: "Matcha con Flora", tennis: "Tenis en el prado", pingpong: "Ping-pong en la bodega", falcon: "Vuela, Felipito",
 };
-const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar };
+const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
 export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => new GAMES[id](host);

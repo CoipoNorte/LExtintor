@@ -9,7 +9,7 @@ import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
 import { MenuAction, MenuHeader, Modal } from "./Menu";
 import {
-  ArrowRightIcon, CheckIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PlayIcon, RabbitIcon, SparkIcon,
+  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PlayIcon, RabbitIcon,
   StairsIcon, TreeIcon, TrophyIcon,
 } from "./Icons";
 
@@ -123,7 +123,7 @@ export function HelpModal({ install, onClose }: { install: InstallOptions; onClo
 }
 
 /** Elección de modo. Cada tarjeta dice qué te espera y qué se gana. */
-export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial, onScenario, scenarioBest, scientist, fox }: {
+export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial, onScenario, scenarioBest }: {
   savedRun: RunSave | null;
   onClose: () => void;
   onContinue: () => void;
@@ -131,9 +131,6 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
   onTutorial: () => void;
   onScenario: () => void;
   scenarioBest: number | null;
-  /** Personajes ya conseguidos. */
-  scientist: boolean;
-  fox: boolean;
 }) {
   const go = (action: () => void) => () => {
     onClose();
@@ -156,16 +153,16 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="El Edificio X, piso a piso hasta la azotea." tag="30 pisos" onClick={go(onStart)} />
         <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#bcd9a4" title="Forestal"
           body="Oleadas de focos, un zorro con experiencia y una casona que visitar."
-          tag={scenarioBest !== null ? `Récord ${formatScore(scenarioBest)}` : "Supervivencia"} reward="Nickolai" won={fox} onClick={go(onScenario)} />
+          tag={scenarioBest !== null ? `Récord ${formatScore(scenarioBest)}` : "Supervivencia"} onClick={go(onScenario)} />
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
-          body="El Conejo Científico te enseña qué extintor va con cada fuego." tag="Tutorial" reward="Conejo Científico" won={scientist} onClick={go(onTutorial)} />
+          body="El Conejo Científico te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
       </div>
     </Modal>
   );
 }
 
-function Mode({ icon, tone, title, body, tag, reward, won, onClick }: {
-  icon: ReactNode; tone: string; title: string; body: string; tag: string; reward?: string; won?: boolean; onClick: () => void;
+function Mode({ icon, tone, title, body, tag, onClick }: {
+  icon: ReactNode; tone: string; title: string; body: string; tag: string; onClick: () => void;
 }) {
   return (
     <button type="button" className="mode-card" onClick={onClick}>
@@ -175,7 +172,6 @@ function Mode({ icon, tone, title, body, tag, reward, won, onClick }: {
         <small>{body}</small>
         <span className="mode-tags">
           <i>{tag}</i>
-          {reward && <i className={won ? "is-won" : "is-prize"}>{won ? <CheckIcon className="h-3.5 w-3.5" /> : <SparkIcon className="h-3.5 w-3.5" />}{won ? `${reward}, conseguido` : `Premio: ${reward}`}</i>}
         </span>
       </span>
     </button>

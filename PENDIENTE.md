@@ -1,76 +1,188 @@
-# Pendiente (pedido del 22-12-2026)
+# Pendiente
 
-Cada entrega se prueba completa y se publica con `bash deploy.sh`.
+Solo lo que falta. Lo ya hecho está en el historial de git y en `README.md`.
 
-Hecho en 0.21: controles, asientos, canoa, troncos, balones, burbujas, cuadros, libros y extintor equivocado.
+Reglas que siguen valiendo:
+- El juego se llama **Patitas al Rescate**. Las claves internas `raton-bombero` no se cambian: guardan las partidas.
+- Cada entrega se prueba y se publica con `bash deploy.sh`. Al publicarla, se borra de aquí.
 
-Nombre nuevo elegido el 23-12-2026: **Patitas al Rescate** (las claves internas `raton-bombero` no se cambian: guardan las partidas).
+> En pausa: los cuatro mapas nuevos esperan a que el usuario lo diga.
 
-Hecho en 0.22: vuelos de entrada, sugerencia del tutorial, carpas por dentro, casona, flores, personalidad y gestos.
+# Pedido del 25-12-2026
 
-Hecho en 0.23: Lola y Anya como compañeras, sendero al otro lado del arroyo, aro de piedra y bosque antiguo con sus seis momentos por hora.
+Va antes que los mapas nuevos.
 
-Hecho en 0.24: sendero recreativo. Carpa de Flora, fogata y troncos tallados, pícnic, paletas, nubes, pesca y competencia, galería de arco, carrera de canoas, búsqueda de las 19 tallas del Halo (traje de madera), clases de jardinería (Flora), el foco de Encino y, con Lola o Anya, caracoles, pájaros y abejas. Además, orejas y caras de Risco, Brinca, Canelo y Moka, y giroscopio para mirar en primera persona.
+## Controles por minijuego
+- [ ] Configuración → Controles: un apartado para los minijuegos, revisando todos los que existen, cada uno con su control particular. Tiene que ser sencillo y no abrumar.
+- [ ] Los de primera persona llevan modo giroscopio.
+- [ ] Los que mueven un elemento (como la abeja) también eligen control, con inclinación incluida.
+- [ ] Suavizar el giroscopio: es tan preciso que a veces la pantalla tirita.
 
-Hecho en 0.25: Forestal ampliado a 104×90 con seis arroyos conectados. Viñedo y bodega, cocina con ollas gigantes y mesas largas, peques, huerta con minijuego de zanahorias, frutales que se riegan y canastas que se quedan en los manteles hasta el pícnic.
+## Protagonista
+- [ ] Es demasiado alto comparado con los demás personajes. Averiguar por qué y darle dimensiones y proporciones normales, que encajen en el mundo.
 
-Hecho en 0.26: actividades del Forestal. Hormigas en primera persona, álbum de quince aves con Lola o Anya (Disfraz de Ave) y rescate de bichitos protegidos con Caléndula.
+## Música por zona
+- [ ] Praderas (sendero): inspirada en la música andina chilena.
+- [ ] Bosque profundo (bosque antiguo): mística y pacífica.
+- [ ] Edificio, pisos 1 a 10: se queda como está.
+- [ ] Edificio, pisos 11 a 20: paranoica, cansada y estresante; el sufrimiento laboral constante.
+- [ ] Edificio, pisos 21 a 30: trompetas apabullantes y tambores de guerra. Un imperio por caer que manda a sus súbditos a la guerra y quema sus recursos sin mirar las consecuencias.
 
-Hecho en 0.27: laboratorio secreto. Clases con aspecto de laboratorio, puerta oculta frente a la salida, pasillo con espejos de doble cara, seis salas con doce científicos y aparatos absurdos, planos del Extintor X, poder del queso y jaula con el Momo malvado (traje «Blanco y negro»).
+## Historia, para poblar diálogos y textos
+- [ ] **Nube Oscura** es la dueña del edificio (antes aparecía como «Nube Negra»). Políticas laborales estrictas y malvadas, desprecio por el medioambiente y una tasa de incendios altísima, porque no cumple ninguna regulación.
+- [ ] Quiere el parque Forestal para construir otro centro de datos. Ya tiene uno en la ciudad y quiere ampliar.
+- [ ] La financia **Evilla Corporativa**, la multinacional dueña de las gasolineras (igual de nefastas: jornadas excesivas en el minimarket y en los surtidores) y de la Fundidora.
+- [ ] Los camiones de la Fundidora repostan en su propia gasolinera sin declararlo, para evadir impuestos.
+- [ ] La Fundidora echa residuos al río que cruza el Forestal. Antes de llegar, contamina la granja de peces, animales y verduras que surte al restaurante.
+- [ ] Restaurante **LomitosAlpaso Juan Chonguito**: sigue siendo top, pero vende bastante menos por eso. Nube Oscura lo está adquiriendo; hace allí contratos y reuniones con la multinacional sin pagar. El dueño está estresado: le imponen políticas de seguridad pésimas que provocan muchos focos.
 
-Hecho en 0.28: lo que tapa al personaje se vuelve translúcido entero (árboles, casas, carpas, paredes). Vistas en Ajustes: isométrica, sobre el hombro izquierdo o derecho, 1.ª y 3.ª persona (arrastrar, giroscopio o palanca derecha para mirar). Huerto de Flora rehecho (G1): pala en la pata izquierda, maceta a la espalda, la abeja Zumba como guía, seis flores llamativas y puntos por cada una; la tercera clase desbloquea a Flora y después se puede repetir por puntos.
+# Plan: cuatro mapas nuevos (pedido del 24-12-2026)
 
-Hecho en 0.29: arqueología con Flora (G2: pala y caja reforzada, la Luciérnaga Extraña como guía, hallazgos con barro que Flora limpia a pincel, chatarra para abono o estatuilla a la colección). Minijuegos (G3): telón entre escenas; los dos arcos con suelta perfecta, rachas, globos y cohete; caracoles a base de toques y lechuga turbo; abeja con arrastre, toque o inclinación en Controles; 24 capturas en la pesca, con piezas grandes que piden tirones y libreta; canoas con rápidos, rampas, roces y estela; paletas solo con el joystick y partido a cinco; vista de zanahorias; y lluvia de uvas con Parra. Puentes más bajos (G4), con agachada en la canoa. Banderita con diseño y textos nuevos, carteles de extintores que miran a la cámara y se desvanecen de cerca, y arranque más ligero (en el mismo equipo y con el mismo tipo de fondo, la portada responde a los 8–9 s en vez de 13).
+## Qué enseña cada modo
 
-# Pedido del 23-12-2026 (noche)
+| Modo | Para qué sirve | Fuegos | Estado |
+|---|---|---|---|
+| Laboratorio (tutorial) | Qué extintor va con cada fuego | Todos | Hecho |
+| Edificio | Modo principal, para jugar relajado | Todos | Hecho |
+| Forestal | Cuidado del bosque, riesgos y prevención de focos | A | Hecho |
+| **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Por hacer |
+| **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Por hacer |
+| **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Por hacer |
+| **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
 
-Se publica por entregas, en este orden. Cada una se prueba antes.
+Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104×90). Menos caminar y más cosas por metro. **Lo principal es aprender a atender focos**; los minijuegos acompañan.
 
-Hecho en 0.30 (H1, H2 y H3):
-- Correcciones: transiciones sin pantallazos negros, cámara sobre el hombro centrada, alfombras a la vista, objetos al bolsillo con iconos, riego de árboles con carga azul y manzanas, fogata que se apaga con agua, salto de arroyos, colisiones, miradores más altos, carpas únicas y techos fuera de la isométrica.
-- Mando rehecho: menús, partida, charlas, ratos libres y minijuegos, con rapidez ajustable.
-- Momo y los demás personajes jugables, remodelados.
-- Fauna chilena del norte, centro y sur, a la vista cuando Lola o Anya la señalan.
-- Emblemas de cada vecino (araucaria, olla, uva, flor rosa, flor de cobre, zanahoria, manzana, caracol, volantín y chinita): se ganan por medallas y se canjean por un detalle, una insignia o una ventaja. El campamento se llama Campamento Araucana.
-- Minijuegos nuevos: cortar verduras, sándwich gigante, piedras saltarinas, volantines, café perfecto y computador retro con tres juegos.
+## Cómo se juega cada mapa
 
-Hecho en 0.31 (H4): el edificio tiene 30 pisos en tres ambientes. Del 1 al 10, los de siempre. Del 11 al 20, corporación en penumbra: cubículos y laberintos, pasillo recto, en L o en cruz, barras de café, gimnasio, duchas, zona de humo y soporte, con diez ratones. Del 21 al 30, planta noble: juntas con proyector que chispea, despachos de cristal, cocina gourmet, suites, bodegas de oro, mármol y cuero, con cabras de terno, ovejas chef, lobos de limpieza y gorilas guardias. Doce interacciones nuevas con los muebles y frases propias. Los turnos guardados de los pisos 1 a 10 siguen valiendo.
+1. **Prevenir** (en calma): ronda de riesgos. Hay de 6 a 8 descuidos a la vista, distintos cada vez. Cada uno corregido quita un foco de la oleada siguiente.
+2. **Avisar**: botón de alarma o de corte propio del mapa. Usarlo primero da ventaja.
+3. **Atender**: oleadas con el extintor correcto. El equivocado provoca su efecto real (`misuseOf` ya lo hace).
+4. **Comprobar**: revisar que no vuelva a prender. Al final, resumen de lo que se hizo bien y una lección corta.
 
-Hecho en 0.32: los minijuegos de antes tienen un momento especial que premia jugar bien. Hormigas: desfile en fila y racha de tarros. Zanahorias: tierra revuelta al encadenar ocho. Uvas: Parra vuelca la carreta dos veces por ronda. Abejas: el centro de la flor llena la miel y da un vuelo dorado. Pájaros: burbuja que perdona un golpe y troncos que se mecen. Caracoles: pasa un zorzal y hay que quedarse quieto. Medallas de oro y plata ajustadas. El arco, las canoas, la pesca y las fotos ya se habían rehecho en 0.29 y 0.30.
+## Lo que lleva cada mapa para darlo por terminado
 
-Hecho en 0.33 (pedido del 24-12-2026):
-- HUD superior sin halo ni desenfoque.
-- Pisos 11 al 30: pasillo despejado, con alfombra continua, ribete y muebles arrimados a las paredes; recepción contra el muro del fondo. En el mapa se ve como un único pasillo con su línea de paso.
-- Al apagarse todo, los trabajadores vuelven a lo suyo aunque falte gente por calmar, y quien ve a un compañero tranquilo se calma con una charla entre ambos.
-- Zona de humo con caja de puros, pipas, mechero y humidor; arriba, además, un salón de puros.
-- Pisos 21 al 30: los mismos doce cuartos, de 8,5 en vez de 6,5 de lado. Casino, banco, garaje, sala de la IA, bodega de metales, banquete, suites, piano y torres de copas; escalera de mármol con dorados. Cada piso tiene focos de las cinco clases: billetes y ruleta (A), motos y deportivos (B), supercomputadoras con rostros que piden auxilio y tragaperras (C), metales con disolvente encima (D) y manjares (K).
-- Dos cabras despreocupadas por piso noble (cuatro personajes nuevos, dos con puro). Avisan con humo unos segundos antes de provocar un foco, y hablarles lo evita. Con todo apagado siguen de fiesta, sin prender nada.
-- Un solo extintor: al coger otro, el tuyo queda en su sitio con su modelo, en el mapa y en la partida guardada. El que llevas no aparece en el piso siguiente.
-- Los turnos guardados de los pisos 1 a 10 siguen valiendo; los de 11 en adelante empiezan de nuevo, porque la planta cambió.
+- [ ] Centro seguro con instructor, bombero y vecinos con nombre, charlas propias y frases de seguridad.
+- [ ] De 5 a 7 zonas reconocibles, con muebles propios y al menos 20 puntos de foco.
+- [ ] Un interior o rincón especial que visitar.
+- [ ] Ronda de riesgos y un peligro que solo exista en ese mapa.
+- [ ] Unos 5 minijuegos con medallas: la mitad enseña seguridad, la otra mitad es por diversión.
+- [ ] Interacciones con los muebles, un emblema propio y un personaje o traje de premio.
+- [ ] Vuelo de entrada, música y sonido ambiente, mapa con iconos, récord propio y tarjeta en «¿A dónde vamos?».
+- [ ] Juego completo en móvil, con teclado y con mando, y en todas las vistas.
+- [ ] Pruebas: focos alcanzables, pasillos despejados y entrada al mapa desde el menú.
 
-Hecho en 0.34 (primera parte de la segunda tanda):
-- Arco del campamento y galería: la mitad izquierda de la pantalla mira; la derecha tensa y apunta. Las dos a la vez.
-- Panel de pruebas: personaje y traje, desbloquear todo, emblemas, apagar y calmar, día o noche, viajar, minijuegos y actividades.
-- Terrario de Anya: 13 minijuegos sin salir de la casona, y nueve rincones del campamento a un toque.
-- Torre de Olmo tres metros más abajo: el puente queda libre en todo su ancho.
-- Binoculares: los árboles cercanos que se cruzan con la mirada desaparecen y vuelven al apartarla.
-- Mesas de pícnic: sentarse y, como segunda opción, pícnic en el banco.
+## Entrega 1 · Base común (sale junto con la Gasolinera)
 
-Hecho en 0.35:
-- Mapa del Forestal con iconos de actividades, comida y lugares, por capas, con zoom y en directo si no hay oleada.
-- Mapa de Lola: dos minutos paseando con ella. Enseña a cada vecino con su cara.
-- Canastas en las mantas con pícnic servido: se esconden durante las actividades y se quitan desde el mapa.
-- El mapa dice a quién pedir las fotos de aves (Lola o Anya) y los rescates de bichitos (Caléndula).
-- Pisos 11 al 30: pasillos de 3 metros (3,3 arriba) y salas entre un 27 % y un 54 % más grandes, con muebles también por las paredes. Los turnos guardados de esos pisos empiezan de nuevo.
-- Casino de los pisos 21 al 30: cada foco apagado suelta de dos a cuatro monedas. Con el piso despejado se juega a la ruleta y a las tragaperras.
-- Cambiar de extintor y calmar a alguien piden mantener el botón un segundo, con una barra que se llena.
+Hoy el código da por hecho que todo escenario es el Forestal. Hay que separarlo antes:
+- [ ] `scenarioLevel.ts`: un generador por mapa. Ahora siempre construye el campamento.
+- [ ] `scenarios.ts`: varios tipos de fuego por mapa, con su proporción. Ahora solo admite uno.
+- [ ] `engine.ts`: río, fauna, pelotas, canastas y guía natural, solo en el Forestal. Lo nuevo va en archivos aparte, sin engordar el motor.
+- [ ] Menú del bombero: ofrecer los extintores de cada mapa (ahora solo A, ABC y X) y estaciones repartidas para cambiarlo.
+- [ ] Mejora «Control Contra Focos» y textos según el fuego del mapa, no siempre «tipo A».
+- [ ] Mapas bajo techo: paredes, techo translúcido y luz propia.
+- [ ] Ronda de riesgos y resumen final reutilizables en los cuatro mapas.
+- [ ] Menú, récords, música, vuelo de entrada y panel de pruebas por mapa. El Forestal debe quedar igual que ahora.
 
-Hecho en 0.36:
-- Guerra de pistolas de agua. La empiezan Charco (conejo) y Remojo (castor) en el centro del Forestal, o desde el terrario de Anya.
-- Tres rondas en tercera persona con rifle a dos manos: andar, saltar, mesas de cobertura, disparo automático y porcentaje de mojado.
-- Mira en primera persona: medio segundo hasta el disparo y retroceso.
+## Entregas 2 y 3 · Gasolinera
 
-# Pedido del 24-12-2026 (segunda tanda)
+**Lugar:** estación de carretera al atardecer. Surtidores bajo la marquesina, minimarket, taller, lavado de autos, descarga del camión cisterna y descanso de camioneros.
+**Vecinos (ya modelados):** Bidón (encargado), Chispita (mecánica) y Eucalipto (minimarket).
+**Peligro propio:** el derrame. El charco crece y lleva el fuego de un sitio a otro; se frena con arena.
+**Botón propio:** parada de emergencia, que corta todos los surtidores.
+**Riesgos:** motor encendido al cargar, cigarrillo, teléfono en la mano, bidón sin tapa, trapos con aceite, manguera gastada, cisterna sin conexión a tierra.
+**Lección:** el agua esparce el combustible. Espuma o polvo, a la base de la llama y con el viento a la espalda.
 
-Va después de la 0.33, por entregas.
+Minijuegos:
+- [ ] Carga justa: soltar la manguera en la cifra exacta, sin derramar.
+- [ ] Contén el derrame: rodear el charco con arena antes de que llegue al desagüe.
+- [ ] Descarga segura: cuñas, conexión a tierra y manguera, en orden y contra el reloj.
+- [ ] Lavado de autos: espuma y agua a presión.
+- [ ] Cambio de rueda en boxes, con Chispita.
 
+**Premio:** Chispita jugable. **Emblema:** tapa de gasolina.
+
+## Entregas 4 y 5 · Cocina de restaurante
+
+**Lugar:** restaurante lleno en hora punta. Cocina caliente, freidoras, horno de leña, cámara fría, despensa, comedor y callejón con las bombonas de gas.
+**Vecinos (ya modelados):** Bruno Osorio (chef), Canela (cocinera) y Tizón (pinche).
+**Peligro propio:** la sartén que se calienta. Primero humea y después prende: si se tapa a tiempo, no hay foco.
+**Botón propio:** corte del gas, que apaga todos los fogones.
+**Riesgos:** sartén sola, trapo junto al fogón, campana con grasa, mango hacia fuera, freidora demasiado llena, manguera de gas suelta, enchufe mojado.
+**Lección:** nunca agua sobre aceite. Apagar el fogón, tapar y, si sigue, extintor K. No mover la sartén.
+
+Minijuegos:
+- [ ] ¡Tapa la sartén!: elegir la tapa correcta y deslizarla antes de la llamarada.
+- [ ] Hora punta: preparar pedidos en cadena sin dejar fogones solos.
+- [ ] Campana reluciente: quitar la grasa antes de que gotee.
+- [ ] Pizza al vuelo: girar la masa y hornearla en su punto.
+- [ ] Bandeja en equilibrio por el comedor.
+- [ ] Reutilizar cortar verduras, sándwich gigante y café perfecto con decorado de restaurante.
+
+**Premio:** Canela jugable. **Emblema:** gorro de chef.
+
+## Entregas 6 y 7 · Centro de datos
+
+**Lugar:** edificio frío, de luz azul. Pasillo frío y pasillo caliente, sala de control, sala de baterías, refrigeración, generador y recepción con control de acceso.
+**Vecinos:** Tronco (informático, ya modelado) y dos técnicos nuevos.
+**Historia:** enlaza con Nube Negra, la empresa que quiere el bosque de Lola. Entre oleadas se reúnen pistas de su plan.
+**Peligro propio:** el equipo con corriente. Si no se corta la energía de esa fila, el foco vuelve a prender. El calor pasa de un rack al vecino.
+**Botón propio:** corte de energía por filas. Cortar de más apaga servicios y quita puntos.
+**Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
+**Lección:** cortar la corriente y usar CO₂, nunca agua. El CO₂ desplaza el oxígeno: en una sala cerrada se avisa, se sale y se ventila. Una batería de litio hinchada no se toca: se evacúa y se llama a bomberos.
+
+Minijuegos:
+- [ ] Cables en orden: unir cada color sin cruzarlos.
+- [ ] Corta la fila correcta: leer el plano y bajar el interruptor que toca.
+- [ ] Aire frío: girar rejillas para enfriar los racks calientes.
+- [ ] Cámara térmica: encontrar el equipo a punto de arder, en primera persona.
+- [ ] Atrapa el virus: arcade retro en la sala de control.
+
+**Premio:** Tronco jugable. **Emblema:** chip.
+
+## Entregas 8 y 9 · Fundidora
+
+**Lugar:** nave enorme, oscura y naranja. Horno, canal de colada, moldes, grúa puente, taller de corte, almacén de metales y vestuario de protección.
+**Vecinos (ya modelados):** Felipe (supervisor) y Fragua (operario).
+**Peligro propio:** el metal fundido. La colada recorre los canales por turnos: hay que mirar la luz antes de cruzar. Un charco de agua cerca puede hacerla saltar.
+**Botón propio:** parada de colada, que cierra el horno.
+**Equipo:** en el vestuario se elige la protección (casco, careta, guantes, delantal y botas). Lo que falte se nota al acercarse al calor.
+**Riesgos:** viruta de magnesio acumulada, molde húmedo, chispas de corte junto a disolvente, careta colgada, botella de gas suelta, salida bloqueada.
+**Lección:** agua jamás sobre metal ardiendo. Polvo especial D, en capa suave, sin dispersar la viruta, y esperar a que enfríe.
+
+Minijuegos:
+- [ ] Vístete para el calor: ponerse el equipo completo y en orden, a contrarreloj.
+- [ ] Colada perfecta: inclinar la cuchara y llenar el molde sin rebosar.
+- [ ] Grúa puente: llevar la carga sin balancearla.
+- [ ] Manto de polvo: cubrir el metal ardiendo sin levantar la viruta.
+- [ ] Forja con ritmo: martillar al compás, con Fragua.
+
+**Premio:** Felipe jugable. **Emblema:** lingote.
+
+## Orden y versiones
+
+Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecinos; después los minijuegos, premios e interior.
+
+| Versión | Contenido |
+|---|---|
+| 0.38 | Base común y Gasolinera jugable |
+| 0.39 | Gasolinera completa |
+| 0.40 | Cocina jugable |
+| 0.41 | Cocina completa |
+| 0.42 | Centro de datos jugable |
+| 0.43 | Centro de datos completo |
+| 0.44 | Fundidora jugable |
+| 0.45 | Fundidora completa |
+
+La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
+
+## Decidido (24-12-2026)
+
+- Los cuatro mapas están abiertos desde el principio.
+- El centro de datos es de Nube Negra: al completarlo se consiguen las pruebas que salvan el bosque de Lola.
+- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.38 (base común y Gasolinera jugable).
+
+## Para retomar
+
+- Hay un borrador de la Gasolinera, sin conectar al juego ni probar: mapa, vecinos, muebles, riesgos, derrame y parada de emergencia. Está guardado en git como `borrador-gasolinera-0.37`; se busca con `git stash list` y se recupera con `git stash pop`.
+- Idea técnica: los mapas nuevos usan un lugar propio (`"site"`) en `engine.ts`, para que no se active lo del campamento.
+- Falta: registrar los muebles nuevos en `level.ts`, conectar el motor, el menú, el mapa y el vuelo de entrada, y probarlo.

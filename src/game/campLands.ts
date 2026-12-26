@@ -63,15 +63,17 @@ const FORDS: Array<{ brook: number; x: number; z: number }> = [
   { brook: 3, x: -38.4, z: -7.4 }, { brook: 4, x: 24.6, z: 34.8 }, { brook: 5, x: -32.2, z: 36.6 },
 ];
 
-export type LandId = "vinedo" | "cocina" | "huerta" | "frutales" | "prado";
+export type LandId = "vinedo" | "cocina" | "huerta" | "frutales" | "prado" | "cabana";
 /** Nombres que se leen en el mapa. */
 export const LANDMARKS: Array<{ id: LandId | "campamento" | "sendero"; name: string; x: number; z: number }> = [
-  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Al sendero", x: 0, z: 40 },
+  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "cabana", name: "Cabaña de Nickolai", x: 21, z: -41.6 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Al sendero", x: 0, z: 40 },
   { id: "frutales", name: "Frutales", x: 42, z: -8 }, { id: "cocina", name: "Cocina", x: -12, z: 27 }, { id: "huerta", name: "Huerta", x: 41, z: 33 },
 ];
 
 export const WINERY = { x: -10.4, z: -37.2, w: 5, d: 3.6 };
 export const COOKHOUSE = { x: -13.4, z: 29, w: 6.2, d: 4 };
+/** Cabaña de Nickolai y Felipito, apartada y con vistas al viñedo. */
+export const FOX_DEN = { x: 19.6, z: -37.2, w: 4.6, d: 3.4 };
 export const FRUIT_TREES: Array<{ x: number; z: number; fruit: number }> = [
   { x: 37.4, z: -17.6, fruit: 0 }, { x: 46.4, z: -18.4, fruit: 1 }, { x: 47, z: -12.4, fruit: 2 }, { x: 37, z: -10.6, fruit: 3 }, { x: 46.2, z: -6, fruit: 0 }, { x: 47.4, z: 0.8, fruit: 1 },
   { x: -46.6, z: 4.4, fruit: 2 }, { x: -36.6, z: 9.4, fruit: 0 }, { x: -47, z: 16.4, fruit: 3 }, { x: -36.8, z: 18, fruit: 1 },
@@ -188,6 +190,8 @@ export function plantLands(level: LevelDef, rng: () => number) {
   add("cask", -4.6, -38.6, 0.9, 0.9, 1, { variant: 1 }, 1.4);
   add("blanket", -16.6, -30.4, 2.2, 1.9, 0.1, { variant: 2 }, 2.4); openView(-16.6, -30.4);
 
+  add("lodge", FOX_DEN.x, FOX_DEN.z, FOX_DEN.w, FOX_DEN.d, 2.3, { id: "land-foxden", variant: 2 }, 4);
+
   // Cocina, comedor y campo de tiro de los peques.
   add("lodge", COOKHOUSE.x, COOKHOUSE.z, COOKHOUSE.w, COOKHOUSE.d, 2.5, { id: "land-cookhouse", variant: 1 }, 4.6);
   LONG_TABLES.forEach((t, i) => { add("longtable", t.x, t.z, 4.4, 1.9, 0.78, { variant: i }, 3); openView(t.x, t.z, 1.3); });
@@ -210,7 +214,7 @@ export function plantLands(level: LevelDef, rng: () => number) {
   add("well", 44.6, -14.6, 1.4, 1.4, 1.9, {}, 2.3);
   add("blanket", 37.4, -5, 2.2, 1.9, 0.1, {}, 2.3); openView(37.4, -5, 1.2);
 
-  // Prado del oeste: mirar nubes, paletas y una siesta con mantel.
+  // Prado del oeste: mirar nubes, tenis y una siesta con mantel.
   add("quilt", -46.6, -1.4, 2.2, 2, 0.1, {}, 2.4);
   add("court", -46.4, 26.4, 4.6, 2.6, 0.9, {}, 3.4); openView(-46.4, 26.4);
   add("blanket", -36.6, 26.6, 2.2, 1.9, 0.1, { variant: 1 }, 2.4); openView(-36.6, 26.6, 1.2);

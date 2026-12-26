@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { bindings } from "../game/controls";
 import { emptyPad, readPad, type PadButton, type PadState } from "../game/pad";
 
 /**
@@ -46,6 +47,7 @@ export function usePadMenu(playing: boolean) {
     let before: PadState = readPad() ?? emptyPad();
     let [held, since, next] = ["", 0, 0];
     let frame = 0;
+    let linked = false;
     const move = (dx: number, dy: number) => {
       const root = layer();
       const items = [...root.querySelectorAll<HTMLElement>(TARGETS)].filter(shown);
@@ -68,7 +70,13 @@ export function usePadMenu(playing: boolean) {
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const pad = readPad();
-      if (!pad) return;
+      if (!pad) {
+        // Se quedó sin pila o se soltó el cable a media partida: pausa.
+        if (linked && playing && bindings.pad) key("Escape");
+        linked = false;
+        return;
+      }
+      linked = true;
       const hit = (name: PadButton) => pad[name] && !before[name];
       if (hit("start")) key("Escape");
       if (playing) {

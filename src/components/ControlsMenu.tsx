@@ -247,7 +247,7 @@ export default function ControlsMenu({
             </p>
           </div>
           <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-ink-soft/65">
-            <b>Partida:</b> palanca izquierda o cruceta, moverte; derecha, mirar y apuntar; A, interactuar; X o RT, rociar; Y o LB, cambiar extintor; RB, otra opción; B, dejar un rato libre; Start, pausa; Atrás, mapa.
+            <b>Partida:</b> palanca izquierda o cruceta, moverte; derecha, mirar y apuntar; A, interactuar; X o RT, rociar; Y o LB, cambiar extintor; RB, otra opción (en los juegos, mira o voltereta); B, dejar un rato libre; Start, pausa; Atrás, mapa.
           </p>
           <p className="mt-1 px-1 text-[12px] leading-relaxed text-ink-soft/65">
             <b>Menús:</b> palanca o cruceta para elegir, A para aceptar, B para volver, palanca derecha para desplazarte.

@@ -13,7 +13,6 @@ import { generateTentLevel } from "../src/game/tentLevel";
 import { altarSlot } from "../src/game/trailFurniture";
 import { beeRoute, bloomSpots, flowerPoints, GardenQuest, startBeds } from "../src/game/gardenQuest";
 import { digChance, RELIC, RelicQuest } from "../src/game/relicQuest";
-import { PADDLE, paddleSpan } from "../src/game/trailActs";
 import { tierJustDone, TrailQuests } from "../src/game/trailQuests";
 import type { TrailSave } from "../src/game/trailSave";
 import { GARDEN_HOST, generateTrailLevel, PLOTS, SMOKE_SPOTS, TOOL_STANDS, wildReach } from "../src/game/wildPlaces";
@@ -241,10 +240,6 @@ describe("minijuegos del sendero", () => {
       expect(Math.abs(next.x - last)).toBeLessThan(GRAPES.speed * next.wait);
       last = next.x;
     }
-  });
-
-  it("paletas: la pelota da tiempo a cruzar lo que hace falta, también en el peloteo largo", () => {
-    for (const rally of [0, 10, 60]) expect(paddleSpan(rally) * PADDLE.speed, String(rally)).toBeGreaterThan(1.5);
   });
 
   it("pesca: el catálogo no repite y sale de todo", () => {

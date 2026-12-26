@@ -10,19 +10,25 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 export class Builder {
   readonly mobile: boolean;
   readonly unitBox = new THREE.BoxGeometry(1, 1, 1);
-  readonly unitSphere = new THREE.SphereGeometry(0.5, 14, 10);
+  readonly unitSphere: THREE.BufferGeometry;
   /** Versiones ligeras para piezas diminutas (tiradores, luces, pétalos). */
-  private readonly tinySphere = new THREE.SphereGeometry(0.5, 7, 5);
-  private readonly tinyCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-  readonly unitCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
+  private readonly tinySphere: THREE.BufferGeometry;
+  private readonly tinyCylinder: THREE.BufferGeometry;
+  readonly unitCylinder: THREE.BufferGeometry;
   readonly unitCone = new THREE.ConeGeometry(0.5, 1, 12);
   readonly unitPlane = new THREE.PlaneGeometry(1, 1);
   readonly unitGable: THREE.BufferGeometry;
   private cache = new Map<string, THREE.Material>();
   private shapes = new Map<string, THREE.BufferGeometry>();
 
-  constructor(mobile: boolean) {
+  /** `fine`: curvas más lisas, para los minijuegos, que se ven de muy cerca. */
+  constructor(mobile: boolean, readonly fine = false) {
     this.mobile = mobile;
+    const n = !fine ? 14 : mobile ? 20 : 28;
+    this.unitSphere = new THREE.SphereGeometry(0.5, n, fine ? Math.round(n * 0.7) : 10);
+    this.unitCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, n);
+    this.tinySphere = new THREE.SphereGeometry(0.5, fine ? 10 : 7, fine ? 8 : 5);
+    this.tinyCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, fine ? 12 : 8);
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
     shape.lineTo(0.5, 0);
@@ -138,7 +144,7 @@ export class Builder {
     const r = Math.min(radius, w / 2.01, h / 2.01, d / 2.01);
     const key = `soft|${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${r.toFixed(3)}`;
     const geometry = this.shape(key, () => {
-      const raw = new RoundedBoxGeometry(w, h, d, 1, r);
+      const raw = new RoundedBoxGeometry(w, h, d, this.fine ? 3 : 1, r);
       raw.deleteAttribute("uv");
       const indexed = mergeVertices(raw);
       raw.dispose();
@@ -157,7 +163,7 @@ export class Builder {
     top: number,
     height: number,
     color: string,
-    sides = 14
+    sides = this.fine ? 26 : 14
   ) {
     const key = `taper|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${sides}`;
     return this.place(parent, this.shape(key, () => new THREE.CylinderGeometry(top, bottom, height, sides)), x, y, z, color);
@@ -166,7 +172,19 @@ export class Builder {
   /** Aro de grosor fijo, tumbado sobre el plano XY. */
   hoop(parent: THREE.Object3D, x: number, y: number, z: number, radius: number, tube: number, color: string, arc = Math.PI * 2) {
     const key = `hoop|${radius.toFixed(3)}|${tube.toFixed(3)}|${arc.toFixed(2)}`;
-    return this.place(parent, this.shape(key, () => new THREE.TorusGeometry(radius, tube, 6, 14, arc)), x, y, z, color);
+    return this.place(parent, this.shape(key, () => new THREE.TorusGeometry(radius, tube, this.fine ? 10 : 6, this.fine ? 30 : 14, arc)), x, y, z, color);
+  }
+
+  /** Pieza de torno: perfil de [radio, altura] de abajo arriba. Tazas, teteras, cuencos. */
+  lathe(parent: THREE.Object3D, x: number, y: number, z: number, profile: Array<[number, number]>, color: string, sides = this.fine ? 36 : 18) {
+    const key = `lathe|${profile.map((p) => p.map((n) => n.toFixed(3)).join()).join(";")}|${sides}`;
+    return this.place(parent, this.shape(key, () => new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides)), x, y, z, color);
+  }
+
+  /** Tubo curvo que pasa por los puntos: asas, mangueras, cuerdas. */
+  tube(parent: THREE.Object3D, points: Array<[number, number, number]>, radius: number, color: string) {
+    const key = `tube|${points.flat().map((n) => n.toFixed(3)).join()}|${radius.toFixed(3)}`;
+    return this.place(parent, this.shape(key, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), this.fine ? 28 : 12, radius, this.fine ? 10 : 6)), 0, 0, 0, color);
   }
 
   /** Triángulo vertical (faldón frontal de una tienda de campaña). */

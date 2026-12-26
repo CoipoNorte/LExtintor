@@ -1,3 +1,5 @@
+import { bindings } from "./controls";
+
 /**
  * Mando físico. Traduce cualquier distribución a una sola: la estándar del
  * navegador y la que entrega Linux sin traducir (gatillos y cruceta como ejes).
@@ -68,8 +70,18 @@ export function readPad(): PadState | null {
   return chosen;
 }
 
+/** Vibra lo que se tenga en las manos: el móvil o el mando. */
+export function buzz(pattern: number | number[]) {
+  if (typeof navigator === "undefined") return;
+  navigator.vibrate?.(pattern);
+  if (!bindings.pad) return;
+  const ms = typeof pattern === "number" ? pattern : pattern.reduce((sum, part) => sum + part, 0);
+  // Los motores de un mando tardan en arrancar: menos de 40 ms no se nota.
+  rumble(Math.min(1, 0.2 + ms / 220), Math.max(40, ms));
+}
+
 /** Vibración corta, si el mando la tiene. */
-export function rumble(strong: number, ms: number) {
+function rumble(strong: number, ms: number) {
   try {
     const pad = navigator.getGamepads?.()[current] as unknown as { vibrationActuator?: { playEffect?: (kind: string, o: object) => Promise<unknown> } } | null;
     pad?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 })?.catch(() => {});

@@ -1,3 +1,4 @@
+import { buildGrandTerrarium } from "./cozyFurniture";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef } from "./level";
@@ -156,6 +157,7 @@ export function buildGear(b: Builder, g: THREE.Group, f: FurnitureDef) {
 /** Terrario de la casona: musgo, helechos y un caracol con mucha paciencia. */
 export function buildTerrarium(b: Builder, g: THREE.Group, f: FurnitureDef) {
   const { w, d, h } = f;
+  if (w > 1.5) { buildGrandTerrarium(b, g, f); return; }
   b.soft(g, 0, h * 0.27, 0, w, h * 0.54, d, "#8a5a38", 0.03);
   b.soft(g, 0, h * 0.6, 0, w * 0.92, 0.12, d * 0.86, "#6b4a33", 0.03);
   for (let i = 0; i < 5; i++) b.sphere(g, -w * 0.34 + i * w * 0.17, h * 0.67, (i % 2 ? 1 : -1) * d * 0.14, 0.1 + (i % 3) * 0.02, ["#6f9c4e", "#87b05a", "#557f45"][i % 3], 0.7);

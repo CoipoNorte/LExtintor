@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
+import { lodgeName } from "./lodgeLevel";
 import { bowMeter, isCrisp } from "./arcade/archery";
 import { spyRays, type Spy } from "./seeThrough";
 import { CATCHES, drawCatch, kilos, loadCatches, storeCatches, type Haulage } from "./catch";
@@ -18,7 +19,7 @@ import { RIVER_LENGTH, riverAt, riverNear } from "./river";
 import { CAMP_NIGHT_ASK, CARE_LINES, OLMO_SIGHT, PAL_LINES, SIGHTS, WATCH_LINES } from "./campLines";
 import { SCENE_NAMES } from "./moreLines";
 import { PAL_VOICES } from "./natureLines";
-import { actPlaces, AltarLook, CloudWatch, Paddles, Picnic, type Act, type ActKit } from "./trailActs";
+import { actPlaces, AltarLook, CloudWatch, Picnic, type Act, type ActKit } from "./trailActs";
 import { DERBY_LINES, GUEST_NAMES } from "./trailLines";
 
 /**
@@ -40,6 +41,10 @@ export interface ActivityHud {
   split?: boolean;
   /** Andar con el pulgar izquierdo y mirar con el derecho; con ratón, se mira moviéndolo. */
   dual?: boolean;
+  /** Palanca a la izquierda y puntería a la derecha, con la vista quieta. */
+  twin?: boolean;
+  /** Con ratón, el puntero manda sin pulsar. */
+  hover?: boolean;
   /** De 0 a 1: gotas en los bordes de la pantalla. */
   wet?: number;
   /** Otros botones de la partida. */
@@ -319,13 +324,13 @@ export class CampLife {
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
       case "canoe": return this.host.level.wild ? "Carrera de canoas" : "Navegar";
-      case "tent": return spot.item.kind === "lodge" ? spot.item.variant ? "Entrar a la cocina" : "Entrar a la bodega" : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
+      case "tent": return spot.item.kind === "lodge" ? `Entrar a la ${lodgeName(spot.item.variant).replace(/^./, (c) => c.toLowerCase())}` : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
       case "gallery": return "Galería de arco";
       case "race": return "Carrera de caracoles";
       case "birds": return "Vuelo de pájaros";
       case "bees": return "Salto de abejas";
       case "picnic": return "Hacer un pícnic";
-      case "paddles": return "Jugar a las paletas";
+      case "paddles": return "Jugar al tenis";
       case "clouds": return "Mirar las nubes";
       case "altar": return "Ver las tallas";
       case "arcade": return "Jugar";
@@ -355,10 +360,9 @@ export class CampLife {
   /** Giro de la mirada en radianes (derecha y arriba): lo manda el giroscopio. */
   turnGaze(yaw: number, pitch: number) {
     if (!this.gazing) return;
-    // El arco sigue al dedo; en las vistas, el dedo arrastra el paisaje.
     if (this.phase === "bow") return this.look(yaw / 2.1, -pitch / 2.1);
     const turn = this.phase === "act" ? this.act!.gaze! : (this.eye.fov * Math.PI) / 180;
-    this.look(-yaw / turn, pitch / turn);
+    this.look(yaw / turn, -pitch / turn);
   }
 
   // ------------------------------------------------------------------ empezar
@@ -371,10 +375,10 @@ export class CampLife {
       this.care("fire");
       return;
     }
-    const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", canoe: host.level.wild ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
+    const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", paddles: "tennis", canoe: host.level.wild ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
     if (game) { host.arcade?.(game); return; }
     if (spot.kind === "tent" && (spot.item.kind === "lodge" || spot.item.variant === 5)) { host.enterTent(spot.item); return; }
-    if ((host.level.wild ? ["fishing", "picnic", "paddles"] : ["picnic", "paddles"]).includes(spot.kind)) {
+    if ((host.level.wild ? ["fishing", "picnic"] : ["picnic"]).includes(spot.kind)) {
       this.spot = spot;
       const pal = host.pal()?.name;
       const guest = (host.level.wild ? GUEST_NAMES : LAND_GUESTS).map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
@@ -384,7 +388,7 @@ export class CampLife {
         return;
       }
       if (!pal) {
-        host.ask(spot.kind === "picnic" ? "Mantel puesto y tetera caliente. ¿A solas o en compañía?" : "Dos paletas y una pelota. Falta la otra mitad del equipo.", [...(spot.kind === "picnic" ? [{ id: "act-solo", label: "Un ratito a solas" }] : []), { id: "act-guest", label: `Invitar a ${guest}` }, { id: "close", label: "Ahora no" }]);
+        host.ask("Mantel puesto y tetera caliente. ¿A solas o en compañía?", [{ id: "act-solo", label: "Un ratito a solas" }, { id: "act-guest", label: `Invitar a ${guest}` }, { id: "close", label: "Ahora no" }]);
         return;
       }
     }
@@ -403,7 +407,7 @@ export class CampLife {
     const { player } = this.host;
     const spot = this.spot!;
     this.begin();
-    if (["picnic", "paddles", "clouds", "altar"].includes(spot.kind)) { this.startAct(spot); return; }
+    if (["picnic", "clouds", "altar"].includes(spot.kind)) { this.startAct(spot); return; }
     if (spot.kind === "fire" || spot.kind === "grill") this.startRoast();
     else if (spot.kind === "archery") this.startBow();
     else if (spot.kind === "fishing") this.startFishing();
@@ -768,7 +772,7 @@ export class CampLife {
       close: () => { this.finish(); this.joy = 2; },
     };
     this.walkTo(me, pal, () => {
-      const Scene = { picnic: Picnic, paddles: Paddles, clouds: CloudWatch, altar: AltarLook }[spot.kind as "picnic"];
+      const Scene = { picnic: Picnic, clouds: CloudWatch, altar: AltarLook }[spot.kind as "picnic"];
       if (this.firstPerson || spot.kind === "altar") host.fade();
       this.act = new Scene(kit, spot.item);
       this.lift = this.act.lift;
@@ -858,8 +862,8 @@ export class CampLife {
     const turn = (this.eye.fov * Math.PI) / 180;
     if (this.actionTap) this.zoom = !this.zoom;
     this.actionTap = false;
-    this.yaw += this.drag.x * turn + -move.x * dt * turn * 0.9;
-    this.pitch = clamp(this.pitch + this.drag.y * turn + move.y * dt * turn * 0.7, -0.62, 0.3);
+    this.yaw += -this.drag.x * turn - move.x * dt * turn * 0.9;
+    this.pitch = clamp(this.pitch - this.drag.y * turn + move.y * dt * turn * 0.7, -0.62, 0.3);
     const eye = new THREE.Vector3(item.x, TOWER_PLATFORM_Y + 1.12, item.z);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     this.eye.position.copy(eye).addScaledVector(dir, 1.35);

@@ -10,6 +10,9 @@ import { Balls } from "./balls";
 import { Bloom } from "./bloom";
 import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./habits";
 import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
+import { moreOf, weave } from "./chatter";
+import { Acting, EMOTES, meetEyes } from "./expression";
+import { PLAYABLES, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
 import { EXTINGUISHER_ORDER, misuseOf } from "./extinguishers";
@@ -28,7 +31,7 @@ import { CAREFREE_LIKES, TowerCrowd } from "./towerCrowd";
 import { Holograms } from "./holograms";
 import { ERA_GLOOM, ERA_INTRO, eraOf, TOP_FLOOR } from "./tower";
 import { TowerMood } from "./towerMood";
-import { emptyPad, readPad, type PadButton, type PadState } from "./pad";
+import { buzz, emptyPad, readPad, type PadButton, type PadState } from "./pad";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { copyGeometry, mergeSolid } from "./mergeSolid";
@@ -54,7 +57,7 @@ import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TA
 import { loadField } from "./fieldSave";
 import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
-import { generateLodgeLevel, LODGE_FOLK } from "./lodgeLevel";
+import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
@@ -3388,7 +3391,7 @@ export class GameEngine {
     this.emitPopup(`+${points}`, entity.x, 1.2, entity.z, "¡PASO LIBRE!", "score");
     this.callbacks.onToast("ESCOMBROS APARTADOS: CAMINO ABIERTO", "good");
     audio.sfx("rubble");
-    navigator.vibrate?.(30);
+    buzz(30);
     this.shake = Math.max(this.shake, 0.12);
     this.emitLevelInfo();
     this.checkpoint();
@@ -3517,7 +3520,7 @@ export class GameEngine {
     }
     this.emitPopup(`+${points}`, cheese.x, cheese.baseY + 0.35, cheese.z, heroInfo(this.heroId).treat.one, "score");
     audio.sfx("cheese");
-    navigator.vibrate?.(25);
+    buzz(25);
     this.eatingCheese = null;
     this.eatAnim = 0.55;
     this.checkpoint();
@@ -3906,7 +3909,7 @@ export class GameEngine {
       this.emitPopup(`+${points}`, npc.x, 1.55, npc.z, by ? `Con ${by}` : this.duel ? "¡Calmado!" : `¡Calmado! +${SCENARIO_CALM_BONUS_TIME} s`, "score");
     } else this.emitPopup(by ?? "", npc.x, 1.55, npc.z, "calmó a un conejo", "danger");
     audio.sfx("rescue");
-    navigator.vibrate?.([12, 18, 12]);
+    buzz([12, 18, 12]);
     for (let i = 0; i < 16; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = rand(0.7, 2.2);
@@ -4006,7 +4009,7 @@ export class GameEngine {
     for (let i = 0; i < 24; i++) {
       const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12);
       const view = Math.abs(Math.atan2(Math.sin(a - front), Math.cos(a - front)));
-      if (view < 0.8 || view > 2.2) continue;
+      if (view < 0.85 || view > 2.15) continue;
       const x = npc.x + Math.sin(a) * 1.15;
       const z = npc.z + Math.cos(a) * 1.15;
       if (this.blocked(x, z, 0.3) || !clearLine(this.level.walls, x, z, npc.x, npc.z)) continue;
@@ -4017,11 +4020,11 @@ export class GameEngine {
     return hidden;
   }
 
-  /** Mira al otro sin dar la espalda a la cámara. */
+  /** Mira al otro de verdad, sin llegar a dar la espalda a la cámara: el resto lo gira la cabeza. */
   private talkAngle(from: { x: number; z: number }, to: { x: number; z: number }): number {
     const front = Math.atan2(this.cameraDir.x, this.cameraDir.z);
     const turn = Math.atan2(to.x - from.x, to.z - from.z) - front;
-    return front + clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -0.85, 0.85);
+    return front + clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -1.85, 1.85);
   }
 
   private showDialoguePage(page: number) {
@@ -4377,7 +4380,8 @@ export class GameEngine {
   }
 
   /** Frase siguiente de una lista, distinta cada vez que se habla con ese personaje. */
-  private nextLine(key: string, lines: readonly string[]): string {
+  private nextLine(key: string, list: readonly string[]): string {
+    const lines = weave(key, list);
     const turn = this.talkCounts.get(key) ?? 0;
     this.talkCounts.set(key, turn + 1);
     return lines[turn % lines.length];
@@ -4423,6 +4427,7 @@ export class GameEngine {
     this.openScenarioDialogue(npc, npc.name, text, [
       { id: "fox-tip", label: "Hablar" },
       following ? { id: "fox-bye", label: "Despedir" } : { id: "fox-help", label: "Pedir ayuda" },
+      { id: "play:falcon", label: "Volar con Felipito" },
       ...this.shopOptions(npc.name),
       { id: "close", label: "Nada" },
     ]);
@@ -4442,6 +4447,7 @@ export class GameEngine {
     return [
       ...(quests.errand ? [] : [{ id: "flora-dig", label: "Buscar estatuillas" }]),
       ...(quests.errand ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
+      { id: "play:matcha", label: "Hacer matcha" },
       ...this.shopOptions("Flora"),
       { id: "flora-halo", label: "¿Qué es el Halo?" }, { id: "flora-life", label: "¿Y tú, qué tal?" }, { id: "close", label: "¡Hasta luego!" },
     ];
@@ -4602,14 +4608,14 @@ export class GameEngine {
         larder.grab("wine");
         return open(WINE.done, []);
       }
-      return open(this.nextLine("wine-hello", WINE.hello), [{ id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
+      return open(npc.name === "Corcho" ? this.nextLine("Corcho", WINE.hello) : this.nextLine("wine-hello", WINE.hello), [...(npc.name === "Corcho" ? [{ id: "land-play:pingpong", label: "¡Una de ping-pong!" }] : []), { id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
     }
     if (npc.name === "Charco" || npc.name === "Remojo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:water", label: "¡Guerra de agua!" }]);
     if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "land-play:chop", label: "Cortar verduras" }, { id: "land-play:stack", label: "Armar el sándwich gigante" }, { id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
     if (npc.name === "Laurel") return open(this.nextLine(npc.name, LAND_LINES.Laurel), [{ id: "land-play:chop", label: "Cortar verduras" }]);
     if (npc.name === "Pimienta") return open(this.nextLine(npc.name, LAND_LINES.Pimienta), [{ id: "land-play:stack", label: "Armar el sándwich gigante" }]);
     if (npc.name === "Membrillo") return open(this.nextLine(npc.name, LAND_LINES.Membrillo), [{ id: "land-play:skip", label: "Lanzar piedras al arroyo" }]);
-    if (npc.name === "Trébol" || npc.name === "Rayo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:kite", label: "Encumbrar un volantín" }]);
+    if (npc.name === "Trébol" || npc.name === "Rayo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:kite", label: "Encumbrar un volantín" }, { id: "land-play:tennis", label: "¡Un partido de tenis!" }]);
     if (npc.name === "Terrón") return open(larder.crates ? `En el puesto te guardo ${larder.crates === 1 ? "una canasta" : `${larder.crates} canastas`}. ${this.nextLine(npc.name, LAND_LINES.Terrón)}` : this.nextLine(npc.name, LAND_LINES.Terrón), [{ id: "farm-play", label: "Cosechar zanahorias" }]);
     return false;
   }
@@ -4708,14 +4714,14 @@ export class GameEngine {
     this.murmurs = [];
     const { save } = this.quests;
     this.arcade = openArcade(id, {
-      mobile: this.mobile, builder: this.builder, heroId: this.heroId, heroKind: heroInfo(this.heroId).kind, heroName: heroInfo(this.heroId).name,
+      mobile: this.mobile, builder: this.fineBuilder ??= new Builder(this.mobile, true), heroId: this.heroId, heroKind: heroInfo(this.heroId).kind, heroName: heroInfo(this.heroId).name,
       pal: pal ? { name: pal.npc.name, look: pal.npc.rig.look, costume: pal.kind === "fox" ? (this.who === "fox" ? undefined : "overol") : "campero" } : null,
       best: save.best,
       keep: (key, value, low) => { this.payRound(key, value); return keepBest(save, key, value, low); },
       sfx: (name, volume) => audio.sfx(name, volume),
       nature: (name, volume) => audio.nature(name, volume),
       bell: () => audio.office("bowl", 1),
-      buzz: (pattern) => { navigator.vibrate?.(pattern); },
+      buzz: (pattern) => { buzz(pattern); },
       speak: (ch) => this.speak(ch),
       subject,
       beeSteer: this.beeSteer,
@@ -4732,6 +4738,8 @@ export class GameEngine {
     this.emitHud();
   }
   private subject: number | undefined;
+  /** Curvas más lisas para los minijuegos, que se ven de cerca. */
+  private fineBuilder: Builder | null = null;
   private warming = true;
   /** Mando de la abeja saltarina, elegido en Controles. */
   beeSteer: BeeSteer = "drag";
@@ -4819,9 +4827,11 @@ export class GameEngine {
     if (!game) return;
     if (this.interactQueued) { this.interactQueued = false; game.tap(); }
     // Quien anda y mira a la vez necesita cada palanca por su lado.
-    const move = game.id === "water" ? this.readInput() : this.aimInput();
-    game.input.look.x = this.pad.look.x * bindings.padSpeed;
-    game.input.look.y = this.pad.look.y * bindings.padSpeed;
+    const move = game.id === "water" ? this.readInput() : game.twin ? this.twinInput() : this.aimInput();
+    const { pressedKeys: k } = this;
+    const arrows = game.twin ? { x: Number(k.has("ArrowRight")) - Number(k.has("ArrowLeft")), y: Number(k.has("ArrowDown")) - Number(k.has("ArrowUp")) } : { x: 0, y: 0 };
+    game.input.look.x = this.pad.look.x * bindings.padSpeed + arrows.x;
+    game.input.look.y = this.pad.look.y * bindings.padSpeed + arrows.y;
     game.input.move.x = move.x;
     game.input.move.y = move.y;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
@@ -4999,7 +5009,7 @@ export class GameEngine {
   private travel(place: Place, tent: FurnitureDef | null = null) {
     if (this.veil.busy) return;
     if (place === "ancient" || this.place === "ancient") { this.changePlace(place, tent); return; }
-    const title = tent?.kind === "lodge" ? (tent.variant ? "Cocina" : "Bodega") : tent ? tentName(tent, this.level) : place === "cabin" ? "Casona" : place === "trail" ? "Sendero del Arroyo" : "Campamento";
+    const title = tent?.kind === "lodge" ? lodgeName(tent.variant) : tent ? tentName(tent, this.level) : place === "cabin" ? "Casona" : place === "trail" ? "Sendero del Arroyo" : "Campamento";
     this.resetInput();
     this.veil.cover(title, () => { if (!this.disposed && this.scenarioId) this.changePlace(place, tent); });
   }
@@ -5236,7 +5246,7 @@ export class GameEngine {
     const trait = (npc.camperTrait ?? 0) % CAMPER_TRAITS.length;
     // Dos frases suyas por cada una del campamento, y de noche hablan de la noche.
     const life = PERSONAL[npc.name.replace(/^Conej[oa] /, "")] ?? [];
-    const own = [...CAMPER_TRAITS[trait], ...CAMPER_MORE[trait]].flatMap((line, i) => (life[i] ? [line, life[i]] : [line]));
+    const own = [...CAMPER_TRAITS[trait], ...CAMPER_MORE[trait]].flatMap((line, i) => (life[i] ? [line, life[i]] : [line])).flatMap((line, i) => { const extra = moreOf(npc.name)[i]; return extra ? [line, extra] : [line]; });
     const shift = Math.floor(npc.seed * lore.length);
     const pool = this.night
       ? CAMPER_NIGHT.flatMap((line, i) => [CAMPER_NIGHT[(i + shift) % CAMPER_NIGHT.length] ?? line, own[i % own.length]])
@@ -5489,7 +5499,7 @@ export class GameEngine {
       this.emitPopup(`+${reward}`, this.player.x, 1.8, this.player.z, `OLEADA ${clearedWave} SUPERADA`, "score");
       this.callbacks.onToast(`¡OLEADA ${clearedWave} SUPERADA! +${reward} PUNTOS PARA EL BOMBERO`, "good");
       audio.sfx("clear", 0.75);
-      navigator.vibrate?.([20, 40, 20]);
+      buzz([20, 40, 20]);
       this.burstConfetti(this.player.x, 1.2, this.player.z, 28);
       const instructor = this.npcs.find((n) => n.role === "instructor") ?? null;
       if (!this.scenarioDialogue && instructor && Math.hypot(instructor.x - this.player.x, instructor.z - this.player.z) < 5) {
@@ -5809,7 +5819,7 @@ export class GameEngine {
     this.shake = Math.max(this.shake, 0.55);
     this.zoomPunch = 0.8;
     audio.sfx("spread");
-    navigator.vibrate?.([40, 30, 60]);
+    buzz([40, 30, 60]);
     this.callbacks.onToast(
       `¡PROPAGACIÓN! ARDE ${spawn.room >= 0 ? spawn.roomName.toUpperCase() : "EL PASILLO"}`,
       "fire"
@@ -6636,7 +6646,7 @@ export class GameEngine {
     this.resetInput();
     this.spraying = false;
     audio.sfx("gameover");
-    navigator.vibrate?.([80, 40, 120]);
+    buzz([80, 40, 120]);
     this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause });
     this.emitHud();
   }
@@ -7022,7 +7032,7 @@ export class GameEngine {
     }
     if (heat && !wasNearHeat) {
       this.shake = Math.max(this.shake, 0.15);
-      navigator.vibrate?.(15);
+      buzz(15);
     }
     this.nearHeat = heat;
     if (nearest > 3.8) this.panic -= 3.2 * dt;
@@ -7074,6 +7084,8 @@ export class GameEngine {
       return;
     }
     if (this.arcade) {
+      // Un ratón quieto no le disputa el control al mando.
+      if (move.x || move.y || look.x || look.y || grip) this.arcade.input.at = null;
       if (hit("b")) return this.activityLeave();
       if (hit("rb") || hit("lt")) this.activityChoose("scope");
       if (grip && !gripped && this.arcade.over) this.arcade.tap();
@@ -7091,6 +7103,14 @@ export class GameEngine {
     if (hit("a") || (hit("b") && this.office?.playing)) {
       this.interactQueued = true;
     }
+  }
+  /** Con dos manos, las letras mueven y las flechas quedan para apuntar. */
+  private twinInput() {
+    const k = this.pressedKeys;
+    const x = Number(k.has("KeyD")) - Number(k.has("KeyA")) + this.virtualInput.x + this.pad.move.x;
+    const y = Number(k.has("KeyW")) - Number(k.has("KeyS")) + this.virtualInput.y + this.pad.move.y;
+    const size = Math.max(1, Math.hypot(x, y));
+    return { x: x / size, y: y / size };
   }
   /** Palanca izquierda y teclado, más la derecha: en los ratos libres apuntan las dos. */
   private aimInput() {
@@ -7236,6 +7256,7 @@ export class GameEngine {
     npc.facing = this.angleLerp(npc.facing, goal, dt * 6);
     npc.rig.root.rotation.y = npc.facing;
     animateRabbit(npc.rig, "walk", false, 0, t, dt, talking ? "talk" : "cheer", talking ? this.voiceEnergy : 0);
+    if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
   }
 
   private clearBuu() {
@@ -7347,12 +7368,15 @@ export class GameEngine {
     this.gyro?.dispose();
     this.gyro = on ? new Gyro((yaw, pitch) => {
       if (this.paused || this.inDialogue) return;
-      if (this.arcade) { if (this.arcade.id !== "bow" && GAZED.includes(this.arcade.id)) { this.arcade.input.drag.x -= yaw / 0.6; this.arcade.input.drag.y += pitch / 0.6; } else if (this.arcade.id === "bow") { this.arcade.input.drag.x += yaw / 0.55; this.arcade.input.drag.y -= pitch / 0.55; } }
+      if (this.arcade) {
+        const gain = GAZED[this.arcade.id];
+        if (gain) { this.arcade.input.drag.x += yaw / gain[0]; this.arcade.input.drag.y -= pitch / gain[1]; }
+      }
       else if (this.chasing) this.viewCam.look(yaw, -pitch);
       else this.camp?.turnGaze(yaw, pitch);
     }) : null;
   }
-  private get gyroLook() { return !!this.gyro && (this.arcade ? GAZED.includes(this.arcade.id) : this.chasing || !!this.camp?.gazing); }
+  private get gyroLook() { return !!this.gyro && (this.arcade ? !!GAZED[this.arcade.id] : this.chasing || !!this.camp?.gazing); }
 
   activityAction() {
     if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
@@ -7834,7 +7858,7 @@ export class GameEngine {
     this.misuse = this.misuse.fire === fire.id ? { fire: fire.id, count: this.misuse.count + 1 } : { fire: fire.id, count: 1 };
     this.emitPopup(title, x, y + 1.35, z, `Fuego ${fire.fireType}: usa ${idealExtinguisherForFireType(fire.fireType)}`, "danger");
     this.callbacks.onToast(lesson, "fire");
-    navigator.vibrate?.(20);
+    buzz(20);
     const ring = (count: number, run: (cos: number, sin: number, i: number) => void) => {
       for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2; run(Math.cos(a), Math.sin(a), i); }
     };
@@ -7882,6 +7906,7 @@ export class GameEngine {
       const tex = flow.mat.map;
       if (tex) tex.offset.x = -(((t * flow.speed) / 4.5) % 1);
     }
+    this.act(dt);
     for (const { npc, tools, facing } of this.rangers) {
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const visited = this.camp?.perched && Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 3;
@@ -7890,6 +7915,7 @@ export class GameEngine {
       npc.rig.holding = visited ? "none" : "eyes";
       tools.visible = !visited;
       animateRabbit(npc.rig, "walk", false, 0, t, dt, talking ? "talk" : undefined, this.voiceEnergy);
+      if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (!talking) npc.habit?.pose(npc.rig, t);
     }
     for (const flag of this.towerFlags) {
@@ -7951,6 +7977,9 @@ export class GameEngine {
       this.rig.root.position.y += s * 0.06;
     }
 
+    if (this.startle > 0) { this.startle = Math.max(0, this.startle - dt); this.rig.body.position.y += Math.sin(this.startle / 0.45 * Math.PI) * 0.07; this.rig.body.rotation.x -= Math.sin(this.startle / 0.45 * Math.PI) * 0.12; }
+    // Mientras escucha, asiente y ladea el cuerpo hacia quien habla.
+    if (this.inDialogue && this.speakingActor && speed < 0.1) { this.rig.body.rotation.x += 0.03 + Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.1; this.rig.body.rotation.z += Math.sin(t * 0.9) * 0.03; }
     const shovel = this.quests.arm;
     if (shovel !== null) this.rig.armL.rotation.set(shovel, 0, -0.12);
     if (chore) { this.rig.body.rotation.x += chore.dip; this.rig.body.position.y -= chore.dip * 0.08; }
@@ -8099,6 +8128,7 @@ export class GameEngine {
       actor.rig.root.rotation.y = this.angleLerp(actor.rig.root.rotation.y, targetAngle, dt * (moving ? 8 : 5));
       const lecturing = this.tutorial && this.tutorialPhase === "talk";
       animateRabbit(actor.rig, moving || lecturing ? "walk" : "safe", false, moving ? 1 : 0, t + actor.seed, dt, sprayFire ? "spray" : lecturing ? "talk" : undefined, this.voiceEnergy);
+      if (lecturing && !sprayFire && actor === this.speakingActor) { this.acting.pose(actor.rig, t, dt, this.voiceEnergy); meetEyes(actor.rig, actor.rig.root.rotation.y, actor, this.player); }
     }
 
     // --- NPC rabbits
@@ -8126,7 +8156,7 @@ export class GameEngine {
       const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
       if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
-      } else if (talking || greet || npc === this.safeTalk) {
+      } else if (talking || greet || npc === this.safeTalk || this.attends(npc)) {
         npc.facing = this.angleLerp(npc.facing, talking ? this.talkAngle(npc, this.player) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
         npc.facing = this.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
@@ -8145,6 +8175,7 @@ export class GameEngine {
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
       const action = talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
+      if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (!scared && !action) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
@@ -8166,7 +8197,7 @@ export class GameEngine {
       audio.sfx("clear", 0.6);
       this.emitHud();
     }
-    if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name);
+    if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name || this.npcs.some((n) => n.name === name && this.attends(n)));
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
     if (running) this.bloom?.update(dt);
@@ -8579,7 +8610,7 @@ export class GameEngine {
     const pz = this.player.z - npc.z;
     const dp = Math.hypot(px, pz);
     const ahead = dp > 0.01 ? -(px * Math.sin(this.player.facing) + pz * Math.cos(this.player.facing)) / dp : 1;
-    if (dp < 1.5 && ahead > 0.55 && this.actionCooldown === 0) {
+    if (dp < 1.75 && ahead > 0.4 && this.actionCooldown === 0) {
       npc.vx = dampSimple(npc.vx, 0, dt * 3);
       npc.vz = dampSimple(npc.vz, 0, dt * 3);
       npc.busy = false;
@@ -8626,7 +8657,7 @@ export class GameEngine {
     npc.facing = Math.PI * 0.25;
     this.initSafeOrbit(npc);
     audio.sfx("pickup");
-    navigator.vibrate?.([15, 30, 20]);
+    buzz([15, 30, 20]);
     this.emitPopup("+100", npc.x, 1.6, npc.z, `¡${npc.name} a salvo!`, "score");
     this.score += 100;
     for (let i = 0; i < 18; i++) {
@@ -8657,7 +8688,7 @@ export class GameEngine {
     this.emitPopup(`+${savedPoints}`, npc.x, 1.5, npc.z, npc.name, "score");
     this.callbacks.onToast(`${npc.name}: «${npc.thanks ?? "¡Gracias!"}»`, "good");
     audio.sfx("rescue");
-    navigator.vibrate?.([12, 18, 12]);
+    buzz([12, 18, 12]);
     this.checkpoint();
   }
 
@@ -8703,6 +8734,43 @@ export class GameEngine {
       if (line && distance < 7.5) this.murmur(npc, line);
     }
   }
+
+  /** Quien está a un paso de ti y podría hablarte se para y te mira: nadie se va a media frase. */
+  private attends(npc: GameNpc): boolean {
+    if (!npc.role || npc.role === "zorro" || this.scenarioWaveActive || this.duel || this.demo || this.camp?.active || this.field.leads(npc)) return false;
+    return Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < (npc === this.promptNpc ? 2.4 : 1.75);
+  }
+
+  private readonly acting = new Acting();
+  private emote: { el: HTMLElement; left: number } | null = null;
+  /** Lee lo que se dice ahora mismo y suelta el gesto que toca. */
+  private act(dt: number) {
+    const lecture = this.tutorial && this.tutorialPhase === "talk";
+    const text = this.scenarioDialogue ? this.dialogueFullText : lecture ? this.tutorialSpeechText : "";
+    const revealed = this.scenarioDialogue ? this.dialogueRevealed : this.tutorialReveal;
+    const feeling = this.acting.follow(text, revealed, dt);
+    if (this.emote && ((this.emote.left -= dt) <= 0 || !text)) { this.emote.el.remove(); this.emote = null; }
+    const who = this.speakingActor;
+    if (!who) return;
+    const sign = feeling && EMOTES[feeling];
+    if (sign && !this.emote) {
+      const el = document.createElement("div");
+      el.className = `npc-emote is-${feeling}`;
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML = "<b></b>";
+      el.firstElementChild!.textContent = sign;
+      this.overlay.appendChild(el);
+      this.emote = { el, left: 1.15 };
+    }
+    if (this.emote) {
+      const { rig } = who;
+      const p = this.project(who.x, rig.root.position.y + 1.2 * rig.root.scale.y, who.z);
+      this.emote.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    }
+    // Quien escucha también reacciona: un respingo con los sustos.
+    if (feeling === "surprise" || feeling === "alarm") this.startle = 0.45;
+  }
+  private startle = 0;
 
   /** Un murmullo sobre la cabeza; de uno en uno, para que no sea un gallinero. */
   private murmur(npc: GameNpc, text: string, force = false) {
@@ -8761,7 +8829,7 @@ export class GameEngine {
       const dz = to.z - npc.z;
       const d = Math.hypot(dx, dz);
       const pace = 1.25 + npc.rig.look.tempo * 0.25;
-      if (Math.hypot(px, pz) < 1.35) {
+      if (Math.hypot(px, pz) < 2) {
         npc.vx = npc.vz = 0;
         npc.facing = this.angleLerp(npc.facing, Math.atan2(px, pz), dt * 8);
         return true;
@@ -8839,7 +8907,7 @@ export class GameEngine {
           // Se mueve por su cuenta (foxAlly.ts).
         } else if (this.field.leads(npc)) {
           // Lleva la otra punta de la camilla (fieldwork.ts).
-        } else if (talking || npc.habit?.still || npc === this.guest) {
+        } else if (talking || npc.habit?.still || npc === this.guest || this.attends(npc)) {
           npc.vx = 0;
           npc.vz = 0;
         } else {
@@ -9085,16 +9153,20 @@ export class GameEngine {
       if (!d.cleared && dist < bestDebris) { bestDebris = dist; debris = d; }
     }
     if (debris) list.push({ id: `debris-${debris.x}-${debris.z}`, kind: "debris", label: null, name: "Limpiar", target: { x: debris.x, z: debris.z }, debris });
+    // Muebles con juego dentro, en el mapa que sea.
+    if ((this.cleared || this.scenarioId) && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) {
+      for (const item of this.level.furniture) {
+        const play = PLAYABLES[item.kind];
+        if (!play) continue;
+        const turned = Math.abs(Math.sin(item.rot)) > 0.7;
+        const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
+        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, target: { x: item.x, z: item.z }, run: () => this.playArcade(play.game) });
+      }
+    }
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
-        if (spot.kind === "terrarium" && this.place === "cabin") list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
-        // La ruleta y las tragaperras se juegan de verdad.
-        const table = !this.scenarioId && (spot.item.kind === "roulette" || spot.item.kind === "slots") ? spot.item.kind : null;
-        if (table) {
-          const label = table === "roulette" ? "Jugar a la ruleta" : "Jugar a las tragaperras";
-          list.push({ id: `play-${table}-${spot.item.id}`, kind: "office", label, name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => this.playArcade(table) });
-          continue;
-        }
+        if (spot.kind === "terrarium" && this.scenarioId) list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
+        if (PLAYABLES[spot.item.kind]) continue;
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
           this.actionCooldown = 0.4;
@@ -9439,6 +9511,7 @@ export class GameEngine {
     }
     for (const part of Object.values(this.lanternParts ?? {})) part.dispose();
     this.builder.dispose();
+    this.fineBuilder?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.overlay.remove();

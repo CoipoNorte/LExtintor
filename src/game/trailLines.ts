@@ -123,7 +123,6 @@ export const PICNIC_PAL: Record<string, string[]> = {
   Nickolai: ["Si te cae miel en la manta, yo no he visto nada. Si me cae a mí, tampoco.", "Anya cree que no sé hacer té. Tiene razón, pero que no se entere.", "Un bombero sentado al sol. Si suena una alarma, me hago el dormido… es broma. Casi."],
   Momo: ["Yo pongo el queso. Y me lo como. Es un sistema.", "¿Se nota mucho que las orejas son de cartulina? Come, come.", "Esto debería ser obligatorio los martes."],
 };
-export const PADDLE_LINES = { good: ["¡Qué peloteo! Esto ya parece un baile.", "¡Otra, otra! No la dejes caer.", "¡Diez seguidas y sin despeinarme!"], drop: ["Se cayó sola. Yo lo vi.", "La hierba también quería jugar.", "¡Mía! Digo… tuya."] };
 export const DERBY_LINES = { win: ["Me has ganado. Exijo revancha y media tarta.", "¡Bien pescado! ¿Qué le has puesto al anzuelo, magia?"], lose: ["El río me quiere más a mí hoy. Mañana te toca.", "Paciencia y corcho. Repetimos cuando quieras."], tie: ["¡Empate! El arroyo no quería problemas."] };
 
 /** Vecinos que se apuntan cuando se va sin compañía. */

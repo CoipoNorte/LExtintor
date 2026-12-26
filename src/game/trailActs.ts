@@ -5,7 +5,7 @@ import type { FurnitureDef } from "./level";
 import type { NavPoint } from "./navgrid";
 import { shownStatues, STATUES } from "./haloStatues";
 import { altarSlot } from "./trailFurniture";
-import { CLOUD_ALONE, CLOUD_PAL, CLOUDS, PADDLE_LINES, PICNIC_ALONE, PICNIC_BITES, PICNIC_GUEST, PICNIC_PAL } from "./trailLines";
+import { CLOUD_ALONE, CLOUD_PAL, CLOUDS, PICNIC_ALONE, PICNIC_BITES, PICNIC_GUEST, PICNIC_PAL } from "./trailLines";
 
 /**
  * Ratos de recreo del sendero que se hacen a pie: pícnic, paletas, nubes y la
@@ -46,7 +46,6 @@ const from = <T,>(list: readonly T[], turn: number) => list[turn % list.length];
 export function actPlaces(item: FurnitureDef) {
   const { x, z } = item;
   if (item.kind === "blanket") return { me: { x: x - 0.62, z: z + 0.5, facing: 0.75 }, pal: { x: x + 0.72, z: z + 0.5, facing: -0.1 } };
-  if (item.kind === "court") return { me: { x: x - 1.7, z, facing: Math.PI / 2 }, pal: { x: x + 1.7, z, facing: -Math.PI / 2 } };
   if (item.kind === "quilt") return { me: { x: x - 0.45, z: z + 0.72, facing: 0 }, pal: { x: x + 0.45, z: z + 0.72, facing: 0 } };
   return { me: { x, z: z + 1.35, facing: Math.PI }, pal: { x: x + 1.1, z: z + 1.4, facing: Math.PI } };
 }
@@ -113,178 +112,6 @@ export class Picnic implements Act {
   palPose() { return this.toast > 0.4 ? "cheer" as const : "sit" as const; }
 }
 
-/**
- * Paletas: solo hay que colocarse. La paleta golpea sola al llegar la pelota,
- * mejor cuanto más centrada, y el mando dirige el tiro. Gana quien llega a cinco.
- */
-export const PADDLE = { deep: 1.7, wide: 1.15, reach: 0.62, sweet: 0.24, speed: 2.8, pal: 1.75, goal: 5, serve: 1.45, quick: 0.78 };
-/** Segundos que tarda la pelota en cruzar, según lo largo que vaya el peloteo. */
-export const paddleSpan = (rally: number, sweet = false) => Math.max(PADDLE.quick, PADDLE.serve - rally * 0.03) * (sweet ? 0.84 : 1);
-export class Paddles implements Act {
-  firstPerson = false; closeness = 0.36; lift = 0;
-  focus: NavPoint;
-  private rally = 0;
-  private best: number;
-  private toMe = true;
-  private k = -0.6;
-  private span = PADDLE.serve;
-  private swing = 0;
-  private palSwing = 0;
-  private dead = 0;
-  private ball: THREE.Mesh;
-  private rackets: THREE.Group[] = [];
-  /** De dónde sale y adónde va la pelota, a lo ancho de la pista. */
-  private lane = 0;
-  private aim = 0;
-  private me = 0;
-  private them = 0;
-  private over = false;
-  private stride = 0;
-  private moved = false;
-  private turn = Math.floor(Math.random() * 3);
-  constructor(private kit: ActKit, private item: FurnitureDef) {
-    this.focus = { x: item.x, z: item.z };
-    this.best = kit.host.trail?.best("paddles") ?? 0;
-    this.ball = kit.mesh(kit.props, new THREE.SphereGeometry(0.085, 14, 12), "#f7e04f");
-    for (const color of ["#d9483b", "#5f93b0"]) {
-      const racket = new THREE.Group();
-      const face = kit.mesh(racket, new THREE.CylinderGeometry(0.19, 0.19, 0.03, 22), color);
-      face.rotation.x = Math.PI / 2;
-      face.position.y = 0.3;
-      kit.mesh(racket, new THREE.TorusGeometry(0.19, 0.018, 8, 22), "#e0c08c").position.y = 0.3;
-      kit.mesh(racket, new THREE.CylinderGeometry(0.025, 0.028, 0.2, 10), "#a87a4b").position.y = 0.05;
-      kit.props.add(racket);
-      this.rackets.push(racket);
-    }
-  }
-  update(dt: number, input: ActInput) {
-    const { kit, item } = this;
-    const { host } = kit;
-    const pal = host.pal();
-    this.swing = Math.max(0, this.swing - dt * 3.2);
-    this.palSwing = Math.max(0, this.palSwing - dt * 3.2);
-    this.walk(dt, input.move);
-    if (this.over) {
-      if (input.pressed && (this.dead -= 1) < 0) { this.over = false; this.me = this.them = 0; this.serve(); }
-    } else if (this.dead > 0) {
-      this.dead -= dt;
-      this.ball.position.y = Math.max(0.09, this.ball.position.y - dt * 2.4);
-      if (this.dead <= 0) this.serve();
-    } else {
-      const before = this.k;
-      this.k += dt / this.span;
-      const k = clamp(this.k, 0, 1.12);
-      const [x0, x1] = this.toMe ? [item.x + 1.4, item.x - 1.4] : [item.x - 1.4, item.x + 1.4];
-      this.ball.position.set(x0 + (x1 - x0) * k, 0.82 + Math.sin(Math.min(1, k) * Math.PI) * 0.72 - Math.max(0, k - 1) * 2, item.z + this.lane + (this.aim - this.lane) * Math.min(1, k));
-      if (before < 0 && this.k >= 0) { this.palSwing = 1; host.audio.sfx("thud", 0.4); }
-      if (this.k >= 1) {
-        const body = this.toMe ? host.player : pal ?? { z: item.z + this.aim };
-        const gap = body.z - item.z - this.aim;
-        if (Math.abs(gap) > PADDLE.reach) this.score(!this.toMe);
-        else if (this.toMe) this.hit(gap, input.move);
-        else this.answer();
-      }
-    }
-    // El rival corre, pero no vuela: un tiro lejos de él es medio punto.
-    if (pal) {
-      const goal = item.z + (this.toMe || this.over || this.dead > 0 ? 0 : this.aim);
-      pal.z += clamp(goal - pal.z, -PADDLE.pal * dt, PADDLE.pal * dt);
-      this.pose3d(this.rackets[1], pal, this.palSwing);
-    }
-    this.pose3d(this.rackets[0], host.player, this.swing);
-    this.rackets[1].visible = !!pal;
-  }
-  /** El joystick manda en pantalla: se pasa a la pista según la cámara. */
-  private court(move: { x: number; y: number }) {
-    const { cameraDir } = this.kit.host;
-    const size = Math.hypot(cameraDir.x, cameraDir.z) || 1;
-    return { x: (cameraDir.z * move.x - cameraDir.x * move.y) / size, z: (-cameraDir.x * move.x - cameraDir.z * move.y) / size };
-  }
-  private walk(dt: number, move: { x: number; y: number }) {
-    const { host } = this.kit;
-    const to = this.court(move);
-    const pace = Math.hypot(to.x, to.z);
-    this.stride += (pace - this.stride) * Math.min(1, dt * 12);
-    if (pace > 0.2) this.moved = true;
-    host.player.x = clamp(host.player.x + to.x * PADDLE.speed * dt, this.item.x - PADDLE.deep - 0.35, this.item.x - PADDLE.deep + 0.5);
-    host.player.z = clamp(host.player.z + to.z * PADDLE.speed * dt, this.item.z - PADDLE.wide - 0.15, this.item.z + PADDLE.wide + 0.15);
-  }
-  private pose3d(racket: THREE.Group, body: { x: number; z: number; facing: number }, swing: number) {
-    const f = { x: Math.sin(body.facing), z: Math.cos(body.facing) };
-    const reach = 0.3 + Math.sin(swing * Math.PI) * 0.22;
-    // Siempre en la pata que da a la cámara.
-    racket.position.set(body.x + f.x * reach, 0.5, body.z + f.z * reach + 0.24);
-    racket.rotation.set(0, body.facing, 0);
-    racket.rotateX(-0.35 + Math.sin(swing * Math.PI) * 1.1);
-  }
-  private serve() {
-    this.k = -0.35;
-    this.toMe = true;
-    this.rally = this.dead = 0;
-    this.lane = 0;
-    this.aim = (Math.random() - 0.5) * 0.8;
-    this.span = PADDLE.serve;
-    this.kit.note(null);
-  }
-  private send(aim: number, sweet: boolean) {
-    this.k = 0;
-    this.lane = this.aim;
-    this.aim = clamp(aim, -PADDLE.wide, PADDLE.wide);
-    this.span = paddleSpan(this.rally, sweet);
-  }
-  private hit(gap: number, move: { x: number; y: number }) {
-    const { host } = this.kit;
-    const sweet = Math.abs(gap) < PADDLE.sweet;
-    const tilt = this.court(move).z;
-    this.rally++;
-    this.swing = 1;
-    this.toMe = false;
-    // Con el mando se elige el lado; sin él, sale según dónde pegue la pelota.
-    this.send(Math.abs(tilt) > 0.25 ? Math.sign(tilt) * (0.6 + Math.abs(tilt) * 0.5) : -gap * 1.4 + (Math.random() - 0.5) * 0.5, sweet);
-    host.audio.sfx(sweet ? "hit" : "thud", 0.65);
-    navigator.vibrate?.(sweet ? 22 : 10);
-    for (let i = 0; i < (sweet ? 11 : 4); i++) host.confetti.spawn(this.ball.position.x, 0.9, this.ball.position.z, 1 + i * 0.1, 1 + i * 0.2, (i % 5 - 2) * 0.5, 0.5, sweet ? 0xffc65c : 0xfff3c4, 0.06, 0.02, 2);
-    if (this.rally % 10 === 0) { this.kit.pal(from(PADDLE_LINES.good, this.turn++)); this.kit.note(`¡${this.rally} seguidas!`); }
-    else if (sweet) this.kit.note("¡Golpe perfecto!"); else this.kit.note(null);
-  }
-  private answer() {
-    this.palSwing = 1;
-    this.toMe = true;
-    this.kit.host.audio.sfx("thud", 0.55);
-    // Lejos de quien juega, pero siempre donde da tiempo a llegar.
-    const at = this.kit.host.player.z - this.item.z;
-    const far = Math.min(1.5, paddleSpan(this.rally) * PADDLE.speed * 0.62);
-    this.send(at + (Math.random() * 2 - 1) * far, false);
-  }
-  private score(mine: boolean) {
-    const { kit } = this;
-    if (mine) this.me++; else this.them++;
-    this.dead = 1.6;
-    const record = this.rally > this.best;
-    if (record) { this.best = this.rally; kit.host.trail?.keep("paddles", this.rally); }
-    kit.host.audio.sfx(mine ? "cheese" : "thud", mine ? 0.7 : 0.3);
-    const name = kit.host.pal()?.name ?? "tu rival";
-    if (Math.max(this.me, this.them) >= PADDLE.goal) {
-      this.over = true;
-      this.dead = 0;
-      kit.note(mine ? `¡Partido para ti! ${this.me} a ${this.them}` : `Gana ${name}: ${this.them} a ${this.me}. ¿Revancha?`, mine);
-      kit.host.audio.sfx(mine ? "clear" : "rescue", 0.7);
-      return;
-    }
-    kit.note(`${mine ? "¡Punto!" : `Punto de ${name}.`}${record && this.rally > 3 ? ` ${this.rally} golpes: ¡vuestro mejor peloteo!` : ""}`, mine);
-    if (this.turn++ % 2 === 0 && !kit.talking()) kit.pal(from(PADDLE_LINES.drop, this.turn));
-  }
-  hud(): Partial<ActivityHud> {
-    const name = this.kit.host.pal()?.name ?? "Rival";
-    return {
-      stick: true, leave: "Dejarlo", hint: this.over ? "Toca para la revancha." : !this.moved ? "Muévete hacia la pelota: la paleta golpea sola." : null,
-      stats: [{ label: "Tú", value: String(this.me) }, { label: name, value: String(this.them) }, { label: "Peloteo", value: String(this.rally) }, { label: "Mejor", value: String(this.best) }],
-    };
-  }
-  pose() { return { hold: true, walk: this.stride > 0.15 ? 0.7 * this.stride : 0 }; }
-  palPose() { return "work" as const; }
-}
-
 /** Formas de las nubes: bolas en el plano, [x, y, radio]. */
 const PUFFS: Record<string, Array<[number, number, number]>> = {
   conejo: [[0, 0, 1.3], [1.5, 0.35, 0.95], [1.3, 1.7, 0.42], [1.2, 2.45, 0.36], [2, 1.75, 0.42], [2.25, 2.5, 0.38], [2.4, 3.1, 0.3], [-1.35, 0.15, 0.55], [-0.6, -0.6, 0.8], [0.9, -0.7, 0.7]],
@@ -332,8 +159,8 @@ export class CloudWatch implements Act {
     this.time += dt;
     if (!before && this.firstPerson) kit.host.fade();
     if (this.firstPerson) {
-      this.yaw += -input.drag.x * 1.1 + input.move.x * dt * 0.7;
-      this.pitch = clamp(this.pitch + input.drag.y * 1.1 + input.move.y * dt * 0.6, 0.5, 1.3);
+      this.yaw += input.drag.x * 1.1 + input.move.x * dt * 0.7;
+      this.pitch = clamp(this.pitch - input.drag.y * 1.1 + input.move.y * dt * 0.6, 0.5, 1.3);
     }
     const at = new THREE.Vector3(item.x - 0.45, 0.5, item.z - 0.5);
     kit.eye.fov = 48;

@@ -1,5 +1,6 @@
 import { campSpots, type CampSpotKind } from "./campActivities";
 import type { LevelDef } from "./level";
+import { lodgeName } from "./lodgeLevel";
 
 /** Marcas del mapa del Forestal: qué se puede hacer y dónde, sacado de los propios objetos del nivel. */
 export type MapIconId = "fire" | "grill" | "bow" | "fish" | "tower" | "canoe" | "tent" | "snail" | "bird" | "bee" | "picnic" | "paddles" | "clouds" | "carrot" | "grape" | "fruit" | "food" | "well" | "stall" | "ants" | "house" | "exit" | "bridge" | "water";
@@ -9,7 +10,7 @@ export interface MapMark { id: string; icon: MapIconId; group: MapGroup; name: s
 const SPOT: Partial<Record<CampSpotKind, [MapIconId, MapGroup, string]>> = {
   fire: ["fire", "play", "Fogata"], grill: ["grill", "food", "Parrilla"], archery: ["bow", "play", "Tiro con arco"], fishing: ["fish", "play", "Pesca"],
   tower: ["tower", "play", "Mirador"], canoe: ["canoe", "play", "Canoa"], gallery: ["bow", "play", "Galería de arco"], race: ["snail", "play", "Carrera de caracoles"],
-  birds: ["bird", "play", "Vuelo de pájaros"], bees: ["bee", "play", "Salto de abejas"], picnic: ["picnic", "play", "Pícnic"], paddles: ["paddles", "play", "Paletas"],
+  birds: ["bird", "play", "Vuelo de pájaros"], bees: ["bee", "play", "Salto de abejas"], picnic: ["picnic", "play", "Pícnic"], paddles: ["paddles", "play", "Tenis"],
   clouds: ["clouds", "play", "Mirar nubes"], tent: ["tent", "place", "Carpa"],
 };
 const THING: Record<string, [MapIconId, MapGroup, string]> = {
@@ -30,7 +31,7 @@ export function mapMarks(level: LevelDef, extra: ReadonlyArray<Omit<MapMark, "id
     const def = SPOT[spot.kind];
     if (!def) continue;
     const lodge = spot.item.kind === "lodge";
-    add(lodge ? "house" : def[0], def[1], lodge ? spot.item.variant ? "Cocina" : "Bodega" : def[2], spot.x, spot.z);
+    add(lodge ? "house" : def[0], def[1], lodge ? lodgeName(spot.item.variant) : def[2], spot.x, spot.z);
   }
   for (const f of level.furniture) { const def = THING[f.kind]; if (def) add(...def, f.x, f.z); }
   return marks;

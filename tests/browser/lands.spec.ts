@@ -44,7 +44,8 @@ test("se riega un frutal, se llena la canasta y se queda en el mantel al cambiar
   for (const tree of [0, 1]) {
     await engine(page, (e, i) => { const f = e.level.furniture.filter((o) => o.kind === "fruittree")[i]; const s = e.nav.nearestFree(f.x + 0.4, f.z + 1.4)!; e.player.x = s.x; e.player.z = s.z; }, tree);
     await act(page, /Regar el árbol/);
-    await expect.poll(() => engine(page, (e) => e.larder.drops.length)).toBe(3);
+    // Las que caen a los pies se recogen solas: cuentan las del suelo, las guardadas y la canasta.
+    await expect.poll(() => engine(page, (e) => e.larder.drops.length + e.larder.picked + (e.larder.hands === "fruit" ? 5 : 0))).toBe(3 * (tree + 1));
     await expect.poll(() => engine(page, (e) => {
       const next = e.larder.drops.find((d) => d.time > 0.8);
       if (next) { e.player.x = next.x; e.player.z = next.z; }
@@ -97,10 +98,11 @@ test("una zanahoria se arranca deslizando, no tocando", async ({ page }) => {
   await expect(async () => { await swipe(70); expect(await engine(page, (e) => e.arcade!.picked)).toBeGreaterThan(0); }).toPass();
 });
 
-test("se entra en la bodega y en la cocina, y Parra vende una botella", async ({ page }) => {
+test("se entra en la bodega, en la cocina y en la cabaña de Nickolai, y Parra vende una botella", async ({ page }) => {
   await camp(page);
-  for (const [lodge, label, folk] of [[0, /Entrar a la bodega/, 1], [1, /Entrar a la cocina/, 3]] as const) {
-    await goTo(page, "lodge", lodge);
+  for (const [lodge, label, folk] of [[0, /Entrar a la bodega/, 1], [1, /Entrar a la cocina/, 3], [2, /Entrar a la cabaña de Nickolai/, 0]] as const) {
+    // El orden en la lista de muebles no tiene por qué ser el de los interiores.
+    await goTo(page, "lodge", await page.evaluate((v) => (window as unknown as { __engine: { level: { furniture: Array<{ kind: string; variant: number }> } } }).__engine.level.furniture.filter((f) => f.kind === "lodge").findIndex((f) => f.variant === v), lodge));
     await act(page, label);
     await expect.poll(() => engine(page, (e) => e.level.lodge ?? -1)).toBe(lodge);
     expect(await engine(page, (e) => e.npcs.length)).toBeGreaterThanOrEqual(folk);

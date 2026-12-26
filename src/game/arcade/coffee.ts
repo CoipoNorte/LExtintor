@@ -1,30 +1,26 @@
 import * as THREE from "three";
-import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
+import { BrewBar, backdrop, burner, cup, grade, jar, saucer, shelf, type BrewStep, type Focus } from "./brewBar";
+import { clamp, pick, type ArcadeHost } from "./stage";
 
+export { grade } from "./brewBar";
 /** El café perfecto, paso a paso: moler, calentar, verter en círculos, espumar y dibujar. Cada paso vale veinte. */
 export type Step = "grind" | "heat" | "pour" | "foam" | "art";
-export const STEPS: ReadonlyArray<{ id: Step; name: string; hint: string; action: string }> = [
+export const STEPS: readonly BrewStep[] = [
   { id: "grind", name: "Moler", hint: "Mantén para moler y suelta en la franja.", action: "Moler" },
   { id: "heat", name: "Calentar", hint: "Toca cuando el agua esté a 92 grados.", action: "¡Fuera!" },
   { id: "pour", name: "Verter", hint: "Mantén y suelta para seguir la franja: ni un río, ni un goteo.", action: "Verter" },
   { id: "foam", name: "Espumar", hint: "Toca al compás, cuando el aro toque la jarra.", action: "¡Fssh!" },
   { id: "art", name: "Dibujar", hint: "Toca cuando el corazón esté entero.", action: "¡Así!" },
 ];
-/** De 0 a 20 según lo lejos que quede de la franja. */
-export const grade = (value: number, from: number, to: number, slack = 0.22) => Math.round(20 * Math.max(0, 1 - Math.max(0, from - value, value - to) / slack));
 export const verdict = (total: number) => (total >= 92 ? "Café perfecto. Huele a lunes que sale bien." : total >= 75 ? "Buenísimo. Con dos de esos se apaga un incendio." : total >= 50 ? "Se deja beber. Con galleta, mejor." : "Es líquido y es marrón. Vamos por buen camino.");
 
-export class CoffeeBar extends Arcade {
+/** Dónde está cada cosa en la barra. */
+const AT = { mill: -5, fire: -2.3, drip: 0.6, jug: 3.1, cup: 5.4 };
+
+export class CoffeeBar extends BrewBar {
   readonly id = "coffee" as const;
-  private step = 0;
-  private value = 0;
-  private clock = 0;
-  private total = 0;
+  protected readonly steps = STEPS;
   private started = false;
-  private rest = 0;
-  private hits: number[] = [];
-  private beat = 0;
-  private queued = false;
   private flow = 0;
   private inBand = 0;
   private crank: THREE.Group;
@@ -32,139 +28,136 @@ export class CoffeeBar extends Arcade {
   private jug: THREE.Group;
   private stream: THREE.Mesh;
   private brew: THREE.Mesh;
+  private pot: THREE.Mesh;
   private heart: THREE.Mesh;
-  private pulse: THREE.Mesh;
   private grounds: THREE.Mesh;
   private flame: THREE.Mesh;
-  private steam: THREE.Mesh[] = [];
-  private view = new THREE.Vector3(-2.2, 1, 0);
 
   constructor(host: ArcadeHost) {
-    super(host, "#ecd9b8", [16, 40]);
-    this.frame = { v: 36, h: 32 };
+    super(host, "#ecd9b8");
     const { builder: b } = host;
+    const [wood, dark, brass, cream] = ["#9a6440", "#6e452b", "#d8b25a", "#fff6e4"];
     this.bake((g) => {
-      b.box(g, 0, 3, -2.4, 22, 10, 0.3, "#d8b98c"); for (let i = 0; i < 12; i++) b.box(g, -8.8 + i * 1.6, 3, -2.23, 0.05, 10, 0.03, "#c4a274");
-      b.soft(g, 0, -0.2, 0, 15, 0.4, 3.2, "#8a5a38", 0.08); b.box(g, 0, -1.6, 0.1, 14.6, 2.6, 2.8, "#6e452b");
-      b.box(g, 0, 2.9, -2, 9, 0.12, 0.6, "#8a5a38");
-      for (let i = 0; i < 9; i++) { const c = ["#c0563f", "#5f8f8a", "#e8b83f", "#f7efdc"][i % 4]; b.cylinder(g, -3.8 + i * 0.95, 3.2, -2, 0.22, 0.46, c); if (i % 3 === 0) b.sphere(g, -3.8 + i * 0.95, 3.55, -2, 0.26, "#7fae55"); }
-      // Molinillo.
-      b.box(g, -3.4, 0.4, 0, 1, 0.8, 1, "#a9794c"); b.box(g, -3.4, 0.28, 0.52, 0.6, 0.34, 0.06, "#8a5a38"); b.sphere(g, -3.4, 0.28, 0.58, 0.06, "#d8b25a"); b.taper(g, -3.4, 1.05, 0, 0.3, 0.5, 0.5, "#d8b25a", 18); b.cylinder(g, -3.4, 1.32, 0, 0.46, 0.06, "#4a2f22");
-      // Hornillo.
-      b.cylinder(g, -1.1, 0.1, 0, 0.62, 0.2, "#4a4a50"); for (let i = 0; i < 8; i++) b.box(g, -1.1 + Math.cos(i * 0.785) * 0.4, 0.24, Math.sin(i * 0.785) * 0.4, 0.09, 0.1, 0.09, "#2c2c30");
-      // Filtro y jarra, taza y plato.
-      b.cylinder(g, 1.4, 0.34, 0, 0.42, 0.62, "#dcecee"); b.hoop(g, 1.92, 0.36, 0, 0.2, 0.05, "#8a5a38"); b.taper(g, 1.4, 0.92, 0, 0.16, 0.52, 0.5, "#fffaf0", 18); b.cylinder(g, 1.4, 1.17, 0, 0.55, 0.05, "#f3e6d0");
-      b.cylinder(g, 3.7, 0.03, 0.2, 0.92, 0.06, "#fffaf0"); b.taper(g, 3.7, 0.34, 0.2, 0.42, 0.66, 0.6, "#d9604a", 26); b.hoop(g, 4.42, 0.36, 0.2, 0.2, 0.055, "#d9604a");
-      for (let i = 0; i < 3; i++) { b.sphere(g, 5.4 + i * 0.28, 0.14, 0.6 - i * 0.2, 0.17, "#e0b06a", 0.5); b.sphere(g, 5.42 + i * 0.28, 0.22, 0.66 - i * 0.2, 0.03, "#5a3320"); }
+      backdrop(b, g, { wall: "#e2c79c", slat: "#cfae7e", wood, dark, sky: "#cfe8ee" }, -2.3);
+      shelf(b, g, 2.6, 2.35, 6.2, wood, dark);
+      ["#5a3320", "#c98a4a", "#7a4a2c", "#e8c27a"].forEach((c, i) => jar(b, g, 0.3 + i * 0.72, 2.4, -2.1, 0.25, 0.68, c));
+      for (let i = 0; i < 3; i++) { cup(b, g, 3.6 + i * 0.7, 2.4, -2.1, 0.17, 0.26, 0.34, ["#c0563f", "#5f8f8a", "#e8b83f"][i], cream); b.hoop(g, 3.6 + i * 0.7 + 0.28, 2.58, -2.1, 0.1, 0.03, ["#c0563f", "#5f8f8a", "#e8b83f"][i]); }
+      b.lathe(g, 5.35, 2.4, -2.1, [[0.2, 0], [0.28, 0.3], [0.3, 0.36], [0.24, 0.36]], "#c0704a"); for (let i = 0; i < 9; i++) { const a = i * 0.7; b.sphere(g, 5.35 + Math.cos(a) * 0.22, 2.86 + (i % 3) * 0.12, -2.1 + Math.sin(a) * 0.18, 0.15, ["#7fae55", "#93bd66", "#6a9a48"][i % 3], 0.75); }
+      // Molinillo de manivela: caja con cantos, cajón y tolva de latón con granos.
+      b.soft(g, AT.mill, 0.07, 0, 1.32, 0.14, 1.24, dark, 0.05); b.soft(g, AT.mill, 0.52, 0, 1.12, 0.84, 1.04, "#b07c4c", 0.07); b.soft(g, AT.mill, 0.97, 0, 1.26, 0.1, 1.18, dark, 0.04);
+      b.soft(g, AT.mill, 0.44, 0.53, 0.74, 0.4, 0.06, "#c8955f", 0.04); b.sphere(g, AT.mill, 0.44, 0.6, 0.065, brass); b.hoop(g, AT.mill, 0.77, 0.535, 0.09, 0.012, brass);
+      b.lathe(g, AT.mill, 1.02, 0, [[0.26, 0], [0.3, 0.05], [0.34, 0.16], [0.56, 0.48], [0.59, 0.5], [0.57, 0.53], [0.52, 0.49]], brass);
+      b.cylinder(g, AT.mill, 1.46, 0, 0.5, 0.06, "#4a2c1d");
+      for (let i = 0; i < 26; i++) { const a = i * 2.4; const r = Math.sqrt(i / 26) * 0.45; const bean = b.sphere(g, AT.mill + Math.cos(a) * r, 1.51 + (1 - r) * 0.05, Math.sin(a) * r, 0.075, i % 3 ? "#5f3823" : "#764a30", 0.62); bean.rotation.y = a; bean.scale.x *= 1.35; }
+      burner(b, g, AT.fire, 0);
+      // Cafetera de filtro: jarra con cuello de madera y cono de papel.
+      b.lathe(g, AT.drip, 0, 0, [[0.44, 0], [0.5, 0.05], [0.5, 0.2], [0.26, 0.66], [0.24, 0.78]], "#d7ebee");
+      b.lathe(g, AT.drip, 0.62, 0, [[0.29, 0], [0.31, 0.03], [0.31, 0.19], [0.29, 0.22]], "#a9713f"); b.sphere(g, AT.drip, 0.73, 0.32, 0.045, brass); b.tube(g, [[AT.drip, 0.75, 0.31], [AT.drip + 0.12, 0.62, 0.36], [AT.drip + 0.1, 0.5, 0.35]], 0.014, "#6e452b");
+      b.lathe(g, AT.drip, 0.8, 0, [[0.24, 0], [0.56, 0.5], [0.54, 0.51], [0.5, 0.46]], "#e3f1f2"); b.lathe(g, AT.drip, 0.84, 0, [[0.2, 0.02], [0.5, 0.55], [0.48, 0.55], [0.4, 0.4], [0.001, 0.3]], "#fffaf0"); b.lathe(g, AT.drip, 1.14, 0, [[0.38, 0], [0.2, 0.03], [0.001, 0.05]], "#4a2c1d");
+      // Tapete, plato, taza y galletas.
+      b.soft(g, AT.jug, 0.012, 0.1, 1.5, 0.024, 1.3, "#5f8f8a", 0.01); for (const s of [-1, 1]) b.soft(g, AT.jug + s * 0.6, 0.02, 0.1, 0.06, 0.026, 1.3, cream, 0.008);
+      saucer(b, g, AT.cup, 0, 0.1, 1.02, cream); cup(b, g, AT.cup, 0.05, 0.1, 0.36, 0.66, 0.68, "#d9604a", cream);
+      b.tube(g, [[AT.cup + 0.6, 0.62, 0.1], [AT.cup + 0.92, 0.66, 0.1], [AT.cup + 0.98, 0.4, 0.1], [AT.cup + 0.72, 0.25, 0.1], [AT.cup + 0.5, 0.28, 0.1]], 0.062, "#d9604a");
+      const spoon = b.sphere(g, AT.cup - 0.62, 0.14, 0.62, 0.11, "#c9cfd4", 0.35); spoon.scale.x *= 1.4; const stem = b.cylinder(g, AT.cup - 0.28, 0.15, 0.72, 0.022, 0.62, "#c9cfd4"); stem.rotation.set(0, 0.28, Math.PI / 2);
+      for (let i = 0; i < 3; i++) { const [x, z] = [AT.cup + 1.35 + i * 0.3, 0.55 - i * 0.24]; b.sphere(g, x, 0.07 + i * 0.05, z, 0.24, "#dfa964", 0.32); for (let k = 0; k < 5; k++) b.sphere(g, x + Math.cos(k * 2.4) * 0.12, 0.145 + i * 0.05, z + Math.sin(k * 2.4) * 0.12, 0.03, "#5a3320", 0.6); }
+      for (let i = 0; i < 7; i++) { const bean = b.sphere(g, AT.mill + 0.95 + (i % 3) * 0.17, 0.045, 0.35 + Math.floor(i / 3) * 0.19 + (i % 2) * 0.05, 0.07, "#5f3823", 0.6); bean.rotation.y = i; bean.scale.x *= 1.35; }
     });
-    this.crank = this.bake((g) => { b.cylinder(g, 0, 0, 0, 0.05, 0.3, "#8f969c"); b.box(g, 0.32, 0.14, 0, 0.7, 0.06, 0.1, "#8f969c"); b.sphere(g, 0.64, 0.27, 0, 0.12, "#d9483b"); });
-    this.crank.position.set(-3.4, 1.46, 0);
-    this.kettle = this.bake((g) => { b.sphere(g, 0, 0, 0, 0.55, "#5f8f8a", 0.78); b.cylinder(g, 0, 0.42, 0, 0.26, 0.08, "#4c7672"); b.sphere(g, 0, 0.51, 0, 0.08, "#d8b25a"); const spout = b.taper(g, 0.62, 0.12, 0, 0.1, 0.05, 0.62, "#5f8f8a", 10); spout.rotation.z = -0.9; b.hoop(g, -0.1, 0.42, 0, 0.42, 0.05, "#8a5a38", Math.PI); });
-    this.jug = this.bake((g) => { b.taper(g, 0, 0, 0, 0.38, 0.28, 0.72, "#b9c1c6", 20); b.cylinder(g, 0, 0.35, 0, 0.26, 0.04, "#fffdf6"); b.hoop(g, 0.4, 0, 0, 0.2, 0.05, "#8f969c"); });
-    const mat = (color: string, opacity = 1) => this.keep(new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity }));
-    const add = (geometry: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(this.keep(geometry), m); this.scene.add(mesh); return mesh; };
-    this.stream = add(new THREE.CylinderGeometry(1, 0.7, 1, 10), mat("#a9dbe4", 0.85)); this.stream.visible = false;
-    this.brew = add(new THREE.CylinderGeometry(0.6, 0.6, 0.03, 26), mat("#5a3320")); this.brew.position.set(3.7, 0.6, 0.2); this.brew.scale.setScalar(0.01);
-    this.grounds = add(new THREE.ConeGeometry(0.34, 0.26, 16), mat("#5a3320")); this.grounds.position.set(-3.4, 0.12, 0.95); this.grounds.scale.setScalar(0.01);
-    this.flame = add(new THREE.ConeGeometry(0.3, 0.5, 10), this.keep(new THREE.MeshBasicMaterial({ color: "#f6a53a" }))); this.flame.position.set(-1.1, 0.35, 0);
+    this.crank = this.bake((g) => { b.lathe(g, 0, 0, 0, [[0.09, 0], [0.1, 0.05], [0.05, 0.1], [0.045, 0.34], [0.07, 0.38], [0, 0.4]], "#aab1b6"); b.tube(g, [[0, 0.34, 0], [0.25, 0.39, 0], [0.55, 0.36, 0], [0.72, 0.36, 0]], 0.035, "#aab1b6"); b.lathe(g, 0.72, 0.34, 0, [[0.05, 0], [0.1, 0.06], [0.12, 0.18], [0.09, 0.27], [0, 0.3]], "#d9483b"); });
+    this.crank.position.set(AT.mill, 1.46, 0);
+    this.kettle = this.bake((g) => {
+      b.lathe(g, 0, -0.36, 0, [[0.5, 0], [0.56, 0.04], [0.58, 0.14], [0.5, 0.46], [0.36, 0.64], [0.3, 0.68]], "#5f8f8a"); b.lathe(g, 0, 0.31, 0, [[0.33, 0], [0.33, 0.035], [0.2, 0.09], [0, 0.11]], "#4c7672"); b.sphere(g, 0, 0.47, 0, 0.07, brass); b.hoop(g, 0, -0.27, 0, 0.575, 0.014, brass).rotation.x = Math.PI / 2;
+      // Cuello de cisne y asa a la espalda.
+      b.tube(g, [[0.46, -0.18, 0], [0.76, -0.12, 0], [0.8, 0.18, 0], [0.86, 0.36, 0], [1.06, 0.4, 0]], 0.05, "#5f8f8a");
+      b.tube(g, [[-0.34, 0.24, 0], [-0.62, 0.34, 0], [-0.86, 0.16, 0], [-0.82, -0.14, 0], [-0.7, -0.24, 0]], 0.058, "#8a5a38");
+    });
+    this.jug = this.bake((g) => {
+      b.lathe(g, 0, -0.36, 0, [[0.36, 0], [0.4, 0.03], [0.41, 0.24], [0.29, 0.52], [0.31, 0.72], [0.29, 0.72], [0.26, 0.52]], "#c3cacf"); b.cylinder(g, 0, 0.3, 0, 0.27, 0.03, "#fffdf6");
+      const lip = b.taper(g, -0.33, 0.32, 0, 0.03, 0.11, 0.16, "#c3cacf", 16); lip.rotation.z = 0.65;
+      b.tube(g, [[0.29, 0.26, 0], [0.58, 0.28, 0], [0.62, 0, 0], [0.4, -0.18, 0]], 0.042, "#9aa2a8");
+    });
+    const mat = (color: string, opacity = 1) => new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity });
+    this.stream = this.part(new THREE.CylinderGeometry(1, 0.7, 1, 14), mat("#a9dbe4", 0.85)); this.stream.visible = false;
+    this.pot = this.part(new THREE.CylinderGeometry(0.4, 0.465, 1, 32), mat("#5a3320", 0.86)); this.pot.visible = false;
+    this.brew = this.part(new THREE.CylinderGeometry(0.56, 0.54, 0.03, 40), mat("#6b3f27")); this.brew.position.set(AT.cup, 0.62, 0.1); this.brew.visible = false;
+    this.grounds = this.part(new THREE.ConeGeometry(0.34, 0.26, 28), mat("#5a3320")); this.grounds.position.set(AT.mill, 0.13, 0.98);
+    this.flame = this.part(new THREE.ConeGeometry(0.34, 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5fb4ee", transparent: true, opacity: 0.75 })); this.flame.position.set(AT.fire, 0.35, 0);
     const shape = new THREE.Shape(); shape.moveTo(0, -0.3); shape.bezierCurveTo(-0.5, 0.05, -0.28, 0.42, 0, 0.16); shape.bezierCurveTo(0.28, 0.42, 0.5, 0.05, 0, -0.3);
-    this.heart = add(new THREE.ShapeGeometry(shape, 14), this.keep(new THREE.MeshBasicMaterial({ color: "#fff3dc", side: THREE.DoubleSide }))); this.heart.rotation.x = -Math.PI / 2; this.heart.position.set(3.7, 0.63, 0.22); this.heart.visible = false;
-    this.pulse = add(new THREE.RingGeometry(0.92, 1, 40), this.keep(new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9, depthTest: false }))); this.pulse.visible = false;
-    for (let i = 0; i < 6; i++) this.steam.push(add(new THREE.SphereGeometry(0.13, 8, 6), this.keep(new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false }))));
+    this.heart = this.part(new THREE.ShapeGeometry(shape, 24), new THREE.MeshBasicMaterial({ color: "#fff3dc", side: THREE.DoubleSide })); this.heart.rotation.x = -Math.PI / 2; this.heart.position.set(AT.cup, 0.645, 0.12); this.heart.visible = false;
     this.hint = STEPS[0].hint;
     this.say("Sin prisa. El café nota los nervios.", true);
   }
-  private get id_() { return STEPS[Math.min(this.step, STEPS.length - 1)].id; }
-  private band(): [number, number] { return this.id_ === "grind" ? [0.6, 0.74] : this.id_ === "heat" ? [0.7, 0.82] : this.id_ === "pour" ? [this.lane - 0.13, this.lane + 0.13] : [0.72, 0.86]; }
-  private get lane() { return 0.5 + Math.sin(this.clock * 1.1) * 0.24; }
-  protected action() { return STEPS[Math.min(this.step, 4)].action; }
-  protected meter() {
-    if (this.id_ === "foam" || this.rest > 0) return null;
-    const [from, to] = this.band();
-    return { value: clamp(this.value, 0, 1), from, to, label: STEPS[this.step].name };
-  }
-  tap() { if (this.over) super.tap(); else this.queued = true; }
 
-  protected play(dt: number) {
+  protected focus(id: string): Focus {
+    switch (id) {
+      case "grind": return { x: AT.mill, y: 0.95, far: 6.2 };
+      case "heat": return { x: AT.fire + 0.1, y: 0.75, far: 5.6 };
+      case "pour": return { x: AT.drip - 0.35, y: 1.1, far: 6.6 };
+      case "foam": return { x: AT.jug, y: 0.55, far: 5.2 };
+      case "art": return { x: AT.cup, y: 0.5, far: 3.6, up: 3.3 };
+      default: return { x: AT.cup, y: 0.6, far: 5, up: 2.5 };
+    }
+  }
+  private get lane() { return 0.5 + Math.sin(this.clock * 1.1) * 0.24; }
+  protected band(id: string): [number, number] | null {
+    return id === "foam" ? null : id === "grind" ? [0.6, 0.74] : id === "heat" ? [0.7, 0.82] : id === "pour" ? [this.lane - 0.13, this.lane + 0.13] : [0.72, 0.86];
+  }
+  protected vapor(id: string) {
+    if (id === "heat") return { x: AT.fire + 1.06, y: 1.05, z: 0, much: this.value };
+    return id === "art" || id === "end" ? { x: AT.cup, y: 0.8, z: 0, much: 0.6 } : null;
+  }
+
+  protected work(id: string, dt: number, press: boolean) {
     const { input } = this;
-    const press = input.pressed || this.queued;
-    this.queued = false;
-    const spots: Record<Step, number> = { grind: -2.9, heat: -1.1, pour: 1.2, foam: 2.7, art: 3.7 };
-    const close = this.id_ === "art" || this.over;
-    this.view.lerp(new THREE.Vector3(this.over ? 3.7 : spots[this.id_], close ? 0.6 : 0.85, 0), Math.min(1, dt * 3.2));
-    this.camera.position.set(this.view.x + 0.3, this.view.y + (close ? 3 : 1.7), close ? 3.6 : 5.6);
-    this.camera.lookAt(this.view);
-    this.dress(dt);
-    if (this.over) return;
-    if (this.rest > 0) { if ((this.rest -= dt) <= 0) this.advance(); return; }
-    this.clock += dt;
-    const [from, to] = this.band();
-    if (this.id_ === "grind") {
-      if (input.held) { this.started = true; this.value = Math.min(1, this.value + dt * 0.3); if (Math.random() < dt * 9) { this.host.sfx("click", 0.3); this.host.buzz(6); } }
+    const [from, to] = this.band(id) ?? [0, 0];
+    if (id === "grind") {
+      if (input.held) { this.started = true; this.value = Math.min(1, this.value + dt * 0.3); if (Math.random() < dt * 9) { this.host.sfx("click", 0.3); this.host.buzz(6); this.burst(AT.mill, 0.3, 1, ["#5a3320", "#7a4a2c"], 1, 0.6, 0.03); } }
       if (this.started && (!input.held || this.value >= 1)) this.score(grade(this.value, from, to), this.value > to ? "Polvo de talco. Demasiado fino." : "Granito de más. Un pelín grueso.");
-    } else if (this.id_ === "heat") {
+    } else if (id === "heat") {
       this.value = 0.5 - Math.cos(this.clock * 1.25) * 0.5;
       if (press && this.clock > 0.4) this.score(grade(this.value, from, to, 0.35), this.value > to ? "Hierve. Amargará un poco." : "Tibia. El café bosteza.");
-    } else if (this.id_ === "pour") {
+    } else if (id === "pour") {
       this.flow += ((input.held ? 1 : 0) - this.flow) * Math.min(1, dt * 1.7);
       this.value = this.flow;
       if (this.value > from && this.value < to) this.inBand += dt;
       if (this.clock > 7) this.score(Math.round(clamp(this.inBand / 5.2, 0, 1) * 20), "Se ha hecho un charquito. Con cariño.");
-    } else if (this.id_ === "foam") {
-      this.beat += dt * 1.05;
-      const phase = this.beat % 1;
-      this.pulse.visible = true;
-      this.pulse.position.copy(this.jug.position); this.pulse.lookAt(this.camera.position);
-      this.pulse.scale.setScalar(0.46 + (1 - phase) * 1.3);
+    } else if (id === "foam") {
+      const off = this.ring(AT.jug, this.jug.position.y, 0.1, dt, 1.05, 0.5);
       if (press && this.beat > 0.4) {
-        const off = Math.min(phase, 1 - phase);
         this.hits.push(off < 0.09 ? 5 : off < 0.18 ? 3 : 0);
         this.host.sfx(off < 0.18 ? "pickup" : "thud", 0.4); this.host.buzz(9);
-        this.burst(this.jug.position.x, this.jug.position.y + 0.4, 0.2, ["#fffdf6", "#f3e6d0"], off < 0.18 ? 8 : 2, 1.3, 0.07);
+        this.burst(AT.jug, this.jug.position.y + 0.4, 0.2, ["#fffdf6", "#f3e6d0"], off < 0.18 ? 8 : 2, 1.3, 0.07);
       }
-      if (this.hits.length >= 4 || this.beat > 8) { this.pulse.visible = false; this.score(this.hits.reduce((a, n) => a + n, 0), "Espuma con burbujas. Moderna."); }
+      if (this.hits.length >= 4 || this.beat > 8) this.score(this.hits.reduce((a, n) => a + n, 0), "Espuma con burbujas. Moderna.");
     } else {
       this.value = 0.5 - Math.cos(this.clock * 1.9) * 0.5;
       if (press && this.clock > 0.5) this.score(grade(this.value, from, to, 0.4), pick(["Parece una patata enamorada.", "Es abstracto. Muy abstracto."]));
     }
   }
-  private score(points: number, sorry: string) {
-    this.total += points;
-    this.rest = 1.25;
-    this.stream.visible = false;
-    if (points >= 18) { this.note(`¡Perfecto! +${points}`); this.host.sfx("clear", 0.5); this.host.bell(); } else { this.note(points >= 11 ? `Muy bien. +${points}` : `${sorry} +${points}`, points >= 11); this.host.sfx(points >= 11 ? "pickup" : "thud", 0.5); }
-  }
-  private advance() {
-    this.step++;
-    Object.assign(this, { value: 0, clock: 0, started: false, flow: 0, beat: 0 });
-    if (this.step < STEPS.length) { this.hint = STEPS[this.step].hint; return; }
-    const record = this.host.keep("coffee", this.total);
-    this.finish(`${this.total} de 100. ${verdict(this.total)}${record ? " ¡Tu mejor taza!" : ""}`, this.total >= 50);
-  }
+  protected reset() { this.started = false; this.flow = 0; }
+  protected close(total: number) { return verdict(total); }
+
   /** Lo que se mueve en la barra, según el paso. */
-  private dress(dt: number) {
-    const id = this.id_;
+  protected dress(id: string, dt: number) {
     const working = !this.over && this.rest <= 0;
+    const ease = Math.min(1, dt * 5);
     if (id === "grind") { if (this.input.held && working) this.crank.rotation.y -= dt * 9; this.grounds.scale.setScalar(Math.max(0.01, this.value)); }
-    const hot = this.step >= 1 && this.step < 2;
-    this.flame.visible = hot; this.flame.scale.set(1, 0.8 + Math.sin(this.time * 18) * 0.2, 1);
+    const hot = this.step === 1;
+    this.flame.visible = hot; this.flame.scale.set(1, 0.85 + Math.sin(this.time * 18) * 0.15, 1);
     const pouring = id === "pour" && !this.over;
-    const goal = pouring ? new THREE.Vector3(0.62 + Math.cos(this.clock * 3) * 0.06, 2, Math.sin(this.clock * 3) * 0.1) : new THREE.Vector3(-1.1, 0.68, 0);
-    this.kettle.position.lerp(goal, Math.min(1, dt * 5));
-    this.kettle.rotation.z += ((pouring ? -0.25 - this.flow * 0.45 : hot && this.value > 0.8 ? Math.sin(this.time * 40) * 0.03 : 0) - this.kettle.rotation.z) * Math.min(1, dt * 9);
-    if (pouring && this.flow > 0.08 && working) { this.stream.visible = true; this.stream.scale.set(0.02 + this.flow * 0.06, 0.8, 0.02 + this.flow * 0.06); this.stream.position.set(1.32, 1.52, this.kettle.position.z); } else this.stream.visible = false;
-    this.jug.position.set(2.7, 0.44 + (id === "foam" && working ? Math.abs(Math.sin(this.beat * Math.PI)) * 0.08 : 0), 0.1);
-    if (id === "art" || this.over) { this.brew.scale.setScalar(Math.min(1, this.brew.scale.x + dt * 2)); this.jug.position.set(4.6, 1.5, 0.1); this.jug.rotation.z = 0.5; } else this.jug.rotation.z = 0;
-    this.heart.visible = id === "art" || this.over;
-    const k = this.value;
-    if (id === "art" && !this.over) this.heart.scale.set(0.25 + k * 1.05, 0.2 + k * 1.1 + Math.max(0, k - 0.86) * 3, 1);
-    this.steam.forEach((m, i) => {
-      const t = (this.time * 0.45 + i / 6) % 1;
-      const on = hot ? this.value : this.over || id === "art" ? 0.6 : 0;
-      m.position.set((hot ? -0.5 : 3.7) + Math.sin(t * 5 + i) * 0.14, (hot ? 1 : 0.8) + t * 1.3, 0.1);
-      m.scale.setScalar(0.5 + t * 1.6);
-      (m.material as THREE.MeshBasicMaterial).opacity = on * 0.4 * (1 - t);
-    });
+    this.kettle.position.lerp(pouring ? new THREE.Vector3(AT.drip - 1.12 + Math.cos(this.clock * 3) * 0.07, 1.92, Math.sin(this.clock * 3) * 0.1) : new THREE.Vector3(AT.fire, 0.68, 0), this.time < 0.1 ? 1 : ease);
+    this.kettle.rotation.z += ((pouring ? -0.2 - this.flow * 0.4 : hot && this.value > 0.8 ? Math.sin(this.time * 40) * 0.03 : 0) - this.kettle.rotation.z) * Math.min(1, dt * 9);
+    this.stream.visible = pouring && this.flow > 0.08 && working;
+    if (this.stream.visible) {
+      const tip = this.kettle.localToWorld(new THREE.Vector3(1.08, 0.4, 0));
+      const fall = tip.y - 1.18;
+      this.stream.scale.set(0.02 + this.flow * 0.045, fall, 0.02 + this.flow * 0.045); this.stream.position.set(tip.x, 1.18 + fall / 2, tip.z);
+    }
+    // La jarra se llena mientras se vierte.
+    const full = this.step > 2 || this.over ? 1 : pouring ? Math.min(1, this.clock / 7) : 0;
+    this.pot.visible = full > 0.02; this.pot.scale.y = Math.max(0.01, full * 0.26); this.pot.position.set(AT.drip, 0.05 + full * 0.13, 0);
+    const drawing = id === "art" || this.over;
+    this.jug.position.lerp(drawing ? new THREE.Vector3(AT.cup + 1.75, 0.38, -0.5) : new THREE.Vector3(AT.jug, 0.38 + (id === "foam" && working ? Math.abs(Math.sin(this.beat * Math.PI)) * 0.08 : 0), 0.1), this.time < 0.1 ? 1 : ease);
+    this.brew.visible = this.heart.visible = drawing;
+    if (drawing && !this.over) { const k = this.value; this.heart.scale.set(0.25 + k * 1.05, 0.2 + k * 1.1 + Math.max(0, k - 0.86) * 3, 1); }
   }
-  protected stats() { return [{ label: "Paso", value: `${Math.min(this.step + 1, 5)} de 5` }, { label: "Taza", value: `${this.total}` }, { label: "Mejor", value: String(Math.max(this.host.best.coffee ?? 0, this.over ? this.total : 0)) }]; }
 }

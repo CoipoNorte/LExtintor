@@ -144,7 +144,7 @@ export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
   if (tutorial) return tutorial.message.slice(0, tutorial.revealed);
   if (scenario) {
-    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Flora tiene encargos. Sus tesoros están en la mesa del fondo." : /^(Bodega|Cocina)/.test(scenario.tent) ? "Curiosea y charla. Se sale por la alfombrilla." : "Curiosea un poco. Se sale por la lona.";
+    if (scenario.tent) return scenario.tent === "Carpa de Flora" ? "Flora tiene encargos. Sus tesoros están en la mesa del fondo." : /^(Bodega|Cocina|Cabaña)/.test(scenario.tent) ? "Curiosea y charla. Se sale por la alfombrilla." : "Curiosea un poco. Se sale por la lona.";
     if (scenario.indoors) return "Saluda a Anya, la Líder Campista.";
     if (scenario.wild) return scenario.wild === "trail" ? scenario.quest ?? "Al este, la carpa de Flora. Al oeste, los juegos." : "Mira, escucha y respira.";
     if (scenario.duel) return null;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActivityHud } from "@/game/campActivities";
-import { actLabel } from "@/game/controls";
+import { actLabel, bindings } from "@/game/controls";
 import { cn } from "@/utils/cn";
 import { PauseIcon } from "./Icons";
 
@@ -80,6 +80,8 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   /** Segundo dedo: con la pantalla partida, el de la izquierda solo mira. */
   const gaze = useRef<{ id: number; x: number; y: number } | null>(null);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  /** Segunda palanca: la de apuntar. */
+  const [sight, setSight] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // Si la actividad se cierra con el dedo puesto, nadie se queda andando.
   const { onStick } = controls;
   const locked = !!activity.dual;
@@ -90,14 +92,16 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   const firstPerson = activity.view !== "world";
   const point = (event: React.PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    controls.onPoint((event.clientX - box.left - box.width / 2) / box.height, (event.clientY - box.top) / box.height - 0.5);
+    const [x, y] = [(event.clientX - box.left - box.width / 2) / box.height, (event.clientY - box.top) / box.height - 0.5];
+    // Al apuntar con ratón, el recorrido cómodo es la mitad central de la pantalla.
+    if (activity.twin) controls.onPoint(x * 2.6, (y + 0.1) * 3.2); else controls.onPoint(x, y);
   };
   const release = (id: number) => {
-    if (gaze.current?.id === id) { gaze.current = null; return; }
+    if (gaze.current?.id === id) { gaze.current = null; if (sight) { setSight(null); controls.onPress(false); } return; }
     if (finger.current?.id !== id) return;
     finger.current = null;
     if (stick) { setStick(null); controls.onStick(0, 0); }
-    if (!activity.dual) controls.onPress(false);
+    if (!activity.dual && !activity.twin) controls.onPress(false);
   };
   return (
     <div className={cn("act-layer", firstPerson && "is-first")} role="group" aria-label="Rato libre">
@@ -117,6 +121,23 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
             return;
           }
+          if (activity.twin && event.pointerType !== "mouse") {
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const [x, y] = [event.clientX - pad.left, event.clientY - pad.top];
+            if (event.clientX < pad.left + pad.width * 0.48) {
+              if (finger.current) return;
+              finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+              setStick({ x, y, dx: 0, dy: 0 });
+            } else if (!gaze.current) {
+              gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+              setSight({ x, y, dx: 0, dy: 0 });
+              controls.onPoint(0, 0);
+              controls.onPress(true);
+            }
+            return;
+          }
+          if (activity.twin) { event.preventDefault(); point(event); controls.onPress(true); return; }
           if (activity.dual) {
             event.preventDefault();
             // Con ratón se captura el puntero: mirar no gasta alfombrilla ni se sale de la ventana.
@@ -133,13 +154,23 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-          point(event);
+          // Con el dedo la paleta se arrastra: no salta bajo él.
+          if (!activity.hover || event.pointerType === "mouse") point(event);
           if (activity.stick) { const box = event.currentTarget.getBoundingClientRect(); setStick({ x: event.clientX - box.left, y: event.clientY - box.top, dx: 0, dy: 0 }); }
           controls.onPress(true);
         }}
         onPointerMove={(event) => {
           if (activity.dual && event.pointerType === "mouse") {
             if (document.pointerLockElement === event.currentTarget) controls.onLook(event.movementX, event.movementY);
+            return;
+          }
+          if (event.pointerType === "mouse" && (activity.twin || activity.hover)) { point(event); return; }
+          if (sight && gaze.current?.id === event.pointerId) {
+            const box = event.currentTarget.getBoundingClientRect();
+            const [dx, dy] = [event.clientX - box.left - sight.x, event.clientY - box.top - sight.y];
+            const far = Math.max(1, Math.hypot(dx, dy) / STICK);
+            setSight({ ...sight, dx: dx / far, dy: dy / far });
+            controls.onPoint(dx / far / STICK, dy / far / STICK);
             return;
           }
           if (gaze.current?.id === event.pointerId) {
@@ -149,7 +180,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           }
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
-          if (!activity.dual) point(event);
+          if (!activity.dual && !activity.hover) point(event);
           if (stick) {
             const box = event.currentTarget.getBoundingClientRect();
             const [dx, dy] = [event.clientX - box.left - stick.x, event.clientY - box.top - stick.y];
@@ -161,11 +192,12 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           controls.onLook(event.clientX - last.x, event.clientY - last.y);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
-        onPointerUp={(event) => release(event.pointerId)}
+        onPointerUp={(event) => { if (event.pointerType === "mouse" && (activity.twin || activity.hover)) { finger.current = null; controls.onPress(false); point(event); } else release(event.pointerId); }}
         onPointerCancel={(event) => release(event.pointerId)}
         onContextMenu={(event) => { event.preventDefault(); if (activity.dual) controls.onChoose("scope"); }}
       />
       {stick && <span className="act-stick" style={{ left: stick.x, top: stick.y }} aria-hidden="true"><i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} /></span>}
+      {sight && <span className="act-stick is-aim" style={{ left: sight.x, top: sight.y }} aria-hidden="true"><i style={{ transform: `translate(${sight.dx}px, ${sight.dy}px)` }} /></span>}
       {aim && activity.view !== "scope" && <span className={cn("act-aim", activity.dual && "is-dot")} style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}
       {arrows && (
         <div className="act-arrows" aria-label={`Flechas: ${arrows.left}. Puntos: ${arrows.score}`}>
@@ -198,7 +230,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         ))}
         <div className="act-buttons">
           {activity.leave && <button type="button" className="act-btn" onClick={controls.onLeave}>{activity.leave}</button>}
-          {activity.extras?.map(({ id, label }) => <button key={id} type="button" className="act-btn" onClick={() => controls.onChoose(id)}>{label}</button>)}
+          {activity.extras?.map(({ id, label }) => <button key={id} type="button" className="act-btn" onClick={() => controls.onChoose(id)}>{label}{bindings.pad && !isTouch && " · RB"}</button>)}
           {activity.action && <button type="button" className="act-btn is-main" onClick={controls.onAction}>{activity.action}</button>}
         </div>
       </div>

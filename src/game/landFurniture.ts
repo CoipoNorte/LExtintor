@@ -1,3 +1,4 @@
+import { COZY_FURNITURE } from "./cozyFurniture";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef, FurnitureKind } from "./level";
@@ -20,12 +21,13 @@ export function buildFruit(b: Builder, g: THREE.Object3D, x: number, y: number, 
   b.sphere(g, x + r * 0.45, y + r * 1.15, z, r * 0.32, "#7fae55", 0.4);
 }
 
-/** Casita de madera abierta al frente: bodega (0) o cocina del campamento (1). */
+/** Casita de madera: bodega (0), cocina del campamento (1) o cabaña de Nickolai (2). */
 const lodge: Build = (b, g, f) => {
   const kitchen = f.variant === 1;
   const { w, d, h } = f;
   const wall = h * 0.58;
-  const [body, plank, roof, tile, trim] = kitchen ? ["#e6d3ae", "#d6bf95", "#c0563f", "#a94634", "#8a5a38"] : ["#a67c4e", "#93693f", "#6f7f4a", "#5d6c3c", "#6b4630"];
+  const den = f.variant === 2;
+  const [body, plank, roof, tile, trim] = den ? ["#8a5f3c", "#75502f", "#5a6b52", "#4a5a44", "#5b3d28"] : kitchen ? ["#e6d3ae", "#d6bf95", "#c0563f", "#a94634", "#8a5a38"] : ["#a67c4e", "#93693f", "#6f7f4a", "#5d6c3c", "#6b4630"];
   const front = d / 2;
   b.soft(g, 0, 0.1, 0.1, w + 0.4, 0.2, d + 0.6, "#8f8b80", 0.05);
   b.box(g, 0, 0.2 + wall / 2, 0, w, wall, d, body);
@@ -48,7 +50,7 @@ const lodge: Build = (b, g, f) => {
   for (const s of [-1, 1]) { const end = b.gable(g, s * w / 2, 0.2 + wall, 0, d, rise * 0.92, 0.1, body); end.rotation.y = Math.PI / 2; }
   // Puerta en el centro y dos ventanas cálidas con jardinera.
   b.soft(g, 0, 0.2 + 0.56, front + 0.03, 1, 1.14, 0.08, trim, 0.03);
-  b.soft(g, 0, 0.2 + 0.52, front + 0.06, 0.8, 1.02, 0.08, kitchen ? "#5f8f8a" : "#7b4a34", 0.03);
+  b.soft(g, 0, 0.2 + 0.52, front + 0.06, 0.8, 1.02, 0.08, den ? "#b5532f" : kitchen ? "#5f8f8a" : "#7b4a34", 0.03);
   b.sphere(g, 0.27, 0.72, front + 0.12, 0.045, "#f0c668");
   b.soft(g, 0, 0.11, front + 0.5, 1.3, 0.1, 0.6, "#b0a895", 0.03);
   for (const s of [-1, 1]) {
@@ -59,7 +61,19 @@ const lodge: Build = (b, g, f) => {
     b.soft(g, x, 0.52, front + 0.16, 1, 0.15, 0.22, trim, 0.03);
     for (let i = 0; i < 5; i++) b.sphere(g, x - 0.4 + i * 0.2, 0.64, front + 0.18, 0.09, kitchen ? ["#6f9c4e", "#e0503f"][i % 2] : ["#c9a7e4", "#f4a6b8", "#6f9c4e"][i % 3], 0.85);
   }
-  if (kitchen) {
+  if (den) {
+    // Troncos vistos, chimenea torcida, leña, botas, nido de Felipito y un parche en el tejado.
+    for (let i = 0; i < 6; i++) { const y = 0.3 + i * (wall / 6); for (const z of [-1, 1]) for (const s of [-1, 1]) { const long = z > 0 ? (w - 1.05) / 2 : w / 2; b.cylinder(g, s * (w / 2 + 0.12 - long / 2), y, z * (front + 0.015), 0.1, long, i % 2 ? body : "#966a45").rotation.z = Math.PI / 2; } for (const s of [-1, 1]) b.cylinder(g, s * (w / 2 + 0.01), y + 0.05, 0, 0.1, d + 0.3, i % 2 ? "#966a45" : body).rotation.x = Math.PI / 2; }
+    b.soft(g, -w * 0.28, h + 0.12, -d * 0.16, 0.6, 1, 0.6, "#8f8b80", 0.06).rotation.z = 0.07; b.soft(g, -w * 0.3, h + 0.66, -d * 0.16, 0.74, 0.13, 0.74, "#76736a", 0.04).rotation.z = 0.07;
+    b.soft(g, w * 0.2, 0.36 + wall + rise * 0.55, (front + 0.45) * 0.46, 0.8, 0.07, 0.7, "#a9713f", 0.02).rotation.x = slope;
+    b.lathe(g, w * 0.36, h + 0.2, 0, [[0.12, 0], [0.32, 0.12], [0.34, 0.2], [0.26, 0.2], [0.1, 0.08]], "#a88652"); for (let i = 0; i < 9; i++) { const twig = b.cylinder(g, w * 0.36 + Math.cos(i * 0.7) * 0.29, h + 0.33, Math.sin(i * 0.7) * 0.29, 0.014, 0.34, i % 2 ? "#8a6242" : "#c2a06a"); twig.rotation.set(1.2, i * 0.7, 0.4); }
+    for (let i = 0; i < 9; i++) b.cylinder(g, w / 2 + 0.36, 0.3 + Math.floor(i / 3) * 0.2, -0.7 + (i % 3) * 0.25 + Math.floor(i / 3) * 0.05, 0.11, 0.62, i % 2 ? "#8a6242" : "#a87a4b").rotation.z = Math.PI / 2;
+    b.cylinder(g, -w / 2 + 0.25, 0.34, front + 0.85, 0.24, 0.42, "#7a5638"); b.cylinder(g, -w / 2 + 0.25, 0.56, front + 0.85, 0.21, 0.02, "#e0c08c"); b.cylinder(g, -w / 2 + 0.36, 0.82, front + 0.85, 0.024, 0.62, "#c99a63").rotation.z = -0.5; b.soft(g, -w / 2 + 0.2, 0.62, front + 0.85, 0.24, 0.12, 0.04, "#9aa2a8", 0.01).rotation.z = -0.5;
+    for (const [x, a] of [[0.72, 0.2], [0.92, -0.5]]) { b.soft(g, x, 0.3, front + 0.42, 0.13, 0.28, 0.14, "#5f4630", 0.03).rotation.y = a; b.soft(g, x, 0.2, front + 0.5, 0.14, 0.1, 0.24, "#5f4630", 0.03).rotation.y = a; }
+    // Tendedero con los calcetines que Felipito no ha robado todavía.
+    b.cylinder(g, -w / 2 - 0.95, 0.9, front - 0.3, 0.04, 1.8, trim); b.tube(g, [[-w / 2, 1.5, front - 0.2], [-w / 2 - 0.5, 1.36, front - 0.25], [-w / 2 - 0.95, 1.66, front - 0.3]], 0.012, "#f0e3c4"); ["#d9483b", "#f0c44c", "#5f8f8a"].forEach((c, i) => b.soft(g, -w / 2 - 0.22 - i * 0.24, 1.26 + i * 0.02, front - 0.24, 0.1, 0.24, 0.04, c, 0.02));
+    b.box(g, 0.52, 1.5, front + 0.3, 0.05, 0.05, 0.5, trim); b.lathe(g, 0.52, 1.2, front + 0.5, [[0.09, 0], [0.11, 0.03], [0.1, 0.2], [0.04, 0.27]], "#ffd27a");
+  } else if (kitchen) {
     // Chimenea grande con humo de ladrillo, olla de letrero, leña y cajas de verdura.
     b.soft(g, w * 0.3, h + 0.2, -d * 0.18, 0.62, 1.1, 0.62, "#b5654a", 0.04); b.soft(g, w * 0.3, h + 0.78, -d * 0.18, 0.76, 0.14, 0.76, "#8f4b38", 0.03);
     b.cylinder(g, 0, 1.62, front + 0.42, 0.24, 0.26, "#4a4f55"); b.hoop(g, 0, 1.76, front + 0.42, 0.24, 0.025, "#6b7278").rotation.x = Math.PI / 2; b.sphere(g, 0, 1.75, front + 0.42, 0.18, "#e8a04a", 0.4);
@@ -239,4 +253,4 @@ export function buildHaul(b: Builder, g: THREE.Object3D, kind: Haul) {
   }
 }
 
-export const LAND_FURNITURE: Partial<Record<FurnitureKind, Build>> = { lodge, vine, cask, longtable, carrots, fruittree, well, scarecrow, stall, signpost, pot };
+export const LAND_FURNITURE: Partial<Record<FurnitureKind, Build>> = { ...COZY_FURNITURE, lodge, vine, cask, longtable, carrots, fruittree, well, scarecrow, stall, signpost, pot };

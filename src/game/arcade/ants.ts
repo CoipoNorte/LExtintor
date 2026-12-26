@@ -95,8 +95,8 @@ export class AntWatch extends Arcade {
 
   protected play(dt: number) {
     const { input } = this;
-    this.yaw = clamp(this.yaw + input.drag.x * 0.8 - input.move.x * dt * 0.75, -0.95, 0.95);
-    this.pitch = clamp(this.pitch + input.drag.y * 0.8 + input.move.y * dt * 0.6, -1.35, -0.42);
+    this.yaw = clamp(this.yaw - input.drag.x * 0.8 - input.move.x * dt * 0.75, -0.95, 0.95);
+    this.pitch = clamp(this.pitch - input.drag.y * 0.8 + input.move.y * dt * 0.6, -1.35, -0.42);
     this.camera.position.set(Math.sin(this.time * 0.7) * 0.03, 2.5 + Math.sin(this.time * 1.3) * 0.02, 2.4);
     this.camera.rotation.set(this.pitch, this.yaw, 0, "YXZ");
     if (!this.over) {

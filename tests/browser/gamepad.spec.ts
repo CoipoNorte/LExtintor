@@ -39,3 +39,41 @@ test("se elige en el menú, se juega y se pausa solo con el mando @clave", async
   await press(page, 1);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("con mando se juega al tenis y se vuela con Felipito; vibra, y si se desconecta hay pausa", async ({ page }) => {
+  await page.addInitScript(fake);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __pad: object; __buzz: number };
+    w.__buzz = 0;
+    Object.assign(w.__pad, { vibrationActuator: { playEffect: () => { w.__buzz++; return Promise.resolve(); } } });
+  });
+  await openMenu(page);
+  await page.getByRole("button", { name: /^Iniciar turno/ }).click();
+  await enterMode(page, /^Forestal/);
+  type Game = { id: string; me: { x: number }; roll: number; cries: number; x: number; input: { look: { x: number }; at: object | null } };
+  const game = <T,>(read: (g: Game) => T) => page.evaluate(`(${read.toString()})(window.__engine.arcade)`) as Promise<T>;
+  const open = (id: string) => page.evaluate((name) => (window as unknown as { __engine: { raiseArcade(id: string): void } }).__engine.raiseArcade(name), id);
+
+  await open("tennis");
+  const from = await game((g) => g.me.x);
+  await lean(page, [1, 0, -1, 0]);
+  await expect.poll(() => game((g) => g.me.x)).toBeGreaterThan(from + 0.5);
+  expect(await game((g) => g.input.look.x)).toBeLessThan(-0.5);
+  await lean(page, [0, 0, 0, 0]);
+  await press(page, 1);
+  await expect.poll(() => page.evaluate(() => !(window as unknown as { __engine: { arcade: unknown } }).__engine.arcade)).toBe(true);
+
+  await open("falcon");
+  await expect(page.getByRole("button", { name: "Voltereta · RB" })).toBeVisible();
+  // El ratón encima de la pantalla no estorba al mando.
+  await page.mouse.move(300, 300);
+  const cries = await game((g) => g.cries);
+  await press(page, 0);
+  await expect.poll(() => game((g) => g.cries)).toBeLessThan(cries);
+  await press(page, 5, 60);
+  await expect(page.getByRole("button", { name: /Girando/ })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __buzz: number }).__buzz)).toBeGreaterThan(0);
+
+  await page.evaluate(() => { navigator.getGamepads = () => []; });
+  await expect(page.getByRole("dialog").last()).toBeVisible();
+});

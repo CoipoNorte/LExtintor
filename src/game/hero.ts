@@ -24,6 +24,8 @@ export interface HeroInfo {
   about: string;
   /** Cómo se consigue. Sin texto, está disponible desde el principio. */
   unlock?: string;
+  /** Mapa donde se consigue y por qué medio. Sin él, viene de serie. */
+  from?: { map: string; how: string };
   /** Trajes que se ganan aparte de su dueño: qué hay que tener. */
   key?: string;
   /** Su golosina: la que encuentra por los pisos y la gigante de la azotea. */
@@ -38,17 +40,17 @@ export const HEROES: HeroInfo[] = [
   { id: "cocoa", who: "momo", outfit: "Cacao", kind: "mouse", name: "Momo", title: "Pelaje cacao", about: "El mismo Momo, versión chocolate caliente.", treat: CHEESE, color: "#8b6044" },
   {
     id: "scientist", who: "scientist", outfit: "Bata de laboratorio", kind: "rabbit", name: "Conejo Científico", title: "Profesor de extintores",
-    about: "Avanza a saltitos y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».",
+    about: "Avanza a saltitos y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».", from: { map: "Tipos de Extintores", how: "Al completar el tutorial." },
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "La cosecha del siglo: suficiente para todo el laboratorio." }, color: "#7f97a8",
   },
   {
     id: "fox", who: "fox", outfit: "Uniforme de bombero", kind: "fox", name: "Nickolai", title: "Zorro bombero",
-    about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.",
+    about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.", from: { map: "Forestal", how: "Al ganar el desafío de Anya en la casona." },
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
   {
     id: "buu", who: "buu", outfit: "Sábana blanca", kind: "rabbit", name: "Buu", title: "Fantasma (dice)",
-    about: "Nadie sabe quién hay debajo. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.",
+    about: "Nadie sabe quién hay debajo. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Un fantasma que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
   },
 ];
@@ -59,14 +61,14 @@ HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tar
 HEROES.push(suit("buu", { id: "buu-floral", outfit: "Sábana de flores", title: "Fantasma de primavera", about: "La sábana buena, la de las visitas." }));
 
 HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
-Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", key: "wood", color: "#b5824f" });
+Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al reunir las diecinueve tallas del Halo con Flora." }, key: "wood", color: "#b5824f" });
 HEROES.splice(4, 0, suit("cream", { id: "chick", outfit: "Disfraz de Ave", title: "Pollo de guardia", about: "Cosido a mano, muy suave y nada discreto. Las aves se fían. Los demás se ríen, pero con cariño." }));
-Object.assign(HEROES[4], { unlock: "Fotografía las quince aves del Forestal con Lola o Anya.", key: "chick", color: "#f7cf45" });
+Object.assign(HEROES[4], { unlock: "Fotografía las quince aves del Forestal con Lola o Anya.", from: { map: "Forestal", how: "Al fotografiar las quince aves con Lola o Anya." }, key: "chick", color: "#f7cf45" });
 HEROES.splice(5, 0, suit("cream", { id: "mono", outfit: "Blanco y negro", title: "Momo malvado (un poco)", about: "Salió de un espejo sin señal. Jura que apaga incendios por llevar la contraria." }));
-Object.assign(HEROES[5], { unlock: "En el tutorial hay algo escondido, justo enfrente de la salida. Encuentra a quien está en la jaula.", key: "mono", color: "#4a4a4a" });
+Object.assign(HEROES[5], { unlock: "En el tutorial hay algo escondido, justo enfrente de la salida. Encuentra a quien está en la jaula.", from: { map: "Tipos de Extintores", how: "Al liberar a quien estaba en la jaula del laboratorio secreto." }, key: "mono", color: "#4a4a4a" });
 HEROES.push({
   id: "flora", who: "flora", outfit: "Vestido claro", kind: "rabbit", name: "Flora", title: "Florista del sendero",
-  about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.",
+  about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al completar las tres clases de jardinería de Flora." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias en flor!", finaleSub: "Nadie sabía que florecían así. Ella sí." }, color: "#f2a3b5",
 });
 HEROES.push(suit("flora", { id: "flora-garden", outfit: "Día de huerto", title: "Jardinera con sombrero", about: "Peto, sombrero de paja y tierra hasta los codos." }));
