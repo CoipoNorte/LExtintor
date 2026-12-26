@@ -235,8 +235,42 @@ export const SCENARIO_SERVERS: ScenarioDef = {
   ground: { dirt: "#8d98a6", dirtDark: "#76818f", grass: "#a9b4c0", grassDark: "#939eab", path: "#a9b4c0" },
 };
 
+export const SCENARIO_FOUNDRY: ScenarioDef = {
+  id: "fundidora",
+  name: "Fundidora",
+  tagline: "Metal que arde y metal que corre. Mira la luz antes de cruzar.",
+  fireType: "D",
+  extinguisher: "D",
+  extinguishers: ["D", "BC", "ABC", "B", "A"],
+  exitLabel: "Salir de la Fundidora",
+  costume: "fundidor",
+  width: 48,
+  depth: 36,
+  startTime: 25,
+  bonusTime: 15,
+  maxFires: 4,
+  maxRabbits: 6,
+  center: {
+    x: 0,
+    z: 10,
+    radius: 6,
+    rabbits: [
+      { id: "fd-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.4, z: 8.4, costume: "overol", look: CREW_LOOKS.bombero },
+      { id: "fd-center-instructor", role: "instructor", name: "Conejo Instructor", x: 2.2, z: 9, costume: "lentes", look: CREW_LOOKS.instructor },
+    ],
+  },
+  waves: [10, 15, 20, 30],
+  exitTent: { x: -5.6, z: 15.2, rot: 0 },
+  fireControlMaxLevel: 3,
+  fireControlBaseCost: 100,
+  fireControlCostStep: 80,
+  fireControlReduction: 0.12,
+  palette: { wall: "#8a5f52", wallTrim: "#e0a23a", floor: "#6b5f5c", corridor: "#7d6f69", stair: "#f2b968", ink: "#2a2119" },
+  ground: { dirt: "#6b5f5c", dirtDark: "#574c4a", grass: "#7d6f69", grassDark: "#695c58", path: "#7d6f69" },
+};
+
 /** Escenarios jugables. La lista crece con cada entrega. */
-export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST, SCENARIO_GAS, SCENARIO_KITCHEN, SCENARIO_SERVERS];
+export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST, SCENARIO_GAS, SCENARIO_KITCHEN, SCENARIO_SERVERS, SCENARIO_FOUNDRY];
 
 export function getScenario(id: ScenarioId): ScenarioDef | undefined {
   return SCENARIOS.find((scenario) => scenario.id === id);

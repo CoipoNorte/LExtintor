@@ -461,7 +461,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze"], Fragua: ["forge"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -1617,7 +1617,7 @@ export class GameEngine {
       walls: level.walls,
       portals: level.portals,
       obstacles: [
-        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind) && !(level.zones && ["canopy", "post", "pine"].includes(f.kind))).map(furnitureBounds),
+        ...level.furniture.filter((f) => !(level.brooks && ["water", "pine", "undergrowth", "flower", "vine"].includes(f.kind)) && !["plant", "chair", "cart", "mug", "papers", "box", "cooler", "shelf"].includes(f.kind) && !(level.zones && ["canopy", "crane", "post", "pine"].includes(f.kind))).map(furnitureBounds),
         ...(level.zones ? [] : [stairsBounds(level)]),
       ],
       debris: this.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
@@ -6640,7 +6640,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }

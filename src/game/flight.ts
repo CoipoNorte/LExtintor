@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** Vuelos de cámara que presentan un modo con su propio escenario. */
-export type FlightKind = "forest" | "tutorial" | "ancient" | "gasolinera" | "cocina" | "servidores";
+export type FlightKind = "forest" | "tutorial" | "ancient" | "gasolinera" | "cocina" | "servidores" | "fundidora";
 interface Shot { at: number; eye: [number, number, number]; look: [number, number, number] }
 
 /** Desde lo alto del claro hasta la puerta de la casona. */
@@ -34,7 +34,13 @@ const SERVERS: Shot[] = [
   { at: 0.5, eye: [9, 5.5, -3], look: [-3, 1, -11] },
   { at: 1, eye: [0.6, 3, 16], look: [0, 1, 4.6] },
 ];
-const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 6.6, cocina: 6.4, servidores: 6.4 };
+/** De los moldes al horno, y por encima del canal hasta la plaza. */
+const FOUNDRY: Shot[] = [
+  { at: 0, eye: [15, 14, 3], look: [2, 0, -11] },
+  { at: 0.5, eye: [-7, 5.5, -1.5], look: [0, 1.4, -14] },
+  { at: 1, eye: [0.6, 3, 16], look: [0, 1, 4.6] },
+];
+const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 6.6, cocina: 6.4, servidores: 6.4, fundidora: 6.6 };
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
 export class Flight {
@@ -51,6 +57,7 @@ export class Flight {
     else if (kind === "gasolinera") this.shots = GAS;
     else if (kind === "cocina") this.shots = KITCHEN;
     else if (kind === "servidores") this.shots = SERVERS;
+    else if (kind === "fundidora") this.shots = FOUNDRY;
     else {
       // Recorre el laboratorio del final al principio y aterriza junto al profesor.
       const last = rooms[rooms.length - 1];

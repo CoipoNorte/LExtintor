@@ -22,6 +22,8 @@ export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
   tanker: { game: "unload", label: "Descargar la cisterna", name: "Descargar" },
   washer: { game: "wash", label: "Lavar coches", name: "Lavar" },
   lift: { game: "tires", label: "Cambiar ruedas", name: "Boxes" },
+  anvil: { game: "forge", label: "Forjar con Fragua", name: "Forjar" },
+  forgefire: { game: "forge", label: "Encender la fragua", name: "Forjar" },
   slots: { game: "slots", label: "Jugar a las tragaperras", name: "Jugar" },
 };
 /** Alcance desde el borde del mueble, en metros. */

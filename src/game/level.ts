@@ -19,7 +19,8 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
 /** Muebles de los mapas de trabajo: gasolinera y siguientes. */
 export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat"
   | "range" | "fryer" | "woodoven" | "prep" | "diner" | "lids" | "menuboard" | "coffeebar"
-  | "serverbank" | "breaker" | "ups" | "chiller" | "genset" | "controldesk" | "screenwall" | "accessgate";
+  | "serverbank" | "breaker" | "ups" | "chiller" | "genset" | "controldesk" | "screenwall" | "accessgate"
+  | "furnace" | "ladle" | "mold" | "crane" | "scrap" | "sawbench" | "suitrack" | "anvil" | "quench" | "forgefire";
 
 export interface FurnitureDef {
   id: string;
@@ -264,6 +265,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   charger: "cargador eléctrico", tanker: "camión cisterna", truck: "camión", busstop: "parada de bus", totem: "cartel de precios", seat: "banco",
   range: "fogones", fryer: "freidora", woodoven: "horno de leña", prep: "mesa de trabajo", diner: "mesa del comedor", lids: "colgador de tapas", menuboard: "pizarra", coffeebar: "barra de café",
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
+  furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -925,7 +927,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane",
 ]);
 
 /**

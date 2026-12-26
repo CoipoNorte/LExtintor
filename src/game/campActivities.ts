@@ -35,7 +35,7 @@ type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste
 /** Botón con dibujo de un minijuego. `at` es su sitio en la cruz; `rest`, lo que le falta para recargarse (0 a 1). */
 export interface PadButtonHud {
   id: string; label: string; at: "n" | "s" | "w" | "e"; on?: boolean; rest?: number; count?: number;
-  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray";
+  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray" | "flame" | "hammer" | "tub";
   /** Tecla que se enseña cuando no se juega con los dedos. */
   key?: string;
 }

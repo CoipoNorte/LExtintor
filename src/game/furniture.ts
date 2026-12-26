@@ -7,6 +7,7 @@ import type { FurnitureDef } from "./level";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 import { KITCHEN_FURNITURE } from "./sites/kitchenFurniture";
 import { SERVER_FURNITURE } from "./sites/serverFurniture";
+import { FOUNDRY_FURNITURE } from "./sites/foundryFurniture";
 import { SITE_FURNITURE } from "./sites/siteFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildHop, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
@@ -33,7 +34,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     return;
   }
   const { roll, pick } = dice;
-  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind];
+  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind] ?? FOUNDRY_FURNITURE[f.kind];
   if (trail) { trail(b, g, f); return; }
   const tower = TOWER_FURNITURE[f.kind] ?? LUXURY_FURNITURE[f.kind];
   if (tower) { tower(b, g, f, dice); return; }

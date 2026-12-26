@@ -280,4 +280,26 @@ const servers: ZoneScore = {
   },
 };
 
-export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner, servers };
+// -------------------------------------------------------------- fundidora
+/** «Turno de noche». Bajo pesado, yunque a contratiempo y un canto grave de trabajo. */
+const FOUNDRY = 60 / 88 / 4;
+const FOUNDRY_ROOTS = [38, 38, 41, 36, 38, 38, 43, 45];
+const FOUNDRY_TUNE: Note[][] = [[[0, 62, 5], [6, 65, 2], [8, 69, 6]], [[0, 67, 3], [4, 65, 3], [8, 62, 6]], [[0, 65, 5], [6, 69, 2], [8, 72, 6]], [[0, 67, 6], [8, 64, 6]], [[0, 62, 5], [6, 65, 2], [8, 69, 6]], [[0, 70, 3], [4, 69, 3], [8, 65, 6]], [[0, 67, 5], [6, 70, 2], [8, 74, 6]], [[0, 73, 6], [8, 69, 6]]];
+const foundry: ZoneScore = {
+  step: FOUNDRY, mix: 0.76, cutoff: 5000,
+  play(band, step, time) {
+    const bar = Math.floor(step / 16) % 8;
+    const beat = step % 16;
+    const root = FOUNDRY_ROOTS[bar];
+    if (beat === 0 || beat === 6 || beat === 8) band.tone("sawtooth", hz(root), time, { attack: 0.01, hold: FOUNDRY * (beat === 6 ? 1 : 3), release: 0.25, gain: 0.055, pan: 0, wet: 0.12, cutoff: 480, spread: 7 });
+    // El yunque: dos parciales que no casan, como el hierro de verdad.
+    if (beat === 4 || beat === 12 || beat === 14 && bar % 2) for (const [note, gain] of [[86, 0.03], [93.4, 0.018]]) band.tone("triangle", hz(note), time, { attack: 0.001, hold: 0.01, release: 0.5, gain: gain * (beat === 14 ? 0.5 : 1), pan: beat === 4 ? -0.4 : 0.4, wet: 0.6 });
+    if (Math.floor(step / 128)) for (const [at, note, length] of FOUNDRY_TUNE[bar]) if (at === beat) for (const low of [0, -12]) band.tone("triangle", hz(note + low), time, { attack: 0.05, hold: length * FOUNDRY * 0.7, release: 0.4, gain: 0.042, pan: low ? 0.2 : -0.2, wet: 0.5, cutoff: 1700, spread: 5 });
+    if (band.calm) return;
+    if (beat === 0 || beat === 8 || beat === 10) band.hit("kick", time, 0.42, 0);
+    if (beat === 4 || beat === 12) band.hit("snare", time, 0.13 + band.intensity * 0.12, -0.1);
+    if (beat % 4 === 2) band.hit("hat", time, 0.06 + band.intensity * 0.04, 0.3);
+  },
+};
+
+export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner, servers, foundry };

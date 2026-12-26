@@ -17,7 +17,7 @@ export default defineConfig({
   use: {
     baseURL: HOME,
     // La charla de bienvenida de cada zona ya se dio por oída: aquí estorbaría.
-    storageState: { cookies: [], origins: [{ origin: new URL(HOME).origin, localStorage: [{ name: "raton-bombero:zones:v1", value: '["forest","gasolinera","cocina","servidores"]' }] }] },
+    storageState: { cookies: [], origins: [{ origin: new URL(HOME).origin, localStorage: [{ name: "raton-bombero:zones:v1", value: '["forest","gasolinera","cocina","servidores","fundidora"]' }] }] },
     actionTimeout: 20000 * slow,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

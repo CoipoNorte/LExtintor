@@ -43,6 +43,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   rush: { group: "tap", modes: TAP, how: "Toca cada plato con el aro en verde." },
   hood: { group: "tap", modes: TAP, how: "Frota la grasa con el dedo." },
   pizza: { group: "tap", modes: TAP, how: "Toca cuando la masa vuelva a las manos." },
+  forge: { group: "move", modes: FLY, tall: true, how: "La palanca apunta el martillo. Botones: fuego, golpe, agua y entregar." },
   maze: { group: "move", modes: FLY, tall: true, how: "Marca la dirección: gira en el próximo cruce." },
   frenzy: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Botones: coger o dejar, y cortar." },
   kart: { group: "move", modes: MOVE, how: "Gira: acelera solo. Botones: objeto y derrape." },

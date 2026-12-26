@@ -21,6 +21,9 @@ const ICONS: Record<PadButtonHud["icon"], ReactNode> = {
   boost: <><path d="M8 8h8l-1 12.500H9Z" fill="currentColor" fillOpacity="0.35" /><path d="M7 8h10M12 8l2-5h2.500M10.500 12.500h3" /></>,
   foam: <><circle cx="9" cy="14" r="4.500" fill="currentColor" fillOpacity="0.35" /><circle cx="15.500" cy="15" r="3.500" /><circle cx="13" cy="8.500" r="3.500" /></>,
   oil: <><path d="M3 16c0-3 3-3 5-4s2-4 5-4 3 3 5 4 3 1 3 4-4 4-9 4-9-1-9-4Z" fill="currentColor" fillOpacity="0.35" /><path d="M8 16h4" /></>,
+  flame: <path d="M12 3c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.300 2 2.500C10 8.500 10.500 5.500 12 3Z" fill="currentColor" fillOpacity="0.35" />,
+  hammer: <><path d="M5 4h9l3 3.500-3 2.500H5Z" fill="currentColor" fillOpacity="0.35" /><path d="M9.500 10v10.500" /></>,
+  tub: <><path d="M4 12h16l-2 8.500H6Z" fill="currentColor" fillOpacity="0.35" /><path d="M12 2.500V9M9 6.500l3 3 3-3M7.500 15.500c1.500-1 3 1 4.500 0s3 1 4.500 0" /></>,
   roll: <><path d="M19.500 12a7.500 7.500 0 1 1-2.600-5.700" /><path d="M20 3v4.500h-4.500" /></>,
 };
 

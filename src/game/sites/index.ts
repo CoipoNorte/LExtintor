@@ -1,5 +1,7 @@
 import type { LevelDef } from "../level";
 import type { ScenarioDef, ScenarioId } from "../scenarios";
+import { FOUNDRY_FOLK, FOUNDRY_VISITORS } from "./foundryCast";
+import { FOUNDRY_GROUND, FOUNDRY_PLAN, generateFoundry } from "./foundry";
 import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCast";
 import { GAS_GROUND, GAS_PLAN, generateGasStation } from "./gasStation";
 import { KITCHEN_FOLK, KITCHEN_VISITORS } from "./kitchenCast";
@@ -16,7 +18,7 @@ export interface SiteDef {
   plan: SitePlan;
   folk: SiteFolk[];
   visitors: SiteVisitor[];
-  music: "road" | "diner" | "servers";
+  music: "road" | "diner" | "servers" | "foundry";
   /** Luz de atardecer, fría de máquinas o, sin nada, la de siempre. */
   light?: "dusk" | "cold";
 }
@@ -34,6 +36,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk" },
   cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner" },
   servidores: { generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: SERVER_FOLK, visitors: SERVER_VISITORS, music: "servers", light: "cold" },
+  fundidora: { generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: FOUNDRY_FOLK, visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk" },
 };
 /** El Forestal no tiene ficha: es un mundo aparte. */
 export const siteOf = (id: ScenarioId | null | undefined): SiteDef | undefined => (id ? SITES[id] : undefined);

@@ -47,8 +47,8 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Gasolinera**: carreras de karts con objetos (como Mario Kart).
 - [x] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
 - [x] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
-- [ ] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar. Va con el mapa, que aún no existe.
-- [ ] Jugar a mano, en iPad y con mando, los tres grandes: karts, comedor y laberinto (solo probados con robots y capturas). El laberinto aún no da fichas: falta el emblema chip.
+- [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
+- [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). El laberinto y la forja aún no dan fichas: faltan los emblemas chip y lingote.
 
 ## Qué enseña cada modo
 
@@ -60,7 +60,7 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
 | **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Hecho |
 | **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Jugable (0.47); faltan minijuegos |
-| **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Por hacer |
+| **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Jugable, con el forjador (0.55); faltan minijuegos |
 
 Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104×90). Menos caminar y más cosas por metro. **Lo principal es aprender a atender focos**; los minijuegos acompañan.
 
@@ -109,7 +109,7 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 **Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
 **Lección:** cortar la corriente y usar CO₂, nunca agua. El CO₂ desplaza el oxígeno: en una sala cerrada se avisa, se sale y se ventila. Una batería de litio hinchada no se toca: se evacúa y se llama a bomberos.
 
-Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta para la 0.52: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
+Hecho en la 0.47: mapa, vecinos, riesgos, filas con corriente y pistas sueltas en los muebles. Falta: minijuegos, premio, emblema, techo, un rincón que visitar y reunir las pruebas que salvan el bosque.
 
 - [ ] Sin probar: una oleada completa a mano, móvil y mando. Ajustar entonces los 7 s de reencendido, los 15 s de contagio y la multa de 10 puntos (`LIVE` en `siteLife.ts`).
 
@@ -137,7 +137,12 @@ Minijuegos:
 - [ ] Colada perfecta: inclinar la cuchara y llenar el molde sin rebosar.
 - [ ] Grúa puente: llevar la carga sin balancearla.
 - [ ] Manto de polvo: cubrir el metal ardiendo sin levantar la viruta.
-- [ ] Forja con ritmo: martillar al compás, con Fragua.
+
+Hecho en la 0.55: mapa, vecinos, riesgos, colada por turnos con luces, charcos, parada de colada, equipo de protección, música, tutorial y forja. Falta lo demás de esta sección, el techo y un rincón que visitar.
+
+- [ ] Sin probar: una oleada completa a mano, en móvil y con mando. Ajustar entonces los turnos de la colada y los segundos que quita (`POUR` en `siteLife.ts`).
+- [ ] La protección se nota en el juego, pero no se ve puesta en el personaje.
+- [ ] El equipo se pone todo de golpe; el plan era elegir cada pieza (irá con «Vístete para el calor»).
 
 **Premio:** Felipe jugable. **Emblema:** lingote.
 
@@ -147,9 +152,8 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.55 | Centro de datos completo |
-| 0.56 | Fundidora jugable |
-| 0.57 | Fundidora completa, con el forjador |
+| 0.56 | Centro de datos completo |
+| 0.57 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

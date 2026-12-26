@@ -376,6 +376,14 @@ export function ServerIcon(props: IconProps) {
   );
 }
 
+export function AnvilIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M8 9h12v3.500c-3 0-5 1.500-5 3.500l2.500 4h-9L11 16c0-2-1-3-3-3.500ZM8 9H2.500c.5 2.500 2.500 3.500 5.500 3.500M10 5.500V3M14 5l1.500-2M18 6l2-1.500" />
+    </svg>
+  );
+}
+
 export function PanIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>

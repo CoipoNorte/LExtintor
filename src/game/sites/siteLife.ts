@@ -23,11 +23,14 @@ export interface SitePlan {
   pans?: { kinds: FurnitureKind[]; tool: FurnitureKind };
   /** Equipos con corriente por filas: hasta cortar la suya, lo apagado vuelve a prender. */
   rows?: { of: (furnitureId: string) => number | null; names: readonly string[] };
+  /** Metal fundido por turnos: canales, luces de aviso y dónde se coge la protección. Los charcos de `spills` son de agua. */
+  pour?: { lanes: ReadonlyArray<Lane>; lamps: ReadonlyArray<readonly [x: number, z: number]>; suit: FurnitureKind };
   cut: { kinds: FurnitureKind[]; label: string; done: string; lesson: string };
   lessons: string[];
   /** Muebles que se pueden tocar en calma, con lo que pasa. */
   uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[] }>>;
 }
+interface Lane { x0: number; x1: number; z0: number; z1: number }
 interface Burning { id: string; age: number; spawn: { x: number; z: number } }
 export interface SiteHost {
   level: LevelDef;
@@ -50,6 +53,9 @@ export const SPILL = { start: 0.5, max: 2.8, grow: 0.11, first: 9, pause: 24, he
 export const PAN = { burn: 17, first: 7, pause: 15 } as const;
 /** Segundos hasta que un equipo con corriente vuelve a prender, hasta que contagia al vecino, y multa por cortar una fila sana. */
 export const LIVE = { back: 7, spread: 15, fine: 10 } as const;
+/** Turnos de la colada, en segundos; lo que cuesta pisarla sin y con protección, y cada cuánto se puede repetir. */
+export const POUR = { first: 6, idle: 12, warn: 3, run: 6, burn: 8, geared: 3, again: 1.2, edge: 0.45, reach: 11 } as const;
+const inLane = (l: Lane, x: number, z: number, pad = 0) => x > l.x0 - pad && x < l.x1 + pad && z > l.z0 - pad && z < l.z1 + pad;
 /** Por muchos riesgos que se corrijan, siempre queda oleada. */
 export const waveAfter = (size: number, fixed: number) => Math.max(4, size - fixed);
 
@@ -73,6 +79,13 @@ export class SiteLife {
   private badCuts = 0;
   private pansSeen = 0;
   private pansSaved = 0;
+  /** Colada: quieta, a punto o corriendo, y lo que queda de ese turno. */
+  pour: { phase: "idle" | "warn" | "run"; left: number } = { phase: "idle", left: POUR.first };
+  /** Con casco, careta, guantes, delantal y botas. */
+  geared = false;
+  private burns = 0;
+  private sore = 0;
+  private melt: { group: THREE.Group; lanes: THREE.Mesh[]; metal: THREE.MeshBasicMaterial; lamp: THREE.MeshBasicMaterial; shapes: THREE.BufferGeometry[]; pole: THREE.MeshLambertMaterial } | null = null;
   private puff = new THREE.SphereGeometry(1, 10, 7);
   private smokes = ["#e9e4dc", "#b9b2aa", "#6f6862"].map((color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false }));
   private live: Live[] = [];
@@ -89,8 +102,11 @@ export class SiteLife {
   private disc = new THREE.CircleGeometry(1, 36);
   private oils = ["#3a332c", "#6d5a94", "#4f93b0"].map((color, i) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: i ? 0.55 : 0.82, depthWrite: false }));
 
+  private waters = ["#4f93b0", "#7fc4dc", "#c9f0fa"].map((color, i) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: i ? 0.6 : 0.8, depthWrite: false }));
+
   constructor(private host: SiteHost, readonly plan: SitePlan, private random: () => number = Math.random) {
     this.signMaterial = new THREE.SpriteMaterial({ map: warningTexture(), transparent: true, depthWrite: false });
+    if (plan.pour) this.buildMelt(plan.pour);
     this.newRound();
   }
 
@@ -143,18 +159,20 @@ export class SiteLife {
   options(calm: boolean): SiteOption[] {
     const { x, z } = this.host.player;
     const near = (p: { x: number; z: number }, reach: number) => Math.hypot(p.x - x, p.z - z) < reach;
+    const suit = this.suitUp(x, z);
     if (calm) {
       const risks = this.live.filter((l) => near(l.hazard, 1.35)).map((l) => ({
         id: `risk-${l.hazard.id}`, label: l.hazard.label, name: "Corregir", x: l.hazard.x, z: l.hazard.z, run: () => this.fix(l),
       }));
       // Primero lo que importa: con un riesgo a mano, no se ofrece nada más.
-      return risks.length ? risks : this.uses(x, z);
+      return risks.length ? risks : suit.length ? suit : this.uses(x, z);
     }
     const list: SiteOption[] = [];
     if (!this.wave) return list;
+    list.push(...suit);
     const { spill, pan } = this;
     if (pan && this.carrying && near(pan, 1.75)) list.push({ id: "pan-lid", label: "Tapar la sartén", name: "Tapar", x: pan.x, z: pan.z, run: () => this.cover() });
-    if (spill && this.carrying && near(spill, spill.r + 0.9)) list.push({ id: "sand-drop", label: "Echar arena al derrame", name: "Echar arena", x: spill.x, z: spill.z, run: () => this.contain() });
+    if (spill && this.carrying && near(spill, spill.r + 0.9)) list.push({ id: "sand-drop", label: this.plan.pour ? "Echar arena al charco" : "Echar arena al derrame", name: "Echar arena", x: spill.x, z: spill.z, run: () => this.contain() });
     for (const f of this.host.level.furniture) {
       if (f.kind === "sandbin" && spill && !this.carrying && near(f, 1.5)) list.push({ id: `sand-${f.id}`, label: "Coger arena", name: "Arena", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas arena. ¡Al derrame!", "info"); } });
       if (pan && !this.carrying && f.kind === this.plan.pans?.tool && near(f, 1.7)) list.push({ id: `lid-${f.id}`, label: "Coger una tapa", name: "Tapa", x: f.x, z: f.z, run: () => { this.carrying = true; this.host.sound("pickup"); this.host.toast("Llevas la tapa. ¡A la sartén que humea!", "info"); } });
@@ -165,6 +183,19 @@ export class SiteLife {
       if (f.kind === "estop" && !this.cut && near(f, 1.4)) list.push({ id: `cut-${f.id}`, label: this.plan.cut.label, name: "Cortar", x: f.x, z: f.z, run: () => this.stop(f) });
     }
     return list;
+  }
+
+  private suitUp(x: number, z: number): SiteOption[] {
+    const kind = this.plan.pour?.suit;
+    if (!kind || this.geared) return [];
+    return this.host.level.furniture.filter((f) => f.kind === kind && Math.hypot(Math.max(0, Math.abs(x - f.x) - f.w / 2), Math.max(0, Math.abs(z - f.z) - f.d / 2)) < 0.8).slice(0, 1).map((f) => ({
+      id: `suit-${f.id}`, label: "Ponerte la protección", name: "Vestirte", x: f.x, z: f.z, run: () => {
+        this.geared = true;
+        this.host.sound("pickup");
+        this.host.reward("+10", "¡Equipo completo!", f.x, f.z, 10, 0);
+        this.host.toast("Casco, careta, guantes, delantal y botas. Una salpicadura ya no es una tragedia.", "good");
+      },
+    }));
   }
 
   private used = new Map<string, number>();
@@ -276,8 +307,8 @@ export class SiteLife {
     this.carrying = false;
     this.contained += 1;
     this.host.sound("splash");
-    this.host.reward("+8 s", "¡Derrame contenido!", spill.x, spill.z, 25, 8);
-    this.host.toast("La arena absorbe el combustible y corta el paso al fuego.", "good");
+    this.host.reward("+8 s", this.plan.pour ? "¡Charco seco!" : "¡Derrame contenido!", spill.x, spill.z, 25, 8);
+    this.host.toast(this.plan.pour ? "Sin agua cerca, el metal fundido no salta. La arena, bien seca." : "La arena absorbe el combustible y corta el paso al fuego.", "good");
     this.drain();
   }
 
@@ -304,6 +335,8 @@ export class SiteLife {
     this.clearRows();
     this.goodCuts = this.badCuts = 0;
     this.pansSeen = this.pansSaved = 0;
+    this.burns = this.sore = 0;
+    this.pour = { phase: "idle", left: POUR.first };
     this.clock = this.plan.pans ? PAN.first : SPILL.first;
     for (const { group } of this.live) group.visible = false;
     return waveAfter(size, this.fixed);
@@ -314,8 +347,9 @@ export class SiteLife {
   /** Termina la oleada: resumen de lo hecho y una lección. */
   finish(): string {
     const parts = [`Riesgos corregidos: ${this.fixed}`];
-    if (this.spilled) parts.push(`derrames contenidos: ${this.contained} de ${this.spilled}`);
+    if (this.spilled) parts.push(`${this.plan.pour ? "charcos secados" : "derrames contenidos"}: ${this.contained} de ${this.spilled}`);
     if (this.pansSeen) parts.push(`sartenes a salvo: ${this.pansSaved} de ${this.pansSeen}`);
+    if (this.plan.pour) parts.push(this.geared ? "protección puesta: sí" : "protección puesta: no", ...(this.burns ? [`quemaduras: ${this.burns}`] : []));
     if (this.plan.rows) { parts.push(`filas cortadas a tiempo: ${this.goodCuts}`); if (this.badCuts) parts.push(`filas sanas apagadas: ${this.badCuts}`); }
     else parts.push(this.cut ? "parada de emergencia: sí" : "parada de emergencia: no la usaste");
     parts.push(this.wrongs ? `extintor equivocado: ${this.wrongs} ${this.wrongs === 1 ? "vez" : "veces"}` : "siempre con el extintor adecuado");
@@ -326,7 +360,8 @@ export class SiteLife {
 
   /** De vuelta a la calma, se haya ganado o no. */
   rest() {
-    this.wave = this.cut = this.carrying = false;
+    this.wave = this.cut = this.carrying = this.geared = false;
+    this.pour = { phase: "idle", left: POUR.first };
     this.clearRows();
     this.coolPan();
     this.drain();
@@ -336,13 +371,15 @@ export class SiteLife {
   /** Qué toca ahora, para el banderín. */
   tracker(): string | null {
     const total = this.fixed + this.left;
-    return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.` : null;
+    return this.left ? `Riesgos: ${this.fixed} de ${total}. Búscalos y corrígelos antes de la oleada.${this.plan.pour && !this.geared ? " Y vístete en el vestuario." : ""}` : null;
   }
   alert(): string | null {
     const row = this.wave ? this.hotRow() : null;
     if (row !== null) return `¡Fila ${this.plan.rows!.names[row]} con corriente! Corta su interruptor.`;
     if (this.pan) return this.carrying ? "¡Tapa la sartén que humea!" : "¡Una sartén humea! Coge una tapa o corta el gas.";
+    if (this.wave && this.plan.pour && !this.spill) return this.pour.phase === "run" ? "Luz roja: baja metal fundido. No cruces el canal." : this.pour.phase === "warn" ? "Luz ámbar: ¡sal del canal!" : null;
     if (!this.spill) return null;
+    if (this.plan.pour) return this.carrying ? "¡Echa la arena sobre el charco!" : "¡Agua junto al canal! Trae arena o para la colada.";
     return this.carrying ? "¡Echa la arena sobre el derrame!" : "¡Derrame! Coge arena de un cajón rojo.";
   }
   /** Sitio al que ir: el derrame, o el cajón de arena más cercano. */
@@ -364,17 +401,20 @@ export class SiteLife {
       sign.visible = Math.hypot(hazard.x - this.host.player.x, hazard.z - this.host.player.z) < 6;
       sign.position.y = 1.15 + Math.sin(this.time * 3 + hazard.x) * 0.07;
     }
+    if (this.melt) this.updatePour(dt);
     if (!this.wave) return;
     if (this.plan.rows) { this.updateRows(dt); return; }
     if (this.plan.pans) { this.updatePan(dt); return; }
     const { spill } = this;
     if (!spill) {
       this.clock -= dt;
-      if (this.clock <= 0 && !this.cut) this.startSpill();
+      // El agua aparece al acabar una colada: así hay un turno entero para secarla.
+      if (this.clock <= 0 && !this.cut && (!this.plan.pour || this.pour.phase === "idle" && this.pour.left > POUR.idle - 1)) this.startSpill();
       return;
     }
-    if (!this.cut) spill.r = Math.min(SPILL.max, spill.r + SPILL.grow * (this.host.flow?.() ?? 1) * dt);
+    if (!this.cut) spill.r = Math.min(this.plan.pour ? 1.3 : SPILL.max, spill.r + SPILL.grow * (this.host.flow?.() ?? 1) * dt);
     spill.mesh.scale.set(spill.r, 1, spill.r);
+    if (this.plan.pour) { if (this.pour.phase === "run") this.flash(spill); return; }
     if (this.host.fires().some((f) => f.age > 0 && Math.hypot(f.spawn.x - spill.x, f.spawn.z - spill.z) < spill.r + SPILL.heat)) this.flash(spill);
   }
 
@@ -426,7 +466,7 @@ export class SiteLife {
     const at = free[Math.floor(this.random() * free.length)];
     const mesh = new THREE.Group();
     for (const [i, size] of [1, 0.66, 0.34].entries()) {
-      const layer = new THREE.Mesh(this.disc, this.oils[i]);
+      const layer = new THREE.Mesh(this.disc, this.plan.pour ? this.waters[i] : this.oils[i]);
       layer.rotation.x = -Math.PI / 2;
       layer.scale.setScalar(size);
       layer.position.y = 0.07 + i * 0.006;
@@ -439,19 +479,91 @@ export class SiteLife {
     this.spill = { ...at, r: SPILL.start, mesh };
     this.spilled += 1;
     this.host.sound("splash");
-    this.host.toast("¡Derrame de gasolina! Cúbrelo con arena antes de que llegue el fuego.", "fire");
+    this.host.toast(this.plan.pour ? "¡Una gotera junto al canal! Sécala con arena antes de la próxima colada." : "¡Derrame de gasolina! Cúbrelo con arena antes de que llegue el fuego.", "fire");
   }
 
   /** El fuego alcanza el charco y salta a lo que haya cerca. */
   private flash(spill: Spill) {
     const burning = new Set(this.host.fires().map((f) => f.id));
     const far = (s: SpawnPoint) => Math.hypot(s.x - spill.x, s.z - spill.z);
-    const next = this.host.level.spawns.filter((s) => !burning.has(s.furnitureId) && this.allows(s) && far(s) < SPILL.reach).sort((a, b) => far(a) - far(b)).slice(0, 2);
+    const next = this.host.level.spawns.filter((s) => !burning.has(s.furnitureId) && this.allows(s) && far(s) < (this.plan.pour ? POUR.reach : SPILL.reach)).sort((a, b) => far(a) - far(b)).slice(0, 2);
     this.carrying = false;
     this.drain();
     for (const spawn of next) this.host.ignite(spawn);
     this.host.sound("spread");
-    this.host.toast("El derrame llevó el fuego a otro sitio. La próxima vez, ¡arena primero!", "fire");
+    this.host.toast(this.plan.pour ? "¡El metal tocó el agua y saltó por los aires! Arena primero, o parada de colada." : "El derrame llevó el fuego a otro sitio. La próxima vez, ¡arena primero!", "fire");
+  }
+
+  private buildMelt({ lanes, lamps }: NonNullable<SitePlan["pour"]>) {
+    const group = new THREE.Group();
+    const metal = new THREE.MeshBasicMaterial({ color: "#ff8a2a" });
+    const lamp = new THREE.MeshBasicMaterial({ color: "#5ff0a0" });
+    const pole = new THREE.MeshLambertMaterial({ color: "#3f444d" });
+    const slab = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const bulb = new THREE.SphereGeometry(0.15, 14, 10);
+    const post = new THREE.CylinderGeometry(0.05, 0.08, 1.3, 8);
+    const meshes = lanes.map((l) => {
+      const mesh = new THREE.Mesh(slab, metal);
+      mesh.position.set((l.x0 + l.x1) / 2, 0.1, (l.z0 + l.z1) / 2);
+      mesh.visible = false;
+      group.add(mesh);
+      return mesh;
+    });
+    for (const [x, z] of lamps) {
+      const stick = new THREE.Mesh(post, pole);
+      stick.position.set(x, 0.65, z);
+      const light = new THREE.Mesh(bulb, lamp);
+      light.position.set(x, 1.42, z);
+      group.add(stick, light);
+    }
+    this.host.group.add(group);
+    this.melt = { group, lanes: meshes, metal, lamp, pole, shapes: [slab, bulb, post] };
+  }
+
+  /** Turno de la colada: verde, ámbar y rojo. En calma, siempre verde. */
+  private updatePour(dt: number) {
+    const { pour, melt, plan } = this;
+    if (!melt || !plan.pour) return;
+    this.sore = Math.max(0, this.sore - dt);
+    if (this.wave && !this.cut) {
+      pour.left -= dt * (this.host.flow?.() ?? 1);
+      if (pour.left <= 0) {
+        const next = pour.phase === "idle" ? "warn" : pour.phase === "warn" ? "run" : "idle";
+        this.pour = { phase: next, left: POUR[next] };
+        if (next === "warn") this.host.sound("thud");
+        if (next === "run") this.host.sound("spread");
+      }
+    } else if (pour.phase !== "idle") this.pour = { phase: "idle", left: POUR.idle };
+    const { phase, left } = this.pour;
+    const blink = Math.sin(this.time * 14) > 0;
+    melt.lamp.color.set(phase === "run" ? "#ff3b2a" : phase === "warn" ? (blink ? "#ffc12e" : "#6a4a18") : "#5ff0a0");
+    const flowing = phase === "run" ? Math.min(1, (POUR.run - left) / 0.8) : 0;
+    melt.metal.color.setHSL(0.045 + Math.sin(this.time * 5) * 0.015, 1, 0.42 + Math.sin(this.time * 7.3) * 0.05);
+    plan.pour.lanes.forEach((l, i) => {
+      const mesh = melt.lanes[i];
+      mesh.visible = flowing > 0;
+      // El tramo largo baja del horno; los demás se abren desde el centro.
+      const tall = l.z1 - l.z0 > l.x1 - l.x0;
+      mesh.scale.set((l.x1 - l.x0) * (tall ? 1 : flowing), 1, (l.z1 - l.z0) * (tall ? flowing : 1));
+      if (tall) mesh.position.z = l.z0 + (l.z1 - l.z0) * flowing / 2;
+    });
+    if (flowing < 1) return;
+    const { player } = this.host;
+    const lane = plan.pour.lanes.find((l) => inLane(l, player.x, player.z, 0.1));
+    if (!lane) return;
+    // Un salto atrás hasta el borde más cercano que no dé a otro canal.
+    const { edge } = POUR;
+    const outs = [{ x: lane.x0 - edge, z: player.z }, { x: lane.x1 + edge, z: player.z }, { x: player.x, z: lane.z0 - edge }, { x: player.x, z: lane.z1 + edge }]
+      .filter((p) => !plan.pour!.lanes.some((l) => inLane(l, p.x, p.z, 0.1)))
+      .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+    if (outs[0]) { player.x = outs[0].x; player.z = outs[0].z; }
+    if (this.sore > 0) return;
+    this.sore = POUR.again;
+    this.burns += 1;
+    const cost = this.geared ? POUR.geared : POUR.burn;
+    this.host.sound("thud");
+    this.host.reward(`−${cost} s`, "¡Quema!", player.x, player.z, 0, -cost);
+    this.host.toast(this.geared ? "El delantal aguantó, pero el metal quema. Espera la luz verde." : "¡Eso quema de verdad! Ponte la protección del vestuario y espera la luz verde.", "fire");
   }
 
   private clearHazards() { for (const l of [...this.live]) this.remove(l); }
@@ -465,6 +577,12 @@ export class SiteLife {
     this.puff.dispose();
     for (const smoke of this.smokes) smoke.dispose();
     this.disc.dispose();
+    for (const water of this.waters) water.dispose();
+    if (this.melt) {
+      this.melt.group.removeFromParent();
+      for (const item of [...this.melt.shapes, this.melt.metal, this.melt.lamp, this.melt.pole]) item.dispose();
+      this.melt = null;
+    }
     this.material.dispose();
     for (const oil of this.oils) oil.dispose();
     this.signMaterial.map?.dispose();
