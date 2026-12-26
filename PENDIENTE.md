@@ -50,11 +50,27 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
 - [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). La forja aún no da fichas: falta el emblema lingote.
 
-### Mapas con ecosistema (pedido el 26-12-2026)
+### Ambientación y modelado (pedido el 26-12-2026)
+
+Mantener el diseño inspirado en Animal Crossing, pero mejorado. Cada concepto, con su opción en Configuración / Ambientación:
+- [ ] Malla esculpida
+- [ ] Esqueleto
+- [ ] Ruido procedural
+- [ ] Oclusión ambiental
+- [ ] Sombras suaves
+- [ ] Contorno de tinta
+- [ ] Dispersión interna
+- [ ] Reflejo plano
+- [ ] Luz de borde
+- [ ] Niebla volumétrica
+- [ ] Resplandor
+- [ ] Mapeo tonal
+
+## Mapas con ecosistema (pedido el 26-12-2026)
 
 La Gasolinera, la Cocina, el Centro de datos y la Fundidora no son solo un edificio: hay que proteger también el sitio donde están. Idea que debe quedar al final: **solo la prevención nos puede salvar**.
 
-**Estado:** ya lo tienen la Gasolinera (0.57), la Cocina (0.58) y el Centro de datos (0.59). Falta la Fundidora. La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
+**Estado:** ya lo tienen la Gasolinera (0.57), la Cocina (0.58) el Centro de datos (0.59) y la Fundidora (0.60). La base es común: basta una ficha como `src/game/sites/gasOutskirts.ts` (terreno, vecinos, cuidados, secretos y final) y llamar a `growOutskirts`. Ojo con el techo de esos tres mapas: debe cubrir solo el edificio.
 
 Queda de la Gasolinera:
 - [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos, «Arroyo limpio» y la oleada en los alrededores (tiempo extra: 25 s al empezar y 8 s por foco). Solo se ha comprobado con robots.
@@ -92,7 +108,7 @@ Cada uno de los otros tres mapas necesita:
 | **Gasolinera** | Líquidos inflamables, vapores y derrames | **B**, algo de C y A | Hecho |
 | **Cocina de restaurante** | Aceite, gas y orden en la cocina | **K**, algo de A y C | Hecho |
 | **Centro de datos** | Fuego eléctrico: cortar la corriente antes de actuar | **C**, algo de A | Hecho |
-| **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Jugable, con el forjador (0.55); faltan minijuegos |
+| **Fundidora** | Metales, calor extremo y protección personal | **D**, algo de B y C | Completa (0.60): forjador, cuatro minijuegos, Felipe, Chispín y alrededores |
 
 Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104×90). Menos caminar y más cosas por metro. **Lo principal es aprender a atender focos**; los minijuegos acompañan.
 
@@ -138,6 +154,11 @@ Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan d
 
 ## Entregas 8 y 9 · Fundidora
 
+Queda de la Fundidora (publicada en la 0.60):
+- [ ] Jugar a mano los cuatro minijuegos, los cinco cuidados y los cinco juegos secretos, en móvil y con mando. Las marcas de «Manto de polvo» están puestas a ojo.
+- [ ] Una oleada en los alrededores.
+- [ ] En el mapa la protección se pone entera; por piezas, solo en «Vístete para el calor».
+
 **Lugar:** nave enorme, oscura y naranja. Horno, canal de colada, moldes, grúa puente, taller de corte, almacén de metales y vestuario de protección.
 **Vecinos (ya modelados):** Felipe (supervisor) y Fragua (operario).
 **Peligro propio:** el metal fundido. La colada recorre los canales por turnos: hay que mirar la luz antes de cruzar. Un charco de agua cerca puede hacerla saltar.
@@ -166,7 +187,7 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.60 | Fundidora completa, con ecosistema |
+| 0.61 | Ambientación: doce efectos de luz, agua y modelado, con sus opciones |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

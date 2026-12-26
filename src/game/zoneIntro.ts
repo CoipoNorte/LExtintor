@@ -39,5 +39,6 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Aquí arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",
     "El canal del suelo lleva metal por turnos. Luz verde, cruzas; ámbar, sales; roja, esperas o rodeas por los extremos. Si aparece un charco al lado, échale arena o pulsa la parada de colada, en los postes rojos.",
     "El Conejo Bombero, en la plaza, lanza las oleadas. Fragua lleva una moneda encima: te enseñará a forjar, si le aguantas el ritmo. Y habla con la gente. Aquí se sabe muy bien adónde van ciertos bidones.",
+    "Fuera hay más. Al sur, el Barrio Yunque y su campana: tres toques, todos a la plaza. Al este, un río naranja que era azul. Al norte, cerros de escoria; al oeste, molinos. Ayuda a los vecinos. Es una orden. Amable.",
   ] },
 };

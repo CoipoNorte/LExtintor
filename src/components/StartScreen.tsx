@@ -168,7 +168,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="Mil servidores, una colonia con antenas, un embalse y un observatorio."
           tag={record("servidores")} onClick={go(() => onScenario("servidores"))} />
         <Mode icon={<AnvilIcon className="h-7 w-7" />} tone="#f0b48a" title="Fundidora"
-          body="Vístete para el calor y no cruces el canal en rojo."
+          body="Metal en llamas, un barrio con campanario y un río que era azul."
           tag={record("fundidora")} onClick={go(() => onScenario("fundidora"))} />
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
           body="El Conejo Científico te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />

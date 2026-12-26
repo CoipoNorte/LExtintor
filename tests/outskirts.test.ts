@@ -14,7 +14,7 @@ import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
 import { wildReach } from "../src/game/wildPlaces";
 
-describe.each(["gasolinera", "cocina", "servidores"] as const)("alrededores de %s", (id) => {
+describe.each(["gasolinera", "cocina", "servidores", "fundidora"] as const)("alrededores de %s", (id) => {
   const level = generateScenarioLevel(id);
   const out = siteOf(id)!.out!;
   const solids = levelColliders(level);

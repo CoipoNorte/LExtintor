@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
-import { FUTURE_CAST } from "./futureCast";
+import { FELIPE, FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
+import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
 import { TOTORA_LOOK } from "./sites/gasOutskirts";
 import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
 
@@ -12,9 +13,9 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "felipe" | "felipe-taller" | "chispin";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "felipe" | "chispin";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -117,6 +118,18 @@ HEROES.push({
   id: "cometa", who: "cometa", outfit: "Abrigo de noche", kind: "rabbit", name: "Cometa", title: "Astrónoma de guardia",
   about: "Una koala que ve un punto naranja en el monte antes que nadie. Si está despierta.", unlock: "Completa los cinco cuidados alrededor del Centro de datos y habla con Abuela Dial.", from: { map: "Centro de datos", how: "Al completar los cinco cuidados de la Colonia Antena." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Una pasó volando. Pidió un deseo: siesta." }, color: "#6a5fb0",
+});
+HEROES.push({
+  id: "felipe", who: "felipe", outfit: "Camisa y corbata", kind: "fox", name: "Felipe", title: "Supervisor de guardia",
+  about: "Serio por fuera. Por dentro también, pero con chistes.", unlock: "Gana medalla en los cuatro minijuegos pequeños de la Fundidora.", from: { map: "Fundidora", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Correcta. Es su mayor elogio." }, color: "#8d939b",
+});
+HEROES.push({ ...suit("felipe", { id: "felipe-taller", outfit: "Ropa de taller", title: "Supervisor sin corbata", about: "Se quitó la corbata un martes. En la Fundidora aún se habla de ello." }),
+  key: "felipe-taller", unlock: "Recoge la chatarra con Chispín, junto a la Fundidora.", from: { map: "Fundidora", how: "Al recoger los ocho trozos de chatarra, con Chispín." }, color: "#c9573f" });
+HEROES.push({
+  id: "chispin", who: "chispin", outfit: "Peto de campanero", kind: "fox", name: "Chispín", title: "Aprendiz de todo lo bueno",
+  about: "Casco, careta, guantes, delantal, botas y merienda. Nunca se deja la merienda.", unlock: "Completa los cinco cuidados alrededor de la Fundidora y habla con Tenaza.", from: { map: "Fundidora", how: "Al completar los cinco cuidados del Barrio Yunque." },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "¡La sexta cosa de la lista!" }, color: "#e8a04a",
 });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -263,6 +276,9 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "pepino") return createCritterHero(mobile, id, PEPINO_LOOK);
   if (id === "tronco-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, outfit: "vest", cloth: "#3fae8c", trim: "#fff3dc", head: "explorer", headColor: "#d9c08a", gear: ["satchel", "glasses"] });
   if (id === "cometa") return createCritterHero(mobile, id, COMETA_LOOK);
+  if (id === "felipe") return createCritterHero(mobile, id, FELIPE.look);
+  if (id === "felipe-taller") return createCritterHero(mobile, id, { ...FELIPE.look, outfit: "jumpsuit", cloth: "#c9573f", trim: "#f0c419", gear: ["badge"], head: "cap", headColor: "#3f4a5a" });
+  if (id === "chispin") return createCritterHero(mobile, id, CHISPIN_LOOK);
   if (id === "tronco") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);

@@ -1,3 +1,5 @@
+import { FOUNDRY_OUT } from "./foundryOutskirts";
+import { gated, growOutskirts } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -23,8 +25,9 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 ];
 
 const WALLS: WallDef[] = [
-  { x: 0, z: -D / 2, w: W, d: 0.3 }, { x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 },
-  { x: -W / 2, z: 0, w: 0.3, d: D }, { x: W / 2, z: 0, w: 0.3, d: D },
+  // Salidas: a los cerros, al barrio, a las lomas y al río.
+  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[18.4, 20.2]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-2, 2], [-18.4, -15.4], [15, 18]]),
+  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[-0.7, 1.9]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[-0.7, 1.3]]),
   // Separaciones a media altura entre el horno y sus vecinos.
   { x: -8.2, z: -15.4, w: 0.24, d: 5, h: 1.6 }, { x: 8.2, z: -15.4, w: 0.24, d: 5, h: 1.6 },
   { x: -8.1, z: 14.4, w: 0.24, d: 6.8, h: 1.1 }, { x: 8.1, z: 14.4, w: 0.24, d: 6.8, h: 1.1 },
@@ -69,6 +72,10 @@ const WANDER: Array<[number, number]> = [
 
 /** Hormigón oscuro, caldeado junto al horno; el canal, con su borde de aviso. */
 export const FOUNDRY_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
+  // Paseo y plaza; luego, el hormigón de la nave.
+  [-12, 21.6, 88, 4.4, "#a08c7c"], ...Array.from({ length: 29 }, (_, i): [number, number, number, number, string] => [-54.4 + i * 3, 21.6, 1.4, 3.8, "#b39e8c"]),
+  [-3, 41, 14.6, 8.6, "#b98a6a"], [-3, 41, 13.6, 7.6, "#d0a684"], [-3, 40.4, 3.6, 3.6, "#e6c9a4"],
+  [0, 0, 48, 36, "#6b5f5c"],
   [0, -11.4, 15.8, 12.2, "#7c5a4c"], [-16.2, -11.4, 15, 12.2, "#6f737b"], [16.2, -11.4, 15, 12.2, "#7d6c54"],
   [-16.2, 8.6, 15, 17.4, "#6b6678"], [16.2, 8.6, 15, 17.4, "#5f7484"],
   [0, -4.4, 35.2, 2.2, "#e0b63f"], [0, -9, 2.2, 9.4, "#e0b63f"], [0, -4.4, 34.6, 1.7, "#2f2a2c"], [0, -8.9, 1.7, 9.6, "#2f2a2c"],
@@ -102,6 +109,13 @@ export const FOUNDRY_PLAN: SitePlan = {
     "Agua y metal fundido no pueden encontrarse. Ni un charco, ni un molde húmedo.",
   ],
   uses: {
+    belltower: { label: "Mirar el campanario", name: "Mirar", lines: ["Un toque, la hora; dos, el pan; tres, todos a la plaza.", "En la campana pone: «Me hizo Badajo. ¿QUÉ?»."] },
+    slag: { label: "Mirar la escoria", name: "Mirar", lines: ["Negra, áspera y fría. Entre dos piedras asoma una margarita con muy mal genio.", "Un cartel torcido: «Evilla: paisaje natural». Alguien añadió: «Ja»."] },
+    minecart: { label: "Mirar la vagoneta", name: "Mirar", lines: ["Antes llevaba mineral. Ahora lleva petunias. Ha ganado con el cambio.", "Chispín ha escrito en el lado: «Prohibido correr (yo sí)»."] },
+    mural: { label: "Mirar el mural", name: "Mirar", lines: ["El río pintado de azul. El pintor gastó todo el azul que había. Hacía falta.", "Abajo, las manos de todo el barrio. Una es de gorila."] },
+    windmill: { label: "Escuchar el molino", name: "Escuchar", lines: ["Fuuum… Romero Viento lo saluda por su nombre: Paquita.", "Placa: «Con el viento no se funde metal. Todavía»."] },
+    solar: { label: "Mirar el panel", name: "Mirar", lines: ["El sol da calor gratis y no salpica.", "Debajo, el pasto al ras. Las chispas no tienen dónde sentarse."] },
+    home: { label: "Llamar a la puerta", name: "Llamar", lines: ["Toc, toc. «¡Un momento, que cuelgo los guantes!»", "Huele a guiso y a hierro. Buena mezcla, si no se confunden las cucharas.", "Un cartel de forja: «Aquí se sale por los dos lados»."] },
     furnace: { label: "Mirar el horno", name: "Mirar", lines: ["Mil quinientos grados. Los bigotes te piden que des un paso atrás.", "En la puerta, una placa: «Propiedad de Evilla». Debajo, una multa. Debajo, otra multa."] },
     ladle: { label: "Mirar la cuchara", name: "Mirar", lines: ["Caben doscientos kilos de metal. No es para la sopa.", "Por dentro está forrada de ladrillo. Por fuera, de muescas: una por colada."] },
     suitrack: { label: "Repasar el equipo", name: "Mirar", lines: ["Casco, careta, guantes, delantal y botas. Ya lo llevas todo.", "Cada percha tiene un nombre. La de Risco Alto está sin estrenar."] },
@@ -122,7 +136,7 @@ export function generateFoundry(def: ScenarioDef): LevelDef {
     furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0 });
     if (extra.fire) spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: def.name, objectName: extra.name ?? kind, furnitureId: id, fireType: extra.fire });
   });
-  return {
+  const level: LevelDef = {
     floor: 0, seed: 0xfd1, layoutName: def.name, scenario: def.id,
     rooms: [room(0, def.name, -W / 2, W / 2, -D / 2, D / 2, def.ground.path)],
     zones: ZONES.map(([name, x0, x1, z0, z1, tint], i) => room(i, name, x0, x1, z0, z1, tint)),
@@ -134,4 +148,6 @@ export function generateFoundry(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 10 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
+  growOutskirts(level, FOUNDRY_OUT);
+  return level;
 }

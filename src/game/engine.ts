@@ -8,6 +8,7 @@ import { type FurnitureDef, generateLevel, usableFurniture, northEdge, southEdge
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { Balls } from "./balls";
 import { Bloom } from "./bloom";
+import { Protection } from "./sites/protection";
 import { turnOutside } from "./sites/outFurniture";
 import { CareBook, CareLife } from "./sites/care";
 import { Mastery, FIRE_KINDS, GAIN } from "./mastery";
@@ -89,7 +90,7 @@ import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./inte
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
-import { ARCADE_NAMES, DATA_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
@@ -469,7 +470,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -3744,6 +3745,14 @@ export class GameEngine {
   private care: CareLife | null = null;
   /** La oleada en marcha ocurre fuera del recinto. */
   private waveOut = false;
+  /** Casco, careta y demás, puestos encima de quien juega. */
+  private protection: { on: HeroRig; gear: Protection } | null = null;
+  private dressHero() {
+    const on = this.site?.geared ? this.rig : null;
+    if (this.protection?.on === (on ?? undefined)) return;
+    this.protection?.gear.dispose();
+    this.protection = on ? { on, gear: new Protection(this.builder, on) } : null;
+  }
   /** Aspas y ruedas que giran solas. */
   private spinners: THREE.Object3D[] = [];
   private riverPaint: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
@@ -3873,7 +3882,7 @@ export class GameEngine {
       toast: (text, kind) => this.callbacks.onToast(text, kind),
       sound: (name) => audio.sfx(name),
       flow: () => {
-        const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip" } as const)[this.scenarioId as "cocina"];
+        const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip", fundidora: "lingote" } as const)[this.scenarioId as "cocina"];
         return token && this.purse.has(token) ? 0.5 : 1;
       },
       proofs: { has: (id) => this.proofs.found.has(id), add: (id) => { this.proofs.add(id); this.emitHud(); } },
@@ -5138,7 +5147,7 @@ export class GameEngine {
       this.arcade?.dispose();
       this.arcade = null;
       const { best } = this.quests.save;
-      for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"], [DATA_GAMES, "tronco"]] as const)
+      for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"], [DATA_GAMES, "tronco"], [FOUNDRY_GAMES, "felipe"]] as const)
         if (game && games.includes(game) && games.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.callbacks.onUnlock(prize);
       this.syncMotion();
       this.actionCooldown = 0.45;
@@ -8744,6 +8753,7 @@ export class GameEngine {
     // Volver al campamento con la pala en la mano da por terminado el encargo.
     if (this.quests.errand?.armed && this.place === "camp" && this.player.z < MEADOW_Z - 4) this.leaveErrand();
     if (running) this.lab?.update(dt, t, this.tutorialDone);
+    this.dressHero();
     turnOutside(this.spinners, this.simTime, dt);
     if (running) this.care?.update(dt);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
