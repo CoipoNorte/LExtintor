@@ -13,7 +13,7 @@ const stored = (page: Page) => page.evaluate(() => localStorage.getItem("raton-b
 const toggleX = async (page: Page) => {
   await page.getByRole("button", { name: "Pausa", exact: true }).click();
   await button(page, "Ajustes").click();
-  await page.getByRole("tab", { name: "Juego y pantalla" }).click();
+  await page.getByRole("tab", { name: "Juego" }).click();
   await page.getByRole("switch", { name: /Extintor Tipo X/ }).click();
   await button(page, "Cerrar").click();
   await button(page, "Seguir jugando").click();

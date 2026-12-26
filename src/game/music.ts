@@ -1,5 +1,7 @@
+import { ZONE_SCORES, type Band, type ToneShape, type ZoneScore } from "./zoneMusic";
+
 export type MusicScene = "menu" | "playing" | "paused" | "floorclear" | "gameover";
-export type MusicTheme = "main" | "forest";
+export type MusicTheme = "main" | "forest" | keyof typeof ZONE_SCORES;
 type Instrument = "mallet" | "bass" | "chord" | "hat" | "snare" | "kick";
 
 const MELODY = [
@@ -68,10 +70,19 @@ export class MusicTransport {
   private scene: MusicScene = "menu";
   private intensity = 0;
   private theme: MusicTheme = "main";
+  private readonly band: Band;
   /** Eco amplio del bosque; se crea la primera vez que suena. */
   private hall: AudioNode | null = null;
 
   constructor(private context: AudioContext, destination: AudioNode) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const music = this;
+    this.band = {
+      tone: (type, frequency, at, shape) => this.tone(type, frequency, at, shape),
+      hit: (instrument, time, volume, pan) => this.play(instrument, 0, time, volume, pan),
+      get intensity() { return music.scene === "playing" ? music.intensity : 0; },
+      get calm() { return music.scene === "menu" || music.scene === "paused"; },
+    };
     this.output = context.createGain();
     this.output.gain.value = 0;
     this.filter = context.createBiquadFilter();
@@ -110,12 +121,14 @@ export class MusicTransport {
     this.intensity = Math.max(0, Math.min(1, value));
   }
 
+  private get score(): ZoneScore | null { return this.theme === "main" || this.theme === "forest" ? null : ZONE_SCORES[this.theme]; }
+
   private sync(delay = 0) {
     const active = this.enabled && this.foreground && this.volume > 0 && this.scene !== "gameover";
     const t = this.context.currentTime + delay;
-    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? 0.58 : this.theme === "forest" ? 0.62 : 0.85;
+    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? 0.58 : this.score?.mix ?? (this.theme === "forest" ? 0.62 : 0.85);
     this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, delay ? 0.35 : 0.08);
-    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.theme === "forest" ? 7500 : 5200, t, 0.2);
+    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.score?.cutoff ?? (this.theme === "forest" ? 7500 : 5200), t, 0.2);
     if (active && this.timer === null) {
       this.nextTime = t + 0.06;
       this.schedule();
@@ -140,7 +153,11 @@ export class MusicTransport {
     // Skip stale beats instead of emitting a burst after a busy frame or tab restore.
     if (this.nextTime < now - 0.15) this.nextTime = now + 0.025;
     while (this.nextTime < now + 0.14) {
-      if (this.theme === "forest") {
+      const { score } = this;
+      if (score) {
+        score.play(this.band, this.step, this.nextTime);
+        this.nextTime += score.step;
+      } else if (this.theme === "forest") {
         this.playForestStep(this.step, this.nextTime);
         this.nextTime += EIGHTH;
       } else {
@@ -265,17 +282,7 @@ export class MusicTransport {
     return input;
   }
 
-  private tone(type: OscillatorType, frequency: number, at: number, o: {
-    attack: number; hold: number; release: number; gain: number; pan: number;
-    /** Parte que va al eco (0 a 1). */
-    wet: number;
-    cutoff?: number;
-    /** Desafinado entre dos osciladores, en cents. */
-    spread?: number;
-    vibrato?: boolean;
-    /** Multiplicador de frecuencia al final de la nota. */
-    slide?: number;
-  }) {
+  private tone(type: OscillatorType, frequency: number, at: number, o: ToneShape) {
     const ctx = this.context;
     const time = Math.max(at, ctx.currentTime);
     const end = time + o.attack + o.hold + o.release;

@@ -1,4 +1,5 @@
 import { BASE_LOOK, OFFICE_CAST, pickCast, type RabbitCharacter, type RabbitLook } from "./rabbitCast";
+import { BOARD_NOTES, BOARD_SLIDES, NUBE_CAREFREE, NUBE_WORK, POLICIES } from "./nubeLore";
 import type { Era } from "./tower";
 
 /** Quién trabaja en los pisos altos: ratones de oficina abajo, y arriba la planta noble y quien la sostiene. */
@@ -45,7 +46,7 @@ export const CAREFREE_LINES = {
   fire: ["No puedo parar por un simple incendio.", "¿Sabes cuánto oro quemo por no trabajar un minuto?", "Eso ya lo apaga alguien. Yo estoy facturando.", "¿Fuego? Creí que era la calefacción premium.", "Que arda. Está asegurado. Creo.", "Hazte a un lado, que me tapas la gráfica.", "Mi tiempo vale más que este piso. Y el piso es mío.", "Si no es de dieciocho quilates, no es una emergencia."],
   slip: ["Un poquito más de potencia y ya…", "¡Mira cómo ruge! Digo, cómo rinde.", "¿Ese humo es de lujo? Seguro que sí.", "Lo dejo encendido, que así cuesta más."],
   butt: ["La tiro por aquí. Ya la recogerá alguien.", "Uy, se me cayó. Enciendo otro.", "El suelo es un cenicero muy grande, si lo piensas."],
-  calm: ["¿Ya está? Qué poco ha durado el espectáculo.", "¡Billetes al aire! Así se limpia un salón.", "Otra ronda para todos. La paga el edificio.", "Hoy trabajo desde la ruleta.", "¿Echamos una carrera por el pasillo? Yo pongo el coche.", "Sin humo se me ve mejor la cadena."],
+  calm: ["¿Ya está? Qué poco ha durado el espectáculo.", "¡Billetes al aire! Así se limpia un salón.", "Otra ronda para todos. La paga el edificio.", "Hoy trabajo desde la ruleta.", "¿Echamos una carrera por el pasillo? Yo pongo el coche.", "Sin humo se me ve mejor la cadena.", ...NUBE_CAREFREE],
 };
 /** Un compañero tranquilo calma al que sigue temblando. */
 export const COMFORT_LINES = {
@@ -64,8 +65,8 @@ export function floorCast(era: Era, seed: number, count: number): RabbitCharacte
 
 /** Lo que murmuran al volver al trabajo, según la planta. */
 export const ERA_WORK: Record<Exclude<Era, "classic">, string[]> = {
-  corporate: ["Mil doscientos correos. Empiezo por el último y me hago el sorprendido.", "La luz parpadea tres veces. Significa que son las once. O que hay que llamar a Ramón.", "Voy a por un café para pensar si quiero un café.", "Han vuelto las fotocopias. Ojalá volvieran las ventanas.", "Reviso el enchufe antes de sentarme. Una costumbre nueva y buena.", "Dejo el pasillo despejado. Si hay que correr, que no sea entre cajas."],
-  executive: ["La junta sigue donde la dejamos: en ninguna parte.", "Pulir, contar, cerrar. Pulir, contar, cerrar.", "Hay que cambiar ese proyector. Llevo oyendo eso desde el piso quince.", "Se agradece el silencio. Aquí siempre suena a dinero nervioso.", "Que nadie deje trapos cerca del oro. Ni del horno. Ni de nada.", "Vuelvo a mi puesto con la corbata torcida. Me sienta mejor."],
+  corporate: ["Mil doscientos correos. Empiezo por el último y me hago el sorprendido.", "La luz parpadea tres veces. Significa que son las once. O que hay que llamar a Ramón.", "Voy a por un café para pensar si quiero un café.", "Han vuelto las fotocopias. Ojalá volvieran las ventanas.", "Reviso el enchufe antes de sentarme. Una costumbre nueva y buena.", "Dejo el pasillo despejado. Si hay que correr, que no sea entre cajas.", ...NUBE_WORK.corporate],
+  executive: ["La junta sigue donde la dejamos: en ninguna parte.", "Pulir, contar, cerrar. Pulir, contar, cerrar.", "Hay que cambiar ese proyector. Llevo oyendo eso desde el piso quince.", "Se agradece el silencio. Aquí siempre suena a dinero nervioso.", "Que nadie deje trapos cerca del oro. Ni del horno. Ni de nada.", "Vuelvo a mi puesto con la corbata torcida. Me sienta mejor.", ...NUBE_WORK.executive],
 };
 
 /** Ratos con los muebles de los pisos altos. */
@@ -80,12 +81,12 @@ export const TOWER_PLAYS: Record<string, TowerPlay> = {
   toilet: { label: "Tirar de la cadena", title: "Baño", span: 2.4, move: "reach", sound: "thud", puff: "drops", lines: ["Funciona. No añado nada más.", "Botón dorado. Hasta para esto.", "Suena a cascada con contrato."] },
   vending: { label: "Sacar algo", title: "Máquina de aperitivos", span: 3.4, move: "reach", sound: "thud", lines: ["Se ha quedado enganchado. Le doy un toque con cariño. ¡Cayó!", "Marco el B7. Me da el B8. El destino sabe más que yo.", "Zanahorias deshidratadas. Sorprendentemente buenas."] },
   ashtray: { label: "Apagar bien la colilla", title: "Cenicero", span: 2.6, move: "reach", sound: "click", puff: "smoke", lines: ["Una colilla encendida. Agua, y se acabó la historia.", "Aquí empiezan muchos incendios. Este, no.", "La aplasto, la mojo y me quedo más tranquilo."] },
-  boardtable: { label: "Presidir la junta", title: "Sala de juntas", span: 5, move: "reach", sound: "thud", lines: ["Se abre la sesión. Primer punto: abrazos. Aprobado.", "Orden del día: salir todos. Moción aprobada por unanimidad.", "¿Alguien en contra de las salidas despejadas? Eso pensaba."] },
-  screen: { label: "Mirar la gráfica", title: "Presentación", span: 4.5, move: "still", sound: "click", lines: ["Sube. No pone qué sube, pero sube.", "Diapositiva 1 de 94. Me sé el final: preguntas.", "La barra roja soy yo por las mañanas."] },
+  boardtable: { label: "Presidir la junta", title: "Sala de juntas", span: 5, move: "reach", sound: "thud", lines: ["Se abre la sesión. Primer punto: abrazos. Aprobado.", "Orden del día: salir todos. Moción aprobada por unanimidad.", "¿Alguien en contra de las salidas despejadas? Eso pensaba.", ...BOARD_NOTES] },
+  screen: { label: "Mirar la gráfica", title: "Presentación", span: 4.5, move: "still", sound: "click", lines: ["Sube. No pone qué sube, pero sube.", "Diapositiva 1 de 94. Me sé el final: preguntas.", "La barra roja soy yo por las mañanas.", ...BOARD_SLIDES] },
   gold: { label: "Tocar el oro", title: "Oro", span: 3.6, move: "reach", sound: "click", puff: "gleam", lines: ["Está frío. Esperaba más conversación.", "Brilla mucho y no sabe apagar un fuego.", "Con esto se comprarían todos los extintores del mundo. Lo dejo apuntado."] },
   safe: { label: "Girar la rueda", title: "Caja fuerte", span: 3.6, move: "reach", sound: "click", lines: ["Clic. Clic. Clac. No. Era mi rodilla.", "Dentro hay algo valioso. Suena a galletas.", "Izquierda, derecha, izquierda. Se resiste, pero nos entendemos."] },
   humidor: { label: "Mirar los puros", title: "Humidor", span: 3.8, move: "still", sound: "click", lines: ["Puros a setenta por ciento de humedad. Los tratan mejor que a los becarios.", "Huele a cedro y a tos. Lo dejo cerrado.", "Un cartel: «No encender dentro». Alguien tuvo que preguntarlo."] },
-  bench: { label: "Leer el tablón", title: "Banco del pasillo", span: 3.4, move: "still", sound: "step", lines: ["Un banco de pasillo: aquí se han cerrado más tratos que en la junta.", "Cojín de goma. Oficialmente, ergonómico.", "Desde aquí se ve todo el pasillo. Y nada que estorbe."] },
+  bench: { label: "Leer el tablón", title: "Banco del pasillo", span: 3.4, move: "still", sound: "step", lines: ["Un banco de pasillo: aquí se han cerrado más tratos que en la junta.", "Cojín de goma. Oficialmente, ergonómico.", "Desde aquí se ve todo el pasillo. Y nada que estorbe.", ...POLICIES] },
   console: { label: "Mirarse al espejo", title: "Consola dorada", span: 3.4, move: "still", sound: "click", lines: ["El espejo cuesta más que mi casa. Salgo bien, eso sí.", "Las flores son de verdad. El reloj, no.", "Me coloco el casco. Ahora sí hace juego."] },
   sportscar: { label: "Hacer que conduzco", title: "Deportivo", span: 4.6, move: "reach", sound: "thud", puff: "smoke", lines: ["Cero a cien en tres segundos. Pasillo: doce metros. Hago la cuenta y me bajo.", "Huele a cuero y a gasolina. Una de las dos sobra.", "No tiene espejo para mirar atrás. Qué casualidad."] },
   motorbike: { label: "Hacer «brum, brum»", title: "Moto de lujo", span: 4, move: "dance", sound: "thud", puff: "smoke", lines: ["Brum. Brum. …Hacía falta.", "Gotea gasolina: fuego de clase B. Espuma, y nada de agua.", "Kilómetros: cero. Fotos: cuatro mil."] },

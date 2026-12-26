@@ -8,33 +8,46 @@ Reglas que siguen valiendo:
 
 > En pausa: los cuatro mapas nuevos esperan a que el usuario lo diga.
 
-# Pedido del 25-12-2026
+# Pedido del 26-12-2026: un solo Forestal e interacción por objetos
 
-Va antes que los mapas nuevos.
+- [ ] Unir Forestal y Pradera en un único mapa grande, ampliando la Pradera hasta la medida del Forestal.
+- [ ] Cada árbol da su propia fruta: la que se ve es la que cae al regarlo (un naranjo da naranjas, no manzanas).
+- [ ] Interacción en dos pasos, igual para todo:
+  - El botón B (blanco) solo elige **con qué objeto** se interactúa cuando hay varios a mano.
+  - Al interactuar, si ese objeto ofrece varias cosas, un diálogo pregunta **qué hacer**. Canoa o vehículo: viajar, actividad. Computadora: correo, videojuegos. Vecino: hablar, pedir, canjear.
+- [ ] Hacerlo con objetos (cada interactuable declara sus acciones) para que sea sólido, modificable, auditable, permanente, optimizable, transportable y traducible.
 
-## Controles por minijuego
-- [ ] Configuración → Controles: un apartado para los minijuegos, revisando todos los que existen, cada uno con su control particular. Tiene que ser sencillo y no abrumar.
-- [ ] Los de primera persona llevan modo giroscopio.
-- [ ] Los que mueven un elemento (como la abeja) también eligen control, con inclinación incluida.
-- [ ] Suavizar el giroscopio: es tan preciso que a veces la pantalla tirita.
+## Diseño
 
-## Protagonista
-- [ ] Es demasiado alto comparado con los demás personajes. Averiguar por qué y darle dimensiones y proporciones normales, que encajen en el mundo.
+**Interacción (0.39).** Hoy cada parte del juego devuelve acciones sueltas en una lista y B las recorre una a una, aunque sean del mismo objeto. Pasa a ser:
 
-## Música por zona
-- [ ] Praderas (sendero): inspirada en la música andina chilena.
-- [ ] Bosque profundo (bosque antiguo): mística y pacífica.
-- [ ] Edificio, pisos 1 a 10: se queda como está.
-- [ ] Edificio, pisos 11 a 20: paranoica, cansada y estresante; el sufrimiento laboral constante.
-- [ ] Edificio, pisos 21 a 30: trompetas apabullantes y tambores de guerra. Un imperio por caer que manda a sus súbditos a la guerra y quema sus recursos sin mirar las consecuencias.
+- `Interactable`: un objeto o vecino, con `id`, `name`, posición y una lista de `Action`.
+- `Action`: `id`, `label`, si está disponible y qué hace.
+- B recorre objetos. Al interactuar: con una acción se hace; con varias, se pregunta en el diálogo de siempre, con «Nada, gracias» al final.
+- Los vecinos siguen con su propio diálogo, que ya funciona así.
+- Quedan fuera las urgencias: con fuego cerca, calmar, apartar escombros y cambiar de extintor siguen siendo directos.
+- Los textos van en un solo archivo por idioma, sin frases dentro de la lógica.
+- Una prueba recorre todos los mapas y comprueba que ningún objeto repite acciones ni se queda sin nombre.
 
-## Historia, para poblar diálogos y textos
-- [ ] **Nube Oscura** es la dueña del edificio (antes aparecía como «Nube Negra»). Políticas laborales estrictas y malvadas, desprecio por el medioambiente y una tasa de incendios altísima, porque no cumple ninguna regulación.
-- [ ] Quiere el parque Forestal para construir otro centro de datos. Ya tiene uno en la ciudad y quiere ampliar.
-- [ ] La financia **Evilla Corporativa**, la multinacional dueña de las gasolineras (igual de nefastas: jornadas excesivas en el minimarket y en los surtidores) y de la Fundidora.
-- [ ] Los camiones de la Fundidora repostan en su propia gasolinera sin declararlo, para evadir impuestos.
-- [ ] La Fundidora echa residuos al río que cruza el Forestal. Antes de llegar, contamina la granja de peces, animales y verduras que surte al restaurante.
-- [ ] Restaurante **LomitosAlpaso Juan Chonguito**: sigue siendo top, pero vende bastante menos por eso. Nube Oscura lo está adquiriendo; hace allí contratos y reuniones con la multinacional sin pagar. El dueño está estresado: le imponen políticas de seguridad pésimas que provocan muchos focos.
+Objetos con varias acciones: canoa (navegar, carrera), computadora (correo, videojuegos), fogata (asar, apagar), cocina y cafetera (café rápido, café perfecto), manta (pícnic, dejar cada cosa), terrario (mirar, jugar), mesa larga (tomar, compartir).
+
+**Frutas (0.39).** `FRUITS` y `variant` mandan en todo: el dibujo del árbol, lo que cae, la canasta y su nombre. Los frutales decorativos (`tree`) usan hoy otra lista de colores: pasan a la misma.
+
+**Mapa único (0.40).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
+
+- Los encargos de Flora, la abeja y la música miran hoy si `place === "trail"`: pasan a mirar en qué zona se está.
+- El guardado no cambia de claves.
+- Rendimiento: lo lejano no se dibuja ni se simula. Medir antes y después.
+- Los focos siguen naciendo solo en el campamento.
+
+# Historia (base para los mapas nuevos)
+
+- **Nube Oscura** es la dueña del edificio. Normas laborales crueles, desprecio por el medioambiente y una tasa de incendios altísima, porque no cumple ninguna regulación. Ya tiene un centro de datos en la ciudad y quiere otro en el Forestal.
+- La financia **Evilla Corporativa**, la multinacional dueña de las gasolineras (jornadas excesivas en el minimarket y en los surtidores) y de la Fundidora. Los camiones de la Fundidora repostan en su propia gasolinera sin declararlo.
+- La **Fundidora** echa residuos al río. Antes de cruzar el Forestal, el agua contamina la granja de peces, animales y verduras que surte al restaurante.
+- Restaurante **LomitosAlpaso Juan Chonguito**: sigue siendo top, pero vende menos. Nube Oscura lo está adquiriendo, se reúne allí con Evilla sin pagar e impone normas de seguridad pésimas que provocan focos. El dueño está estresado.
+
+Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los mapas: la Gasolinera y la Fundidora son de Evilla, y la Cocina es la de Juan Chonguito.
 
 # Plan: cuatro mapas nuevos (pedido del 24-12-2026)
 
@@ -124,7 +137,7 @@ Minijuegos:
 
 **Lugar:** edificio frío, de luz azul. Pasillo frío y pasillo caliente, sala de control, sala de baterías, refrigeración, generador y recepción con control de acceso.
 **Vecinos:** Tronco (informático, ya modelado) y dos técnicos nuevos.
-**Historia:** enlaza con Nube Negra, la empresa que quiere el bosque de Lola. Entre oleadas se reúnen pistas de su plan.
+**Historia:** enlaza con Nube Oscura, la empresa que quiere el bosque de Lola. Entre oleadas se reúnen pistas de su plan.
 **Peligro propio:** el equipo con corriente. Si no se corta la energía de esa fila, el foco vuelve a prender. El calor pasa de un rack al vecino.
 **Botón propio:** corte de energía por filas. Cortar de más apaga servicios y quita puntos.
 **Riesgos:** regletas encadenadas, ventilación tapada, polvo, cajas de cartón en la sala, café sobre un servidor, cable pelado, batería hinchada.
@@ -164,22 +177,22 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.38 | Base común y Gasolinera jugable |
-| 0.39 | Gasolinera completa |
-| 0.40 | Cocina jugable |
-| 0.41 | Cocina completa |
-| 0.42 | Centro de datos jugable |
-| 0.43 | Centro de datos completo |
-| 0.44 | Fundidora jugable |
-| 0.45 | Fundidora completa |
+| 0.41 | Base común y Gasolinera jugable |
+| 0.42 | Gasolinera completa |
+| 0.43 | Cocina jugable |
+| 0.44 | Cocina completa |
+| 0.45 | Centro de datos jugable |
+| 0.46 | Centro de datos completo |
+| 0.47 | Fundidora jugable |
+| 0.48 | Fundidora completa |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 
 ## Decidido (24-12-2026)
 
 - Los cuatro mapas están abiertos desde el principio.
-- El centro de datos es de Nube Negra: al completarlo se consiguen las pruebas que salvan el bosque de Lola.
-- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.38 (base común y Gasolinera jugable).
+- El centro de datos es de Nube Oscura: al completarlo se consiguen las pruebas que salvan el bosque de Lola.
+- Se empieza el fin de semana del 26 y 27-12-2026, por la 0.41 (base común y Gasolinera jugable).
 
 ## Para retomar
 

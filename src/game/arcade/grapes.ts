@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createHero, type HeroRig } from "../hero";
+import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { WINE } from "../landLines";
 import { LAND_LOOKS } from "../rabbitCast";
@@ -77,6 +77,7 @@ export class GrapeCatch extends Arcade {
     });
     this.hero = createHero(host.mobile, host.heroId);
     this.keep(this.hero);
+    this.hero.root.scale.setScalar(HERO_CLOSE_UP);
     this.hero.marker.visible = false;
     this.hero.gear(false);
     this.scene.add(this.hero.root);

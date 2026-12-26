@@ -18,7 +18,7 @@ export function saveView(view: ViewMode) {
 const RIGS: Record<Exclude<ViewMode, "iso">, { back: number; up: number; side: number; pitch: number; fov: number }> = {
   left: { back: 3.1, up: 1.3, side: -0.6, pitch: 0.18, fov: 58 },
   right: { back: 3.1, up: 1.3, side: 0.6, pitch: 0.18, fov: 58 },
-  first: { back: 0, up: 1.02, side: 0, pitch: 0.06, fov: 68 },
+  first: { back: 0, up: 0.92, side: 0, pitch: 0.06, fov: 68 },
   third: { back: 4.4, up: 1.15, side: 0, pitch: 0.36, fov: 55 },
 };
 /** Medio cuerpo con el extintor, y el aire que se deja hasta el borde. */

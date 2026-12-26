@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createHero, type HeroId } from "./hero";
+import { createHero, HERO_CLOSE_UP, type HeroId } from "./hero";
 
 /**
  * Renders the actual in-game characters to PNG data URLs, one per hero,
@@ -32,6 +32,7 @@ export async function renderHeroPortraits(skins: HeroId[], onFirst?: (done: Reco
   try {
     for (const skin of skins) {
       const rig = createHero(false, skin);
+      rig.root.scale.setScalar(HERO_CLOSE_UP);
       rig.marker.visible = false;
       rig.root.rotation.y = 0.42;
       for (let i = 0; i < 12; i++) rig.animate({ speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false }, 0.8, 0.05);

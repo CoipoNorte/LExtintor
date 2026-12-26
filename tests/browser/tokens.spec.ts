@@ -47,3 +47,24 @@ test("los minijuegos nuevos abren, responden y se dejan", async ({ page }) => {
     await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
   }
 });
+
+test("la mochila junta objetos, emblemas, colección y marcas, y solo sale en los mapas especiales @clave", async ({ page }) => {
+  type Bag = Inner & { larder: { take(kind: string): boolean } };
+  await page.evaluate(() => { const e = window.__engine as unknown as Bag; e.larder.take("carrot"); e.larder.take("carrot"); e.purse.earn("uva", 2); });
+  await button(page, "Abrir mochila").click();
+  const bag = page.getByRole("dialog", { name: "Mochila" });
+  await expect(bag.getByRole("region", { name: "Bolsillo" })).toContainText("Canasta de zanahorias × 2");
+  await expect(bag.getByRole("region", { name: "Bolsillo" })).toContainText("2 de 6");
+  await bag.getByRole("tab", { name: "Emblemas" }).click();
+  await expect(bag.getByRole("list", { name: "Emblemas" })).toContainText("2 uvas");
+  await bag.getByRole("tab", { name: "Colección" }).click();
+  await expect(bag.getByRole("region", { name: "Libreta de pesca" })).toContainText("0 de");
+  await bag.getByRole("tab", { name: "Marcas" }).click();
+  await expect(bag.getByRole("list", { name: "Marcas" })).toContainText("Lluvia de uvas");
+  await page.keyboard.press("Escape");
+  await expect(bag).toHaveCount(0);
+  await page.keyboard.press("KeyI");
+  await expect(bag).toBeVisible();
+  await page.keyboard.press("KeyI");
+  await expect(bag).toHaveCount(0);
+});

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createHero, type HeroRig } from "../hero";
+import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { LAND_LOOKS } from "../rabbitCast";
 import { fly, launch, meet, type Ball, type Court } from "./rally";
@@ -100,6 +100,7 @@ export class TennisMatch extends Arcade {
     });
     this.hero = createHero(host.mobile, host.heroId);
     this.keep(this.hero);
+    this.hero.root.scale.setScalar(HERO_CLOSE_UP);
     this.hero.gear(false);
     this.hero.marker.visible = false;
     this.scene.add(this.hero.root);

@@ -24,8 +24,8 @@ export default function AudioSection({
 }: Props) {
   const playing = music.enabled && !muted && music.volume > 0;
   return (
-    <MenuSection title="Audio" icon={muted ? SoundOffIcon : SoundOnIcon}>
-      <div className="space-y-2">
+    <div className="space-y-2">
+      <div className="set-group">
         <ToggleRow
           icon={muted ? SoundOffIcon : SoundOnIcon}
           title="Sonido general"
@@ -33,8 +33,9 @@ export default function AudioSection({
           checked={!muted}
           onChange={onToggleMute}
         />
+      </div>
 
-        <div className="rounded-xl border border-ink/10 bg-cream/55 px-1 py-1.5">
+        <div className="set-group">
           <ToggleRow
             icon={MusicIcon}
             title="Música"
@@ -55,10 +56,7 @@ export default function AudioSection({
           />
         </div>
 
-        <div className="rounded-xl border border-ink/10 bg-cream/55 px-1 py-1.5">
-          <p className="px-1.5 pt-0.5 text-[12px] font-bold text-ink-soft/55">
-            Efectos de sonido
-          </p>
+        <MenuSection title="Efectos">
           <SliderRow
             label="Fuego"
             value={audioSettings.fireVolume}
@@ -77,8 +75,7 @@ export default function AudioSection({
             onChange={(value) => onAudioSettingsChange({ ...audioSettings, voiceVolume: value })}
             disabled={muted}
           />
-        </div>
-      </div>
-    </MenuSection>
+        </MenuSection>
+    </div>
   );
 }

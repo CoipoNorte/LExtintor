@@ -1,0 +1,64 @@
+import type { ArcadeId } from "./arcade";
+
+/**
+ * Cómo se maneja cada minijuego. Cada uno ofrece solo los modos que le van
+ * bien; el primero es el de fábrica. Teclado y mando valen siempre.
+ */
+export type GameMode = "drag" | "touch" | "tilt" | "gyro";
+/** Los del campamento que se miran en primera persona también se eligen aquí. */
+export type PlayId = ArcadeId | "archery" | "tower" | "clouds";
+export type GameGroup = "look" | "move" | "tap";
+export interface GameControl { group: GameGroup; modes: readonly GameMode[]; how: string; /** También sube y baja al inclinar. */ tall?: boolean }
+
+const LOOK = ["drag", "gyro"] as const;
+const MOVE = ["drag", "touch", "tilt"] as const;
+const FLY = ["drag", "tilt"] as const;
+const TAP = [] as const;
+export const GAME_CONTROLS: Record<PlayId, GameControl> = {
+  bow: { group: "look", modes: LOOK, how: "Izquierda mira; derecha tensa, apunta y suelta." },
+  archery: { group: "look", modes: LOOK, how: "Mantén para tensar y suelta en lo verde." },
+  water: { group: "look", modes: LOOK, how: "Izquierda anda, derecha mira. Dispara solo." },
+  ants: { group: "look", modes: LOOK, how: "Mira la fila y toca para bajar el tarro." },
+  photo: { group: "look", modes: LOOK, how: "Encuadra y toca para hacer la foto." },
+  tower: { group: "look", modes: LOOK, how: "Mira alrededor con los binoculares." },
+  clouds: { group: "look", modes: LOOK, how: "Recorre el cielo y di qué ves." },
+  bees: { group: "move", modes: MOVE, how: "Lleva la abeja de lado a lado." },
+  canoe: { group: "move", modes: MOVE, how: "Esquiva de lado y mantén pulsado para remar." },
+  grapes: { group: "move", modes: MOVE, how: "Corre de lado con la canasta." },
+  falcon: { group: "move", modes: FLY, tall: true, how: "Vuela en las cuatro direcciones." },
+  kite: { group: "move", modes: FLY, tall: true, how: "Lleva el volantín y mantén para dar hilo." },
+  pingpong: { group: "move", modes: FLY, tall: true, how: "Lleva la paleta hasta la pelota." },
+  tennis: { group: "move", modes: FLY, tall: true, how: "Un lado corre, el otro apunta. Toca para sacar." },
+  retro: { group: "move", modes: FLY, tall: true, how: "La palanca mueve. Mantén para disparar." },
+  birds: { group: "tap", modes: TAP, how: "Toca para aletear." },
+  snails: { group: "tap", modes: TAP, how: "Toca muchas veces seguidas." },
+  skip: { group: "tap", modes: TAP, how: "Toca con la marca en lo verde." },
+  stack: { group: "tap", modes: TAP, how: "Toca para soltar cada capa." },
+  carrots: { group: "tap", modes: TAP, how: "Desliza el dedo por encima." },
+  chop: { group: "tap", modes: TAP, how: "Desliza para cortar en el aire." },
+  coffee: { group: "tap", modes: TAP, how: "Mantén y suelta, o toca al compás." },
+  matcha: { group: "tap", modes: TAP, how: "Toca, mantén y bate de lado a lado." },
+  roulette: { group: "tap", modes: TAP, how: "Elige la apuesta y gira." },
+  slots: { group: "tap", modes: TAP, how: "Toca para tirar de la palanca." },
+};
+export type GameModes = Partial<Record<PlayId, GameMode>>;
+
+/** Modos guardados, sin lo que ya no exista. `bee` es el ajuste antiguo de la abeja. */
+export function readModes(raw: unknown, bee?: unknown): GameModes {
+  const out: GameModes = {};
+  const saved = { bees: bee, ...(raw && typeof raw === "object" ? raw : {}) } as Record<string, unknown>;
+  for (const [id, def] of Object.entries(GAME_CONTROLS) as Array<[PlayId, GameControl]>) {
+    const mode = saved[id] as GameMode;
+    if (def.modes.includes(mode)) out[id] = mode;
+  }
+  return out;
+}
+/** Modo en uso. Los de mirar siguen el giroscopio general mientras no se elija otra cosa. */
+export function modeOf(id: PlayId, modes: GameModes, gyro: boolean): GameMode {
+  return modes[id] ?? (GAME_CONTROLS[id].group === "look" && gyro ? "gyro" : "drag");
+}
+export const needsMotion = (modes: GameModes) => Object.values(modes).some((mode) => mode === "tilt" || mode === "gyro");
+/** Recordatorio al empezar, cuando no se juega con el modo de fábrica. */
+export const MODE_HINT: Partial<Record<GameMode, string>> = {
+  touch: "Mantén pulsado el lado al que quieras ir.", tilt: "Inclina el teléfono para moverte.", gyro: "Mueve el teléfono para mirar.",
+};

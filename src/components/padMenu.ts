@@ -104,10 +104,13 @@ export function usePadMenu(playing: boolean) {
         const close = root.matches('[role="dialog"]') ? [...root.querySelectorAll<HTMLElement>("button")].find((el) => /^(cerrar|volver|cancelar)/i.test(el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "") && shown(el)) : undefined;
         if (close) close.click(); else key("Escape");
       }
-      if (pad.look.y) {
+      if (pad.look.x || pad.look.y) {
         const root = layer();
         const box = [root, ...root.querySelectorAll<HTMLElement>("*")].find((el) => el.scrollHeight > el.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(el).overflowY));
-        box?.scrollBy(0, pad.look.y * 16);
+        // Con el mapa delante, la palanca derecha lo recorre.
+        const map = root.querySelector("[data-map]");
+        if (map) map.dispatchEvent(new CustomEvent("map-pan", { detail: pad.look }));
+        else box?.scrollBy(0, pad.look.y * 16);
       }
       before = pad;
     };

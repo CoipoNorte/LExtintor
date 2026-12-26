@@ -1,4 +1,5 @@
 import { askMotion, resumeMotion } from "@/utils/motion";
+import { needsMotion } from "@/game/gameControls";
 import { usePadMenu } from "@/components/padMenu";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -52,6 +53,7 @@ import type { ScenarioId } from "@/game/scenarios";
 import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
 import { BUU_GOAL, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
+import BackpackModal from "@/components/BackpackModal";
 import SettingsModal from "@/components/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/viewCam";
 import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/hero";
@@ -59,7 +61,6 @@ import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
 import GameHud, { type ToastItem } from "@/components/GameHud";
 import TouchControls from "@/components/TouchControls";
-import ControlsMenu from "@/components/ControlsMenu";
 import DebugMenu from "@/components/DebugMenu";
 import TerrariumMenu from "@/components/TerrariumMenu";
 import {
@@ -145,7 +146,6 @@ export default function App() {
   const heroRef = useRef(hero);
   heroRef.current = hero;
   const [controls, setControls] = useState<ControlBindings>(() => loadControls());
-  const [controlsOpen, setControlsOpen] = useState(false);
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
   const [tiltOn, setTiltOn] = useState(false);
@@ -167,7 +167,8 @@ export default function App() {
   const [isRecord, setIsRecord] = useState(false);
   const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
   const [view, setView] = useState<ViewMode>(() => loadView());
-  const [mapOpen, setMapOpen] = useState(false);
+  /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
+  const [mapOpen, setMapOpen] = useState<"map" | "bag" | false>(false);
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
@@ -324,7 +325,6 @@ export default function App() {
     });
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
-    engine.beeSteer = controls.beeSteer;
     engine.setView(loadView());
     return () => {
       engine.dispose();
@@ -369,7 +369,7 @@ export default function App() {
     applyControls(controls);
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
-    if (engineRef.current) engineRef.current.beeSteer = controls.beeSteer;
+    engineRef.current?.syncMotion();
   }, [controls]);
 
   useEffect(() => {
@@ -393,11 +393,6 @@ export default function App() {
       screen === "intro" ? "playing" : screen === "victory" ? "floorclear" : screen,
     );
   }, [screen]);
-
-  // El bosque tiene su propia música; menú, Edificio y tutorial comparten la principal.
-  useEffect(() => {
-    audio.setTheme(activeScenario === "forest" ? "forest" : "main");
-  }, [activeScenario]);
 
   // La música empieza con la portada. Si el navegador la retiene hasta que se toque
   // la pantalla, arranca con el primer toque, sea donde sea.
@@ -435,6 +430,10 @@ export default function App() {
   useEffect(() => {
     if (!loadGyro()) return;
     return resumeMotion(() => { engineRef.current?.setGyro(true); setGyroOn(true); });
+  }, []);
+  useEffect(() => {
+    // Hay navegadores que olvidan el permiso del sensor en cada visita.
+    if (needsMotion(controls.games)) return resumeMotion(() => engineRef.current?.syncMotion());
   }, []);
   useEffect(() => {
     if (!loadTilt()) return;
@@ -655,13 +654,15 @@ export default function App() {
     if (snapshot) void persist(snapshot, true);
   }, [persist]);
 
-  const openMap = useCallback(() => {
+  const openSheet = useCallback((sheet: "map" | "bag") => {
     if (screen !== "playing") return;
-    // En el Forestal en calma el mapa se mira en directo: solo se queda quieto quien juega.
+    // En el Forestal en calma se mira en directo: solo se queda quieto quien juega.
     if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
-    setMapOpen(true);
+    setMapOpen(sheet);
   }, [screen]);
+  const openMap = useCallback(() => openSheet("map"), [openSheet]);
+  const openBag = useCallback(() => openSheet("bag"), [openSheet]);
 
   const openDebug = useCallback(() => {
     if (screen !== "playing") return;
@@ -795,7 +796,7 @@ export default function App() {
       if (event.target instanceof HTMLInputElement) return;
       if (reward || duel) return;
       if (settingsOpen || heroOpen || helpOpen) {
-        if (event.code === "Escape" && !controlsOpen) {
+        if (event.code === "Escape") {
           setSettingsOpen(false);
           setHeroOpen(false);
           setHelpOpen(false);
@@ -821,9 +822,13 @@ export default function App() {
         }
         return;
       }
-      if (mapOpen && (event.code === "Escape" || event.code === "Tab")) {
+      if (mapOpen && (event.code === "Escape" || event.code === (mapOpen === "bag" ? "KeyI" : "Tab"))) {
         event.preventDefault();
         closeMap();
+        return;
+      }
+      if (event.code === "KeyI" && screen === "playing" && hud.scenario && !hud.scenario.duel && !hud.activity?.active && !Object.values(controls).includes("KeyI")) {
+        if (!hud.dialogue) openBag();
         return;
       }
       if (event.code === "Tab" && screen === "playing" && (!hud.scenario || level?.landmarks && !hud.scenario.duel)) {
@@ -873,6 +878,9 @@ export default function App() {
     mapOpen,
     closeMap,
     openMap,
+    openBag,
+    controls,
+    hud.activity,
     savedRun,
     continueSavedGame,
     leaving,
@@ -888,7 +896,6 @@ export default function App() {
     settingsOpen,
     heroOpen,
     helpOpen,
-    controlsOpen,
   ]);
 
   return (
@@ -915,6 +922,7 @@ export default function App() {
               layout={controls.layout[portrait ? "portrait" : "landscape"]}
               onPause={pauseGame}
               onOpenMap={openMap}
+              onOpenBag={openBag}
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
@@ -1023,7 +1031,8 @@ export default function App() {
             <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
           )}
 
-          {mapOpen && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} />}
+          {mapOpen === "bag" && <BackpackModal hud={hud} onClose={closeMap} />}
+          {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} />}
 
           {terrariumOpen && (
             <TerrariumMenu
@@ -1072,7 +1081,7 @@ export default function App() {
               onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
             />
           )}
-          {settingsOpen && !controlsOpen && (
+          {settingsOpen && (
             <SettingsModal
               muted={muted}
               onToggleMute={toggleMute}
@@ -1093,7 +1102,8 @@ export default function App() {
               onHudPrefs={setHudPrefs}
               view={view}
               onView={setView}
-              onControls={() => setControlsOpen(true)}
+              controls={{ controls, tiltOn, canTilt, onChange: setControls, onToggleTilt: toggleTiltSafe, gyroOn, onToggleGyro: () => void toggleGyro() }}
+              orientation={portrait ? "portrait" : "landscape"}
               onClose={() => setSettingsOpen(false)}
             />
           )}
@@ -1101,20 +1111,6 @@ export default function App() {
             <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={() => setHeroOpen(false)} />
           )}
           {helpOpen && <HelpModal install={install} onClose={() => setHelpOpen(false)} />}
-
-          {controlsOpen && (
-            <ControlsMenu
-              controls={controls}
-              currentOrientation={portrait ? "portrait" : "landscape"}
-              tiltOn={tiltOn}
-              canTilt={canTilt}
-              onChange={setControls}
-              onToggleTilt={toggleTiltSafe}
-              gyroOn={gyroOn}
-              onToggleGyro={() => void toggleGyro()}
-              onClose={() => setControlsOpen(false)}
-            />
-          )}
 
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 

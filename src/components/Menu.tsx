@@ -1,5 +1,5 @@
 import { usePeel } from "./peel";
-import { useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { CloseIcon } from "./Icons";
 
@@ -18,6 +18,23 @@ if (typeof window !== "undefined") {
 }
 
 type IconComponent = ComponentType<{ className?: string }>;
+
+/** Escape cierra solo la ventana de encima, no la que la abrió. */
+export function useEscape(active: boolean, close: () => void) {
+  const run = useRef(close);
+  run.current = close;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      run.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [active]);
+}
 
 export function Modal({
   children,
@@ -93,23 +110,42 @@ export function Tabs<T extends string>({ label, value, onChange, items }: {
   );
 }
 
+/** Elegir una opción entre pocas: igual en todas las ventanas. */
+export function Choices<T extends string | number>({ label, value, options, onChange, columns }: {
+  label: string; value: T | null; onChange: (value: T) => void; columns?: number;
+  options: ReadonlyArray<{ id: T; label: string; hint?: string; /** Nombre completo, si el corto no basta. */ name?: string; disabled?: boolean }>;
+}) {
+  return (
+    <div className="choices" role="group" aria-label={label} style={columns ? { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
+      {options.map((option) => (
+        <button key={option.id} type="button" aria-pressed={value === option.id} aria-label={option.name} disabled={option.disabled} onClick={() => onChange(option.id)}>
+          {option.label}{option.hint && <small>{option.hint}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function MenuSection({
   title,
   icon: Icon,
   action,
   children,
   className,
+  label = title,
 }: {
   title: string;
+  /** Nombre para lectores de pantalla, si no basta el título. */
+  label?: string;
   icon?: IconComponent;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={cn("set-group", className)}>
+    <section className={cn("set-group", className)} aria-label={label}>
       <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-        <h3 className="flex items-center gap-1.5 font-display text-[13px] font-extrabold text-ink-soft">
+        <h3 className="flex items-center gap-1.5 font-display text-[15px] font-extrabold">
           {Icon && <Icon className="h-3.5 w-3.5" />}
           {title}
         </h3>

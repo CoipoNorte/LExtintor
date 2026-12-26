@@ -7,10 +7,9 @@ import { formatScore } from "@/game/storage";
 import { EXTINGUISHER_ORDER } from "@/game/extinguishers";
 import ExtinguisherMark from "./ExtinguisherMark";
 import SaveIndicator from "./SaveIndicator";
+import MapView from "./MapView";
 import Minimap, { type MapLayer } from "./Minimap";
-import { bagItems, objective } from "./GameHud";
-import { HaulIcon, TokenIcon } from "./Icons";
-import { amount, TOKENS } from "@/game/tokens";
+import { objective } from "./GameHud";
 import {
   KeyHint,
   MenuAction,
@@ -20,6 +19,7 @@ import {
 } from "./Menu";
 import {
   ArrowUpIcon,
+  CheckIcon,
   FlameIcon,
   GearIcon,
   HomeIcon,
@@ -58,7 +58,6 @@ const LAYERS: ReadonlyArray<[MapLayer, string]> = [["play", "Actividades"], ["fo
 /** Mapa del Forestal: en directo, con capas que se encienden y se apagan. */
 function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState; level: LevelInfo; heroColor: string; onClose: () => void; onPicnic: (id: string) => void }) {
   const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(LAYERS.map(([id]) => id)));
-  const [zoom, setZoom] = useState(false);
   const toggle = (id: MapLayer) => setLayers((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
   const time = `${Math.floor(hud.lolaLeft / 60)}:${String(hud.lolaLeft % 60).padStart(2, "0")}`;
   return (
@@ -66,10 +65,9 @@ function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState
       <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={hud.folk ? "Mapa de Lola" : "Forestal"} title="Mapa del Forestal" subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
       <div className="map-filters" role="group" aria-label="Qué se ve en el mapa">
         {LAYERS.filter(([id]) => id !== "folk" || hud.folk).map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}
-        <button type="button" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Alejar" : "Acercar"}</button>
       </div>
       <div className="mx-auto mt-3 max-w-[min(100%,84vh)] rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <Minimap hud={hud} level={level} heroColor={heroColor} expanded zoom={zoom} layers={layers} onPicnic={onPicnic} />
+        <MapView hud={hud} level={level} heroColor={heroColor} layers={layers} onPicnic={onPicnic} />
       </div>
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-soft/75">
         {!hud.folk && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
@@ -241,46 +239,16 @@ export function RecordsModal({
       <div className="mt-3">
         <HighScoreTable scores={scores} />
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/12 pt-3">
-        {confirmClear ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-semibold text-ink-soft/75">¿Borrar todos los récords?</span>
-            <button
-              type="button"
-              onClick={() => setConfirmClear(false)}
-              className="rounded-lg border border-ink/20 bg-cream px-2.5 py-1.5 text-[12px] font-bold"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClear();
-                setConfirmClear(false);
-              }}
-              className="rounded-lg border border-fire-deep bg-fire px-2.5 py-1.5 text-[12px] font-bold text-cream"
-            >
-              Sí, borrar
-            </button>
+      {confirmClear ? (
+        <div className="set-group mt-3">
+          <p className="set-name px-1">¿Borrar todos los récords?</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <MenuAction title="Cancelar" onClick={() => setConfirmClear(false)} />
+            <MenuAction variant="danger" title="Sí, borrar" onClick={() => { onClear(); setConfirmClear(false); }} />
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmClear(true)}
-            disabled={scores.length === 0}
-            className="text-[12px] font-semibold text-ink-soft/55 underline decoration-dotted underline-offset-2 hover:text-fire-deep disabled:opacity-40"
-          >
-            Borrar historial
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn-chunky bg-ink px-4 py-2 text-[13px] text-cream"
-        >
-          Listo
-        </button>
-      </div>
+        </div>
+      ) : <MenuAction variant="ghost" title="Borrar historial" onClick={() => setConfirmClear(true)} disabled={scores.length === 0} className="mt-3" />}
+      <MenuAction variant="primary" icon={CheckIcon} title="Listo" onClick={onClose} className="mt-3" />
     </Modal>
   );
 }
@@ -323,18 +291,6 @@ export function PauseOverlay({
             {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
             {hud.scenario?.companion && <li>{hud.scenario.companionKind === "lola" ? <RabbitIcon className="h-4 w-4" /> : <FoxIcon className="h-4 w-4" />}{hud.scenario.companion} te acompaña.</li>}
             {hud.xUsed && <li><TrophyIcon className="h-4 w-4" />Usaste el Tipo X: este turno no cuenta para los récords.</li>}
-          </ul>
-        )}
-        {bagItems(hud).length > 0 && (
-          <ul className="pause-bag" aria-label="Bolsillo">
-            {bagItems(hud).map(({ kind, count, name }) => <li key={kind}><HaulIcon kind={kind} className="h-6 w-6" />{name.replace(/^(la|los) /, "").replace(/^./, (c) => c.toUpperCase())}{kind !== "apple" && count > 1 ? ` × ${count}` : ""}</li>)}
-            <small>Lo que llevas en el bolsillo se deja en un mantel de pícnic.</small>
-          </ul>
-        )}
-        {hud.tokens.length > 0 && (
-          <ul className="pause-bag" aria-label="Emblemas">
-            {hud.tokens.map(({ id, count }) => <li key={id} title={TOKENS[id].from}><TokenIcon id={id} className="h-6 w-6" />{amount(id, count)}</li>)}
-            <small>Los emblemas se canjean con quien te los dio.</small>
           </ul>
         )}
       </div>

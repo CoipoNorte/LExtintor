@@ -19,7 +19,8 @@ import { EXTINGUISHER_ORDER, misuseOf } from "./extinguishers";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
-import { bindings, type BeeSteer } from "./controls";
+import { bindings } from "./controls";
+import { GAME_CONTROLS, modeOf, needsMotion, type PlayId } from "./gameControls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { BUU_AFTER, buuCorner } from "./buu";
@@ -32,6 +33,7 @@ import { Holograms } from "./holograms";
 import { ERA_GLOOM, ERA_INTRO, eraOf, TOP_FLOOR } from "./tower";
 import { TowerMood } from "./towerMood";
 import { buzz, emptyPad, readPad, type PadButton, type PadState } from "./pad";
+import type { MusicTheme } from "./music";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { copyGeometry, mergeSolid } from "./mergeSolid";
@@ -81,7 +83,7 @@ import { cameraTop, Ceiling } from "./ceiling";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
-import { Gyro } from "./gyro";
+import { Gyro, Lean } from "./gyro";
 import { tierJustDone, TrailQuests } from "./trailQuests";
 import { keepBest, loadTrail, storeTrail } from "./trailSave";
 import { CampLife, type ActivityHud, type CampSpot, type CampSpotKind } from "./campActivities";
@@ -3665,7 +3667,6 @@ export class GameEngine {
         : cosplay ? ["Momo", "Disfrazado de Nickolai", COSPLAY_LOOKS.fox, undefined] as const : ["Nickolai", "Zorro bombero", FOX_LOOKS.nickolai, "overol"] as const;
     const npc = this.makeNpc({ id: `camp-${kind}`, roomId: 0, ...free }, costume, { role: "zorro", name, homeX: free.x, homeZ: free.z, homeRadius: 0 }, look);
     npc.job = job;
-    if (kind !== "lola") npc.rig.root.scale.setScalar(1.12);
     // Lola no apaga: enseña y calma. Los zorros hacen de todo.
     const kit = kind === "lola" ? null : equipFirefighter(npc.rig, this.mobile);
     kit?.setExtinguisher("A");
@@ -4724,7 +4725,7 @@ export class GameEngine {
       buzz: (pattern) => { buzz(pattern); },
       speak: (ch) => this.speak(ch),
       subject,
-      beeSteer: this.beeSteer,
+      mode: modeOf(id, bindings.games, this.gyroOn),
       coins: this.coins,
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
@@ -4733,6 +4734,7 @@ export class GameEngine {
       },
     });
     this.subject = subject;
+    this.syncMotion();
     this.arcade.resize(this.viewW / this.viewH);
     this.renderer.compile(this.arcade.scene, this.arcade.camera);
     this.emitHud();
@@ -4741,8 +4743,6 @@ export class GameEngine {
   /** Curvas más lisas para los minijuegos, que se ven de cerca. */
   private fineBuilder: Builder | null = null;
   private warming = true;
-  /** Mando de la abeja saltarina, elegido en Controles. */
-  beeSteer: BeeSteer = "drag";
   /** Foto al álbum. Las etapas se celebran al volver con Lola o Anya. */
   private photoTaken() {
     const tier = this.field.snap();
@@ -4816,6 +4816,7 @@ export class GameEngine {
     this.veil.cover(null, () => {
       this.arcade?.dispose();
       this.arcade = null;
+      this.syncMotion();
       this.actionCooldown = 0.45;
       this.resetInput();
       this.emitHud();
@@ -4834,9 +4835,42 @@ export class GameEngine {
     game.input.look.y = this.pad.look.y * bindings.padSpeed + arrows.y;
     game.input.move.x = move.x;
     game.input.move.y = move.y;
+    this.steerGame(game, dt);
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
     for (let i = 0; i < steps; i++) game.update(dt / steps);
     if (game.again) this.playArcade(game.id, this.subject, true);
+  }
+
+  private inMeadow = false;
+  /** Cada zona, su música. */
+  private zoneTheme(): MusicTheme {
+    if (this.demo || this.tutorial) return "main";
+    if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
+    const place = this.place === "tent" ? this.tentFrom : this.place;
+    if (place === "ancient") return "ancient";
+    if (place === "trail") return "meadow";
+    // El prado del oeste también es pradera. Se sale con margen, para que la música no baile en el borde.
+    const { x, z } = this.player;
+    const edge = this.inMeadow ? 4 : 0;
+    this.inMeadow = this.place === "camp" && !this.scenarioWaveActive && x < -33 + edge && z > -6 - edge && z < 31 + edge;
+    return this.inMeadow ? "meadow" : "forest";
+  }
+
+  /** Suma a las teclas y la palanca el control que se eligió para este minijuego. */
+  private steerGame({ id, input }: Arcade, dt: number) {
+    if (GAME_CONTROLS[id].group !== "move") return;
+    const mode = modeOf(id, bindings.games, false);
+    if (mode === "drag") return;
+    // Aquí el dedo ya no arrastra nada: solo pulsa.
+    input.drag.x = input.drag.y = 0;
+    if (mode === "touch") { if (input.held && input.at && Math.abs(input.at.x) > 0.02) input.move.x += Math.sign(input.at.x); }
+    else if (this.lean) {
+      this.lean.step(dt);
+      input.move.x += this.lean.at.x;
+      if (GAME_CONTROLS[id].tall) input.move.y += this.lean.at.y;
+    }
+    input.move.x = clamp(input.move.x, -1, 1);
+    input.move.y = clamp(input.move.y, -1, 1);
   }
 
   private openLolaMenu(npc: GameNpc) {
@@ -6884,6 +6918,8 @@ export class GameEngine {
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
     const running = this.phase === "playing" && !this.paused && !this.veil.busy;
+    audio.setTheme(this.zoneTheme());
+    this.gyro?.step(dt, running && !this.inDialogue && this.gyroLook);
     if (this.arcade) {
       if (running) this.updateArcade(dt);
       this.arcade.resize(this.viewW / this.viewH);
@@ -7365,9 +7401,20 @@ export class GameEngine {
   private gyro: Gyro | null = null;
   /** Mover la vista con el teléfono cuando se mira en primera persona. */
   setGyro(on: boolean) {
+    this.gyroOn = on;
+    this.syncMotion();
+  }
+  private gyroOn = false;
+  private lean: Lean | null = null;
+  /** Escucha el sensor solo si algo lo usa: el ajuste general o el de algún minijuego. */
+  syncMotion() {
+    const id = this.arcade?.id;
+    const tilting = !!id && GAME_CONTROLS[id].group === "move" && modeOf(id, bindings.games, false) === "tilt";
+    if (tilting !== !!this.lean) { this.lean?.dispose(); this.lean = tilting ? new Lean() : null; }
+    const wanted = this.gyroOn || needsMotion(bindings.games);
+    if (wanted === !!this.gyro) return;
     this.gyro?.dispose();
-    this.gyro = on ? new Gyro((yaw, pitch) => {
-      if (this.paused || this.inDialogue) return;
+    this.gyro = wanted ? new Gyro((yaw, pitch) => {
       if (this.arcade) {
         const gain = GAZED[this.arcade.id];
         if (gain) { this.arcade.input.drag.x += yaw / gain[0]; this.arcade.input.drag.y -= pitch / gain[1]; }
@@ -7376,7 +7423,13 @@ export class GameEngine {
       else this.camp?.turnGaze(yaw, pitch);
     }) : null;
   }
-  private get gyroLook() { return !!this.gyro && (this.arcade ? !!GAZED[this.arcade.id] : this.chasing || !!this.camp?.gazing); }
+  private get gyroLook() {
+    if (!this.gyro) return false;
+    const by = (id: PlayId) => modeOf(id, bindings.games, this.gyroOn) === "gyro";
+    if (this.arcade) return !!GAZED[this.arcade.id] && by(this.arcade.id);
+    if (this.camp?.gazing) return by(this.camp.gazeId);
+    return this.chasing && this.gyroOn;
+  }
 
   activityAction() {
     if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
@@ -7669,7 +7722,8 @@ export class GameEngine {
     if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
     x += this.virtualInput.x + this.pad.move.x;
     y += this.virtualInput.y + this.pad.move.y;
-    if (this.tiltEnabled && !this.gyroLook) {
+    // En los minijuegos manda lo elegido para cada uno.
+    if (this.tiltEnabled && !this.arcade && !this.gyroLook) {
       x += this.tilt.x;
       y += this.tilt.y;
     }
@@ -9486,6 +9540,8 @@ export class GameEngine {
   }
 
   dispose() {
+    this.gyro?.dispose();
+    this.lean?.dispose();
     this.pinchAbort.abort();
     this.disposed = true;
     cancelAnimationFrame(this.raf);

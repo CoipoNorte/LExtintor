@@ -1,9 +1,8 @@
 /** Remappable controls, shared between the React menu and the engine. */
+import { readModes, type GameModes } from "./gameControls";
 
 export type Orientation = "portrait" | "landscape";
 export type JoystickMode = "fixed" | "free";
-/** Cómo se lleva a la abeja saltarina. */
-export type BeeSteer = "touch" | "drag" | "tilt";
 
 /** Posición normalizada (0..1) dentro del área de juego. */
 export interface LayoutPoint {
@@ -55,7 +54,8 @@ export interface ControlBindings {
   joystickSide: "left" | "right";
   /** Joystick libre (aparece donde tocas) o fijo. */
   joystickMode: JoystickMode;
-  beeSteer: BeeSteer;
+  /** Control elegido en cada minijuego. */
+  games: GameModes;
   /** Posiciones por orientación, guardadas de forma independiente. */
   layout: LayoutMap;
   /** Rapidez de la palanca derecha al mirar y apuntar. */
@@ -73,7 +73,7 @@ export const DEFAULT_CONTROLS: ControlBindings = {
   joystick: true,
   joystickSide: "left",
   joystickMode: "free",
-  beeSteer: "drag",
+  games: {},
   layout: DEFAULT_LAYOUT,
   padSpeed: 1,
   fps: 60,
@@ -123,7 +123,7 @@ export function loadControls(): ControlBindings {
         joystick: true,
         joystickSide: raw.joystickSide === "right" ? "right" : "left",
         joystickMode: raw.joystickMode === "fixed" ? "fixed" : "free",
-        beeSteer: raw.beeSteer === "touch" || raw.beeSteer === "tilt" ? raw.beeSteer : "drag",
+        games: readModes(raw.games, raw.beeSteer),
         layout: {
           portrait: sanitizeLayout(storedLayout.portrait, DEFAULT_PORTRAIT_LAYOUT),
           landscape: sanitizeLayout(storedLayout.landscape, DEFAULT_LANDSCAPE_LAYOUT),

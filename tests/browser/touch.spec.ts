@@ -110,8 +110,7 @@ test("el giroscopio mueve la vista en primera persona y en ningún otro sitio", 
   });
   await openMenu(page);
   await button(page, /^Ajustes/).click();
-  await page.getByRole("tab", { name: "Juego y pantalla" }).click();
-  await button(page, /^Controles/).click();
+  await page.getByRole("tab", { name: "Controles" }).click();
   const toggle = page.getByRole("switch", { name: /giroscopio/i });
   await toggle.click();
   await expect(toggle).toBeChecked();
@@ -132,4 +131,44 @@ test("el giroscopio mueve la vista en primera persona y en ningún otro sitio", 
   // Treinta grados a la derecha con el teléfono, treinta en la mirada.
   await expect.poll(() => run((e) => e.camp.act!.yaw)).toBeGreaterThan(before + 0.45);
   expect(await run((e) => e.camp.act!.yaw)).toBeLessThan(before + 0.6);
+});
+
+test("cada minijuego lleva su control: se elige en Controles, se recuerda y manda en la partida", async ({ page }) => {
+  type Inner = { raiseArcade(id: string): void; arcade: { x: number; yaw: number; update(dt: number): void } | null; helpers: unknown[] };
+  const run = <T,>(fn: (e: Inner) => T) => page.evaluate(`(${fn.toString()})(window.__engine)`) as Promise<T>;
+  const pose = (alpha: number, beta: number, gamma: number) => page.evaluate(([a, b, c]) => {
+    for (let i = 0; i < 4; i++) window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: a, beta: b, gamma: c }));
+  }, [alpha, beta, gamma]);
+  await page.addInitScript(() => Object.defineProperty(DeviceOrientationEvent, "requestPermission", { configurable: true, value: () => Promise.resolve("granted") }));
+  await openMenu(page);
+  await button(page, /^Ajustes/).click();
+  await page.getByRole("tab", { name: "Controles" }).click();
+  await button(page, /^Control de cada minijuego/).click();
+  const sheet = page.getByRole("dialog", { name: "Control de cada minijuego" });
+  await sheet.getByRole("button", { name: "Foto de aves: Giroscopio" }).click();
+  await expect(sheet.getByRole("button", { name: "Foto de aves: Giroscopio" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: "Hormigas: Giroscopio" })).toHaveAttribute("aria-pressed", "false");
+  await sheet.getByRole("tab", { name: "Mover" }).click();
+  await sheet.getByRole("button", { name: "Lluvia de uvas: Inclinar" }).click();
+  await expect(sheet.getByRole("button", { name: "Lluvia de uvas: Inclinar" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await button(page, /^Iniciar turno/).click();
+  await enterMode(page, /^Forestal/);
+  await expect.poll(() => run((e) => e.helpers.length)).toBeGreaterThan(1);
+
+  await run((e) => e.raiseArcade("grapes"));
+  await expect(page.locator(".act-layer")).toContainText("Inclina el teléfono");
+  const at = await run((e) => e.arcade!.x);
+  await pose(0, 45, 25);
+  await expect.poll(() => run((e) => e.arcade!.x)).toBeGreaterThan(at + 0.5);
+
+  // El giroscopio general está apagado: solo mira donde se pidió.
+  for (const [id, moves] of [["photo", true], ["ants", false]] as const) {
+    await page.evaluate((name) => (window as unknown as { __engine: Inner }).__engine.raiseArcade(name), id);
+    await pose(90, 60, 0);
+    const before = await run((e) => e.arcade!.yaw);
+    for (let a = 90; a >= 70; a -= 4) await pose(a, 60, 0);
+    if (moves) await expect.poll(async () => Math.abs(await run((e) => e.arcade!.yaw) - before)).toBeGreaterThan(0.1);
+    else { await page.waitForTimeout(700); expect(await run((e) => e.arcade!.yaw)).toBeCloseTo(before, 3); }
+  }
 });

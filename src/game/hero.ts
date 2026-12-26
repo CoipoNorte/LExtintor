@@ -11,6 +11,10 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
 export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
 export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora";
+/** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
+export const HERO_SCALE = 1;
+/** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
+export const HERO_CLOSE_UP = 1.26;
 export type HeroKind = "mouse" | "rabbit" | "fox";
 
 export interface HeroInfo {
@@ -172,7 +176,7 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
   marker.position.y = 0.03;
   marker.renderOrder = 3;
   rig.root.add(marker);
-  rig.root.scale.setScalar(1.24);
+  rig.root.scale.setScalar(HERO_SCALE);
   return {
     id,
     root: rig.root,
@@ -212,5 +216,6 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);
   const rig = createRat(mobile, id);
+  rig.root.scale.setScalar(HERO_SCALE);
   return { ...rig, id, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
 }

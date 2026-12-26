@@ -9,7 +9,8 @@ import {
   type LayoutProfile,
   type Orientation,
 } from "@/game/controls";
-import { CloseIcon, ExtinguisherIcon, JoystickIcon, MapIcon } from "./Icons";
+import { CheckIcon, ExtinguisherIcon, JoystickIcon, MapIcon, RestartIcon } from "./Icons";
+import { Choices, MenuAction, MenuHeader } from "./Menu";
 
 interface Props {
   layout: LayoutMap;
@@ -114,49 +115,16 @@ export default function LayoutEditor({
   });
 
   return createPortal(
-    <div className="overlay-in fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto scroll-thin bg-ink/75 px-3 py-4 backdrop-blur-[3px] md:items-center">
+    <div className="modal-screen overlay-in">
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Personalizar botones"
-        className="card-rise paper relative my-auto w-full max-w-[460px] rounded-[22px] border-2 border-ink/80 p-4 md:rounded-[26px]"
+        aria-label="Mover botones y mapa"
+        className="modal-card card-rise paper scroll-thin"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="eyebrow !text-fire-deep !opacity-85">Controles táctiles</p>
-            <h2 className="mt-0.5 font-display text-[24px] font-extrabold leading-none tracking-tight">
-              Personalizar botones
-            </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft/75">
-              Arrastra cada botón a su sitio. La posición se guarda según la orientación de la
-              pantalla y se adapta a cualquier resolución.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="icon-btn -mr-0.5 -mt-0.5 h-8 w-8 shrink-0 !rounded-full"
-            aria-label="Cerrar"
-          >
-            <CloseIcon className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          {(["portrait", "landscape"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => switchOrientation(option)}
-              aria-pressed={orientation === option}
-              className={cn(
-                "btn-chunky px-2 py-1.5 text-[13px]",
-                orientation === option ? "bg-fire text-cream" : "bg-cream text-ink"
-              )}
-            >
-              {option === "portrait" ? "Vertical" : "Horizontal"}
-            </button>
-          ))}
+        <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow="HUD" title="Mover botones y mapa" subtitle="Arrastra cada uno a su sitio." onClose={onClose} />
+        <div className="mt-3">
+          <Choices label="Orientación" columns={2} value={orientation} onChange={switchOrientation} options={[{ id: "portrait", label: "Vertical" }, { id: "landscape", label: "Horizontal" }]} />
         </div>
 
         <div className="mt-3 flex items-center justify-center rounded-2xl border border-ink/12 bg-ink/90 p-3">
@@ -252,9 +220,9 @@ export default function LayoutEditor({
           </div>
         </div>
 
-        <div className="mt-3 rounded-xl border border-ink/10 bg-cream/55 px-2.5 py-2">
+        <div className="mt-3 set-card">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-[14px] font-bold">Escala del minimapa</span>
+            <span className="set-name">Escala del minimapa</span>
             <span className="tabular font-mono text-[12px] font-bold text-ink-soft/75">
               {Math.round(profile.minimapScale * 100)}%
             </span>
@@ -271,28 +239,14 @@ export default function LayoutEditor({
           />
         </div>
 
-        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft/60">
+        <p className="set-note px-1">
           {orientation === "portrait"
             ? "Vista vertical: se aplica cuando el móvil está de pie."
             : "Vista horizontal: se aplica con el móvil girado o en pantalla completa horizontal."}
         </p>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/12 pt-3">
-          <button
-            type="button"
-            onClick={resetOrientation}
-            className="text-[12px] font-bold text-ink-soft/65 underline decoration-dotted underline-offset-2 hover:text-fire-deep"
-          >
-            Restaurar esta vista
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-chunky bg-ink px-5 py-2 text-[13px] text-cream"
-          >
-            Listo
-          </button>
-        </div>
+        <MenuAction variant="ghost" icon={RestartIcon} title="Restaurar valores" onClick={resetOrientation} className="mt-2" />
+        <MenuAction variant="primary" icon={CheckIcon} title="Listo" onClick={onClose} className="mt-2" />
       </div>
     </div>,
     document.body

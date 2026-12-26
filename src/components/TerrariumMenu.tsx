@@ -13,7 +13,7 @@ export default function TerrariumMenu({ onPlay, onVisit, onClose }: { onPlay: (i
         <MenuSection title="Jugar sin salir de la casona"><GamePicker games={LAND_GAMES} onPlay={onPlay} /></MenuSection>
         <MenuSection title="Ir al campamento y empezar"><VisitPicker onVisit={onVisit} /></MenuSection>
       </div>
-      <MenuAction icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
+      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
     </Modal>
   );
 }

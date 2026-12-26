@@ -3,7 +3,7 @@ import { Builder } from "./builder";
 import { CABIN_FURNITURE_KINDS, FURNITURE_LABELS } from "./furnitureLabels";
 import { buildFurniture } from "./furniture";
 import { FUTURE_CAST } from "./futureCast";
-import { createHero, HEROES, type HeroId } from "./hero";
+import { createHero, HERO_CLOSE_UP, HEROES, type HeroId } from "./hero";
 import { generateLevel, type FurnitureDef } from "./level";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
@@ -36,6 +36,7 @@ const SPEED: Partial<Record<StageAction, number>> = { walk: 0.4, run: 1 };
 
 export function heroModel(id: HeroId, mobile: boolean): StageModel {
   const rig = createHero(mobile, id);
+  rig.root.scale.setScalar(HERO_CLOSE_UP);
   rig.marker.visible = false;
   return {
     object: rig.root,

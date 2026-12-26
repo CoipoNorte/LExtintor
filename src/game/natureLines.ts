@@ -62,7 +62,10 @@ export const NATURE_LINES: Record<NatureTopic, string[]> = {
     "Cuidar no es no tocar nunca nada. Es saber qué tocas y a quién molestas.",
   ],
   datos: [
-    "¿Has oído hablar de Nube Negra? Es una empresa. Quieren poner aquí un centro de datos gigantesco.",
+    "¿Has oído hablar de Nube Oscura? Es la dueña del edificio de la ciudad. Quieren poner aquí un centro de datos gigantesco.",
+    "Ya tienen uno en la ciudad, y se incendia cada dos por tres. No cumplen ni una norma. ¿Y van a cuidar de un bosque?",
+    "El dinero se lo da Evilla Corporativa. Tienen gasolineras, camiones y una fundidora. Y muy mala conciencia, espero.",
+    "¿Ves ese brillo raro en el agua? La Fundidora tira ahí sus restos, río arriba. Primero pasa por una granja. Luego, por aquí.",
     "Necesitan sitio y agua para enfriar sus máquinas. El sitio es este bosque. El agua, la de este río.",
     "Chispa los oyó: si el bosque se quema «por accidente», nadie les va a decir que no. Eso es de gente malvada.",
     "Sin río se van los peces. Sin peces, las aves. Y luego nosotros. A eso ellos lo llaman «progreso».",

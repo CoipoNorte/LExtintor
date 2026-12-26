@@ -1,3 +1,5 @@
+import { LORE_TALK } from "./nubeLore";
+
 /**
  * Más charla para todos: cotilleos, sustos, manías y confidencias. Se
  * intercala con lo que ya decía cada cual, esté en el mapa que esté.
@@ -80,10 +82,21 @@ export const MORE_TALK: Record<string, string[]> = {
   Mora: ["Shh… este párrafo es buenísimo. Dame un segundo. …Ya. ¡Ay, no, que sigue!", "Hay un libro que nunca devuelven. Me da pena. Y mucha envidia."],
 };
 const plain = (name: string) => name.replace(/^Conej[oa] /, "");
-export const moreOf = (name: string): readonly string[] => MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? [];
+const mixed = new Map<string, readonly string[]>();
+/** Charla extra de alguien: lo suyo y, entre medias, lo que sabe de Nube Oscura. */
+export function moreOf(name: string): readonly string[] {
+  let out = mixed.get(name);
+  if (!out) {
+    const own = MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? [];
+    const lore = LORE_TALK[name] ?? LORE_TALK[plain(name)] ?? [];
+    out = Array.from({ length: Math.max(own.length, lore.length) }, (_, i) => [own[i], lore[i]]).flat().filter((line) => !!line);
+    mixed.set(name, out);
+  }
+  return out;
+}
 /** A quién pertenece cada lista de frases que no lleva su nombre. */
 const VOICES: Record<string, string> = {
-  "fox-chat": "Nickolai", "anya-chat": "Anya", "anya-life": "Anya", "lola-hello": "Lola", "flora-life": "Flora", olmo: "Olmo", sabina: "Sabina", calendula: "Caléndula", "bombero-chat": "Conejo Bombero", "instructor-chat": "Conejo Instructor",
+  "fox-chat": "Nickolai", "ranger-life": "Encino", "anya-chat": "Anya", "anya-life": "Anya", "lola-hello": "Lola", "flora-life": "Flora", olmo: "Olmo", sabina: "Sabina", calendula: "Caléndula", "bombero-chat": "Conejo Bombero", "instructor-chat": "Conejo Instructor",
 };
 /** Mete lo nuevo entre lo de siempre, sin tocar la primera frase. */
 export function weave(key: string, lines: readonly string[]): readonly string[] {

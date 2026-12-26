@@ -231,6 +231,15 @@ export function MapIcon(props: IconProps) {
   );
 }
 
+export function BackpackIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 10.500a7 7 0 0 1 14 0V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" />
+      <path d="M9 4V3.500A1.500 1.500 0 0 1 10.500 2h3A1.500 1.500 0 0 1 15 3.500V4M8.500 21v-5.500a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V21M9 10h6" />
+    </svg>
+  );
+}
+
 export function CloseIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

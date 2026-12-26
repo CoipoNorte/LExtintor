@@ -144,7 +144,7 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
         )}
       </div>
       {message && <p role="status" className={message.ok ? "debug-note" : "debug-note is-bad"}>{message.message} Focos activos: {hud.activeFires}.</p>}
-      <MenuAction icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
+      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
       <ResetData />
     </Modal>
   );

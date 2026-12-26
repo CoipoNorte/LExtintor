@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { sideLean } from "../gyro";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 import { buildBee } from "./critters";
 
@@ -57,29 +56,8 @@ export class BeeHop extends Arcade {
     this.addPad(this.last);
     while (this.last.y < 12) this.grow();
     this.camera.position.set(0, this.view, 11.5);
-    const steer = host.beeSteer ?? "drag";
-    this.hint = steer === "touch" ? "Mantén pulsado el lado al que quieras ir." : steer === "tilt" ? "Inclina el teléfono a los lados." : "Llévala a los lados: arrastra o usa las flechas.";
-    this.hint += " El centro de la flor da más miel.";
-    if (steer === "tilt") window.addEventListener("deviceorientation", this.onLean, true);
+    this.hint = "Llévala a los lados: arrastra o usa las flechas. El centro de la flor da más miel.";
     this.say("Las abejas no se pierden: se orientan por el sol. Tú, por las flores.");
-  }
-
-  /** Inclinación del teléfono hacia la derecha, de −1 a 1. */
-  private lean = 0;
-  private readonly onLean = (event: DeviceOrientationEvent) => {
-    if (event.beta == null || event.gamma == null) return;
-    const lean = clamp(sideLean(event.beta, event.gamma, window.screen.orientation?.angle ?? 0) / 0.36, -1, 1);
-    this.lean = Math.abs(lean) < 0.08 ? 0 : lean;
-  };
-  dispose() {
-    window.removeEventListener("deviceorientation", this.onLean, true);
-    super.dispose();
-  }
-  /** Hacia dónde se la lleva, de −1 a 1. Las flechas valen siempre. */
-  private get steer() {
-    const { input, host } = this;
-    const push = host.beeSteer === "touch" && input.held && input.at ? Math.sign(input.at.x) : host.beeSteer === "tilt" ? this.lean : 0;
-    return clamp(input.move.x + push, -1, 1);
   }
 
   private addPad(pad: Pad) {
@@ -119,8 +97,8 @@ export class BeeHop extends Arcade {
       this.bee.root.visible = false;
       return;
     }
-    const { steer } = this;
-    at.x += steer * BEE.speed * dt + (host.beeSteer === "touch" || host.beeSteer === "tilt" ? 0 : input.drag.x * 8);
+    const steer = clamp(input.move.x, -1, 1);
+    at.x += steer * BEE.speed * dt + input.drag.x * 8;
     // Sale por un lado y entra por el otro.
     if (at.x > BEE.half + 0.3) at.x = -BEE.half - 0.3;
     if (at.x < -BEE.half - 0.3) at.x = BEE.half + 0.3;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createHero, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
+import { createHero, HERO_CLOSE_UP, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import type { RatPose } from "./rat";
 
 export type CinematicKind = "intro" | "roof";
@@ -132,6 +132,7 @@ export class Cinematic3D {
 
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 320);
     this.rig = createHero(this.mobile, skin);
+    this.rig.root.scale.setScalar(HERO_CLOSE_UP);
     this.hero = heroInfo(skin).kind;
     this.rig.marker.visible = false;
     this.rig.root.visible = false;

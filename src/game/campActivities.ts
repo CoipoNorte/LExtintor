@@ -357,6 +357,8 @@ export class CampLife {
 
   /** Se está mirando con los ojos del personaje y se puede girar la vista. */
   get gazing() { return this.firstPerson && (this.phase !== "act" || !!this.act?.gaze); }
+  /** Qué se mira, para saber su control. */
+  get gazeId(): "archery" | "tower" | "clouds" { return this.phase === "bow" ? "archery" : this.phase === "watch" ? "tower" : "clouds"; }
   /** Giro de la mirada en radianes (derecha y arriba): lo manda el giroscopio. */
   turnGaze(yaw: number, pitch: number) {
     if (!this.gazing) return;

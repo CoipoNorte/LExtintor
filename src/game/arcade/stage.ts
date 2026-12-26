@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { ActivityHud } from "../campActivities";
 import type { Builder } from "../builder";
 import type { CoinBag } from "../casino";
-import type { BeeSteer } from "../controls";
+import { MODE_HINT, type GameMode } from "../gameControls";
 import type { HeroId, HeroKind } from "../hero";
 import { mergeSolid } from "../mergeSolid";
 import type { RabbitCostume } from "../npc";
@@ -28,8 +28,8 @@ export interface ArcadeHost {
   bell: () => void;
   buzz: (pattern: number | number[]) => void;
   speak: (ch: string) => void;
-  /** Cómo se lleva a la abeja, según Controles. */
-  beeSteer?: BeeSteer;
+  /** Control elegido para este juego. */
+  mode?: GameMode;
   /** Qué se fotografía. */
   subject?: number;
   /** Lo que se gana jugando y se lleva al mundo. */
@@ -152,7 +152,7 @@ export abstract class Arcade {
     const { voice } = this;
     return {
       kind: "arcade", active: true, view: "bow",
-      hint: this.over ? null : this.hint,
+      hint: this.over ? null : (this.time < 4.5 && MODE_HINT[this.host.mode ?? "drag"]) || this.hint,
       action: this.over ? "Otra vez" : this.action(),
       leave: this.over ? this.id === "carrots" ? "Volver a la huerta" : this.id === "grapes" ? "Volver al viñedo" : this.id === "ants" ? "Levantarse" : LEAVE[this.id] ?? "Volver al sendero" : "Dejarlo",
       result: this.result, arrows: null, aim: this.over ? null : this.aim(),

@@ -8,8 +8,11 @@ export const TOP_FLOOR = 30;
 export type Era = "classic" | "corporate" | "executive";
 export const eraOf = (floor: number): Era => (floor <= 10 ? "classic" : floor <= 20 ? "corporate" : "executive");
 export const ERA_INTRO: Partial<Record<number, string>> = {
-  11: "Aquí la luz parpadea y todo huele a café. Bienvenido a la corporación.",
-  21: "Mármol, cristal y una alfombra que se traga los pasos. La planta noble.",
+  2: "Una placa junto al ascensor: «Propiedad de Nube Oscura. Prohibido quejarse».",
+  6: "Huele a cable caliente. Nube Oscura lleva años sin pasar una inspección.",
+  11: "Aquí la luz parpadea y todo huele a café. Bienvenido a la corporación: nadie recuerda su hora de salida.",
+  21: "Mármol, cristal y una alfombra que se traga los pasos. La planta noble: aquí Nube Oscura decide qué se quema.",
+  26: "Un mapa del Forestal con una equis roja. Aquí se reúnen con Evilla Corporativa.",
   30: "El último piso. Más arriba solo queda la azotea.",
 };
 /** Menos luz en la corporación; la planta noble brilla. */

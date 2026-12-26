@@ -12,7 +12,7 @@ const INK = "#3a2c21";
  * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
  * los extintores); ampliado añade nombres de sala y muebles.
  */
-export default function Minimap({ hud, level, heroColor, expanded = false, layers, onPicnic, zoom = false }: {
+export default function Minimap({ hud, level, heroColor, expanded = false, layers, onPicnic, view }: {
   hud: HudState;
   level: LevelInfo | null;
   heroColor: string;
@@ -20,8 +20,8 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   /** Capas a la vista en el mapa grande. */
   layers?: ReadonlySet<MapLayer>;
   onPicnic?: (id: string) => void;
-  /** Mitad del mapa, alrededor de quien juega. */
-  zoom?: boolean;
+  /** Trozo a la vista: centro y aumento. Sin él, el plano entero. */
+  view?: { x: number; y: number; z: number };
 }) {
   const width = level?.width ?? 26;
   const depth = level?.depth ?? 19.5;
@@ -31,7 +31,10 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   const X = (x: number) => (x + width / 2) * k;
   const Y = (z: number) => (z - (level?.centerZ ?? 0) + depth / 2) * k;
   // Los símbolos miden lo mismo en cualquier mapa; en pequeño, el doble.
-  const u = expanded ? 1 : 1.5;
+  // Al acercar crecen menos que el plano: así se separan los que estaban amontonados.
+  const near = view?.z ?? 1;
+  const shrink = near ** -0.7;
+  const u = expanded ? shrink : 1.5;
   const size = expanded ? 1 : 1.85;
   /** Una etiqueta junto al muro no debe cortarse con el borde del plano. */
   const inside = (v: number, half: number, max: number) => Math.min(max - half, Math.max(half, v));
@@ -46,7 +49,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   return (
-    <svg viewBox={zoom ? `${inside(X(hud.playerX), W / 4, W) - W / 4} ${inside(Y(hud.playerZ), H / 4, H) - H / 4} ${W / 2} ${H / 2}` : `-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
+    <svg viewBox={view ? `${view.x - (W + 8) / near / 2} ${view.y - (H + 8) / near / 2} ${(W + 8) / near} ${(H + 8) / near}` : `-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
       {level?.trails?.map((line, i) => (
@@ -124,23 +127,24 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
         </g>
       ))}
       {expanded && level?.marks?.filter((mark) => !layers || layers.has(mark.group)).map((mark) => (
-        <g key={mark.id} transform={at(mark.x, mark.z, zoom ? 0.32 : 0.5)}><title>{mark.name}</title><MapGlyph icon={mark.icon} color={GROUP_COLOR[mark.group]} /></g>
+        <g key={mark.id} transform={at(mark.x, mark.z, 0.5 * shrink)}><title>{mark.name}</title><MapGlyph icon={mark.icon} color={GROUP_COLOR[mark.group]} />
+          {near >= 2.6 && <text y="13.4" textAnchor="middle" fontSize="6.4" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="2" paintOrder="stroke">{mark.name}</text>}</g>
       ))}
       {expanded && level?.landmarks?.map((mark) => (
-        <text key={mark.name} x={X(mark.x)} y={Y(mark.z)} textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="2" paintOrder="stroke">{mark.name}</text>
+        <text key={mark.name} x={X(mark.x)} y={Y(mark.z)} textAnchor="middle" fontSize={6 * shrink} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={2 * shrink} paintOrder="stroke">{mark.name}</text>
       ))}
       {(expanded && layers && !layers.has("picnic") ? [] : hud.picnics).filter((p) => expanded || !p.muted).map((p) => (
-        <g key={p.id} transform={at(p.x, p.z, expanded ? zoom ? 0.45 : 0.72 : 0.9)} className={onPicnic && "map-basket"} opacity={p.muted ? 0.45 : 1} role={onPicnic && "button"} tabIndex={onPicnic && 0}
+        <g key={p.id} transform={at(p.x, p.z, expanded ? 0.72 * shrink : 0.9)} className={onPicnic && "map-basket"} opacity={p.muted ? 0.45 : 1} role={onPicnic && "button"} tabIndex={onPicnic && 0}
           aria-label={p.muted ? "Volver a marcar este pícnic" : "Quitar la marca de este pícnic"} onClick={onPicnic && (() => onPicnic(p.id))} onKeyDown={onPicnic && ((event) => { if (event.key === "Enter") onPicnic(p.id); })}>
           <title>{p.muted ? "Pícnic servido, sin marca" : "Pícnic servido"}</title><circle r="13" fill="transparent" /><MapGlyph icon="picnic" color="#fff" />
         </g>
       ))}
       {expanded && (!layers || layers.has("folk")) && hud.folk?.map((who, i) => (
-        <g key={i} transform={at(who.x, who.z, zoom ? 0.34 : 0.56)}><title>{who.name}</title><FolkFace {...who} />
+        <g key={i} transform={at(who.x, who.z, 0.56 * shrink)}><title>{who.name}</title><FolkFace {...who} />
           {!/Campista|^Bombero/.test(who.name) && <text y="10.6" textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{who.name}</text>}</g>
       ))}
-      {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 0.8 : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
-      <g transform={at(hud.playerX, hud.playerZ)}>
+      {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 0.8 * shrink : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
+      <g transform={at(hud.playerX, hud.playerZ, view ? shrink : undefined)}>
         <title>Tú</title>
         <circle r="5.4" fill="#fff" opacity="0.75" />
         <circle r="3.9" fill={heroColor} stroke={INK} strokeWidth="1.3" />

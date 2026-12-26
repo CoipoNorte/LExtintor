@@ -9,7 +9,7 @@ import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
 import Minimap from "./Minimap";
 import { HAUL_NAMES } from "@/game/landLines";
-import { BugIcon, ClockIcon, HaulIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "./Icons";
+import { BackpackIcon, BugIcon, ClockIcon, HaulIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "./Icons";
 
 export interface ToastItem {
   id: number;
@@ -27,6 +27,7 @@ interface GameHudProps {
   prefs: HudPrefs;
   onPause: () => void;
   onOpenMap: () => void;
+  onOpenBag: () => void;
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -173,7 +174,7 @@ function DuelScore({ duel }: { duel: DuelHud }) {
 }
 
 export default function GameHud({
-  hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, fullscreenSupported, isFullscreen, onToggleFullscreen,
+  hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, onOpenBag, fullscreenSupported, isFullscreen, onToggleFullscreen,
   debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
 }: GameHudProps) {
   const goalText = objective(hud);
@@ -214,6 +215,9 @@ export default function GameHud({
       {scenario && !scenario.duel && level?.landmarks && (
         <button type="button" className="hud-btn" onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
       )}
+      {scenario && !scenario.duel && (
+        <button type="button" className="hud-btn" onClick={onOpenBag} aria-label="Abrir mochila" title="Abrir mochila (I)"><BackpackIcon className="h-3.5 w-3.5" /></button>
+      )}
       <button type="button" className="hud-btn" onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
     </div>
   );
@@ -227,7 +231,7 @@ export default function GameHud({
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
       <div className="hud-column" style={{
-        maxWidth: `calc((100% - ${scenario ? level?.landmarks ? "146px" : "108px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
+        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
         transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (

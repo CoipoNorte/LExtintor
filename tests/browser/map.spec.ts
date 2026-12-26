@@ -29,6 +29,25 @@ test("el mapa del Forestal es en directo: iconos, canastas que se quitan y el Ma
   expect(await engine(page, (e) => ({ ...e.player }))).toMatchObject({ x: from.x, z: from.z });
   await map.getByRole("button", { name: "Quitar la marca de este pícnic" }).click();
   await expect(map.getByRole("button", { name: "Volver a marcar este pícnic" })).toBeVisible();
+  // Se acerca con botones y rueda, se arrastra y se vuelve al plano entero.
+  const view = async () => (await map.locator(".map-window svg").getAttribute("viewBox"))!.split(" ").map(Number);
+  const whole = await view();
+  await map.getByRole("button", { name: "Acercar" }).click();
+  await map.getByRole("button", { name: "Ir a donde estoy" }).click();
+  const close = await view();
+  expect(close[2]).toBeLessThan(whole[2] / 2.9);
+  await expect(map.locator(".map-window svg text", { hasText: "Fogata" }).first()).toBeAttached();
+  await map.locator(".map-window").scrollIntoViewIfNeeded();
+  const area = (await map.locator(".map-window").boundingBox())!;
+  await page.mouse.move(area.x + area.width / 2, area.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width / 2 - 90, area.y + 60, { steps: 5 });
+  await page.mouse.up();
+  expect((await view())[0]).toBeGreaterThan(close[0] + 3);
+  await page.mouse.wheel(0, -120);
+  await expect.poll(async () => (await view())[2]).toBeLessThan(close[2]);
+  await map.getByRole("button", { name: "Ver todo el mapa" }).click();
+  expect(await view()).toEqual(whole);
   await engine(page, (e) => { e.mate = "lola"; e.lolaMap.time = 119.5; });
   await expect(map.getByText("Mapa de Lola")).toBeVisible();
   for (const name of ["Lola", "Olmo", "Anya"]) expect(await map.locator("svg title", { hasText: name }).count(), name).toBeGreaterThan(0);

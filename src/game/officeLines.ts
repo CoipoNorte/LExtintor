@@ -1,3 +1,4 @@
+import { NUBE_MAILS, NUBE_WORK } from "./nubeLore";
 import type { TentTheme } from "./tentLevel";
 
 /** Textos de la oficina en calma: libros, tareas, pequeños gestos y el fantasma. */
@@ -43,8 +44,7 @@ export const POSTER_LESSONS: Record<"A" | "B" | "C" | "D" | "K", string> = {
 export const MAILS = [
   "Asunto: Simulacro del jueves. Traed zapatos cómodos.", "Asunto: ¿Quién se comió mi zanahoria? Tercer aviso.",
   "Asunto: Gracias. Solo eso. Gracias.", "Asunto: Revisión de extintores al día. Firmado, Olga.",
-  "Asunto: Hoy se sale a la hora. Es una orden bonita.", "Tienes 312 correos sin leer. Pueden esperar.",
-];
+  "Asunto: Hoy se sale a la hora. Es una orden bonita.", "Tienes 312 correos sin leer. Pueden esperar.", ...NUBE_MAILS];
 export const CALM_THOUGHTS = [
   "Un peón también cruza el tablero, paso a paso.", "Respirar. Mirar. Mover. En ese orden.",
   "No hace falta ver toda la partida. Basta con la próxima jugada.", "Hay silencio. Hoy, eso ya es ganar.",
@@ -63,8 +63,7 @@ export const WORK_LINES = [
   "Aún queda trabajo pendiente. Por suerte, también quedamos nosotros.", "Mi lista decía «apagar el ordenador». Casi se nos va la mano.",
   "Hoy trabajo con la puerta despejada y la salida a la vista. Se piensa mejor.", "Vuelvo a mi puesto. El café está frío, y mira, me alegro.",
   "Si me concentro mucho, no me tiemblan las patas. Funciona.", "He desenchufado lo que no uso. Me siento la persona más responsable del piso.",
-  "¡Sube tranquilo! Nosotros nos ocupamos de que esto vuelva a parecer una oficina.", "Un paso, una carpeta, otro paso. Así se vuelve a la normalidad.",
-];
+  "¡Sube tranquilo! Nosotros nos ocupamos de que esto vuelva a parecer una oficina.", "Un paso, una carpeta, otro paso. Así se vuelve a la normalidad.", ...NUBE_WORK.classic];
 
 /** El tipo de la sábana. Cada aparición, tres intentos de asustar. */
 export const BUU_LINES = ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me voy."];

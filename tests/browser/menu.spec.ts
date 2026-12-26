@@ -1,21 +1,19 @@
 import type { Page } from "@playwright/test";
 import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test, enterMode } from "./helpers";
 
-/** Ajustes → Juego y pantalla → Controles, desde la portada o la pausa. */
+/** Ajustes → Controles, desde la portada o la pausa. */
 async function openControls(page: Page) {
   await button(page, "Ajustes").click();
-  await page.getByRole("tab", { name: "Juego y pantalla" }).click();
-  await button(page, /^Controles/).click();
+  await page.getByRole("tab", { name: "Controles" }).click();
 }
 
 test("reasignar una tecla funciona al momento y se conserva", async ({ page }) => {
   await startRun(page);
   await pause(page);
   await openControls(page);
-  const dialog = page.getByRole("dialog", { name: "Controles" });
+  const dialog = page.getByRole("dialog", { name: "Ajustes" });
   await dialog.getByRole("button", { name: "Espacio" }).click();
   await page.keyboard.press("KeyK");
-  await dialog.getByRole("button", { name: "Listo" }).click();
   await page.getByRole("dialog", { name: "Ajustes" }).getByRole("button", { name: "Cerrar" }).click();
   await button(page, /^Seguir jugando/).click();
   await page.evaluate(() => {
@@ -128,6 +126,7 @@ test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de
 
 test("el mapa pausa la partida y se cierra con Tab", { tag: "@clave" }, async ({ page }) => {
   await startRun(page);
+  await expect(button(page, "Abrir mochila")).toHaveCount(0);
   await button(page, "Abrir mapa").click();
   await expect(page.getByRole("dialog", { name: "Mapa del piso" })).toBeVisible();
   const elapsed = (await savedRun(page))!.elapsed;
@@ -181,4 +180,33 @@ test.describe("con dibujo real", () => {
     }));
     expect(colors, "colores distintos en el escenario").toBeGreaterThan(20);
   });
+});
+
+test("Ajustes se reparte en seis apartados y cada cosa está en el suyo", async ({ page }) => {
+  await openMenu(page);
+  await button(page, "Ajustes").click();
+  const box = page.getByRole("dialog", { name: "Ajustes" });
+  await expect(box.getByRole("tab")).toHaveText(["Sonido", "Pantalla", "Juego", "Controles", "HUD", "Vista"]);
+  const open = (name: string) => box.getByRole("tab", { name, exact: true }).click();
+  await expect(box.getByRole("switch", { name: "Música" })).toBeVisible();
+  await open("Pantalla");
+  await box.getByRole("button", { name: /^30 fps/ }).click();
+  await open("Juego");
+  await expect(box.getByRole("switch", { name: /Modo debug/ })).toBeVisible();
+  // Restaurar los controles no toca lo que se ajusta en otro apartado.
+  await open("Controles");
+  await box.getByRole("button", { name: "Restaurar valores" }).click();
+  await open("Pantalla");
+  await expect(box.getByRole("button", { name: /^30 fps/ })).toHaveAttribute("aria-pressed", "true");
+  await open("HUD");
+  await expect(box.getByRole("slider", { name: "Tamaño barra" })).toBeVisible();
+  await box.getByRole("button", { name: /^Mover botones y mapa/ }).click();
+  await expect(page.getByRole("dialog", { name: "Mover botones y mapa" })).toBeVisible();
+  // Queda por delante: se puede tocar.
+  await page.getByRole("dialog", { name: "Mover botones y mapa" }).getByRole("button", { name: "Horizontal" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Mover botones y mapa" })).toHaveCount(0);
+  await expect(box).toBeVisible();
+  await open("Vista");
+  await expect(box.getByRole("radio")).toHaveCount(5);
 });
