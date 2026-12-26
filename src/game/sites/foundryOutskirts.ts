@@ -11,7 +11,7 @@ export const CHISPIN_LOOK = look({ species: "goat", fur: "#f0dcc0", light: "#fff
 
 export const FOUNDRY_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0xfd1a,
-  bare: [{ x: 0, z: 0, w: 48, d: 36 }, { x: -12, z: 21.6, w: 88, d: 4.4 }, { x: -3, z: 41, w: 15, d: 9 }],
+  bare: [{ x: 0, z: -11, w: 21, d: 11 }, { x: 0, z: 4, w: 18, d: 18 }, { x: 0, z: 4, w: 21, d: 11 }, { x: 0, z: 17, w: 4.6, d: 5.4 }, { x: 17, z: -10, w: 7.4, d: 6 }, { x: -17.4, z: -11.4, w: 7.4, d: 3.4 }, { x: -12, z: 21.6, w: 88, d: 4.4 }, { x: -3, z: 41, w: 15, d: 9 }],
   map: {
     kind: "trail",
     streams: [
@@ -24,6 +24,8 @@ export const FOUNDRY_OUT: Outskirts = {
       // Al norte: de los moldes a los cerros de escoria, con puente al este.
       [[20, -18.8], [20, -24], [12, -29], [0, -30], [-13, -29], [-25, -31], [-37, -31]], [[12, -29], [22, -30], [32.6, -29], [42, -29], [47, -20], [46, -6], [42.6, 4], [36.2, 4], [24.7, 1.4]],
       [[42.6, 4], [46, 15], [49, 28], [50, 41]],
+      // Por dentro: la plaza recoge todos los caminos, y uno rodea el edificio.
+      [[20, -18.8], [13, -16.4], [12.6, -5], [10, 0.6]], [[24.7, 1.4], [18, 0], [10.4, 2]], [[-24.7, 0.6], [-16, -1.6], [-10.4, 2]], [[20, -18.8], [4, -18.4], [-12.4, -16.4], [-12.6, -4], [-10, 0.6]], [[-9.6, 9.6], [-17, 12.4], [-22, 19]], [[9.6, 9.6], [18, 11.6], [20, 19]],
       // Al oeste: las lomas de cobre.
       [[-25, -31], [-33, -21], [-32, -8], [-31, 0.6], [-24.7, 0.6]], [[-32, -8], [-41, -9], [-48, -2], [-46, 9], [-38, 15], [-34, 19]],
       // Al sur: el Barrio Yunque y la poza.
@@ -54,10 +56,10 @@ export const FOUNDRY_OUT: Outskirts = {
   ],
   fires: [[-49.6, -44], [50, -44]],
   marks: [
-    { name: "Fundidora", x: 0, z: -2 }, { name: "Barrio Yunque", x: -14, z: 47 }, { name: "Poza del Cobrizo", x: 38, z: 39 }, { name: "Cerros de Escoria", x: 2, z: -43 },
+    { name: "La nave", x: 0, z: -11 }, { name: "Plaza del Engranaje", x: 0, z: 5 }, { name: "Barrio Yunque", x: -14, z: 47 }, { name: "Poza del Cobrizo", x: 38, z: 39 }, { name: "Cerros de Escoria", x: 2, z: -43 },
     { name: "Lomas de Cobre", x: -44, z: -11 }, { name: "Pozo Viejo", x: -42, z: -40 }, { name: "Otra orilla", x: 46, z: -24 },
   ],
-  grow: { tree: 110, rock: 44, undergrowth: 400, flower: 480 },
+  grow: { tree: 150, rock: 52, undergrowth: 560, flower: 720 },
   folk: [
     { name: "Remanso", job: "Barquero del Cobrizo", x: 27.4, z: 41, roams: true, look: look({ species: "beaver", fur: "#8a6a50", light: "#eadac0", mark: "#5c4433", eyes: "sleepy", brows: 0, girth: 1.12, outfit: "stripes", cloth: "#3f8f86", trim: "#fff6e4", head: "straw", headColor: "#d9b56a", gear: ["scarf"], tempo: 0.75 }), lines: [
       "El río se llama Cobrizo por la puesta de sol. Era un piropo, no una receta.",

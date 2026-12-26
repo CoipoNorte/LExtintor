@@ -20,7 +20,7 @@ export class Ceiling {
     this.group.visible = false;
     const { palette } = level;
     // Con terreno alrededor, el techo cubre solo el edificio.
-    const { w, d } = level.hull ?? { w: level.width, d: level.depth };
+    const { width: w, depth: d } = level;
     const top = style === "tent" ? CEILING.eave : CEILING[style];
     const lift: Array<[number, number, number, number, number, number]> = [];
     const bands: typeof lift = [];

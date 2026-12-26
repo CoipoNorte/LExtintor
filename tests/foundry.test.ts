@@ -12,8 +12,8 @@ import { groundLayers, siteOf } from "../src/game/sites";
 import { POUR, SiteLife } from "../src/game/sites/siteLife";
 import { canExtinguish } from "../src/game/extinguishers";
 
-const level = generateScenarioLevel("fundidora");
-const site = siteOf("fundidora")!;
+const level = generateScenarioLevel("fundidora", "nave");
+const site = siteOf("fundidora", "nave")!;
 const solids = levelColliders(level);
 const { center } = SCENARIO_FOUNDRY;
 

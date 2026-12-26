@@ -24,7 +24,9 @@ export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sa
   | "archive" | "maquette"
   /** Alrededores de los mapas de trabajo. */
   | "home" | "windmill" | "solar" | "haybale" | "reeds" | "culvert" | "netpost" | "mural"
-  | "market" | "greenhouse" | "compost" | "dish" | "telescope" | "slag" | "minecart" | "belltower";
+  | "market" | "greenhouse" | "compost" | "dish" | "telescope" | "slag" | "minecart" | "belltower"
+  /** Fachadas y adornos de los mundos abiertos. */
+  | "shopfront" | "garagefront" | "dinerfront" | "datafront" | "forgefront" | "streetlamp" | "flowerbed" | "fountain" | "parasol" | "busgarden" | "fibertree" | "gearflower" | "bunting" | "doorway";
 
 export interface FurnitureDef {
   id: string;
@@ -212,8 +214,10 @@ export interface LevelDef {
   brooks?: StreamDef[];
   /** La Pradera, al sur del Forestal y en su mismo mapa. */
   meadow?: WildMap;
-  /** Medidas del edificio, cuando el mapa sigue por fuera. */
-  hull?: { w: number; d: number };
+  /** Interior de un mapa de trabajo: cuál de sus salas es. */
+  wing?: string;
+  /** Puertas a otra escena: `to` es la sala, o nada para salir a la calle. */
+  doors?: Array<{ x: number; z: number; label: string; to: string | null }>;
   /** Alrededores de un mapa de trabajo: sus aguas y caminos, y lo que está asfaltado. */
   outside?: WildMap;
   bare?: Rect[];
@@ -278,6 +282,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
   furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
   home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio", market: "puesto del mercado", greenhouse: "invernadero", compost: "compostera", dish: "antena", telescope: "telescopio", slag: "montón de escoria", minecart: "vagoneta", belltower: "campanario",
+  shopfront: "minimarket", garagefront: "taller", dinerfront: "restaurante", datafront: "centro de datos", forgefront: "fundidora", streetlamp: "farola", flowerbed: "arriate", fountain: "fuente", parasol: "mesa con sombrilla", busgarden: "autobús jardín", fibertree: "árbol de fibra", gearflower: "flor de chatarra", bunting: "guirnalda", doorway: "puerta",
 };
 const COLS = 4;
 const ROWS = 3;
@@ -939,7 +944,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds", "doorway",
 ]);
 
 /**
@@ -984,7 +989,7 @@ const COLLIDER_SCALE: Partial<Record<FurnitureKind, number>> = {
 export function furnitureCollider(f: FurnitureDef): Rect | null {
   if (PASSABLE_KINDS.has(f.kind) || f.elevation !== undefined) return null;
   // Los postes de los arcos van aparte: por el medio se pasa.
-  if (f.kind === "arch") return null;
+  if (f.kind === "arch" || f.kind === "bunting") return null;
   // De la cancha solo estorba la red.
   if (f.kind === "court") return { x: f.x, z: f.z, w: 0.16, d: f.d };
   const bounds = furnitureBounds(f);
@@ -1009,7 +1014,7 @@ function bridgeRails(level: LevelDef): Rect[] {
 export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...bridgeRails(level),
-    ...level.furniture.filter((f) => f.kind === "arch").flatMap(archPosts),
+    ...level.furniture.filter((f) => f.kind === "arch" || f.kind === "bunting").flatMap(archPosts),
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),

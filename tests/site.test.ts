@@ -28,7 +28,7 @@ describe("mapa de la Gasolinera", () => {
   });
 
   it("los pasillos no aprietan", () => {
-    expect(checkScenarioClearance(level).violations).toEqual([]);
+    for (const wing of ["tienda", "taller"]) expect(checkScenarioClearance(generateScenarioLevel("gasolinera", wing), 1.1).violations).toEqual([]);
   });
 
   it("vecinos, clientes, riesgos y extintores tienen sitio libre", () => {
@@ -50,7 +50,7 @@ describe("mapa de la Gasolinera", () => {
   it("todos los muebles nuevos se dibujan", () => {
     const builder = new Builder(false);
     for (const [kind, build] of Object.entries(SITE_FURNITURE)) {
-      const f = level.furniture.find((item) => item.kind === kind);
+      const f = [level, ...["tienda", "taller"].map((wing) => generateScenarioLevel("gasolinera", wing))].flatMap((l) => l.furniture).find((item) => item.kind === kind);
       expect(f, `${kind} está en el mapa`).toBeDefined();
       const g = new THREE.Group();
       build(builder, g, f!);

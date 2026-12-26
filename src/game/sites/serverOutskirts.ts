@@ -11,7 +11,7 @@ export const COMETA_LOOK = look({ species: "koala", fur: "#9fa8b8", light: "#f1f
 
 export const SERVER_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0xdc1a,
-  bare: [{ x: 0, z: 0, w: 48, d: 36 }, { x: 12, z: 21.6, w: 88, d: 4.4 }, { x: 2, z: 41, w: 15, d: 9 }],
+  bare: [{ x: 0, z: -11, w: 21, d: 11 }, { x: 0, z: 4, w: 18, d: 18 }, { x: 0, z: 4, w: 21, d: 11 }, { x: 0, z: 17, w: 4.6, d: 5.4 }, { x: 17.6, z: -11.4, w: 8, d: 3.4 }, { x: 12, z: 21.6, w: 88, d: 4.4 }, { x: 2, z: 41, w: 15, d: 9 }],
   map: {
     kind: "trail",
     streams: [
@@ -24,6 +24,8 @@ export const SERVER_OUT: Outskirts = {
       // Al norte: el bosque de lengas y la laguna.
       [[-9, -18.8], [-9, -24], [-8, -29], [-20, -31], [-31.8, -30], [-41, -29], [-47, -20], [-46, -6], [-42, 3], [-35.6, 3], [-24.7, 3]],
       [[-8, -29], [6, -31], [18, -30], [30, -31], [37, -30.6]],
+      // Por dentro: la plaza recoge todos los caminos, y uno rodea el edificio.
+      [[-9, -18.8], [-12.4, -14], [-12.6, -4], [-10, 1.6]], [[-24.7, 3], [-16, 3.6], [-10.4, 3.4]], [[24.7, -1.2], [18, 0], [10.4, 2]], [[-9, -18.8], [3, -17.8], [13, -15], [12.4, -6], [10, 0]], [[-9.6, 9.6], [-17, 12.4], [-20, 19]], [[9.6, 9.6], [18, 11.6], [24, 19]],
       // Al este: la loma del observatorio.
       [[30, -31], [33, -20], [32, -8], [31, -1], [24.7, -1.2]], [[32, -8], [41, -9], [47, -3], [46, 8], [38, 14], [34, 19]],
       // Al sur: la Colonia Antena y la orilla.
@@ -55,10 +57,10 @@ export const SERVER_OUT: Outskirts = {
   ],
   fires: [[49, -44], [-50, -44]],
   marks: [
-    { name: "Centro de datos", x: 0, z: -2 }, { name: "Colonia Antena", x: 14, z: 47 }, { name: "Embalse", x: -38, z: 38.8 }, { name: "Bosque de lengas", x: -4, z: -40 },
+    { name: "Nube Oscura", x: 0, z: -11 }, { name: "Plaza de Fibra", x: 0, z: 5 }, { name: "Colonia Antena", x: 14, z: 47 }, { name: "Embalse", x: -38, z: 38.8 }, { name: "Bosque de lengas", x: -4, z: -40 },
     { name: "Observatorio", x: 43, z: -10 }, { name: "Laguna Espejo", x: 41, z: -41 }, { name: "Vega", x: -46, z: -10 },
   ],
-  grow: { tree: 125, rock: 34, undergrowth: 430, flower: 540 },
+  grow: { tree: 165, rock: 42, undergrowth: 580, flower: 800 },
   folk: [
     { name: "Compuerta", job: "Guarda del embalse", x: -26.4, z: 40.6, roams: true, look: look({ species: "beaver", fur: "#7a5a40", light: "#e8d2b2", mark: "#50382a", eyes: "stern", brows: 1, girth: 1.12, outfit: "vest", cloth: "#e0a23a", trim: "#2f5f8a", head: "cap", headColor: "#2f5f8a", gear: ["badge"], tempo: 0.85 }), lines: [
       "Este embalse bajó dos metros en un año. No llovió menos: enfriaron más.",

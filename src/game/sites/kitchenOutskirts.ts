@@ -11,7 +11,7 @@ export const PEPINO_LOOK = look({ species: "fox", fur: "#e58a45", light: "#fff3e
 
 export const KITCHEN_OUT: Outskirts = {
   w: 108, d: 100, centerZ: 4, seed: 0xc0c1,
-  bare: [{ x: 0, z: 0, w: 44, d: 32 }, { x: -12, z: 19.6, w: 84, d: 4.4 }, { x: -6, z: 38.6, w: 16, d: 9 }],
+  bare: [{ x: 0, z: -9.4, w: 18, d: 10 }, { x: 0, z: 4.6, w: 17, d: 18 }, { x: 0, z: 4.6, w: 20, d: 10 }, { x: 0, z: 16, w: 4.4, d: 5 }, { x: 14.6, z: -7, w: 7, d: 9 }, { x: -12, z: 19.6, w: 84, d: 4.4 }, { x: -6, z: 38.6, w: 16, d: 9 }],
   map: {
     kind: "trail",
     streams: [
@@ -25,6 +25,8 @@ export const KITCHEN_OUT: Outskirts = {
       [[16.3, -16.8], [16.3, -22], [10, -27], [-2, -30], [-14, -28], [-26, -31], [-36, -29], [-44, -23], [-46, -10], [-44.6, 4], [-44, 16.6]],
       [[10, -27], [20, -29], [31.4, -28], [40, -28], [45, -18], [44, -6], [42, 2]],
       [[-22.6, 0], [-30, 1], [-38, 2], [-44.6, 4]],
+      // Por dentro: la terraza recoge todos los caminos, y uno rodea la casona.
+      [[-22.6, 0], [-14, -1], [-9.6, 2.4]], [[22.6, 0], [16, 1.6], [9.8, 2.6]], [[16.3, -16.8], [11.4, -12.4], [11, -5], [9.6, 0]], [[-12.4, -1], [-11.4, -10], [-10.4, -16.4], [0, -17.6], [16.3, -16.8]], [[-8.8, 11.2], [-18, 12.6], [-22, 17]], [[8.8, 11.2], [18, 12.6], [22, 17]],
       // Al este: el puente y la otra orilla, hasta la Caleta.
       [[22.6, 0], [30, 2], [34.4, 2], [42, 2], [46, 10], [47, 22], [48.6, 34], [47.6, 45.6]],
       // Al sur: el mercado, el barrio y la playa.
@@ -57,10 +59,10 @@ export const KITCHEN_OUT: Outskirts = {
   ],
   fires: [[-49, -41], [48, 50.2]],
   marks: [
-    { name: "LomitosAlpaso", x: 0, z: -3 }, { name: "Mercado", x: -6, z: 32.4 }, { name: "Vega del Perejil", x: -23, z: 45 }, { name: "Huertas", x: -36, z: -4 },
+    { name: "LomitosAlpaso", x: 0, z: -9 }, { name: "Terraza", x: 0, z: 5 }, { name: "Mercado", x: -6, z: 32.4 }, { name: "Vega del Perejil", x: -23, z: 45 }, { name: "Huertas", x: -36, z: -4 },
     { name: "Monte de las Castañas", x: -8, z: -39 }, { name: "La Caleta", x: 37, z: 38 }, { name: "Alberca", x: -42, z: -38 }, { name: "Otra orilla", x: 45, z: -20 },
   ],
-  grow: { tree: 125, rock: 26, undergrowth: 440, flower: 600 },
+  grow: { tree: 160, rock: 34, undergrowth: 580, flower: 840 },
   folk: [
     { name: "Salmuera", job: "Pescadora de la Caleta", x: 25.6, z: 40.6, roams: true, look: look({ species: "bear", fur: "#5f6f80", light: "#dfe6ea", mark: "#44505c", eyes: "stern", brows: 0, girth: 1.16, height: 1.05, outfit: "stripes", cloth: "#2f5f8a", trim: "#fffaf0", head: "beanie", headColor: "#d9573f", gear: ["scarf"], tempo: 0.8, bounce: 0.7 }), lines: [
       "Pesco y suelto. A los peces ya los conozco a todos. A uno le debo dinero.",

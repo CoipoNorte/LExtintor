@@ -63,6 +63,13 @@ export class SurfaceMap {
   /** Siempre devuelve una superficie válida, esté donde esté el personaje. */
   at(x: number, z: number): Surface {
     if (this.level.zones) return "stone";
+    const { outside } = this.level;
+    if (outside) {
+      if (this.bridge(x, z) || this.log(x, z)) return "wood";
+      if (this.level.bare?.some((r) => Math.abs(x - r.x) < r.w / 2 && Math.abs(z - r.z) < r.d / 2)) return "stone";
+      if (waterDistance(outside, x, z) < 0.6) return "wet";
+      return pathDistance(outside, x, z) < 0.6 ? "dirt" : "grass";
+    }
     if (!this.ground) return this.indoor;
     if (this.bridge(x, z) || this.log(x, z)) return "wood";
     const inside = (p: Patch) => Math.hypot(p.x - x, p.z - z) < p.r;

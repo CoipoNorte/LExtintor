@@ -11,7 +11,11 @@ export const TOTORA_LOOK = look({ species: "cat", fur: "#7f8f7a", light: "#f3efd
 
 export const GAS_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0x6a57,
-  bare: [{ x: 0, z: 0, w: 52, d: 40 }, { x: 0, z: 17.3, w: 112, d: 6.4 }, { x: 7, z: 42.6, w: 14, d: 8.4 }],
+  bare: [
+    { x: 0, z: 17.3, w: 112, d: 5.6 }, { x: 7, z: 42.6, w: 13, d: 8.4 }, { x: 0, z: -1.8, w: 18, d: 11.4 }, { x: 0, z: 9.4, w: 24, d: 11 },
+    { x: -19.4, z: -1.3, w: 8, d: 9.6 }, { x: -12.4, z: 0.6, w: 8, d: 3 }, { x: -17, z: 10.8, w: 15.4, d: 7.6 }, { x: 17.8, z: -3.2, w: 14, d: 6 }, { x: 18.2, z: 11.8, w: 15, d: 5.4 },
+    { x: -17, z: -11.8, w: 12.4, d: 10 }, { x: 17, z: -11.8, w: 12.4, d: 10 }, { x: -10.4, z: -8, w: 4.6, d: 2.4 }, { x: 10.6, z: -8, w: 4.6, d: 2.4 },
+  ],
   map: {
     kind: "trail",
     streams: [
@@ -24,6 +28,8 @@ export const GAS_OUT: Outskirts = {
     paths: [
       // Al norte: del patio al bosque quemado, puente y vuelta por el oeste.
       [[3.3, -19.6], [3.3, -25], [7, -30.4], [6, -36], [-2, -40], [-13, -39], [-22, -34.6], [-29.4, -32], [-38, -31.4], [-45, -25], [-47, -13], [-45, -3], [-41, 4.4], [-34, 5], [-26.2, 5]],
+      // Por dentro: del bosque a los surtidores, y la vuelta entera por detrás de las fachadas.
+      [[3.3, -19.6], [2.8, -14], [2.6, -8]], [[-26.2, 5], [-14.4, 4.6], [-10, 3]], [[-26.2, 5], [-27, -6], [-26.6, -16], [-18, -19.6], [-6, -20.2], [3.3, -19.6]], [[3.3, -19.6], [15, -20], [25.4, -18.4], [27.6, -8], [26.2, 10.3]], [[26.2, 10.3], [22, 7.4], [12, 7.4]],
       // Al este: la charca y la Loma del Viento.
       [[7, -30.4], [18, -31.4], [28, -30], [36, -31.6]], [[28, -30], [34, -22], [35, -11], [33, 1], [31, 10.3], [26.2, 10.3]], [[35, -11], [43.6, -10], [47, -2]],
       // Al sur: Villa Retén y el humedal.
@@ -37,7 +43,7 @@ export const GAS_OUT: Outskirts = {
     // --- Villa Retén
     ["home", -8.4, 28.6, 4.6, 3.4, 3.4, { variant: 0 }], ["home", 9.6, 28.4, 4.6, 3.4, 3.4, { variant: 1 }], ["home", 19.6, 28.4, 4.6, 3.4, 3.4, { variant: 2 }],
     ["home", 30, 28, 4.6, 3.4, 3.4, { variant: 3 }], ["home", -4.4, 44, 4.6, 3.4, 3.4, { variant: 2 }], ["home", 26.4, 44.4, 4.6, 3.4, 3.4, { variant: 0 }],
-    ["well", 10.6, 40.6, 1.4, 1.4, 2], ["mural", 1.8, 41.4, 3.6, 0.3, 1.9], ["plant", 2, 46, 0.8, 0.8, 1], ["plant", 13.4, 41, 0.8, 0.8, 1], ["seat", 6, 45.4, 1.6, 0.6, 0.8], ["picnic", 11.6, 45.4, 2.1, 1.5, 0.74],
+    ["well", 13, 42.4, 1.4, 1.4, 2], ["mural", 1.8, 41.4, 3.6, 0.3, 1.9], ["plant", 2, 46, 0.8, 0.8, 1], ["seat", 6, 45.4, 1.6, 0.6, 0.8], ["picnic", 11.6, 45.4, 2.1, 1.5, 0.74],
     ["fruittree", 35.2, 42.8, 1, 1, 2.7, { variant: 0 }], ["fruittree", 41, 40, 1, 1, 2.7, { variant: 1 }], ["fruittree", 40, 48, 1, 1, 2.7, { variant: 3 }],
     ["blanket", 34.4, 49, 2.2, 1.9, 0.1, { variant: 1 }], ["scarecrow", 47, 34.4, 0.7, 0.5, 1.8],
     ["carrots", 46, 29.4, 5, 1.4, 0.4], ["carrots", 46, 38.6, 5, 1.4, 0.4],
@@ -61,10 +67,10 @@ export const GAS_OUT: Outskirts = {
   ],
   fires: [[48, -44], [-47, 52]],
   marks: [
-    { name: "Gasolinera", x: 0, z: -3 }, { name: "Villa Retén", x: 13, z: 33 }, { name: "Humedal", x: -31, z: 43 }, { name: "Pastizal", x: -46, z: -12 },
+    { name: "Surtidores", x: 0, z: -1 }, { name: "Minimarket", x: -17, z: -14 }, { name: "Taller", x: 17, z: -14 }, { name: "Villa Retén", x: 13, z: 33 }, { name: "Humedal", x: -31, z: 43 }, { name: "Pastizal", x: -46, z: -12 },
     { name: "Bosque Quemado", x: -3, z: -34 }, { name: "Loma del Viento", x: 41, z: -8 }, { name: "Charca", x: 40, z: -38 }, { name: "Huertos", x: 44, z: 43 },
   ],
-  grow: { tree: 125, rock: 26, undergrowth: 460, flower: 580 },
+  grow: { tree: 165, rock: 34, undergrowth: 600, flower: 820 },
   folk: [
     { name: "Totora", job: "Bióloga del humedal", x: -22.4, z: 39.6, roams: true, look: TOTORA_LOOK, lines: [
       "Soy gata y vivo en el agua. Mi familia sigue sin superarlo.",
@@ -169,7 +175,7 @@ export const GAS_OUT: Outskirts = {
     { id: "gas-volantin", who: "Ráfaga", x: 43, z: -17.2, game: "kite", label: "Volar los volantines de Ráfaga", found: "¡Juego secreto! Ráfaga tenía dos volantines.", hint: "el molino del norte" },
     { id: "gas-pajaros", who: "Semilla", x: 14.6, z: -26.4, game: "birds", label: "Volar con los pájaros de Semilla", found: "¡Juego secreto! Los pájaros se fían de Semilla.", hint: "la casita de pájaros" },
     { id: "gas-abejas", who: "Lata", x: -20, z: -40.4, game: "bees", label: "Saltar con las abejas de Lata", found: "¡Juego secreto! Las abejas de Lata también juegan.", hint: "la colmena del Bosque Quemado" },
-    { id: "gas-agua", who: "Goterón", x: 10.6, z: 39.2, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de castor.", hint: "el pozo de la plaza" },
+    { id: "gas-agua", who: "Goterón", x: 13, z: 40.8, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de castor.", hint: "el pozo de la plaza" },
   ],
   finale: { who: "Doña Brasa", hero: "totora", text: "Ven, siéntate. El arroyo, limpio. El bosque, plantado. El agua, en su sitio y el pueblo, con su anillo. ¿Sabes cuántos focos apagaste para lograrlo? Ninguno. Evilla y Nube Oscura pueden prender mil. Yo ya no los persigo: les quito dónde arder. Apagar nos salva una tarde. Al final, criatura, solo la prevención nos puede salvar. Ah, y Totora quiere salir contigo de patrulla. Se ha puesto hasta el sombrero." },
 };

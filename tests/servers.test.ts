@@ -13,8 +13,8 @@ import { groundLayers, siteOf } from "../src/game/sites";
 import { LIVE, SiteLife } from "../src/game/sites/siteLife";
 import { canExtinguish } from "../src/game/extinguishers";
 
-const level = generateScenarioLevel("servidores");
-const site = siteOf("servidores")!;
+const level = generateScenarioLevel("servidores", "sala");
+const site = siteOf("servidores", "sala")!;
 const solids = levelColliders(level);
 const { center } = SCENARIO_SERVERS;
 

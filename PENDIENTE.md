@@ -53,12 +53,16 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 ### Rediseño de los mapas de trabajo (pedido el 26-12-2026)
 
 Gasolinera, Restaurante, Centro de datos y Fundidora «se sienten mal». El ejemplo a seguir es el Forestal; ni el Forestal ni el Edificio se tocan.
-- [ ] Mundo abierto como el Forestal: interconectado, poblado, con detalles únicos y hermosos; que se sienta vivo.
-- [ ] Los interiores, aparte: se entra por una puerta a otra escena, como la cabaña del Forestal. Fuera solo se ve la fachada.
-- [ ] Gasolinera.
-- [ ] Restaurante.
-- [ ] Centro de datos.
-- [ ] Fundidora.
+- [x] Mundo abierto como el Forestal: interconectado, poblado, con detalles únicos y hermosos; que se sienta vivo.
+- [x] Los interiores, aparte: se entra por una puerta a otra escena, como la cabaña del Forestal. Fuera solo se ve la fachada.
+- [x] Gasolinera.
+- [x] Restaurante.
+- [x] Centro de datos.
+- [x] Fundidora.
+
+Hecho en la 0.62: los cuatro a la vez. Queda por comprobar:
+- [ ] Jugar a mano una oleada fuera y otra dentro en cada mapa.
+- [ ] Rendimiento en iPad: hay más árboles, flores y adornos que antes.
 
 ## Ambientación y modelado (pedido el 26-12-2026)
 
@@ -202,7 +206,7 @@ Cada mapa sale en dos entregas: primero el lugar con sus focos, riesgos y vecino
 
 | Versión | Contenido |
 |---|---|
-| 0.62 a 0.65 | Rediseño de los cuatro mapas de trabajo: mundo abierto e interiores aparte |
+| 0.62 | Rediseño de los cuatro mapas de trabajo: mundo abierto e interiores aparte (hecho) |
 
 La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina estrena los mapas bajo techo y aprovecha tres minijuegos ya hechos. La Fundidora va al final por ser la de mecánicas más nuevas.
 

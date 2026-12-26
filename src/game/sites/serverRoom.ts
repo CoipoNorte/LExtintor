@@ -1,5 +1,4 @@
-import { SERVER_OUT } from "./serverOutskirts";
-import { gated, growOutskirts } from "./outskirts";
+import { enclose, shell } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -24,9 +23,7 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 ];
 
 const WALLS: WallDef[] = [
-  // Salidas: al bosque, a la Colonia, al embalse y a la loma.
-  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[-10.2, -7.8]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-2, 2], [-18.6, -15.6], [9.6, 12.4]]),
-  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[1.5, 4.5]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[-2.7, 0.3]]),
+  ...shell(W, D),
   { x: -13.1, z: -14, w: 0.24, d: 7.8 }, { x: -13.1, z: -5.6, w: 0.24, d: 3.2 },
   { x: 13.1, z: -14, w: 0.24, d: 7.8 }, { x: 13.1, z: -5.6, w: 0.24, d: 3.2 },
   // Frente: una puerta ancha por sala, y dos para los servidores.
@@ -74,9 +71,6 @@ const WANDER: Array<[number, number]> = [
 
 /** Loseta técnica clara en la sala, pasillo frío azul y pasillo caliente rojizo. */
 export const SERVER_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
-  // Paseo y plaza; luego, el suelo del edificio.
-  [12, 21.6, 88, 4.4, "#aeb4ba"], ...Array.from({ length: 29 }, (_, i): [number, number, number, number, string] => [-30.4 + i * 3, 21.6, 1.4, 3.8, "#c1c7cc"]),
-  [2, 41, 14.6, 8.6, "#b9a98e"], [2, 41, 13.6, 7.6, "#d3c5a8"], [4.6, 42.8, 3.4, 3.4, "#9fb6c4"], [-2, 41.6, 2.6, 2.6, "#c98f6a"],
   [0, 0, 48, 36, "#8d98a6"],
   [0, -11, 25.8, 13.6, "#c5ced9"], [-18.5, -11, 10.6, 13.6, "#a9adb0"], [18.5, -11, 10.6, 13.6, "#b7d3dd"],
   [0.6, -13.9, 16.4, 1.7, "#8fc3e8"], [0.6, -10.9, 16.4, 1.7, "#e8b59a"], [0.6, -7.9, 16.4, 1.7, "#8fc3e8"],
@@ -154,6 +148,5 @@ export function generateServerRoom(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 10 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
-  growOutskirts(level, SERVER_OUT);
-  return level;
+  return enclose(level, "sala");
 }

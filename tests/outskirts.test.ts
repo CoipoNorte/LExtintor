@@ -7,8 +7,11 @@ import { Builder } from "../src/game/builder";
 import { blocksPoint } from "../src/game/geometry";
 import { levelColliders } from "../src/game/level";
 import { Mastery, STEPS } from "../src/game/mastery";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { siteOf } from "../src/game/sites";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
+import { getScenario } from "../src/game/scenarios";
+import { canExtinguish } from "../src/game/extinguishers";
+import { LANDMARK_FURNITURE } from "../src/game/sites/landmarks";
+import { groundLayers, siteOf } from "../src/game/sites";
 import { CareBook, CareLife } from "../src/game/sites/care";
 import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
@@ -26,13 +29,40 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora"] as const)("alr
     for (const f of level.furniture.filter((item) => item.kind === "home")) expect(reach(f.x, f.z + f.d / 2 + 1.2), `casa ${f.x}, ${f.z}`).toBe(true);
     for (const path of out.map.paths) for (const [x, z] of path) expect(blocksPoint(solids, x, z, 0.3), `camino ${x}, ${z}`).toBe(false);
   });
+  it("puertas, gente, riesgos y extintores del corazón se alcanzan", () => {
+    const site = siteOf(id)!;
+    const spots = [...getScenario(id)!.center.rabbits, ...site.folk, ...level.npcSpots, ...level.extinguisherStations, level.playerStart];
+    for (const p of spots) { expect(blocksPoint(solids, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(reach(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
+    for (const d of level.doors!) { expect(reach(d.x, d.z), d.label).toBe(true); expect(blocksPoint(solids, d.x, d.z + 1.1, 0.34), d.label).toBe(false); expect(site.wings![d.to!], d.label).toBeTruthy(); }
+    for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(solids, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
+    for (const s of level.spawns) expect(level.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
+    expect(checkScenarioNavigation(level).unreachableSpawns).toEqual([]);
+    expect(Math.max(...groundLayers(site.ground))).toBeLessThan(8);
+  });
+  it("cada interior se cierra, tiene salida y todo se alcanza", () => {
+    for (const wing of Object.keys(siteOf(id)!.wings!)) {
+      const hall = generateScenarioLevel(id, wing);
+      const site = siteOf(id, wing)!;
+      const walls = levelColliders(hall);
+      const go = wildReach(hall);
+      const crew = getScenario(id)!.center.rabbits.map((r, i) => ({ name: r.name, x: site.crew?.[i][0] ?? r.x, z: site.crew?.[i][1] ?? r.z }));
+      for (const p of [...crew, ...site.folk, ...hall.npcSpots, ...hall.extinguisherStations, hall.playerStart]) { expect(blocksPoint(walls, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(go(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
+      const door = hall.doors![0];
+      expect([door.to, go(door.x, door.z), blocksPoint(walls, door.x, door.z - 1.3, 0.34)]).toEqual([null, true, false]);
+      expect(hall.outside).toBeUndefined();
+      expect(checkScenarioNavigation(hall).unreachableSpawns).toEqual([]);
+      for (const s of hall.spawns) expect(hall.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
+      for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(walls, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
+      expect(level.doors!.some((d) => d.to === wing)).toBe(true);
+    }
+  });
   it("cada encargo y cada secreto tienen dueño, y todo se dibuja", () => {
     const names = out.folk.map((f) => f.name);
     for (const set of out.care) expect(names).toContain(set.giver);
     for (const s of out.secrets) expect(out.folk.find((f) => f.name === s.who)?.roams).toBe(true);
     expect(names).toContain(out.finale.who);
     const builder = new Builder(false);
-    for (const [kind, build] of Object.entries(OUT_FURNITURE)) { const f = level.furniture.find((item) => item.kind === kind); if (!f) continue; const g = new THREE.Group(); build(builder, g, f); expect(g.children.length, kind).toBeGreaterThan(1); }
+    for (const [kind, build] of Object.entries({ ...OUT_FURNITURE, ...LANDMARK_FURNITURE })) { const f = level.furniture.find((item) => item.kind === kind); if (!f) continue; const g = new THREE.Group(); build(builder, g, f); expect(g.children.length, kind).toBeGreaterThan(1); }
   });
   it("cuidar todo aclara el agua y se guarda", () => {
     const store = new Map<string, string>();

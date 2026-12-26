@@ -9,8 +9,8 @@ import { groundLayers, siteOf } from "../src/game/sites";
 import { PAN, SiteLife } from "../src/game/sites/siteLife";
 import { canExtinguish } from "../src/game/extinguishers";
 
-const level = generateScenarioLevel("cocina");
-const site = siteOf("cocina")!;
+const level = generateScenarioLevel("cocina", "cocina");
+const site = siteOf("cocina", "cocina")!;
 const solids = levelColliders(level);
 const { center } = SCENARIO_KITCHEN;
 

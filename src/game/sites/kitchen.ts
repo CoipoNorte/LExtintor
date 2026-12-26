@@ -1,5 +1,4 @@
-import { KITCHEN_OUT } from "./kitchenOutskirts";
-import { gated, growOutskirts } from "./outskirts";
+import { enclose, shell } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -23,9 +22,7 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 ];
 
 const WALLS: WallDef[] = [
-  // Cuatro salidas: al monte, al mercado, a las huertas y al río.
-  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[15.1, 17.6]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-2, 2], [-16.6, -13.6], [13.6, 16.6]]),
-  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[-1.6, 1.6]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[-1.6, 1.6]]),
+  ...shell(W, D),
   // Entre la despensa y la cocina.
   { x: -8.7, z: -12.4, w: 0.24, d: 6.9 }, { x: -8.7, z: -4.6, w: 0.24, d: 3.2 },
   // Entre la cocina y el callejón.
@@ -75,9 +72,6 @@ const WANDER: Array<[number, number]> = [
 
 /** Suelo a cuadros en la cocina, madera en el comedor y alfombra en la entrada. */
 export const KITCHEN_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
-  // Paseo de adoquines y plaza del mercado; luego, la tarima del edificio.
-  [-12, 19.6, 84, 4.4, "#b8a68c"], ...Array.from({ length: 28 }, (_, i): [number, number, number, number, string] => [-52.4 + i * 3, 19.6, 1.4, 3.8, "#c6b59b"]),
-  [-6, 38.6, 15.6, 8.6, "#c9a77c"], [-6, 38.6, 14.6, 7.6, "#dcc096"], ...[-11, -6, -1].map((x): [number, number, number, number, string] => [x, 38.9, 2.4, 2.4, "#c98a5f"]),
   [0, 0, 44, 32, "#a8754c"],
   [0.9, -9.5, 19.2, 12.8, "#d9d6cb"],
   ...Array.from({ length: 60 }, (_, i): [number, number, number, number, string] => [-7.8 + (i % 10) * 1.92 + (Math.floor(i / 10) % 2) * 0.96, -14.8 + Math.floor(i / 10) * 2.1, 0.96, 1.05, "#c3c4bd"]),
@@ -146,6 +140,5 @@ export function generateKitchen(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 9.6 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
-  growOutskirts(level, KITCHEN_OUT);
-  return level;
+  return enclose(level, "cocina");
 }

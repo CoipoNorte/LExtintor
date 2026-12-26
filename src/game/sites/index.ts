@@ -4,6 +4,11 @@ import { FOUNDRY_FOLK, FOUNDRY_VISITORS } from "./foundryCast";
 import { FOUNDRY_GROUND, FOUNDRY_PLAN, generateFoundry } from "./foundry";
 import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCast";
 import { GAS_GROUND, GAS_PLAN, generateGasStation } from "./gasStation";
+import { GARAGE_GROUND, GARAGE_PLAN, generateGarage, generateShop, SHOP_GROUND, SHOP_PLAN } from "./gasRooms";
+import { generateKitchenWorld, KITCHEN_YARD, KITCHEN_YARD_GROUND } from "./kitchenWorld";
+import { generateServerWorld, SERVER_YARD, SERVER_YARD_GROUND } from "./serverWorld";
+import { FOUNDRY_YARD, FOUNDRY_YARD_GROUND, generateFoundryWorld } from "./foundryWorld";
+import type { Patch } from "./patch";
 import { KITCHEN_FOLK, KITCHEN_VISITORS } from "./kitchenCast";
 import { generateKitchen, KITCHEN_GROUND, KITCHEN_PLAN } from "./kitchen";
 import { SERVER_FOLK, SERVER_VISITORS } from "./serverCast";
@@ -19,7 +24,7 @@ import type { SitePlan } from "./siteLife";
 export interface SiteDef {
   generate: (def: ScenarioDef) => LevelDef;
   /** Suelo pintado: cada rectángulo va una pizca por encima del anterior. */
-  ground: ReadonlyArray<readonly [x: number, z: number, w: number, d: number, color: string]>;
+  ground: ReadonlyArray<Patch>;
   plan: SitePlan;
   folk: SiteFolk[];
   visitors: SiteVisitor[];
@@ -30,9 +35,13 @@ export interface SiteDef {
   roof?: "hall" | "foundry";
   /** Terreno, vecindario y cuidados de alrededor. */
   out?: Outskirts;
+  /** Dónde se ponen el bombero y el instructor, si no es en el centro. */
+  crew?: ReadonlyArray<readonly [x: number, z: number]>;
+  /** Interiores: cada uno es otra escena, con su gente, sus riesgos y su puerta. */
+  wings?: Record<string, Wing>;
 }
+export interface Wing extends Omit<SiteDef, "wings" | "out" | "music"> { name: string }
 
-type Patch = SiteDef["ground"][number];
 /** Altura de cada rectángulo: solo sube si pisa a otro anterior. */
 export function groundLayers(ground: SiteDef["ground"]): number[] {
   const out: number[] = [];
@@ -41,11 +50,37 @@ export function groundLayers(ground: SiteDef["ground"]): number[] {
   return out;
 }
 
+const only = (folk: SiteFolk[], ...names: string[]) => folk.filter((f) => names.includes(f.name));
+const except = (folk: SiteFolk[], ...names: string[]) => folk.filter((f) => !names.includes(f.name));
+const at = (folk: SiteFolk[], x: number, z: number) => folk.map((f) => ({ ...f, x, z }));
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
-  gasolinera: { generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: GAS_FOLK, visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT },
-  cocina: { generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: KITCHEN_FOLK, visitors: KITCHEN_VISITORS, music: "diner", roof: "hall", out: KITCHEN_OUT },
-  servidores: { generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: SERVER_FOLK, visitors: SERVER_VISITORS, music: "servers", light: "cold", roof: "hall", out: SERVER_OUT },
-  fundidora: { generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: FOUNDRY_FOLK, visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", roof: "foundry", out: FOUNDRY_OUT },
+  gasolinera: {
+    generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: only(GAS_FOLK, "Bidón"), visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT,
+    wings: {
+      tienda: { name: "Minimarket", generate: generateShop, ground: SHOP_GROUND, plan: SHOP_PLAN, folk: at(only(GAS_FOLK, "Eucalipto"), 6.8, -2.2), visitors: GAS_VISITORS.slice(0, 4), roof: "hall", crew: [[-1.6, 2.6], [3.6, 2.4]] },
+      taller: { name: "Taller", generate: generateGarage, ground: GARAGE_GROUND, plan: GARAGE_PLAN, folk: at(only(GAS_FOLK, "Chispita"), -3, -2.4), visitors: GAS_VISITORS.slice(4), roof: "hall", crew: [[-2, 2.6], [1.4, 2]] },
+    },
+  },
+  cocina: {
+    generate: generateKitchenWorld, ground: KITCHEN_YARD_GROUND, plan: KITCHEN_YARD, folk: at(only(KITCHEN_FOLK, "Juan Chonguito"), 3.6, 0), visitors: KITCHEN_VISITORS, music: "diner", out: KITCHEN_OUT,
+    wings: { cocina: { name: "LomitosAlpaso", generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: except(KITCHEN_FOLK, "Juan Chonguito"), visitors: KITCHEN_VISITORS, roof: "hall" } },
+  },
+  servidores: {
+    generate: generateServerWorld, ground: SERVER_YARD_GROUND, plan: SERVER_YARD, folk: at(only(SERVER_FOLK, "Acceso"), 2.6, -4.4), visitors: SERVER_VISITORS, music: "servers", out: SERVER_OUT,
+    wings: { sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
+  },
+  fundidora: {
+    generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
+    wings: { nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },
+  },
 };
-/** El Forestal no tiene ficha: es un mundo aparte. */
-export const siteOf = (id: ScenarioId | null | undefined): SiteDef | undefined => (id ? SITES[id] : undefined);
+const rooms = new Map<Wing, SiteDef & { name?: string }>();
+/** El Forestal no tiene ficha: es un mundo aparte. Con `wing`, la ficha de esa sala. */
+export function siteOf(id: ScenarioId | null | undefined, wing?: string | null): (SiteDef & { name?: string }) | undefined {
+  const site = id ? SITES[id] : undefined;
+  const room = wing ? site?.wings?.[wing] : undefined;
+  if (!site || !room) return site;
+  let made = rooms.get(room);
+  if (!made) rooms.set(room, made = { ...room, music: site.music });
+  return made;
+}

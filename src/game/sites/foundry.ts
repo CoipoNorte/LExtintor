@@ -1,5 +1,4 @@
-import { FOUNDRY_OUT } from "./foundryOutskirts";
-import { gated, growOutskirts } from "./outskirts";
+import { enclose, shell } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
@@ -25,9 +24,7 @@ const ZONES: Array<[name: string, x0: number, x1: number, z0: number, z1: number
 ];
 
 const WALLS: WallDef[] = [
-  // Salidas: a los cerros, al barrio, a las lomas y al río.
-  ...gated({ x: 0, z: -D / 2, w: W, d: 0.3 }, [[18.4, 20.2]]), ...gated({ x: 0, z: D / 2, w: W, d: 0.3, h: 0.45 }, [[-2, 2], [-18.4, -15.4], [15, 18]]),
-  ...gated({ x: -W / 2, z: 0, w: 0.3, d: D }, [[-0.7, 1.9]]), ...gated({ x: W / 2, z: 0, w: 0.3, d: D }, [[-0.7, 1.3]]),
+  ...shell(W, D),
   // Separaciones a media altura entre el horno y sus vecinos.
   { x: -8.2, z: -15.4, w: 0.24, d: 5, h: 1.6 }, { x: 8.2, z: -15.4, w: 0.24, d: 5, h: 1.6 },
   { x: -8.1, z: 14.4, w: 0.24, d: 6.8, h: 1.1 }, { x: 8.1, z: 14.4, w: 0.24, d: 6.8, h: 1.1 },
@@ -72,9 +69,6 @@ const WANDER: Array<[number, number]> = [
 
 /** Hormigón oscuro, caldeado junto al horno; el canal, con su borde de aviso. */
 export const FOUNDRY_GROUND: Array<[x: number, z: number, w: number, d: number, color: string]> = [
-  // Paseo y plaza; luego, el hormigón de la nave.
-  [-12, 21.6, 88, 4.4, "#a08c7c"], ...Array.from({ length: 29 }, (_, i): [number, number, number, number, string] => [-54.4 + i * 3, 21.6, 1.4, 3.8, "#b39e8c"]),
-  [-3, 41, 14.6, 8.6, "#b98a6a"], [-3, 41, 13.6, 7.6, "#d0a684"], [-3, 40.4, 3.6, 3.6, "#e6c9a4"],
   [0, 0, 48, 36, "#6b5f5c"],
   [0, -11.4, 15.8, 12.2, "#7c5a4c"], [-16.2, -11.4, 15, 12.2, "#6f737b"], [16.2, -11.4, 15, 12.2, "#7d6c54"],
   [-16.2, 8.6, 15, 17.4, "#6b6678"], [16.2, 8.6, 15, 17.4, "#5f7484"],
@@ -148,6 +142,5 @@ export function generateFoundry(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 10 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
-  growOutskirts(level, FOUNDRY_OUT);
-  return level;
+  return enclose(level, "nave");
 }

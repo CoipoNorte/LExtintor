@@ -22,23 +22,23 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "El Conejo Bombero, en la entrada, lanza las oleadas de focos. Chispita y yo llevamos una moneda encima: con eso sabes que tenemos faena de la divertida. Y mira bien todo lo que tenga botón. ¡Con cuidado!",
     "¡Y sal de aquí! Al sur, mi pueblo, Villa Retén; al oeste, el humedal; al norte, un bosque que ardió. Lo que gotea en mis surtidores acaba en ese arroyo. Ayuda a los vecinos y pídeles un paseo: esconden secretos.",
   ] },
-  cocina: { host: "Bruno Osorio", steps: [
-    "¡Bienvenido a mi cocina! Soy Bruno. Regla número uno, la única que grito: al aceite ardiendo, NUNCA agua. Tapa puesta, fuego cortado y a respirar.",
-    "Primero cierra el gas con la llave de corte. Luego, extintor K para las grasas. Si lo que arde es un enchufe, CO₂. Un trapo o una caja, con agua o polvo.",
-    "El Conejo Bombero, en el comedor, lanza las oleadas de focos. Quien lleva una moneda encima tiene un minijuego para ti y paga en gorros de chef. Los demás invitan a charla. ¡Y prueba todo, menos los cuchillos!",
-    "¡Y no te quedes entre fogones! Al sur está el mercado; al oeste, las huertas; al norte, el monte; al este, el río. Lo que sale de esta cocina llega a todos. Ayuda a los vecinos, pídeles un paseo y verás qué esconden.",
+  cocina: { host: "Juan Chonguito", steps: [
+    "¡Bienvenida sea tu hambre! Soy Juan Chonguito, y esto es LomitosAlpaso. Entra por la puerta roja cuando quieras: dentro manda Bruno. Su regla, la única que grita: al aceite ardiendo, NUNCA agua.",
+    "Allí dentro, si algo prende: tapa puesta y gas cerrado con la llave de corte. Luego, extintor K para las grasas. Si lo que arde es un enchufe, CO₂. Un trapo o una caja, con agua o polvo.",
+    "El Conejo Bombero lanza las oleadas de focos: aquí en la terraza y también dentro. Quien lleva una moneda encima tiene un minijuego para ti y paga en gorros de chef. Los demás invitan a charla. ¡Y prueba todo, menos los cuchillos!",
+    "¡Y pasea! Todos los caminos salen de esta fuente. Al sur está el mercado; al oeste, las huertas; al norte, el monte; al este, el río. Lo que sale de esta cocina llega a todos. Ayuda a los vecinos, pídeles un paseo y verás qué esconden.",
   ] },
-  servidores: { host: "Tronco", steps: [
-    "Pasa, pasa, y no pises los cables. Soy Tronco, informático. Esto es el centro de datos de Nube Oscura: mil máquinas, mucho calor y muy pocas ganas de gastar en seguridad.",
-    "Si arde una fila, córtale la corriente antes de nada. Mientras tenga corriente, el fuego vuelve. Después, CO₂: apaga y no moja. Agua aquí, jamás.",
-    "El Conejo Bombero, en la recepción, lanza las oleadas. Quien lleva una moneda encima tiene faena para ti, y yo pago en chips. Y un favor, en voz baja: esta empresa quiere talar el Forestal. Hay cinco pruebas por aquí. Curiosea, fotografíalas y tráemelas.",
-    "Y sal a que te dé el aire, que aquí es de mentira. Al sur, la Colonia Antena; al oeste, el embalse que se beben estas máquinas; al este, el observatorio; al norte, el bosque. Ayuda a los vecinos y pídeles un paseo.",
+  servidores: { host: "Acceso", steps: [
+    "Nombre, motivo de la visita y número de pata. Soy Acceso, recepcionista. Detrás de mí, el centro de datos de Nube Oscura: mil máquinas, mucho calor y muy pocas ganas de gastar en seguridad. Se entra por esa puerta.",
+    "Dentro, si arde una fila, córtale la corriente antes de nada. Mientras tenga corriente, el fuego vuelve. Después, CO₂: apaga y no moja. Agua aquí, jamás.",
+    "El Conejo Bombero lanza las oleadas, aquí en la plaza o dentro. Quien lleva una moneda encima tiene faena para ti, y Tronco, el informático, paga en chips. Y yo no he dicho nada: quieren talar el Forestal. Dentro hay cinco pruebas. Fotografíalas y llévaselas.",
+    "Y pasea por los alrededores, que aquí se respira. Al sur, la Colonia Antena; al oeste, el embalse que se beben estas máquinas; al este, el observatorio; al norte, el bosque. Ayuda a los vecinos y pídeles un paseo.",
   ] },
   fundidora: { host: "Felipe", steps: [
-    "Felipe, supervisor. Bienvenido a la Fundidora de Evilla. El metal fundido no lee carteles, así que te lo cuento a ti.",
-    "Aquí arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",
+    "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
+    "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",
     "El canal del suelo lleva metal por turnos. Luz verde, cruzas; ámbar, sales; roja, esperas o rodeas por los extremos. Si aparece un charco al lado, échale arena o pulsa la parada de colada, en los postes rojos.",
-    "El Conejo Bombero, en la plaza, lanza las oleadas. Fragua lleva una moneda encima: te enseñará a forjar, si le aguantas el ritmo. Y habla con la gente. Aquí se sabe muy bien adónde van ciertos bidones.",
-    "Fuera hay más. Al sur, el Barrio Yunque y su campana: tres toques, todos a la plaza. Al este, un río naranja que era azul. Al norte, cerros de escoria; al oeste, molinos. Ayuda a los vecinos. Es una orden. Amable.",
+    "El Conejo Bombero lanza las oleadas, en la plaza o en la nave. Dentro, Fragua lleva una moneda encima: te enseñará a forjar, si le aguantas el ritmo. Y habla con la gente. Aquí se sabe muy bien adónde van ciertos bidones.",
+    "Y aquí fuera hay mucho más. Al sur, el Barrio Yunque y su campana: tres toques, todos a la plaza. Al este, un río naranja que era azul. Al norte, cerros de escoria; al oeste, molinos. Ayuda a los vecinos. Es una orden. Amable.",
   ] },
 };

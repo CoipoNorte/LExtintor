@@ -20,28 +20,28 @@ const ANCIENT: Shot[] = [
 const GAS: Shot[] = [
   { at: 0, eye: [-20, 9, 60], look: [-31, 0, 42] },
   { at: 0.36, eye: [16, 12, 52], look: [8, 0.6, 32] },
-  { at: 0.7, eye: [10, 6.5, 13], look: [-1, 1.2, -3] },
+  { at: 0.7, eye: [12, 7, 14], look: [-2, 1.4, -6] },
   { at: 1, eye: [0.6, 3, 15.4], look: [0, 1.1, 4] },
 ];
-/** De la Caleta al mercado, por encima de los fogones y a la puerta. */
+/** De la Caleta al mercado, y de frente a la casona con su sartén. */
 const KITCHEN: Shot[] = [
   { at: 0, eye: [24, 9, 56], look: [36, 0, 39] },
   { at: 0.36, eye: [4, 11, 53], look: [-6, 0.6, 35] },
-  { at: 0.72, eye: [8, 8, 4], look: [-1, 0.9, -10] },
+  { at: 0.72, eye: [11, 7, 14], look: [0, 3, -7] },
   { at: 1, eye: [0.6, 3, 15.4], look: [0, 1, 4] },
 ];
-/** Del embalse a la Colonia, sobre las filas de colores y a la recepción. */
+/** Del embalse a la Colonia, y de frente a la nube del tejado. */
 const SERVERS: Shot[] = [
   { at: 0, eye: [-24, 9, 57], look: [-37, 0, 39] },
   { at: 0.36, eye: [12, 12, 56], look: [3, 0.6, 36] },
-  { at: 0.72, eye: [9, 7, 3], look: [-2, 1, -11] },
+  { at: 0.72, eye: [-12, 7, 15], look: [0, 3.4, -9] },
   { at: 1, eye: [0.6, 3, 16], look: [0, 1, 4.6] },
 ];
-/** Del río al campanario, por encima del horno y hasta la plaza. */
+/** Del río al campanario, y de frente a las chimeneas. */
 const FOUNDRY: Shot[] = [
   { at: 0, eye: [25, 9, 57], look: [38, 0, 39] },
   { at: 0.36, eye: [-13, 12, 56], look: [-3, 1.6, 37] },
-  { at: 0.72, eye: [-8, 7, 3], look: [0, 1.4, -13] },
+  { at: 0.72, eye: [12, 7, 15], look: [0, 3.6, -9] },
   { at: 1, eye: [0.6, 3, 16], look: [0, 1, 4.6] },
 ];
 const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 9.4, cocina: 9.4, servidores: 9.4, fundidora: 9.4 };

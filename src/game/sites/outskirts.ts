@@ -1,6 +1,7 @@
 import type { Rect } from "../geometry";
-import type { FireType } from "../extinguishers";
-import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "../level";
+import type { ExtinguisherType, FireType } from "../extinguishers";
+import type { ScenarioDef } from "../scenarios";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ArcadeId } from "../arcade";
 import { Stream } from "../waterways";
 import { Planter, seeded, type WildMap } from "../wildPlaces";
@@ -8,9 +9,9 @@ import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
 
 /**
- * El terreno que rodea a un mapa de trabajo: arroyos, vecindario, bosque y
- * rincones de recreo. El recinto de siempre queda en el centro, con sus mismas
- * medidas, y por sus puertas se sale a todo lo demás.
+ * El mundo abierto de un mapa de trabajo: arroyos, vecindario, bosque y rincones
+ * de recreo, con las fachadas en el corazón. No hay recinto: todos los caminos
+ * se encuentran, y a los interiores se entra por su puerta.
  */
 type Extra = { rot?: number; variant?: number; fire?: FireType; name?: string };
 export type OutPiece = [kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, extra?: Extra];
@@ -38,22 +39,8 @@ export interface Outskirts {
 const inside = (r: Rect, x: number, z: number, pad: number) => Math.abs(x - r.x) < r.w / 2 + pad && Math.abs(z - r.z) < r.d / 2 + pad;
 export const onBare = (out: Pick<Outskirts, "bare">, x: number, z: number, pad = 0) => out.bare.some((r) => inside(r, x, z, pad));
 
-/** Parte un muro largo en tramos, con huecos para pasar. */
-export function gated(wall: WallDef, gaps: Array<[from: number, to: number]>): WallDef[] {
-  const across = wall.w >= wall.d;
-  const long = across ? wall.w : wall.d;
-  const mid = across ? wall.x : wall.z;
-  const out: WallDef[] = [];
-  let from = mid - long / 2;
-  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0]).concat([[mid + long / 2, Infinity]])) {
-    if (a - from > 0.05) out.push(across ? { ...wall, x: (from + a) / 2, w: a - from } : { ...wall, z: (from + a) / 2, d: a - from });
-    from = b;
-  }
-  return out;
-}
-
-/** Hace crecer el mapa alrededor de un recinto ya montado. */
-export function growOutskirts(level: LevelDef, out: Outskirts) {
+/** Hace crecer el mapa alrededor de lo ya montado. `keep`: puntos que deben quedar libres. */
+function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number; z: number }>) {
   const { w, d, centerZ, map } = out;
   const [north, south] = [centerZ - d / 2, centerZ + d / 2];
   const plant = new Planter(map, seeded(out.seed), (x, z) => Math.abs(x) < w / 2 - 1.8 && z > north + 1.8 && z < south - 1.8 && !onBare(out, x, z, 1.5), [w / 2, d / 2, centerZ]);
@@ -62,6 +49,15 @@ export function growOutskirts(level: LevelDef, out: Outskirts) {
     return { x: p.x, z: p.z };
   });
   for (const p of crossings) { plant.add("crossing", p.x, p.z, 2.2, 3.6, 1.6, { rot: Math.PI / 2, variant: 0 }); plant.solids.push({ ...p, r: 2.8 }); }
+  // Lo que ya está puesto ocupa su sitio entero, por largo que sea.
+  for (const f of level.furniture) {
+    const turned = Math.abs(Math.sin(f.rot)) > 0.7;
+    const [fw, fd] = turned ? [f.d, f.w] : [f.w, f.d];
+    const [nx, nz] = [Math.max(1, Math.ceil(fw / 1.6)), Math.max(1, Math.ceil(fd / 1.6))];
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) plant.solids.push({ x: f.x + ((i + 0.5) / nx - 0.5) * fw, z: f.z + ((k + 0.5) / nz - 0.5) * fd, r: 1.35 });
+    if (f.h < 3) plant.solids.push({ x: f.x + 1.9, z: f.z + 1.9, r: 1.2 });
+  }
+  for (const p of keep) plant.solids.push({ x: p.x, z: p.z, r: 1.3 });
   for (const p of [...out.folk, ...out.secrets, ...out.care.flatMap((set) => set.spots.map(([x, z]) => ({ x, z })))]) plant.solids.push({ x: p.x, z: p.z, r: 1.2 });
   out.pieces.forEach(([kind, x, z, pw, pd, h, extra = {}]) => {
     plant.add(kind, x, z, pw, pd, h, { rot: extra.rot ?? 0, variant: extra.variant ?? 0, burnable: !!extra.fire });
@@ -90,14 +86,83 @@ export function growOutskirts(level: LevelDef, out: Outskirts) {
   }
   plant.furniture.forEach((f, i) => { f.id = `out-${f.kind}-${i}`; });
   // Los focos guardan el nombre del mueble: se renuevan a la vez.
-  for (const s of level.spawns) if (s.out) s.furnitureId = (plant.furniture.find((f) => f.burnable && f.x === s.x && f.z === s.z) as FurnitureDef).id;
+  for (const s of level.spawns) if (s.out) s.furnitureId = plant.furniture.find((f) => f.burnable && f.x === s.x && f.z === s.z)?.id ?? s.furnitureId;
   level.furniture.push(...plant.furniture);
   for (const [x, z, ww, dd] of [[0, north, w, 0.3], [0, south, w, 0.3], [-w / 2, centerZ, 0.3, d], [w / 2, centerZ, 0.3, d]]) level.walls.push({ x, z, w: ww, d: dd, h: 0.42 });
-  level.hull = { w: level.width, d: level.depth };
   level.outside = map;
   level.bare = out.bare;
   level.width = w;
   level.depth = d;
   level.centerZ = centerZ;
   Object.assign(level.rooms[0], { x0: -w / 2, x1: w / 2, z0: north, z1: south });
+}
+
+/** Lo que hay en el corazón de un mundo abierto. */
+export interface Heart {
+  seed: number;
+  pieces: OutPiece[];
+  /** Los focos de aquí son de la estación, no de los alrededores. */
+  own?: boolean;
+  /** Puntos de paseo de la gente de paso. */
+  spots: ReadonlyArray<readonly [x: number, z: number]>;
+  stations: ReadonlyArray<readonly [type: ExtinguisherType, x: number, z: number]>;
+  start: { x: number; z: number };
+  doors: NonNullable<LevelDef["doors"]>;
+  keep: ReadonlyArray<{ x: number; z: number }>;
+}
+type Kit = Pick<Heart, "pieces" | "own">;
+function furnish(def: ScenarioDef, tag: string, { pieces, own }: Kit) {
+  const furniture: FurnitureDef[] = [];
+  const spawns: SpawnPoint[] = [];
+  pieces.forEach(([kind, x, z, w, d, h, extra = {}], i) => {
+    const id = `${tag}-${kind}-${i}`;
+    furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0 });
+    if (extra.fire) spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: def.name, objectName: extra.name ?? kind, furnitureId: id, fireType: extra.fire, ...(!own && { out: true }) });
+  });
+  return { furniture, spawns };
+}
+const ground = (def: ScenarioDef, w: number, d: number): RoomDef => ({ id: 0, name: def.name, x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, rug: def.ground.path, accent: def.ground.path });
+
+export function openWorld(def: ScenarioDef, heart: Heart, out: Outskirts): LevelDef {
+  const tag = `${def.id}-core`;
+  const { furniture, spawns } = furnish(def, tag, heart);
+  const level: LevelDef = {
+    floor: 0, seed: heart.seed, layoutName: def.name, scenario: def.id, rooms: [ground(def, out.w, out.d)], doors: heart.doors.map((d) => ({ ...d })),
+    walls: [], portals: [], furniture, wallArt: [], debris: [], spawns,
+    npcSpots: heart.spots.map(([x, z], i) => ({ id: `${tag}-visitor-${i}`, roomId: 0, x, z })),
+    extinguisherStations: heart.stations.map(([extinguisher, x, z], i) => ({ id: `${tag}-station-${i}`, room: 0, extinguisher, x, z })),
+    playerStart: { ...heart.start }, stairs: { x: 0, z: 0 }, palette: def.palette, width: out.w, depth: out.d, firstSpawnId: "",
+  };
+  growOutskirts(level, out, [heart.start, ...heart.keep, ...def.center.rabbits, ...level.npcSpots, ...level.extinguisherStations, ...heart.doors.map((d) => ({ x: d.x, z: d.z + 1 }))]);
+  level.firstSpawnId = level.spawns[0].furnitureId;
+  return level;
+}
+
+/** Interior con una sola puerta, al sur. */
+export interface Hall extends Kit {
+  wing: string; name: string; seed: number; w: number; d: number; walls: WallDef[];
+  zones: ReadonlyArray<readonly [name: string, x0: number, x1: number, z0: number, z1: number, tint: string]>;
+  spots: Heart["spots"]; stations: Heart["stations"]; start: { x: number; z: number };
+}
+export const shell = (w: number, d: number): WallDef[] => [{ x: 0, z: -d / 2, w, d: 0.3 }, { x: 0, z: d / 2, w, d: 0.3, h: 0.45 }, { x: -w / 2, z: 0, w: 0.3, d }, { x: w / 2, z: 0, w: 0.3, d }];
+export function hallLevel(def: ScenarioDef, hall: Hall): LevelDef {
+  const { wing, w, d } = hall;
+  const tag = `${def.id}-${wing}`;
+  const { furniture, spawns } = furnish(def, tag, { pieces: hall.pieces, own: true });
+  return enclose({
+    floor: 0, seed: hall.seed, layoutName: hall.name, scenario: def.id, rooms: [ground(def, w, d)],
+    zones: hall.zones.map(([name, x0, x1, z0, z1, tint], id) => ({ id, name, x0, x1, z0, z1, rug: tint, accent: tint })),
+    walls: [...shell(w, d), ...hall.walls], portals: [], furniture, wallArt: [], debris: [], spawns,
+    npcSpots: hall.spots.map(([x, z], i) => ({ id: `${tag}-visitor-${i}`, roomId: 0, x, z })),
+    extinguisherStations: hall.stations.map(([extinguisher, x, z], i) => ({ id: `${tag}-station-${i}`, room: 0, extinguisher, x, z })),
+    playerStart: { ...hall.start }, stairs: { x: 0, z: 0 }, palette: def.palette, width: w, depth: d, firstSpawnId: spawns[0].furnitureId,
+  }, wing);
+}
+/** Cierra una sala y le pone su puerta a la calle. */
+export function enclose(level: LevelDef, wing: string): LevelDef {
+  const z = level.depth / 2 - 0.3;
+  level.wing = wing;
+  level.doors = [{ x: 0, z: z - 0.5, label: "Salir a la calle", to: null }];
+  level.furniture.push({ id: `${wing}-doorway`, kind: "doorway", x: 0, z, w: 2.2, d: 0.3, h: 1.9, rot: 0, room: 0, burnable: false, variant: 0 });
+  return level;
 }

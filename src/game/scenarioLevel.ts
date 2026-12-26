@@ -201,18 +201,19 @@ function insideRect(rect: Rect, x: number, z: number, margin: number) {
   return Math.abs(x - rect.x) <= rect.w / 2 + margin && Math.abs(z - rect.z) <= rect.d / 2 + margin;
 }
 
-const made = new Map<ScenarioId, LevelDef>();
+const made = new Map<string, LevelDef>();
 /** El mapa sale siempre igual: se monta una vez y cada visita recibe su copia. */
-export function generateScenarioLevel(id: ScenarioId): LevelDef {
-  let level = made.get(id);
-  if (!level) made.set(id, level = growScenarioLevel(id));
+export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
+  const key = wing ? `${id}/${wing}` : id;
+  let level = made.get(key);
+  if (!level) made.set(key, level = growScenarioLevel(id, wing));
   return structuredClone(level);
 }
 
-function growScenarioLevel(id: ScenarioId): LevelDef {
+function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
-  const site = siteOf(id);
+  const site = siteOf(id, wing);
   if (site) return site.generate(def);
 
   const rng = random(0x51f0a2 + 7);
