@@ -26,8 +26,8 @@ it("tenis: un partido acaba, y quien corre y apunta gana más que quien se queda
   const good = play("tennis", (g, t) => {
     const dx = g.spot.visible ? g.spot.position.x - g.me.x : 0;
     g.input.move.x = Math.abs(dx) > 0.2 ? Math.sign(dx) : 0;
-    g.input.at = { x: Math.floor(t * 0.7) % 2 ? -0.7 : 0.7, y: 0 };
-    if (!g.ball && chance(0.03)) g.input.pressed = true;
+    // Elige con toda la calma, mucho antes del golpe.
+    if (chance(0.02)) g.choose(["left", "right", "down", "up"][Math.floor(t) % 4]);
   }, 600);
   const idle = play("tennis", () => undefined, 600);
   expect(good.over && idle.over).toBe(true);
@@ -47,17 +47,22 @@ it("ping-pong: una partida acaba, y seguir la pelota da más que mirarla", () =>
   expect(good.score).toBeGreaterThan(idle.score);
 });
 
-it("Felipito: quieto dura poco; con gritos y volteretas se pasa hasta el muro", () => {
+it("Felipito: quieto cae pronto; esquivando se limpia el primer sector", () => {
   const idle = play("falcon", () => undefined, 200);
   expect(idle.over).toBe(true);
-  expect(idle.score).toBeLessThan(400);
-  let walls = 0;
+  expect(idle.score).toBeLessThan(200);
+  let best = 1;
   play("falcon", (g) => {
-    g.hearts = 3; g.metres = Math.max(g.metres, 500);
-    const wall = g.flyers.filter((f: Loose) => f.kind === "cone" && f.z < 0 && f.z > -7).length > 15;
-    if (wall && g.roll <= 0 && g.rollRest <= 0 && g.flyers.some((f: Loose) => f.z > -4 && f.z < 0)) { g.choose("roll"); walls++; }
-  }, 60);
-  expect(walls).toBeGreaterThan(0);
+    best = Math.max(best, g.sector);
+    if (best > 1) { g.over = true; return; }
+    g.hearts = Math.max(g.hearts, 3);
+    const near = [...g.theirs, ...g.enemies].filter((s: Loose) => Math.hypot(s.x - g.x, s.z - g.z) < 2.2);
+    const goal = g.boss?.x ?? g.gifts[0]?.x ?? g.enemies[0]?.x ?? 0;
+    g.input.move.x = near.length ? Math.sign(g.x - near[0].x) || 1 : clamp(goal - g.x, 1);
+    if (near.length > 2) g.choose("roll");
+    if (near.length > 5) g.choose("cry");
+  }, 200);
+  expect(best).toBe(2);
 });
 
 it("café y matcha: tocando sin mirar se llega al final con su nota", () => {

@@ -6,6 +6,7 @@ import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 // Synthesised sound effects and original music, with no external audio assets.
 type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
 
+export type ActionSfx = "laser" | "blast" | "squirt" | "jet" | "shot" | "heavy" | "boom" | "far" | "whistle" | "alarm";
 export type OfficeSfx = "page" | "flip" | "bubbles" | "bowl" | "disco" | "boo" | "pop" | "peel";
 export type ExtinguisherSfx = "water" | "foam" | "powder" | "co2" | "metal-dust" | "wet-chemical";
 
@@ -329,6 +330,25 @@ export class AudioEngine {
     src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
     src.start(t);
     src.stop(t + dur + 0.05);
+  }
+
+  /** Acción de los minijuegos. Todo es sintetizado: agua que se va pareciendo a la artillería. */
+  action(name: ActionSfx, volume = 1) {
+    if (!this.ctx || volume < 0.02) return;
+    const v = volume;
+    const vary = 0.92 + Math.random() * 0.16;
+    switch (name) {
+      case "laser": this.tone(1250 * vary, 0, 0.05, "triangle", 0.045 * v); this.burst(0.05, 4200, "highpass", 0.03 * v); break;
+      case "blast": this.burst(0.32, 900 * vary, "lowpass", 0.34 * v, -780); this.tone(92 * vary, 0, 0.22, "sine", 0.2 * v); break;
+      case "squirt": this.burst(0.07, 1700 * vary, "bandpass", 0.12 * v, 900); this.tone(520 * vary, 0, 0.05, "sine", 0.05 * v); break;
+      case "jet": this.burst(0.1, 1100 * vary, "bandpass", 0.26 * v, 1500); this.tone(190 * vary, 0, 0.06, "triangle", 0.1 * v); break;
+      case "shot": this.burst(0.05, 3200 * vary, "highpass", 0.2 * v); this.burst(0.13, 760 * vary, "lowpass", 0.42 * v, -600); this.tone(128 * vary, 0, 0.07, "square", 0.09 * v); break;
+      case "heavy": this.burst(0.06, 2600, "highpass", 0.3 * v); this.burst(0.42, 620 * vary, "lowpass", 0.55 * v, -520); this.tone(74, 0, 0.26, "sine", 0.3 * v); this.burst(0.5, 380, "bandpass", 0.09 * v, -200, 0.16); break;
+      case "boom": this.burst(0.75, 420 * vary, "lowpass", 0.6 * v, -340); this.tone(54 * vary, 0, 0.5, "sine", 0.34 * v); this.burst(0.4, 1500, "bandpass", 0.12 * v, 1200, 0.07); break;
+      case "far": this.burst(0.9, 170 * vary, "lowpass", 0.32 * v, -85); this.tone(44 * vary, 0.02, 0.6, "sine", 0.13 * v); break;
+      case "whistle": for (let i = 0; i < 9; i++) this.tone(1500 - i * 95, i * 0.055, 0.075, "sine", 0.035 * v); break;
+      case "alarm": for (let i = 0; i < 3; i++) { this.tone(440, i * 0.34, 0.16, "sawtooth", 0.05 * v); this.tone(587, i * 0.34 + 0.17, 0.16, "sawtooth", 0.05 * v); } break;
+    }
   }
 
   /** Sonidos suaves de la oficina en calma y de la interfaz. */

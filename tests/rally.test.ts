@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CRY, falconSpeed, inCry, waveGap, wavesAt } from "../src/game/arcade/falcon";
+import { bossHp, foeHp, foesAt, volley, waveGap } from "../src/game/arcade/falcon";
 import { whiskPace, WHISK } from "../src/game/arcade/matcha";
 import { PONG, pongDone, pongShot, TABLE } from "../src/game/arcade/pingpong";
 import { fly, launch, meet } from "../src/game/arcade/rally";
-import { COURT, SHOTS, shotOf, TENNIS, tennisCall, wonGame } from "../src/game/arcade/tennis";
+import { AIMS, COURT, lapseOf, SHOTS, TENNIS, tennisCall, wonGame } from "../src/game/arcade/tennis";
 import { generateCabinLevel, TERRARIUM } from "../src/game/cabinLevel";
 import { MORE_TALK, weave } from "../src/game/chatter";
 import { beatsOf, feelingOf } from "../src/game/expression";
@@ -26,8 +26,12 @@ describe("juegos de raqueta", () => {
     const at = meet(ball, 6, COURT)!;
     expect(at.t * TENNIS.run + TENNIS.reach).toBeGreaterThan(Math.abs(at.x));
   });
-  it("arriba es globo, abajo suave, y el marcador canta como debe", () => {
-    expect([shotOf(0.9), shotOf(0), shotOf(-0.9)]).toEqual(["lob", "drive", "soft"]);
+  it("cada botón manda la bola a su sitio, cambiar de lado cuesta más de devolver, y el marcador canta como debe", () => {
+    expect([AIMS.up.shot, AIMS.left.shot, AIMS.down.shot]).toEqual(["lob", "drive", "soft"]);
+    expect([Math.sign(AIMS.left.x), Math.sign(AIMS.right.x)]).toEqual([-1, 1]);
+    const deep = { x: 0, z: -5.3 };
+    expect(lapseOf("left", "right", -2.5, deep, 2)).toBeGreaterThan(lapseOf("left", "left", -2.5, deep, 2));
+    expect(lapseOf("down", null, 0, deep, 2)).toBeGreaterThan(lapseOf("down", null, 0, { x: 0, z: -2.5 }, 2));
     expect([tennisCall(0, 0), tennisCall(1, 2), tennisCall(3, 3), tennisCall(4, 3)]).toEqual(["0 – 0", "15 – 30", "Iguales", "Ventaja"]);
     expect([wonGame(4, 2), wonGame(4, 3), wonGame(5, 3)]).toEqual([true, false, true]);
   });
@@ -41,16 +45,13 @@ describe("juegos de raqueta", () => {
   });
 });
 
-it("Felipito: el grito limpia un cono por delante y nunca por detrás", () => {
-  expect(inCry(0, 0, 10)).toBe(true);
-  expect(inCry(3, 0, 1)).toBe(false);
-  expect(inCry(3, 0, 20)).toBe(true);
-  expect(inCry(0, 0, -5)).toBe(false);
-  expect(inCry(0, 0, CRY.reach + 1)).toBe(false);
-  expect(falconSpeed(1000)).toBeGreaterThan(falconSpeed(0));
-  expect(waveGap(5000)).toBeGreaterThan(0.9);
-  expect(wavesAt(0)).not.toContain("wall");
-  expect(wavesAt(500)).toContain("wall");
+it("Felipito: cada sector aprieta más y las plumas abren el disparo", () => {
+  expect(foesAt(1, 0)).toEqual(["drone"]);
+  expect(foesAt(1, 30)).toContain("crusher");
+  expect(foeHp("spy", 4)).toBeGreaterThan(foeHp("spy", 1));
+  expect(bossHp(3)).toBeGreaterThan(bossHp(1));
+  expect(waveGap(50)).toBeGreaterThan(1);
+  expect([1, 2, 3, 4].map((p) => volley(p).length)).toEqual([2, 3, 5, 7]);
 });
 
 it("matcha: batir seguido llega a la franja y parar la pierde", () => {

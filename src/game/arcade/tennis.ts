@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ActivityHud } from "../campActivities";
 import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { LAND_LOOKS } from "../rabbitCast";
@@ -6,14 +7,25 @@ import { fly, launch, meet, type Ball, type Court } from "./rally";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**
- * Tenis en cancha propia. Un pulgar mueve; el otro apunta: a los lados elige
- * la esquina, arriba levanta un globo y abajo deja una suave. La raqueta golpea
- * sola si se llega; tocar justo al golpear pega con el alma.
+ * Tenis en cancha propia. El joystick mueve; cuatro botones dicen adónde irá la
+ * próxima bola y se quedan elegidos: no hay que acertar el instante. La raqueta
+ * golpea sola si se llega. Se gana cambiando de lado y pillando a contrapié.
  */
 export const COURT: Court = { gravity: 9.8, spring: 0.74, grip: 0.8, radius: 0.11, net: 0.92 };
-export const TENNIS = { wide: 3.1, deep: 6.2, run: 5.4, rival: 4.1, reach: 1.15, sweet: 0.4, timing: 0.26, games: 2 };
+export const TENNIS = { wide: 3.1, deep: 6.2, run: 5.4, rival: 4.1, reach: 1.32, games: 2 };
 export type Shot = "drive" | "lob" | "soft";
-export const shotOf = (aimY: number): Shot => (aimY > 0.38 ? "lob" : aimY < -0.38 ? "soft" : "drive");
+export type Aim = "left" | "up" | "down" | "right";
+/** Lo que hace cada botón: a los lados, a la esquina; arriba, al fondo; abajo, una dejada junto a la red. */
+export const AIMS: Record<Aim, { x: number; shot: Shot; name: string; at: "n" | "s" | "w" | "e"; key: string }> = {
+  left: { x: -2.5, shot: "drive", name: "Izquierda", at: "w", key: "←" }, right: { x: 2.5, shot: "drive", name: "Derecha", at: "e", key: "→" },
+  up: { x: 0, shot: "lob", name: "Al fondo", at: "n", key: "↑" }, down: { x: 0, shot: "soft", name: "Dejada", at: "s", key: "↓" },
+};
+/** Probabilidad de que falle quien recibe: lejos de su sitio, a contrapié o con dejadas cuando está al fondo. */
+export function lapseOf(aim: Aim, before: Aim | null, goalX: number, it: { x: number; z: number }, rally: number): number {
+  const far = Math.max(0, Math.abs(goalX - it.x) - 1.8) * 0.1;
+  const trick = aim === "down" ? (it.z < -4.6 ? 0.2 : 0) : aim === "up" ? (it.z > -3.6 ? 0.22 : 0) : 0;
+  return Math.min(0.6, 0.03 + far + trick + (before && before !== aim ? 0.11 : 0) + Math.min(0.25, rally * 0.014));
+}
 /** Adónde cae cada golpe (profundidad) y cuánto tarda. */
 export const SHOTS: Record<Shot, { deep: number; time: number; name: string }> = {
   drive: { deep: 4.7, time: 0.98, name: "Fuerte" }, lob: { deep: 5.3, time: 1.75, name: "Globo" }, soft: { deep: 2.1, time: 1.12, name: "Suave" },
@@ -36,7 +48,7 @@ const LINES = {
 export class TennisMatch extends Arcade {
   readonly id = "tennis" as const;
   readonly twin = true;
-  readonly hover = true;
+  readonly keys = { ArrowLeft: "left", ArrowUp: "up", ArrowDown: "down", ArrowRight: "right" };
   private hero: HeroRig;
   private rival: RabbitRig;
   private rivalName: string;
@@ -49,13 +61,15 @@ export class TennisMatch extends Arcade {
   private spot: THREE.Mesh;
   private target: THREE.Mesh;
   private trail: THREE.Mesh[] = [];
-  private aimAt = { x: 0, y: 0 };
+  private aim4: Aim = "up";
+  private before: Aim | null = null;
   private toMe = false;
   private serving = true;
   private toss = -1;
   private wait = 0;
   private idle = 0;
-  private tapped = 9;
+  /** Se pidió sacar. */
+  private go = false;
   private rally = 0;
   private longest = 0;
   private aces = 0;
@@ -122,7 +136,7 @@ export class TennisMatch extends Arcade {
     this.spot = flat(new THREE.RingGeometry(0.34, 0.42, 36), "#ffd86b", 0.9);
     this.target = flat(new THREE.RingGeometry(0.2, 0.3, 32), "#ffffff", 0.85);
     for (const mesh of [this.shadow, this.spot, this.target]) mesh.rotation.x = -Math.PI / 2;
-    this.hint = "Un lado mueve, el otro apunta. Toca para sacar.";
+    this.hint = "Elige adónde sacar.";
     this.tell(this.rivalName, "¡Saca tú! ¡Yo ya estoy dando saltitos!");
   }
   private racket(g: THREE.Group, color: string) {
@@ -133,19 +147,21 @@ export class TennisMatch extends Arcade {
     b.cylinder(g, 0, 0, 0, 0.03, 0.26, "#fff6e4"); for (let i = 0; i < 5; i++) b.hoop(g, 0, -0.09 + i * 0.045, 0, 0.03, 0.006, "#c9b79a").rotation.x = Math.PI / 2;
   }
 
-  private get shot() { return shotOf(this.aimAt.y); }
-  private readAim() {
-    const { input } = this;
-    // Palanca, segundo pulgar o puntero: manda lo que esté en uso.
-    const stick = Math.hypot(input.look.x, input.look.y) > 0.15 ? { x: input.look.x, y: -input.look.y } : input.at ? { x: input.at.x, y: -input.at.y } : { x: 0, y: 0 };
-    this.aimAt = { x: clamp(stick.x, -1, 1), y: clamp(stick.y, -1, 1) };
+  private get shot() { return AIMS[this.aim4].shot; }
+  /** Queda elegido hasta que se cambie: se puede decidir con toda la calma. */
+  choose(id: string) {
+    if (this.over || !(id in AIMS)) return;
+    if (this.aim4 !== id) this.host.sfx("click", 0.35);
+    this.aim4 = id as Aim;
+    if (this.serving && !this.ball && this.toss < 0 && this.wait <= 0 && this.idle > 0.25) this.go = true;
   }
 
   protected play(dt: number) {
-    this.readAim();
     const { me, it, input } = this;
-    this.tapped += dt;
-    if (input.pressed) this.tapped = 0;
+    if (input.pressed) this.go = true;
+    // La palanca derecha del mando también elige.
+    const { x: lx, y: ly } = input.look;
+    if (this.stickRest && Math.hypot(lx, ly) > 0.6) { this.stickRest = false; this.choose(Math.abs(lx) > Math.abs(ly) ? lx > 0 ? "right" : "left" : ly > 0 ? "down" : "up"); } else if (Math.hypot(lx, ly) < 0.3) this.stickRest = true;
     me.swing = Math.max(0, me.swing - dt * 3);
     it.swing = Math.max(0, it.swing - dt * 3);
     it.joy = Math.max(0, it.joy - dt); it.sad = Math.max(0, it.sad - dt);
@@ -158,6 +174,7 @@ export class TennisMatch extends Arcade {
     this.follow(dt);
     this.draw(dt);
   }
+  private stickRest = true;
   private walk(dt: number) {
     const { me, it, input } = this;
     const held = this.serving && !this.ball;
@@ -193,8 +210,8 @@ export class TennisMatch extends Arcade {
   }
   private beforeServe(dt: number) {
     this.idle += dt;
-    this.hint = this.serving ? "Toca para sacar; toca otra vez en lo alto." : null;
-    if (this.serving ? this.tapped < 0.1 || this.idle > 8 : this.idle > 1.1) { this.toss = 0; this.tapped = 9; this.host.sfx("click", 0.4); }
+    this.hint = this.serving ? "Elige adónde sacar." : null;
+    if (this.serving ? this.go || this.idle > 8 : this.idle > 1.1) { this.toss = 0; this.go = false; this.host.sfx("click", 0.4); }
   }
   /** La pelota sube, y se golpea arriba. */
   private serve(dt: number) {
@@ -202,17 +219,16 @@ export class TennisMatch extends Arcade {
     const body = this.serving ? this.me : this.it;
     const y = 1.1 + 4.4 * this.toss - 4.9 * this.toss * this.toss;
     this.ballMesh.position.set(body.x + 0.3, y, body.z - (this.serving ? 0.3 : -0.3));
-    const early = this.serving && this.tapped < 0.05 && this.toss > 0.28;
-    if (!early && this.toss < 0.78) return;
-    const sweet = this.serving && early && Math.abs(this.toss - 0.47) < 0.14;
+    if (this.toss < 0.5) return;
     const from = { x: body.x + 0.3, y: Math.max(1.5, y), z: body.z - (this.serving ? 0.3 : -0.3) };
     this.toss = -1; this.idle = 0; this.rally = 0; this.toMe = !this.serving;
     body.swing = 1;
-    const goal = this.serving ? { x: this.aimAt.x * 2.6, z: -4.1 } : { x: rand(-2, 2), z: rand(3.6, 4.6) };
-    this.ball = launch(from, goal, sweet ? 0.78 : 1.12, COURT);
-    this.lapse = sweet ? 0.5 : 0.04;
-    this.host.sfx("hit", sweet ? 0.8 : 0.55);
-    if (sweet) { this.note("¡Qué saque!"); this.burst(from.x, from.y, from.z, ["#ffd86b", "#fff6e4"], 12, 2.2); this.host.buzz(26); }
+    const goal = this.serving ? { x: AIMS[this.aim4].x * 0.95, z: this.aim4 === "down" ? -2.7 : -4.2 } : { x: rand(-2, 2), z: rand(3.6, 4.6) };
+    this.ball = launch(from, goal, this.serving ? 0.92 : 1.12, COURT);
+    this.lapse = this.serving && this.before !== this.aim4 ? 0.2 : 0.05;
+    if (this.serving) this.before = this.aim4;
+    this.host.sfx("hit", 0.6);
+    if (this.serving) this.host.buzz(16);
     this.hint = null;
   }
   private roll(dt: number) {
@@ -240,16 +256,18 @@ export class TennisMatch extends Arcade {
       me.side = dx >= 0 ? 1 : -1;
       me.swing = 1;
       const clean = Math.abs(dx) < TENNIS.reach * 0.72;
-      const power = this.tapped < TENNIS.timing;
       const plan = SHOTS[this.shot];
+      const { x: aimX } = AIMS[this.aim4];
+      // A contrapié: cambiar de sitio cuesta más de devolver que repetir.
+      const power = clean && this.before !== null && this.before !== this.aim4;
       const wild = clean ? 0.15 : 0.8;
-      const goal = { x: clamp(this.aimAt.x * 2.75 + rand(-wild, wild), -3.7, 3.7), z: -plan.deep + rand(-wild, wild) * 0.6 };
-      this.send(goal, plan.time * (power ? 0.78 : 1) * Math.max(0.86, 1 - this.rally * 0.008));
-      // Un tiro con fuerza o a la esquina cuesta más de devolver.
-      this.lapse = (power ? 0.24 : 0.05) + Math.max(0, Math.abs(goal.x - it.x) - 1.8) * 0.1 + Math.min(0.25, this.rally * 0.014);
+      const goal = { x: clamp(aimX + rand(-wild, wild), -3.7, 3.7), z: -plan.deep + rand(-wild, wild) * 0.6 };
+      this.send(goal, plan.time * (power ? 0.88 : 1) * Math.max(0.86, 1 - this.rally * 0.008));
+      this.lapse = lapseOf(this.aim4, this.before, goal.x, it, this.rally);
+      this.before = this.aim4;
       this.host.sfx(power ? "hit" : "bow", 0.7);
       this.host.buzz(power ? 24 : 10);
-      if (power) { this.note("¡Con el alma!"); this.burst(ball.x, ball.y, ball.z, ["#ffd86b", "#fff6e4", "#f08a5a"], 12, 2.4); } else this.burst(ball.x, ball.y, ball.z, ["#fff6e4"], 3, 1);
+      if (power) { if (this.rally < 4 || this.rally % 4 === 0) this.note("¡A contrapié!", true, 0.8); this.burst(ball.x, ball.y, ball.z, ["#ffd86b", "#fff6e4", "#f08a5a"], 12, 2.4); } else this.burst(ball.x, ball.y, ball.z, ["#fff6e4"], 3, 1);
       if (this.rally === 12) this.tell(this.rivalName, pick(LINES.long));
     } else {
       if (ball.bounces === 0 || ball.y > 2 || Math.hypot(ball.x - it.x, ball.z - it.z) > 0.85) return;
@@ -269,7 +287,6 @@ export class TennisMatch extends Arcade {
     if (!ball) return;
     this.ball = launch({ x: ball.x, y: Math.max(0.35, ball.y), z: ball.z }, goal, time, COURT);
     this.toMe = !this.toMe;
-    this.tapped = 9;
   }
   private award(mine: boolean, why: string) {
     const { points, games } = this;
@@ -299,7 +316,7 @@ export class TennisMatch extends Arcade {
     this.tell(this.rivalName, won ? "¡Me has dejado las orejas del revés! ¿Revancha? ¡Di que sí!" : "¡Ha estado reñidísimo! Me tiemblan hasta los bigotes. ¿Otra?");
     this.finish(`${won ? "¡Partido!" : "Casi, casi."} ${this.games.me} a ${this.games.them}. Peloteo más largo: ${this.longest}.${record ? " ¡Tu mejor partido!" : ""}`, won);
   }
-  private newPoint() { this.ball = null; this.toss = -1; this.idle = 0; this.tapped = 9; this.me.z = this.serving ? 6.1 : 5.4; }
+  private newPoint() { this.ball = null; this.toss = -1; this.idle = 0; this.go = false; this.before = null; this.me.z = this.serving ? 6.1 : 5.4; }
 
   /** Cámara baja a la espalda de quien juega. */
   private follow(dt: number) {
@@ -322,7 +339,7 @@ export class TennisMatch extends Arcade {
     this.spot.visible = !!at;
     if (at) { this.spot.position.set(at.x, 0.016, clamp(me.z, 2.5, 7.4)); this.spot.scale.setScalar(1 + Math.min(1.6, at.t) * 0.7); }
     this.target.visible = !this.over && (this.toMe || this.serving && !ball);
-    this.target.position.set(this.aimAt.x * 2.75, 0.016, -SHOTS[this.shot].deep);
+    this.target.position.set(AIMS[this.aim4].x, 0.016, -SHOTS[this.shot].deep);
     (this.target.material as THREE.MeshBasicMaterial).color.set(this.shot === "lob" ? "#8fd8ff" : this.shot === "soft" ? "#ffc0d0" : "#ffffff");
 
     const won = this.over && this.games.me > this.games.them;
@@ -347,11 +364,17 @@ export class TennisMatch extends Arcade {
     racket.rotation.set(face * (0.25 + arc * 0.5), body.side * arc * 0.9, -body.side * (0.55 + arc * 0.5), "YXZ");
   }
 
-  protected action() { return this.serving && !this.ball && this.wait <= 0 ? "Sacar" : "¡Con fuerza!"; }
+  hud(): ActivityHud {
+    const hud = super.hud();
+    return this.over ? { ...hud, twin: false } : {
+      ...hud, twin: false, stick: true,
+      pad: (Object.keys(AIMS) as Aim[]).map((id) => ({ id, icon: id, label: AIMS[id].name, at: AIMS[id].at, key: AIMS[id].key, on: id === this.aim4 })),
+    };
+  }
   protected stats() {
     return [
       { label: "Juegos", value: `${this.games.me} – ${this.games.them}` }, { label: "Punto", value: tennisCall(this.points.me, this.points.them) },
-      { label: "Golpe", value: SHOTS[this.shot].name },
+      { label: "Bola", value: AIMS[this.aim4].name },
     ];
   }
 }

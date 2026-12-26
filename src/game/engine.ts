@@ -4848,6 +4848,7 @@ export class GameEngine {
       bell: () => audio.office("bowl", 1),
       buzz: (pattern) => { buzz(pattern); },
       speak: (ch) => this.speak(ch),
+      fx: (name, volume) => audio.action(name, volume),
       subject,
       mode: modeOf(id, bindings.games, this.gyroOn),
       cook: this.scenarioId === "cocina" ? "Canela" : undefined,
@@ -6081,7 +6082,9 @@ export class GameEngine {
     if (this.arcade) {
       this.pressedKeys.add(key);
       if (event.repeat) return;
-      if (key === bindings.switchExtinguisher || key === "Backspace") this.activityLeave();
+      const own = this.arcade.over ? undefined : this.arcade.keys[key];
+      if (own) this.activityChoose(own);
+      else if (key === bindings.switchExtinguisher || key === "Backspace") this.activityLeave();
       else if (key === SWAP_KEY || key === "ShiftLeft") this.activityChoose("scope");
       else if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(key)) {
         event.preventDefault();
@@ -7289,6 +7292,7 @@ export class GameEngine {
       if (move.x || move.y || look.x || look.y || grip) this.arcade.input.at = null;
       if (hit("b")) return this.activityLeave();
       if (hit("rb") || hit("lt")) this.activityChoose("scope");
+      for (const key of ["y", "lb"] as const) { const own = this.arcade.padKeys[key]; if (own && hit(key)) this.activityChoose(own); }
       if (grip && !gripped && this.arcade.over) this.arcade.tap();
       else if (grip !== gripped) this.arcade.press(grip);
       return;

@@ -32,6 +32,14 @@ import { DERBY_LINES, GUEST_NAMES } from "./trailLines";
 export type CampSpotKind = "fire" | "grill" | "archery" | "fishing" | "sit" | "tower" | "canoe" | "tent" | "arcade" | "gallery" | "race" | "birds" | "bees" | "picnic" | "paddles" | "clouds" | "altar";
 type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop" | "act";
 
+/** Botón con dibujo de un minijuego. `at` es su sitio en la cruz; `rest`, lo que le falta para recargarse (0 a 1). */
+export interface PadButtonHud {
+  id: string; label: string; at: "n" | "s" | "w" | "e"; on?: boolean; rest?: number; count?: number;
+  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll";
+  /** Tecla que se enseña cuando no se juega con los dedos. */
+  key?: string;
+}
+
 export interface ActivityHud {
   kind: CampSpotKind;
   /** Con false solo hay un comentario de quien acompaña: se sigue jugando. */
@@ -49,6 +57,10 @@ export interface ActivityHud {
   hover?: boolean;
   /** De 0 a 1: gotas en los bordes de la pantalla. */
   wet?: number;
+  /** Botones de acción con icono, bajo el pulgar derecho. */
+  pad?: PadButtonHud[] | null;
+  /** De 0 a 1: barro pegado a la pantalla. */
+  mud?: number;
   /** Otros botones de la partida. */
   extras?: Array<{ id: string; label: string }> | null;
   /** Qué hacer ahora, en pocas palabras. */

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { ActivityHud } from "../campActivities";
+import type { ActionSfx } from "../audio";
 import type { Builder } from "../builder";
 import type { CoinBag } from "../casino";
 import { MODE_HINT, type GameMode } from "../gameControls";
@@ -30,6 +31,8 @@ export interface ArcadeHost {
   bell: () => void;
   buzz: (pattern: number | number[]) => void;
   speak: (ch: string) => void;
+  /** Sonidos de acción: disparos, chorros y explosiones. */
+  fx?: (name: ActionSfx, volume?: number) => void;
   /** Control elegido para este juego. */
   mode?: GameMode;
   /** Quien manda en los fogones cuando se cocina en el restaurante y no en el campamento. */
@@ -75,6 +78,9 @@ export abstract class Arcade {
   private voice: { name: string; text: string; revealed: number; acc: number; hold: number } | null = null;
   /** Una palanca para moverse y otra para apuntar, cada una por su lado. */
   readonly twin: boolean = false;
+  /** Teclas y botones del mando propios de este juego: qué elige cada uno. */
+  readonly keys: Readonly<Record<string, string>> = {};
+  readonly padKeys: Readonly<Partial<Record<"y" | "lb", string>>> = {};
   /** Con ratón, basta con moverlo: no hace falta mantener pulsado. */
   readonly hover: boolean = false;
   private readonly sun: THREE.DirectionalLight;
