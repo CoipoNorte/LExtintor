@@ -32,7 +32,7 @@ interface DebugMenuProps {
   onTokens: () => void;
   onCalm: (people: boolean) => void;
   onNight: () => void;
-  onTravel: (place: "camp" | "cabin" | "trail") => void;
+  onTravel: (place: "camp" | "cabin" | "meadow") => void;
   onPlay: (id: ArcadeId) => void;
   onVisit: (kind: CampSpotKind) => void;
 }
@@ -82,7 +82,7 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
               {scenario && <button type="button" className="pill" onClick={onNight}>Día / noche</button>}
               {scenario && <button type="button" className="pill" onClick={() => onTravel("camp")}>Campamento</button>}
               {scenario && <button type="button" className="pill" onClick={() => onTravel("cabin")}>Casona</button>}
-              {scenario && <button type="button" className="pill" onClick={() => onTravel("trail")}>Sendero</button>}
+              {scenario && <button type="button" className="pill" onClick={() => onTravel("meadow")}>Pradera</button>}
             </div>
           </MenuSection>
         )}

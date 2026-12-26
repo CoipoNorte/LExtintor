@@ -21,6 +21,9 @@ export interface Point { x: number; y: number; z: number }
 
 /** ¿Alguna pieza se cruza entre el personaje y la cámara? `reach`: distancia a la cámara. */
 export function covers(item: Tall, from: Point, dir: Point, reach: number, heights: readonly number[] = SIGHT): boolean {
+  // Descarte rápido: lo que queda más lejos que la cámara no puede tapar.
+  const { min, max } = item.bound;
+  if (min.x - from.x > reach + MARGIN || from.x - max.x > reach + MARGIN || min.z - from.z > reach + MARGIN || from.z - max.z > reach + MARGIN) return false;
   return heights.some((h) => {
     const crosses = (box: THREE.Box3) => {
       let enter = 0.05;

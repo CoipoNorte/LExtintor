@@ -3,7 +3,7 @@ import { button, enterMode, expect, openMenu, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { name: string; id: string };
-type Spot = P & { kind: string; item: { id: string } };
+type Spot = P & { kind: string; item: { id: string; variant: number } };
 type Inner = {
   player: P; npcs: Npc[]; place: string; mate: string | null; helpers: Array<{ kind: string }>; level: { furniture: Array<P & { kind: string; variant: number }> };
   camp: { spots: Spot[]; active: boolean; phase: string | null; act: { rally?: number; aim?: number; toMe?: boolean } | null; derby: { left: number } | null; near(x: number, z: number): Array<{ spot: Spot }>; start(s: Spot): void } | null;
@@ -15,7 +15,7 @@ type Inner = {
     garden: { phase: string; left: number; beds: Array<number | null>; bee: P; route: P[]; blooms: P[] } | null;
   };
   actionCooldown: number; promptKind: string | null; promptLabel: string | null; guest: Npc | null; night: boolean;
-  changePlace(to: string, tent?: object): void; setMate(kind: string): void; talkToScenarioRabbit(npc: Npc): void;
+  changePlace(to: string, tent?: object): void; debugTravel(to: string): void; setMate(kind: string): void; talkToScenarioRabbit(npc: Npc): void;
 };
 const engine = <T, A = undefined>(page: Page, run: (e: Inner, arg: A) => T, arg?: A) => page.evaluate(`(${run.toString()})(window.__engine, ${JSON.stringify(arg) ?? "undefined"})`) as Promise<T>;
 
@@ -25,7 +25,7 @@ async function trail(page: Page, save?: object) {
   await button(page, /^Iniciar turno/).click();
   await enterMode(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => e.helpers.length)).toBeGreaterThan(1);
-  await engine(page, (e) => e.changePlace("trail"));
+  await engine(page, (e) => e.debugTravel("meadow"));
 }
 const talk = (page: Page) => page.locator(".talk-layer");
 const answers = (page: Page) => page.getByRole("group", { name: "Respuestas" });
@@ -56,8 +56,8 @@ async function act(page: Page, label: RegExp, x: number, z: number) {
   await page.keyboard.press("KeyE", { delay: 120 });
   if (asks) await talk(page).getByRole("button", { name: label }).click();
 }
-const spot = (page: Page, kind: string) => engine(page, (e, k) => { const s = e.camp!.spots.find((o) => o.kind === k)!; return { x: s.x, z: s.z }; }, kind);
-const tent = (page: Page) => engine(page, (e) => e.changePlace("tent", e.level.furniture.find((f) => f.kind === "tent")!));
+const spot = (page: Page, kind: string) => engine(page, (e, k) => { const s = e.camp!.spots.find((o) => o.kind === k && (e.place !== "camp" || o.z > 45) && (k !== "tent" || o.item.variant === 5))!; return { x: s.x, z: s.z }; }, kind);
+const tent = (page: Page) => engine(page, (e) => e.changePlace("tent", e.level.furniture.find((f) => f.kind === "tent" && f.variant === 5)!));
 const leave = (page: Page, name: string | RegExp) => page.locator(".act-btn", { hasText: name }).click();
 
 /** Toma lo de los tocones del huerto. */
@@ -84,10 +84,11 @@ test("Flora recibe en su carpa y habla del Halo", async ({ page }) => {
   await answer(page, "Volver");
   await answer(page, "Buscar estatuillas");
   await answer(page, "¡Vamos!");
-  // Se sale por la lona al sendero, no al campamento, y Flora ya espera en el huerto.
+  // Se sale por la lona a la Pradera, delante de la carpa, y Flora ya espera en el huerto.
   await act(page, /Salir/, 0, 2.5);
-  await expect.poll(() => engine(page, (e) => e.place)).toBe("trail");
+  await expect.poll(() => engine(page, (e) => e.place)).toBe("camp");
   expect(await engine(page, (e) => [e.quests.relic?.phase, e.npcs.some((n) => n.id === "flora")])).toEqual(["tools", true]);
+  expect(await engine(page, (e) => e.player.z)).toBeGreaterThan(48);
 });
 
 test("arqueología: se sigue a la luciérnaga, se cava, Flora limpia y la mesa se llena", async ({ page }) => {
@@ -97,7 +98,7 @@ test("arqueología: se sigue a la luciérnaga, se cava, Flora limpia y la mesa s
   await chat(page, "Flora");
   await answer(page, "Buscar estatuillas");
   await answer(page, "¡Vamos!");
-  await engine(page, (e) => e.changePlace("trail"));
+  await engine(page, (e) => e.debugTravel("meadow"));
   await gearUp(page, 3, /Tomar pala y caja/);
   await expect(page.locator(".act-caption")).toContainText("¡Hey, look!");
   await follow(page, "relic");
@@ -142,7 +143,7 @@ test("la última clase del huerto: pala, abeja, flores y Flora desbloqueada", as
   await chat(page, "Flora");
   await answer(page, "Ayudar en el huerto");
   await answer(page, "¡Vamos!");
-  await engine(page, (e) => e.changePlace("trail"));
+  await engine(page, (e) => e.debugTravel("meadow"));
   expect(await engine(page, (e) => e.npcs.some((n) => n.id === "flora"))).toBe(true);
   // La pala se toma en los tocones y ocupa el sitio del extintor.
   await gearUp(page, 1, /Tomar pala y maceta/);
@@ -179,7 +180,7 @@ test("hablar con Flora en el huerto devuelve el extintor", async ({ page }) => {
   await chat(page, "Flora");
   await answer(page, "Ayudar en el huerto");
   await answer(page, "¡Vamos!");
-  await engine(page, (e) => e.changePlace("trail"));
+  await engine(page, (e) => e.debugTravel("meadow"));
   await gearUp(page, 1, /Tomar pala y maceta/);
   await chat(page, "Flora");
   await answer(page, "Dejarlo y recuperar el extintor");
@@ -263,7 +264,9 @@ test("los juegos de bichos piden compañía y se juegan con Lola", async ({ page
   await expect(page.locator(".act-caption")).toContainText("Lola o Anya");
   await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
 
-  await engine(page, (e) => { e.changePlace("camp"); e.setMate("lola"); e.changePlace("trail"); });
+  await engine(page, (e) => { e.setMate("lola"); e.debugTravel("cabin"); });
+  await expect.poll(() => engine(page, (e) => e.place)).toBe("cabin");
+  await engine(page, (e) => { e.debugTravel("meadow"); });
   await chat(page, "Lola");
   await answer(page, "¿Jugamos?");
   await answer(page, "Vuelo de pájaros");

@@ -51,8 +51,12 @@ test("Lola enseña, acompaña por el sendero hasta el bosque antiguo y vuelve", 
   await answer(page, "Acompáñame");
   await closeTalk(page);
   await expect(page.getByLabel("Lola te acompaña")).toBeVisible();
-  await cross(page, "trail");
-  expect(await engine(page, (e) => [e.pal?.kind, e.npcs.length])).toEqual(["lola", 9]);
+  // A la Pradera se pasa andando: mismo mapa, sin telón, y Lola viene detrás.
+  await engine(page, (e) => { e.player.x = 0; e.player.z = 41.4; e.pal!.npc.x = 0.6; e.pal!.npc.z = 40.4; });
+  await page.keyboard.down("KeyS"); await page.keyboard.down("KeyA");
+  await expect.poll(() => engine(page, (e) => e.player.z)).toBeGreaterThan(47);
+  await page.keyboard.up("KeyS"); await page.keyboard.up("KeyA");
+  expect(await engine(page, (e) => [e.place, e.pal?.kind, e.npcs.some((n) => n.name === "Alba")])).toEqual(["camp", "lola", true]);
   // Una parada para mirar: sale su texto y se corta al moverse.
   await engine(page, (e) => { e.guide!.stopAndLook("Lola"); });
   await expect(page.locator(".act-caption")).toContainText("Lola");
@@ -69,8 +73,8 @@ test("Lola enseña, acompaña por el sendero hasta el bosque antiguo y vuelve", 
   await engine(page, (e) => { const before = e.sky!.climate.id; e.sky!.clock = () => (before === "luciernagas" ? 5 : 45); });
   await flash;
   await expect.poll(() => engine(page, (e) => e.sky!.climate.id)).toMatch(/luciernagas|neblina/);
-  await cross(page, "trail");
-  await engine(page, (e) => e.changePlace("camp"));
+  await cross(page, "camp");
+  expect(await engine(page, (e) => e.player.z)).toBeGreaterThan(60);
   await expect.poll(() => engine(page, (e) => [e.place, e.pal?.kind])).toEqual(["camp", "lola"]);
 });
 

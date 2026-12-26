@@ -65,7 +65,7 @@ export function promptText(hud: HudState): string | null {
     case "cheese": return "Comer";
     case "camp": case "office": case "quest": return hud.promptLabel;
     case "exit": return "Salir del campamento";
-    case "door": return hud.scenario?.wild || hud.promptLabel === "Cruzar el arroyo" ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
+    case "door": return hud.scenario?.wild ? hud.promptLabel : hud.promptLabel === "Salir" ? hud.scenario?.tent ? "Salir de la carpa" : "Salir de la casona" : "Entrar en la casona";
     default: return hud.nearExtinguisher ? "Mantén para cambiar de extintor" : null;
   }
 }

@@ -8,19 +8,6 @@ Reglas que siguen valiendo:
 
 > En pausa: los cuatro mapas nuevos esperan a que el usuario lo diga.
 
-# Pedido del 26-12-2026: un solo Forestal
-
-- [ ] Unir Forestal y Pradera en un único mapa grande, ampliando la Pradera hasta la medida del Forestal.
-
-## Diseño
-
-**Mapa único (0.42).** El Forestal mide 104 × 90 y la Pradera (`trail`) 60 × 38, con montaje aparte. La Pradera se amplía a 104 × 90 y se pega al sur, por el puente que hoy cambia de mapa. Hay que cuidar:
-
-- Los encargos de Flora, la abeja y la música miran hoy si `place === "trail"`: pasan a mirar en qué zona se está.
-- El guardado no cambia de claves.
-- Rendimiento: lo lejano no se dibuja ni se simula. Medir antes y después.
-- Los focos siguen naciendo solo en el campamento.
-
 # Historia (base para los mapas nuevos)
 
 - **Nube Oscura** es la dueña del edificio. Normas laborales crueles, desprecio por el medioambiente y una tasa de incendios altísima, porque no cumple ninguna regulación. Ya tiene un centro de datos en la ciudad y quiere otro en el Forestal.

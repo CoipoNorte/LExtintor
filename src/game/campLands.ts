@@ -10,6 +10,10 @@ import { Stream, type Line, type StreamDef } from "./waterways";
  * sus mismas medidas. Aquí fuera no nace ningún foco: se viene a descansar.
  */
 export const LAND = { w: 104, d: 90 };
+/** Al sur del arroyo, en el mismo mapa, empieza la Pradera: tan grande como el Forestal. */
+export const MEADOW_Z = LAND.d / 2;
+export const MEADOW = { w: LAND.w, d: 90, z: MEADOW_Z + 45 };
+export const inMeadow = (z: number) => z > MEADOW_Z;
 export const CORE = { w: 64, d: 46 };
 
 /** Puente de troncos hacia el sendero, en el borde de abajo. */
@@ -25,7 +29,7 @@ export const BROOKS: StreamDef[] = [
   { width: 1.3, points: [[31.3, 6], [36.6, 9.2], [42.8, 7.4], [47.6, 10.4], [55, 9]] },
   { width: 1.3, points: [[-31.3, -5], [-36.8, -8.6], [-42.2, -6.4], [-47.4, -9.2], [-55, -7.6]] },
   { width: 1.4, points: [[29.8, 20.6], [28, 26.5], [23.6, 31.5], [25, 37.5], [19.4, 42.4], [13, 44]] },
-  { width: 1.7, points: [[-29.8, 20.6], [-34, 26.8], [-30.6, 33.4], [-33, 39.4], [-24.5, 43.2], [-12, 43.4], [0, 43.9], [8, 43.3], [15.6, 44.6], [19, 49]] },
+  { width: 1.7, points: [[-29.8, 20.6], [-34, 26.8], [-30.6, 33.4], [-33, 39.4], [-24.5, 43.2], [-12, 43.4], [0, 43.9], [8, 43.3], [15.6, 44.6], [26, 45.3], [34, 45], [44, 45.8], [55, 44.8]] },
 ];
 
 /** Puentes de troncos sobre el río del campamento: hacia el este, el oeste y abajo. */
@@ -37,7 +41,7 @@ const LOOP_BRIDGES = [
 const BRIDGE = { w: 2.2, d: 3.6 };
 /** Dónde saltar los arroyos estrechos: lejos de puentes y vados, para no dar rodeos. */
 const HOPS: Array<[brook: number, x: number, z: number]> = [
-  [0, -33.2, -25.5], [0, -34.4, -18.5], [1, 28.6, -30.6], [1, 33.3, -19.5], [2, 37.4, 9], [3, -44.6, -7.8], [4, 27.4, 27.4], [4, 24.4, 38.6], [5, -32.2, 30],
+  [0, -33.2, -25.5], [0, -34.4, -18.5], [1, 28.6, -30.6], [1, 33.3, -19.5], [2, 37.4, 9], [3, -44.6, -7.8], [4, 27.4, 27.4], [4, 24.4, 38.6], [5, -32.2, 30], [5, 21, 45],
 ];
 /** Lo mismo en la vuelta estrecha del río. */
 const RIVER_HOPS: Array<[number, number]> = [[RIVER.side, 9.5], [-RIVER.side, 10.6], [RIVER.side, -6], [-14, RIVER.north], [14.6, RIVER.north]];
@@ -57,19 +61,27 @@ export const LAND_PATHS: Line[] = [
   [[0, 19], [0, 24.6], [-3, 29], [-5.4, 33.6], [-12, 33.4]],
   [[-3, 29], [-3.6, 36], [-2, 40.4], [0, 42]],
   [[-3.6, 36], [4, 37.4], [15, 36.8], [24.6, 34.8], [31.6, 35.4]],
+  // A la Pradera por los lados, además del puente.
+  [[31.6, 35.4], [33.5, 37], [33.5, 41], [34, 45], [34.4, 48.5]],
+  [[-40.6, 32], [-43, 38], [-42, 45], [-38, 50]],
 ];
 
 /** Vados de piedras: donde un camino pasa por encima de un arroyo. */
 const FORDS: Array<{ brook: number; x: number; z: number }> = [
   { brook: 0, x: -34.4, z: -36.2 }, { brook: 1, x: 27, z: -35.6 }, { brook: 2, x: 43.2, z: 7.6 },
-  { brook: 3, x: -38.4, z: -7.4 }, { brook: 4, x: 24.6, z: 34.8 }, { brook: 5, x: -32.2, z: 36.6 },
+  { brook: 3, x: -38.4, z: -7.4 }, { brook: 4, x: 24.6, z: 34.8 }, { brook: 5, x: -32.2, z: 36.6 }, { brook: 5, x: 34, z: 45 },
 ];
 
 export type LandId = "vinedo" | "cocina" | "huerta" | "frutales" | "prado" | "cabana";
 /** Nombres que se leen en el mapa. */
 export const LANDMARKS: Array<{ id: LandId | "campamento" | "sendero"; name: string; x: number; z: number }> = [
-  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "cabana", name: "Cabaña de Nickolai", x: 35.8, z: -42.6 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Al sendero", x: 0, z: 40 },
+  { id: "vinedo", name: "Viñedo", x: 0, z: -41 }, { id: "cabana", name: "Cabaña de Nickolai", x: 35.8, z: -42.6 }, { id: "prado", name: "Prado", x: -42, z: 10 }, { id: "campamento", name: "Campamento", x: 0, z: 0 }, { id: "sendero", name: "Puente", x: 0, z: 40.6 },
   { id: "frutales", name: "Frutales", x: 42, z: -8 }, { id: "cocina", name: "Cocina", x: -12, z: 27 }, { id: "huerta", name: "Huerta", x: 41, z: 33 },
+];
+
+export const MEADOW_MARKS: Array<{ name: string; x: number; z: number }> = [
+  { name: "Pradera", x: 0, z: 58 }, { name: "Huerto de Flora", x: 25, z: 68.6 }, { name: "Juegos", x: -24, z: 59.6 }, { name: "Aro de piedra", x: 1.5, z: 77 },
+  { name: "Frutales del sur", x: -42, z: 81 }, { name: "Laguna", x: 4, z: 104 }, { name: "Mirador de nubes", x: 34, z: 121 },
 ];
 
 export const WINERY = { x: -10.4, z: -37.2, w: 5, d: 3.6 };
@@ -129,13 +141,14 @@ export const landPathDistance = (x: number, z: number) => Math.min(...LAND_PATHS
 /** Dentro del campamento de siempre, contando la vuelta del río. */
 const inCore = (x: number, z: number) => Math.abs(x) < CORE.w / 2 + 0.6 && Math.abs(z) < CORE.d / 2 + 0.4;
 
-/** La cerca de fuera, abierta en el puente del sendero. */
+/** La cerca de fuera: rodea el Forestal y la Pradera. */
 export function landWalls(): WallDef[] {
   const { w, d } = LAND;
+  const south = MEADOW_Z + MEADOW.d;
   return [
     { x: 0, z: -d / 2, w: w + 0.3, d: 0.6 },
-    { x: -(w / 4 + 0.6), z: d / 2, w: w / 2 - 1.2, d: 0.6 }, { x: w / 4 + 0.6, z: d / 2, w: w / 2 - 1.2, d: 0.6 },
-    { x: -w / 2, z: 0, w: 0.6, d }, { x: w / 2, z: 0, w: 0.6, d },
+    { x: 0, z: south, w: w + 0.3, d: 0.6 },
+    { x: -w / 2, z: (south - d / 2) / 2, w: 0.6, d: south + d / 2 }, { x: w / 2, z: (south - d / 2) / 2, w: 0.6, d: south + d / 2 },
   ];
 }
 
@@ -180,7 +193,9 @@ export function plantLands(level: LevelDef, rng: () => number) {
   for (const [brook, x, z] of HOPS) hop(streams[brook].samples(0.2).reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a)));
   streams.forEach((s) => {
     for (const p of s.samples(0.7)) {
-      if (Math.abs(p.x) > LAND.w / 2 || Math.abs(p.z) > LAND.d / 2 || fords.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1.65)) continue;
+      if (Math.abs(p.x) > LAND.w / 2 || p.z < -LAND.d / 2 || fords.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1.65)) continue;
+      // Bajo el puente a la Pradera no hay orilla que frene: se cruza andando.
+      if (Math.abs(p.x - CROSSING.x) < BRIDGE.w / 2 - 0.25 + s.width * 0.4 && Math.abs(p.z - CROSSING.z) < BRIDGE.d / 2) continue;
       water(p.x, p.z, s.width * 0.8);
     }
   });
@@ -233,9 +248,10 @@ export function plantLands(level: LevelDef, rng: () => number) {
     for (let placed = 0, tries = 0; placed < count && tries < count * 30; tries++) {
       const x = (rng() - 0.5) * (LAND.w - 3.6);
       const z = (rng() - 0.5) * (LAND.d - 3.6);
-      if (inCore(x, z) || landPathDistance(x, z) < clear || brookDistance(x, z) < 0.5 + room * 0.45) continue;
-      if (Math.abs(x) < CORE.w / 2 + 1.4 + room && Math.abs(z) < CORE.d / 2 + 0.6 + room) continue;
+      if (inCore(x, z) || Math.abs(x) < CORE.w / 2 + 1.4 + room && Math.abs(z) < CORE.d / 2 + 0.6 + room) continue;
+      // Primero lo barato: medir hasta caminos y arroyos cuesta mucho más.
       if (solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + room)) continue;
+      if (landPathDistance(x, z) < clear || brookDistance(x, z) < 0.5 + room * 0.45) continue;
       const w = size[0] + rng() * (size[1] - size[0]);
       add(kind, x, z, w, kind === "log" ? 0.62 : w, high[0] + rng() * (high[1] - high[0]), { rot: rng() * Math.PI * 2, variant: Math.floor(rng() * 4) });
       if (room) solids.push({ x, z, r: w / 2 + room });
@@ -255,8 +271,8 @@ export function plantLands(level: LevelDef, rng: () => number) {
     add("pine", x + (rng() - 0.5) * 1.2, z + (rng() - 0.5) * 1.2, s, s, 3.6 + rng() * 1.3, { rot: rng() * 6.28, variant: Math.floor(rng() * 4) });
   };
   for (const off of [2.2, 5, 8.2]) {
-    for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) { pine(x, d / 2 + off + 3.2); pine(x, -d / 2 - off); }
-    for (let z = -d / 2 - off; z <= d / 2 + off; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }
+    for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) pine(x, -d / 2 - off);
+    for (let z = -d / 2 - off; z <= d / 2; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }
   }
 }
 

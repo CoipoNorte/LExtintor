@@ -6,6 +6,8 @@ import { CANOE, GOODIES, layCourse, REACH } from "../src/game/arcade/canoe";
 import { GRAPES, inRush, nextToss } from "../src/game/arcade/grapes";
 import { SNAIL_RACE, snailPush, snailSpeed, thrushPhase } from "../src/game/arcade/snails";
 import { CATCHES, drawCatch } from "../src/game/catch";
+import { inMeadow } from "../src/game/campLands";
+import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { campSpots } from "../src/game/campActivities";
 import { shownStatues, STATUES, statuePool, statueTier } from "../src/game/haloStatues";
 import { HEROES, isUnlocked } from "../src/game/hero";
@@ -15,9 +17,10 @@ import { beeRoute, bloomSpots, flowerPoints, GardenQuest, startBeds } from "../s
 import { digChance, RELIC, RelicQuest } from "../src/game/relicQuest";
 import { tierJustDone, TrailQuests } from "../src/game/trailQuests";
 import type { TrailSave } from "../src/game/trailSave";
-import { GARDEN_HOST, generateTrailLevel, PLOTS, SMOKE_SPOTS, TOOL_STANDS, wildReach } from "../src/game/wildPlaces";
+import { GARDEN_HOST, PLOTS, SMOKE_SPOTS, TOOL_STANDS, wildReach } from "../src/game/wildPlaces";
 
-const trail = generateTrailLevel();
+const trail = generateScenarioLevel("forest");
+const meadowSpots = campSpots(trail).filter((s) => inMeadow(s.z));
 const reach = wildReach(trail);
 /** Hay suelo libre a esa distancia de algo macizo. */
 const beside = (x: number, z: number, r: number) => Array.from({ length: 12 }, (_, i) => i / 12 * Math.PI * 2).some((a) => reach(x + Math.cos(a) * r, z + Math.sin(a) * r));
@@ -26,7 +29,7 @@ const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 describe("sendero recreativo", () => {
   it("todo lo que se puede hacer está al alcance andando", () => {
-    const spots = campSpots(trail);
+    const spots = meadowSpots;
     for (const kind of ["tent", "fire", "sit", "gallery", "race", "birds", "bees", "picnic", "paddles", "clouds", "canoe", "fishing"]) expect(spots.some((s) => s.kind === kind), kind).toBe(true);
     for (const s of spots) expect(beside(s.x, s.z, s.reach * 0.75), `${s.kind} ${s.x},${s.z}`).toBe(true);
     for (const p of PLOTS) expect(beside(p.x, p.z, 1.2), `bancal ${p.x},${p.z}`).toBe(true);

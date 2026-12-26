@@ -172,6 +172,21 @@ export function xStationForLevel(level: LevelDef): ExtinguisherStation {
   };
 }
 
+/** Bordes de arriba y de abajo del mapa. */
+/** Decorado puro: con ello no se hace nada. */
+const SCENERY = new Set<FurnitureKind>(["water", "undergrowth", "flower", "pine", "bigpine", "araucaria", "oak"]);
+const usable = new WeakMap<readonly FurnitureDef[], { count: number; list: FurnitureDef[] }>();
+/** Los muebles que sirven para algo, sin el decorado: en el mapa grande son una parte pequeña. */
+export function usableFurniture(level: Pick<LevelDef, "furniture">): readonly FurnitureDef[] {
+  const { furniture } = level;
+  let known = usable.get(furniture);
+  if (!known || known.count !== furniture.length) usable.set(furniture, known = { count: furniture.length, list: furniture.filter((f) => !SCENERY.has(f.kind)) });
+  return known.list;
+}
+
+export const northEdge = (level: Pick<LevelDef, "depth" | "centerZ">) => (level.centerZ ?? 0) - level.depth / 2;
+export const southEdge = (level: Pick<LevelDef, "depth" | "centerZ">) => (level.centerZ ?? 0) + level.depth / 2;
+
 export interface LevelDef {
   floor: number;
   seed: number;
@@ -184,6 +199,10 @@ export interface LevelDef {
   wild?: WildMap;
   /** Arroyos que bajan por el campamento, además de su río. */
   brooks?: StreamDef[];
+  /** La Pradera, al sur del Forestal y en su mismo mapa. */
+  meadow?: WildMap;
+  /** Centro del mapa de norte a sur, si no es el origen. */
+  centerZ?: number;
   /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
   lodge?: number;
   rooms: RoomDef[];
@@ -987,8 +1006,8 @@ export function inspectNavigation(level: LevelDef) {
   const rows = Math.ceil(level.depth / step);
   const cells = new Uint8Array(cols * rows);
   const colliders = allColliders(level);
-  const pos = (index: number) => ({ x: (index % cols + 0.5) * step - level.width / 2, z: (Math.floor(index / cols) + 0.5) * step - level.depth / 2 });
-  const indexAt = (x: number, z: number) => Math.floor((z + level.depth / 2) / step) * cols + Math.floor((x + level.width / 2) / step);
+  const pos = (index: number) => ({ x: (index % cols + 0.5) * step - level.width / 2, z: (Math.floor(index / cols) + 0.5) * step + northEdge(level) });
+  const indexAt = (x: number, z: number) => Math.floor((z - northEdge(level)) / step) * cols + Math.floor((x + level.width / 2) / step);
   for (let i = 0; i < cells.length; i++) {
     const p = pos(i);
     if (blocksPoint(colliders, p.x, p.z, 0.34)) cells[i] = 1;
@@ -1049,11 +1068,11 @@ export function findPath(
   const cols = Math.ceil(level.width / step);
   const rows = Math.ceil(level.depth / step);
   const cells = new Uint8Array(cols * rows);
-  const indexAt = (x: number, z: number) => Math.floor((z + level.depth / 2) / step) * cols + Math.floor((x + level.width / 2) / step);
-  const pos = (index: number) => ({ x: (index % cols) * step - level.width / 2, z: Math.floor(index / cols) * step - level.depth / 2 });
+  const indexAt = (x: number, z: number) => Math.floor((z - northEdge(level)) / step) * cols + Math.floor((x + level.width / 2) / step);
+  const pos = (index: number) => ({ x: (index % cols) * step - level.width / 2, z: Math.floor(index / cols) * step + northEdge(level) });
   for (let i = 0; i < cells.length; i++) {
     const p = pos(i);
-    if (p.x < -level.width / 2 - 0.6 || p.z < -level.depth / 2 - 0.6 || p.x > level.width / 2 + 0.6 || p.z > level.depth / 2 + 0.6 || blocksPoint(colliders, p.x, p.z, 0.32)) cells[i] = 1;
+    if (p.x < -level.width / 2 - 0.6 || p.z < northEdge(level) - 0.6 || p.x > level.width / 2 + 0.6 || p.z > southEdge(level) + 0.6 || blocksPoint(colliders, p.x, p.z, 0.32)) cells[i] = 1;
   }
 
   const findNearestFree = (x: number, z: number) => {
@@ -1062,7 +1081,7 @@ export function findPath(
     let bestDist = Infinity;
     let bestIdx = -1;
     const col = Math.floor((x + level.width / 2) / step);
-    const row = Math.floor((z + level.depth / 2) / step);
+    const row = Math.floor((z - northEdge(level)) / step);
     for (let dr = -5; dr <= 5; dr++) {
       for (let dc = -5; dc <= 5; dc++) {
         const c = col + dc;

@@ -1,6 +1,6 @@
 import type { LevelDef } from "./level";
 import { riverAt, riverNear } from "./river";
-import { brookDistance } from "./campLands";
+import { brookDistance, inMeadow } from "./campLands";
 import { distanceToTrail } from "./scenarioLevel";
 import { getScenario } from "./scenarios";
 import { pathDistance, waterDistance } from "./wildPlaces";
@@ -12,18 +12,18 @@ export interface Patch { x: number; z: number; r: number }
 interface Ground { grass: Patch[]; dirt: Patch[] }
 
 /** Manchas de hierba y de tierra del suelo. Mandan en lo que se ve y en lo que suena. */
-export function groundPatches(width: number, depth: number, rng: () => number): Ground {
+export function groundPatches(width: number, depth: number, rng: () => number, centerZ = 0): Ground {
   const ground: Ground = { grass: [], dirt: [] };
   // La misma densidad en cualquier mapa grande.
   const more = Math.max(1, (width * depth) / 2944);
   for (let i = 0; i < Math.round(120 * more); i++) {
     const x = -width / 2 + 1.6 + rng() * (width - 3.2);
-    const z = -depth / 2 + 1.6 + rng() * (depth - 3.2);
+    const z = centerZ - depth / 2 + 1.6 + rng() * (depth - 3.2);
     ground.grass.push({ x, z, r: 0.8 + rng() * 1.8 });
   }
   for (let i = 0; i < Math.round(90 * more); i++) {
     const x = -width / 2 + 1.4 + rng() * (width - 2.8);
-    const z = -depth / 2 + 1.4 + rng() * (depth - 2.8);
+    const z = centerZ - depth / 2 + 1.4 + rng() * (depth - 2.8);
     ground.dirt.push({ x, z, r: 0.7 + rng() * 1.5 });
   }
   return ground;
@@ -57,7 +57,7 @@ export class SurfaceMap {
     this.plants = level.furniture.filter((f) => f.kind === "undergrowth");
     this.logs = level.furniture.filter((f) => f.kind === "log" || f.kind === "stump");
     this.stones = level.furniture.filter((f) => f.kind === "stones");
-    if (forest) this.ground = groundPatches(level.width, level.depth, groundRandom(level.seed));
+    if (forest) this.ground = groundPatches(level.width, level.depth, groundRandom(level.seed), level.centerZ);
   }
 
   /** Siempre devuelve una superficie válida, esté donde esté el personaje. */
@@ -73,6 +73,11 @@ export class SurfaceMap {
     }
     if (this.level.brooks && this.stones.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3)) return "stone";
     if (this.level.brooks && brookDistance(x, z) < 0.6) return "wet";
+    const { meadow } = this.level;
+    if (meadow && inMeadow(z)) {
+      if (waterDistance(meadow, x, z) < 0.6) return "wet";
+      return pathDistance(meadow, x, z) < 0.6 ? "dirt" : "grass";
+    }
     const river = riverAt(riverNear(x, z));
     if (Math.hypot(river.x - x, river.z - z) < river.width / 2 + 0.75) return "wet";
     const center = getScenario(this.level.scenario!)?.center;
@@ -95,6 +100,8 @@ export class SurfaceMap {
     for (const f of this.logs) {
       const dx = x - f.x;
       const dz = z - f.z;
+      const reach = (f.w + f.d) / 2 + 0.1;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
       const along = Math.abs(dx * Math.cos(f.rot) - dz * Math.sin(f.rot));
       const across = Math.abs(dx * Math.sin(f.rot) + dz * Math.cos(f.rot));
       if (along < f.w / 2 + 0.05 && across < f.d / 2 + 0.04) return f.kind === "log" ? f.d * 0.96 : f.h;

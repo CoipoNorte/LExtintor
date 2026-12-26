@@ -1,3 +1,4 @@
+import { inMeadow } from "./campLands";
 import { CANOE } from "./interactText";
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
@@ -324,7 +325,7 @@ export class CampLife {
       case "fishing": return "Pescar";
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
-      case "canoe": return this.host.level.wild ? CANOE.race : CANOE.sail;
+      case "canoe": return inMeadow(spot.z) ? CANOE.race : CANOE.sail;
       case "tent": return spot.item.kind === "lodge" ? `Entrar a la ${lodgeName(spot.item.variant).replace(/^./, (c) => c.toLowerCase())}` : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
       case "gallery": return "Galería de arco";
       case "race": return "Carrera de caracoles";
@@ -378,13 +379,13 @@ export class CampLife {
       this.care("fire");
       return;
     }
-    const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", paddles: "tennis", canoe: host.level.wild ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
+    const game = ({ gallery: "bow", race: "snails", birds: "birds", bees: "bees", paddles: "tennis", canoe: inMeadow(spot.z) ? "canoe" : undefined } as Partial<Record<CampSpotKind, ArcadeId>>)[spot.kind];
     if (game) { host.arcade?.(game); return; }
     if (spot.kind === "tent" && (spot.item.kind === "lodge" || spot.item.variant === 5)) { host.enterTent(spot.item); return; }
-    if ((host.level.wild ? ["fishing", "picnic"] : ["picnic"]).includes(spot.kind)) {
+    if ((inMeadow(spot.z) ? ["fishing", "picnic"] : ["picnic"]).includes(spot.kind)) {
       this.spot = spot;
       const pal = host.pal()?.name;
-      const guest = (host.level.wild ? GUEST_NAMES : LAND_GUESTS).map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
+      const guest = (inMeadow(spot.z) ? GUEST_NAMES : LAND_GUESTS).map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
       this.guest = guest ?? null;
       if (spot.kind === "fishing") {
         host.ask("El agua está clarísima. ¿Con calma, o a ver quién saca más?", [{ id: "act-solo", label: "Pescar con calma" }, { id: "act-derby", label: `Competir con ${pal ?? guest}` }, { id: "close", label: "Ahora no" }]);
@@ -1517,7 +1518,7 @@ export class CampLife {
     // Siempre a favor de la corriente: del sur al norte por el este, y del
     // norte al sur por el oeste. Entre las dos salidas se da la vuelta entera.
     const start = riverNear(item.x, item.z);
-    const dock = host.level.furniture.filter((f) => f.kind === "canoe" && f.z > 15 !== item.z > 15).sort((a, b) => a.x - b.x)[0];
+    const dock = host.level.furniture.filter((f) => f.kind === "canoe" && !inMeadow(f.z) && f.z > 15 !== item.z > 15).sort((a, b) => a.x - b.x)[0];
     let end = riverNear(dock.x, dock.z);
     while (end <= start + 8) end += RIVER_LENGTH;
     this.route = { from: start, to: end };

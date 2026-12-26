@@ -20,8 +20,8 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   /** Capas a la vista en el mapa grande. */
   layers?: ReadonlySet<MapLayer>;
   onPicnic?: (id: string) => void;
-  /** Trozo a la vista: centro y aumento. Sin él, el plano entero. */
-  view?: { x: number; y: number; z: number };
+  /** Trozo a la vista: centro, aumento y alto. Sin él, el plano entero. */
+  view?: { x: number; y: number; z: number; h: number };
 }) {
   const width = level?.width ?? 26;
   const depth = level?.depth ?? 19.5;
@@ -46,10 +46,13 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   const sign = hall.filter((r) => r.name === "Pasillo").sort((a, b) => Math.hypot(mid(a).x, mid(a).z) - Math.hypot(mid(b).x, mid(b).z))[0];
   /** Al aire libre: hierba, caminos y ríos en vez de salas y muebles. */
   const outdoors = !!level?.landmarks;
+  // El plano pequeño de un mapa alto sigue a quien juega en vez de encogerse.
+  const tall = 172;
+  const slide = !expanded && H > tall ? Math.min(H - tall, Math.max(0, Y(hud.playerZ) - tall / 2)) : null;
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   return (
-    <svg viewBox={view ? `${view.x - (W + 8) / near / 2} ${view.y - (H + 8) / near / 2} ${(W + 8) / near} ${(H + 8) / near}` : `-4 -4 ${W + 8} ${H + 8}`} className="block h-auto w-full" role="img" aria-label="Plano de la planta">
+    <svg viewBox={view ? `${view.x - (W + 8) / near / 2} ${view.y - view.h / 2} ${(W + 8) / near} ${view.h}` : slide === null ? `-4 -4 ${W + 8} ${H + 8}` : `-4 ${slide - 4} ${W + 8} ${tall + 8}`} className={view ? "block h-full w-full" : "block h-auto w-full"} role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
       {level?.trails?.map((line, i) => (

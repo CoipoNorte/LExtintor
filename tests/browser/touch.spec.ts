@@ -120,7 +120,7 @@ test("el giroscopio mueve la vista en primera persona y en ningún otro sitio", 
   await button(page, /^Iniciar turno/).click();
   await enterMode(page, /^Forestal/);
   await expect.poll(() => run((e) => e.helpers.length)).toBeGreaterThan(1);
-  await run((e) => { e.changePlace("trail"); const s = e.camp.spots.find((o) => o.kind === "clouds")!; e.player.x = s.x - 0.45; e.player.z = s.z + 1; });
+  await run((e) => { const s = e.camp.spots.find((o) => o.kind === "clouds")!; e.player.x = s.x - 0.45; e.player.z = s.z + 1; });
   const still = await run((e) => e.player.x);
   await turn(90, 60);
   expect(await run((e) => e.player.x)).toBeCloseTo(still, 1);

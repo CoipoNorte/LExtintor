@@ -1,20 +1,21 @@
 import { blocksPoint, type Rect } from "./geometry";
-import { levelColliders, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
+import { brookDistance, CROSSING, LAND, landPathDistance, MEADOW, MEADOW_Z } from "./campLands";
+import { levelColliders, northEdge, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
 import { CARVED, FLORAL } from "./furniture";
 import { Stream, type Line, type StreamDef } from "./waterways";
 
 /**
- * Lo que hay al otro lado del arroyo: un sendero para pasear sin prisa y,
- * pasado el aro, el bosque antiguo. Aquí no nace ningún foco.
+ * Lo que hay al otro lado del arroyo: la Pradera, al sur del Forestal y en su
+ * mismo mapa, y, pasado el aro, el bosque antiguo. Aquí no nace ningún foco.
  */
 export type WildKind = "trail" | "ancient";
-export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; }
+export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; /** Más lagunas, además de la primera. */ ponds?: Array<{ x: number; z: number; r: number }> }
 export interface WildFolk { name: string; x: number; z: number }
 
-const TRAIL = { w: 60, d: 38 };
-/** Puente de vuelta al campamento y aro de piedra. */
-export const TRAIL_BRIDGE = { x: 0, z: -15.6 };
-export const TRAIL_RING = { x: 1.5, z: 14.6 };
+/** De las medidas antiguas de la Pradera a su sitio al sur del puente. */
+const SHIFT = 59.5;
+/** Aro de piedra, paso al bosque antiguo. */
+export const TRAIL_RING = { x: 1.5, z: 14.6 + SHIFT };
 export const ANCIENT_R = 19;
 export const ANCIENT_RING = { x: 0, z: -17.2 };
 export const LAKE_R = 4;
@@ -23,20 +24,20 @@ const RIVER_ANGLES = [-0.17, 1.75, 3.84];
 const WALK_R = 9.6;
 
 export const TRAIL_SPOTS: WildFolk[] = [
-  { name: "Alba", x: -10.4, z: -3.4 }, { name: "Fermín", x: -5.2, z: 7.4 }, { name: "Luz", x: 13.2, z: -4.4 }, { name: "Nilo", x: 6.4, z: 11.4 },
+  { name: "Alba", x: -39.4, z: 72.6 }, { name: "Fermín", x: -5.2, z: 66.9 }, { name: "Luz", x: 13.2, z: 55.1 }, { name: "Nilo", x: 0.4, z: 94.6 },
   // El claro de Flora: el guarda y su clase, a un paso de la fogata.
-  { name: "Encino", x: 19.4, z: -7.4 }, { name: "Guisante", x: 18.1, z: -5.9 }, { name: "Violeta", x: 19.5, z: -5.4 }, { name: "Bellota", x: 17.4, z: -7.3 },
+  { name: "Encino", x: 19.4, z: 52.1 }, { name: "Guisante", x: 18.1, z: 53.6 }, { name: "Violeta", x: 19.5, z: 54.1 }, { name: "Bellota", x: 17.4, z: 52.2 },
 ];
-export const TRAIL_TENT = { x: 24.2, z: -9.6 };
-export const TRAIL_FIRE = { x: 23.9, z: -4.2 };
+export const TRAIL_TENT = { x: 24.2, z: 49.9 };
+export const TRAIL_FIRE = { x: 23.9, z: 55.3 };
 /** Junto al huerto, donde Flora da la clase de jardinería. */
-export const GARDEN_HOST = { x: 20, z: 3.4 };
+export const GARDEN_HOST = { x: 20, z: 62.9 };
 /** Bancales, en el orden de su dibujo: sol, luna, estrella, hoja, gota y corazón. */
-export const PLOTS = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 22 + (i % 3) * 2.5, z: i < 3 ? 3.9 : 6.5 }));
+export const PLOTS = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 22 + (i % 3) * 2.5, z: i < 3 ? 63.4 : 66 }));
 /** Macetas, pala, regadera y cesta. */
-export const TOOL_STANDS = [0, 1, 2, 3].map((i) => ({ x: 21.4 + i * 1.7, z: 1.5 }));
+export const TOOL_STANDS = [0, 1, 2, 3].map((i) => ({ x: 21.4 + i * 1.7, z: 61 }));
 /** Sitios donde Encino ha visto humo alguna vez. */
-export const SMOKE_SPOTS = [{ x: -19.4, z: -3.2 }, { x: -7.6, z: 10.9 }, { x: 11.6, z: 5.2 }, { x: -6.2, z: -5.6 }, { x: -18.4, z: 9.6 }];
+export const SMOKE_SPOTS = [{ x: -19.4, z: 56.3 }, { x: -7.6, z: 70.4 }, { x: 11.6, z: 64.7 }, { x: -6.2, z: 53.9 }, { x: -18.4, z: 69.1 }];
 export const ANCIENT_SPOTS: WildFolk[] = [
   { name: "Risco", x: -5.6, z: -10.6 }, { name: "Brinca", x: -4.2, z: -11.2 }, { name: "Presa", x: 11.4, z: 5 }, { name: "Dique", x: 4.4, z: 5.6 },
   { name: "Canelo", x: -9.4, z: 6.2 }, { name: "Moka", x: 7.4, z: -7.6 },
@@ -60,9 +61,11 @@ export function lineDistance(line: Line, x: number, z: number): number {
     const dx = line[i][0] - ax;
     const dz = line[i][1] - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+    const ox = ax + dx * t - x;
+    const oz = az + dz * t - z;
+    best = Math.min(best, ox * ox + oz * oz);
   }
-  return best;
+  return Math.sqrt(best);
 }
 export const pathDistance = (map: WildMap, x: number, z: number) => Math.min(...map.paths.map((p) => lineDistance(p, x, z)));
 
@@ -71,7 +74,7 @@ const cache = new WeakMap<WildMap, Line[]>();
 export function waterDistance(map: WildMap, x: number, z: number): number {
   let lines = cache.get(map);
   if (!lines) cache.set(map, lines = map.streams.map((s) => new Stream(s).samples(0.8).map((p) => [p.x, p.z])));
-  let best = Math.hypot(x - map.lake.x, z - map.lake.z) - map.lake.r;
+  let best = Math.min(...[map.lake, ...(map.ponds ?? [])].map((l) => Math.hypot(x - l.x, z - l.z) - l.r));
   lines.forEach((line, i) => { best = Math.min(best, lineDistance(line, x, z) - map.streams[i].width / 2); });
   return best;
 }
@@ -80,7 +83,7 @@ export function waterDistance(map: WildMap, x: number, z: number): number {
 class Planter {
   readonly furniture: FurnitureDef[] = [];
   readonly solids: Array<{ x: number; z: number; r: number }> = [];
-  constructor(readonly map: WildMap, readonly rng: () => number, private inside: (x: number, z: number) => boolean) {}
+  constructor(readonly map: WildMap, readonly rng: () => number, private inside: (x: number, z: number) => boolean, private area?: [halfW: number, halfD: number, centerZ: number]) {}
 
   add(kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, extra: Partial<FurnitureDef> = {}) {
     this.furniture.push({ id: `${this.map.kind}-${kind}-${this.furniture.length}`, kind, x, z, w, d, h, rot: 0, room: 0, burnable: false, variant: Math.floor(this.rng() * 4), ...extra });
@@ -88,12 +91,14 @@ class Planter {
 
   /** `clear`: aire hasta el camino; `room`: hueco propio (0 para lo que se pisa). */
   scatter(kind: FurnitureKind, count: number, size: [number, number], high: [number, number], clear: number, room: number) {
-    const reachX = Math.max(...this.map.paths.flat().map(([x]) => Math.abs(x))) + 14;
+    // Sin medidas propias, un cuadrado algo mayor que sus caminos.
+    const reachX = this.area?.[0] ?? Math.max(...this.map.paths.flat().map(([x]) => Math.abs(x))) + 14;
     for (let placed = 0, tries = 0; placed < count && tries < count * 40; tries++) {
       const x = (this.rng() * 2 - 1) * reachX;
-      const z = (this.rng() * 2 - 1) * reachX;
-      if (!this.inside(x, z) || pathDistance(this.map, x, z) < clear || waterDistance(this.map, x, z) < 0.55 + room * 0.4) continue;
-      if (this.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + room)) continue;
+      const z = (this.rng() * 2 - 1) * (this.area?.[1] ?? reachX) + (this.area?.[2] ?? 0);
+      // Primero lo barato: medir hasta caminos y arroyos cuesta mucho más.
+      if (this.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + room) || pathDistance(this.map, x, z) < clear) continue;
+      if (waterDistance(this.map, x, z) < 0.55 + room * 0.4 || !this.inside(x, z)) continue;
       const w = size[0] + this.rng() * (size[1] - size[0]);
       this.add(kind, x, z, w, w, high[0] + this.rng() * (high[1] - high[0]), { rot: this.rng() * Math.PI * 2 });
       if (room > 0) this.solids.push({ x, z, r: w / 2 + room });
@@ -107,9 +112,11 @@ class Planter {
       if (gaps.every((g) => Math.hypot(g.x - x, g.z - z) > g.r)) this.add("water", x, z, size, size, 0.08);
     };
     for (const def of this.map.streams) for (const p of new Stream(def).samples(0.5)) block(p.x, p.z, def.width * 0.8);
-    const { x, z, r } = this.map.lake;
-    for (let a = 0; a < 24; a++) block(x + Math.cos(a * Math.PI / 12) * (r - 0.6), z + Math.sin(a * Math.PI / 12) * (r - 0.6), 1.1);
-    this.add("water", x, z, r * 1.2, r * 1.2, 0.08);
+    for (const { x, z, r } of [this.map.lake, ...(this.map.ponds ?? [])]) {
+      const n = Math.max(24, Math.ceil(r * 6.4));
+      for (let a = 0; a < n; a++) block(x + Math.cos(a / n * Math.PI * 2) * (r - 0.6), z + Math.sin(a / n * Math.PI * 2) * (r - 0.6), 1.1);
+      this.add("water", x, z, r * 1.2, r * 1.2, 0.08);
+    }
   }
 }
 
@@ -124,26 +131,51 @@ function finish(map: WildMap, name: string, w: number, d: number, furniture: Fur
   };
 }
 
-export function generateTrailLevel(): LevelDef {
-  const { w, d } = TRAIL;
-  const { x: rx, z: rz } = TRAIL_RING;
-  const map: WildMap = {
-    kind: "trail",
-    streams: [{ points: [[-31, -15.4], [-25, -14.6], [-15, -16.2], [-6, -15], [0, -15.6], [7, -16.3], [15, -14.8], [25, -15.8], [31, -15]], width: 1.7 }],
-    lake: { x: -14.5, z: 5.2, r: 2.9 },
-    paths: [
-      [[0, -13.4], [-1.5, -10.6], [-6, -8.2], [-11.5, -6], [-14, -1.6], [-10.2, 2.4], [-5, 4.4], [0, 3.6], [4.8, 0.4], [9.6, -2.6], [15, -2], [17.4, 2.4], [15, 7], [10, 8.4], [5, 9.6], [rx, rz - 1.2]],
+/** Todo lo de la Pradera se midió desde su propio centro; aquí queda en su sitio del mapa. */
+const at = (z: number) => z + SHIFT;
+const down = (lines: Line[]): Line[] => lines.map((line) => line.map(([x, z]): [number, number] => [x, at(z)]));
+
+const MEADOW_MAP: WildMap = {
+  kind: "trail",
+  // La laguna del sur reparte el agua a los dos lados.
+  streams: [
+    { points: [[1, 102.6], [-4, 100.4], [-13, 100], [-24, 103], [-38, 98.4], [-46, 100.4], [-55, 99.6]], width: 1.6 },
+    { points: [[7.4, 105.6], [14, 108], [26, 109], [36, 107.4], [45, 112], [55, 110.6]], width: 1.6 },
+  ],
+  lake: { x: -14.5, z: at(5.2), r: 2.9 },
+  ponds: [{ x: 4, z: 104, r: 5 }],
+  paths: [
+    ...down([
+      [[0, -13.4], [-1.5, -10.6], [-6, -8.2], [-11.5, -6], [-14, -1.6], [-10.2, 2.4], [-5, 4.4], [0, 3.6], [4.8, 0.4], [9.6, -2.6], [15, -2], [17.4, 2.4], [15, 7], [10, 8.4], [5, 9.6], [1.5, 13.4]],
       // Atajo ancho por el medio y ramal al estanque.
       [[-1.5, -10.6], [0.6, -5.4], [0, 3.6]], [[-5, 4.4], [-8.4, 7.4], [-10.8, 8.6]],
       // Al este, el claro de Flora, la fogata y el huerto.
       [[15, -2], [18.6, -3.2], [21.4, -5.8], [24.2, -7]], [[18.6, -3.2], [19.4, 0.6], [19.6, 5.2], [18.6, 9], [15, 7]], [[18.6, 9], [21.6, 10.6]],
       // Al oeste, la explanada de juegos y el prado.
       [[-14, -1.6], [-18.4, -0.8], [-22.8, -2.2]], [[-18.4, -0.8], [-20.4, 3.2], [-20.6, 8], [-18, 11.2], [-10.8, 8.6]],
-      [[-11.5, -6], [-16.2, -7.4]], [[0, -13.4], [5, -12.6], [9.6, -12.8]], [[10, 8.4], [10.6, 11]],
-    ],
-  };
-  const plant = new Planter(map, random(0x7a11e4), (x, z) => Math.abs(x) < w / 2 - 1.6 && z > -13 && z < d / 2 - 1.8);
-  plant.add("crossing", TRAIL_BRIDGE.x, TRAIL_BRIDGE.z, 2.2, 3.6, 1.6, { variant: 0 });
+      [[-11.5, -6], [-16.2, -7.4]], [[0, -13.4], [5, -12.6], [8.1, -12.6]], [[10, 8.4], [10.6, 11]],
+    ]),
+    // La vuelta grande: por el este hasta el fondo y de regreso por el oeste.
+    [[21.6, 70.1], [27, 76], [28, 84], [24.6, 92], [26, 101], [26, 109], [27, 116], [18, 123], [4, 126], [-10, 122], [-22, 116], [-24, 109], [-24, 103], [-24, 96], [-22, 88], [-26, 80], [-24.6, 73], [-20.6, 67.5]],
+    // Por el medio, hasta la laguna.
+    [[28, 84], [14, 86], [0, 84.6], [-12, 86], [-22, 88]], [[0, 84.6], [1.4, 91], [2.6, 96.4]],
+    // Los dos pasos de los lados y los frutales.
+    [[34.4, 48.5], [40, 52], [43.6, 59], [43, 70], [39, 79], [28, 84]],
+    [[-38, 50], [-32, 56], [-22.8, 57.3]], [[-32, 56], [-40.6, 64], [-41.6, 76], [-36, 85], [-26, 80]],
+  ],
+};
+const MEADOW_BRIDGES = [{ x: -24, z: 103 }, { x: 26, z: 109 }];
+const ORCHARD = [[-46.8, 60, 2], [-47.2, 68.4, 1], [-36, 70.4, 0], [-47, 77.4, 3], [-35.6, 77.6, 1], [-43.4, 86, 0], [46.8, 88, 3], [38.4, 91, 2]] as const;
+
+/** Planta la Pradera al sur de un Forestal ya hecho, con su propio azar. */
+export function plantMeadow(level: LevelDef) {
+  const map = MEADOW_MAP;
+  const { w } = MEADOW;
+  const south = MEADOW_Z + MEADOW.d;
+  const { x: rx, z: rz } = TRAIL_RING;
+  const plant = new Planter(map, random(0x7a11e4), (x, z) => Math.abs(x) < w / 2 - 1.8 && z > MEADOW_Z + 1.6 && z < south - 1.8 && brookDistance(x, z) > 1.2 && landPathDistance(x, z) > 1.3, [w / 2, MEADOW.d / 2, MEADOW.z]);
+  // Entradas despejadas: el puente, el vado y el paso del oeste.
+  plant.solids.push({ x: CROSSING.x, z: CROSSING.z + 1.8, r: 2.6 }, { x: 34, z: 46, r: 2.6 }, { x: -42, z: 46, r: 2 }, { x: 21, z: 47, r: 2.4 });
   plant.add("ring", rx, rz, 4.6, 0.7, 4.2, { variant: 0 });
   for (const side of [-1, 1]) plant.add("barrier", rx + side * 1.9, rz, 0.9, 0.8, 1);
   plant.solids.push({ x: rx, z: rz, r: 3 }, ...TRAIL_SPOTS.map((s) => ({ x: s.x, z: s.z, r: 1 })));
@@ -154,43 +186,59 @@ export function generateTrailLevel(): LevelDef {
     // La cámara mira desde +x +z: ahí delante, sin copas que tapen la escena.
     if (["blanket", "quilt", "court", "snailtrack", "fishing"].includes(kind)) for (const k of [1.9, 3.4]) plant.solids.push({ x: x + k, z: z + k, r: 1.5 });
   };
+  const fire = (x: number, z: number) => {
+    spot("campfire", x, z, [1.3, 1.3, 0.3], 3.6);
+    for (const [dx, dz, rot] of [[0, 2.15, Math.PI], [-2.3, 0.2, Math.PI / 2], [2.3, 0.2, -Math.PI / 2]]) spot("log", x + dx, z + dz, [1.9, 0.62, 0.5], 0, { variant: CARVED, rot });
+  };
   spot("tent", TRAIL_TENT.x, TRAIL_TENT.z, [3.6, 3.2, 2.3], 3.4, { variant: FLORAL });
-  spot("campfire", TRAIL_FIRE.x, TRAIL_FIRE.z, [1.3, 1.3, 0.3], 3.6);
-  for (const [dx, dz, rot] of [[0, 2.15, Math.PI], [-2.3, 0.2, Math.PI / 2], [2.3, 0.2, -Math.PI / 2]]) spot("log", TRAIL_FIRE.x + dx, TRAIL_FIRE.z + dz, [1.9, 0.62, 0.5], 0, { variant: CARVED, rot });
+  fire(TRAIL_FIRE.x, TRAIL_FIRE.z);
   PLOTS.forEach((p, i) => spot("plot", p.x, p.z, [1.7, 1.1, 0.25], 1.5, { variant: i }));
   TOOL_STANDS.forEach((p, i) => spot("tools", p.x, p.z, [0.6, 0.6, 0.4], 0.9, { variant: i }));
   plant.solids.push({ ...GARDEN_HOST, r: 1 });
-  spot("quilt", 22.4, 12.6, [2.2, 2, 0.1], 2.4);
-  spot("snailtrack", 10.6, 13, [3, 1.5, 0.9], 2.1);
-  spot("birdhouse", -17.6, -8.2, [0.5, 0.5, 2.2], 1.5);
-  spot("hive", -23.6, 9.4, [0.8, 0.7, 1.1], 1.6);
-  spot("court", -24.6, 3, [4.6, 2.6, 0.9], 3.2);
-  spot("gallery", -23.2, -4.2, [2.7, 0.6, 2.1], 1.7);
-  for (const dx of [-1.8, 0, 1.8]) plant.solids.push({ x: -23.2 + dx, z: -8.6, r: 1.6 }, { x: -23.2 + dx, z: -6.4, r: 1.2 });
-  spot("blanket", 4.4, -7.6, [2.2, 1.9, 0.1], 2.2, { variant: 0 });
-  spot("blanket", -15.2, 13, [2.2, 1.9, 0.1], 2.2, { variant: 1 });
-  spot("canoe", 10.4, -14, [3, 0.86, 0.45], 1.8, { rot: 0.12 });
-  spot("fishing", -14.5, 8.5, [0.5, 1.2, 1.1], 1.5, { rot: Math.PI });
-  spot("fishing", -11.1, 5.6, [0.5, 1.2, 1.1], 1.5, { rot: -Math.PI / 2 });
+  spot("quilt", 22.4, at(12.6), [2.2, 2, 0.1], 2.4);
+  spot("snailtrack", 10.6, at(13), [3, 1.5, 0.9], 2.1);
+  spot("birdhouse", -17.6, at(-8.2), [0.5, 0.5, 2.2], 1.5);
+  spot("hive", -23.6, at(9.4), [0.8, 0.7, 1.1], 1.6);
+  spot("court", -25.4, at(3), [4.6, 2.6, 0.9], 3.2);
+  spot("gallery", -23.2, at(-4.2), [2.7, 0.6, 2.1], 1.7);
+  for (const dx of [-1.8, 0, 1.8]) plant.solids.push({ x: -23.2 + dx, z: at(-8.6), r: 1.6 }, { x: -23.2 + dx, z: at(-6.4), r: 1.2 });
+  spot("blanket", 4.4, at(-7.6), [2.2, 1.9, 0.1], 2.2, { variant: 0 });
+  spot("blanket", -15.2, at(13), [2.2, 1.9, 0.1], 2.2, { variant: 1 });
+  spot("canoe", 10.4, at(-12.2), [3, 0.86, 0.45], 1.8, { rot: 0.12 });
+  spot("fishing", -14.5, at(8.5), [0.5, 1.2, 1.1], 1.5, { rot: Math.PI });
+  spot("fishing", -11.1, at(5.6), [0.5, 1.2, 1.1], 1.5, { rot: -Math.PI / 2 });
+  // El sur: la laguna, los frutales, dos fogatas y sitios para no hacer nada.
+  spot("fishing", 4, 109.4, [0.5, 1.2, 1.1], 1.5, { rot: Math.PI });
+  spot("canoe", 11.6, 98.4, [3, 0.86, 0.45], 1.8, { rot: 0.3 });
+  for (const [x, z, fruit] of ORCHARD) spot("fruittree", x, z, [1, 1, 2.7], 2.7, { variant: fruit });
+  for (const [x, z, variant] of [[-9, 92, 2], [35.6, 72, 0], [9, 118.6, 1], [-36, 92.6, 1]]) spot("blanket", x, z, [2.2, 1.9, 0.1], 2.2, { variant });
+  spot("quilt", -9.6, 113, [2.2, 2, 0.1], 2.4);
+  spot("quilt", 36.6, 118, [2.2, 2, 0.1], 2.4);
+  spot("court", -34.6, 111, [4.6, 2.6, 0.9], 3.2);
+  spot("birdhouse", 16, 90, [0.5, 0.5, 2.2], 1.5);
+  spot("hive", 36.4, 100, [0.8, 0.7, 1.1], 1.6);
+  fire(38, 126);
+  fire(-38, 125);
+  for (const p of MEADOW_BRIDGES) spot("crossing", p.x, p.z, [2.2, 3.6, 1.6], 2.6);
   plant.solids.push(...SMOKE_SPOTS.map((s) => ({ ...s, r: 0.9 })));
-  plant.flood([]);
-  plant.scatter("tree", 56, [0.75, 1.2], [2.6, 3.9], 1.7, 1.25);
-  plant.scatter("rock", 17, [0.8, 1.4], [0.35, 0.56], 1.3, 0.95);
-  plant.scatter("log", 6, [1.8, 2.2], [0.5, 0.55], 1.6, 1.1);
+  plant.flood(MEADOW_BRIDGES.map((p) => ({ ...p, r: 1.65 })));
+  plant.scatter("tree", 150, [0.75, 1.2], [2.6, 3.9], 1.7, 1.5);
+  plant.scatter("rock", 34, [0.8, 1.4], [0.35, 0.56], 1.3, 1.35);
+  plant.scatter("log", 9, [1.8, 2.2], [0.5, 0.55], 1.6, 1.35);
   for (const f of plant.furniture) if (f.kind === "log") f.d = 0.62;
-  plant.scatter("undergrowth", 270, [0.75, 1.5], [0.26, 0.46], 0.85, 0);
-  plant.scatter("flower", 190, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
+  plant.scatter("undergrowth", 430, [0.75, 1.5], [0.26, 0.46], 0.85, 0);
+  plant.scatter("flower", 520, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
   // Pinos detrás de la cerca, más lejos del lado de la cámara.
   const { rng } = plant;
-  for (const off of [2, 4.8, 7.8]) for (const [near, far] of [[3.2, 0]]) {
-    for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.4) for (const s of [-1, 1]) if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, s * (d / 2 + off + (s > 0 ? near : far)) + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3);
-    for (let z = -d / 2 - off; z <= d / 2 + off; z += 3.4) for (const s of [-1, 1]) if (rng() > 0.2) plant.add("pine", s * (w / 2 + off + (s > 0 ? near : far)) + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3);
+  const pine = (x: number, z: number) => { if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
+  for (const off of [2.2, 5, 8.2]) {
+    for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) pine(x, south + off + 3.2);
+    for (let z = MEADOW_Z + 2; z <= south + off; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }
   }
-  const walls = [
-    { x: 0, z: d / 2, w: w + 0.3, d: 0.6 }, { x: -w / 2, z: 0, w: 0.6, d }, { x: w / 2, z: 0, w: 0.6, d },
-    ...[-1, 1].map((s) => ({ x: s * (w / 4 + 0.6), z: -d / 2, w: w / 2 - 1.2, d: 0.6 })),
-  ];
-  return finish(map, "Sendero del Arroyo", w, d, plant.furniture, walls, { x: 0, z: -12.9 }, false);
+  level.furniture.push(...plant.furniture);
+  level.meadow = map;
+  level.depth = LAND.d + MEADOW.d;
+  level.centerZ = MEADOW.d / 2;
 }
 
 const polar = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r];
@@ -252,14 +300,14 @@ export function wildReach(level: LevelDef): (x: number, z: number) => boolean {
   const rows = Math.ceil(level.depth / step);
   const colliders: Rect[] = levelColliders(level);
   const seen = new Uint8Array(cols * rows);
-  const index = (x: number, z: number) => Math.floor((z + level.depth / 2) / step) * cols + Math.floor((x + level.width / 2) / step);
+  const index = (x: number, z: number) => Math.floor((z - northEdge(level)) / step) * cols + Math.floor((x + level.width / 2) / step);
   const queue = [index(level.playerStart.x, level.playerStart.z)];
   seen[queue[0]] = 1;
   for (let i = 0; i < queue.length; i++) {
     for (const n of [queue[i] - 1, queue[i] + 1, queue[i] - cols, queue[i] + cols]) {
       if (n < 0 || n >= seen.length || seen[n]) continue;
       const x = (n % cols + 0.5) * step - level.width / 2;
-      const z = (Math.floor(n / cols) + 0.5) * step - level.depth / 2;
+      const z = (Math.floor(n / cols) + 0.5) * step + northEdge(level);
       seen[n] = blocksPoint(colliders, x, z, 0.32) ? 2 : 1;
       if (seen[n] === 1) queue.push(n);
     }

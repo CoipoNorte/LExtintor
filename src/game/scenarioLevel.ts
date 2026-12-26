@@ -9,7 +9,10 @@ import {
   type RoomDef,
   type SpawnPoint,
   type WallDef,
+  northEdge,
+  southEdge,
 } from "./level";
+import { plantMeadow } from "./wildPlaces";
 import { BROOKS, CORE, LAND, landPathDistance, landWalls, plantLands } from "./campLands";
 import { RIVER } from "./river";
 import { getScenario, type ScenarioId } from "./scenarios";
@@ -197,7 +200,15 @@ function insideRect(rect: Rect, x: number, z: number, margin: number) {
   return Math.abs(x - rect.x) <= rect.w / 2 + margin && Math.abs(z - rect.z) <= rect.d / 2 + margin;
 }
 
+const made = new Map<ScenarioId, LevelDef>();
+/** El mapa sale siempre igual: se monta una vez y cada visita recibe su copia. */
 export function generateScenarioLevel(id: ScenarioId): LevelDef {
+  let level = made.get(id);
+  if (!level) made.set(id, level = growScenarioLevel(id));
+  return structuredClone(level);
+}
+
+function growScenarioLevel(id: ScenarioId): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
 
@@ -605,6 +616,7 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
   };
   // Las afueras llevan su propio azar: el campamento de siempre no se mueve.
   plantLands(level, random(0x1a4d5));
+  plantMeadow(level);
   clearWays(level);
   return level;
 }
@@ -613,12 +625,13 @@ export function generateScenarioLevel(id: ScenarioId): LevelDef {
 export const ELBOW_ROOM = 0.95;
 /** Lo que crece suelto se quita donde estorba: torres, losas de salto, arcos y pasos estrechos entre objetos. */
 function clearWays(level: LevelDef) {
-  const loose = (f: FurnitureDef) => !f.burnable && (f.kind === "tree" || f.kind === "rock" || f.kind === "crate" || f.kind === "stump" || f.kind === "pine" && Math.abs(f.x) < LAND.w / 2 && Math.abs(f.z) < LAND.d / 2);
+  const loose = (f: FurnitureDef) => !f.burnable && (f.kind === "tree" || f.kind === "rock" || f.kind === "crate" || f.kind === "stump" || f.kind === "pine" && Math.abs(f.x) < LAND.w / 2 && f.z > northEdge(level) && f.z < southEdge(level));
   const fixed = level.furniture.filter((f) => !loose(f));
+  const marks = fixed.filter((f) => f.kind === "tower" || f.kind === "hop" || f.kind === "arch");
   const solid = fixed.map((f) => ({ f, box: furnitureCollider(f) })).filter((o) => o.box && o.f.kind !== "water");
   level.furniture = level.furniture.filter((f) => {
     if (!loose(f)) return true;
-    for (const o of fixed) {
+    for (const o of marks) {
       const far = Math.hypot(o.x - f.x, o.z - f.z);
       // Alrededor de la torre no hay copas que tapen la vista, y delante se llega andando.
       if (o.kind === "tower" && (far < 4.6 || Math.abs(o.x - f.x) < 1.8 && f.z > o.z && f.z - o.z < 6)) return false;
@@ -641,10 +654,10 @@ export function checkScenarioNavigation(level: LevelDef) {
   const colliders = levelColliders(level);
   const pos = (index: number) => ({
     x: (index % cols + 0.5) * step - level.width / 2,
-    z: (Math.floor(index / cols) + 0.5) * step - level.depth / 2,
+    z: (Math.floor(index / cols) + 0.5) * step + northEdge(level),
   });
   const indexAt = (x: number, z: number) =>
-    Math.floor((z + level.depth / 2) / step) * cols + Math.floor((x + level.width / 2) / step);
+    Math.floor((z - northEdge(level)) / step) * cols + Math.floor((x + level.width / 2) / step);
   for (let i = 0; i < cells.length; i++) {
     const p = pos(i);
     if (blocksPoint(colliders, p.x, p.z, 0.34)) cells[i] = 1;

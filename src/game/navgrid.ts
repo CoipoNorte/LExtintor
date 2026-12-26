@@ -10,7 +10,7 @@ export class NavGrid {
   private readonly solid: Uint8Array;
   private readonly from: Int32Array;
 
-  constructor(private width: number, private depth: number, private colliders: readonly Rect[], private radius = 0.34) {
+  constructor(private width: number, private depth: number, private colliders: readonly Rect[], private radius = 0.34, private centerZ = 0) {
     this.cols = Math.ceil(width / this.step);
     this.rows = Math.ceil(depth / this.step);
     this.solid = new Uint8Array(this.cols * this.rows);
@@ -21,7 +21,7 @@ export class NavGrid {
     ];
     for (const r of colliders) {
       const [c0, c1] = span(r.x - r.w / 2 - radius, r.x + r.w / 2 + radius, width / 2, this.cols);
-      const [r0, r1] = span(r.z - r.d / 2 - radius, r.z + r.d / 2 + radius, depth / 2, this.rows);
+      const [r0, r1] = span(r.z - centerZ - r.d / 2 - radius, r.z - centerZ + r.d / 2 + radius, depth / 2, this.rows);
       for (let row = r0; row <= r1; row++) if (c1 >= c0) this.solid.fill(1, row * this.cols + c0, row * this.cols + c1 + 1);
     }
   }
@@ -29,14 +29,14 @@ export class NavGrid {
   private at(index: number): NavPoint {
     return {
       x: (index % this.cols + 0.5) * this.step - this.width / 2,
-      z: (Math.floor(index / this.cols) + 0.5) * this.step - this.depth / 2,
+      z: (Math.floor(index / this.cols) + 0.5) * this.step - this.depth / 2 + this.centerZ,
     };
   }
 
   /** Celda libre más cercana a un punto, o -1. */
   private cell(x: number, z: number): number {
     const c = Math.max(0, Math.min(this.cols - 1, Math.floor((x + this.width / 2) / this.step)));
-    const r = Math.max(0, Math.min(this.rows - 1, Math.floor((z + this.depth / 2) / this.step)));
+    const r = Math.max(0, Math.min(this.rows - 1, Math.floor((z - this.centerZ + this.depth / 2) / this.step)));
     let best = -1;
     let bestDist = Infinity;
     for (let reach = 0; reach <= 5 && best < 0; reach++) {

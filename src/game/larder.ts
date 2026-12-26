@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { DECAL_RING } from "./fx";
 import { buildFruit, buildHaul, FRUIT_SLOTS, treeFruit, type Haul } from "./landFurniture";
 import { DROPS, FULL_HANDS, HAUL_DROP, HAUL_LAID, HAUL_NAMES, SIGNS, TABLE_SHARE, WINE } from "./landLines";
-import type { FurnitureDef } from "./level";
+import { usableFurniture, type FurnitureDef } from "./level";
 import type { QuestHost, QuestOption } from "./trailQuests";
 
 /**
@@ -172,7 +172,7 @@ export class Larder {
       const dz = Math.max(0, Math.abs(player.z - f.z) - f.d / 2);
       return Math.hypot(dx, dz) < reach;
     };
-    for (const f of level.furniture) {
+    for (const f of usableFurniture(level)) {
       if (f.kind === "blanket" && this.hands && near(f, 0.9) && this.laidOn(f).length < BLANKET_ROOM) for (const kind of [...new Set([...this.bag].reverse())]) add(`lay-${kind}`, HAUL_DROP[kind], f, () => this.putDown(f, kind));
       else if (f.kind === "fruittree" && near(f, 1.15)) {
         if (!this.trees.get(this.key(f))?.rest) add(`water-${f.id}`, "Regar el árbol", f, () => this.startWater(f));
@@ -226,7 +226,7 @@ export class Larder {
   aim(x: number, z: number, facing: number): FurnitureDef | null {
     let best: FurnitureDef | null = null;
     let score = Infinity;
-    for (const f of this.host?.level.furniture ?? []) {
+    for (const f of this.host ? usableFurniture(this.host.level) : []) {
       if (treeFruit(f, this.host!.level.seed) === null) continue;
       const dx = f.x - x;
       const dz = f.z - z;
@@ -288,7 +288,7 @@ export class Larder {
   /** Anillo de gotas azules al pie: se van encendiendo según bebe el árbol. */
   private showCharge() {
     const host = this.host!;
-    for (const f of host.level.furniture) {
+    for (const f of usableFurniture(host.level)) {
       if (f.kind !== "fruittree" && f.kind !== "tree") continue;
       const charge = this.trees.get(this.key(f))?.charge ?? 0;
       let ring = this.rings.get(f.id);
@@ -367,7 +367,7 @@ export class Larder {
 
   private showSpreads() {
     const host = this.host!;
-    for (const f of host.level.furniture) {
+    for (const f of usableFurniture(host.level)) {
       if (f.kind !== "blanket") continue;
       const list = this.laidOn(f);
       const key = list.join();
@@ -384,7 +384,7 @@ export class Larder {
 
   private showFruit() {
     const host = this.host!;
-    for (const f of host.level.furniture) {
+    for (const f of usableFurniture(host.level)) {
       if (f.kind !== "fruittree") continue;
       const rest = this.trees.get(this.key(f))?.rest ?? 0;
       let meshes = this.fruit.get(f.id);

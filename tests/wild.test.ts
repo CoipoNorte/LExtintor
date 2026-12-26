@@ -6,17 +6,17 @@ import { WILD_LOOKS } from "../src/game/rabbitCast";
 import { CROSSING } from "../src/game/campLands";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { Stream } from "../src/game/waterways";
-import { ANCIENT_RING, ANCIENT_SPOTS, generateAncientLevel, generateTrailLevel, TRAIL_BRIDGE, TRAIL_RING, TRAIL_SPOTS, waterDistance, wildReach } from "../src/game/wildPlaces";
+import { ANCIENT_RING, ANCIENT_SPOTS, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, waterDistance, wildReach } from "../src/game/wildPlaces";
 
-const trail = generateTrailLevel();
+const trail = generateScenarioLevel("forest");
 const ancient = generateAncientLevel();
 
 describe("sendero y bosque antiguo", () => {
   it("se llega andando a los pasos, a la gente y a cada tramo de los caminos", () => {
-    for (const [level, spots, doors] of [[trail, TRAIL_SPOTS, [{ x: TRAIL_BRIDGE.x, z: TRAIL_BRIDGE.z + 1.5 }, { x: TRAIL_RING.x, z: TRAIL_RING.z - 0.5 }]], [ancient, ANCIENT_SPOTS, [{ x: ANCIENT_RING.x, z: ANCIENT_RING.z + 0.6 }]]] as const) {
+    for (const [level, spots, doors] of [[trail, TRAIL_SPOTS, [{ x: CROSSING.x, z: CROSSING.z + 2.4 }, { x: TRAIL_RING.x, z: TRAIL_RING.z - 0.5 }]], [ancient, ANCIENT_SPOTS, [{ x: ANCIENT_RING.x, z: ANCIENT_RING.z + 0.6 }]]] as const) {
       const reach = wildReach(level);
       for (const p of [...spots, ...doors]) expect(reach(p.x, p.z), `${level.layoutName} ${p.x},${p.z}`).toBe(true);
-      for (const [x, z] of level.wild!.paths.flat()) expect(reach(x, z), `${level.layoutName} camino ${x},${z}`).toBe(true);
+      for (const [x, z] of (level.wild ?? level.meadow!).paths.flat()) expect(reach(x, z), `${level.layoutName} camino ${x},${z}`).toBe(true);
     }
   });
 

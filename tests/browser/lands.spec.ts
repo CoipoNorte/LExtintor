@@ -64,7 +64,7 @@ test("se riega un frutal, se llena la canasta y se queda en el mantel al cambiar
   await act(page, /Tomar sándwiches/);
   await goTo(page, "blanket");
   await act(page, /Dejar sándwiches/);
-  await engine(page, (e) => { e.changePlace("trail"); e.changePlace("camp"); });
+  await engine(page, (e) => { e.changePlace("cabin"); e.changePlace("camp"); });
   expect(await engine(page, (e) => e.larder.laidOn(e.level.furniture.find((f) => f.kind === "blanket")!))).toEqual(["fruit", "sandwich"]);
 });
 

@@ -10,7 +10,7 @@ import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, WILD_LO
 import { CORPORATE_CAST, EXECUTIVE_CAST } from "./towerCast";
 import { generateCabinLevel } from "./cabinLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
-import { generateAncientLevel, generateTrailLevel } from "./wildPlaces";
+import { generateAncientLevel } from "./wildPlaces";
 import { ANCIENT_FOLK, TRAIL_FOLK } from "./natureLines";
 
 /** Todo lo que se puede ver en el inspector, con lo que sabe hacer cada cosa. */
@@ -83,7 +83,7 @@ let cache: CatalogGroup[] | null = null;
 export function modelCatalog(): CatalogGroup[] {
   if (cache) return cache;
   const seen = new Set<string>();
-  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateTrailLevel(), generateAncientLevel()].flatMap((level) => level.furniture)
+  const pieces = [generateLevel(12, 4242), generateScenarioLevel("forest"), generateCabinLevel(), generateAncientLevel()].flatMap((level) => level.furniture)
     .filter((f) => FURNITURE_LABELS[f.kind] && !seen.has(f.kind) && !!seen.add(f.kind));
   const home = new Set<string>(CABIN_FURNITURE_KINDS);
   cache = [

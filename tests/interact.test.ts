@@ -5,7 +5,6 @@ import { FRUITS, treeFruit } from "../src/game/landFurniture";
 import { buildFurniture } from "../src/game/furniture";
 import { Builder } from "../src/game/builder";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { generateTrailLevel } from "../src/game/wildPlaces";
 import { generateCabinLevel } from "../src/game/cabinLevel";
 import { generateLodgeLevel } from "../src/game/lodgeLevel";
 import { generateLevel } from "../src/game/level";
@@ -41,7 +40,7 @@ it("el diálogo ofrece cada acción y una salida, y la respuesta lleva a la suya
 });
 
 it("todo lo que ofrece varias cosas tiene nombre propio, en todos los mapas", () => {
-  const levels = [generateScenarioLevel("forest"), generateTrailLevel(), generateCabinLevel(), ...[0, 1, 2].map(generateLodgeLevel), ...[1, 12, 25].map((n) => generateLevel(n, 77))];
+  const levels = [generateScenarioLevel("forest"), generateCabinLevel(), ...[0, 1, 2].map(generateLodgeLevel), ...[1, 12, 25].map((n) => generateLevel(n, 77))];
   const owners = levels.flatMap((level) => [...campSpots(level).map((s) => s.item.kind), ...level.furniture.filter((f) => PLAYABLES[f.kind] || ["desk", "counter", "stove", "terrarium", "blanket", "longtable"].includes(f.kind)).map((f) => f.kind)]);
   expect(owners.length).toBeGreaterThan(20);
   for (const kind of new Set(owners)) expect(thingName(kind, ""), kind).not.toBe("");
@@ -50,7 +49,7 @@ it("todo lo que ofrece varias cosas tiene nombre propio, en todos los mapas", ()
 it("cada árbol enseña en la copa la misma fruta que suelta", () => {
   const color = (hex: string) => new THREE.Color(hex).getHexString();
   const seen = new Set<number>();
-  for (const level of [generateScenarioLevel("forest"), generateTrailLevel()]) for (const f of level.furniture.filter((o) => o.kind === "tree").slice(0, 60)) {
+  for (const level of [generateScenarioLevel("forest")]) for (const f of level.furniture.filter((o) => o.kind === "tree").filter((_, i) => i % 3 === 0)) {
     const group = new THREE.Group();
     buildFurniture(new Builder(), group, f, level.seed);
     const colors = new Set<string>();

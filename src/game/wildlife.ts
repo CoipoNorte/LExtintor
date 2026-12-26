@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { LevelDef } from "./level";
+import { northEdge, southEdge, type LevelDef } from "./level";
 import type { ParticlePool } from "./particles";
 import { RIVER_LENGTH, riverAt } from "./river";
 import { CAMP_RIVER, type Waterway } from "./waterways";
@@ -110,7 +110,7 @@ export class Wildlife {
     const green = lambert("#79a84a");
     const pale = lambert("#dfe8a6");
     const ways = host.ways ?? [CAMP_RIVER];
-    for (let i = 0; i < 60 && this.frogs.length < 9; i++) {
+    for (let i = 0; i < 90 && this.frogs.length < 13; i++) {
       const way = ways[i % ways.length];
       const p = host.ways ? way.at((i * 0.381966 % 1) * way.length) : riverAt((i * 0.381966 % 1) * RIVER_LENGTH);
       const inner = host.ways || p.z < -10 ? (i % 2 ? 1 : -1) : -1;
@@ -119,7 +119,7 @@ export class Wildlife {
       const nz = -Math.sin(p.facing) * -inner;
       const x = p.x + nx * (p.width / 2 + 0.42);
       const z = p.z + nz * (p.width / 2 + 0.42);
-      if (Math.abs(x) > host.level.width / 2 || Math.abs(z) > host.level.depth / 2) continue;
+      if (Math.abs(x) > host.level.width / 2 || z < northEdge(host.level) || z > southEdge(host.level)) continue;
       if (host.blocked(x, z, 0.16) || furniture.some((f) => (f.kind === "bridge" || f.kind === "crossing" || f.kind === "stones") && Math.hypot(f.x - x, f.z - z) < 4)) continue;
       if (this.frogs.some((f) => Math.hypot(f.x - x, f.z - z) < 5)) continue;
       const root = new THREE.Group();

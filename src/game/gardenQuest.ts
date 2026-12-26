@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { Builder } from "./builder";
-import type { LevelDef } from "./level";
 import { mergeSolid } from "./mergeSolid";
+import { MEADOW_Z } from "./campLands";
+import { southEdge, type LevelDef } from "./level";
 import { GARDEN_HOST, pathDistance, PLOTS, waterDistance } from "./wildPlaces";
 
 /**
@@ -135,8 +136,8 @@ export class GardenQuest extends Guided {
 
 /** Cuatro o cinco tramos por el sendero, cada uno hacia otro lado. */
 export function beeRoute(level: LevelDef, from: Spot, random = Math.random): Spot[] {
-  const { wild } = level;
-  const solid = level.furniture.filter((f) => f.kind !== "undergrowth" && f.kind !== "flower");
+  const wild = level.meadow;
+  const solid = level.furniture.filter((f) => f.z > MEADOW_Z && f.kind !== "undergrowth" && f.kind !== "flower");
   const open = (p: Spot) => !wild || pathDistance(wild, p.x, p.z) < 1.1 && waterDistance(wild, p.x, p.z) > 1.2
     && Math.hypot(p.x - GARDEN_HOST.x, p.z - GARDEN_HOST.z) > 6.5
     && !solid.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < Math.max(f.w, f.d) / 2 + 0.9);
@@ -153,7 +154,7 @@ export function beeRoute(level: LevelDef, from: Spot, random = Math.random): Spo
       const a = random() * Math.PI * 2;
       const r = 6 + random() * (4 + slack * 6);
       const p = { x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r };
-      if (Math.abs(p.x) > level.width / 2 - 3 || p.z < -12 || p.z > level.depth / 2 - 3) continue;
+      if (Math.abs(p.x) > level.width / 2 - 3 || p.z < MEADOW_Z + 2.5 || p.z > southEdge(level) - 3) continue;
       if (heading !== null) {
         const turn = Math.abs(Math.atan2(Math.sin(a - heading), Math.cos(a - heading)));
         if (turn < 0.7 - slack * 0.6 || turn > 2.6) continue;
@@ -166,7 +167,7 @@ export function beeRoute(level: LevelDef, from: Spot, random = Math.random): Spo
     }
     if (route.length > best.length) best = route;
   }
-  return best.length ? best : [{ x: 9.6, z: -2.6 }];
+  return best.length ? best : [{ x: 9.6, z: 56.9 }];
 }
 
 /** Tres flores distintas alrededor de la abeja, en suelo libre. */
