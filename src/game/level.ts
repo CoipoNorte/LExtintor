@@ -26,7 +26,8 @@ export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sa
   | "home" | "windmill" | "solar" | "haybale" | "reeds" | "culvert" | "netpost" | "mural"
   | "market" | "greenhouse" | "compost" | "dish" | "telescope" | "slag" | "minecart" | "belltower"
   /** Fachadas y adornos de los mundos abiertos. */
-  | "shopfront" | "garagefront" | "dinerfront" | "datafront" | "forgefront" | "streetlamp" | "flowerbed" | "fountain" | "parasol" | "busgarden" | "fibertree" | "gearflower" | "bunting" | "doorway";
+  | "shopfront" | "garagefront" | "dinerfront" | "datafront" | "forgefront" | "streetlamp" | "flowerbed" | "fountain" | "parasol" | "busgarden" | "fibertree" | "gearflower" | "bunting" | "doorway"
+  | "snackcart" | "lookout" | "stretchbar" | "waterplant";
 
 export interface FurnitureDef {
   id: string;
@@ -282,6 +283,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
   furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
   home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio", market: "puesto del mercado", greenhouse: "invernadero", compost: "compostera", dish: "antena", telescope: "telescopio", slag: "montón de escoria", minecart: "vagoneta", belltower: "campanario",
+  snackcart: "carrito de sopaipillas", lookout: "banco mirador", stretchbar: "barras para estirar", waterplant: "planta de agua",
   shopfront: "minimarket", garagefront: "taller", dinerfront: "restaurante", datafront: "centro de datos", forgefront: "fundidora", streetlamp: "farola", flowerbed: "arriate", fountain: "fuente", parasol: "mesa con sombrilla", busgarden: "autobús jardín", fibertree: "árbol de fibra", gearflower: "flor de chatarra", bunting: "guirnalda", doorway: "puerta",
 };
 const COLS = 4;

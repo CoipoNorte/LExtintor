@@ -44,6 +44,7 @@ import { ERA_GLOOM, ERA_INTRO, eraOf, TOP_FLOOR } from "./tower";
 import { TowerMood } from "./towerMood";
 import { buzz, emptyPad, readPad, type PadButton, type PadState } from "./pad";
 import type { MusicTheme } from "./music";
+import { showContour } from "./rat";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { copyGeometry, mergeSolid, unflush } from "./mergeSolid";
@@ -58,7 +59,9 @@ import { SolidGrid } from "./solidGrid";
 import { groundLayers, siteOf } from "./sites";
 import { ZONE_INTROS } from "./zoneIntro";
 import { markZone, zoneSeen } from "./storage";
-import { SiteLife } from "./sites/siteLife";
+import { SiteLife, type LoungePose } from "./sites/siteLife";
+import { VEHICLES, type VehicleKind } from "./sites/vehicles";
+import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
 import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -1072,6 +1075,7 @@ export class GameEngine {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.finish = new Finish(this.renderer, this.mobile);
     this.finish.set(this.ambience);
+    showContour(this.ambience.contour);
     const canvas = this.renderer.domElement;
     canvas.style.display = "block";
     canvas.style.width = "100%";
@@ -1280,6 +1284,9 @@ export class GameEngine {
     this.balls = null;
     this.site?.dispose();
     this.site = null;
+    this.traffic?.dispose();
+    this.traffic = null;
+    this.lounge = null;
     this.care?.dispose();
     this.care = this.buddy = null;
     this.cast = null;
@@ -1607,6 +1614,7 @@ export class GameEngine {
       this.care = this.createCareLife();
       this.tintWater();
       this.levelGroup.traverse((o) => { if (o.userData.spin || o.userData.sway) this.spinners.push(o); });
+      this.traffic = this.createTraffic();
     }
     this.spawnNpcs();
     if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
@@ -4047,6 +4055,58 @@ export class GameEngine {
     this.openMastery(npc, `¡Bien! Ahora apagas ${FIRE_KINDS[type]} un ${Math.round(level * GAIN * 100)} % más rápido.`);
   }
 
+  /** Descanso en marcha: se corta al moverse o si hay trabajo. */
+  private lounge: { pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
+  private updateLounge(dt: number) {
+    const { lounge, player } = this;
+    if (!lounge) return;
+    lounge.time += dt;
+    const { x, y } = this.readInput();
+    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.scenarioWaveActive || this.scenarioDialogue || this.duel || lounge.time > ({ eat: 3.4, stretch: 7, sit: 60, watch: 180 })[lounge.pose]) { this.endLounge(); return; }
+    player.vx = player.vz = 0;
+    if (lounge.pose === "eat") this.eatAnim = Math.max(this.eatAnim, 0.2);
+    if (lounge.pose !== "watch") return;
+    for (const o of this.traffic?.vehicles ?? []) {
+      if (lounge.seen.has(o) || Math.abs(o.x - lounge.x) > 0.8) continue;
+      lounge.seen.add(o);
+      lounge.tally.set(o.kind, (lounge.tally.get(o.kind) ?? 0) + 1);
+      this.emitPopup(`${lounge.seen.size}`, o.x, 2.4, o.z, `Pasa ${VEHICLES[o.kind].name}`, "score");
+    }
+  }
+  private endLounge() {
+    const { lounge, player } = this;
+    if (!lounge) return;
+    this.lounge = null;
+    player.x = lounge.back.x; player.z = lounge.back.z;
+    const total = [...lounge.tally.values()].reduce((a, b) => a + b, 0);
+    if (total) this.callbacks.onToast(`Viste pasar ${total} ${total === 1 ? "vehículo" : "vehículos"}. Más visto: ${VEHICLES[[...lounge.tally].sort((a, b) => b[1] - a[1])[0][0] as VehicleKind].name}.`, "good");
+  }
+
+  /** Vehículos de la calle, donde la hay. */
+  private traffic: Traffic | null = null;
+  private createTraffic(): Traffic | null {
+    const plan = this.siteDef?.traffic;
+    if (!plan) return null;
+    const { player } = this;
+    const speak = (key: string, lines: readonly string[]) => this.camp?.comment(heroInfo(this.heroId).name, this.nextLine(key, [...lines]));
+    return new Traffic({
+      builder: this.builder, group: this.levelGroup, player,
+      walkers: () => this.npcs,
+      calm: () => !this.scenarioWaveActive && !this.fires.length,
+      ready: () => !this.leap && !this.lounge && !this.scenarioDialogue && !this.duel && !this.arcade && !this.lens,
+      scare: (to, from) => {
+        const free = this.blocked(to.x, to.z, 0.3) ? this.nav?.nearestFree(to.x, to.z) ?? to : to;
+        this.startLeap(free);
+        this.leap!.fright = true;
+        player.facing = Math.atan2(from.x - player.x, from.z - player.z);
+        this.emitPopup("¡AY!", player.x, 1.7, player.z, "¡Casi!", "score");
+        speak("traffic-scare", this.traffic?.plan.zebras.length ? SCARES : SCARES.slice(0, 2));
+      },
+      thanks: () => speak("traffic-thanks", ZEBRA_THANKS),
+      honk: (near) => audio.sfx("honk", near),
+    }, plan);
+  }
+
   private createSiteLife(): SiteLife {
     return new SiteLife({
       level: this.level, group: this.levelGroup, builder: this.builder, player: this.player,
@@ -4065,6 +4125,17 @@ export class GameEngine {
       flow: () => {
         const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip", fundidora: "lingote" } as const)[this.scenarioId as "cocina"];
         return token && this.purse.has(token) ? 0.5 : 1;
+      },
+      lounge: (pose, f) => {
+        if (this.lounge) { this.endLounge(); return; }
+        const { player } = this;
+        const front = pose === "stretch" ? 0.35 : f.d / 2 + 0.24;
+        const seat = pose === "sit" || pose === "watch";
+        // En el banco, encima del asiento; en lo demás, donde se esté.
+        const at = seat ? { x: f.x + Math.sin(f.rot) * 0.06, z: f.z + Math.cos(f.rot) * 0.06 } : pose === "stretch" ? { x: f.x + Math.sin(f.rot) * front, z: f.z + Math.cos(f.rot) * front } : null;
+        this.lounge = { pose, time: 0, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)) , x: f.x };
+        if (at && Math.max(f.w, f.d) < 3) { player.x = at.x; player.z = at.z; player.facing = f.rot; } else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
+        player.vx = player.vz = 0;
       },
       proofs: { has: (id) => this.proofs.found.has(id), add: (id) => { this.proofs.add(id); this.emitHud(); } },
     }, this.siteDef!.plan);
@@ -4620,6 +4691,7 @@ export class GameEngine {
   /** Mientras se habla nadie se mueve y el mando maneja las respuestas. */
   private updateTalkScene(dt: number) {
     this.updateScenarioDialogue(dt);
+    this.traffic?.update(dt);
     if (this.tutorial) this.updateTutorialGuide(dt);
     for (const npc of this.npcs) npc.vx = npc.vz = 0;
     for (const { ally } of this.helpers) ally.stop();
@@ -6270,6 +6342,7 @@ export class GameEngine {
     if (!def) return;
     this.updateHelpers(dt);
     if (this.place !== this.home) return;
+    this.traffic?.update(dt);
     this.site?.update(dt);
     if (this.duel) {
       this.updateDuel(dt);
@@ -7664,6 +7737,7 @@ export class GameEngine {
   private haze = new THREE.Color();
   setAmbience(prefs: Ambience) {
     this.ambience = prefs;
+    showContour(prefs.contour);
     this.finish.set(prefs);
     this.carved = null;
   }
@@ -7693,7 +7767,7 @@ export class GameEngine {
   }
 
   /** Salto de un arroyo en marcha. */
-  private leap: { from: { x: number; z: number }; to: { x: number; z: number }; time: number } | null = null;
+  private leap: { from: { x: number; z: number }; to: { x: number; z: number }; time: number; /** Salto de susto, hacia atrás. */ fright?: boolean } | null = null;
   /** Orilla de enfrente, si se está junto a unas losas de salto. */
   private leapSpot(): { hop: FurnitureDef; to: { x: number; z: number } } | null {
     if (this.leap || !this.scenarioId || this.scenarioTimedOut) return null;
@@ -7731,9 +7805,11 @@ export class GameEngine {
     this.leap = null;
     this.stepY = 0;
     this.grounded = true;
+    this.stepAccum = 0;
     this.footstep(player.x, player.z, 1);
     audio.sfx("thud", 0.35);
     for (let i = 0; i < 9; i++) this.puffs.spawn(player.x, 0.12, player.z, rand(-1, 1), rand(0.2, 0.6), rand(-1, 1), 0.6, 0xe8dcc6, 0.22, 0.4, 0.5);
+    if (jump.fright) return;
     // Quien acompaña salta justo detrás.
     const { pal } = this;
     const near = pal && Math.hypot(pal.npc.x - player.x, pal.npc.z - player.z) < 9 ? this.nav?.nearestFree(player.x + 0.8, player.z + 0.5) : null;
@@ -8608,6 +8684,12 @@ export class GameEngine {
       this.fx.glow(npc.x, y + 0.06, npc.z, 3.1, 0.42 * pulse, true);
       this.fx.glow(npc.x, y + 0.3, npc.z, 0.9, 0.34 * pulse);
     }
+    for (const o of this.traffic?.vehicles ?? []) {
+      if (!near(o.x, o.z) && Math.hypot(o.x - this.player.x, o.z - this.player.z) > 18) continue;
+      const [c, s] = [Math.cos(o.yaw), -Math.sin(o.yaw)];
+      for (const k of [1.2, 2.6]) this.fx.glow(o.x + c * (o.half + k), 0.06, o.z + s * (o.half + k), 1.4 + k * 0.6, 0.42 - k * 0.09, true);
+      this.fx.glow(o.x + c * o.half, 0.6, o.z + s * o.half, 0.9, 0.5);
+    }
     if (this.indoors) return;
     this.fx.glow(this.player.x, 0.06, this.player.z, 3.4, 0.2, true);
     // Luciérnagas sueltas: cada una da vueltas en su propio rincón del bosque.
@@ -8659,6 +8741,7 @@ export class GameEngine {
       return;
     }
     if (this.leap) { this.updateLeap(dt); return; }
+    if (this.lounge) { this.updateLounge(dt); return; }
     const { x, y } = this.readInput();
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
@@ -9037,13 +9120,13 @@ export class GameEngine {
     this.rig.animate(
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
-        sit: free?.sit || deed?.sit,
+        sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch",
         asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: !!this.snap?.selfie || this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
-        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.snap && !this.inDialogue && !free && !deed,
+        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.lounge && !this.snap && !this.inDialogue && !free && !deed,
         eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
@@ -9051,6 +9134,13 @@ export class GameEngine {
     );
     if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
+    if (this.lounge?.pose === "stretch") {
+      // Brazos arriba, a un lado, al otro y toque de puntas.
+      const p = this.lounge.time, up = Math.min(1, p * 2), fold = Math.max(0, Math.sin((p - 4.2) * 1.2)) * (p > 4.2 ? 1 : 0);
+      this.rig.arm.rotation.set(-2.8 * up + fold * 1.5, 0, 0.25 * up); this.rig.armL.rotation.set(-2.8 * up + fold * 1.5, 0, -0.25 * up);
+      this.rig.body.rotation.z += Math.sin(p * 1.7) * 0.24 * up * (1 - fold);
+      this.rig.body.rotation.x += fold * 0.75;
+    }
     if (this.switchAnim > 0) {
       const s = Math.sin(this.switchAnim * Math.PI); // 0->1->0
       this.rig.arm.rotation.x -= s * 0.9;

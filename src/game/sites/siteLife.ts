@@ -31,8 +31,10 @@ export interface SitePlan {
   /** Aquí están los papeles que salvan el bosque. */
   proofs?: boolean;
   /** Muebles que se pueden tocar en calma, con lo que pasa. */
-  uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[] }>>;
+  uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[]; /** Lo que hace el cuerpo mientras tanto. */ pose?: LoungePose }>>;
 }
+/** Descansos de verdad: sentarse, comer, estirarse o ver pasar vehículos. */
+export type LoungePose = "sit" | "eat" | "stretch" | "watch";
 interface Lane { x0: number; x1: number; z0: number; z1: number }
 interface Burning { id: string; age: number; spawn: { x: number; z: number } }
 export interface SiteHost {
@@ -45,6 +47,7 @@ export interface SiteHost {
   /** Puntos y segundos extra, con su texto sobre el sitio. */
   reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
   toast: (text: string, kind: "good" | "fire" | "info") => void;
+  lounge?: (pose: LoungePose, at: { x: number; z: number; w: number; d: number; rot: number }) => void;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
@@ -228,6 +231,7 @@ export class SiteLife {
         this.used.set(f.kind, n + 1);
         this.host.sound("pickup");
         this.host.toast(use.lines[n % use.lines.length], "info");
+        if (use.pose) this.host.lounge?.(use.pose, f);
       } });
     }
     return out;

@@ -15,6 +15,10 @@ Reglas que siguen valiendo:
 - [ ] Personajes nuevos a mano en el iPad: fluidez con muchos vecinos (cada uno tiene un tercio más de triángulos que en la 0.68).
 - [ ] Las imágenes de la ficha de instalación (`public/screenshots`) y `public/images/momo-hero.png` aún muestran al Momo ratón.
 
+# 0.70: contorno de los jugables (pedido el 27-12-2026)
+- [x] Sin líneas en los personajes jugables, de serie. Opción «Contorno del personaje» en Ambientación, solo por fuera de la silueta.
+- [x] Cara de Momo más tierna: ojos grandes, cejas suaves, bigotes claros.
+
 # Ciudad viva: vehículos, Metro y centro (pedido el 27-12-2026, después de la 0.69)
 
 Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada, hermosa y llena de vida.
@@ -24,10 +28,12 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 - Alrededor, en círculo: Fundidora río arriba; Centro de datos a la izquierda de la Fundidora, también tomando del río; debajo, el Restaurante; debajo de este, el Edificio X; Gasolinera río abajo.
 
 ## Etapa 1: tránsito y Gasolinera
-- [ ] Vehículos que van y vienen en los mapas que los tienen, con comportamiento de verdad (carril, frenar, ceder, entrar a cargar, estacionar).
-- [ ] Si están por atropellarte: salto hacia atrás, susto y «más cuidado al cruzar, aquí no hay paso de cebra».
-- [ ] En el paso de cebra, los vehículos paran y dejan pasar.
-- [ ] Gasolinera como parada recreativa en una esquina concurrida: reposar, comer, estirarse, ver vehículos, mecánico, limpieza, tratamiento de agua y casas alrededor.
+- [x] Vehículos que van y vienen en los mapas que los tienen, con comportamiento de verdad (carril, frenar, ceder, entrar a cargar, estacionar).
+- [x] Si están por atropellarte: salto hacia atrás, susto y «más cuidado al cruzar, aquí no hay paso de cebra».
+- [x] En el paso de cebra, los vehículos paran y dejan pasar.
+- [x] Gasolinera como parada recreativa en una esquina concurrida: reposar, comer, estirarse, ver vehículos, mecánico, limpieza, tratamiento de agua y casas alrededor.
+- [ ] Llevar el tránsito a otros mapas: el Restaurante y el Edificio X aún no tienen calzada (va con la etapa 4).
+- [ ] Queda por mirar: fluidez con ocho vehículos en iPad; faros de noche.
 
 ## Etapa 2: ventanas del Edificio X
 - [ ] Mirar por la ventana en primera persona. Según la orientación se ve la entrada del Forestal, la Gasolinera, el letrero del Restaurante, la silueta cúbica del Centro de datos o los humos de la Fundidora.

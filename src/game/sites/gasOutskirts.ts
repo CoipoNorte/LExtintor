@@ -12,7 +12,7 @@ export const TOTORA_LOOK = look({ species: "cat", ...COATS.colocolo, eyes: "lash
 export const GAS_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0x6a57,
   bare: [
-    { x: 0, z: 17.3, w: 112, d: 5.6 }, { x: 7, z: 42.6, w: 13, d: 8.4 }, { x: 0, z: -1.8, w: 18, d: 11.4 }, { x: 0, z: 9.4, w: 24, d: 11 },
+    { x: 0, z: 17.3, w: 112, d: 5.6 }, { x: 20, z: 20.8, w: 13, d: 2.4 }, { x: 20.6, z: 24, w: 13.6, d: 4 }, { x: -30.2, z: -4.6, w: 4.6, d: 2.8 }, { x: 7, z: 42.6, w: 13, d: 8.4 }, { x: 0, z: -1.8, w: 18, d: 11.4 }, { x: 0, z: 9.4, w: 24, d: 11 },
     { x: -19.4, z: -1.3, w: 8, d: 9.6 }, { x: -12.4, z: 0.6, w: 8, d: 3 }, { x: -17, z: 10.8, w: 15.4, d: 7.6 }, { x: 17.8, z: -3.2, w: 14, d: 6 }, { x: 18.2, z: 11.8, w: 15, d: 5.4 },
     { x: -17, z: -11.8, w: 12.4, d: 10 }, { x: 17, z: -11.8, w: 12.4, d: 10 }, { x: -10.4, z: -8, w: 4.6, d: 2.4 }, { x: 10.6, z: -8, w: 4.6, d: 2.4 },
   ],
@@ -72,6 +72,21 @@ export const GAS_OUT: Outskirts = {
   ],
   grow: { tree: 165, rock: 34, undergrowth: 600, flower: 820 },
   folk: [
+    { name: "Zapallo", job: "Dueño del carrito de sopaipillas", x: 14.2, z: 25.4, look: look({ species: "beaver", ...COATS.coipo, eyes: "happy", girth: 1.16, outfit: "apron", cloth: "#d9573f", trim: "#fff1d2", head: "bandana", headColor: "#fff8ea" }), lines: [
+      "¡Sopaipillas! ¡Calentitas las sopaipillas! La receta es de mi abuela. El carrito, también.",
+      "Si el aceite humea, se apaga y se tapa. Agua jamás: salta como un volcán.",
+      "Aquí para todo el mundo: camioneros, colectiveros, la micro entera una vez. Se acabó el pebre.",
+      "Siéntate en el banco. Yo cuento camionetas; mi señora, colectivos. Vamos cuarenta a treinta y ocho.",
+      "Nube Oscura quiso cobrarme arriendo por el aire. ¡Por el aire! Les regalé una sopaipilla fría.",
+      "Para cruzar, las rayas blancas. Te lo digo porque ya he visto varios saltos.",
+    ] },
+    { name: "Decanta", job: "Operadora de la planta de agua", x: -28.6, z: -2.2, look: look({ species: "chinchilla", ...COATS.chinchilla, eyes: "lashes", outfit: "overalls", cloth: "#3f7f9a", trim: "#f0c419", head: "cap", headColor: "#fff1d2", gear: ["glasses"] }), lines: [
+      "El agua del lavado llega aquí hecha una pena. Se va hecha un cristal. Es mi trabajo y mi terapia.",
+      "Primero se deja quieta: lo pesado baja, lo grasiento sube. Con la gente pasa parecido.",
+      "La arena filtra lo que queda. Arena arriba, piedras abajo. Un humedal en una caja.",
+      "Tres vueltas da cada litro antes de irse. Evilla decía que con media bastaba. No bastaba.",
+      "Totora me aprueba el agua con un vasito y mucha ceremonia. Nunca me ha reprobado.",
+    ] },
     { name: "Totora", job: "Bióloga del humedal", x: -22.4, z: 39.6, roams: true, look: TOTORA_LOOK, lines: [
       "Soy gata y vivo en el agua. Mi familia sigue sin superarlo.",
       "Un litro de aceite estropea miles de litros de agua. Yo no hago drama: hago cuentas.",

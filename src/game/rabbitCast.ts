@@ -184,8 +184,8 @@ export const CREW_LOOKS = {
 
 /** Zorros del campamento. */
 export const FOX_LOOKS = {
-  nickolai: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.94, height: 1.06, legs: 0.05, pants: "#2f5066", outfit: "turnout", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
-  nickolaiPaseo: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
+  nickolai: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 0, girth: 0.94, height: 1.06, legs: 0.05, pants: "#2f5066", outfit: "turnout", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
+  nickolaiPaseo: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 0, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
   anya: look({ species: "fox", ...COATS.chilla, marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
 } satisfies Record<string, RabbitLook>;
 

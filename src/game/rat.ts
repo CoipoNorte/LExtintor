@@ -59,11 +59,14 @@ export interface RatPose {
 }
 
 const OUTLINE_VERT = /* glsl */ `
-  uniform float uThick;
-  void main() {
-    vec3 p = position + normalize(normal) * uThick;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-  }
+uniform float uThick;
+void main() {
+  vec4 at = modelViewMatrix * vec4( position + normal * uThick, 1. );
+  gl_Position = projectionMatrix * at;
+  // Detrás de todo el cuerpo: solo asoma lo que sobresale de la silueta.
+  vec4 far = projectionMatrix * vec4( at.xy, at.z - .55, 1. );
+  gl_Position.z = far.z / far.w * gl_Position.w;
+}
 `;
 const OUTLINE_FRAG = /* glsl */ `
   uniform vec3 uColor;
@@ -263,14 +266,22 @@ function addSleeve(kit: Kit, shoulder: [number, number, number], wrist: [number,
   ringAt(0.016, 0.066, 0.034, C.jacketDark);
 }
 
-/** Contorno fino y cálido: separa al protagonista del fondo sin endurecerle el dibujo. */
+/** Contorno de los jugables: una opción, apagada de serie. Vale para los que ya existen y los que vengan. */
+const contours = new Set<THREE.ShaderMaterial>();
+let contour = false;
+export function showContour(on: boolean) { contour = on; for (const m of contours) m.visible = on; }
+/** Solo la silueta, fina y cálida: dentro del dibujo no traza nada. */
 export function createOutline() {
-  return new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     vertexShader: OUTLINE_VERT,
     fragmentShader: OUTLINE_FRAG,
-    uniforms: { uThick: { value: 0.0034 }, uColor: { value: new THREE.Color("#8a6a56") } },
+    uniforms: { uThick: { value: 0.008 }, uColor: { value: new THREE.Color("#8a6a56") } },
     side: THREE.BackSide,
   });
+  material.visible = contour;
+  contours.add(material);
+  material.addEventListener("dispose", () => contours.delete(material));
+  return material;
 }
 
 export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig {
@@ -588,16 +599,16 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   for (const sx of [-1, 1]) {
     fineKit.add(geo.arc, C.eye, face(sx * 0.023, -0.086, 0), [0.023, 0.015, 0.03], [0.1, sx * 0.3, Math.PI]);
     fineKit.add(geo.sphere, C.white, face(sx * 0.0115, -0.107, -0.004), [0.0115, 0.017, 0.008], [-0.1, 0, 0]);
-    fineKit.add(geo.sphere, P.cheek, face(sx * 0.168, -0.062, -0.004), [0.032, 0.018, 0.008], [0, sx * 0.72, 0]);
+    fineKit.add(geo.sphere, P.cheek, face(sx * 0.168, -0.062, -0.004), [0.036, 0.022, 0.008], [0, sx * 0.72, 0]);
     // Bigotes larguísimos, finos para que de lejos no rayen la cara.
     for (let i = 0; i < 3; i++) {
-      const fall = 0.3 - i * 0.26, len = 0.2;
+      const fall = 0.3 - i * 0.26, len = 0.16;
       const [x, y, z] = face(sx * 0.076, -0.044 - i * 0.012);
-      fineKit.add(geo.box, mono ? "#3a3a3a" : "#7a6655", [x + sx * Math.cos(fall) * len * 0.47, y + Math.sin(fall) * len * 0.5, z - len * 0.12], [len, 0.0022, 0.0022], [0, sx * 0.26, sx * fall]);
-      fineKit.add(geo.sphere, "#4d3a33", face(sx * 0.068, -0.044 - i * 0.012, 0.001), [0.004, 0.004, 0.003]);
+      fineKit.add(geo.box, mono ? "#3a3a3a" : "#fff4e2", [x + sx * Math.cos(fall) * len * 0.47, y + Math.sin(fall) * len * 0.5, z - len * 0.12], [len, 0.0022, 0.0022], [0, sx * 0.26, sx * fall]);
+      fineKit.add(geo.sphere, "#8d7463", face(sx * 0.068, -0.044 - i * 0.012, 0.001), [0.004, 0.004, 0.003]);
     }
   }
-  if (!mono) for (const sx of [-1, 1]) fineKit.add(geo.capsule, P.mark, face(sx * 0.104, 0.06, 0), [0.006, 0.013, 0.006], [0, sx * 0.4, Math.PI / 2 + sx * 0.12]);
+  if (!mono) for (const sx of [-1, 1]) fineKit.add(geo.capsule, P.mark, face(sx * 0.106, 0.068, 0), [0.006, 0.013, 0.006], [0, sx * 0.4, Math.PI / 2 - sx * 0.16]);
   // Cejas de malas ideas.
   if (mono) for (const sx of [-1, 1]) fineKit.add(geo.box, C.eye, face(sx * 0.1, 0.05, 0.004), [0.082, 0.02, 0.016], [0, sx * 0.4, sx * 0.42]);
   // helmet
@@ -631,8 +642,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   head.add(eyes);
   const eyeKit = new Kit();
   for (const sx of [-1, 1]) {
-    eyeKit.add(geo.sphere, C.eye, [sx * 0.106, 0, -0.001], [0.033, 0.044, 0.018], [0, sx * 0.42, 0]);
-    eyeKit.add(geo.sphere, C.white, [sx * 0.106 + 0.01, 0.016, 0.016], [0.0105, 0.012, 0.005]);
+    eyeKit.add(geo.sphere, C.eye, [sx * 0.106, 0, -0.001], [0.036, 0.049, 0.018], [0, sx * 0.42, 0]);
+    eyeKit.add(geo.sphere, C.white, [sx * 0.106 + 0.011, 0.018, 0.016], [0.0125, 0.0145, 0.005]);
     eyeKit.add(geo.sphere, C.white, [sx * 0.106 - 0.009, -0.018, 0.015], [0.005, 0.0055, 0.004]);
   }
   eyes.add(mesh(eyeKit.bake(), false));

@@ -85,6 +85,41 @@ export const SITE_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     for (const s of [-1, 1]) { b.soft(g, 0, 1, s * f.d * 0.48, 0.3, 2, 0.16, YELLOW, 0.04); b.box(g, 0, 0.62, s * f.d * 0.25, f.w * 0.7, 0.1, 0.22, DARK); }
     car(b, g, f.w * 0.92, f.d * 0.72, PAINTS[f.variant % PAINTS.length], 0.72);
   },
+  // Banco de cara a la calle, con tablones, brazos de hierro y su maceta.
+  lookout: (b, g, f) => {
+    b.soft(g, 0, 0.04, 0, f.w * 1.1, 0.08, f.d * 1.3, "#cbbf9f", 0.03);
+    for (let i = 0; i < 4; i++) b.soft(g, 0, 0.46, (i - 1.2) * 0.13, f.w * 0.94, 0.06, 0.11, i % 2 ? "#b9814b" : "#c48d55", 0.02);
+    for (let i = 0; i < 3; i++) b.soft(g, 0, 0.64 + i * 0.14, -f.d * 0.36 - i * 0.03, f.w * 0.94, 0.11, 0.05, i % 2 ? "#b9814b" : "#c48d55", 0.02);
+    for (const s of [-1, 1]) { b.box(g, s * f.w * 0.4, 0.24, 0.02, 0.06, 0.44, f.d * 0.66, DARK); b.box(g, s * f.w * 0.4, 0.74, -f.d * 0.42, 0.06, 0.62, 0.05, DARK); b.soft(g, s * f.w * 0.46, 0.68, 0.02, 0.09, 0.06, f.d * 0.72, "#a8713f", 0.02); }
+    b.taper(g, f.w * 0.62, 0.2, 0, 0.17, 0.22, 0.36, "#c9704a"); for (let i = 0; i < 7; i++) b.sphere(g, f.w * 0.62 + Math.cos(i * 0.9) * 0.14, 0.48 + (i % 3) * 0.07, Math.sin(i * 0.9) * 0.14, 0.15, i % 3 ? "#6d9a4e" : "#e8a23a");
+  },
+  snackcart: (b, g, f) => {
+    b.soft(g, 0, 0.66, 0, f.w, 0.66, f.d, "#d9573f", 0.07); b.soft(g, 0, 1.02, 0, f.w * 1.06, 0.08, f.d * 1.1, "#fff1d2", 0.03); b.box(g, 0, 0.66, f.d / 2 + 0.012, f.w * 0.86, 0.36, 0.02, "#fff1d2", false);
+    for (let i = 0; i < 5; i++) b.soft(g, (i - 2) * f.w * 0.16, 0.66, f.d / 2 + 0.03, 0.16, 0.16, 0.02, i % 2 ? "#e9a93a" : "#d9573f", 0.07);
+    for (const s of [-1, 1]) { b.cylinder(g, s * f.w * 0.3, 0.26, f.d * 0.46, 0.26, 0.07, DARK).rotation.x = Q; b.cylinder(g, s * f.w * 0.3, 0.26, f.d * 0.47, 0.17, 0.08, CREAM).rotation.x = Q; b.cylinder(g, s * f.w * 0.46, 1.5, -f.d * 0.36, 0.03, 0.96, STEEL); b.cylinder(g, s * f.w * 0.46, 1.5, f.d * 0.36, 0.03, 0.96, STEEL); }
+    // Olla de aceite, sopaipillas doradas, pebre y mostaza.
+    b.cylinder(g, -f.w * 0.24, 1.13, 0, 0.27, 0.18, STEEL); b.cylinder(g, -f.w * 0.24, 1.215, 0, 0.23, 0.02, "#e2a83a", false); for (let i = 0; i < 4; i++) b.cylinder(g, -f.w * 0.24 + Math.cos(i * 1.6) * 0.11, 1.235, Math.sin(i * 1.6) * 0.11, 0.075, 0.03, "#d9882e", false);
+    b.soft(g, f.w * 0.14, 1.09, 0.02, 0.5, 0.05, 0.4, "#b9814b", 0.02); for (let i = 0; i < 6; i++) b.cylinder(g, f.w * 0.14 + (i % 3 - 1) * 0.14, 1.13 + (i > 2 ? 0.025 : 0), 0.02 + (i > 2 ? 0.08 : -0.08), 0.085, 0.035, i % 2 ? "#e39a3c" : "#d9882e");
+    for (const [i, c] of ["#c93a2c", "#e8c23a", "#5f9a4e"].entries()) { b.cylinder(g, f.w * 0.36 + i * 0.09, 1.15, -0.14 + i * 0.12, 0.04, 0.19, c); b.sphere(g, f.w * 0.36 + i * 0.09, 1.27, -0.14 + i * 0.12, 0.04, CREAM); }
+    // Toldo a rayas con ondas.
+    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * f.w * 0.145; b.soft(g, x, 2.04, 0, f.w * 0.146, 0.09, f.d * 1.36, i % 2 ? CREAM : "#d9573f", 0.02); for (const s of [-1, 1]) b.cylinder(g, x, 1.98, s * f.d * 0.68, f.w * 0.073, 0.03, i % 2 ? CREAM : "#d9573f").rotation.x = Q; }
+    b.soft(g, 0, 2.24, 0, f.w * 0.62, 0.26, 0.06, "#fff6e2", 0.03); b.cylinder(g, 0, 2.24, 0.04, 0.1, 0.02, "#e39a3c").rotation.x = Q; for (const s of [-1, 1]) b.soft(g, s * 0.3, 2.24, 0.036, 0.3, 0.05, 0.01, "#a8432f", 0.004);
+  },
+  stretchbar: (b, g, f) => {
+    b.soft(g, 0, 0.03, 0, f.w, 0.06, f.d, "#c98a5a", 0.03); b.soft(g, 0, 0.045, 0, f.w * 0.9, 0.06, f.d * 0.86, "#d9a273", 0.03);
+    for (const [x, h] of [[-0.46, 0.75], [0, 1.1], [0.46, 1.5]] as const) b.cylinder(g, x * f.w, h / 2, -f.d * 0.2, 0.045, h, "#3f8f8a");
+    b.cylinder(g, -0.23 * f.w, 0.74, -f.d * 0.2, 0.035, f.w * 0.46, "#f0c419").rotation.z = Q; b.cylinder(g, 0.23 * f.w, 1.08, -f.d * 0.2, 0.035, f.w * 0.46, "#f0c419").rotation.z = Q;
+    b.soft(g, 0.46 * f.w, 1.42, -f.d * 0.14, 0.42, 0.5, 0.04, CREAM, 0.02); b.sphere(g, 0.46 * f.w, 1.54, -f.d * 0.14 + 0.03, 0.08, "#3f8f8a"); b.box(g, 0.46 * f.w, 1.4, -f.d * 0.14 + 0.03, 0.05, 0.18, 0.01, "#3f8f8a", false); b.box(g, 0.46 * f.w + 0.06, 1.45, -f.d * 0.14 + 0.03, 0.18, 0.04, 0.01, "#3f8f8a", false).rotation.z = 0.5;
+  },
+  waterplant: (b, g, f) => {
+    // Dos estanques, filtro de arena y agua que sale clara.
+    b.soft(g, 0, 0.06, 0, f.w, 0.12, f.d, "#c9c4b4", 0.04);
+    for (const [i, x] of [-0.3, 0.06].entries()) { const [px, pool] = [x * f.w, ["#8a8a5c", "#5fb0c4"][i]]; b.cylinder(g, px, 0.42, 0.1, 0.72, 0.64, "#dcd7c8"); b.cylinder(g, px, 0.745, 0.1, 0.74, 0.05, "#7f9aa0", false); b.cylinder(g, px, 0.775, 0.1, 0.63, 0.03, pool, false); b.box(g, px, 0.86, 0.1, 1.36, 0.05, 0.12, YELLOW); b.cylinder(g, px, 0.94, 0.1, 0.07, 0.16, STEEL); for (let k = 0; k < 3; k++) b.hoop(g, px, 0.79, 0.1, 0.2 + k * 0.15, 0.012, i ? "#d3f1f6" : "#b5b184").rotation.x = Q; }
+    b.cylinder(g, f.w * 0.37, 0.86, -0.1, 0.42, 1.44, "#4f8fb0"); b.sphere(g, f.w * 0.37, 1.58, -0.1, 0.84, "#4f8fb0").scale.y = 0.4; for (const y of [0.4, 1.3]) b.cylinder(g, f.w * 0.37, y, -0.1, 0.435, 0.07, CREAM, false); b.sphere(g, f.w * 0.37, 0.95, 0.31, 0.2, "#dff4fa").scale.z = 0.2;
+    for (const [x, w] of [[-0.12, 0.3], [0.22, 0.24]] as const) { b.cylinder(g, x * f.w, 0.3, 0.72, 0.07, w * f.w, "#3f7f9a").rotation.z = Q; b.cylinder(g, x * f.w, 0.3, 0.72, 0.1, 0.09, STEEL).rotation.z = Q; b.hoop(g, x * f.w, 0.5, 0.72, 0.1, 0.02, RED).rotation.x = Q; }
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.box(g, (i - 2) * f.w * 0.24, 0.42, s * f.d * 0.48, 0.04, 0.7, 0.04, STEEL, false);
+    b.box(g, 0, 0.76, -f.d * 0.48, f.w * 0.97, 0.04, 0.04, STEEL, false);
+  },
   seat: (b, g, f) => {
     for (let i = 0; i < 3; i++) b.soft(g, 0, 0.44, (i - 1) * f.d * 0.3, f.w, 0.07, f.d * 0.24, "#c99a5e", 0.03);
     for (let i = 0; i < 2; i++) b.soft(g, 0, 0.66 + i * 0.2, -f.d * 0.46, f.w, 0.14, 0.06, "#b98650", 0.03);

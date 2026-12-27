@@ -3,7 +3,7 @@ import type { ScenarioDef, ScenarioId } from "../scenarios";
 import { FOUNDRY_FOLK, FOUNDRY_VISITORS } from "./foundryCast";
 import { FOUNDRY_GROUND, FOUNDRY_PLAN, generateFoundry } from "./foundry";
 import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCast";
-import { GAS_GROUND, GAS_PLAN, generateGasStation } from "./gasStation";
+import { GAS_GROUND, GAS_PLAN, GAS_TRAFFIC, generateGasStation } from "./gasStation";
 import { GARAGE_GROUND, GARAGE_PLAN, generateGarage, generateShop, SHOP_GROUND, SHOP_PLAN } from "./gasRooms";
 import { generateKitchenWorld, KITCHEN_YARD, KITCHEN_YARD_GROUND } from "./kitchenWorld";
 import { generateServerWorld, SERVER_YARD, SERVER_YARD_GROUND } from "./serverWorld";
@@ -19,6 +19,7 @@ import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { KITCHEN_OUT } from "./kitchenOutskirts";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
+import type { TrafficPlan } from "./traffic";
 
 /** Todo lo propio de un mapa de trabajo. El motor solo conoce esta ficha. */
 export interface SiteDef {
@@ -26,6 +27,8 @@ export interface SiteDef {
   /** Suelo pintado: cada rectángulo va una pizca por encima del anterior. */
   ground: ReadonlyArray<Patch>;
   plan: SitePlan;
+  /** Vehículos en marcha: solo al aire libre. */
+  traffic?: TrafficPlan;
   folk: SiteFolk[];
   visitors: SiteVisitor[];
   music: "road" | "diner" | "servers" | "foundry";
@@ -55,7 +58,7 @@ const except = (folk: SiteFolk[], ...names: string[]) => folk.filter((f) => !nam
 const at = (folk: SiteFolk[], x: number, z: number) => folk.map((f) => ({ ...f, x, z }));
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   gasolinera: {
-    generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, folk: only(GAS_FOLK, "Bidón"), visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT,
+    generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, traffic: GAS_TRAFFIC, folk: only(GAS_FOLK, "Bidón"), visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT,
     wings: {
       tienda: { name: "Minimarket", generate: generateShop, ground: SHOP_GROUND, plan: SHOP_PLAN, folk: at(only(GAS_FOLK, "Eucalipto"), 6.8, -2.2), visitors: GAS_VISITORS.slice(0, 4), roof: "hall", crew: [[-1.6, 2.6], [3.6, 2.4]] },
       taller: { name: "Taller", generate: generateGarage, ground: GARAGE_GROUND, plan: GARAGE_PLAN, folk: at(only(GAS_FOLK, "Chispita"), -3, -2.4), visitors: GAS_VISITORS.slice(4), roof: "hall", crew: [[-2, 2.6], [1.4, 2]] },

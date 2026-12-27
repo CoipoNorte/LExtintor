@@ -4,7 +4,7 @@ import type { NatureSfx } from "./wildlife";
 import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
 
 // Synthesised sound effects and original music, with no external audio assets.
-type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom";
+type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom" | "honk";
 
 export type ActionSfx = "laser" | "blast" | "squirt" | "jet" | "shot" | "heavy" | "boom" | "far" | "whistle" | "alarm";
 export type OfficeSfx = "page" | "flip" | "bubbles" | "bowl" | "disco" | "boo" | "pop" | "peel";
@@ -517,6 +517,9 @@ export class AudioEngine {
         this.burst(0.3, 420, "lowpass", 0.3, -200);
         this.tone(95, 0, 0.22, "sine", 0.18);
         this.tone(150, 0.04, 0.18, "triangle", 0.08);
+        break;
+      case "honk":
+        for (const at of [0, 0.17]) for (const f of [415, 523]) this.tone(f, at, at ? 0.26 : 0.1, "square", 0.045 * (volume ?? 1));
         break;
       case "thud":
         this.tone(85 + Math.random() * 20, 0, 0.09, "sine", 0.1);

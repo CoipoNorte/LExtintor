@@ -18,16 +18,16 @@ export const TONES = [
   { id: "vivid", label: "Vivo", hint: "Colores fieles" }, { id: "flat", label: "Sin mapeo", hint: "Sin corregir" },
 ] as const;
 export type ToneId = (typeof TONES)[number]["id"];
-export type Ambience = Record<EffectId, boolean> & { tone: ToneId; /** Nadie la ha tocado: puede aligerarse sola. */ auto: boolean };
+export type Ambience = Record<EffectId, boolean> & { tone: ToneId; /** Nadie la ha tocado: puede aligerarse sola. */ auto: boolean; /** Línea alrededor de quien juega: cuestión de gusto, fuera de las recetas. */ contour: boolean };
 export type PresetId = "off" | "light" | "nice" | "full";
 export const PRESETS: ReadonlyArray<{ id: PresetId; label: string; hint: string }> = [
   { id: "off", label: "Sin extras", hint: "Lo mínimo" }, { id: "light", label: "Ligera", hint: "La más fluida" }, { id: "nice", label: "Bonita", hint: "Equilibrada" }, { id: "full", label: "Completa", hint: "Equipos potentes" },
 ];
 const KEY = "raton-bombero:ambience:v1";
 
-export function preset(id: PresetId, tone: ToneId = "cine"): Ambience {
+export function preset(id: PresetId, tone: ToneId = "cine", contour = false): Ambience {
   const heavy = id === "full" ? ["ao", "bloom", "fog", "mirror", "ink"] : id === "nice" ? ["ao", "bloom"] : [];
-  const out = { tone, auto: false } as Ambience;
+  const out = { tone, contour, auto: false } as Ambience;
   for (const effect of EFFECTS) out[effect.id] = id !== "off" && !("heavy" in effect) || heavy.includes(effect.id);
   return out;
 }
@@ -38,7 +38,7 @@ export const defaultAmbience = (mobile: boolean): Ambience => ({ ...preset(mobil
 /** Un escalón menos, o nada si ya está en lo mínimo. */
 export function lighter(a: Ambience): Ambience | null {
   const now = presetOf(a);
-  return now === "off" ? null : { ...preset(now === "light" ? "off" : "light", a.tone), auto: true };
+  return now === "off" ? null : { ...preset(now === "light" ? "off" : "light", a.tone, a.contour), auto: true };
 }
 export function loadAmbience(mobile: boolean): Ambience {
   const out = defaultAmbience(mobile);
@@ -47,6 +47,7 @@ export function loadAmbience(mobile: boolean): Ambience {
     if (!raw || typeof raw !== "object") return out;
     for (const { id } of EFFECTS) if (typeof raw[id] === "boolean") out[id] = raw[id] as boolean;
     if (TONES.some((t) => t.id === raw.tone)) out.tone = raw.tone as ToneId;
+    out.contour = raw.contour === true;
     out.auto = raw.auto === true;
   } catch { /* valores de fábrica */ }
   return out;

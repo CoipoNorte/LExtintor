@@ -8,7 +8,7 @@ export default function AmbienceSection({ value, onChange }: { value: Ambience; 
   return (
     <div className="space-y-2">
       <MenuSection title="Receta">
-        <Choices label="Receta" columns={2} value={presetOf(value)} options={PRESETS} onChange={(id) => onChange(preset(id, value.tone))} />
+        <Choices label="Receta" columns={2} value={presetOf(value)} options={PRESETS} onChange={(id) => onChange(preset(id, value.tone, value.contour))} />
         <p className="set-note px-1.5">{value.auto ? "Si el juego va lento, bajará solo a una más ligera." : "Si notas tirones, elige una más ligera."}</p>
       </MenuSection>
       {GROUPS.map(([group, title]) => (
@@ -18,6 +18,9 @@ export default function AmbienceSection({ value, onChange }: { value: Ambience; 
           ))}
         </MenuSection>
       ))}
+      <MenuSection title="Tu personaje">
+        <ToggleRow title="Contorno del personaje" subtitle="Una línea fina, solo por fuera de la silueta." checked={value.contour} onChange={() => onChange({ ...value, contour: !value.contour })} />
+      </MenuSection>
       <MenuSection title="Mapeo tonal">
         <Choices label="Mapeo tonal" columns={2} value={value.tone} options={TONES} onChange={(tone) => onChange({ ...value, tone, auto: false })} />
       </MenuSection>

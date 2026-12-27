@@ -38,7 +38,7 @@ test("se corrige un riesgo, se cambia de extintor y se abre el mapa @clave", asy
   await page.keyboard.up("KeyE");
 
   await button(page, "Abrir mapa").click();
-  const map = page.getByRole("dialog", { name: "Mapa" });
+  const map = page.getByRole("dialog", { name: "Gasolinera" });
   await expect(map.getByText("Minimarket")).toBeVisible();
   await expect(map.getByText("Surtidores")).toBeVisible();
 });

@@ -8,7 +8,7 @@ const cast = (id: string) => FUTURE_CAST.find((c) => c.id === id)!.look;
 
 /** Quienes trabajan aquí. */
 export const GAS_FOLK: SiteFolk[] = [
-  { name: "Bidón", job: "Encargado de la gasolinera", x: 1.4, z: -1.8, look: cast("perro-gasolinera"), lines: [
+  { name: "Bidón", job: "Encargado de la gasolinera", x: 1.3, z: 0.8, look: cast("perro-gasolinera"), lines: [
     "Motor apagado, teléfono guardado y nadie fuma. En ese orden. Lo repito hasta dormido.",
     "¿Ves los postes rojos? Son la parada de emergencia. Un golpe y se cortan todos los surtidores.",
     "La gasolina no arde: arden sus vapores. Por eso hay fuego aunque la llama no la toque.",

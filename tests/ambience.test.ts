@@ -46,3 +46,9 @@ it("la malla esculpida es rápida con muchos vértices y se parece a comparar to
   blendNormals(two(150));
   expect(performance.now() - start).toBeLessThan(3000);
 });
+
+it("el contorno del personaje va aparte: apagado de serie y sin perderse al cambiar de receta", () => {
+  expect(defaultAmbience(false).contour).toBe(false);
+  expect(lighter(preset("full", "cine", true))?.contour).toBe(true);
+  expect(presetOf(preset("nice", "cine", true))).toBe("nice");
+});
