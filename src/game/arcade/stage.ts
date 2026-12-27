@@ -39,6 +39,8 @@ export interface ArcadeHost {
   cook?: string;
   /** Qué se fotografía. */
   subject?: number;
+  /** Captura el centro de la escena; `half` es medio lado, en medias alturas de pantalla. */
+  shot?: (scene: THREE.Scene, camera: THREE.Camera, half: number, species: number) => void;
   /** Lo que se gana jugando y se lleva al mundo. */
   reward?: (id: ArcadeId, count: number) => void;
   /** Monedas del casino. */

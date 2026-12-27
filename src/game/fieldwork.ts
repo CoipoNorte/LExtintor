@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { birdOf } from "./arcade/critters";
+import { sculptBird, type BirdRig } from "./arcade/chileBirds";
 import type { Builder } from "./builder";
 import { BIRD_KINDS, BUG_KINDS, CALENDULA, PHOTO_FLED, PHOTO_MOVED, PHOTO_TIERS, photoTier, type BugKind } from "./fieldLines";
 import { storeField, type FieldSave } from "./fieldSave";
@@ -65,7 +65,7 @@ export class FieldWork {
   rescue: Rescue | null = null;
   private host: FieldHost | null = null;
   private crumbs: Spot[] = [];
-  private bird: { key: number; rig: ReturnType<typeof birdOf>; ring: THREE.Mesh } | null = null;
+  private bird: { key: number; rig: BirdRig; ring: THREE.Mesh } | null = null;
   private litter: { root: THREE.Group; bug: THREE.Group } | null = null;
   private patient: { key: number; mesh: THREE.Group } | null = null;
   private hills: { group: THREE.Group; ants: THREE.InstancedMesh } | null = null;
@@ -164,6 +164,7 @@ export class FieldWork {
   // ------------------------------------------------------------------ montaje
   attach(host: FieldHost) { this.detach(); this.host = host; }
   detach() {
+    this.bird?.rig.dispose();
     for (const o of [this.bird?.rig.root, this.bird?.ring, this.litter?.root, this.patient?.mesh, this.hills?.group, this.cured?.mesh]) o?.removeFromParent();
     this.hills?.ants.dispose();
     this.bird = this.litter = this.patient = this.hills = this.cured = this.host = null;
@@ -309,11 +310,11 @@ export class FieldWork {
   // ------------------------------------------------------------------ dibujo
   private drawBird() {
     const { host, photo } = this;
-    if (!photo || this.bird && this.bird.key !== photo.species) { this.bird?.rig.root.removeFromParent(); this.bird?.ring.removeFromParent(); this.bird = null; }
+    if (!photo || this.bird && this.bird.key !== photo.species) { this.bird?.rig.dispose(); this.bird?.rig.root.removeFromParent(); this.bird?.ring.removeFromParent(); this.bird = null; }
     if (!photo || !host) return;
     if (!this.bird) {
       const kind = BIRD_KINDS[photo.species];
-      const rig = birdOf(host.builder, kind);
+      const rig = sculptBird(kind.name);
       rig.root.scale.setScalar(WILD_BIRD * kind.size);
       const ring = host.builder.hoop(host.group, 0, 0.09, 0, 1.05, 0.04, "#8fc97a");
       ring.rotation.x = Math.PI / 2;
@@ -335,7 +336,7 @@ export class FieldWork {
     const peck = Math.sin(this.time * 1.3) > 0.55 && photo.alert < 0.3;
     root.position.set(photo.spot.x, base + Math.abs(Math.sin(this.time * 3)) * 0.02, photo.spot.z);
     root.rotation.set(0, photo.alert > 0.3 ? Math.atan2(-(host.player.z - photo.spot.z), host.player.x - photo.spot.x) : -0.8 + Math.sin(this.time * 0.6) * 0.7, peck ? -0.45 - Math.abs(Math.sin(this.time * 9)) * 0.25 : 0);
-    rig.flap(photo.alert > 0.55 ? Math.sin(this.time * 22) * 0.5 : 0.12);
+    rig.flap(photo.alert > 0.55 ? Math.sin(this.time * 22) * 0.5 : null);
     ring.visible = true;
     ring.position.set(photo.spot.x, 0.09, photo.spot.z);
     ring.scale.setScalar(1 + Math.sin(this.time * 4) * 0.06);

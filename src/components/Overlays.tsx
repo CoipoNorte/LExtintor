@@ -4,11 +4,8 @@ import type { DuelResult, FloorClearInfo, GameOverInfo, HudState, LevelInfo } fr
 import type { ScoreEntry } from "@/game/storage";
 import type { SaveStatus } from "@/hooks/useProgress";
 import { formatScore } from "@/game/storage";
-import { EXTINGUISHER_ORDER } from "@/game/extinguishers";
-import ExtinguisherMark from "./ExtinguisherMark";
 import SaveIndicator from "./SaveIndicator";
 import MapView from "./MapView";
-import Minimap, { type MapLayer } from "./Minimap";
 import { objective } from "./GameHud";
 import {
   KeyHint,
@@ -24,7 +21,6 @@ import {
   GearIcon,
   HomeIcon,
   PauseIcon,
-  MapIcon,
   MomoMark,
   PlayIcon,
   RestartIcon,
@@ -54,103 +50,19 @@ export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; o
   );
 }
 
-const LAYERS: ReadonlyArray<[MapLayer, string]> = [["play", "Actividades"], ["food", "Comida y cosecha"], ["place", "Lugares"], ["picnic", "Pícnics"], ["folk", "Vecinos"]];
-/** Mapa del Forestal: en directo, con capas que se encienden y se apagan. */
-function ForestMap({ hud, level, heroColor, onClose, onPicnic }: { hud: HudState; level: LevelInfo; heroColor: string; onClose: () => void; onPicnic: (id: string) => void }) {
-  const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(LAYERS.map(([id]) => id)));
-  const toggle = (id: MapLayer) => setLayers((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
-  const time = `${Math.floor(hud.lolaLeft / 60)}:${String(hud.lolaLeft % 60).padStart(2, "0")}`;
-  const site = !!level.paved;
-  const title = site ? `Alrededores: ${level.layoutName}` : "Mapa del Forestal";
-  return (
-    <Modal wide label={title}>
-      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={hud.folk ? "Mapa de Lola" : site ? level.layoutName : "Forestal"} title={title} subtitle="Sigue los caminos claros: todos llevan a algún puente." onClose={onClose} />
-      <div className="map-filters" role="group" aria-label="Qué se ve en el mapa">
-        {LAYERS.filter(([id]) => id !== "folk" || hud.folk).map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}
-      </div>
-      <div className="mx-auto mt-3 max-w-[min(100%,84vh)] rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <MapView hud={hud} level={level} heroColor={heroColor} layers={layers} onPicnic={onPicnic} />
-      </div>
-      <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-soft/75">
-        {!hud.folk && !site && <>Pasea con Lola {time} más y su mapa te dirá dónde está cada quien. </>}
-        {hud.picnics.length > 0 && <>Toca una canasta para quitar o devolver su marca. </>}
-        {site ? "Quien lleva una moneda encima tiene un encargo o un juego para ti." : "¿Fotos de aves? Pídeselas a Lola o a Anya. Los bichitos heridos, con Caléndula."}
-      </p>
-      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
-    </Modal>
-  );
-}
-
-export function RouteMapOverlay({
-  hud,
-  level,
-  heroColor,
-  onClose,
-  onPicnic,
-}: {
-  hud: HudState;
-  level: LevelInfo | null;
-  heroColor: string;
-  onClose: () => void;
-  onPicnic: (id: string) => void;
+/** Mapa de cualquier sitio, a pantalla completa. Al aire libre y en calma, en directo. */
+export function RouteMapOverlay({ hud, level, heroColor, onClose, onPicnic, onGuide }: {
+  hud: HudState; level: LevelInfo | null; heroColor: string; onClose: () => void; onPicnic: (id: string) => void;
+  onGuide: (spot: { name: string; x: number; z: number } | null) => void;
 }) {
-  if (level?.landmarks) return <ForestMap hud={hud} level={level} heroColor={heroColor} onClose={onClose} onPicnic={onPicnic} />;
-  if (level?.zoned) return (
-    <Modal wide label="Mapa">
-      <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow={level.layoutName} title="Mapa" subtitle="Las letras son extintores: elige el que pida el fuego." onClose={onClose} />
-      <div className="mt-3 rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
-      </div>
-    </Modal>
-  );
-  return (
-    <Modal wide label="Mapa del piso">
-      <MenuHeader
-        icon={MapIcon}
-        tone="bg-sage/70"
-        eyebrow={`Piso ${String(hud.floor).padStart(2, "0")} · en pausa`}
-        title="Mapa del piso"
-        subtitle={`${level?.layoutName ?? "Circuito de guardia"}. Cada sector tiene al menos dos entradas.`}
-        onClose={onClose}
-      />
-      <div className="mt-3 rounded-2xl border border-ink/12 bg-white/45 p-2">
-        <Minimap hud={hud} level={level} heroColor={heroColor} expanded />
-      </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] font-medium text-ink-soft/70">
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-md border border-ink/50 bg-[#f3b04a]" /> Escalera abierta
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-[#4fb8a4]" /> Atajo
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#88c78e]" /> Conejito a salvo
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#ed6a36]" /> Foco de fuego
-        </span>
-      </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12px] font-semibold text-ink-soft/75">
-        <span className="uppercase tracking-[0.08em] text-ink-soft/55">Extintores:</span>
-        {EXTINGUISHER_ORDER.map((type) => (
-          <span key={type} className="flex items-center gap-1">
-            <svg viewBox="-5 -6.4 11 12.8" className="h-5 w-4" aria-hidden="true"><ExtinguisherMark type={type} /></svg>
-            {type}
-          </span>
-        ))}
-      </div>
-      <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft/65">
-        Los pasos turquesa acortan el recorrido. Al coger un extintor, el que llevabas queda en su lugar.
-      </p>
-      <MenuAction
-        variant="primary"
-        icon={PlayIcon}
-        title="Volver al juego"
-        onClick={onClose}
-        className="mt-3"
-      />
-    </Modal>
-  );
+  if (!level) return null;
+  const { landmarks, paved, zoned, layoutName } = level;
+  const time = `${Math.floor(hud.lolaLeft / 60)}:${String(hud.lolaLeft % 60).padStart(2, "0")}`;
+  const title = landmarks ? paved ? layoutName : hud.folk ? "Mapa de Lola" : "Mapa del Forestal" : zoned ? layoutName : "Mapa del piso";
+  const note = landmarks
+    ? paved ? "Toca un sitio para saber qué es y cómo llegar." : hud.folk ? "Toca a quien busques y su flecha te lleva." : `Toca un sitio y te llevo. Pasea con Lola ${time} más y verás también a los vecinos.`
+    : zoned ? "Las letras son extintores: elige el que pida el fuego." : "Las letras son extintores. Los pasos turquesa son atajos.";
+  return <MapView hud={hud} level={level} heroColor={heroColor} title={title} note={note} onClose={onClose} onPicnic={onPicnic} onGuide={onGuide} />;
 }
 
 export function HighScoreTable({

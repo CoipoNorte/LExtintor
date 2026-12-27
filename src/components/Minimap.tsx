@@ -1,10 +1,8 @@
 import type { HudState, LevelInfo } from "@/game/engine";
 import { EXTINGUISHER_NAMES } from "@/game/extinguishers";
-import type { MapGroup } from "@/game/worldMap";
 import ExtinguisherMark from "./ExtinguisherMark";
 import { FolkFace, GROUP_COLOR, MapGlyph } from "./MapGlyph";
-
-export type MapLayer = MapGroup | "folk" | "picnic";
+import { declutter, nameless, type MapItem, type Pin } from "./mapItems";
 
 const INK = "#3a2c21";
 
@@ -12,16 +10,17 @@ const INK = "#3a2c21";
  * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
  * los extintores); ampliado añade nombres de sala y muebles.
  */
-export default function Minimap({ hud, level, heroColor, expanded = false, layers, onPicnic, view }: {
+export default function Minimap({ hud, level, heroColor, expanded = false, items = [], chosen, spot, view }: {
   hud: HudState;
   level: LevelInfo | null;
   heroColor: string;
   expanded?: boolean;
-  /** Capas a la vista en el mapa grande. */
-  layers?: ReadonlySet<MapLayer>;
-  onPicnic?: (id: string) => void;
-  /** Trozo a la vista: centro, aumento y alto. Sin él, el plano entero. */
-  view?: { x: number; y: number; z: number; h: number };
+  /** Lo que se puede tocar en el mapa grande, y lo elegido. */
+  items?: readonly MapItem[];
+  chosen?: string;
+  spot?: { x: number; z: number };
+  /** Trozo a la vista: centro, tamaño y píxeles por unidad. Sin él, el plano entero. */
+  view?: { x: number; y: number; w: number; h: number; px: number };
 }) {
   const width = level?.width ?? 26;
   const depth = level?.depth ?? 19.5;
@@ -30,12 +29,11 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   const H = depth * k;
   const X = (x: number) => (x + width / 2) * k;
   const Y = (z: number) => (z - (level?.centerZ ?? 0) + depth / 2) * k;
-  // Los símbolos miden lo mismo en cualquier mapa; en pequeño, el doble.
-  // Al acercar crecen menos que el plano: así se separan los que estaban amontonados.
-  const near = view?.z ?? 1;
-  const shrink = near ** -0.7;
-  const u = expanded ? shrink : 1.5;
-  const size = expanded ? 1 : 1.85;
+  // En el mapa grande los símbolos miden lo mismo en píxeles, sea cual sea el aumento.
+  const dot = 1 / (view?.px ?? 1);
+  const u = expanded ? 2.5 * dot : 1.5;
+  const size = expanded ? 2.3 * dot : 1.85;
+  const icon = Math.min(17, 10 + (view?.px ?? 1) * 1.6);
   /** Una etiqueta junto al muro no debe cortarse con el borde del plano. */
   const inside = (v: number, half: number, max: number) => Math.min(max - half, Math.max(half, v));
   const here = level?.rooms.find((r) => hud.playerX >= r.x0 && hud.playerX < r.x1 && hud.playerZ >= r.z0 && hud.playerZ < r.z1);
@@ -51,8 +49,17 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
   const slide = !expanded && H > tall ? Math.min(H - tall, Math.max(0, Y(hud.playerZ) - tall / 2)) : null;
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
+  // Solo se dibuja lo que cabe sin amontonarse; al acercar va apareciendo el resto.
+  const pins = items.filter((item) => item.icon || item.folk).map((item): Pin => ({ key: item.key, x: X(item.x) / dot, y: Y(item.z) / dot, r: item.folk ? icon * 0.9 : icon, label: nameless(item.name) ? undefined : item.name, always: item.key === chosen }));
+  pins.sort((a, b) => Number(!!b.always) - Number(!!a.always));
+  const zones = view ? items.filter((item) => item.layer === "zone" && item.key !== "spot") : [];
+  // De los nombres de zona que se pisan queda el primero.
+  const named = zones.filter((item, i) => !zones.slice(0, i).some((other) => Math.abs(X(other.x) - X(item.x)) / dot < (other.name.length + item.name.length) * 4.6 && Math.abs(Y(other.z) - Y(item.z)) / dot < 19));
+  const free = declutter(pins, outdoors ? named.map((item) => ({ x: X(item.x) / dot, y: Y(item.z) / dot - 5, w: item.name.length * 9, h: 18 })) : []);
+  const words = (text: string, y: number) => <text y={y} textAnchor="middle" fontSize={12 * dot} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={4 * dot} strokeLinejoin="round" paintOrder="stroke">{text}</text>;
+
   return (
-    <svg viewBox={view ? `${view.x - (W + 8) / near / 2} ${view.y - view.h / 2} ${(W + 8) / near} ${view.h}` : slide === null ? `-4 -4 ${W + 8} ${H + 8}` : `-4 ${slide - 4} ${W + 8} ${tall + 8}`} className={view ? "block h-full w-full" : "block h-auto w-full"} role="img" aria-label="Plano de la planta">
+    <svg viewBox={view ? `${view.x - view.w / 2} ${view.y - view.h / 2} ${view.w} ${view.h}` : slide === null ? `-4 -4 ${W + 8} ${H + 8}` : `-4 ${slide - 4} ${W + 8} ${tall + 8}`} className={view ? "block h-full w-full" : "block h-auto w-full"} role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
       {level?.trails?.map((line, i) => (
@@ -86,7 +93,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
         <rect key={p.id} x={X(p.x - p.w / 2)} y={Y(p.z - p.d / 2)} width={p.w * k} height={p.d * k} rx="1.5" fill="#4fb8a4" />
       ))}
       {expanded && !outdoors && level?.rooms.filter((room) => !room.hall || room.name !== "Pasillo" || room === sign).map((room) => (
-        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={level.zoned ? Y((room.z0 + room.z1) / 2) + 1.7 : Y(room.z1) - 3.4} textAnchor="middle" fontSize="4.9" fontWeight="700" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{room.name}</text>
+        <text key={room.id} x={X((room.x0 + room.x1) / 2)} y={level.zoned ? Y((room.z0 + room.z1) / 2) + 4 * dot : Y(room.z1) - 9 * dot} textAnchor="middle" fontSize={Math.min(14 * dot, ((room.x1 - room.x0) * k * 1.7) / room.name.length)} fontWeight="700" fill={INK} stroke="#fbf3e0" strokeWidth={4.5 * dot} strokeLinejoin="round" paintOrder="stroke">{room.name}</text>
       ))}
       {level?.debris.map((d, i) => (
         <g key={i} transform={at(d.x, d.z)}>
@@ -131,25 +138,26 @@ export default function Minimap({ hud, level, heroColor, expanded = false, layer
           <path d="M0.3 -5.2 C2.2 -2.6 3.7 -1.3 3.7 1 A3.7 3.7 0 0 1 -3.7 1 C-3.7 -1 -2 -2.3 -0.8 -4.2 C-0.3 -3 0.2 -2.4 0.8 -2.1 C1 -3.2 0.9 -4.4 0.3 -5.2 Z" fill="#ed6a36" stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
         </g>
       ))}
-      {expanded && level?.marks?.filter((mark) => !layers || layers.has(mark.group)).map((mark) => (
-        <g key={mark.id} transform={at(mark.x, mark.z, 0.5 * shrink)}><title>{mark.name}</title><MapGlyph icon={mark.icon} color={GROUP_COLOR[mark.group]} />
-          {near >= 2.6 && <text y="13.4" textAnchor="middle" fontSize="6.4" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="2" paintOrder="stroke">{mark.name}</text>}</g>
-      ))}
-      {expanded && level?.landmarks?.map((mark) => (
-        <text key={mark.name} x={X(mark.x)} y={Y(mark.z)} textAnchor="middle" fontSize={6 * shrink} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={2 * shrink} paintOrder="stroke">{mark.name}</text>
-      ))}
-      {(expanded && layers && !layers.has("picnic") ? [] : hud.picnics).filter((p) => expanded || !p.muted).map((p) => (
-        <g key={p.id} transform={at(p.x, p.z, expanded ? 0.72 * shrink : 0.9)} className={onPicnic && "map-basket"} opacity={p.muted ? 0.45 : 1} role={onPicnic && "button"} tabIndex={onPicnic && 0}
-          aria-label={p.muted ? "Volver a marcar este pícnic" : "Quitar la marca de este pícnic"} onClick={onPicnic && (() => onPicnic(p.id))} onKeyDown={onPicnic && ((event) => { if (event.key === "Enter") onPicnic(p.id); })}>
-          <title>{p.muted ? "Pícnic servido, sin marca" : "Pícnic servido"}</title><circle r="13" fill="transparent" /><MapGlyph icon="picnic" color="#fff" />
+      {hud.waypoint && hud.waypoint.path.length > 0 && <polyline points={[{ x: hud.playerX, z: hud.playerZ }, ...hud.waypoint.path].map((p) => `${X(p.x).toFixed(1)},${Y(p.z).toFixed(1)}`).join(" ")} fill="none" stroke="#c94a21" strokeWidth={expanded ? 5 * dot : 2.4} strokeDasharray={expanded ? `${10 * dot} ${8 * dot}` : "4 3.4"} strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />}
+      {!expanded && hud.picnics.filter((p) => !p.muted).map((p) => <g key={p.id} transform={at(p.x, p.z, 0.9)}><title>Pícnic servido</title><MapGlyph icon="picnic" color="#fff" /></g>)}
+      {items.filter((item) => item.icon || item.folk).map((item) => (
+        <g key={item.key} transform={`translate(${X(item.x).toFixed(1)} ${Y(item.z).toFixed(1)})`} opacity={item.picnic?.muted ? 0.45 : 1}>
+          <title>{item.name}</title>
+          {free.icons.has(item.key) && <>
+            {item.key === chosen && <circle r={(icon + 6) * dot} fill="#fff" stroke="#c94a21" strokeWidth={3.5 * dot} />}
+            <g transform={`scale(${((item.folk ? 2.1 : 1.85) * icon * dot / 16).toFixed(4)})`}>{item.folk ? <FolkFace {...item.folk} /> : <MapGlyph icon={item.icon!} color={item.layer === "picnic" ? "#fff" : GROUP_COLOR[item.layer as keyof typeof GROUP_COLOR]} />}</g>
+            {free.labels.has(item.key) && words(item.name, (icon + 13) * dot)}
+          </>}
         </g>
       ))}
-      {expanded && (!layers || layers.has("folk")) && hud.folk?.map((who, i) => (
-        <g key={i} transform={at(who.x, who.z, 0.56 * shrink)}><title>{who.name}</title><FolkFace {...who} />
-          {!/Campista|^Bombero/.test(who.name) && <text y="10.6" textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth="1.8" paintOrder="stroke">{who.name}</text>}</g>
+      {outdoors && named.map((item) => (
+        <text key={item.key} x={X(item.x)} y={Y(item.z)} textAnchor="middle" fontSize={16 * dot} fontWeight="800" fill={INK} opacity="0.85" stroke="#fbf3e0" strokeWidth={5 * dot} strokeLinejoin="round" paintOrder="stroke">{item.name}</text>
       ))}
-      {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 0.8 * shrink : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
-      <g transform={at(hud.playerX, hud.playerZ, view ? shrink : undefined)}>
+      {[spot && { ...spot, key: "spot" }, hud.waypoint && { ...hud.waypoint, key: "way" }].map((flag) => flag && (
+        <g key={flag.key} transform={`translate(${X(flag.x).toFixed(1)} ${Y(flag.z).toFixed(1)}) scale(${expanded ? 2.4 * dot : 1.4})`}><title>{flag.key === "way" ? "Tu señal" : "Punto elegido"}</title><path d="M0 0C-5-6-6-8.600-6-11a6 6 0 0 1 12 0C6-8.600 5-6 0 0Z" fill="#ed6a36" stroke={INK} strokeWidth="1" /><circle cy="-11" r="2.200" fill="#fff" /></g>
+      ))}
+      {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 2.2 * dot : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
+      <g transform={at(hud.playerX, hud.playerZ, view ? 2.7 * dot : undefined)}>
         <title>Tú</title>
         <circle r="5.4" fill="#fff" opacity="0.75" />
         <circle r="3.9" fill={heroColor} stroke={INK} strokeWidth="1.3" />

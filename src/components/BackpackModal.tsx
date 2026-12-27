@@ -12,7 +12,7 @@ import { BAG_ROOM } from "@/game/larder";
 import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } from "@/game/tokens";
 import { loadTrail } from "@/game/trailSave";
 import { bagItems } from "./GameHud";
-import { BackpackIcon, HaulIcon, PlayIcon, TokenIcon } from "./Icons";
+import { AlbumIcon, BackpackIcon, CameraIcon, HaulIcon, PlayIcon, TokenIcon } from "./Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal, StatGrid, Tabs } from "./Menu";
 
 type Pocket = "bag" | "tokens" | "album" | "marks";
@@ -29,7 +29,7 @@ function Album({ title, found, total, hint }: { title: string; found: string[]; 
 }
 
 /** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
-export default function BackpackModal({ hud, onClose }: { hud: HudState; onClose: () => void }) {
+export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud: HudState; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
   const [tab, setTab] = useState<Pocket>("bag");
   // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
   const saved = useMemo(() => ({ purse: Purse.load(), coins: CoinBag.load().left, trail: loadTrail(), field: loadField(), catches: loadCatches() }), []);
@@ -47,6 +47,10 @@ export default function BackpackModal({ hud, onClose }: { hud: HudState; onClose
       </div>
       {tab === "bag" && (
         <div className="space-y-3">
+          <div className="bag-camera">
+            <MenuAction icon={CameraIcon} title="Cámara Polaroid" onClick={onCamera} />
+            <MenuAction icon={AlbumIcon} title="Álbum de fotos" onClick={onAlbum} />
+          </div>
           <StatGrid items={[
             { label: "Puntos", value: formatScore(scenario?.points ?? 0) },
             { label: "Oleadas", value: String(scenario?.wave ?? 0) },
@@ -79,6 +83,7 @@ export default function BackpackModal({ hud, onClose }: { hud: HudState; onClose
       )}
       {tab === "album" && (
         <div className="space-y-2">
+          <MenuAction icon={AlbumIcon} title="Abrir el álbum de fotos" onClick={onAlbum} />
           <Album title="Aves fotografiadas" total={BIRD_KINDS.length} found={[...field.birds].map((i) => BIRD_KINDS[i].name)} hint="Pídele a Lola o a Anya salir a hacer fotos." />
           <Album title="Bichitos curados" total={BUG_KINDS.length} found={[...field.bugs].map((i) => BUG_KINDS[i].name)} hint="Caléndula necesita ayuda con los heridos." />
           <Album title="Libreta de pesca" total={CATCHES.length} found={CATCHES.filter((c) => catches.has(c.id)).map((c) => capital(c.name))} hint="Hay sitio para pescar junto al arroyo." />

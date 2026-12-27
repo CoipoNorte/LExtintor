@@ -106,6 +106,7 @@ import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
 import { cameraTop, Ceiling } from "./ceiling";
+import { SnapCam } from "./snapCam";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
@@ -310,11 +311,17 @@ export interface HudState {
   picnics: Array<{ id: string; x: number; z: number; muted: boolean }>;
   /** Adónde lleva el encargo en marcha. */
   goal: { x: number; z: number } | null;
+  /** Señal puesta por quien juega en el mapa, y el camino hasta ella. */
+  waypoint: Waypoint | null;
   /** Emblemas ganados. */
   tokens: Array<{ id: TokenId; count: number }>;
   /** Monedas del casino; null donde no pintan nada. */
   coins: number | null;
 }
+
+export interface Waypoint { name: string; x: number; z: number; path: Array<{ x: number; z: number }> }
+/** Lo que sale de la cámara, sin revelar. */
+export interface Snapshot { shot: HTMLCanvasElement; caption: string; place: string; species?: number }
 
 export interface LevelInfo {
   floor: number;
@@ -376,6 +383,7 @@ export interface EngineCallbacks {
   onHud: (hud: HudState) => void;
   onLevel: (level: LevelInfo) => void;
   onToast: (message: string, kind: "fire" | "good" | "info") => void;
+  onPhoto: (photo: Snapshot) => void;
   onFloorClear: (info: FloorClearInfo) => void;
   onGameOver: (info: GameOverInfo) => void;
   onTutorialDone: () => void;
@@ -687,6 +695,7 @@ const FLAME_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.4 2.8c.9 4-2 5.3-2 7.5 0 1.4 1 2.4 2.3 2.4 1.7 0 2.6-1.5 2.5-3.2 2.1 1.7 3.3 4.3 3.3 6.6A6.5 6.5 0 0 1 12 22.5a6.5 6.5 0 0 1-6.5-6.4c0-4.9 4.6-7.4 6.9-13.3Z"/></svg>';
 /** Huella: hay algo de campo por allí. */
 const BASKET_SVG = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 11h17l-2.2 9H5.7z" fill="#e3b06a"/><path d="M6.5 11C6.5 1.6 17.5 1.6 17.5 11M9.5 11v9M14.5 11v9"/></svg>`;
+const WAY_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 4.500h12l-3 4 3 4H6" fill="currentColor"/></svg>`;
 const FIELD_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.4" cy="11" r="2.2"/><circle cx="9.6" cy="6.6" r="2.3"/><circle cx="14.4" cy="6.6" r="2.3"/><circle cx="18.6" cy="11" r="2.2"/></svg>`;
 const STAIRS_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h5v-4h4.5v-4H17v-4h4"/><path d="M19 3.5v5h-5"/></svg>';
@@ -785,6 +794,7 @@ export class GameEngine {
   private overlay: HTMLDivElement;
   private indicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
   private stairsIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
+  private wayIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
   private fieldIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
   private hpBar: HTMLDivElement;
   private hpFill: HTMLElement;
@@ -1155,6 +1165,7 @@ export class GameEngine {
     for (let i = 0; i < MAX_FIRES + 2; i++) this.indicators.push(this.makeIndicator("fire"));
     this.stairsIndicator = this.makeIndicator("stairs");
     this.fieldIndicator = this.makeIndicator("field");
+    this.wayIndicator = this.makeIndicator("way");
     this.hpBar = document.createElement("div");
     this.hpBar.className = "fire-hp";
     this.hpBar.innerHTML = "<i></i>";
@@ -1224,10 +1235,10 @@ export class GameEngine {
     at("Anya", this.level.furniture.find((f) => f.kind === "cabin"), "#e58a4e", "#7a4b35", "fox");
     return list;
   }
-  private makeIndicator(kind: "fire" | "stairs" | "field" | "basket") {
+  private makeIndicator(kind: "fire" | "stairs" | "field" | "basket" | "way") {
     const el = document.createElement("div");
     el.className = `edge-indicator ${kind}`;
-    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : kind === "field" ? FIELD_SVG : kind === "basket" ? BASKET_SVG : STAIRS_SVG}</span>`;
+    el.innerHTML = `<span class="ei-arrow"></span><span class="ei-core">${kind === "fire" ? FLAME_SVG : kind === "field" ? FIELD_SVG : kind === "way" ? WAY_SVG : kind === "basket" ? BASKET_SVG : STAIRS_SVG}</span>`;
     el.style.display = "none";
     this.overlay.appendChild(el);
     return { el, arrow: el.firstElementChild as HTMLSpanElement };
@@ -1236,6 +1247,8 @@ export class GameEngine {
   // ===================================================================== level
   private clearLevel() {
     this.veil.cancel();
+    this.waypoint = null;
+    this.closeCamera();
     this.arcade?.dispose();
     this.arcade = null;
     this.signs = [];
@@ -5456,6 +5469,7 @@ export class GameEngine {
       mode: modeOf(id, bindings.games, this.gyroOn),
       cook: this.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.coins,
+      shot: (scene, camera, half, species) => this.callbacks.onPhoto({ shot: this.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
         else if (game === "grapes") this.larder.vintage(count);
@@ -7195,7 +7209,7 @@ export class GameEngine {
 
   /** Cámara en perspectiva, si la escena la pide. */
   private get lens(): THREE.PerspectiveCamera | null {
-    return this.flight?.eye ?? (this.camp?.firstPerson ? this.camp.eye : this.chasing ? this.viewCam.eye : null);
+    return this.flight?.eye ?? this.snap?.eye ?? (this.camp?.firstPerson ? this.camp.eye : this.chasing ? this.viewCam.eye : null);
   }
 
   /** La vista elegida no es la isométrica. Los ratos libres y minijuegos conservan su propia cámara. */
@@ -7220,7 +7234,8 @@ export class GameEngine {
       if (this.inDialogue && this.speakingActor) this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
       this.viewCam.place(this.player, this.playerFallY + this.playerHeight, this.pinchScale, dt);
     }
-    if (this.ceiling) this.ceiling.group.visible = this.chasing;
+    this.snap?.place(this.player, this.playerFallY + this.playerHeight, this.viewCam.solid);
+    if (this.ceiling) this.ceiling.group.visible = this.chasing || !!this.snap;
     this.turnSigns();
     this.syncAxes();
     const from = { x: this.player.x, y: this.playerHeight, z: this.player.z };
@@ -7350,8 +7365,72 @@ export class GameEngine {
   /** Quita o devuelve el aviso de una manta con pícnic. */
   togglePicnic(id: string) { this.larder.toggleMark(id); this.emitHud(); }
 
+  private snap: SnapCam | null = null;
+  /** Saca la Polaroid: el mundo sigue como estaba y solo cambia por dónde se mira. */
+  openCamera(): SnapCam | null {
+    if (this.phase !== "playing" || this.demo || this.arcade || this.flight || this.camp?.active) return null;
+    this.resetInput();
+    this.snap = new SnapCam(this.player.facing);
+    this.overlay.style.visibility = "hidden";
+    return this.snap;
+  }
+  closeCamera() {
+    if (!this.snap) return;
+    this.snap = null;
+    this.overlay.style.visibility = "";
+    this.updateCamera(0, true);
+  }
+  /** Dispara: la foto ya encuadrada, con el nombre de quien sale. */
+  shootCamera(): Snapshot | null {
+    const { snap } = this;
+    if (!snap) return null;
+    audio.sfx("click", 0.9);
+    buzz(14);
+    const hero = heroInfo(this.heroId).name;
+    const seen = snap.subject([
+      ...this.npcs.filter((n) => n.rig.root.visible).map((n) => ({ name: n.name ?? "Un conejito", x: n.x, y: 0.6, z: n.z })),
+      ...(this.fauna?.beasts ?? []).map((b) => ({ name: b.rig.kind.name, x: b.x, y: b.rig.root.position.y + 0.35, z: b.z })),
+    ]);
+    const place = this.level.layoutName;
+    const caption = snap.selfie ? seen ? `${hero} y ${seen}` : hero : seen ?? place;
+    this.prepareView(snap.eye);
+    return { shot: this.grab(this.scene, snap.eye, snap.frame), caption, place: caption === place ? "" : place };
+  }
+  /** Copia el cuadrado central de lo que ve una cámara; `part` es su lado respecto al alto. */
+  private grab(scene: THREE.Scene, camera: THREE.Camera, part: number, size = 960): HTMLCanvasElement {
+    const { renderer } = this;
+    const sharp = Math.min(3, size / (part * this.viewH));
+    // Con poca resolución de juego se vuelve a dibujar más fina, solo para la foto.
+    const finer = sharp > this.pixelRatio;
+    if (finer) { renderer.setPixelRatio(sharp); renderer.setSize(this.viewW, this.viewH, false); }
+    this.paint(scene, camera);
+    const from = renderer.domElement;
+    const side = Math.min(from.width, part * from.height);
+    const shot = document.createElement("canvas");
+    shot.width = shot.height = size;
+    shot.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, size, size);
+    if (finer) { renderer.setPixelRatio(this.pixelRatio); renderer.setSize(this.viewW, this.viewH, false); this.paint(scene, camera); }
+    return shot;
+  }
+
+  private waypoint: Waypoint | null = null;
+  private wayAt = 0;
+  /** Señal del mapa: una flecha lleva hasta ella por donde se puede pasar. */
+  setWaypoint(spot: { name: string; x: number; z: number } | null) {
+    this.waypoint = spot && { ...spot, path: [] };
+    this.traceWay();
+    this.emitHud();
+  }
+  private traceWay() {
+    const { waypoint: way } = this;
+    if (!way) return;
+    this.wayAt = this.simTime;
+    way.path = this.nav?.path(this.player, way) ?? [{ x: way.x, z: way.z }];
+  }
+
   resume() {
     audio.init();
+    this.closeCamera();
     this.reading = false;
     this.paused = false;
     this.pacer.reset(performance.now());
@@ -8950,7 +9029,7 @@ export class GameEngine {
     const deed = this.office?.pose() ?? null;
     const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
-    this.rig.root.visible = !free?.hidden && !this.demo && !(this.chasing && this.viewCam.mode === "first");
+    this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     this.recline(this.rig.root, !!free?.lie || !!deed?.lie, dt);
     if (this.cheer > 0) this.cheer -= dt;
@@ -8962,9 +9041,9 @@ export class GameEngine {
         asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
-        cheer: this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
+        cheer: !!this.snap?.selfie || this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
-        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.inDialogue && !free && !deed,
+        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.snap && !this.inDialogue && !free && !deed,
         eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
@@ -9518,6 +9597,17 @@ export class GameEngine {
     };
 
     let used = 0;
+    const { waypoint: way } = this;
+    if (running && way) {
+      if (Math.hypot(way.x - this.player.x, way.z - this.player.z) < 2.6) {
+        this.waypoint = null;
+        audio.sfx("pickup", 0.6);
+        this.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
+      } else if (this.simTime - this.wayAt > 0.7) this.traceWay();
+    }
+    const step = this.waypoint?.path.find((p) => Math.hypot(p.x - this.player.x, p.z - this.player.z) > 3) ?? this.waypoint;
+    if (running && step && !this.scenarioWaveActive) place(this.wayIndicator, step.x, 0.6, step.z, step === this.waypoint || Math.hypot(step.x - way!.x, step.z - way!.z) < 0.6 ? Math.hypot(step.x - this.player.x, step.z - this.player.z) : Infinity);
+    else this.wayIndicator.el.style.display = "none";
     const lead = this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.field.beacon;
     if (running && lead && this.place === this.home) place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
     else this.fieldIndicator.el.style.display = "none";
@@ -10601,6 +10691,7 @@ export class GameEngine {
       folk: this.folk(),
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
+      waypoint: this.waypoint,
       goal: this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
       cleared: this.cleared,
       nearHeat: this.nearHeat,

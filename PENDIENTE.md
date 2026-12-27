@@ -6,6 +6,25 @@ Reglas que siguen valiendo:
 - El juego se llama **Patitas al Rescate**. Las claves internas `raton-bombero` no se cambian: guardan las partidas.
 - Cada entrega se publica con `bash deploy.sh` tras una comprobación mínima: tipos y la prueba unitaria de lo tocado. Al publicarla, se borra de aquí.
 
+# 0.68: queda por mirar
+
+- [ ] Cámara, álbum y mapa nuevo a mano en el iPad y el iPhone (guardar en Fotos pasa por el menú de compartir: Safari no deja hacerlo solo).
+
+# 0.69: especies chilenas y personajes jugables con más detalle (pedido el 27-12-2026)
+
+«Los modelos se ven raros, no parecen hechos con cuidado: los NPC tienen un detalle hermoso y los jugables se ven toscos.»
+- [ ] Revisar los modelos jugables: mismo nivel de detalle que los vecinos.
+- [ ] Momo: vizcacha.
+- [ ] Conejo Científico: mara patagónica.
+- [ ] Nickolai: zorro culpeo.
+- [ ] Fantasma: lechuza blanca.
+- [ ] Flora: chinchilla.
+- [ ] Perro: quiltro.
+- [ ] Gato: gato colocolo.
+- [ ] Castores: coipos (casi iguales, con la cola delgada).
+- [ ] Lobos: lobos marinos o lobos australes, según el lobo.
+- [ ] Koalas: koalas o monitos del monte.
+
 # Para la depuración (después de los mapas)
 
 Las pruebas de navegador que arrastraban fallos desde la 0.42 (`trail`, `wild`, `lands`, `gas`, `forest`, `save`) pasan (26-12-2026). En este PC hay que correrlas de una en una y con margen: `LENTO=4 npx playwright test … --workers=1`.

@@ -54,6 +54,10 @@ import type { ScenarioId } from "@/game/scenarios";
 import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
 import { BUU_GOAL, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
+import PolaroidCamera from "@/components/Polaroid";
+import PhotoAlbum from "@/components/PhotoAlbum";
+import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/polaroids";
+import type { SnapCam } from "@/game/snapCam";
 import BackpackModal from "@/components/BackpackModal";
 import SettingsModal from "@/components/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/viewCam";
@@ -87,6 +91,7 @@ const DEFAULT_HUD: HudState = {
   lolaLeft: 0,
   picnics: [],
   goal: null,
+  waypoint: null,
   npcRescued: 0,
   panic: 0,
   spreadRemaining: 100,
@@ -171,7 +176,8 @@ export default function App() {
   const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
   const [view, setView] = useState<ViewMode>(() => loadView());
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
-  const [mapOpen, setMapOpen] = useState<"map" | "bag" | false>(false);
+  const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
+  const [snap, setSnap] = useState<SnapCam | null>(null);
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
@@ -227,6 +233,13 @@ export default function App() {
       onHud: setHud,
       onLevel: setLevel,
       onToast: (message, kind) => addToast(message, kind),
+      onPhoto: (photo) => {
+        void (async () => {
+          const made = await makePolaroid(photo.shot, photo);
+          await keepBird(made);
+          if (autoCopy && loadAuto()) download(await framed(made));
+        })().catch(() => addToast("La foto no se pudo guardar en el álbum.", "info"));
+      },
       onFloorClear: (info) => {
         setClearInfo(info);
         setResult(null);
@@ -712,6 +725,18 @@ export default function App() {
     setScreen("playing");
   }, []);
 
+  /** De la mochila a la cámara o al álbum, y de una al otro, sin volver a la partida. */
+  const takeCamera = useCallback(() => {
+    const camera = engineRef.current?.openCamera();
+    if (!camera) return;
+    setSnap(camera);
+    setMapOpen("camera");
+  }, []);
+  const showAlbum = useCallback(() => {
+    engineRef.current?.closeCamera();
+    setMapOpen("album");
+  }, []);
+
   const handleMove = useCallback((x: number, y: number) => engineRef.current?.setVirtualInput(x, y), []);
   const handleSpray = useCallback((down: boolean) => engineRef.current?.setSprayButton(down), []);
   const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
@@ -828,7 +853,7 @@ export default function App() {
         }
         return;
       }
-      if (mapOpen && (event.code === "Escape" || event.code === (mapOpen === "bag" ? "KeyI" : "Tab"))) {
+      if (mapOpen && (event.code === "Escape" || mapOpen === "bag" && event.code === "KeyI" || mapOpen === "map" && event.code === "Tab")) {
         event.preventDefault();
         closeMap();
         return;
@@ -917,7 +942,7 @@ export default function App() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] h-36 bg-gradient-to-b from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[6] h-40 bg-gradient-to-t from-[#100b08]/55 via-[#100b08]/15 to-transparent" />
 
-          {screen !== "menu" && screen !== "intro" && screen !== "victory" && !hud.flight && (
+          {screen !== "menu" && screen !== "intro" && screen !== "victory" && !hud.flight && mapOpen !== "camera" && (
             <GameHud
               hud={hud}
               level={level}
@@ -1038,8 +1063,10 @@ export default function App() {
             <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
           )}
 
-          {mapOpen === "bag" && <BackpackModal hud={hud} onClose={closeMap} />}
-          {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} />}
+          {mapOpen === "bag" && <BackpackModal hud={hud} onClose={closeMap} onCamera={takeCamera} onAlbum={showAlbum} />}
+          {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.shootCamera() ?? null} onAlbum={showAlbum} onClose={closeMap} />}
+          {mapOpen === "album" && <PhotoAlbum onClose={closeMap} onCamera={takeCamera} />}
+          {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} onGuide={(spot) => engineRef.current?.setWaypoint(spot)} />}
 
           {terrariumOpen && (
             <TerrariumMenu

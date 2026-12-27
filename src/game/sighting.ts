@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { birdOf } from "./arcade/critters";
+import { sculptBird, type BirdRig } from "./arcade/chileBirds";
 import type { Builder } from "./builder";
 import { BIRD_KINDS, BUG_KINDS } from "./fieldLines";
 import { buildBug, WILD_BIRD } from "./fieldwork";
@@ -13,14 +13,14 @@ export class Sighting {
   readonly root: THREE.Group;
   private time = 0;
   private gone = 0;
-  private bird: ReturnType<typeof birdOf> | null = null;
+  private bird: BirdRig | null = null;
   private high = 0.05;
   private from = new THREE.Vector3();
 
   constructor(b: Builder, readonly creature: Creature, readonly at: { x: number; z: number }, group: THREE.Object3D, away: { x: number; z: number }) {
     if (creature.kind === "bird") {
       const kind = BIRD_KINDS[creature.species];
-      this.bird = birdOf(b, kind);
+      this.bird = sculptBird(kind.name);
       this.root = this.bird.root;
       const size = WILD_BIRD * (0.55 + kind.size * 0.4);
       this.root.scale.setScalar(size);
@@ -47,7 +47,7 @@ export class Sighting {
       const peck = !flying && Math.sin(time * 1.5) > 0.6;
       // De tres cuartos hacia la cámara, que mira desde +x y +z.
       root.rotation.set(0, leaving ? Math.atan2(-(this.from.z - at.z), this.from.x - at.x) : -0.5 + Math.sin(time * 0.8) * 0.35, peck ? -0.25 - Math.abs(Math.sin(time * 8)) * 0.2 : 0);
-      this.bird.flap(flying ? Math.sin(time * 32) * 0.95 : Math.sin(time * 1.1) > 0.92 ? Math.sin(time * 24) * 0.6 : 0.12);
+      this.bird.flap(flying ? Math.sin(time * 32) * 0.95 : Math.sin(time * 1.1) > 0.92 ? Math.sin(time * 24) * 0.6 : null);
     } else {
       root.rotation.set(0, Math.PI / 4 + Math.sin(time * 0.9) * 0.5, 0);
       root.position.y += Math.abs(Math.sin(time * 5)) * 0.03;
@@ -56,5 +56,5 @@ export class Sighting {
     }
     return out < 1;
   }
-  dispose() { this.root.removeFromParent(); }
+  dispose() { this.root.removeFromParent(); this.bird?.dispose(); }
 }

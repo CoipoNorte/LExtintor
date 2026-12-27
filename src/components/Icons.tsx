@@ -244,6 +244,33 @@ export function BackpackIcon(props: IconProps) {
   );
 }
 
+export function LocateIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="6.500" /><circle cx="12" cy="12" r="1.800" fill="currentColor" />
+      <path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22" />
+    </svg>
+  );
+}
+
+export function CameraIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 10.500V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.500l1.500 3V18H2.500v-4.500Z" />
+      <circle cx="12" cy="9.500" r="3.200" /><path d="M6 18v3h12v-3M6.800 7h.1" />
+    </svg>
+  );
+}
+
+export function AlbumIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 4a2 2 0 0 1 2-2h12v20H7a2 2 0 0 1-2-2ZM8.500 2v20" />
+      <path d="M11.500 7h5v6h-5ZM11.500 16.500h5" />
+    </svg>
+  );
+}
+
 export function CloseIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

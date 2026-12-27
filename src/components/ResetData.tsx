@@ -21,7 +21,7 @@ export default function ResetData() {
         <button type="button" className="pill" onClick={() => { setError(null); setStep("confirm"); }}>Borrar datos y empezar de cero</button>
       ) : (
         <>
-          <p>Se borran el turno guardado, los puntos, los récords, los personajes y el Tipo X. No se puede deshacer.</p>
+          <p>Se borran el turno guardado, los puntos, los récords, los personajes y el Tipo X. Las fotos de la Polaroid se quedan. No se puede deshacer.</p>
           <div>
             <button type="button" className="pill" disabled={step === "busy"} onClick={() => setStep("idle")}>Cancelar</button>
             <button type="button" className="pill is-danger" disabled={step === "busy"} onClick={() => void erase()}>{step === "busy" ? "Borrando…" : "BORRAR"}</button>
