@@ -4,7 +4,9 @@ import { autoCopy, countPolaroids, download, framed, keepPolaroid, loadAuto, mak
 import { ZOOM, type SnapCam } from "@/game/snapCam";
 import { cn } from "@/utils/cn";
 import { CloseIcon } from "./Icons";
+import { POSE } from "@/game/posing";
 import { useEscape } from "./Menu";
+import SnapStick from "./SnapStick";
 
 /** Dirección de la imagen mientras se ve; al quitarla se libera. */
 export function usePicture(photo: Polaroid | null | undefined): string | undefined {
@@ -36,7 +38,7 @@ export function PhoneButton({ photo, className }: { photo: Polaroid; className?:
  * La Polaroid de la mochila: visor cuadrado sobre el juego, y la foto que sale por
  * abajo y se revela. Todas van al álbum; en Android, además, a la galería.
  */
-export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { camera: SnapCam; shoot: () => Snapshot | null; onAlbum: () => void; onClose: () => void }) {
+export default function PolaroidCamera({ camera, shoot, onMove, onPose, onAlbum, onClose }: { camera: SnapCam; onMove: (x: number, y: number) => void; /** Pide que posen; dice cuántos hay. */ onPose: () => number; shoot: () => Snapshot | null; onAlbum: () => void; onClose: () => void }) {
   useEscape(true, onClose);
   const view = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -45,7 +47,10 @@ export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { ca
   const [photo, setPhoto] = useState<Polaroid | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [posing, setPosing] = useState(false);
   const picture = usePicture(photo);
+  const walk = useRef(onMove);
+  walk.current = photo ? () => {} : onMove;
 
   useEffect(() => {
     const el = view.current!;
@@ -59,7 +64,9 @@ export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { ca
     const pad = (event: Event) => { const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail; camera.look(-x * 0.012, -y * 0.012); };
     layer.addEventListener("wheel", wheel, { passive: false });
     layer.addEventListener("map-pan", pad);
-    return () => { watch.disconnect(); window.removeEventListener("resize", measure); layer.removeEventListener("wheel", wheel); layer.removeEventListener("map-pan", pad); };
+    const stick = (event: Event) => { const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail; walk.current(x, y); };
+    layer.addEventListener("pad-walk", stick);
+    return () => { watch.disconnect(); window.removeEventListener("resize", measure); layer.removeEventListener("wheel", wheel); layer.removeEventListener("map-pan", pad); layer.removeEventListener("pad-walk", stick); };
   }, [camera]);
   const near = (factor: number) => { camera.zoomBy(factor); setZoom(camera.zoom); };
 
@@ -74,6 +81,21 @@ export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { ca
     else camera.look((now.x - last.x) / window.innerHeight, (now.y - last.y) / window.innerHeight);
   };
   const up = (event: PointerEvent) => { fingers.current.delete(event.pointerId); };
+
+  useEffect(() => {
+    if (!posing) return;
+    const wait = window.setTimeout(() => setPosing(false), POSE.time * 1000);
+    return () => window.clearTimeout(wait);
+  }, [posing]);
+  useEffect(() => {
+    if (!error) return;
+    const wait = window.setTimeout(() => setError(null), 3200);
+    return () => window.clearTimeout(wait);
+  }, [error]);
+  const pose = () => {
+    if (posing || photo) return;
+    if (onPose()) { setError(null); setPosing(true); } else setError("No hay nadie cerca para posar.");
+  };
 
   const fire = async () => {
     if (busy || photo) return;
@@ -94,6 +116,7 @@ export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { ca
     if (photo) return;
     const way = ({ ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[event.key];
     if (way) camera.look(way[0] * 0.05, way[1] * 0.05);
+    else if (event.key.toLowerCase() === "e") pose();
     else if (event.key === "+") near(1.25);
     else if (event.key === "-") near(0.8);
     else return;
@@ -105,16 +128,23 @@ export default function PolaroidCamera({ camera, shoot, onAlbum, onClose }: { ca
 
   return (
     <div className="snap" role="dialog" aria-modal="true" aria-label="Cámara Polaroid" onKeyDown={keys}>
-      <div className="snap-look" data-map tabIndex={-1} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
+      <div className="snap-look" data-map data-walk={photo ? undefined : ""} tabIndex={-1} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
         <div ref={view} className={cn("snap-view", photo && "is-done")}><i /><i /><i /><i /></div>
       </div>
       <button type="button" className="map-round snap-close" aria-label="Cerrar la cámara" onClick={() => { next(); onClose(); }}><CloseIcon className="h-5 w-5" /></button>
       {!photo && (
         <>
-          <div className="snap-tools">
-            <button type="button" className="snap-pill" onClick={() => { camera.flip(); setSelfie(camera.selfie); setZoom(camera.zoom); }}>{selfie ? "Al frente" : "Salir yo"}</button>
-            <button type="button" className="snap-shot" data-pad-first aria-label="Sacar la foto" disabled={busy} onClick={() => void fire()} autoFocus><span /></button>
+          <SnapStick onMove={onMove} />
+          <div className="snap-more">
+            <button type="button" className="snap-pill" data-pad="y" onClick={() => { camera.flip(); setSelfie(camera.selfie); setZoom(camera.zoom); }}>{selfie ? "Al frente" : "Salir yo"}</button>
             <button type="button" className="snap-pill" onClick={onAlbum}>Álbum</button>
+          </div>
+          <div className="snap-tools">
+            <button type="button" className="snap-shot" data-pad-first aria-label="Sacar la foto" disabled={busy} onClick={() => void fire()} autoFocus><span /></button>
+            <button type="button" className={cn("snap-pose", posing && "is-on")} data-pad="x" disabled={posing} onClick={pose}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.500" /><path d="M9 11.200v.1M15 11.200v.1M8.600 14.500c1.700 2.400 5.100 2.400 6.800 0M12 2.200v1.300M4.600 5l1 1M19.400 5l-1 1" /></svg>
+              <span>¡Atención!</span>
+            </button>
           </div>
           <label className="snap-zoom"><span>{zoom.toFixed(1)}×</span><input type="range" min={ZOOM.min} max={selfie ? 2 : ZOOM.max} step="0.1" value={zoom} aria-label="Acercar" onChange={(event) => near(Number(event.target.value) / camera.zoom)} /></label>
         </>

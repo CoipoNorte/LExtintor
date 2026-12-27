@@ -110,6 +110,7 @@ import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
 import { cameraTop, Ceiling } from "./ceiling";
 import { SnapCam } from "./snapCam";
+import { PhotoCall } from "./posing";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
@@ -6826,6 +6827,11 @@ export class GameEngine {
 
   // ===================================================================== input
   private onKeyDown = (event: KeyboardEvent) => {
+    if (this.snap && this.phase === "playing") {
+      // Con la cámara en la mano solo se camina; las flechas mueven la mirada.
+      if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(event.code) && !(event.target instanceof HTMLInputElement && event.target.type === "text")) this.pressedKeys.add(event.code);
+      return;
+    }
     if (this.phase !== "playing" || this.paused) return;
     const key = event.code;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(key)) event.preventDefault();
@@ -7318,6 +7324,7 @@ export class GameEngine {
   }
   /** «Adelante» y «derecha» del mando, según la cámara. */
   private syncAxes() {
+    if (this.snap) { this.snap.axes(this.cameraRight, this.cameraUp); return; }
     if (this.chasing) { this.viewCam.axes(this.cameraRight, this.cameraUp); return; }
     this.cameraRight.set(this.cameraDir.z, 0, -this.cameraDir.x).normalize();
     this.cameraUp.set(-this.cameraDir.x, 0, -this.cameraDir.z).normalize();
@@ -7460,6 +7467,34 @@ export class GameEngine {
   togglePicnic(id: string) { this.larder.toggleMark(id); this.emitHud(); }
 
   private snap: SnapCam | null = null;
+  private photoCall: PhotoCall<GameNpc> | null = null;
+  /** El aro del suelo no sale en las fotos. */
+  private ringOff = false;
+  /** «¡Atención!»: los que están cerca posan unos segundos. Devuelve cuántos son. */
+  callPose(): number {
+    if (!this.snap) return 0;
+    this.endPose();
+    const call = new PhotoCall(this.npcs.filter((n) => n.rig.root.visible && !(this.dialogueNpc === n && this.scenarioDialogue)), this.snap.eye.position);
+    audio.sfx("rescue", 0.4);
+    buzz(10);
+    if (call.size) this.photoCall = call;
+    if (this.snap.selfie) this.player.facing = this.snap.yaw;
+    return call.size;
+  }
+  private endPose() {
+    this.photoCall?.release((npc) => npc.rig);
+    this.photoCall = null;
+  }
+  /** Con la partida en pausa se pasea igual para encuadrar: el fuego y el reloj esperan. */
+  private photoWalk(dt: number) {
+    const { player } = this;
+    const { x, z } = player;
+    this.updateMovement(dt);
+    // Aunque esté quieto, un fuego no se cruza.
+    const hot = (px: number, pz: number) => Math.min(9, ...this.fires.map((f) => Math.hypot(f.spawn.x - px, f.spawn.z - pz)));
+    const now = hot(player.x, player.z);
+    if (now < 1.5 && now < hot(x, z)) { player.x = x; player.z = z; player.vx = player.vz = 0; }
+  }
   /** Saca la Polaroid: el mundo sigue como estaba y solo cambia por dónde se mira. */
   openCamera(): SnapCam | null {
     if (this.phase !== "playing" || this.demo || this.arcade || this.flight || this.camp?.active) return null;
@@ -7470,6 +7505,8 @@ export class GameEngine {
   }
   closeCamera() {
     if (!this.snap) return;
+    this.endPose();
+    this.resetInput();
     this.snap = null;
     this.overlay.style.visibility = "";
     this.updateCamera(0, true);
@@ -8010,6 +8047,13 @@ export class GameEngine {
       const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
       for (let i = 0; i < steps && this.phase === "playing" && !this.paused; i++) this.simulate(dt / steps);
       if (now - this.lastCheckpoint > 2000) this.checkpoint();
+    } else if (this.snap && this.phase === "playing" && this.paused) {
+      const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
+      for (let i = 0; i < steps; i++) this.photoWalk(dt / steps);
+    }
+    if (this.photoCall && this.snap) {
+      this.photoCall.step(dt, this.snap.eye.position);
+      if (this.photoCall.over) this.endPose();
     }
     this.animate(dt, running);
     this.updateCamera(dt);
@@ -8767,9 +8811,10 @@ export class GameEngine {
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
-    const speed = 3.9 * this.field.pace * (this.scenarioId && this.purse.has("volantin") ? 1.08 : 1);
+    const speed = 3.9 * (this.snap ? 0.62 : 1) * this.field.pace * (this.scenarioId && this.purse.has("volantin") ? 1.08 : 1);
     this.sowSteps(dt);
-    if (this.chasing) { this.viewCam.steer(this.input.x, dt); this.syncAxes(); }
+    if (this.snap) this.syncAxes();
+    else if (this.chasing) { this.viewCam.steer(this.input.x, dt); this.syncAxes(); }
     const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
     const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
     const kv = 1 - Math.exp(-20 * dt);
@@ -8780,8 +8825,9 @@ export class GameEngine {
     this.updateStep(dt);
     const moving = Math.hypot(this.player.vx, this.player.vz);
     const locked = this.spraying && this.targetInRange;
-    const turned = this.chasing && this.viewCam.aims;
-    if (turned && !locked) this.player.facing = this.viewCam.yaw;
+    const framing = !!this.snap && !this.snap.selfie;
+    const turned = framing || !this.snap && this.chasing && this.viewCam.aims;
+    if (turned && !locked) this.player.facing = framing ? this.snap!.yaw : this.viewCam.yaw;
     if (moving > 0.25) {
       if (!locked && !turned) this.player.facing = Math.atan2(this.player.vx, this.player.vz);
       this.stepAccum += dt * moving;
@@ -8802,7 +8848,7 @@ export class GameEngine {
   }
 
   private readInput(): { x: number; y: number } {
-    if (this.reading) return { x: 0, y: 0 };
+    if (this.reading && !this.snap) return { x: 0, y: 0 };
     const k = this.pressedKeys;
     let x = 0;
     let y = 0;
@@ -9134,13 +9180,16 @@ export class GameEngine {
     const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
+    if (this.snap) this.rig.marker.visible = false;
+    else if (this.ringOff) this.rig.marker.visible = true;
+    this.ringOff = !!this.snap;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     this.recline(this.rig.root, !!free?.lie || !!deed?.lie, dt);
     if (this.cheer > 0) this.cheer -= dt;
     if (this.switchAnim > 0) this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     this.rig.animate(
       {
-        speed: running ? Math.max(speed, free?.walk ?? 0) : 0,
+        speed: running ? Math.max(speed, free?.walk ?? 0) : this.snap ? speed : 0,
         sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch",
         asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
@@ -9351,17 +9400,19 @@ export class GameEngine {
         npc.panicSign.visible &&= show;
         if (!show) continue;
       } else npc.rig.root.visible = true;
+      const posing = this.photoCall?.hold(npc) ?? null;
       const ground = this.floorAt(npc.x, npc.z);
       const before = npc.rig.root.position.y;
       npc.rig.root.position.set(npc.x, npc.y || (Math.abs(ground - before) < 0.02 ? ground : before + (ground - before) * Math.min(1, dt * 14)), npc.z);
       const helper = this.helperOf(npc);
       const isPal = helper?.ally.mode === "follow" || npc === this.guest || npc === this.buddy && !!this.camp?.active;
-      const speed = isPal && this.camp?.palStride ? this.camp.palStride * 3.4 : Math.hypot(npc.vx, npc.vz);
+      const speed = posing !== null || this.snap && !running ? 0 : isPal && this.camp?.palStride ? this.camp.palStride * 3.4 : Math.hypot(npc.vx, npc.vz);
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
       const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
       const mark = this.cast?.marks.get(npc);
-      if (mark) npc.facing = mark.facing;
+      if (posing !== null) { /* Mira a la cámara. */ }
+      else if (mark) npc.facing = mark.facing;
       else if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
       } else if (talking || greet || npc === this.safeTalk || npc === this.waking?.npc || this.attends(npc)) {
@@ -9371,7 +9422,7 @@ export class GameEngine {
       }
       npc.rig.root.rotation.y = npc.facing;
       if (isPal) this.recline(npc.rig.root, !!free?.lie, dt);
-      const scared = npc.state === "panic" && !talking && !calmWild;
+      const scared = npc.state === "panic" && !talking && !calmWild && !((posing ?? 0) > 0.2);
       const mood = talking || npc === this.safeTalk || calmWild ? "walk" : npc.state === "safe" ? (this.office && speed > 0.3 && (this.settled || npc.carefree) ? "walk" : "safe") : npc.state === "walk" ? "walk" : "panic";
       npc.button = Math.max(0, npc.button - dt);
       npc.blink -= dt;
@@ -9385,7 +9436,8 @@ export class GameEngine {
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
-      if (!scared && !action) npc.habit?.pose(npc.rig, t + npc.seed * 20);
+      if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
+      if (posing !== null) this.photoCall!.apply(npc, npc.rig, t);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
         this.footstep(npc.x, npc.z, 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
@@ -9393,7 +9445,7 @@ export class GameEngine {
       npc.panicSign.visible = scared;
       npc.panicSign.position.y = 1.22 + Math.sin(t * 4 + npc.seed * 50) * 0.07;
       if (npc.coin) {
-        npc.coin.visible = !scared && !this.cast && !this.scenarioDialogue && !this.scenarioWaveActive && !this.camp?.active && npc !== this.guest;
+        npc.coin.visible = !scared && !this.snap && !this.cast && !this.scenarioDialogue && !this.scenarioWaveActive && !this.camp?.active && npc !== this.guest;
         npc.coin.position.y = 1.42 + Math.sin(t * 2.2 + npc.seed * 50) * 0.05;
         // Gira como una moneda de verdad.
         npc.coin.scale.set(0.34 * (0.35 + 0.65 * Math.abs(Math.cos(t * 1.3 + npc.seed * 20))), 0.34, 1);

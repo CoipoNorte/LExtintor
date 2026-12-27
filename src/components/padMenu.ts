@@ -84,7 +84,13 @@ export function usePadMenu(playing: boolean) {
         before = pad;
         return;
       }
-      const { x, y } = pad.move;
+      // Con la cámara en la mano, la palanca camina en vez de saltar entre botones.
+      const walker = layer().querySelector("[data-walk]");
+      if (walker) {
+        walker.dispatchEvent(new CustomEvent("pad-walk", { detail: pad.move }));
+        for (const name of ["x", "y"] as const) if (hit(name)) layer().querySelector<HTMLElement>(`[data-pad="${name}"]:not([disabled])`)?.click();
+      }
+      const { x, y } = walker ? { x: 0, y: 0 } : pad.move;
       const way = Math.hypot(x, y) < 0.5 ? "" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "up" : "down";
       if (way !== held) [held, since, next] = [way, now, now];
       if (way && now >= next) {

@@ -22,6 +22,12 @@ export class SnapCam {
     this.yaw += dx * k * (this.selfie ? -1.6 : 1);
     this.pitch = clamp(this.pitch + dy * k, this.selfie ? -0.2 : -1.1, this.selfie ? 0.9 : 1.2);
   }
+  /** «Derecha» y «adelante» de la palanca, según a dónde apunta la cámara. */
+  axes(right: THREE.Vector3, ahead: THREE.Vector3) {
+    const way = this.selfie ? -1 : 1;
+    ahead.set(Math.sin(this.yaw) * way, 0, Math.cos(this.yaw) * way);
+    right.set(-ahead.z, 0, ahead.x);
+  }
   zoomBy(factor: number) { this.zoom = clamp(this.zoom * factor, ZOOM.min, this.selfie ? 2 : ZOOM.max); }
   flip() { this.selfie = !this.selfie; this.zoom = 1; this.pitch = this.selfie ? 0.12 : 0.04; }
 

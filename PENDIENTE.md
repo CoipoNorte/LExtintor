@@ -38,6 +38,10 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 ## Etapa 2: ventanas del Edificio X
 - [x] Mirar por la ventana en primera persona. Según la orientación se ve la entrada del Forestal, la Gasolinera, el letrero del Restaurante, la silueta cúbica del Centro de datos o los humos de la Fundidora. (0.71; la ciudad vive en `src/game/city.ts` y la vista en `arcade/vista.ts`, que ya admite azotea con `ROOF`.)
 
+## Modo fotografía (pedido durante la 0.71, va en la 0.72)
+- [x] Joystick en pantalla para moverse con la cámara en la mano; arrastrar para mirar.
+- [x] Botón principal: sacar la foto. Secundario: «¡Atención!»: los NPC miran a la cámara, sonríen, posan y hacen gestos unos 3 s, y vuelven a lo suyo.
+
 ## Etapa 3: Metro (cambiar de mapa sin salir de la partida)
 - [ ] Entrada subterránea a la derecha del Forestal, y una en cada mapa.
 - [ ] Andén: unos segundos de espera y anuncio del destino. Orden desde el Forestal: Fundidora, Centro de datos, Restaurante, Edificio X, Gasolinera, y vuelta al Forestal.

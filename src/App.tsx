@@ -1064,7 +1064,7 @@ export default function App() {
           )}
 
           {mapOpen === "bag" && <BackpackModal hud={hud} onClose={closeMap} onCamera={takeCamera} onAlbum={showAlbum} />}
-          {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.shootCamera() ?? null} onAlbum={showAlbum} onClose={closeMap} />}
+          {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.shootCamera() ?? null} onMove={handleMove} onPose={() => engineRef.current?.callPose() ?? 0} onAlbum={showAlbum} onClose={closeMap} />}
           {mapOpen === "album" && <PhotoAlbum onClose={closeMap} onCamera={takeCamera} />}
           {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} onGuide={(spot) => engineRef.current?.setWaypoint(spot)} />}
 

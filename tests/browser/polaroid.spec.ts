@@ -6,6 +6,10 @@ test("la Polaroid sale de la mochila, guarda la foto en el álbum y se descarga"
   await enterMode(page, /^Forestal/);
   await button(page, "Abrir mochila").click();
   await button(page, "Cámara Polaroid").click();
+  await expect(page.getByRole("group", { name: "Joystick para caminar" })).toBeVisible();
+  await button(page, "¡Atención!").click();
+  await expect(button(page, "¡Atención!")).toBeDisabled();
+  await expect(button(page, "¡Atención!")).toBeEnabled({ timeout: 15_000 });
   await button(page, "Salir yo").click();
   await button(page, "Sacar la foto").click();
   const note = page.getByRole("textbox", { name: "Escribir en la foto" });
