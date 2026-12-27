@@ -78,3 +78,18 @@ test("los extintores cambiados de sitio se guardan, y no valen repetidos ni desc
   assert.equal(validSave({ ...save, floor: 4, generatorVersion: 20 }), true);
   assert.equal(validSave({ ...save, floor: 14, generatorVersion: 20 }), false);
 });
+
+test("todo lo que cabe en un piso, del 1 al 30, cabe también en lo que se puede guardar", () => {
+  for (let floor = 1; floor <= 30; floor++) for (const seed of [9898, 77123]) {
+    const level = generateLevel(floor, seed);
+    const spots = [level.playerStart, level.stairs, ...level.npcSpots, ...level.rooms.flatMap((r) => [{ x: r.x0, z: r.z0 }, { x: r.x1, z: r.z1 }])];
+    const save: RunSave = {
+      ...checkpoint(), floor, seed,
+      npcs: level.npcSpots.map((s, i) => ({ id: `npc-${i}`, x: s.x, z: s.z, state: "panic" as const })),
+      debris: level.debris.map((d) => ({ id: d.id, cleared: false, progress: 0 })),
+      stations: level.extinguisherStations.map((s) => ({ id: s.id, extinguisher: s.extinguisher })),
+      fires: level.spawns.slice(0, 12).map((s) => ({ id: s.furnitureId, hp: 60, maxHp: 100, age: 3, seed: 0.4 })),
+    };
+    for (const { x, z } of spots) assert.equal(validSave({ ...save, player: { x, z, facing: 0 } }), true, `piso ${floor}, ${x}, ${z}, vecinos ${save.npcs!.length}, escombros ${save.debris!.length}, extintores ${save.stations!.length}`);
+  }
+});

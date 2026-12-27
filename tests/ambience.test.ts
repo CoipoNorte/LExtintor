@@ -20,3 +20,29 @@ it("la malla esculpida deja normales unitarias y la cola pesa siempre 1", () => 
   for (let i = 0; i < w.count; i++) expect(w.getX(i) + w.getY(i)).toBeCloseTo(1, 5);
   expect(bones).toHaveLength(5);
 });
+it("la malla esculpida es rápida con muchos vértices y se parece a comparar todos con todos", () => {
+  const two = (n: number) => {
+    const parts = [0, 0.16].map((x) => new THREE.SphereGeometry(0.12, n, n).translate(x, 0, 0));
+    const g = new THREE.BufferGeometry();
+    for (const name of ["position", "normal"]) g.setAttribute(name, new THREE.Float32BufferAttribute(parts.flatMap((p) => [...p.attributes[name].array]), 3));
+    return g;
+  };
+  // Referencia exacta, en una malla pequeña.
+  const g = two(20); const fast = blendNormals(g); const { position: p, normal: n } = g.attributes;
+  const [a, b, m, sum] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  let worst = 0; let total = 0;
+  for (let i = 0; i < p.count; i++) {
+    a.fromBufferAttribute(p, i); m.fromBufferAttribute(n, i); sum.set(0, 0, 0);
+    for (let j = 0; j < p.count; j++) {
+      const far = b.fromBufferAttribute(p, j).distanceTo(a);
+      if (far < 0.055 && b.fromBufferAttribute(n, j).dot(m) >= 0) sum.addScaledVector(b, (1 - far / 0.055) ** 2);
+    }
+    const angle = sum.angleTo(b.fromBufferAttribute(fast, i)) * 180 / Math.PI;
+    worst = Math.max(worst, angle); total += angle;
+  }
+  console.log(JSON.stringify({ media: total / p.count, peor: worst }));
+  expect(total / p.count).toBeLessThan(4);
+  const start = performance.now();
+  blendNormals(two(150));
+  expect(performance.now() - start).toBeLessThan(3000);
+});

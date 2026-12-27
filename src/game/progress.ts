@@ -1,3 +1,4 @@
+import { Store } from "./idb";
 import { GENERATOR_VERSION } from "./level";
 import { TOP_FLOOR } from "./tower";
 import { parseExtinguisherType, type ExtinguisherType } from "./extinguishers";
@@ -33,11 +34,8 @@ export interface RunSave {
   floorClear: FloorClearInfo | null;
 }
 
-const DB_NAME = "raton-bombero-progress";
-const STORE = "checkpoints";
 const SLOT = "active";
-let connection: Promise<IDBDatabase> | null = null;
-let writes: Promise<unknown> = Promise.resolve();
+const store = new Store("raton-bombero-progress", "checkpoints");
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
 const number = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): v is number =>
@@ -87,137 +85,20 @@ export function validSave(v: unknown): v is RunSave {
   return true;
 }
 
-function openDatabase() {
-  if (connection) return connection;
-  connection = new Promise<IDBDatabase>((resolve, reject) => {
-    if (typeof indexedDB === "undefined") {
-      reject(new Error("IndexedDB no está disponible en este navegador."));
-      return;
-    }
-    const request = indexedDB.open(DB_NAME, 1);
-    let expired = false;
-    const timeout = setTimeout(() => {
-      expired = true;
-      reject(new Error("El guardado no responde. Cierra otras pestañas del juego y reintenta."));
-    }, 8000);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
-    };
-    request.onerror = () => {
-      clearTimeout(timeout);
-      reject(request.error ?? new Error("No se pudo abrir el guardado local."));
-    };
-    request.onsuccess = () => {
-      clearTimeout(timeout);
-      if (expired) {
-        request.result.close();
-        return;
-      }
-      const db = request.result;
-      db.onversionchange = () => {
-        db.close();
-        connection = null;
-      };
-      db.onclose = () => { connection = null; };
-      resolve(db);
-    };
-  }).catch((error: unknown) => {
-    connection = null;
-    throw error;
-  });
-  return connection;
-}
-
-function enqueue<T>(operation: () => Promise<T>): Promise<T> {
-  // Deletion shares the write queue so an older autosave cannot resurrect a lost run.
-  const next = writes.then(operation, operation);
-  writes = next.catch(() => undefined);
-  return next;
-}
-
 export async function readProgress(): Promise<RunSave | null> {
-  await writes;
-  const db = await openDatabase();
-  const value = await new Promise<unknown>((resolve, reject) => {
-    const transaction = db.transaction(STORE, "readonly");
-    const request = transaction.objectStore(STORE).get(SLOT);
-    transaction.oncomplete = () => resolve(request.result);
-    transaction.onabort = () => reject(transaction.error ?? new Error("No se pudo leer la partida."));
-    transaction.onerror = () => reject(transaction.error);
-  });
+  const value = await store.read<unknown>((s) => s.get(SLOT));
   if (value === undefined) return null;
-  if (!validSave(value)) {
-    // Old or incompatible save: delete it and start fresh instead of blocking the game.
-    try {
-      const db2 = await openDatabase();
-      await new Promise<void>((resolve, reject) => {
-        const tx = db2.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).delete(SLOT);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-    } catch { /* ignore cleanup errors */ }
-    return null;
-  }
-  return value;
+  if (validSave(value)) return value;
+  // Un turno viejo o incompatible no debe bloquear el juego: se borra y se empieza otro.
+  await store.write((s) => s.delete(SLOT)).catch(() => undefined);
+  return null;
 }
 
-export async function clearProgress(): Promise<void> {
-  await enqueue(async () => {
-    try {
-      const db = await openDatabase();
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).delete(SLOT);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-    } catch { /* ignore */ }
-  });
-}
+export const wipeProgress = () => store.wipe();
+/** El borrado no llegó a completarse: se vuelve a guardar. */
+export const keepProgress = () => store.unseal();
 
-export async function forceWriteProgress(save: RunSave): Promise<void> {
-  await clearProgress();
-  await writeProgress(save);
-}
-
-/** Tras borrar los datos nadie vuelve a guardar: la página está a punto de recargarse. */
-let sealed = false;
-
-export async function wipeProgress(): Promise<void> {
-  sealed = true;
-  try {
-    await enqueue(async () => {
-      const db = await openDatabase();
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite", { durability: "strict" });
-        tx.objectStore(STORE).clear();
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error ?? new Error("No se pudo borrar la partida."));
-      });
-    });
-  } catch (error) {
-    sealed = false;
-    throw error;
-  }
-}
-
-export function writeProgress(save: RunSave | null) {
-  if (sealed) return Promise.resolve();
+export function writeProgress(save: RunSave | null): Promise<void> {
   if (save && !validSave(save)) return Promise.reject(new Error("La partida no pudo validarse para guardar."));
-  return enqueue(async () => {
-    const db = await openDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(STORE, "readwrite", { durability: "strict" });
-      const store = transaction.objectStore(STORE);
-      if (save) store.put(save, SLOT);
-      else store.delete(SLOT);
-      // Request success is not sufficient: only report success after commit.
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = () => reject(transaction.error ?? new Error("El guardado se interrumpió."));
-      transaction.onerror = () => reject(transaction.error ?? new Error("No se pudo guardar la partida."));
-    });
-  });
+  return store.write((s) => save ? s.put(save, SLOT) : s.delete(SLOT));
 }

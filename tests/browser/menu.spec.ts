@@ -182,11 +182,11 @@ test.describe("con dibujo real", () => {
   });
 });
 
-test("Ajustes se reparte en seis apartados y cada cosa está en el suyo", async ({ page }) => {
+test("Ajustes se reparte en siete apartados y cada cosa está en el suyo", async ({ page }) => {
   await openMenu(page);
   await button(page, "Ajustes").click();
   const box = page.getByRole("dialog", { name: "Ajustes" });
-  await expect(box.getByRole("tab")).toHaveText(["Sonido", "Pantalla", "Juego", "Controles", "HUD", "Vista"]);
+  await expect(box.getByRole("tab")).toHaveText(["Sonido", "Pantalla", "Juego", "Controles", "HUD", "Vista", "Ambientación"]);
   const open = (name: string) => box.getByRole("tab", { name, exact: true }).click();
   await expect(box.getByRole("switch", { name: "Música" })).toBeVisible();
   await open("Pantalla");

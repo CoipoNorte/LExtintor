@@ -5,25 +5,63 @@ import * as THREE from "three";
  * en una sola superficie, y el esqueleto añade inercia a la cola y al tronco.
  */
 const REACH = 0.055;
+/**
+ * Suaviza las normales entre piezas del mismo color que se tocan. Los vértices
+ * casi iguales se juntan en muestras y los de una misma celda comparten vecinas:
+ * comparar todos con todos congelaba el arranque medio minuto.
+ */
 export function blendNormals(geometry: THREE.BufferGeometry, reach = REACH): THREE.BufferAttribute {
-  const [at, normal, color] = [geometry.attributes.position, geometry.attributes.normal, geometry.attributes.color];
-  const cells = new Map<number, number[]>();
-  const cell = (x: number, y: number, z: number) => ((Math.floor(x / reach) + 512) << 20) | ((Math.floor(y / reach) + 512) << 10) | (Math.floor(z / reach) + 512);
-  for (let i = 0; i < at.count; i++) { const k = cell(at.getX(i), at.getY(i), at.getZ(i)); const list = cells.get(k); if (list) list.push(i); else cells.set(k, [i]); }
-  const out = new Float32Array(at.count * 3);
-  for (let i = 0; i < at.count; i++) {
+  const { position: at, normal, color } = geometry.attributes;
+  const count = at.count;
+  const fine = reach / 4;
+  const step = (v: number, size: number) => Math.floor(v / size) + 512;
+  const tints = new Map<string, number>();
+  const tint = new Uint16Array(count);
+  if (color) for (let i = 0; i < count; i++) {
+    const key = `${Math.round(color.getX(i) * 100)},${Math.round(color.getY(i) * 100)},${Math.round(color.getZ(i) * 100)}`;
+    if (!tints.has(key)) tints.set(key, tints.size);
+    tint[i] = tints.get(key)!;
+  }
+  // Muestra: suma de posición y normal, y cuántos vértices junta.
+  interface Sample { x: number; y: number; z: number; nx: number; ny: number; nz: number; n: number }
+  const samples = new Map<number, Sample>();
+  const cells = new Map<number, { x: number; y: number; z: number; tint: number; vertices: number[]; samples: Sample[] }>();
+  const cellKey = (x: number, y: number, z: number, t: number) => ((t * 1024 + x) * 1024 + y) * 1024 + z;
+  for (let i = 0; i < count; i++) {
     const [x, y, z, nx, ny, nz] = [at.getX(i), at.getY(i), at.getZ(i), normal.getX(i), normal.getY(i), normal.getZ(i)];
-    let [sx, sy, sz] = [0, 0, 0];
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const j of cells.get(cell(x + a * reach, y + b * reach, z + c * reach)) ?? []) {
-      const far = Math.hypot(at.getX(j) - x, at.getY(j) - y, at.getZ(j) - z);
-      if (far >= reach || color && Math.abs(color.getX(j) - color.getX(i)) + Math.abs(color.getY(j) - color.getY(i)) + Math.abs(color.getZ(j) - color.getZ(i)) > 0.02) continue;
-      const [mx, my, mz] = [normal.getX(j), normal.getY(j), normal.getZ(j)];
-      if (mx * nx + my * ny + mz * nz < 0) continue;
-      const w = (1 - far / reach) ** 2;
-      sx += mx * w; sy += my * w; sz += mz * w;
+    const [cx, cy, cz] = [step(x, reach), step(y, reach), step(z, reach)];
+    const key = cellKey(cx, cy, cz, tint[i]);
+    let cell = cells.get(key);
+    if (!cell) cells.set(key, cell = { x: cx, y: cy, z: cz, tint: tint[i], vertices: [], samples: [] });
+    cell.vertices.push(i);
+    const side = (nx > 0 ? 1 : 0) + (ny > 0 ? 2 : 0) + (nz > 0 ? 4 : 0);
+    const part = (step(x, fine) & 3) + (step(y, fine) & 3) * 4 + (step(z, fine) & 3) * 16;
+    const id = key * 512 + part * 8 + side;
+    const sample = samples.get(id);
+    if (sample) { sample.x += x; sample.y += y; sample.z += z; sample.nx += nx; sample.ny += ny; sample.nz += nz; sample.n++; }
+    else { const first = { x, y, z, nx, ny, nz, n: 1 }; samples.set(id, first); cell.samples.push(first); }
+  }
+  for (const s of samples.values()) { s.x /= s.n; s.y /= s.n; s.z /= s.n; }
+  const out = new Float32Array(count * 3);
+  for (const cell of cells.values()) {
+    const near: Sample[] = [];
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const beside = cells.get(cellKey(cell.x + a, cell.y + b, cell.z + c, cell.tint));
+      if (beside) near.push(...beside.samples);
     }
-    const size = Math.hypot(sx, sy, sz) || 1;
-    out.set(sx || sy || sz ? [sx / size, sy / size, sz / size] : [nx, ny, nz], i * 3);
+    for (const i of cell.vertices) {
+      const x = at.getX(i), y = at.getY(i), z = at.getZ(i), nx = normal.getX(i), ny = normal.getY(i), nz = normal.getZ(i);
+      let sx = 0, sy = 0, sz = 0;
+      for (const s of near) {
+        const dx = s.x - x, dy = s.y - y, dz = s.z - z;
+        const far = dx * dx + dy * dy + dz * dz;
+        if (far >= reach * reach || s.nx * nx + s.ny * ny + s.nz * nz < 0) continue;
+        const w = (1 - Math.sqrt(far) / reach) ** 2;
+        sx += s.nx * w; sy += s.ny * w; sz += s.nz * w;
+      }
+      const size = Math.sqrt(sx * sx + sy * sy + sz * sz);
+      out[i * 3] = size ? sx / size : nx; out[i * 3 + 1] = size ? sy / size : ny; out[i * 3 + 2] = size ? sz / size : nz;
+    }
   }
   return new THREE.BufferAttribute(out, 3);
 }

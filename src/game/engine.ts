@@ -5049,7 +5049,7 @@ export class GameEngine {
     else if (id === "wine-buy") {
       if (larder.full) say("Traes el bolsillo a reventar. Deja algo en un mantel y vuelve, que la botella no se mueve.");
       else if (this.scenarioPoints < WINE.price) this.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
-      else { this.scenarioPoints -= WINE.price; larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
+      else { this.scenarioPoints -= WINE.price; this.saveScenarioProgress(); larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
     } else if (id === "wine-help") { larder.bunches ??= 0; this.openScenarioDialogue(npc, npc.name, WINE.ask, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "close", label: "Ahora no" }]); }
     else if (id === "wine-catch") { this.closeScenarioDialogue(); this.playArcade("grapes"); }
     else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "No te cabe ni una miga más. Deja algo en un mantel y vuelve.");
@@ -6100,14 +6100,14 @@ export class GameEngine {
       this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 3);
       this.shake = Math.max(this.shake, 0.4);
       this.zoomPunch = 1.5;
-      this.emitPopup("¡ERROR! EXTINTOR EQUIVOCADO: EL FUEGO SE EXTENDE", fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "¡FUEGO MÁS GRANDE!", "danger");
+      this.emitPopup("¡ERROR! EXTINTOR EQUIVOCADO: EL FUEGO SE EXTIENDE", fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "¡FUEGO MÁS GRANDE!", "danger");
       if (this.extinguisherType === "A" && fire.fireType === "B") {
         // El agua sobre combustible B solo lo esparce: riesgo mayor.
         this.addPuddle(fire.spawn.x, fire.spawn.z, 1.2);
         this.panic = Math.min(100, this.panic + 10);
         this.spreadRemaining = Math.min(this.spreadTotal, this.spreadRemaining + 4);
       }
-      this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! EL FUEGO SE EXTENDE RÁPIDO", "fire");
+      this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! EL FUEGO SE EXTIENDE RÁPIDO", "fire");
       this.checkpoint();
       return;
     }
@@ -6951,12 +6951,28 @@ export class GameEngine {
     void this.loadScenarioProgress(id);
   }
 
+  /** Entrada al modo en curso, y si ya se leyó lo que tenía guardado. */
+  private modeEntry = { ready: false };
   /** Carga los puntos y mejoras guardados del modo. */
   private async loadScenarioProgress(id: ScenarioId) {
-    const progress = await loadModeProgress(id);
-    if (this.scenarioId !== id) return;
-    this.scenarioPoints = progress?.points ?? 0;
-    this.scenarioUpgrade = progress?.upgradeLevel ?? 0;
+    const entry = { ready: false };
+    this.modeEntry = entry;
+    for (let left = 3; ; left--) {
+      try {
+        const progress = await loadModeProgress(id);
+        if (this.modeEntry !== entry || this.scenarioId !== id) return;
+        // Lo ganado mientras se leía se suma a lo guardado.
+        this.scenarioPoints += progress?.points ?? 0;
+        this.scenarioUpgrade += progress?.upgradeLevel ?? 0;
+        break;
+      } catch {
+        if (this.modeEntry !== entry || this.scenarioId !== id) return;
+        if (left <= 0) { this.callbacks.onToast("No se pudieron leer tus puntos: lo que ganes ahora no se guardará.", "info"); return; }
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
+      }
+    }
+    entry.ready = true;
+    if (this.scenarioPoints) this.saveScenarioProgress();
     const def = getScenario(id);
     if (def) this.globalExtinguishSpeed = Math.max(this.globalExtinguishSpeed, 1 + this.scenarioUpgrade * def.fireControlReduction);
     await this.refreshGlobalExtinguishSpeed();
@@ -6980,7 +6996,8 @@ export class GameEngine {
 
   /** Guarda los puntos y mejoras del modo actual. */
   private saveScenarioProgress() {
-    if (!this.scenarioId) return;
+    // Sin haber leído lo anterior, guardar lo borraría.
+    if (!this.scenarioId || !this.modeEntry.ready) return;
     void saveModeProgress({
       id: this.scenarioId,
       points: this.scenarioPoints,

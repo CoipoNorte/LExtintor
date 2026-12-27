@@ -12,8 +12,49 @@ Pruebas de navegador sin aprobar desde la 0.42. Donde se miró el error, casi si
 - [ ] `trail.spec.ts`: estatuillas, última clase del huerto (se queda en «carry») y juegos de bichos con Lola.
 - [ ] `wild.spec.ts`: Lola acompaña hasta el bosque antiguo.
 - [ ] `lands.spec.ts`: salto del arroyo por las losas.
-- [ ] `save.spec.ts`: confirmar un turno nuevo; guardar y recuperar falla a ratos.
+- [x] `save.spec.ts`: las cinco pasan (26-12-2026). Fallaban porque el menú tardaba más de 40 s en estar listo.
 - [ ] `gas.spec.ts`: la prueba de la oleada se corrigió, pero no se ha vuelto a correr.
+
+### Guardado (empezado el 26-12-2026)
+
+- [x] Un turno guardado en cada piso, del 1 al 30, se valida y se recupera igual.
+- [x] Los puntos de un modo no se pierden ni se mezclan con los de otro si la lectura tarda o falla.
+- [x] «Borrar datos» lo borra todo, y si falla el juego sigue guardando.
+- [ ] Comprobar en un iPad de verdad (aquí solo se ha simulado el cierre de la conexión): el guardado sigue funcionando al volver de segundo plano.
+
+### Arranque (encontrado al depurar el guardado)
+
+- [x] La malla esculpida congelaba el arranque casi medio minuto; ahora agrupa los vértices (menú listo en 10 s en vez de 38 en este PC).
+- [ ] El resto del arranque aún tiene un parón de unos 6 s en este PC, sobre todo por los sombreadores.
+
+# Pedido del 26-12-2026 (interacciones, cabaña y fauna chilena)
+
+## 0.64: interacciones claras
+
+El botón blanco (cambio de foco) solo cambia **con qué** se interactúa. **Qué hacer** con ello se elige en un menú de opciones, como en los diálogos.
+- [ ] Mantener distancia entre los elementos interactuables de todo tipo, para necesitar menos ese botón. Con prueba que lo vigile en todos los mapas.
+- [ ] Si algo ofrece varias acciones, un menú; nunca repartirlas en el botón de foco.
+- [ ] Opciones más intuitivas: un icono y un color por tipo (acompañar, canjear, comprar, actividad, charla, encargo, entrenar, viajar, despedirse…), para navegar rápido sin leer.
+- [ ] Un solo nombre por tipo: hoy hay muchas formas de decir lo mismo.
+
+## 0.65: la cabaña abandonada del Forestal
+
+- [ ] Cabaña pequeña de dos pisos en el Centro, donde está ahora la salida del recinto, que casi no se usa. (La salida necesita otro sitio.)
+- [ ] Al principio, abandonada y roñosa.
+- [ ] Reputación: con suficientes puntos por apagar focos y hacer actividades, Anya pide que la visitemos en su cabaña y da la misión de repararla.
+- [ ] Reparación: comprar a los vecinos los objetos que la casa pide.
+- [ ] Animación: pasa de roñosa y deteriorada a una hermosa cabaña de dos pisos.
+
+## 0.66: el interior y la decoración
+
+- [ ] Por dentro es más grande de lo que parece: subterráneo; piso medio con cocina, baño, entrada y living; segundo piso con habitación principal y cuarto.
+- [ ] Ventanas en todas las habitaciones menos la entrada y el subterráneo. Las ventanas son configurables.
+- [ ] Al principio, vacía. Se compran a los vecinos muebles decorativos e interactivos, y se colocan donde se quiera. Sistema completo de decoración, que se guarda.
+
+## 0.67 en adelante: fauna chilena
+
+- [ ] Modelos nuevos: choique, coipo, chinchilla, llama, lobo marino, gato andino, zorro chilla, cóndor, pingüino, chungungo, degú, culpeo, águila, puma, lechuza, quique, carpintero negro, colocolo, rana, zorrillo (chingue), güiña, nutria (huillín), martín pescador, monito del monte, pudú, zorro de Darwin, cisne de cuello negro, huemul y elefante marino. («Dengu» se entiende como degú.)
+- [ ] Los que ya hay y coinciden con fauna de Chile (conejos, zorros, castores…): retocar colores y rasgos. El modelo actual queda como traje y el nuevo pasa a ser su traje principal.
 
 # Historia (base para los mapas nuevos)
 
