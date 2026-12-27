@@ -8,6 +8,7 @@ import type { SitePlan } from "./siteLife";
 
 /** La Fundidora por fuera: la nave de ladrillo con sus chimeneas, la plaza de los engranajes y un jardín de flores de chatarra que el barrio planta donde antes había escoria. */
 const PIECES: OutPiece[] = [
+  ["streetpiano", 7.5, 10, 1.8, 1.5, 1.5, { variant: 4 }],
   ["forgefront", 0, -11.8, 20, 10, 8.4],
   // --- plaza de los engranajes
   ["fountain", 0, 2.6, 2.6, 2.6, 2, { variant: 3 }], ...[[-7.4, -3.6], [7.4, -3.6], [-8.8, 7.6], [8.8, 7.6]].map(([x, z], i): OutPiece => ["gearflower", x, z, 0.9, 0.9, 2.6 + (i % 2) * 0.4, { variant: i }]),

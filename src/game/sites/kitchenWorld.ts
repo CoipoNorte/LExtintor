@@ -8,6 +8,7 @@ import type { SitePlan } from "./siteLife";
 
 /** LomitosAlpaso por fuera: la casona, su terraza con fuente y el huerto de hierbas, entre el mercado, las huertas, el monte y el río. */
 const PIECES: OutPiece[] = [
+  ["streetpiano", -7.5, 13.5, 1.8, 1.5, 1.5, { variant: 2 }],
   ["dinerfront", 0, -9.6, 17, 9, 7.4],
   // --- terraza
   ["fountain", 0, 2.4, 2.6, 2.6, 2, { variant: 1 }], ...[[-6.8, -1.2], [-7.4, 3.4], [6.8, -1.2], [7.4, 3.4], [-6.4, 8.4], [6.6, 8.6]].map(([x, z], i): OutPiece => ["parasol", x, z, 1.7, 1.7, 2.6, { variant: i % 3, ...(i % 2 ? { fire: "A" as const, name: "mesa con velas" } : {}) }]),

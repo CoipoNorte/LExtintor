@@ -15,7 +15,7 @@ const play = (id: ArcadeId, drive: (game: Loose, t: number) => void, limit: numb
   const game = openArcade(id, host) as unknown as Loose;
   let t = 0;
   while (!game.over && t < limit) { drive(game, t); game.update(1 / 60); t += 1 / 60; }
-  const out = { over: game.over as boolean, t: Math.round(t), score: scores[id] ?? 0, games: game.games, points: game.points };
+  const out = { over: game.over as boolean, t: Math.round(t), score: scores[id] ?? 0, games: game.games, points: game.points, strokes: game.art?.strokes, taste: game.meal?.taste };
   game.dispose();
   return out;
 };
@@ -86,11 +86,21 @@ it("guerra de agua: quieto acaba empapado; apuntando y con globos se sube de niv
   expect(level).toBe(4);
 });
 
-it("café y matcha: tocando sin mirar se llega al final con su nota", () => {
-  for (const id of ["coffee", "matcha"] as const) {
-    const run = play(id, (g, t) => { g.input.held = Math.floor(t) % 3 !== 0; if (chance(0.03)) g.input.pressed = true; if (Math.floor(t * 6) % 2) g.input.move.x = 1; else g.input.move.x = -1; }, 180);
+it("las bebidas son un ritual: nadie falla, esperan a quien no toca y se decoran", () => {
+  for (const id of ["coffee", "matcha", "cocoa", "herbal"] as const) {
+    const idle = play(id, () => undefined, 60);
+    expect(idle.over, `${id} espera`).toBe(false);
+    const run = play(id, (g, t) => {
+      const { kind, picks } = g.current;
+      g.input.held = kind === "hold" || kind === "art";
+      if (kind === "pick") g.choose(picks[Math.floor(t) % picks.length].id);
+      if ((kind === "tap" || kind === "heat") && Math.floor(t * 30) % 20 === 0) g.input.pressed = true;
+      g.input.move.x = kind === "sway" ? (Math.floor(t * 5) % 2 ? 1 : -1) : kind === "art" ? 0.4 : 0;
+      if (kind === "art" && g.clock > 3) g.choose("done");
+    }, 180);
     expect(run.over, id).toBe(true);
-    expect(run.score, id).toBeLessThanOrEqual(100);
+    expect(run.strokes, id).toBeGreaterThan(0);
+    expect(run.taste, id).toBeGreaterThanOrEqual(2);
   }
 });
 
@@ -100,15 +110,15 @@ it("cada receta se prueba al acabar y el comentario depende de cómo quedó", ()
     const game = openArcade(id, host) as unknown as Loose;
     end(game);
     const said = new Set<string>();
-    for (let t = 0; t < 9; t += 1 / 30) { game.update(1 / 30); if (game.meal?.told && game.voice?.name === "Momo") said.add(game.voice.text); }
+    for (let t = 0; t < 13; t += 1 / 30) { game.update(1 / 30); if (game.meal?.told && game.voice?.name === "Momo") said.add(game.voice.text); }
     const { meal, camera } = game;
     expect(meal.scene.bites, id).toBeGreaterThanOrEqual(3);
     expect(camera.position.x, "la cámara mira a quien come").toBeGreaterThan(70);
     game.dispose();
     return [meal.dish, meal.taste, [...said]] as [Dish, Taste, string[]];
   };
-  const brew = (total: number) => (g: Loose) => { g.step = g.steps.length - 1; g.total = total; g.advance(); };
-  const runs = [cook("coffee", brew(20)), cook("coffee", brew(96)), cook("matcha", brew(80)), cook("chop", (g) => { g.score = 40; g.end(); }), cook("stack", (g) => { g.layers = 8; g.end(); })];
-  expect(runs.map(([dish, taste]) => `${dish} ${taste}`)).toEqual(["coffee 0", "coffee 3", "matcha 2", "soup 3", "sandwich 2"]);
-  for (const [dish, taste, said] of runs) { expect(said, dish).toHaveLength(1); expect(TASTING[dish][taste]).toContain(said[0]); }
+  const brew = (care: number) => (g: Loose) => { g.step = g.steps.length - 1; g.care = care; g.art.strokes = care; g.advance(); };
+  const runs = [cook("coffee", brew(0)), cook("coffee", brew(1)), cook("matcha", brew(0)), cook("chop", (g) => { g.score = 40; g.end(); }), cook("stack", (g) => { g.layers = 8; g.end(); })];
+  expect(runs.map(([dish, taste]) => `${dish} ${taste}`)).toEqual(["coffee 2", "coffee 3", "matcha 2", "soup 3", "sandwich 2"]);
+  for (const [dish, taste, said] of runs) { expect(said, dish).toHaveLength(1); expect(TASTING[dish][taste].some((line) => said[0].startsWith(line)), said[0]).toBe(true); }
 });

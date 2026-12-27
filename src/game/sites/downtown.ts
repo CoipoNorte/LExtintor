@@ -21,6 +21,7 @@ const beds = (list: Array<[number, number, number, number]>): OutPiece[] => list
 const lamps = (list: Array<[number, number]>): OutPiece[] => list.map(([x, z], i) => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3, rot: i % 2 ? Math.PI : 0 }]);
 
 const PIECES: OutPiece[] = [
+  ["streetpiano", 5, 9.4, 1.8, 1.5, 1.5, { variant: 5 }],
   ["xtower", 0, -17, 17, 8, 13],
   // Vecinos altos, al fondo.
   ...([[-53, 9, 10], [-42, 9, 12.5], [42, 9, 11.5], [53, 9, 9.5], [-31, 9, 9], [-20, 8, 11.5], [-9.6, 8, 8.6], [9.6, 8, 10], [20, 8, 8.8], [31, 9, 11]] as const).map(([x, w, h], i): OutPiece => ["cityblock", x, -28.6, w, 5, h, { variant: i % 4 }]),

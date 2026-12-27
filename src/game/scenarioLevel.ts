@@ -275,6 +275,8 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
     { id: "forest-center-log-2", kind: "log", x: cx + 7.4, z: cz - 1.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-log-3", kind: "log", x: cx - 4.4, z: cz - 7.9, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
   ];
+  // El piano del claro: la primera canción del bosque.
+  centerLife.push({ id: "forest-center-piano", kind: "streetpiano", x: 6.5, z: 11.8, w: 1.8, d: 1.5, h: 1.5, rot: 0, room: 0, burnable: false, variant: 0 });
   furniture.push(...centerTents, exitTent, ...centerLife);
 
   // Torre de observación en la parte sur: un conejo vigía con binoculares

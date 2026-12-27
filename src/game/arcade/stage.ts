@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ScenarioId } from "../scenarios";
 import type { ActivityHud } from "../campActivities";
 import type { ActionSfx } from "../audio";
 import type { Builder } from "../builder";
@@ -10,13 +11,13 @@ import type { RabbitCostume } from "../npc";
 import type { RabbitLook } from "../rabbitCast";
 import { Tasting } from "./tasting";
 import type { FlatId } from "./flat";
-import { TASTING, type Dish, type Taste } from "./tastingLines";
+import { cupLine, palLine, type CupNotes, TASTING, type Dish, type Taste } from "./tastingLines";
 
 /**
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = FlatId | "metro" | "vista" | "dress" | "cast" | "crane" | "powder" | "stars" | "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
+export type ArcadeId = FlatId | "piano" | "cocoa" | "herbal" | "metro" | "vista" | "dress" | "cast" | "crane" | "powder" | "stars" | "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -46,6 +47,12 @@ export interface ArcadeHost {
   reward?: (id: ArcadeId, count: number) => void;
   /** El Metro llegó: se sale en otro mapa. */
   travel?: (station: string) => void;
+  /** Dónde se está: cada lugar tiene su canción y su paisaje. */
+  zone?: ScenarioId | null;
+  /** Quienes andan cerca y pueden sumarse. */
+  crowd?: ReadonlyArray<{ name: string; look: RabbitLook }>;
+  /** Piano y voces. */
+  music?: { key: (midi: number, seconds: number, loud: number, pan?: number) => void; sing: (midi: number, seconds: number, who: number, loud: number) => void; hush: (on: boolean) => void };
   /** Monedas del casino. */
   coins?: CoinBag;
 }
@@ -189,10 +196,10 @@ export abstract class Arcade {
     this.host.sfx(good ? "clear" : "rescue", 0.7);
   }
 
-  private meal: { dish: Dish; taste: Taste; layers: readonly string[]; wait: number; scene: Tasting | null; told: boolean } | null = null;
+  private meal: { dish: Dish; taste: Taste; layers: readonly string[]; wait: number; scene: Tasting | null; told: boolean; cup?: CupNotes & { art?: THREE.Texture }; reply: number } | null = null;
   /** Al acabar una receta, quien juega la prueba en primer plano y opina según cómo quedó. */
-  protected taste(dish: Dish, taste: Taste, layers: readonly string[] = []) {
-    this.meal = { dish, taste, layers: [...layers], wait: 1.5, scene: null, told: false };
+  protected taste(dish: Dish, taste: Taste, layers: readonly string[] = [], made?: CupNotes & { art?: THREE.Texture; wait: number }) {
+    this.meal = { dish, taste, layers: [...layers], wait: made?.wait ?? 1.5, scene: null, told: false, cup: made, reply: 6.5 };
   }
   private updateTasting(dt: number) {
     const { meal, host } = this;
@@ -202,16 +209,18 @@ export abstract class Arcade {
       meal.scene = new Tasting({
         mobile: host.mobile, builder: host.builder, heroId: host.heroId, bake: (build, parent) => this.bake(build, parent),
         burst: (...args) => this.burst(...args), sound: () => (drink ? host.nature("plop", 0.3) : host.sfx("cheese", 0.35)),
+        art: meal.cup?.art, pal: meal.cup ? host.pal?.look : null,
       }, this.scene, meal.dish, meal.taste, meal.layers);
-      this.keep(meal.scene.rig);
+      this.keep(meal.scene);
       this.frame = { v: 32, h: 30 };
       this.resize(this.camera.aspect);
     }
     meal.scene.update(dt, this.camera);
+    if (meal.told && meal.cup && host.pal && meal.reply > 0 && (meal.reply -= dt) <= 0) { meal.scene.chat = 3; this.tell(host.pal.name, palLine(meal.cup)); }
     if (meal.told || !meal.scene.tasted) return;
     meal.told = true;
     host.sfx(meal.taste >= 2 ? "rescue" : meal.taste ? "pickup" : "thud", 0.5);
-    this.tell(host.heroName, pick(TASTING[meal.dish][meal.taste]));
+    this.tell(host.heroName, meal.cup ? cupLine(meal.dish, meal.taste, meal.cup) : pick(TASTING[meal.dish][meal.taste]));
   }
 
   /** Comenta quien acompaña; a solas, silencio o el propio personaje. */
@@ -220,8 +229,9 @@ export abstract class Arcade {
     if (name && text) this.tell(name, text);
   }
   /** Habla alguien concreto. */
-  protected tell(name: string, text: string) {
-    this.voice = { name, text, revealed: 0, acc: 0, hold: 1.8 + text.length * 0.025 };
+  protected tell(name: string, text: string, sung = false) {
+    // Lo cantado se lee entero: ya suena la voz.
+    this.voice = { name, text, revealed: sung ? text.length : 0, acc: 0, hold: 1.8 + text.length * 0.025 };
   }
   skipCaption() { this.voice = null; }
   private updateVoice(dt: number) {

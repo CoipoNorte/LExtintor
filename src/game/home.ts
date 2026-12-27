@@ -82,6 +82,7 @@ export const DECOR: readonly Decor[] = [
   decor("alfombra-helado", "homerug", "Alfombra de tres sabores", "cucurucho", 3, [2.2, 1.6, 0.03], 7), decor("estante-especias", "shelf", "Estante de especias", "aji", 3, [1.1, 0.4, 1.6], 1),
   decor("percha-escudo", "suitrack", "Equipo completo", "escudo", 4, [1.8, 0.7, 1.75], 2), decor("figura-cobre", "gold", "Figura de cobre", "campanita", 5, [0.8, 0.75, 1.3], 1),
   decor("quitasol", "beachspot", "Toalla con quitasol", "perla", 4, [1.9, 1.8, 2]), decor("castillo", "sandcastle", "Castillo de arena", "perla", 3, [1.7, 1.6, 1.3]), decor("tablas", "surfrack", "Tablas de surf", "perla", 6, [2.8, 0.8, 2]), decor("palma", "palm", "Palma de maceta", "perla", 5, [0.7, 0.7, 2.4]),
+  decor("piano-calle", "streetpiano", "Piano pintado", "corchea", 6, [1.8, 1.5, 1.5], 5), decor("muro-musica", "instruments", "Muro de instrumentos", "corchea", 5, [2.4, 0.7, 2.1]),
   decor("matraces", "flasks", "Mesa de matraces", "probeta", 5, [1.8, 0.8, 1.2]), decor("conejera", "hutch", "Casita de conejos", "probeta", 6, [1.8, 1, 1.2]),
   // Lo general, con monedas.
   goods("Pétalo", "maceta-alta", "plant", "Maceta alta", 12, [0.55, 0.55, 0.9], 1), goods("Pétalo", "balde-flores", "flowerstand", "Puesto de flores", 30, [1.8, 0.8, 1.1]), goods("Pétalo", "cantero", "flowerbed", "Cantero florido", 18, [1.6, 1.2, 0.7], 1),
@@ -103,7 +104,7 @@ export const PAPERS: readonly Paper[] = [
   paper("clinica", "Azulejo limpio", "venda", 3, "#e4f4ee", "#5fb09a", "zocalo", "#9ad4c2"), paper("cuaderno", "Cuaderno", "estrella", 3, "#fff8e2", "#f2b52f", "rayas", "#cfe0ee"), paper("lectura", "Sala de lectura", "sello", 3, "#8f5a42", "#e0b15a", "zocalo", "#6f4230"),
   paper("telon", "Telón", "entrada", 4, "#b8405e", "#f2c14e", "rayas", "#9a2f4c"), paper("mirador", "Hotel Mirador", "llave", 3, "#d8c48a", "#8a6a2f", "ondas", "#c4ac6a"), paper("papel-grulla", "Papel de grulla", "grulla", 3, "#fbeee8", "#e07a8a", "ondas", "#f0b4bc"),
   paper("camino", "Posada del camino", "almohada", 3, "#dcc8e4", "#8a5a9a", "lunares", "#c4a4d0"), paper("arcade", "Salón Arcadia", "pixel", 4, "#3f3a78", "#5fe0d0", "lunares", "#f2c14e"), paper("sabores", "Tres sabores", "cucurucho", 3, "#ffe4ea", "#a8705a", "zocalo", "#bfe8d4"),
-  paper("bazar", "Bazar de especias", "aji", 3, "#f0b45a", "#a8402a", "ondas", "#e0953a"), paper("marea", "Papel de mar", "perla", 4, "#d8f0f2", "#2f8fb0", "ondas", "#4fb0c9"), paper("laboratorio", "Laboratorio", "probeta", 4, "#d4f0e8", "#6a55b8", "lunares", "#2fa58a"), paper("patagua", "Bosque de Anya", "araucaria", 3, "#a9c79a", "#4f7a4a", "hojas", "#7fa86f"),
+  paper("bazar", "Bazar de especias", "aji", 3, "#f0b45a", "#a8402a", "ondas", "#e0953a"), paper("marea", "Papel de mar", "perla", 4, "#d8f0f2", "#2f8fb0", "ondas", "#4fb0c9"), paper("partitura", "Partitura", "corchea", 3, "#fbf3e2", "#7a4ac0", "rayas", "#e0d2f0"), paper("laboratorio", "Laboratorio", "probeta", 4, "#d4f0e8", "#6a55b8", "lunares", "#2fa58a"), paper("patagua", "Bosque de Anya", "araucaria", 3, "#a9c79a", "#4f7a4a", "hojas", "#7fa86f"),
 ];
 export const findPaper = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 /** Lo que vende cada quien para la casa: con su emblema o con monedas. */

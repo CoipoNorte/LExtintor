@@ -7,6 +7,7 @@ import { sectorDoors, sectorGround } from "./venueLooks";
 
 /** La plaza de la costanera: donde para el bus y empieza el verano. */
 const PIECES: OutPiece[] = [
+  ["streetpiano", -6, 8.3, 1.8, 1.5, 1.5, { variant: 7 }],
   ["fountain", 0, 14.6, 2.6, 2.6, 2, { variant: 1 }], ["busstop", -5.6, 15.4, 2.2, 1, 2.1], ["parasol", 6.4, 11.8, 1.7, 1.7, 2.6, { variant: 1 }], ["parasol", 6.4, 16, 1.7, 1.7, 2.6, { variant: 3, fire: "A", name: "mesa con servilletas" }],
   ["snackcart", 4.4, 5, 2, 1.2, 2.2, { fire: "K", name: "carrito de churros" }], ["seat", -3.4, 4.9, 1.6, 0.6, 0.8, { rot: Math.PI }], ["seat", -14, 4.9, 1.6, 0.6, 0.8, { rot: Math.PI }], ["menuboard", 2.6, 17.4, 1.4, 0.4, 1.45],
   ["flowerbed", -8.6, 11.6, 1.5, 1.4, 0.7, { variant: 2 }], ["flowerbed", 9, 14, 1.4, 1.6, 0.7, { variant: 4 }], ["vending", -8.8, 14.6, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de bebidas" }], ["bin", -3.2, 17.4, 0.7, 0.6, 1],

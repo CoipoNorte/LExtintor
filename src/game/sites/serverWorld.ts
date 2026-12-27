@@ -8,6 +8,7 @@ import type { SitePlan } from "./siteLife";
 
 /** Nube Oscura por fuera: cristal y ventiladores en una plaza que la Colonia ha ido llenando de árboles de fibra, flores y un invernadero que se calienta con las máquinas. */
 const PIECES: OutPiece[] = [
+  ["streetpiano", -5, 7.5, 1.8, 1.5, 1.5, { variant: 3 }],
   ["datafront", 0, -11.4, 20, 9, 7.6],
   // --- plaza
   ["fountain", 0, 2.6, 2.6, 2.6, 2, { variant: 2 }], ...[[-7.6, -3.4], [7.6, -3.4], [-8.6, 8.6], [8.6, 8.6]].map(([x, z], i): OutPiece => ["fibertree", x, z, 1.2, 1.2, 3.6 + (i % 2) * 0.4, { variant: i }]),

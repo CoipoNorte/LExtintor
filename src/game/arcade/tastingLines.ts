@@ -1,5 +1,5 @@
 /** Lo que dice quien prueba su propia receta, de peor a mejor. Para traducir, basta este archivo. */
-export type Dish = "coffee" | "matcha" | "soup" | "sandwich";
+export type Dish = "coffee" | "matcha" | "cocoa" | "herbal" | "soup" | "sandwich";
 /** 0 flojo, 1 pasable, 2 bueno, 3 perfecto. */
 export type Taste = 0 | 1 | 2 | 3;
 
@@ -16,6 +16,9 @@ export const TASTING: Record<Dish, readonly [readonly string[], readonly string[
     ["¡Mmm! Cremoso y suave, como una siesta.", "¡Qué rico! Sabe a bosque después de llover.", "Muy bueno. Hasta la flor parece orgullosa."],
     ["¡Qué maravilla! Oigo campanitas y no hay campanas.", "Es perfecto. Flora, tenemos que hablar de poner un puesto.", "Un sorbo y ya perdoné a todos los mosquitos."],
   ],
+  // Las bebidas del ritual no salen mal: se cuenta su sabor, no su nota.
+  cocoa: [["Tibio y dulce."], ["Dulce y sin apuro."], ["¡Mmm! Este se bebe con los ojos cerrados."], ["¡Oh! Se me calentó hasta la cola."]],
+  herbal: [["Suave."], ["Suave y limpio."], ["Mmm… Se me bajaron los hombros sin avisar."], ["¡Qué paz! Hasta el reloj camina más despacio."]],
   soup: [
     ["Mmm… Agua con recuerdos de verdura.", "Está… crujiente. La sopa no debería crujir.", "Creo que he mordido un trozo de cuchara."],
     ["Calienta la barriga. Hoy, con eso basta.", "Sopa de trozos grandes. Muy grandes.", "Le falta sal y le sobra zanahoria. Se come."],
@@ -31,3 +34,8 @@ export const TASTING: Record<Dish, readonly [readonly string[], readonly string[
 };
 /** Nota de la receta según tres marcas. */
 export const tasteOf = (value: number, marks: readonly [number, number, number]) => marks.filter((mark) => value >= mark).length as Taste;
+/** Lo que acompaña a una taza hecha a mano: a qué sabe, con qué se adornó y cómo se llama. */
+export interface CupNotes { flavor: string; told: string; title: string }
+const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+export const cupLine = (dish: Dish, taste: Taste, { flavor, told }: CupNotes) => `${any(TASTING[dish][taste])} Tiene un fondo de ${flavor}${told ? `, y ${told}… parece un cuadro.` : "."}`;
+export const palLine = ({ title, flavor }: CupNotes) => any([`«${title}»… Me la habría quedado de adorno. Casi.`, `A mí me sabe a ${flavor} y a tarde larga. Gracias por hacerla conmigo.`, "Pruebo un sorbo… y otro. Es de las que se comparten.", "No sé qué está más rico: el sorbo o el silencio de después."]);

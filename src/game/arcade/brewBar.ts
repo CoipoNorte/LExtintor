@@ -54,7 +54,7 @@ export abstract class BrewBar extends Arcade {
   private tip: THREE.Mesh;
   protected pulse: THREE.Mesh;
   private steam: THREE.Mesh[] = [];
-  private view: Focus | null = null;
+  private view: Focus | null = null; private lift = 0;
   readonly keys = { KeyQ: "tool", KeyR: "fold", KeyF: "done", Digit1: "tool:0", Digit2: "tool:1", Digit3: "tool:2", Digit4: "tool:3" };
   readonly padKeys = { y: "done", lb: "tool" } as const;
 
@@ -107,7 +107,7 @@ export abstract class BrewBar extends Arcade {
   choose(id: string) {
     if (this.over || this.rest > 0) return;
     const { kind, picks } = this.current;
-    if (kind === "pick") { const n = picks!.findIndex((p) => p.id === id); if (n >= 0) { this.cursor = n; this.take(); } return; }
+    if (kind === "pick") { if (id === "done") { if (this.chosen.length) this.settle(); return; } const n = picks!.findIndex((p) => p.id === id); if (n >= 0) { this.cursor = n; this.take(); } return; }
     if (kind !== "art") return;
     if (id === "done") this.queued = true;
     else if (id === "clear") { this.art.clear(); this.host.nature("gust", 0.25); }
@@ -139,7 +139,7 @@ export abstract class BrewBar extends Arcade {
     const id = this.now;
     this.look(this.focus(this.over ? "end" : id), dt);
     this.tip.visible = this.pulse.visible = false;
-    this.art.mesh.visible = this.over || this.current.kind === "art";
+    this.art.mesh.visible = this.over || this.current.kind === "art" || this.step > this.steps.findIndex((q) => q.kind === "art");
     this.art.mesh.position.set(this.table.x, this.table.y, this.table.z);
     this.busy = false;
     if (!this.over) {
@@ -224,7 +224,9 @@ export abstract class BrewBar extends Arcade {
     view.far += (goal.far - view.far) * k;
     view.up! += (up - view.up!) * k;
     this.camera.position.set(view.x, view.y + view.up!, view.far);
-    this.camera.lookAt(view.x, view.y - view.far * 0.045, 0);
+    // Al pintar, la taza sube un poco: abajo van las herramientas.
+    this.lift += ((!this.over && this.current.kind === "art" ? 0.42 : 0) - this.lift) * k;
+    this.camera.lookAt(view.x, view.y - view.far * 0.045, this.lift);
   }
   /** Gesto terminado: una campanita, el porqué y un respiro antes del siguiente. */
   private settle() {

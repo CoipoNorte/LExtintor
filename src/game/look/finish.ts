@@ -145,6 +145,7 @@ export class Finish {
     const view = camera as THREE.OrthographicCamera | THREE.PerspectiveCamera;
     surface.uTime.value = info.time % 1000;
     surface.uEarth.value = info.world && info.earth ? 1 : 0;
+    surface.uGround.value = info.world ? 1 : 0;
     if (!prefs) { renderer.render(scene, camera); return; }
     if (this.lit !== scene) {
       this.lit = scene;

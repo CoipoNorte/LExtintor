@@ -91,13 +91,13 @@ export class AudioEngine {
     this.music.setTheme(this.theme);
     this.music.setScene(this.scene);
     this.music.setForeground(this.foreground);
-    this.music.configure(this.musicEnabled && !this.muted, this.musicVolume);
+    this.music.configure(this.musicEnabled && !this.muted && !this.hushed, this.musicVolume);
     if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
   }
 
   setMuted(muted: boolean) {
     this.muted = muted;
-    this.music?.configure(this.musicEnabled && !muted, this.musicVolume);
+    this.music?.configure(this.musicEnabled && !muted && !this.hushed, this.musicVolume);
     if (this.ctx && this.master) {
       this.master.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.05);
     }
@@ -106,7 +106,58 @@ export class AudioEngine {
   setMusic(enabled: boolean, volume: number) {
     this.musicEnabled = enabled;
     this.musicVolume = volume;
-    this.music?.configure(enabled && !this.muted, volume);
+    this.music?.configure(enabled && !this.muted && !this.hushed, volume);
+  }
+
+  private hushed = false;
+  /** Calla la banda del lugar mientras alguien toca de verdad. */
+  hush(on: boolean) {
+    this.hushed = on;
+    this.music?.configure(this.musicEnabled && !this.muted && !on, this.musicVolume);
+  }
+  /** Sala con un eco corto, compartida por el piano y las voces. */
+  private room: AudioNode | null = null;
+  private strings: PeriodicWave | null = null;
+  private get hall(): AudioNode {
+    if (this.room) return this.room;
+    const ctx = this.ctx!, seconds = 1.7, size = Math.floor(ctx.sampleRate * seconds);
+    const tail = ctx.createBuffer(2, size, ctx.sampleRate);
+    for (let side = 0; side < 2; side++) { const data = tail.getChannelData(side); let soft = 0; for (let i = 0; i < size; i++) { soft += ((Math.random() * 2 - 1) - soft) * 0.35; data[i] = soft * (1 - i / size) ** 3; } }
+    const input = ctx.createGain(), wet = ctx.createGain(), echo = ctx.createConvolver();
+    echo.buffer = tail; wet.gain.value = 0.32;
+    input.connect(this.master!); input.connect(echo).connect(wet).connect(this.master!);
+    return this.room = input;
+  }
+  /** Una tecla: cuerda doble que pierde brillo al apagarse y un golpecito de fieltro. */
+  pianoNote(midi: number, seconds: number, loud = 1, pan = 0) {
+    const { ctx } = this;
+    if (!ctx || !this.master || this.muted) return;
+    if (!this.strings) { const parts = [0, 1, 0.52, 0.3, 0.2, 0.1, 0.075, 0.03, 0.035, 0.02]; this.strings = ctx.createPeriodicWave(new Float32Array(parts.length), new Float32Array(parts)); }
+    const t = ctx.currentTime, hz = 440 * 2 ** ((midi - 69) / 12), ring = Math.max(0.5, seconds) + 2.6 * 2 ** ((52 - midi) / 24);
+    const gain = ctx.createGain(), tone = ctx.createBiquadFilter(), side = ctx.createStereoPanner();
+    const peak = 0.2 * loud;
+    gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(peak, t + 0.005); gain.gain.exponentialRampToValueAtTime(peak * 0.42, t + 0.22); gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    tone.type = "lowpass"; tone.frequency.setValueAtTime(Math.min(9000, hz * (4 + loud * 5) + 500), t); tone.frequency.exponentialRampToValueAtTime(Math.max(300, hz * 1.6), t + ring * 0.7);
+    side.pan.value = Math.max(-0.7, Math.min(0.7, pan + (midi - 66) / 60));
+    tone.connect(gain).connect(side).connect(this.hall);
+    const strings = [-2.2, 2.2].map((cents) => { const osc = ctx.createOscillator(); osc.setPeriodicWave(this.strings!); osc.frequency.value = hz; osc.detune.value = cents; osc.connect(tone); osc.start(t); osc.stop(t + ring + 0.05); return osc; });
+    if (this.noise) { const felt = ctx.createBufferSource(), knock = ctx.createGain(), low = ctx.createBiquadFilter(); felt.buffer = this.noise; low.type = "lowpass"; low.frequency.value = 900; knock.gain.setValueAtTime(0.05 * loud, t); knock.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); felt.connect(low).connect(knock).connect(side); felt.start(t, Math.random()); felt.stop(t + 0.06); }
+    strings[0].onended = () => { for (const node of [...strings, tone, gain, side]) node.disconnect(); };
+  }
+  /** Alguien canta una vocal: garganta, dos resonancias y un vibrato que llega tarde. */
+  singNote(midi: number, seconds: number, who = 0, loud = 1) {
+    const { ctx } = this;
+    if (!ctx || !this.master || this.muted || this.voiceVolume <= 0) return;
+    const t = ctx.currentTime + who * 0.018, end = t + Math.max(0.25, seconds * 0.92), hz = 440 * 2 ** ((midi - 69) / 12);
+    const throat = ctx.createOscillator(), wobble = ctx.createOscillator(), depth = ctx.createGain(), gain = ctx.createGain(), side = ctx.createStereoPanner();
+    throat.type = "sawtooth"; throat.frequency.setValueAtTime(hz * 0.975, t); throat.frequency.exponentialRampToValueAtTime(hz, t + 0.09); throat.detune.value = [0, 7, -8, 4][who % 4];
+    wobble.frequency.value = 5 + who * 0.3; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(16, t + 0.45); wobble.connect(depth).connect(throat.detune);
+    const peak = 0.085 * loud * Math.min(1.4, this.voiceVolume * 2);
+    gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(peak, t + 0.07); gain.gain.setValueAtTime(peak, Math.max(t + 0.08, end - 0.08)); gain.gain.linearRampToValueAtTime(0.0001, end + 0.1);
+    const mouths = ([[760, 5, 1], [1180 + who * 90, 7, 0.55], [2700, 9, 0.12]] as const).map(([freq, q, level]) => { const band = ctx.createBiquadFilter(), much = ctx.createGain(); band.type = "bandpass"; band.frequency.value = freq; band.Q.value = q; much.gain.value = level * 2.4; throat.connect(band).connect(much).connect(gain); return [band, much]; }).flat();
+    side.pan.value = [0.35, -0.35, 0.6, -0.6][who % 4]; gain.connect(side).connect(this.hall);
+    for (const osc of [throat, wobble]) { osc.start(t); osc.stop(end + 0.12); }
+    throat.onended = () => { for (const node of [throat, wobble, depth, gain, side, ...mouths]) node.disconnect(); };
   }
 
   setStepVolume(volume: number) {

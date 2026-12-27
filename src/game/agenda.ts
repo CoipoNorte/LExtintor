@@ -22,7 +22,7 @@ export const ZONES = Object.keys(ZONE_LABEL) as ScenarioId[];
 /** De quién es cada emblema, por zona. */
 export const ZONE_TOKENS: Record<string, readonly TokenId[]> = {
   forest: ["araucaria", "olla", "uva", "rosa", "cobre", "zanahoria", "manzana", "caracol", "volantin", "mariquita"],
-  gasolinera: ["tapa", "volante", "almohada"], cocina: ["gorro", "cucurucho", "aji"], servidores: ["chip", "pixel", "tornillo"], fundidora: ["lingote", "escudo", "campanita"],
+  gasolinera: ["tapa", "volante", "almohada", "corchea"], cocina: ["gorro", "cucurucho", "aji"], servidores: ["chip", "pixel", "tornillo"], fundidora: ["lingote", "escudo", "campanita"],
   centro: ["pesa", "grano", "quesito", "burbuja", "gema", "circuito", "ficha", "casco", "venda", "estrella", "sello", "entrada", "llave", "silbato", "clavo", "cupon", "grulla"],
   laboratorio: ["probeta"], playa: ["perla"],
 };
@@ -32,11 +32,11 @@ export const PLAYS: ReadonlyArray<readonly [game: string, zone: ScenarioId, wing
   ["sweets", "centro", "joyeria", "la Joyería"], ["pet", "centro", "tecno", "Electrónica"], ["bridge", "centro", "ciber", "el Cibercafé"], ["lanes", "centro", "hospital", "el Hospital"],
   ["hide", "centro", "residencial", "el Edificio Mirador"], ["sums", "centro", "colegio", "el Colegio"], ["english", "centro", "colegio", "el Colegio"], ["words", "centro", "biblioteca", "la Biblioteca"],
   ["pantry", "centro", "supermercado", "el Supermercado"], ["sushi", "centro", "grulla", "Casa Grulla"], ["bento", "centro", "grulla", "Casa Grulla"], ["jumper", "centro", "cine", "el Cine Halo"],
-  ["dig", "playa", "museo", "el Museo de la Marea"], ["tides", "playa", "rescate", "Rescate Marino"],
+  ["piano", "gasolinera", "corchea", "la Casa de Música"], ["dig", "playa", "museo", "el Museo de la Marea"], ["tides", "playa", "rescate", "Rescate Marino"],
   ["blocks", "centro", "muebleria", "la Mueblería"], ["flag", "centro", "bomberos33", "la Compañía 33"], ["gym", "centro", "gimnasio", "el Gimnasio"], ["swim", "centro", "gimnasio", "la piscina del Gimnasio"],
 ];
 const VISITS: ReadonlyArray<readonly [zone: ScenarioId, wing: string, place: string]> = [
-  ["gasolinera", "karts", "Karts El Retén"], ["gasolinera", "posada", "la Posada del Camino"], ["servidores", "arcadia", "el Salón Arcadia"], ["servidores", "segunda", "Segunda Vida"], ["cocina", "helados", "la Heladería Témpano"], ["cocina", "especias", "la Casa de Especias"],
+  ["gasolinera", "corchea", "la Casa de Música"], ["gasolinera", "karts", "Karts El Retén"], ["gasolinera", "posada", "la Posada del Camino"], ["servidores", "arcadia", "el Salón Arcadia"], ["servidores", "segunda", "Segunda Vida"], ["cocina", "helados", "la Heladería Témpano"], ["cocina", "especias", "la Casa de Especias"],
   ["fundidora", "escudo", "Equipo y Escudo"], ["fundidora", "cobres", "el Taller del Cobre"], ["playa", "museo", "el Museo de la Marea"], ["playa", "rescate", "Rescate Marino"], ["laboratorio", "conejario", "la Casa de los Conejos"], ["laboratorio", "errores", "el Museo de los Errores"], ["laboratorio", "quimica", "la Sala de Química"], ["centro", "floreria", "la Florería"], ["centro", "galeria", "la Galería de la ropa"], ["centro", "fuego", "la Sala de fuego"],
 ];
 /** Sorteo con semilla: el mismo número da siempre lo mismo. */

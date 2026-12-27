@@ -12,8 +12,10 @@ export const surface = {
   uMirror: { value: 0 }, uMirrorMap: { value: null as THREE.Texture | null }, uMirrorMat: { value: new THREE.Matrix4() },
   /** Al dibujar el reflejo no se pinta nada por debajo del agua. */
   uFloor: { value: -1000 }, uTime: { value: 0 },
-  /** 1 en plena naturaleza; 0 donde todo está pintado: colores planos y lisos. */
+  /** 1 en plena naturaleza y en los lugares elegantes, con su veta; 0 donde paredes y muebles van pintados y lisos. */
   uEarth: { value: 0 },
+  /** Lo que se pisa lleva siempre el grano y las manchas del Forestal, aunque alrededor todo sea liso. */
+  uGround: { value: 0 },
 };
 /** Ruido en mosaico, hecho una vez: grano en rojo y relieve, más ancho, en verde. */
 function noiseTexture(n = 128) {
@@ -44,7 +46,7 @@ const PLACE = /* glsl */ `
 // Los personajes llevan el ruido pegado al cuerpo; el mapa, al mundo.
 const HEAD = /* glsl */ `
 ${VARY}
-uniform float uMirror, uFloor, uTime, uEarth; uniform mat4 uMirrorMat; uniform sampler2D uNoise;
+uniform float uMirror, uFloor, uTime, uEarth, uGround; uniform mat4 uMirrorMat; uniform sampler2D uNoise;
 #ifdef MIRROR
   uniform sampler2D uMirrorMap;
 #endif
@@ -52,11 +54,24 @@ uniform float uMirror, uFloor, uTime, uEarth; uniform mat4 uMirrorMat; uniform s
   #define AMB_ROUGH 1.
   #define AMB_UV ( vAmbLocal.xy * .9 + vAmbLocal.z * vec2( .53, .71 ) )
 #else
-  #define AMB_ROUGH uEarth
+  // Suelo: bajo y mirando al cielo. Paredes, muebles y techos se quedan fuera.
+  float ambGround() {
+    vec3 up = normalize( cross( dFdx( vAmb ), dFdy( vAmb ) ) );
+    return uGround * smoothstep( .9, .98, abs( up.y ) ) * ( 1. - smoothstep( .1, .16, abs( vAmb.y ) ) );
+  }
+  #define AMB_ROUGH max( uEarth, ambGround() )
   #define AMB_UV ( vAmb.xz * .2 + vAmb.y * vec2( .11, .17 ) )
 #endif`;
 const CLIP = "if ( vAmb.y < uFloor ) discard;";
-const GRAIN = "diffuseColor.rgb *= 1. + ( texture2D( uNoise, AMB_UV ).r - .5 ) * .26 * AMB_ROUGH * vec3( 1.05, 1., .82 );";
+const GRAIN = /* glsl */ `diffuseColor.rgb *= 1. + ( texture2D( uNoise, AMB_UV ).r - .5 ) * .26 * AMB_ROUGH * vec3( 1.05, 1., .82 );
+#ifndef TOON
+  {
+    // Manchas anchas de borde irregular, como la tierra pisada del bosque.
+    float ambWide = texture2D( uNoise, vAmb.xz * .034 ).g * .72 + texture2D( uNoise, vAmb.xz * .11 + .3 ).r * .28;
+    float ambBlot = smoothstep( .5, .56, ambWide ) - smoothstep( .44, .38, ambWide );
+    diffuseColor.rgb *= 1. + ambBlot * .05 * ambGround() * vec3( .9, 1., 1.25 );
+  }
+#endif`;
 const SCULPT = /* glsl */ `
   {
     float ambH = texture2D( uNoise, AMB_UV * 1.3 + .4 ).g;
@@ -125,7 +140,8 @@ export function hookSurfaces() {
     shader.fragmentShader = code;
   };
 }
+// Si el juego se aligera solo, el suelo conserva su grano: es barato y es su seña de identidad.
 export function setSurfaces(a: Ambience) {
-  recipe = `${a.sculpt ? "c" : ""}${a.grain ? "g" : ""}${a.rim ? "r" : ""}${a.sss ? "s" : ""}${a.mirror ? "m" : ""}`;
+  recipe = `${a.sculpt ? "c" : ""}${a.grain || a.auto ? "g" : ""}${a.rim ? "r" : ""}${a.sss ? "s" : ""}${a.mirror ? "m" : ""}`;
   if (!a.mirror) surface.uMirror.value = 0;
 }

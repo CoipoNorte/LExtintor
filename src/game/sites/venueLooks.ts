@@ -53,6 +53,7 @@ export const SECTORS: readonly VenueLook[] = [
   far("cocina", v("miralagos", "Residencias Miralagos", "MIRALAGOS", "#efe4f6", "#6a4a8a", ["#e6dcf0", "#f4eefa"], [41, -36], "tall")),
   far("playa", v("museo", "Museo de la Marea", "MUSEO", "#fbe6c8", "#c98a4a", ["#ecd6ac", "#f4e4c4"], [-17, 16.4], "civic")),
   far("playa", v("rescate", "Rescate Marino", "RESCATE", "#dff2f6", "#2f8fb0", ["#d3ecf0", "#e8f7f8"], [17, 17.6], "civic")),
+  far("gasolinera", v("corchea", "Casa de Música La Corchea", "MUSICA", "#fbe6ee", "#7a4ac0", ["#e6c092", "#eecda4"], [50, 14], "civic")),
 ];
 /** Dentro del propio laboratorio: su fachada es el edificio entero. */
 export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));

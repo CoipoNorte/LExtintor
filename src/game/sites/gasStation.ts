@@ -13,6 +13,7 @@ import type { TrafficPlan } from "./traffic";
  */
 const Q = Math.PI / 2;
 const PIECES: OutPiece[] = [
+  ["streetpiano", 4.5, 9.5, 1.8, 1.5, 1.5, { variant: 1 }],
   // --- fachadas
   ["shopfront", -17, -13.6, 11, 6.4, 4.6], ["garagefront", 17, -13.6, 11, 6.4, 5],
   // --- surtidores

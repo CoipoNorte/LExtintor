@@ -18,7 +18,7 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 ## C. Centro y ciudad
 - [ ] (Hechas dos tiendas grandes por barrio y cuatro en el Laboratorio; se pueden sumar más.) Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
 - [ ] Manzanas y plazas interconectadas también fuera del centro.
-- [ ] Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
+- [x] (0.81) Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
 
 ## D. Actividades
 - [ ] Afinar a mano la dificultad de los 27 juegos nuevos.
@@ -280,17 +280,26 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 
 - Los cuatro mapas están abiertos desde el principio.
 
+## Corrección del 27-12-2026 (noche): texturas (manda sobre lo anterior)
+- [x] (0.82) Suelos de todos los mapas como los del Forestal, con sus detalles característicos (manchas, bordes, piedritas, hierba).
+- [x] (0.82; pisos 21 a 30, Joyería, Miralagos y Propiedades) Paredes elegantes (con veta), solo en lugares elegantes, como las del nivel 3 del edificio.
+- [x] (0.82) Edificios normales: textura normal en paredes y suelos.
+- [ ] (vistos Forestal, Restaurante, Centro, Playa, Centro de datos, Casa de Música y pisos 3 y 22; faltan los demás) Revisarlo mapa por mapa, con capturas junto al Forestal y al nivel 3.
+
 ## Pedido del 27-12-2026 (noche): rituales de café y matcha, y música
 
 ### Café, matcha y demás bebidas: un ritual fidedigno y pacífico
-- [ ] Preparar cada bebida paso a paso, como de verdad y sin prisa: que el resultado sea una pequeña obra de arte.
-- [ ] Animación de degustarla al terminar, y decir qué tal estuvo.
-- [ ] Aplicarlo al café, al matcha y a los demás juegos de bebidas.
+- [x] (0.82) Preparar cada bebida paso a paso, como de verdad y sin prisa: que el resultado sea una pequeña obra de arte.
+- [x] (0.82) Animación de degustarla al terminar, y decir qué tal estuvo.
+- [x] (0.82) Aplicarlo al café, al matcha y a los demás juegos de bebidas.
 
 ### Música
-- [ ] Tienda de música.
-- [ ] Pianos en diferentes lugares de todos los mapas.
-- [ ] A solas se toca un repertorio de canciones en piano.
-- [ ] Una canción única por mapa.
-- [ ] Con compañía, la canción es más compleja.
-- [ ] Algunos vecinos que la oyen se acercan y se unen cantando.
+- [x] (0.82) Tienda de música.
+- [x] (0.82) Pianos en diferentes lugares de todos los mapas.
+- [x] (0.82) A solas se toca un repertorio de canciones en piano.
+- [x] (0.82) Una canción única por mapa.
+- [x] (0.82) Con compañía, la canción es más compleja.
+- [x] (0.82) Algunos vecinos que la oyen se acercan y se unen cantando.
+
+- [ ] Escuchar con altavoces el piano y las voces: el sonido no se ha podido oír, solo comprobar que suena cada nota.
+- [ ] Jugar a mano excavación, rescate en la marea y vóley, y ajustar su dificultad.

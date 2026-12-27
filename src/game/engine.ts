@@ -520,11 +520,13 @@ interface CheeseEntity {
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
 const COIN_HOW = "Las monedas salen de apagar focos, cuidar cada zona y jugar bien.";
+/** Salas con acabados nobles, como los pisos altos del edificio. */
+const ELEGANT: ReadonlySet<string> = new Set(["joyeria", "miralagos", "propiedades"]);
 const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"],
   "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
   "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
-  Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
-  "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["jumper", "retro"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
+  Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee", "cocoa"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
+  "Doña Clave": ["piano"], "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["jumper", "retro"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -4677,6 +4679,17 @@ export class GameEngine {
     this.emitHud();
   }
 
+  /** Lugares elegantes: piedra y madera con su veta. En los edificios normales, paredes y muebles van lisos. */
+  private get elegant() {
+    if (this.scenarioId) return this.place === "site" && ELEGANT.has(this.level.wing ?? "");
+    return !this.tutorial && this.place === "camp" && eraOf(this.level.floor) === "executive";
+  }
+  /** Una barra, cuatro rituales: se elige qué preparar. */
+  private brewMenu() {
+    this.openScenarioDialogue(null, "La barra", "Agua, fuego bajo y ganas de cuidar a alguien. ¿Qué preparamos?", [
+      { id: "brew:coffee", label: "Café de filtro" }, { id: "brew:matcha", label: "Matcha" }, { id: "brew:cocoa", label: "Chocolate de olla" }, { id: "brew:herbal", label: "Infusión del huerto" }, { id: "close", label: "Ahora no" },
+    ]);
+  }
   private chooseTower(id: string) {
     const [what, arg, answer] = id.split(":");
     this.closeScenarioDialogue();
@@ -4687,6 +4700,7 @@ export class GameEngine {
       this.callbacks.onToast(`${def.name}: ${def.tip}`, "fire");
       return;
     }
+    if (what === "brew") { this.playArcade(arg as ArcadeId); return; }
     if (what === "bus") {
       const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
       if (def) this.metroOut(arg);
@@ -5164,7 +5178,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
-    if (/^(tower|visit|drill|bus):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
+    if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
       this.emitHud();
@@ -5311,7 +5325,7 @@ export class GameEngine {
     return [
       ...(quests.errand ? [] : [{ id: "flora-dig", label: "Buscar estatuillas" }]),
       ...(quests.errand ? [] : [{ id: "flora-garden", label: "Ayudar en el huerto" }]),
-      { id: "play:matcha", label: "Hacer matcha" },
+      { id: "play:matcha", label: "Hacer matcha" }, { id: "play:herbal", label: "Infusión del huerto" },
       ...this.shopOptions("Flora"),
       { id: "flora-halo", label: "¿Qué es el Halo?" }, { id: "flora-life", label: "¿Y tú, qué tal?" }, { id: "close", label: "¡Hasta luego!" },
     ];
@@ -5939,6 +5953,9 @@ export class GameEngine {
       coins: this.coins,
       travel: (station) => this.metroOut(station),
       shot: (scene, camera, half, species) => this.callbacks.onPhoto({ shot: this.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
+      zone: this.scenarioId ?? undefined,
+      crowd: id === "piano" ? this.npcs.filter((n) => n.name && n.rig.look && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 16).sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)).slice(0, 4).map((n) => ({ name: n.name, look: n.rig.look })) : undefined,
+      music: { key: (midi, seconds, loud, pan) => audio.pianoNote(midi, seconds, loud, pan), sing: (midi, seconds, who, loud) => audio.singNote(midi, seconds, who, loud), hush: (on) => audio.hush(on) },
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
         else if (game === "grapes") this.larder.vintage(count);
@@ -8199,7 +8216,7 @@ export class GameEngine {
     const world = scene === this.scene;
     const open = this.place !== "tent" && this.place !== "cabin";
     this.haze.set(0xf4f1e8).multiply(this.dirLight.color).multiplyScalar(0.2 + Math.min(1, this.dirLight.intensity / 2.3) * 0.62);
-    this.finish.render(scene, camera, { world, earth: open && this.scenarioId === "forest", outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
+    this.finish.render(scene, camera, { world, earth: open && this.scenarioId === "forest" || this.elegant, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
   }
 
 
@@ -11010,7 +11027,7 @@ export class GameEngine {
         if (!play) continue;
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
-        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => this.playArcade(play.game) });
+        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => (play.game === "coffee" || play.game === "matcha" ? this.brewMenu() : this.playArcade(play.game)) });
       }
     }
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
@@ -11024,7 +11041,7 @@ export class GameEngine {
         } });
         // Ratos largos: el computador trae juegos y en la cocina se hace café de verdad.
         const game: ArcadeId | null = spot.kind === "mail" ? "retro" : spot.item.kind === "counter" || spot.item.kind === "stove" || spot.kind === "coffee" ? "coffee" : null;
-        if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar el café perfecto", name: game === "retro" ? "Jugar" : "Café perfecto", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => this.playArcade(game) });
+        if (game) list.push({ id: `play-${game}-${spot.item.id}`, kind: "office", label: game === "retro" ? "Jugar en el computador" : "Preparar algo rico", name: game === "retro" ? "Jugar" : "Café perfecto", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => (game === "coffee" ? this.brewMenu() : this.playArcade(game)) });
       }
     }
     return list;

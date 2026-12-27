@@ -83,7 +83,7 @@ export class CupArt {
         // Quieta, la mancha crece; al moverse, deja una cinta con su borde tostado.
         const r = size * (1 + this.still * 1.5);
         g.lineCap = "round";
-        g.globalAlpha = 0.4; g.strokeStyle = this.tones.base; g.lineWidth = r * 2 + 7; this.line(g, from, to);
+        g.globalAlpha = 0.1; g.strokeStyle = this.tones.edge; g.lineWidth = r * 2 + 6; this.line(g, from, to);
         g.globalAlpha = 1; g.strokeStyle = colors[0]; g.lineWidth = r * 2; this.line(g, from, to);
         break;
       }

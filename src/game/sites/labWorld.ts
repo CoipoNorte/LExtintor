@@ -7,6 +7,7 @@ import { sectorDoors, sectorGround } from "./venueLooks";
 
 /** El Laboratorio por fuera: una plaza redonda, máquinas de nubes y mucha oreja asomada. */
 const PIECES: OutPiece[] = [
+  ["streetpiano", 6.5, 14.5, 1.8, 1.5, 1.5, { variant: 6 }],
   ["labfront", 0, -11.4, 22, 9, 7.4],
   ["fountain", 0, 2.6, 2.6, 2.6, 2, { variant: 1 }], ["cloudtank", -7.4, -3.2, 1.6, 1.6, 2.4, { variant: 1 }], ["cloudtank", 7.4, -3.2, 1.6, 1.6, 2.4, { variant: 0 }],
   ["parasol", -6.6, 3, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con apuntes" }], ["parasol", 6.6, 3, 1.7, 1.7, 2.6, { variant: 3 }], ["busstop", -5.6, 13.2, 2.2, 1, 2.1], ["menuboard", 4.6, -4.6, 1.4, 0.4, 1.45], ["seat", 3.6, 13, 1.6, 0.6, 0.8],
