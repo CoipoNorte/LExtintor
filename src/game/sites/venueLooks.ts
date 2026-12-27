@@ -1,3 +1,6 @@
+import { cornerGround, withCorners } from "./corners";
+import type { Outskirts } from "./outskirts";
+import type { Patch } from "./patch";
 /** Cómo se ve por fuera cada local del centro. El orden es la variante de `storefront`. */
 export type Facade = "shop" | "civic" | "tall";
 export interface VenueLook { id: string; name: string; sign: string; wall: string; board: string; floor: readonly [string, string]; style: Facade; /** Centro de su solar. */ at: readonly [x: number, z: number]; /** Barrio, si no es del centro. */ zone?: SectorId }
@@ -64,7 +67,7 @@ const shopsOf = (zone: SectorId) => SECTORS.filter((s) => s.zone === zone);
 /** Puertas de las tiendas de un barrio. */
 export const sectorDoors = (zone: SectorId) => shopsOf(zone).map(({ id, name, at: [x, z] }) => ({ x, z: z + PLOT.d / 2 + 0.65, label: `Entrar: ${name}`, to: id }));
 /** Vereda clara y felpudo delante de cada una. */
-export const sectorGround = (zone: SectorId) => shopsOf(zone).flatMap(({ at: [x, z], board }): Array<[number, number, number, number, string, boolean?]> => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]]);
+export const sectorGround = (zone: SectorId) => shopsOf(zone).flatMap(({ at: [x, z], board }): Patch[] => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]]).concat(cornerGround(zone));
 
 type Spot = readonly [number, number];
 interface Land { w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
@@ -84,9 +87,9 @@ function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number
 export function withShops<T extends Land>(out: T, zone: SectorId): T {
   const shops = shopsOf(zone);
   const spurs = shops.map(({ at: [x, z] }): Array<[number, number]> => { const front = z + PLOT.d / 2 + 2; return [[x, front], nearest(out.map.paths, x, front)]; }).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.8);
-  return {
+  return withCorners({
     ...out, bare: [...out.bare, ...shops.map(({ at: [x, z] }) => ({ x, z: z + 1, w: 11, d: 10 }))], map: { ...out.map, paths: [...out.map.paths, ...spurs] },
     pieces: [...out.pieces, ...shops.map((s) => ["storefront", s.at[0], s.at[1], PLOT.w, PLOT.d, PLOT_H[s.style], { variant: LOOKS.indexOf(s) }])],
     marks: [...out.marks, ...shops.map(({ name, at: [x, z] }) => ({ name, x, z }))],
-  };
+  } as T & Outskirts, zone, nearest);
 }

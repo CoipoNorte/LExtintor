@@ -8,28 +8,8 @@ import { formatScore } from "@/game/storage";
 import SaveIndicator from "./SaveIndicator";
 import MapView from "./MapView";
 import { objective } from "./GameHud";
-import {
-  KeyHint,
-  MenuAction,
-  MenuHeader,
-  Modal,
-  StatGrid,
-} from "./Menu";
-import {
-  ArrowUpIcon,
-  CheckIcon,
-  FlameIcon,
-  GearIcon,
-  HomeIcon,
-  AlbumIcon, PauseIcon,
-  MomoMark,
-  PlayIcon,
-  RestartIcon,
-  SmokeIcon,
-  SparkIcon,
-  TrophyIcon,
-  FoxIcon, GoalIcon, RabbitIcon,
-} from "./Icons";
+import { KeyHint, MenuAction, MenuHeader, Modal, StatGrid, NavCard } from "./Menu";
+import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, RabbitIcon, BackpackIcon, MapIcon } from "./Icons";
 import { TOP_FLOOR } from "@/game/tower";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -184,6 +164,8 @@ interface PauseProps {
   onRecords: () => void;
   onSettings: () => void;
   onAgenda: () => void;
+  onBag?: () => void;
+  onMap: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   onRetrySave: () => void;
@@ -192,7 +174,7 @@ interface PauseProps {
 }
 
 export function PauseOverlay({
-  hud, onResume, onRestart, onMenu, onRecords, onSettings, onAgenda, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, onAgenda, onBag, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   const goal = objective(hud);
@@ -221,10 +203,12 @@ export function PauseOverlay({
       </div>
       <div className="mt-4 space-y-3">
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
-        <MenuAction title="Agenda" icon={AlbumIcon} subtitle={due ? `Hoy ${due === 1 ? "queda 1 encargo" : `quedan ${due} encargos`}` : "Lo de hoy está hecho"} onClick={onAgenda} />
-        <div className="grid grid-cols-2 gap-3">
-          <MenuAction title="Ajustes" icon={GearIcon} onClick={onSettings} />
-          <MenuAction title="Récords" icon={TrophyIcon} onClick={onRecords} />
+        <div className="nav-cards">
+          <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />
+          {onBag && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
+          {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}
+          <NavCard title="Récords" note="Tus marcas" icon={TrophyIcon} tone="#e3c14e" onClick={onRecords} />
+          <NavCard title="Ajustes" note="A tu gusto" icon={GearIcon} tone="#9fc2b5" onClick={onSettings} />
         </div>
         <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
         <MenuAction

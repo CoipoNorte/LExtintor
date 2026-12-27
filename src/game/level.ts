@@ -9,6 +9,7 @@ import { crossingRails } from "./campLands";
 import type { StreamDef } from "./waterways";
 
 export const GENERATOR_VERSION = 21;
+export interface WallDress { style: "stone" | "wood" | "marble" | "paper" }
 /** Muebles de los pisos altos. */
 export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
   | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
@@ -264,6 +265,8 @@ export interface LevelDef {
   lodge?: number;
   /** Papel mural: dibujo plano sobre las paredes altas. */
   paper?: { motif: string; ink: string };
+  /** Acabado de los muros: piedra, tabla, mármol con molduras o papel. Sin él, pintura lisa. */
+  dress?: WallDress;
   rooms: RoomDef[];
   /** Zonas con nombre de un mapa de trabajo: solo para el plano. */
   zones?: RoomDef[];

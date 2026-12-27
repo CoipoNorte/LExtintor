@@ -42,7 +42,7 @@ it("no poder leer los puntos es un fallo, no una partida nueva", async () => {
 
 it("borrar datos quita todo lo ganado y conserva los ajustes", async () => {
   // Cada clave nueva tiene que decidir si es un ajuste o algo que se gana.
-  const settings = ["ambience", "audio", "controls", "debug", "gyro", "hud", "muted", "tilt", "view"].map((k) => `raton-bombero:${k}:v1`);
+  const settings = ["ambience", "audio", "controls", "debug", "foto-auto", "gyro", "hud", "muted", "tilt", "view"].map((k) => `raton-bombero:${k}:v1`);
   const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => statSync(`${dir}/${f}`).isDirectory() ? files(`${dir}/${f}`) : /\.tsx?$/.test(f) ? [`${dir}/${f}`] : []);
   const keys = new Set(files("src").flatMap((f) => readFileSync(f, "utf8").match(/raton-bombero:[a-z-]+:v\d+/g) ?? []));
   for (const k of keys) bag.set(k, "1");

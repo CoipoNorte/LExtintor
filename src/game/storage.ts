@@ -241,14 +241,17 @@ export function saveDuelTime(level: string, time: number): boolean {
 
 /** Todo lo ganado jugando. Los ajustes de sonido, controles y pantalla no están aquí. */
 export function clearGameKeys() {
-  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:trail:v1", "raton-bombero:care:v1", "raton-bombero:mastery:v1", "raton-bombero:field:v1", "raton-bombero:tokens:v1", "raton-bombero:welcome:v1", "raton-bombero:buu:v1", "raton-bombero:catch:v1", "raton-bombero:proofs:v1", "raton-bombero:coins:v1", "raton-bombero:lola-map:v1", "raton-bombero:portada:v1", "raton-bombero:home:v1", "raton-bombero:wardrobe:v1", "raton-bombero:agenda:v1", "raton-bombero:estate:v1", "raton-bombero:fauna:v1", ZONES_KEY];
+  const keys = [SCORES_KEY, SCENARIO_RECORDS_KEY, X_UNLOCK_KEY, X_ENABLED_KEY, "raton-bombero:x-unlock:v1", "raton-bombero:x-enabled:v1", HERO_KEY, HEROES_KEY, DUELS_KEY, "raton-bombero:trail:v1", "raton-bombero:care:v1", "raton-bombero:mastery:v1", "raton-bombero:field:v1", "raton-bombero:tokens:v1", "raton-bombero:welcome:v1", "raton-bombero:buu:v1", "raton-bombero:catch:v1", "raton-bombero:proofs:v1", "raton-bombero:coins:v1", "raton-bombero:lola-map:v1", "raton-bombero:portada:v1", "raton-bombero:home:v1", "raton-bombero:wardrobe:v1", "raton-bombero:agenda:v1", "raton-bombero:estate:v1", "raton-bombero:fauna:v1", "raton-bombero:drills:v1", "raton-bombero:lessons:v1", "raton-bombero:pet:v1", "raton-bombero:visit:v1", ZONES_KEY];
   try { for (const key of keys) localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
 }
 
 /** Tamaño y transparencia de lo que se ve durante la partida, de 0 a 1. */
-export interface HudPrefs { size: number; opacity: number; mapSize: number; mapOpacity: number }
-export const DEFAULT_HUD_PREFS: HudPrefs = { size: 0.85, opacity: 0.7, mapSize: 0.75, mapOpacity: 0.6 };
-export const HUD_LIMITS: Record<keyof HudPrefs, [number, number]> = { size: [0.7, 1.3], opacity: [0.2, 1], mapSize: [0.5, 1.4], mapOpacity: [0.2, 1] };
+/** `zoom`: cuánto se acerca la cámara de siempre; 1 encuadra una habitación. */
+export interface HudPrefs { size: number; opacity: number; mapSize: number; mapOpacity: number; padOpacity: number; zoom: number }
+/** Valores de fábrica hasta la 0.82: quien no los tocó pasa a los nuevos. */
+const OLD_HUD: Partial<HudPrefs> = { opacity: 0.7, mapOpacity: 0.6 };
+export const DEFAULT_HUD_PREFS: HudPrefs = { size: 0.85, opacity: 0.5, mapSize: 0.75, mapOpacity: 0.45, padOpacity: 0.7, zoom: 1 };
+export const HUD_LIMITS: Record<keyof HudPrefs, [number, number]> = { size: [0.7, 1.3], opacity: [0.2, 1], mapSize: [0.5, 1.4], mapOpacity: [0.2, 1], padOpacity: [0.25, 1], zoom: [0.6, 1.6] };
 const WELCOME_KEY = "raton-bombero:welcome:v1";
 /** La sugerencia del tutorial solo se enseña hasta que se responde. */
 export function wasWelcomed(): boolean {
@@ -276,6 +279,7 @@ export function loadHudPrefs(): HudPrefs {
     const raw = JSON.parse(localStorage.getItem(HUD_KEY) ?? "{}") as Partial<Record<keyof HudPrefs, unknown>>;
     for (const key of Object.keys(prefs) as Array<keyof HudPrefs>) {
       const value = raw?.[key];
+      if (raw.zoom === undefined && value === OLD_HUD[key]) continue;
       if (typeof value === "number" && Number.isFinite(value)) prefs[key] = Math.min(HUD_LIMITS[key][1], Math.max(HUD_LIMITS[key][0], value));
     }
   } catch { /* valores de fábrica */ }

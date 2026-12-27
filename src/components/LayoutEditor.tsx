@@ -7,7 +7,9 @@ import {
   type LayoutMap,
   type LayoutPoint,
   type LayoutProfile,
+  SIZE_LIMITS,
   type Orientation,
+  type SizedKey,
 } from "@/game/controls";
 import { CheckIcon, ExtinguisherIcon, JoystickIcon, MapIcon, RestartIcon } from "./Icons";
 import { Choices, MenuAction, MenuHeader } from "./Menu";
@@ -20,13 +22,17 @@ interface Props {
   onClose: () => void;
 }
 
-type ItemKey = "joystick" | "spray" | "rescue" | "minimap";
+type ItemKey = SizedKey | "minimap";
+/** Las de arriba se pegan a los bordes; las demás guardan aire para el dedo. */
+const edgeOf = (key: ItemKey) => (key === "bar" || key === "buttons" ? 0 : 0.07);
 
 const ITEMS: Array<{ key: ItemKey; label: string }> = [
   { key: "joystick", label: "Joystick" },
   { key: "spray", label: "Rociar" },
   { key: "rescue", label: "Acción" },
   { key: "minimap", label: "Minimapa" },
+  { key: "bar", label: "Datos" },
+  { key: "buttons", label: "Botones" },
 ];
 
 function clamp01(value: number, min: number, max: number) {
@@ -43,7 +49,11 @@ export default function LayoutEditor({
   const [orientation, setOrientation] = useState<Orientation>(initialOrientation);
   const previewRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ key: ItemKey; dx: number; dy: number } | null>(null);
+  const [picked, setPicked] = useState<ItemKey>("joystick");
   const profile = layout[orientation];
+  // La muestra tiene la forma de esta pantalla: en una tableta no engaña.
+  const [long, short] = [Math.max(window.innerWidth, window.innerHeight), Math.min(window.innerWidth, window.innerHeight)];
+  const shape = orientation === "portrait" ? short / long : long / short;
 
   const updatePoint = (key: ItemKey, point: LayoutPoint) => {
     onChange({
@@ -57,6 +67,7 @@ export default function LayoutEditor({
     const preview = previewRef.current;
     if (!preview) return;
     event.preventDefault();
+    setPicked(key);
     event.currentTarget.setPointerCapture(event.pointerId);
     const rect = preview.getBoundingClientRect();
     const point = profile[key];
@@ -71,8 +82,8 @@ export default function LayoutEditor({
     if (!drag || !preview) return;
     const rect = preview.getBoundingClientRect();
     updatePoint(drag.key, {
-      x: clamp01((event.clientX - drag.dx - rect.left) / rect.width, 0.07, 0.93),
-      y: clamp01((event.clientY - drag.dy - rect.top) / rect.height, 0.08, 0.92),
+      x: clamp01((event.clientX - drag.dx - rect.left) / rect.width, edgeOf(drag.key), 1 - edgeOf(drag.key)),
+      y: clamp01((event.clientY - drag.dy - rect.top) / rect.height, edgeOf(drag.key), 1 - edgeOf(drag.key)),
     });
   };
 
@@ -90,12 +101,20 @@ export default function LayoutEditor({
         spray: { ...fallback.spray },
         rescue: { ...fallback.rescue },
         minimap: { ...fallback.minimap },
+        bar: { ...fallback.bar },
+        buttons: { ...fallback.buttons },
+        sizes: { ...fallback.sizes },
         minimapScale: fallback.minimapScale,
       },
     });
   };
 
+  const scale = picked === "minimap" ? profile.minimapScale : profile.sizes[picked];
   const setScale = (value: number) => {
+    if (picked !== "minimap") {
+      onChange({ ...layout, [orientation]: { ...profile, sizes: { ...profile.sizes, [picked]: clamp01(value, SIZE_LIMITS[0], SIZE_LIMITS[1]) } } });
+      return;
+    }
     onChange({
       ...layout,
       [orientation]: { ...profile, minimapScale: clamp01(value, 0.6, 1.8) },
@@ -110,7 +129,7 @@ export default function LayoutEditor({
   const itemStyle = (key: ItemKey): CSSProperties => ({
     left: `${profile[key].x * 100}%`,
     top: `${profile[key].y * 100}%`,
-    transform: "translate(-50%, -50%)",
+    transform: edgeOf(key) ? "translate(-50%, -50%)" : `translate(${-profile[key].x * 100}%, ${-profile[key].y * 100}%)`,
     touchAction: "none",
   });
 
@@ -122,7 +141,7 @@ export default function LayoutEditor({
         aria-label="Mover botones y mapa"
         className="modal-card card-rise paper scroll-thin"
       >
-        <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow="HUD" title="Mover botones y mapa" subtitle="Arrastra cada uno a su sitio." onClose={onClose} />
+        <MenuHeader icon={MapIcon} tone="bg-sage/70" eyebrow="HUD" title="Mover botones y mapa" subtitle="Arrastra cada pieza a su sitio y elige su tamaño." onClose={onClose} />
         <div className="mt-3">
           <Choices label="Orientación" columns={2} value={orientation} onChange={switchOrientation} options={[{ id: "portrait", label: "Vertical" }, { id: "landscape", label: "Horizontal" }]} />
         </div>
@@ -132,20 +151,11 @@ export default function LayoutEditor({
             ref={previewRef}
             className={cn(
               "relative overflow-hidden rounded-xl border border-cream/20 bg-[#1d1611]",
-              orientation === "portrait" ? "aspect-[9/16] h-[300px] max-w-full" : "aspect-[16/9] w-full"
+              orientation === "portrait" ? "h-[340px] max-w-full" : "w-full"
             )}
+            style={{ aspectRatio: shape }}
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/40 to-transparent" />
-            {orientation === "portrait" && (
-              <div className="pointer-events-none absolute left-2 top-2 h-5 w-20 rounded-full border border-cream/15 bg-black/40" />
-            )}
-            <div
-              className="pointer-events-none absolute right-2 top-2"
-              style={{ left: orientation === "portrait" ? undefined : "52%" }}
-            >
-              <div className="h-4 w-28 rounded-full border border-cream/15 bg-black/40" />
-            </div>
-
             {ITEMS.map((item) => {
               const key = item.key;
               const isMinimap = key === "minimap";
@@ -173,14 +183,19 @@ export default function LayoutEditor({
                     else return;
                     event.preventDefault();
                     updatePoint(key, {
-                      x: clamp01(profile[key].x + dx, 0.07, 0.93),
-                      y: clamp01(profile[key].y + dy, 0.08, 0.92),
+                      x: clamp01(profile[key].x + dx, edgeOf(key), 1 - edgeOf(key)),
+                      y: clamp01(profile[key].y + dy, edgeOf(key), 1 - edgeOf(key)),
                     });
                   }}
-                  className="absolute z-10 cursor-grab touch-none select-none active:cursor-grabbing"
+                  className={cn("absolute z-10 cursor-grab touch-none select-none rounded-xl active:cursor-grabbing", picked === key && "outline outline-2 outline-offset-2 outline-[#ffcf4a]")}
+                  onFocus={() => setPicked(key)}
                   style={itemStyle(key)}
                 >
-                  {isMinimap ? (
+                  {key === "bar" || key === "buttons" ? (
+                    <div className="flex items-center gap-1 rounded-full bg-cream/85 px-1.5 text-ink shadow-lg" style={{ height: `${15 * profile.sizes[key]}px` }}>
+                      {Array.from({ length: 3 }, (_, i) => <i key={i} className="block rounded-full bg-ink/60" style={{ width: `${(key === "bar" ? 11 : 8) * profile.sizes[key]}px`, height: `${(key === "bar" ? 5 : 8) * profile.sizes[key]}px` }} />)}
+                    </div>
+                  ) : isMinimap ? (
                     <div
                       className="flex flex-col items-center justify-center rounded-lg border border-cream/40 bg-ink/80 text-cream shadow-lg"
                       style={{
@@ -203,6 +218,7 @@ export default function LayoutEditor({
                             ? "h-11 w-11 border-[#3a2214] bg-fire"
                             : "h-10 w-10 border-[#1f3a26] bg-[#4f8f5c]"
                       )}
+                      style={{ scale: String(0.8 * profile.sizes[key as SizedKey]) }}
                     >
                       {isJoystick ? (
                         <JoystickIcon className="h-5 w-5" />
@@ -211,7 +227,7 @@ export default function LayoutEditor({
                       )}
                     </div>
                   )}
-                  <span className="mt-0.5 block text-center text-[7px] font-extrabold text-cream drop-shadow">
+                  <span className="mt-0.5 block text-center text-[9px] font-extrabold text-cream drop-shadow">
                     {item.label}
                   </span>
                 </div>
@@ -220,20 +236,23 @@ export default function LayoutEditor({
           </div>
         </div>
 
-        <div className="mt-3 set-card">
+        <div className="mt-3">
+          <Choices label="Pieza" columns={3} value={picked} onChange={setPicked} options={ITEMS.map(({ key, label }) => ({ id: key, label }))} />
+        </div>
+        <div className="mt-2 set-card">
           <div className="flex items-center justify-between gap-2">
-            <span className="set-name">Escala del minimapa</span>
+            <span className="set-name">Tamaño: {ITEMS.find((item) => item.key === picked)?.label}</span>
             <span className="tabular font-mono text-[12px] font-bold text-ink-soft/75">
-              {Math.round(profile.minimapScale * 100)}%
+              {Math.round(scale * 100)}%
             </span>
           </div>
           <input
             type="range"
             min="60"
-            max="180"
+            max={picked === "minimap" ? 180 : SIZE_LIMITS[1] * 100}
             step="5"
-            value={Math.round(profile.minimapScale * 100)}
-            aria-label="Escala del minimapa"
+            value={Math.round(scale * 100)}
+            aria-label="Tamaño de la pieza"
             onChange={(event) => setScale(Number(event.target.value) / 100)}
             className="mt-1.5 w-full cursor-pointer accent-[#c94a21]"
           />

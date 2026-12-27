@@ -35,7 +35,7 @@ const TURN = 1.7;
 export const signAlpha = (distance: number) => Math.max(0, Math.min(1, (distance - 0.9) / 0.6));
 
 export class ViewCam {
-  readonly eye = new THREE.PerspectiveCamera(58, 1, 0.06, 190);
+  readonly eye = new THREE.PerspectiveCamera(58, 1, 0.12, 190);
   mode: ViewMode = "iso";
   yaw = 0;
   pitch = 0;

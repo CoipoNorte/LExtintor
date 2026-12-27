@@ -134,6 +134,13 @@ export default function App() {
   const timersRef = useRef<number[]>([]);
 
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
+  // La carga con el icono se despide cuando el menú ya se ha pintado.
+  useEffect(() => {
+    const cover = document.getElementById("carga");
+    if (!ready || !cover) return;
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { cover.classList.add("lista"); window.setTimeout(() => cover.remove(), 500); }); });
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
 
   const [screen, setScreen] = useState<Screen>("menu");
   const [introNext, setIntroNext] = useState<"new" | "restart">("new");
@@ -145,12 +152,12 @@ export default function App() {
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
   const [hero, setHero] = useState<HeroId>(() => loadHero());
   const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
-  const portraits = useHeroPortraits(hero);
   const [heroOpen, setHeroOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [reward, setReward] = useState<HeroId | null>(null);
+  const portraits = useHeroPortraits(hero, heroOpen || !!reward);
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
   const heroRef = useRef(hero);
   heroRef.current = hero;
@@ -353,6 +360,7 @@ export default function App() {
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
     engine.setView(loadView());
+    engine.setCloseness(loadHudPrefs().zoom);
     engine.setAmbience(loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
     return () => {
       engine.dispose();
@@ -375,7 +383,7 @@ export default function App() {
     saveXEnabled(xEnabled);
   }, [xUnlocked, xEnabled]);
 
-  useEffect(() => saveHudPrefs(hudPrefs), [hudPrefs]);
+  useEffect(() => { saveHudPrefs(hudPrefs); engineRef.current?.setCloseness(hudPrefs.zoom); }, [hudPrefs]);
   useEffect(() => { saveAmbience(ambience); engineRef.current?.setAmbience(ambience); }, [ambience]);
 
   useEffect(() => {
@@ -981,7 +989,7 @@ export default function App() {
       <div className="pointer-events-none absolute -left-24 top-1/4 h-[340px] w-[340px] rounded-full bg-fire/8 blur-[110px]" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-[280px] w-[280px] rounded-full bg-sage/8 blur-[100px]" />
 
-      <main className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col">
+      <main className="relative mx-auto flex h-full w-full max-w-[2560px] flex-col">
         <div className="grain relative flex-1 overflow-clip border-ink/35 bg-[#3f5a3c]">
           <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
 
@@ -1014,6 +1022,7 @@ export default function App() {
 
           {screen === "playing" && isTouch && !hud.flight && !hud.dialogue && !hud.activity?.active && !duel && (
             <TouchControls
+              opacity={hudPrefs.padOpacity}
               onMove={handleMove}
               onSpray={handleSpray}
               onRescue={handleRescue}
@@ -1081,6 +1090,8 @@ export default function App() {
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               onAgenda={() => setAgendaOpen(true)}
+              onBag={hud.scenario && !hud.scenario.duel ? () => { resumeGame(); openBag(); } : undefined}
+              onMap={() => { resumeGame(); openMap(); }}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
@@ -1150,6 +1161,9 @@ export default function App() {
               onTokens={() => engineRef.current?.debugTokens(20)}
               onCalm={(people) => engineRef.current?.debugCalm(people)}
               onNight={() => { engineRef.current?.debugNight(); closeDebug(); }}
+              onScenario={(id) => { closeDebug(); startScenario(id); }}
+              wings={engineRef.current?.debugWings ?? []}
+              onWing={(id) => { closeDebug(); engineRef.current?.debugWing(id); }}
               onTravel={(place) => { closeDebug(); engineRef.current?.debugTravel(place); }}
               onPlay={(id) => { closeDebug(); engineRef.current?.openGame(id); }}
               onVisit={(kind) => { closeDebug(); engineRef.current?.visitSpot(kind); }}

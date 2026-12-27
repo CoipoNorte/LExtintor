@@ -196,7 +196,7 @@ public/
   sw.js                    # service worker para WebAPK/offline
   icons/                   # iconos every/any + maskable
   screenshots/             # capturas para Chrome
-  images/momo-hero.jpg     # ilustración de la portada
+  images/momo-hero.png     # ilustración antigua (ya no se carga)
   .nojekyll
 deploy.sh                 # despliegue a GitHub Pages (Debian/Linux)
 ```

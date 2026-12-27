@@ -11,8 +11,8 @@ export const CAMP_VISITS: ReadonlyArray<[CampSpotKind, string]> = [
 ];
 
 export function GamePicker({ games, onPlay }: { games: readonly ArcadeId[]; onPlay: (id: ArcadeId) => void }) {
-  return <div className="debug-row">{games.map((id) => <button key={id} type="button" className="pill" onClick={() => onPlay(id)}>{ARCADE_NAMES[id]}</button>)}</div>;
+  return <div className="debug-grid">{games.map((id) => <button key={id} type="button" className="pill" onClick={() => onPlay(id)}>{ARCADE_NAMES[id]}</button>)}</div>;
 }
 export function VisitPicker({ onVisit }: { onVisit: (kind: CampSpotKind) => void }) {
-  return <div className="debug-row">{CAMP_VISITS.map(([kind, name]) => <button key={kind} type="button" className="pill" onClick={() => onVisit(kind)}>{name}</button>)}</div>;
+  return <div className="debug-grid">{CAMP_VISITS.map(([kind, name]) => <button key={kind} type="button" className="pill" onClick={() => onVisit(kind)}>{name}</button>)}</div>;
 }

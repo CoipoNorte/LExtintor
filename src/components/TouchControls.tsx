@@ -40,6 +40,8 @@ interface TouchControlsProps {
   joystickSide?: "left" | "right";
   joystickMode?: JoystickMode;
   layout: LayoutProfile;
+  /** Opacidad de los botones en reposo. */
+  opacity: number;
   disabled?: boolean;
 }
 
@@ -148,6 +150,7 @@ function TouchControls({
   joystickSide = "left",
   joystickMode = "free",
   layout,
+  opacity,
   disabled = false,
 }: TouchControlsProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -165,7 +168,9 @@ function TouchControls({
 
   const isFree = joystickMode === "free";
 
-  const pushVector = (dx: number, dy: number) => {
+  const pushVector = (px: number, py: number) => {
+    // Agrandado, el dedo recorre más; la bola va en medidas de la base.
+    let [dx, dy] = [px / layout.sizes.joystick, py / layout.sizes.joystick];
     const dist = Math.hypot(dx, dy);
     if (dist > STICK_MAX) {
       dx = (dx / dist) * STICK_MAX;
@@ -354,7 +359,7 @@ function TouchControls({
       className="joystick-base pointer-events-none absolute h-[112px] w-[112px] rounded-full opacity-100"
       style={{
         ...stickStyle,
-        transform: "translate(-50%, -50%)",
+        transform: "translate(-50%, -50%)", scale: String(layout.sizes.joystick), opacity: Math.min(1, opacity + 0.1),
         position: isFree ? "fixed" : "absolute",
         zIndex: 2,
       }}
@@ -417,7 +422,7 @@ function TouchControls({
           <div
             ref={zoneRef}
             className="pointer-events-auto absolute z-[1] h-[160px] w-[160px] -translate-x-1/2 -translate-y-1/2 touch-none"
-            style={{ left: `${layout.joystick.x * 100}%`, top: `${layout.joystick.y * 100}%` }}
+            style={{ scale: String(layout.sizes.joystick), left: `${layout.joystick.x * 100}%`, top: `${layout.joystick.y * 100}%` }}
             onPointerDown={(event) => {
               if (disabled || stickId.current !== null || event.button !== 0) return;
               event.preventDefault();
@@ -450,7 +455,7 @@ function TouchControls({
           style={{
             left: `${layout.rescue.x * 100}%`,
             top: `${layout.rescue.y * 100}%`,
-            transform: "translate(-50%, -50%)",
+            transform: "translate(-50%, -50%)", scale: String(layout.sizes.rescue),
           }}
         >
           <div className="relative">
@@ -556,7 +561,7 @@ function TouchControls({
         style={{
           left: `${layout.spray.x * 100}%`,
           top: `${layout.spray.y * 100}%`,
-          transform: "translate(-50%, -50%)",
+          transform: "translate(-50%, -50%)", scale: String(layout.sizes.spray), opacity: spraying || nearHeat ? 1 : opacity,
         }}
         className={cn(
           "spray-btn pointer-events-auto absolute z-[3] grid h-[78px] w-[78px] place-items-center rounded-full",

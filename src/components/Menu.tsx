@@ -99,12 +99,12 @@ export function MenuHeader({ eyebrow, title, subtitle, icon: Icon, tone = "bg-em
 }
 
 export function Tabs<T extends string>({ label, value, onChange, items }: {
-  label: string; value: T; onChange: (value: T) => void; items: Array<{ id: T; label: string }>;
+  label: string; value: T; onChange: (value: T) => void; items: Array<{ id: T; label: string; icon?: IconComponent }>;
 }) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
       {items.map((item) => (
-        <button key={item.id} type="button" role="tab" aria-selected={value === item.id} onClick={() => onChange(item.id)}>{item.label}</button>
+        <button key={item.id} type="button" role="tab" aria-selected={value === item.id} onClick={() => onChange(item.id)}>{item.icon && <item.icon className="h-4 w-4" />}{item.label}</button>
       ))}
     </div>
   );
@@ -311,6 +311,16 @@ export function SliderRow({
       />
       <span className="tabular w-9 text-right font-semibold">{percent}%</span>
     </label>
+  );
+}
+
+/** Tarjeta para ir a otra ventana: dibujo grande, nombre y una pista corta. */
+export function NavCard({ title, note, icon: Icon, tone, onClick }: { title: string; note?: string; icon: IconComponent; tone: string; onClick: () => void }) {
+  return (
+    <button type="button" className="nav-card" onClick={onClick}>
+      <span style={{ background: tone }}><Icon className="h-6 w-6" /></span>
+      <b>{title}</b>{note && <small>{note}</small>}
+    </button>
   );
 }
 

@@ -3,6 +3,17 @@ import * as THREE from "three";
 /** Copia barata: `clone()` modela antes otra esfera o cilindro completo para luego tirarlo. */
 export const copyGeometry = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().copy(geometry);
 
+export type Look = "bark" | "stone" | "marble";
+/** Corteza: 1, 2 o 3 según el eje por el que corre la veta. Piedra, 4. Mármol, 5. */
+function lookCode({ geometry, matrixWorld: { elements: e }, userData }: THREE.Mesh) {
+  if (userData.look === "stone") return 4;
+  if (userData.look === "marble") return 5;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox!;
+  const sides = [max.x - min.x, max.y - min.y, max.z - min.z].map((n, k) => n * Math.hypot(e[k * 4], e[k * 4 + 1], e[k * 4 + 2]));
+  const long = sides.indexOf(Math.max(...sides)) * 4, along = [0, 1, 2].map((k) => Math.abs(e[long + k]));
+  return 1 + along.indexOf(Math.max(...along));
+}
 /**
  * Une miles de piezas de color liso en una sola malla. Escribe directamente en
  * el bloque final: clonar cada pieza y volver a copiarla costaba segundos en
@@ -21,6 +32,8 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
   const normal = new Float32Array(vertices * 3);
   const color = new Float32Array(vertices * 3);
   const index = new Uint32Array(indices);
+  // Material dibujado: corteza, piedra o mármol. Solo si alguna pieza lo pide.
+  const look = meshes.some((mesh) => mesh.userData.look) ? new Float32Array(vertices) : null;
   const turn = new THREE.Matrix3();
   let v = 0;
   let k = 0;
@@ -53,6 +66,7 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
       color[o + 1] = g;
       color[o + 2] = b;
     }
+    if (look && mesh.userData.look) look.fill(lookCode(mesh), v, v + p.count);
     const source = geometry.index;
     if (source) for (let i = 0; i < source.count; i++) index[k++] = source.getX(i) + v;
     else for (let i = 0; i < p.count; i++) index[k++] = v + i;
@@ -62,22 +76,45 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
   merged.setAttribute("position", new THREE.BufferAttribute(position, 3));
   merged.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
   merged.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  if (look) merged.setAttribute("aLook", new THREE.BufferAttribute(look, 1));
   merged.setIndex(new THREE.BufferAttribute(index, 1));
   return merged;
 }
 
+/** Lo que crece cada pieza que comparte plano con otra. Ni se ve ni parpadea. */
+const GAP = 0.0035;
+interface Slab { mesh: THREE.Mesh; box: THREE.Box3; color: number }
+const near = (a: number, b: number) => Math.abs(a - b) < GAP - 0.0005;
 /**
- * Separa caras que caen justo en el mismo plano (una viga a ras de un muro):
- * cada pieza crece un pelo, distinto del de sus vecinas. No se
- * nota, y dos colores dejan de parpadear peleándose por el mismo sitio.
+ * Dos colores en el mismo plano se pelean por él y parpadean (una viga a ras de
+ * un muro, el rótulo dentro de su marco). Dentro de cada elemento, la pieza que
+ * se puso después sobresale lo justo para quedar encima.
  */
-export function unflush(mesh: THREE.Mesh, order: number) {
-  const { geometry, matrixWorld } = mesh;
-  if (!geometry.boundingBox) geometry.computeBoundingBox();
-  const size = geometry.boundingBox!.getSize(new THREE.Vector3());
-  const real = new THREE.Vector3().setFromMatrixScale(matrixWorld).multiply(size);
-  // Las láminas finas ya llevan su altura medida: no se tocan.
-  if (Math.min(real.x, real.y, real.z) < 0.03) return;
-  const grow = 0.0006 + (order % 13) * 0.0013;
-  matrixWorld.scale(new THREE.Vector3(1 + grow / real.x, 1 + grow / real.y, 1 + grow / real.z));
+export function settleFaces(meshes: readonly THREE.Mesh[]) {
+  const done: Slab[] = [], size = new THREE.Vector3(), mid = new THREE.Vector3(), grow = new THREE.Matrix4(), back = new THREE.Matrix4();
+  for (const mesh of meshes) {
+    const { geometry } = mesh;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const box = geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
+    const color = (mesh.material as THREE.MeshLambertMaterial).color.getHex();
+    for (let pass = 0; pass < 4; pass++) {
+      const flush = [false, false, false];
+      for (const other of done) {
+        if (other.color === color || !other.box.intersectsBox(box)) continue;
+        for (let k = 0; k < 3; k++) {
+          const [u, v] = [(k + 1) % 3, (k + 2) % 3];
+          if (Math.min(box.max.getComponent(u), other.box.max.getComponent(u)) - Math.max(box.min.getComponent(u), other.box.min.getComponent(u)) < 0.01) continue;
+          if (Math.min(box.max.getComponent(v), other.box.max.getComponent(v)) - Math.max(box.min.getComponent(v), other.box.min.getComponent(v)) < 0.01) continue;
+          if (near(box.max.getComponent(k), other.box.max.getComponent(k)) || near(box.min.getComponent(k), other.box.min.getComponent(k))) flush[k] = true;
+        }
+      }
+      if (!flush.includes(true)) break;
+      box.getSize(size); box.getCenter(mid);
+      const by = flush.map((on, k) => (on ? 1 + (GAP * 2) / Math.max(size.getComponent(k), 0.004) : 1));
+      grow.makeTranslation(mid.x, mid.y, mid.z).scale(new THREE.Vector3(by[0], by[1], by[2])).multiply(back.makeTranslation(-mid.x, -mid.y, -mid.z));
+      mesh.matrixWorld.premultiply(grow);
+      box.applyMatrix4(grow);
+    }
+    done.push({ mesh, box, color });
+  }
 }

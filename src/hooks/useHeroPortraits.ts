@@ -1,40 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HEROES, type HeroId } from "@/game/hero";
 
-export type HeroPortraits = Record<HeroId, string> | null;
+export type HeroPortraits = Partial<Record<HeroId, string>> | null;
 
-let cache: HeroPortraits = null;
-let pending: Promise<Record<HeroId, string>> | null = null;
+let cache: Partial<Record<HeroId, string>> = {};
+let queue: Promise<unknown> = Promise.resolve();
 
-/** Lazily renders every playable character with its real 3D model, once per session. */
-export function useHeroPortraits(first: HeroId): HeroPortraits {
-  const lead = useRef(first);
-  const [portraits, setPortraits] = useState<HeroPortraits>(cache);
-
+/**
+ * Retratos con el modelo 3D de verdad, una vez por sesión. Al entrar solo se
+ * dibuja el de la portada, y cuando el menú ya responde; los demás esperan a
+ * que se abra el armario (`all`): dibujarlos todos retrasaba el arranque.
+ */
+export function useHeroPortraits(first: HeroId, all: boolean): HeroPortraits {
+  const [portraits, setPortraits] = useState<HeroPortraits>(() => ({ ...cache }));
   useEffect(() => {
-    if (cache) return;
+    const ids = [first, ...(all ? HEROES.map((hero) => hero.id).filter((id) => id !== first) : [])];
+    if (ids.every((id) => cache[id])) return;
     let cancelled = false;
     const run = () => {
-      import("@/game/portrait")
-        .then(async ({ renderHeroPortraits }) => {
-          if (cancelled) return;
-          // Primero el que enseña la portada; los demás, sin estorbar.
-          const ids = HEROES.map((hero) => hero.id).sort((a, b) => Number(b === lead.current) - Number(a === lead.current));
-          pending ??= renderHeroPortraits(ids, (done) => { if (!cancelled) setPortraits(done); });
-          cache = await pending;
-          if (!cancelled) setPortraits(cache);
-        })
-        .catch(() => {
-          /* keep the SVG fallback */
-        });
+      queue = queue.then(async () => {
+        const { renderHeroPortraits } = await import("@/game/portrait");
+        const missing = ids.filter((id) => !cache[id]);
+        if (cancelled || !missing.length) return;
+        await renderHeroPortraits(missing, (done) => { cache = { ...cache, ...done }; if (!cancelled) setPortraits({ ...cache }); return !cancelled; });
+      }).catch(() => { /* se queda el dibujo plano */ });
     };
-    // La portada responde antes de que empiecen los retratos: la espera cuenta desde que el fondo está montado.
-    let handle = window.setTimeout(() => { handle = window.setTimeout(run, 1500); }, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
-  }, []);
-
+    const handle = window.setTimeout(run, all ? 0 : 2500);
+    return () => { cancelled = true; window.clearTimeout(handle); };
+  }, [first, all]);
   return portraits;
 }

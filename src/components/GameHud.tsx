@@ -1,7 +1,7 @@
 import { usePeel } from "./peel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
-import { actLabel, swapLabel, type LayoutProfile } from "@/game/controls";
+import { BUTTONS_AT, actLabel, swapLabel, type LayoutProfile } from "@/game/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
 import type { HudPrefs } from "@/game/storage";
 import { EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS } from "@/game/extinguishers";
@@ -175,6 +175,12 @@ function DuelScore({ duel }: { duel: DuelHud }) {
   );
 }
 
+/** Pega una pieza a su sitio sin que se salga: a la izquierda crece hacia la derecha, y al revés. */
+const pinned = ({ x, y }: { x: number; y: number }) => ({
+  left: `calc(var(--safe-l) + (100% - var(--safe-l) - var(--safe-r)) * ${x.toFixed(3)})`, top: `calc(var(--safe-t) + (100% - var(--safe-t) - var(--safe-b)) * ${y.toFixed(3)})`,
+  transform: `translate(${(-x * 100).toFixed(1)}%, ${(-y * 100).toFixed(1)}%)`,
+});
+
 export default function GameHud({
   hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, onOpenBag, fullscreenSupported, isFullscreen, onToggleFullscreen,
   debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
@@ -204,8 +210,10 @@ export default function GameHud({
   }
 
   const mapWidth = `min(45vw, calc(clamp(112px, 15vw, 140px) * ${(layout.minimapScale * prefs.mapSize).toFixed(3)}))`;
+  // En el edificio van bajo el mapa, salvo que se les haya dado otro sitio.
+  const loose = layout.buttons.x !== BUTTONS_AT.x || layout.buttons.y !== BUTTONS_AT.y;
   const buttons = (
-    <div className="hud-buttons">
+    <div className="hud-buttons" style={{ scale: String(layout.sizes.buttons), transformOrigin: `${layout.buttons.x * 100}% ${layout.buttons.y * 100}%` }}>
       {debugMode && (
         <button type="button" className="hud-btn" onClick={onOpenDebug} aria-label="Abrir menú debug"><BugIcon className="h-3.5 w-3.5" /></button>
       )}
@@ -232,9 +240,10 @@ export default function GameHud({
       )}
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
-      <div className="hud-column" style={{
-        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${prefs.size})`,
-        transform: `scale(${prefs.size})`, ["--hud-alpha" as string]: prefs.opacity,
+      <div className={cn("hud-column", layout.bar.x > 0.5 && "is-right")} style={{
+        ...pinned(layout.bar), transformOrigin: `${layout.bar.x * 100}% ${layout.bar.y * 100}%`,
+        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${(prefs.size * layout.sizes.bar).toFixed(3)})`,
+        transform: `${pinned(layout.bar).transform} scale(${(prefs.size * layout.sizes.bar).toFixed(3)})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (
           <div className="hud-bar">
@@ -257,12 +266,13 @@ export default function GameHud({
         </div>
       </div>
 
-      {scenario ? <div className="hud-corner">{buttons}</div> : (
+      {(scenario || loose) && <div className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
+      {!scenario && (
         <div
           className="hud-map"
           // Respeta el sitio elegido, pero sin salirse por ningún borde.
           style={{
-            ["--map-alpha" as string]: prefs.mapOpacity,
+            ["--map-alpha" as string]: prefs.mapOpacity, ["--hud-alpha" as string]: prefs.opacity,
             left: `clamp(calc(${mapWidth} / 2 + 10px), ${layout.minimap.x * 100}%, calc(100% - ${mapWidth} / 2 - 10px))`,
             top: `clamp(calc(${mapWidth} * 0.4 + 34px), ${layout.minimap.y * 100}%, calc(100% - ${mapWidth} * 0.4 - 34px))`,
           }}
@@ -277,7 +287,7 @@ export default function GameHud({
           >
             <Minimap hud={hud} level={level} heroColor={heroColor} />
           </button>
-          {buttons}
+          {!loose && buttons}
         </div>
       )}
 

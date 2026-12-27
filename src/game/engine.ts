@@ -48,7 +48,8 @@ import type { MusicTheme } from "./music";
 import { showContour } from "./rat";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
-import { copyGeometry, mergeSolid, unflush } from "./mergeSolid";
+import { dressPiece, dressWall } from "./look/materials";
+import { copyGeometry, mergeSolid, settleFaces } from "./mergeSolid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
@@ -58,6 +59,7 @@ import { findPath } from "./level";
 import { pruneEmpty, restWhenHidden } from "./lighten";
 import { SolidGrid } from "./solidGrid";
 import { groundLayers, siteOf } from "./sites";
+import { answers, GUIDES, learn, learnt, lessonOf, moreLines, type GuideId } from "./sites/lessons";
 import { ZONE_INTROS } from "./zoneIntro";
 import { markZone, zoneSeen } from "./storage";
 import { SiteLife, type LoungePose } from "./sites/siteLife";
@@ -696,6 +698,8 @@ const AGENT_TIPS: Record<ExtinguisherType, string> = {
 };
 const FLAT_KINDS: ReadonlySet<string> = new Set(["blanket", "quilt", "court", "tent", "cabin", "lodge", "snailtrack", "plot"]);
 const FLAT_LIFT = 0.06;
+/** Entre una losa pintada y la de debajo: menos, y de lejos parpadean. */
+const LAYER = 0.0046;
 const GRAVITY = -9.5;
 /** Distancia (m) a la que dejan de oírse los pasos ajenos y el fuego. */
 const STEP_HEARING = 2.4;
@@ -1058,6 +1062,9 @@ export class GameEngine {
   private shake = 0;
   private zoomPunch = 0;
   private pinchScale = 1;
+  /** Acercamiento elegido en los ajustes; 1 encuadra una habitación. */
+  private closeness = 1;
+  setCloseness(value: number) { this.closeness = value; }
   private pinchPointers = new Map<number, { x: number; y: number }>();
   private pinchDistance = 0;
   private pinchAbort = new AbortController();
@@ -1525,7 +1532,7 @@ export class GameEngine {
       if (level.outside) buildWildGround(b, g, { ...level, bare: [...(level.bare ?? []), ...ground.map(([x, z, w, d]) => ({ x, z, w: w * 0.86, d: d * 0.86 }))] });
       const layers = groundLayers(ground);
       ground.forEach(([x, z, w, d, color, round], i) => {
-        const y = 0.016 + layers[i] * 0.003;
+        const y = 0.016 + layers[i] * LAYER;
         const disc = (dx: number, dz: number, dw: number, dd: number) => { const m = b.taper(g, x + dx, y - 0.004, z + dz, 0.5, 0.5, 0.008, color, dw > 4 ? 48 : 20); m.scale.set(dw, 1, dd); m.castShadow = false; };
         if (round) { disc(0, 0, w, d); return; }
         // Al aire libre el asfalto y las losas acaban en curva, no en pico.
@@ -1534,7 +1541,7 @@ export class GameEngine {
         b.flat(g, x, y, z, w - r * 2, d, color); b.flat(g, x, y, z, w, d - r * 2, color);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) disc(sx * (w / 2 - r), sz * (d / 2 - r), r * 2, r * 2);
       });
-      if (level.outside) for (const { patch: [x, z, w, d, color], of } of longerGround(ground, level)) b.flat(g, x, 0.016 + layers[of] * 0.003, z, w, d, color);
+      if (level.outside) for (const { patch: [x, z, w, d, color], of } of longerGround(ground, level)) b.flat(g, x, 0.016 + layers[of] * LAYER, z, w, d, color);
     } else if (scenario) {
       this.buildScenarioGround();
     } else {
@@ -1557,7 +1564,8 @@ export class GameEngine {
       }
       b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
       b.box(g, wall.x, tall + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
-      if (level.paper && tall === wallH) {
+      dressWall(b, g, wall, tall, this.elegant ? { style: "marble" } : level.dress ?? (cabin && !level.paper ? { style: "wood" } : undefined), level.palette.wallTrim, from);
+      if (level.paper && (tall === wallH || !!level.dress)) {
         const side = wall.d > wall.w, sheet = new THREE.Group();
         sheet.position.set(wall.x + (side ? wall.w / 2 + 0.004 : 0), 0, wall.z + (side ? 0 : wall.d / 2 + 0.004));
         sheet.rotation.y = side ? Math.PI / 2 : 0;
@@ -1570,6 +1578,7 @@ export class GameEngine {
       if (item.kind === "ball" || wild && GIANT_KINDS.has(item.kind)) continue;
       const from = g.children.length;
       buildFurniture(b, g, item, level.seed);
+      dressPiece(g, item.kind, from);
       // Lo que se extiende en el suelo va por encima de la última losa del camino.
       if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
       this.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree");
@@ -3539,7 +3548,14 @@ export class GameEngine {
       originals.push(object);
     });
     for (const mesh of originals) mesh.parent?.remove(mesh);
-    solid.forEach((mesh, i) => { if (mesh.userData.paint === undefined) unflush(mesh, i); });
+    // Cada elemento resuelve sus roces; los muros, entre todos.
+    const elements = new Map<string, THREE.Mesh[]>();
+    for (const mesh of solid) {
+      if (mesh.userData.paint !== undefined || mesh.userData.element === undefined) continue;
+      const list = elements.get(mesh.userData.element);
+      if (list) list.push(mesh); else elements.set(mesh.userData.element, [mesh]);
+    }
+    for (const list of elements.values()) settleFaces(list);
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
     const tile = this.level.brooks || this.level.outside ? 17 : 0;
@@ -3958,7 +3974,7 @@ export class GameEngine {
     const npc = this.makeNpc(spot, undefined, undefined, look);
     npc.name = name;
     npc.job = job[0].toUpperCase() + job.slice(1);
-    npc.lines = lines;
+    npc.lines = [...lines, ...moreLines(name)];
     return npc;
   }
 
@@ -5178,6 +5194,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.emitHud(); return; }
     if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
@@ -6423,6 +6440,33 @@ export class GameEngine {
   }
 
   /** Hablar con un conejo del centro o del campamento. */
+  /** «¿Y si…?»: lo que esa persona sabe enseñar. */
+  private lessonOption(name: string) {
+    const lesson = lessonOf(plainName(name), !this.site);
+    return lesson ? [{ id: `learn:${lesson.guide}:0`, label: GUIDES[lesson.guide].ask }] : [];
+  }
+  /** Una guía paso a paso y su pregunta. La primera vez que se acierta, monedas. */
+  private teach(npc: GameNpc, optionId: string) {
+    const [, id, at] = optionId.split(":") as [string, GuideId, string];
+    const guide = GUIDES[id];
+    if (!guide) return;
+    const bye = { id: "close", label: "¡Gracias!" };
+    const say = (text: string, options: Array<{ id: string; label: string }>) => this.openScenarioDialogue(npc, npc.name, text, options);
+    if (at === "ask") { say(guide.quiz, answers(id).map(({ ok, label }) => ({ id: `learn:${id}:${ok ? "yes" : "no"}`, label }))); return; }
+    if (at === "no") { say(`Casi. ${guide.why}`, [{ id: `learn:${id}:ask`, label: "A ver, otra vez" }, bye]); return; }
+    if (at === "yes") {
+      const first = learn(id), known = learnt().size, total = Object.keys(GUIDES).length;
+      audio.sfx("clear", 0.7);
+      this.cheer = Math.max(this.cheer, 1.6);
+      if (first) { this.coins.add(4); this.callbacks.onToast(`Aprendiste: ${guide.title}. ${known} de ${total} guías. +${coinsText(4)}.`, "good"); }
+      say(`¡Eso es! ${guide.why}`, [bye]);
+      return;
+    }
+    const step = Number(at) || 0;
+    const open = step === 0 ? `${lessonOf(plainName(npc.name), !this.site)?.open ?? "Te cuento."} ` : "";
+    say(open + guide.steps[step], [step + 1 < guide.steps.length ? { id: `learn:${id}:${step + 1}`, label: "¿Y después?" } : { id: `learn:${id}:ask`, label: "Ponme a prueba" }, { id: "close", label: "Otro día sigo" }]);
+  }
+
   private talkToScenarioRabbit(npc: GameNpc) {
     this.actionCooldown = 0.4;
     this.resetInput();
@@ -6514,7 +6558,7 @@ export class GameEngine {
         ...this.careOptions(npc.name),
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
-        ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" },
+        ...this.shopOptions(npc.name), ...this.lessonOption(npc.name), { id: "wild-more", label: "Cuéntame más" },
         ...(npc.name === this.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
       return;
@@ -6560,7 +6604,7 @@ export class GameEngine {
     const talkIndex = this.camperTalks.get(npc.id) ?? 0;
     this.camperTalks.set(npc.id, talkIndex + 1);
     this.scenarioTipIndex += 1;
-    this.openScenarioDialogue(npc, npc.name, pool[talkIndex % pool.length]);
+    this.openScenarioDialogue(npc, npc.name, pool[talkIndex % pool.length], [...this.lessonOption(npc.name), { id: "close", label: "¡Hasta luego!" }]);
   }
 
   private makeScenarioHole(x: number, z: number): THREE.Group {
@@ -7487,6 +7531,9 @@ export class GameEngine {
     this.updateStairState();
     this.emitHud();
   }
+  /** Cualquier interior del mapa actual, para probarlo sin andar hasta allí. */
+  get debugWings(): Array<{ id: string; name: string }> { return Object.entries((this.scenarioId && siteOf(this.scenarioId)?.wings) || {}).map(([id, wing]) => ({ id, name: wing.name })); }
+  debugWing(id: string | null) { if (this.scenarioId && siteOf(this.scenarioId)) this.changePlace("site", null, id); }
   debugTravel(place: "camp" | "cabin" | "meadow") {
     if (!this.scenarioId || this.site || this.place === place) return;
     this.debugCalmCamp();
@@ -8345,9 +8392,10 @@ export class GameEngine {
       let span: number;
       // Una sala (6.5 × 6.5) ocupa unas 7 unidades de alto y 9 de ancho en
       // esta vista: se encuadra una habitación con un poco de las vecinas.
-      if (portrait) span = 7.9;
-      else if (landscapeMobile) span = 7.0;
-      else span = 7.2;
+      if (portrait) span = 7.5;
+      else if (landscapeMobile) span = 6.6;
+      else span = 6.7;
+      span /= this.closeness;
       // Entre gigantes hace falta ver un poco más lejos.
       if (this.place === "ancient") span *= 1.28;
       halfH = portrait ? span / 2 / aspect : span / 2;

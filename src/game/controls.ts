@@ -16,9 +16,20 @@ export interface LayoutProfile {
   spray: LayoutPoint;
   rescue: LayoutPoint;
   minimap: LayoutPoint;
+  /** Barra de datos y botones de arriba: 0 pega a un borde y 1 al otro. */
+  bar: LayoutPoint;
+  buttons: LayoutPoint;
   /** Escala del minimapa (0.6 a 1.8). */
   minimapScale: number;
+  /** Tamaño de cada pieza (0.6 a 2): en una tableta conviene agrandarlas. */
+  sizes: LayoutSizes;
 }
+export type SizedKey = "joystick" | "spray" | "rescue" | "bar" | "buttons";
+export type LayoutSizes = Record<SizedKey, number>;
+export const SIZE_LIMITS = [0.6, 2] as const;
+export const DEFAULT_SIZES: LayoutSizes = { joystick: 1, spray: 1, rescue: 1, bar: 1, buttons: 1 };
+/** Sitio de fábrica de la barra (izquierda) y los botones (derecha). */
+export const BAR_AT: LayoutPoint = { x: 0, y: 0 }, BUTTONS_AT: LayoutPoint = { x: 1, y: 0 };
 
 export type LayoutMap = Record<Orientation, LayoutProfile>;
 
@@ -27,6 +38,7 @@ export const DEFAULT_PORTRAIT_LAYOUT: LayoutProfile = {
   spray: { x: 0.84, y: 0.8 },
   rescue: { x: 0.84, y: 0.58 },
   minimap: { x: 0.85, y: 0.12 },
+  bar: BAR_AT, buttons: BUTTONS_AT, sizes: DEFAULT_SIZES,
   minimapScale: 1,
 };
 
@@ -35,6 +47,7 @@ export const DEFAULT_LANDSCAPE_LAYOUT: LayoutProfile = {
   spray: { x: 0.9, y: 0.7 },
   rescue: { x: 0.9, y: 0.47 },
   minimap: { x: 0.92, y: 0.14 },
+  bar: BAR_AT, buttons: BUTTONS_AT, sizes: DEFAULT_SIZES,
   minimapScale: 1,
 };
 
@@ -89,11 +102,11 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
   return Math.min(max, Math.max(min, value));
 }
 
-function readPoint(raw: unknown, fallback: LayoutPoint): LayoutPoint {
+function readPoint(raw: unknown, fallback: LayoutPoint, edge = 0.05): LayoutPoint {
   const p = (raw ?? {}) as Partial<LayoutPoint>;
   return {
-    x: clamp(p.x, 0.05, 0.95, fallback.x),
-    y: clamp(p.y, 0.05, 0.95, fallback.y),
+    x: clamp(p.x, edge, 1 - edge, fallback.x),
+    y: clamp(p.y, edge, 1 - edge, fallback.y),
   };
 }
 
@@ -104,6 +117,9 @@ export function sanitizeLayout(raw: unknown, fallback: LayoutProfile): LayoutPro
     spray: readPoint(r.spray, fallback.spray),
     rescue: readPoint(r.rescue, fallback.rescue),
     minimap: readPoint(r.minimap, fallback.minimap),
+    bar: readPoint(r.bar, fallback.bar, 0),
+    buttons: readPoint(r.buttons, fallback.buttons, 0),
+    sizes: Object.fromEntries(Object.entries(fallback.sizes).map(([key, size]) => [key, clamp(r.sizes?.[key as SizedKey], SIZE_LIMITS[0], SIZE_LIMITS[1], size)])) as LayoutSizes,
     minimapScale: clamp(r.minimapScale, 0.6, 1.8, fallback.minimapScale),
   };
 }

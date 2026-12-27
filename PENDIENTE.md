@@ -17,7 +17,7 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 
 ## C. Centro y ciudad
 - [ ] (Hechas dos tiendas grandes por barrio y cuatro en el Laboratorio; se pueden sumar más.) Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
-- [ ] Manzanas y plazas interconectadas también fuera del centro.
+- [x] (0.83) Manzanas y plazas interconectadas también fuera del centro.
 - [x] (0.81) Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
 
 ## D. Actividades
@@ -42,7 +42,7 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 # 0.69: queda por mirar
 
 - [ ] Personajes nuevos a mano en el iPad: fluidez con muchos vecinos (cada uno tiene un tercio más de triángulos que en la 0.68).
-- [ ] Las imágenes de la ficha de instalación (`public/screenshots`) y `public/images/momo-hero.png` aún muestran al Momo ratón.
+- [x] (0.83) Las imágenes de la ficha de instalación (`public/screenshots`) y `public/images/momo-hero.png` aún muestran al Momo ratón.
 
 # 0.70: contorno de los jugables (pedido el 27-12-2026)
 - [x] Sin líneas en los personajes jugables, de serie. Opción «Contorno del personaje» en Ambientación, solo por fuera de la silueta.
@@ -279,6 +279,42 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 ## Decidido (24-12-2026)
 
 - Los cuatro mapas están abiertos desde el principio.
+
+## Pedido del 27-12-2026 (noche, 6): puestos, comida, animaciones y piano
+- [ ] Alguien atiende cada puesto: se interactúa hablando con esa persona.
+- [ ] Movimiento suave de cámara al hablar, para ver bien a quien habla y lo que se come o se hace.
+- [ ] Comer: la comida no se ve. Encontrar la causa y arreglarlo.
+- [ ] Animaciones mejores y más claras en todas las acciones.
+- [ ] Listas de opciones en vertical, a la derecha, cuando son muchas (canciones del piano y demás).
+- [ ] Canciones propias inspiradas en el periodo clásico de Final Fantasy, Pokémon, Sonic y Mega Man (originales, sin copiar melodías).
+- [ ] Seguir poblando de elementos.
+
+## Pedido del 27-12-2026 (noche, 5): vecinos de paso que enseñan
+- [x] (0.83) Más diálogos propios para quienes deambulan y ambientan cada lugar.
+- [x] (0.83) Tutoriales, instrucciones y enseñanzas: prevención, cuidado y cómo actuar.
+- [x] (0.83) Cuidado del ambiente, agua, residuos, prevención de riesgos y contaminación.
+- [x] (0.83) Cómo actuar ante focos y catástrofes.
+- [x] (0.83) Más personalidad y otros detalles propios.
+
+## Pedido del 27-12-2026 (noche, 4): cámara, HUD y menús
+- [x] (0.83) Cámara inicial más cerca: que se vea una habitación completa a la vez.
+- [x] (0.83) HUD translúcido por defecto, con opacidad ajustable.
+- [x] (0.83) Más opciones para mover y dimensionar elementos del HUD (sobre todo en iPad).
+- [ ] (0.83: pausa, mochila, ajustes y pruebas; falta la lista vertical de opciones) Menús más completos, intuitivos y fáciles de navegar.
+- [x] (0.83) Mochila con tarjetas, bonita y ordenada.
+- [x] (0.83) Menú de depuración ordenado por secciones.
+
+## Pedido del 27-12-2026 (noche, 3): materiales, parpadeo, Metro e icono
+- [x] (0.83) Texturas rústicas donde toca: troncos con corteza y anillos, murallas de piedra.
+- [x] (0.83) Mármol y paredes elegantes con decorados (molduras, zócalos, veta).
+- [x] (0.83) Lo que no es rústico ni elegante, plano.
+- [x] (0.83) Papel tapiz como opción en las paredes.
+- [ ] (0.83: separación automática por elemento; medido Forestal 22→0 y Laboratorio 3→0; faltan Centro, Gasolinera y un camión de la Fundidora) Elementos gráficos que se solapan y parpadean: encontrarlos en todos los mapas y separarlos.
+- [x] (ya estaba: boca en [12,8; 13,4], comprobada con captura) Metro en el Laboratorio, para llegar desde el Centro y los demás mapas.
+- [ ] Interconectar las zonas entre sí (Metro, bus y caminos).
+- [ ] (0.83: arranque de 39 a 20 s en desarrollo) Juego optimizado y profesional: medir y aligerar.
+- [x] (0.83) Icono nuevo (favicon) e imágenes de instalación al día.
+- [x] (0.83) El icono, como imagen de carga mientras arranca el juego.
 
 ## Corrección del 27-12-2026 (noche): texturas (manda sobre lo anterior)
 - [x] (0.82) Suelos de todos los mapas como los del Forestal, con sus detalles característicos (manchas, bordes, piedritas, hierba).

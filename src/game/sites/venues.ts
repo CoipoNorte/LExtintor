@@ -1,6 +1,6 @@
 import type { ArcadeId } from "../arcade";
 import type { ExtinguisherType, FireType } from "../extinguishers";
-import type { FurnitureKind } from "../level";
+import type { FurnitureKind, LevelDef } from "../level";
 import type { ScenarioDef } from "../scenarios";
 import type { SiteVisitor } from "./gasCast";
 import type { Wing } from "./index";
@@ -199,6 +199,13 @@ function floorOf(v: VenueLook, { w = 16, d = 12, floor = "tile", rug }: Room): P
   out.push([0, d / 2 - 1, 3.2, 1.8, v.board], [0, d / 2 - 1, 2.8, 1.4, "#fff6e4"]);
   return out;
 }
+/** Muros de cada local: piedra o tabla en los rústicos, papel tapiz en los acogedores; el resto, pintura lisa. */
+const RUSTIC: Record<string, "stone" | "wood"> = { bodegas: "stone", cobres: "stone", museo: "stone", pension: "wood", posada: "wood", conejario: "wood", muebleria: "wood", biblioteca: "wood" };
+const TAPESTRY: Record<string, readonly [motif: string, ink: string]> = {
+  cafeteria: ["zocalo", "#c98f5c"], floreria: ["hojas", "#b9d48f"], grulla: ["ondas", "#f0b8c0"], cine: ["rayas", "#d2b4dc"], galeria: ["lunares", "#f5b8a8"], residencial: ["ondas", "#eebc98"],
+  helados: ["lunares", "#f5b6cb"], especias: ["ondas", "#f0c070"], segunda: ["hojas", "#a5d8bd"], corchea: ["rayas", "#eccadb"], pizzeria: ["rayas", "#f3c9a4"], arcadia: ["lunares", "#b3a8ec"],
+};
+const finishOf = ({ id }: VenueLook): Partial<Pick<LevelDef, "dress" | "paper">> => RUSTIC[id] ? { dress: { style: RUSTIC[id] } } : TAPESTRY[id] ? { dress: { style: "paper" }, paper: { motif: TAPESTRY[id][0], ink: TAPESTRY[id][1] } } : {};
 export function venueWing(v: VenueLook, visitors: SiteVisitor[]): Wing {
   const room = ROOMS[v.id];
   const { w = 16, d = 12, keeper = [0, -d / 2 + 2.8] } = room;
@@ -213,7 +220,7 @@ export function venueWing(v: VenueLook, visitors: SiteVisitor[]): Wing {
       wing: v.id, name: v.name, seed: 0x7100 + LOOKS.indexOf(v), w, d, walls: [], pieces: room.pieces, start: { x: 0, z: d / 2 - 2 },
       zones: [[v.name, -w / 2, w / 2, -d / 2, d / 2 - 3, v.floor[1]], ["Entrada", -3, 3, d / 2 - 3, d / 2, "#fff6e4"]],
       spots: [[-2.2, 1.6], [2.2, 1.6], room.browse ?? [-2.4, -1.4], ...(room.crowd ?? [])], stations,
-    }); return room.flat ? withHomeDoor(level, ...room.flat) : level; },
+    }); Object.assign(level, finishOf(v)); return room.flat ? withHomeDoor(level, ...room.flat) : level; },
     plan: { open: room.open, perRound: 2, hazards, spills: [], cut: { kinds: ["panel", "coffeebar", "vending", "serverbank", "pcdesk", "arcadebox", "projector", "freezer"], label: "Cortar la corriente", done: "¡Sin corriente!", lesson: "Primero se corta. Después se apaga." }, lessons: LESSONS, uses: { ...USES, ...room.uses } },
   };
 }

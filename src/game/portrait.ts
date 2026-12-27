@@ -7,7 +7,7 @@ import { createHero, HERO_CLOSE_UP, type HeroId } from "./hero";
  * Uses one short-lived WebGL context that is released immediately after.
  * Entre uno y otro devuelve el control: la portada no se queda congelada.
  */
-export async function renderHeroPortraits(skins: HeroId[], onFirst?: (done: Record<HeroId, string>) => void, size = 384): Promise<Record<HeroId, string>> {
+export async function renderHeroPortraits(skins: HeroId[], onEach?: (done: Record<HeroId, string>) => boolean, size = 384): Promise<Record<HeroId, string>> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
@@ -46,7 +46,7 @@ export async function renderHeroPortraits(skins: HeroId[], onFirst?: (done: Reco
       out[skin] = renderer.domElement.toDataURL("image/png");
       scene.remove(rig.root);
       rig.dispose();
-      if (skin === skins[0]) onFirst?.({ ...out });
+      if (onEach?.({ ...out }) === false) break;
       await new Promise((next) => setTimeout(next, 120));
     }
   } finally {

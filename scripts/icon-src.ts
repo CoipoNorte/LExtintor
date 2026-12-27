@@ -47,9 +47,10 @@ export function renderMomoFace(size: number, maskable: boolean): string {
   const ctx = out.getContext("2d")!;
   const r = size * (maskable ? 0 : 0.22);
 
-  const bg = ctx.createLinearGradient(0, 0, size, size);
-  bg.addColorStop(0, "#35596f");
-  bg.addColorStop(1, "#22384b");
+  const bg = ctx.createRadialGradient(size / 2, size * 0.46, size * 0.08, size / 2, size * 0.5, size * 0.78);
+  bg.addColorStop(0, "#ffd98a");
+  bg.addColorStop(0.45, "#f58a45");
+  bg.addColorStop(1, "#c23d2c");
   ctx.fillStyle = bg;
   if (r > 0) {
     ctx.beginPath();
@@ -61,15 +62,18 @@ export function renderMomoFace(size: number, maskable: boolean): string {
     ctx.closePath();
     ctx.fill();
   } else {
-    ctx.fillRect(0, 0, size, size);
+    ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.fill();
   }
 
-  // Warm glow behind the head.
-  const glow = ctx.createRadialGradient(size / 2, size * 0.46, size * 0.05, size / 2, size * 0.5, size * 0.55);
-  glow.addColorStop(0, "rgba(255, 214, 140, 0.38)");
-  glow.addColorStop(1, "rgba(255, 214, 140, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, size, size);
+  ctx.clip();
+  // Rayos de sol y una loma verde: rescate y bosque en un vistazo.
+  ctx.fillStyle = "rgba(255, 236, 170, 0.28)";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.13;
+    ctx.beginPath(); ctx.moveTo(size / 2, size * 0.5); ctx.arc(size / 2, size * 0.5, size, a, a + Math.PI / 12); ctx.fill();
+  }
+  ctx.fillStyle = "#5f9a4c"; ctx.beginPath(); ctx.ellipse(size * 0.5, size * 1.08, size * 0.74, size * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#7fbf5e"; ctx.beginPath(); ctx.ellipse(size * 0.3, size * 1.1, size * 0.52, size * 0.26, 0, 0, Math.PI * 2); ctx.fill();
 
   const scale = maskable ? 0.76 : 1.06;
   const dw = size * scale;
@@ -78,8 +82,18 @@ export function renderMomoFace(size: number, maskable: boolean): string {
   const dy = (size - dh) / 2 + size * (maskable ? 0.01 : 0.02);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  // Contorno claro de pegatina: la cara se lee también en la pestaña.
+  const line = document.createElement("canvas"); line.width = line.height = size;
+  const lc = line.getContext("2d")!; lc.imageSmoothingQuality = "high"; lc.drawImage(source, dx, dy, dw, dh);
+  lc.globalCompositeOperation = "source-in"; lc.fillStyle = "#fff6e4"; lc.fillRect(0, 0, size, size);
+  const edge = size * (size < 64 ? 0.03 : 0.02);
+  for (let i = 0; i < 32; i++) ctx.drawImage(line, Math.cos((i / 32) * Math.PI * 2) * edge, Math.sin((i / 32) * Math.PI * 2) * edge);
   ctx.drawImage(source, dx, dy, dw, dh);
 
+  if (maskable) {
+    // La loma tapa el corte del retrato.
+    ctx.fillStyle = "#7fbf5e"; ctx.beginPath(); ctx.ellipse(size * 0.5, size * 1.14, size * 0.8, size * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  }
   rig.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
