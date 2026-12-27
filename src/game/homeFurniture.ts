@@ -54,8 +54,19 @@ const homefit: Build = (b, g, f) => {
   }
 };
 const homerug: Build = (b, g, f) => {
-  const tones = [["#c9574a", "#f0dcb4", "#5f8a9a", "#f7c64f"], ["#6f9c4e", "#dcead0", "#4f7a3a", "#f4a6b8"], ["#b8733d", "#f2dcc2", "#7a4b35", "#e0b15a"]][f.variant % 3];
+  const tones = [["#c9574a", "#f0dcb4", "#5f8a9a", "#f7c64f"], ["#6f9c4e", "#dcead0", "#4f7a3a", "#f4a6b8"], ["#b8733d", "#f2dcc2", "#7a4b35", "#e0b15a"],
+    ["#3f6f9a", "#f2c14e", "#4f86b5", "#fff6e4"], ["#7a4f36", "#f2e0c4", "#a87a54", "#4f3022"], ["#8fdbe6", "#ffffff", "#4fb0c0", "#d8f6fa"], ["#a8b86a", "#5f7a3a", "#c4d08a", "#e0e6b4"], ["#f7b6c8", "#fff6e4", "#8a5a42", "#bfe8d4"], ["#3a3d44", "#f7f4ea", "#d9483b", "#f7f4ea"]][f.variant % 9];
   for (let i = 0; i < 4; i++) { const k = 1 - i * 0.24; b.soft(g, 0, 0.02 + i * 0.004, 0, f.w * k, 0.018, f.d * k, tones[i], 0.008).castShadow = false; }
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.box(g, s * (f.w / 2 + 0.05), 0.02, (i / 8 - 0.5) * (f.d - 0.12), 0.1, 0.012, 0.04, tones[1], false);
 };
+/** Papel mural sobre una pared de `long` metros mirando a +z. Relieve de milímetros y color liso. */
+export function hangPaper(b: Builder, g: THREE.Object3D, motif: string, ink: string, long: number, high: number) {
+  if (motif === "rayas") for (let x = -long / 2 + 0.3; x < long / 2 - 0.1; x += 0.6) b.box(g, x, high / 2, 0, 0.26, high - 0.04, 0.012, ink, false);
+  else if (motif === "zocalo") { b.box(g, 0, high * 0.22, 0, long, high * 0.44, 0.02, ink, false); b.box(g, 0, high * 0.45, 0, long, 0.05, 0.04, "#fff8ea", false); }
+  else for (let i = 0, x = -long / 2 + 0.35; x < long / 2 - 0.2; x += 0.7, i++) for (let y = 0.3 + (i % 2) * 0.24; y < high - 0.12; y += 0.48) {
+    if (motif === "lunares") b.taper(g, x, y, 0, 0.075, 0.075, 0.012, ink, 14).rotation.x = Math.PI / 2;
+    else if (motif === "ondas") for (const s of [-1, 1]) b.box(g, x + s * 0.1, y, 0, 0.24, 0.045, 0.012, ink, false).rotation.z = s * -0.5;
+    else if (motif === "hojas") for (const s of [-1, 1]) { const leaf = b.taper(g, x + s * 0.07, y + 0.04, 0, 0.07, 0.07, 0.012, ink, 10); leaf.rotation.set(Math.PI / 2, s * 0.7, 0); leaf.scale.x = 0.5; }
+  }
+}
 export const HOME_FURNITURE: Partial<Record<FurnitureKind, Build>> = { homefit, homerug };

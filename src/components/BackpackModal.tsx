@@ -78,7 +78,7 @@ export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud
               ? <ul className="bag-list">{perks.map(({ id, token, label, kind }) => <li key={id}><TokenIcon id={token} className="h-6 w-6" />{label}{kind === "pin" && purse.pin === token ? " (puesta)" : ""}</li>)}</ul>
               : <p className="set-note px-1">Todavía nada. Hay insignias y ventajas que se quedan contigo.</p>}
           </MenuSection>
-          <p className="flex items-center gap-2 px-1.5 text-[14px] font-bold"><span className="hud-coins"><i aria-hidden="true" /></span>{saved.coins} {saved.coins === 1 ? "moneda" : "monedas"} para el casino del edificio</p>
+          <p className="flex items-center gap-2 px-1.5 text-[14px] font-bold"><span className="hud-coins"><i aria-hidden="true" /></span>{saved.coins} {saved.coins === 1 ? "moneda" : "monedas"}: sirven en las tiendas que no piden emblemas y en el casino</p>
         </div>
       )}
       {tab === "album" && (

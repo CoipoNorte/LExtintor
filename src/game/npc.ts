@@ -501,7 +501,7 @@ const HELMET = lathe([[1, 0], [1.01, 0.18], [0.95, 0.48], [0.81, 0.74], [0.56, 0
 const BRIM = lathe([[0.9, -0.05], [1.12, -0.07], [1.27, -0.13], [1.31, -0.09], [1.27, -0.03], [1.13, 0.03], [0.9, 0.06]]);
 
 /** Gorro o casco de uniforme. Sustituye al accesorio de cabeza del personaje. */
-function addUniform(add: Add, costume: RabbitCostume) {
+function addUniform(add: Add, costume: RabbitCostume, [shell, rim]: readonly [string, string] = ["#c9402f", "#a53022"]) {
   if (costume === "cocinero") {
     add(drum, "#f7f4ea", [0, 0.86, 0.005], [0.165, 0.11, 0.155]);
     for (const [x, z] of [[-0.09, 0.03], [0.09, 0.03], [0, -0.07], [0, 0.08]]) add(sphere, "#fffdf6", [x, 0.955, z], [0.11, 0.085, 0.1]);
@@ -515,10 +515,10 @@ function addUniform(add: Add, costume: RabbitCostume) {
     add(box, "#c1272d", [0, 0.865, 0.181], [0.1, 0.035, 0.03], [-0.55, 0, 0]);
   } else if (costume === "overol") {
     // Casco de cuero como el de Momo: banda, ala que baja por detrás, nervios y escudo.
-    add(HELMET, "#c9402f", [0, 0.768, 0.005], [0.225, 0.2, 0.212], [-0.05, 0, 0]);
+    add(HELMET, shell, [0, 0.768, 0.005], [0.225, 0.2, 0.212], [-0.05, 0, 0]);
     add(drum, "#263c50", [0, 0.785, 0.005], [0.232, 0.03, 0.218], [-0.05, 0, 0]);
-    add(BRIM, "#a53022", [0, 0.772, -0.02], [0.225, 0.225, 0.236], [-0.13, 0, 0]);
-    for (const a of [-0.84, -0.42, 0, 0.42, 0.84]) add(arc, "#a53022", [0, 0.8, 0.004], a ? [0.216, 0.174, 0.12] : [0.218, 0.182, 0.24], [0, Math.PI / 2 + a, 0]);
+    add(BRIM, rim, [0, 0.772, -0.02], [0.225, 0.225, 0.236], [-0.13, 0, 0]);
+    for (const a of [-0.84, -0.42, 0, 0.42, 0.84]) add(arc, rim, [0, 0.8, 0.004], a ? [0.216, 0.174, 0.12] : [0.218, 0.182, 0.24], [0, Math.PI / 2 + a, 0]);
     add(sphere, "#263c50", [0, 0.862, 0.202], [0.064, 0.07, 0.024], [-0.45, 0, 0]);
     add(dot, "#f5d25a", [0, 0.856, 0.224], [0.026, 0.026, 0.01], [-0.45, 0, 0]);
     add(dot, "#f5d25a", [0.003, 0.882, 0.214], [0.013, 0.028, 0.009], [-0.45, 0, -0.16]);
@@ -672,7 +672,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   addGear(add, hand, l);
   // Los campistas llevan su propio sombrero; el resto de uniformes manda.
   if (costume && costume !== "campero" && costume !== "lentes") {
-    addUniform(addHead, costume);
+    addUniform(addHead, costume, l.helmet);
   }
   else addHeadgear(addHead, l);
 

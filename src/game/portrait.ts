@@ -31,7 +31,7 @@ export async function renderHeroPortraits(skins: HeroId[], onFirst?: (done: Reco
   const out = {} as Record<HeroId, string>;
   try {
     for (const skin of skins) {
-      const rig = createHero(false, skin);
+      const rig = createHero(false, skin, null);
       rig.root.scale.setScalar(HERO_CLOSE_UP);
       rig.marker.visible = false;
       rig.root.rotation.y = 0.42;

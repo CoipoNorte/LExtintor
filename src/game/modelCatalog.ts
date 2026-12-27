@@ -37,7 +37,7 @@ export interface CatalogGroup { id: string; label: string; items: CatalogItem[] 
 const SPEED: Partial<Record<StageAction, number>> = { walk: 0.4, run: 1 };
 
 export function heroModel(id: HeroId, mobile: boolean): StageModel {
-  const rig = createHero(mobile, id);
+  const rig = createHero(mobile, id, null);
   rig.root.scale.setScalar(HERO_CLOSE_UP);
   rig.marker.visible = false;
   return {

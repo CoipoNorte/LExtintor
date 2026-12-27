@@ -1,7 +1,7 @@
 /**
- * El casino de la planta noble. Las monedas son de mentira y no salen del
- * juego: se ganan apagando focos en los pisos 21 al 30 y solo sirven para
- * la ruleta y las tragaperras.
+ * El casino de la planta noble y la bolsa de monedas. Son de mentira y no salen
+ * del juego: se ganan apagando focos (más en los pisos 21 al 30), cuidando y
+ * jugando, y pagan en las tiendas que no piden emblemas, la ruleta y las tragaperras.
  */
 export const COINS_KEY = "raton-bombero:coins:v1";
 export const STAKES = [1, 2, 5, 10] as const;

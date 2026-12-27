@@ -195,6 +195,8 @@ export function plantMeadow(level: LevelDef) {
   PLOTS.forEach((p, i) => spot("plot", p.x, p.z, [1.7, 1.1, 0.25], 1.5, { variant: i }));
   TOOL_STANDS.forEach((p, i) => spot("tools", p.x, p.z, [0.6, 0.6, 0.4], 0.9, { variant: i }));
   plant.solids.push({ ...GARDEN_HOST, r: 1 });
+  // Los atrapasueños de Flora, alrededor de su huerto.
+  for (const [i, [x, z]] of ([[18.4, 61.2], [18.2, 64.8], [29.4, 62], [29.2, 67.4]] as const).entries()) spot("dreamhoop", x, z, [0.7, 0.5, 1.8], 0.9, { variant: i });
   spot("quilt", 22.4, at(12.6), [2.2, 2, 0.1], 2.4);
   spot("snailtrack", 10.6, at(13), [3, 1.5, 0.9], 2.1);
   spot("birdhouse", -17.6, at(-8.2), [0.5, 0.5, 2.2], 1.5);

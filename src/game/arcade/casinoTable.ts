@@ -37,7 +37,7 @@ export abstract class CasinoTable extends Arcade {
     this.host.sfx("click", 0.4);
   }
   private pay() {
-    if (this.coins < 1) { this.note("No te quedan monedas. Apaga focos en los pisos 21 al 30.", false, 2.4); return; }
+    if (this.coins < 1) { this.note("No te quedan monedas. Apaga focos o juega con los vecinos.", false, 2.4); return; }
     while (this.stake > 0 && this.coins < this.bet) this.stake -= 1;
     if (!this.host.coins?.spend(this.bet)) return;
     this.spinning = true;

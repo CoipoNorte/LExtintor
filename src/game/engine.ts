@@ -79,7 +79,7 @@ import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TA
 import { loadField } from "./fieldSave";
 import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
-import { DECOR, findDecor, home, HOME_FLOORS, HOME_MAIN, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
+import { DECOR, findDecor, findPaper, home, PAPERS, soldBy, HOME_FLOORS, HOME_MAIN, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
 import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
 import { fits, HOME_GUEST_SPOT, HOME_PLANS, homeGuest } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
@@ -95,6 +95,8 @@ import { CoinBag, fireCoins, paysCoins } from "./casino";
 import { CoinFx } from "./coinFx";
 import { amount, findOffer, medal, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
 import { buildPin } from "./pins";
+import { hangPaper } from "./homeFurniture";
+import { BOTTLES, coinsText, findBottle, findSuit, RACKS, SUITS, wardrobe, type Rack } from "./wardrobe";
 import { NatureGuide } from "./natureGuide";
 import { Sighting } from "./sighting";
 import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOLA_JOIN, LOLA_LEAVE, LOLA_WITH, TRAIL_FOLK, type NatureTopic } from "./natureLines";
@@ -512,6 +514,7 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
+const COIN_HOW = "Las monedas salen de apagar focos, cuidar cada zona y jugar bien.";
 const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"],
   "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
   "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
@@ -1543,6 +1546,13 @@ export class GameEngine {
       }
       b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
       b.box(g, wall.x, tall + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
+      if (level.paper && tall === wallH) {
+        const side = wall.d > wall.w, sheet = new THREE.Group();
+        sheet.position.set(wall.x + (side ? wall.w / 2 + 0.004 : 0), 0, wall.z + (side ? 0 : wall.d / 2 + 0.004));
+        sheet.rotation.y = side ? Math.PI / 2 : 0;
+        g.add(sheet);
+        hangPaper(b, sheet, level.paper.motif, level.paper.ink, side ? wall.d : wall.w, tall);
+      }
       this.markElement(from);
     }
     for (const item of level.furniture) {
@@ -5111,7 +5121,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
-    if (/^(cabin|deco):/.test(optionId)) { this.chooseHome(optionId, npc); this.emitHud(); return; }
+    if (/^(cabin|deco|wear):/.test(optionId)) { this.chooseHome(optionId, npc); this.emitHud(); return; }
     if (this.camp?.choose(optionId)) {
       this.emitHud();
       return;
@@ -5343,7 +5353,8 @@ export class GameEngine {
   private pay(token: TokenId, count: number) {
     if (count <= 0) return;
     this.purse.earn(token, count);
-    this.callbacks.onToast(`+${amount(token, count)} de ${TOKENS[token].from}. Llevas ${this.purse.of(token)}.`, "good");
+    this.coins.add(count);
+    this.callbacks.onToast(`+${amount(token, count)} de ${TOKENS[token].from}. Llevas ${this.purse.of(token)}. +${coinsText(count)}.`, "good");
     this.emitHud();
   }
   /** Al acabar un minijuego: medalla, puntos y emblemas. */
@@ -5355,8 +5366,10 @@ export class GameEngine {
     const { medal, token, count } = this.purse.award(game, value, this.host);
     if (!medal) return;
     const points = medal * 5;
+    const coins = medal * 3;
+    this.coins.add(coins);
     if (this.scenarioId) { this.scenarioPoints += points; this.saveScenarioProgress(); } else this.score += points * 10;
-    this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos`, "good");
+    this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
   }
   private shopOptions(name: string): ScenarioDialogueOption[] {
     return [...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
@@ -5407,7 +5420,10 @@ export class GameEngine {
     const mine = tokensOf(name).map((t) => t.id);
     const list: ScenarioDialogueOption[] = name === "Anya" && home.stage !== "home" ? [{ id: "cabin:ask", label: home.stage === "call" ? "¿Querías verme?" : home.stage === "repair" ? "La cabaña: ¿qué falta?" : "La cabaña abandonada" }] : [];
     if (home.stage === "repair") for (const part of home.missing) if (mine.includes(part.token)) list.push({ id: `cabin:buy:${part.id}`, label: `${part.label} · ${amount(part.token, part.price)}` });
-    if (home.stage === "home") for (const token of mine) if (DECOR.some((d) => d.token === token)) list.push({ id: `deco:shop:${token}`, label: "Muebles para tu cabaña" });
+    if (soldBy(DECOR, mine, name).length) list.push({ id: "deco:shop", label: "Muebles para tu casa" });
+    if (soldBy(PAPERS, mine, name).length) list.push({ id: "deco:papers", label: "Papel mural" });
+    if (name === "Dedal") list.push({ id: "wear:racks", label: "Ver la ropa" });
+    if (name === "Pitón") list.push({ id: "wear:bottles", label: "Diseños de extintor" });
     return list;
   }
   /** Diálogo de la propia casa, sin nadie enfrente. */
@@ -5431,6 +5447,7 @@ export class GameEngine {
     const [family, action, arg = "", more = ""] = id.split(":");
     const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc?.name ?? "Cabaña", text, options);
     if (family === "deco") { if (npc) this.chooseDecor(action, arg, npc); return; }
+    if (family === "wear") { if (npc) this.chooseWear(action, arg, npc); return; }
     if (action === "ask") {
       if (home.stage === "wait") { say(`Fue la primera casa del Centro. Un verano sin cortafuegos, y nadie volvió a cuidarla. No se la dejo a cualquiera: apaga focos, echa una mano en el bosque y hablamos. Llevas ${home.rep} de ${REP_GOAL} de reputación.`); return; }
       if (home.stage === "call") {
@@ -5456,6 +5473,16 @@ export class GameEngine {
       say(`${part.note} ${home.missing.length ? `Te faltan ${home.missing.length} para la cabaña.` : "¡Con esto ya está todo! A la cabaña."}`);
     } else if (action === "fix") this.startWorks();
     else if (action === "win") this.dressWindow(arg, more);
+    else if (action === "papers") this.askPaper();
+    else if (action === "paper") {
+      const floor = this.homeFloor;
+      if (floor === null) return;
+      if (home.rolls.has(arg)) home.papers.set(floor, arg); else home.papers.delete(floor);
+      home.store();
+      this.closeScenarioDialogue();
+      this.rebuildHome();
+      audio.sfx("thud", 0.6);
+    }
     else if (action === "take") this.liftPiece(arg);
     else if (action === "more") this.openHomeBox(Number(arg) || 0);
     else if (action === "arrange") { this.arranging = !this.arranging; this.closeScenarioDialogue(); this.callbacks.onToast(this.arranging ? "Acércate a un mueble para moverlo o guardarlo." : "Muebles en su sitio.", "good"); }
@@ -5464,18 +5491,49 @@ export class GameEngine {
     else if (action === "stow") { this.closeScenarioDialogue(); this.clearGhost(); home.store(); audio.sfx("pickup"); }
     this.actionCooldown = Math.max(this.actionCooldown, 0.25);
   }
+  /** Muebles y papel mural: con el emblema de quien vende o, si no tiene, con monedas. */
   private chooseDecor(action: string, arg: string, npc: GameNpc) {
-    const list = (token: TokenId, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
-      ...DECOR.filter((d) => d.token === token).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${amount(token, d.price)}` })), { id: "close", label: "¡Gracias!" },
+    const mine = tokensOf(npc.name).map((t) => t.id);
+    const cost = (d: { token?: TokenId; price: number }) => d.token ? amount(d.token, d.price) : coinsText(d.price);
+    const pockets = mine.length ? mine.map((t) => amount(t, this.purse.of(t))).join(" y ") : coinsText(this.coins.left);
+    const papers = action === "papers" || action === "roll";
+    const list = (text: string) => this.openScenarioDialogue(npc, npc.name, text, [
+      ...(papers ? soldBy(PAPERS, mine, npc.name).map((d) => ({ id: `deco:roll:${d.id}`, label: home.rolls.has(d.id) ? `${d.label} · ya es tuyo` : `${d.label} · ${cost(d)}` })) : soldBy(DECOR, mine, npc.name).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${cost(d)}` }))),
+      { id: "close", label: "¡Gracias!" },
     ]);
-    if (action === "shop") { list(arg as TokenId, `Todo hecho a mano. Llevas ${amount(arg as TokenId, this.purse.of(arg as TokenId))}.`); return; }
-    const piece = findDecor(arg);
+    if (action === "shop" || action === "papers") { list(`${papers ? "Por rollos, y no se despega." : "Todo hecho a mano."} Llevas ${pockets}.${home.stage === "home" ? "" : " Si aún no tienes casa, te lo guardo en la caja de mudanza."}`); return; }
+    const piece = papers ? findPaper(arg) : findDecor(arg);
     if (!piece) return;
-    if (!this.purse.spend(piece.token, piece.price)) { list(piece.token, `Te faltan ${amount(piece.token, piece.price - this.purse.of(piece.token))}. ${TOKENS[piece.token].how}`); return; }
-    home.gain(piece.id);
+    if (papers && home.rolls.has(piece.id)) { list(`${piece.label} ya es tuyo. Se cambia desde la caja de mudanza.`); return; }
+    const has = piece.token ? this.purse.of(piece.token) : this.coins.left;
+    if (!(piece.token ? this.purse.spend(piece.token, piece.price) : this.coins.spend(piece.price))) { list(`Te faltan ${cost({ token: piece.token, price: piece.price - has })}. ${piece.token ? TOKENS[piece.token].how : COIN_HOW}`); return; }
+    if (papers) { home.rolls.add(piece.id); home.store(); } else home.gain(piece.id);
     audio.sfx("clear", 0.5);
     this.burstConfetti(this.player.x, 1, this.player.z, 14);
-    list(piece.token, `${piece.label}: hecho. Te espera en la caja de mudanza, junto a la entrada de tu cabaña.`);
+    this.emitHud();
+    list(`${piece.label}: hecho. Te espera en la caja de mudanza${home.stage === "home" ? ", junto a la entrada de tu cabaña" : ". Cuando la cabaña del bosque sea tuya, estará junto a la puerta"}.`);
+  }
+  /** Ropa de Dedal y botellas de Pitón. */
+  private chooseWear(action: string, arg: string, npc: GameNpc) {
+    const label = (item: { id: string; label: string; price: number }) => ({ id: `wear:take:${item.id}`, label: wardrobe.owned.has(item.id) ? `${item.label} · ${wardrobe.suit === item.id || wardrobe.bottle === item.id ? "quitar" : "poner"}` : `${item.label} · ${coinsText(item.price)}` });
+    const show = (rack: Rack | null, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
+      ...(rack ? SUITS.filter((s) => s.rack === rack) : BOTTLES).map(label), ...(rack ? [{ id: "wear:racks", label: "Otra percha" }] : []), { id: "close", label: "¡Gracias!" },
+    ]);
+    if (action === "racks") { this.openScenarioDialogue(npc, npc.name, `Todo se paga con monedas; llevas ${coinsText(this.coins.left)}. ¿Qué percha miramos?`, [...(Object.keys(RACKS) as Rack[]).map((id) => ({ id: `wear:rack:${id}`, label: RACKS[id].label })), { id: "close", label: "Solo miraba" }]); return; }
+    if (action === "rack") { show(arg as Rack, RACKS[arg as Rack].note); return; }
+    if (action === "bottles") { show(null, `El dibujo es de adorno. El color no se toca: dice qué fuego apaga. Llevas ${coinsText(this.coins.left)}.`); return; }
+    const suit = findSuit(arg);
+    const item = suit ?? findBottle(arg);
+    if (!item) return;
+    const rack = suit?.rack ?? null;
+    if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
+    else if (!this.coins.spend(item.price)) { show(rack, `Te faltan ${coinsText(item.price - this.coins.left)}. ${COIN_HOW}`); return; }
+    else { wardrobe.gain(item.id); audio.sfx("clear", 0.5); this.burstConfetti(this.player.x, 1, this.player.z, 24); }
+    this.redress();
+    this.cheer = Math.max(this.cheer, 1);
+    this.emitHud();
+    const on = wardrobe.suit === item.id || wardrobe.bottle === item.id;
+    show(rack, !on ? "Guardado. Vuelve cuando lo quieras." : suit && ["wood", "chick", "mono"].includes(this.heroId) ? `${item.note} Con ese disfraz no se nota: pruébalo con otro personaje.` : item.note);
   }
   /** De ruina a cabaña: la cámara da la vuelta mientras cada pieza cae en su sitio. */
   private startWorks() {
@@ -5531,6 +5589,14 @@ export class GameEngine {
     home.from = this.homeFloor;
     this.travel("tent", { ...this.tent, variant: to });
   }
+  private askPaper() {
+    const floor = this.homeFloor;
+    if (floor === null) return;
+    const now = home.papers.get(floor);
+    this.askHome("Papel mural", `Para esta planta. Ahora: ${findPaper(now)?.label.toLowerCase() ?? "la pared de siempre"}.`, [
+      ...PAPERS.filter((p) => home.rolls.has(p.id) && p.id !== now).map((p) => ({ id: `cabin:paper:${p.id}`, label: p.label })), ...(now ? [{ id: "cabin:paper:-", label: "La pared de siempre" }] : []), { id: "close", label: "Así está bien" },
+    ]);
+  }
   private askWindow(id: string) {
     const now = home.windows.get(id) ?? 0;
     this.askHome("Ventana", `Ahora: ${WINDOW_STYLES[now].toLowerCase()}. ¿Cómo la quieres?`, [...WINDOW_STYLES.map((name, i) => ({ id: `cabin:win:${id}:${i}`, label: name })).filter((_, i) => i !== now), { id: "close", label: "Así está bien" }]);
@@ -5548,6 +5614,7 @@ export class GameEngine {
     this.askHome("Caja de mudanza", boxed.length ? "¿Qué sacamos? Se coloca donde quieras y se puede girar." : home.placed.length ? "Vacía: todo está puesto. Los vecinos venden más muebles por sus emblemas." : "Vacía, como la casa. Los vecinos venden muebles por sus emblemas: pregúntales.", [
       ...slice.map((d) => ({ id: `cabin:take:${d.id}`, label: home.spare(d.id) > 1 ? `${d.label} ×${home.spare(d.id)}` : d.label })),
       ...(boxed.length > size ? [{ id: `cabin:more:${(page + 1) * size < boxed.length ? page + 1 : 0}`, label: "Ver más" }] : []),
+      ...(home.rolls.size ? [{ id: "cabin:papers", label: "Papel mural" }] : []),
       ...(home.placed.length ? [{ id: "cabin:arrange", label: this.arranging ? "Terminar de mover" : "Mover muebles" }] : []),
       { id: "close", label: "Cerrar la caja" },
     ]);
@@ -6769,8 +6836,9 @@ export class GameEngine {
     fire.dying = 0.5;
     this.dyingFires.push(fire);
     const { x, y, z } = fire.spawn;
-    if (!this.scenarioId && !this.tutorial && paysCoins(this.floor)) {
-      const coins = fireCoins();
+    if (!this.tutorial && !this.visit) {
+      // Apagar paga en todas partes; en la planta noble, más.
+      const coins = !this.scenarioId && paysCoins(this.floor) ? fireCoins() : 1;
       this.coins.add(coins);
       this.coinFx.toss(x, y, z, coins);
     }
@@ -7416,6 +7484,11 @@ export class GameEngine {
   setHero(id: HeroId) {
     if (id === this.heroId) return;
     this.heroId = id;
+    this.redress();
+  }
+  /** Vuelve a montar a quien se juega: otro personaje u otra ropa. */
+  private redress() {
+    const id = this.heroId;
     const { position, rotation } = this.rig.root;
     const next = createHero(this.mobile, id);
     next.root.position.copy(position);
@@ -11143,7 +11216,7 @@ export class GameEngine {
       fruit: this.scenarioId ? this.larder.picked : 0,
       tokens: this.scenarioId ? TOKEN_IDS.map((id) => ({ id, count: this.purse.of(id) })).filter((t) => t.count > 0) : [],
       visit: this.visit?.text(this.floor) ?? null,
-      coins: !this.visit && !this.scenarioId && !this.tutorial && paysCoins(this.floor) ? this.coins.left : null,
+      coins: !this.visit && !this.tutorial ? this.coins.left : null,
       xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {

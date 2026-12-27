@@ -1,3 +1,4 @@
+import type { Bottle, Dress, Hat } from "./wardrobe";
 import * as THREE from "three";
 import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -244,6 +245,30 @@ export class Kit {
   }
 }
 
+/** Aros y dibujos sobre la botella. No tapan su color: ese dice qué fuego apaga. */
+export function paintBottle({ hoops, sticker, ink, heart }: Bottle, at: [number, number, number]): THREE.BufferGeometry {
+  const kit = new Kit();
+  const place = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, 0)), new THREE.Vector3(1, 1, 1));
+  const put = (g: THREE.BufferGeometry, color: string, m: THREE.Matrix4) => kit.push(g, color, m.premultiply(place));
+  hoops.forEach((color, i) => { const y = 0.072 + i * 0.022, r = 0.0955 - Math.max(0, y - 0.08) * 0.16; const g = new THREE.CylinderGeometry(r, r, 0.015, 24, 1, true); put(g, color, new THREE.Matrix4().makeTranslation(0, y, 0)); g.dispose(); });
+  /** `u` y `v` son metros sobre la chapa; `a`, el giro alrededor de la botella. */
+  const stick = (a: number, y: number, color: string, u: number, v: number, w: number, h: number, turn = 0, out = 0) => {
+    const spot = a + u * 1.35 / 0.095, r = 0.0935 + out;
+    put(geo.sphere, color, new THREE.Matrix4().compose(new THREE.Vector3(Math.sin(spot) * r, y + v * 1.35, -Math.cos(spot) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -spot, turn, "YXZ")), new THREE.Vector3(w * 1.35, h * 1.35, 0.005)));
+  };
+  for (const [a, y] of [[-1.05, 0.005], [1.05, 0.005], [0, -0.085], [-2.1, -0.07], [2.1, -0.07]] as const) {
+    if (sticker === "raya") stick(a, y, ink, 0, 0, 0.011, 0.05);
+    else if (sticker === "lunar") { stick(a, y, ink, 0, 0, 0.022, 0.022); stick(a, y, heart, 0.03, 0.03, 0.011, 0.011); }
+    else if (sticker === "huella") { stick(a, y, ink, 0, -0.008, 0.019, 0.015); for (const k of [-1, 0, 1]) stick(a, y, ink, k * 0.016, 0.016 - Math.abs(k) * 0.005, 0.007, 0.009); }
+    else if (sticker === "copihue") { for (const k of [-1, 0, 1]) stick(a, y, ink, k * 0.012, -0.004, 0.011, 0.028, k * 0.35); stick(a, y, heart, 0, -0.03, 0.005, 0.009, 0, 0.003); }
+    else if (sticker === "estrella") { for (const k of [0, 1, 2]) stick(a, y, ink, 0, 0, 0.007, 0.028, k * Math.PI / 3); stick(a, y, heart, 0, 0, 0.01, 0.01, 0, 0.003); }
+    else if (sticker === "copo") { for (const k of [0, 1, 2]) stick(a, y, ink, 0, 0, 0.0045, 0.03, k * Math.PI / 3); for (const k of [-1, 1]) stick(a, y, heart, k * 0.022, 0.022, 0.006, 0.006); }
+    else if (sticker === "hoja") { stick(a, y, ink, 0, 0, 0.014, 0.03, 0.5); stick(a, y, heart, 0, 0, 0.002, 0.026, 0.5, 0.004); }
+    else for (const k of [-1, 0, 1]) stick(a, y, k ? ink : heart, k * 0.02, k ? 0 : 0.007, 0.014, 0.008);
+  }
+  return kit.bake();
+}
+
 // A short tapered cylinder overlaps the coat at the shoulder and the paw at
 // the wrist, so the arm reads as one sleeve instead of a ball on a stick.
 function addSleeve(kit: Kit, shoulder: [number, number, number], wrist: [number, number, number]) {
@@ -284,7 +309,15 @@ export function createOutline() {
   return material;
 }
 
-export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig {
+/** Bufanda, tela y sombrero de `suit`; los disfraces enteros no se tapan. */
+const DRESSED = ["jacket", "jacketDark", "band", "scarf", "helmet", "helmetDark"] as const;
+export function createRat(mobile: boolean, skin: MouseColorId = "cream", dress: Dress | null = null): RatRig {
+  const suit = skin === "wood" || skin === "chick" || skin === "mono" ? null : dress?.suit ?? null;
+  const usual = Object.fromEntries(DRESSED.map((k) => [k, C[k]])) as Record<(typeof DRESSED)[number], string>;
+  if (suit) Object.assign(C, { jacket: suit.cloth, jacketDark: suit.dark, band: suit.trim, scarf: suit.scarf, helmet: suit.hatColor, helmetDark: suit.hatDark });
+  try { return buildRat(mobile, skin, suit?.hat ?? "casco", dress?.bottle ?? null); } finally { Object.assign(C, usual); }
+}
+function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle | null): RatRig {
   const P = { ...SKINS[skin] };
   grain = skin === "wood";
   plume = skin === "chick";
@@ -437,6 +470,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   // Banda de clase intercambiable sobre el depósito (colores reales por tipo).
   const bandKit = new Kit();
   bandKit.add(geo.cylinder, EXTINGUISHER_VISUALS.ABC.band, [0, 0.345, -0.268], [0.0945, 0.12, 0.0945], [0.1, 0, 0]);
+  if (bottle) gear.add(mesh(paintBottle(bottle, [0, 0.34, -0.268]), false));
   const tankBand = new THREE.Mesh(bandKit.bake(), toon);
   gear.add(tankBand);
   // Manchas redondas (agujeros de queso) que solo se ven con el extintor Tipo X.
@@ -615,7 +649,26 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   const place = (g: THREE.BufferGeometry, color: string, y: number, z: number, tilt = -0.06) => { headKit.push(g, color, new THREE.Matrix4().compose(new THREE.Vector3(0, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, 0, 0)), new THREE.Vector3(1, 1, 1.05))); g.dispose(); };
   // Casco de cuero moldeado: cúpula, banda, ala que baja por detrás y cinco nervios.
   place(spin([[0.268, 0], [0.27, 0.04], [0.256, 0.105], [0.218, 0.166], [0.152, 0.212], [0.076, 0.234], [0, 0.24]], 32), C.helmet, 0.075, -0.02);
-  if (!plume) {
+  if (hat !== "casco") {
+    if (hat === "paja") {
+      place(spin([[0.24, 0], [0.43, -0.012], [0.435, 0.004], [0.24, 0.022]], 34), C.helmet, 0.09, -0.03, -0.1);
+      place(spin([[0.268, 0.01], [0.276, 0.012], [0.272, 0.06], [0.262, 0.062]], 32), C.helmetDark, 0.075, -0.02);
+    } else if (hat === "gorro") {
+      headKit.add(geo.torus, C.helmetDark, [0, 0.128, -0.02], [0.258, 0.258, 0.42], [Math.PI / 2 - 0.06, 0, 0]);
+      headKit.add(geo.sphere, C.helmetDark, [0, 0.335, -0.035], [0.066, 0.066, 0.066]);
+    } else if (hat === "jockey") {
+      headKit.add(geo.sphere, C.helmetDark, [0, 0.1, 0.27], [0.17, 0.02, 0.15], [0.16, 0, 0]);
+      headKit.add(geo.sphere, C.helmetDark, [0, 0.317, -0.03], [0.028, 0.016, 0.028]);
+    } else if (hat === "boina") {
+      headKit.add(geo.sphere, C.helmet, [0.05, 0.25, -0.03], [0.3, 0.09, 0.28], [0.06, 0, -0.16]);
+      place(spin([[0.268, 0], [0.276, 0.004], [0.276, 0.03], [0.266, 0.032]], 32), C.helmetDark, 0.075, -0.02);
+      headKit.add(geo.sphere, C.helmetDark, [0.065, 0.345, -0.03], [0.02, 0.034, 0.02]);
+    } else {
+      place(spin([[0.24, 0], [0.36, 0.004], [0.36, 0.022], [0.24, 0.024]], 34), C.helmet, 0.09, -0.03, -0.08);
+      place(spin([[0.2, 0.08], [0.214, 0.44], [0.2, 0.452], [0, 0.456]], 32), C.helmet, 0.09, -0.03, -0.08);
+      place(spin([[0.212, 0.13], [0.22, 0.132], [0.222, 0.19], [0.212, 0.192]], 32), C.helmetDark, 0.09, -0.03, -0.08);
+    }
+  } else if (!plume) {
     place(spin([[0.266, 0.004], [0.276, 0.006], [0.276, 0.034], [0.268, 0.038]], 32), C.shield, 0.075, -0.02);
     place(spin([[0.24, -0.012], [0.298, -0.018], [0.334, -0.034], [0.343, -0.024], [0.334, -0.01], [0.3, 0.006], [0.24, 0.014]], 34), C.helmetDark, 0.075, -0.052, -0.13);
     headKit.add(geo.arc, C.helmetDark, [0, 0.112, -0.022], [0.259, 0.212, 0.32], [0, Math.PI / 2, 0]);
@@ -627,7 +680,7 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     headKit.add(geo.sphere, "#d97722", [0, 0.1, 0.256], [0.055, 0.02, 0.06], [0.3, 0, 0]);
     for (const sx of [-1, 1]) { headKit.add(geo.sphere, C.eye, [sx * 0.105, 0.205, 0.182], [0.03, 0.038, 0.02], [-0.5, sx * 0.4, 0]); headKit.add(geo.sphere, C.white, [sx * 0.1 + 0.008, 0.222, 0.196], [0.01, 0.011, 0.008]); }
     for (const [z, y, r] of [[0.1, 0.315, 0.045], [0.02, 0.345, 0.058], [-0.07, 0.325, 0.048]]) headKit.add(geo.sphere, COMB, [0, y, z], [0.026, r, r]);
-  } else {
+  } else if (hat === "casco") {
     headKit.add(SHIELD, C.shield, [0, 0.176, 0.232], [1.08, 1.08, 1], [-0.42, 0, 0]);
     // Llama dorada del escudo.
     headKit.add(geo.sphere, C.emblem, [0, 0.166, 0.256], [0.026, 0.026, 0.008], [-0.42, 0, 0]);

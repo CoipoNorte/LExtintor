@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
-import { DECOR, findDecor, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, HOME_UPPER, HomeBook, PARTS, REP_GOAL, type Placed } from "../src/game/home";
+import { DECOR, findDecor, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, HOME_UPPER, HomeBook, PAPERS, PARTS, REP_GOAL, type Placed } from "../src/game/home";
 import { fits, generateHomeLevel, HOME_PLANS } from "../src/game/homeLevel";
 import { levelColliders } from "../src/game/level";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { TOKENS } from "../src/game/tokens";
+import { TOKEN_IDS, TOKENS } from "../src/game/tokens";
 import { NavGrid } from "../src/game/navgrid";
 
 const blocksPoint = (list: ReturnType<typeof levelColliders>, x: number, z: number, r: number) => list.some((c) => Math.abs(c.x - x) < c.w / 2 + r && Math.abs(c.z - z) < c.d / 2 + r);
@@ -37,7 +37,9 @@ it("el progreso se guarda entero y un guardado dañado no rompe nada", () => {
 });
 
 it("cada material y cada mueble lo vende alguien, y cabe en alguna planta", () => {
-  for (const p of [...PARTS, ...DECOR]) expect(TOKENS[p.token].holders.length, p.id).toBeGreaterThan(0);
+  for (const p of [...PARTS, ...DECOR, ...PAPERS]) if (p.token) expect(TOKENS[p.token].holders.length, p.id).toBeGreaterThan(0); else expect("seller" in p && p.seller, p.id).toBeTruthy();
+  // Cada emblema se canjea por algo para la casa.
+  for (const id of TOKEN_IDS) expect(DECOR.some((d) => d.token === id), id).toBe(true);
   expect(new Set(DECOR.map((d) => d.id)).size).toBe(DECOR.length);
   for (const d of DECOR) {
     const free = HOME_FLOORS.some((floor) => {
@@ -85,4 +87,13 @@ it("la cabaña está en el Centro y se llega a su puerta", () => {
   const house = level.furniture.find((f) => f.id === "forest-home")!;
   expect(Math.hypot(house.x, house.z)).toBeLessThan(9);
   expect(blocksPoint(levelColliders(level), house.x, house.z + house.d / 2 + 0.6, 0.3)).toBe(false);
+});
+
+it("el papel mural se guarda por planta y solo si se compró", () => {
+  const book = new HomeBook();
+  book.rolls.add("menta"); book.papers.set(HOME_MAIN, "menta"); book.papers.set(HOME_UPPER, "telon");
+  book.store();
+  const again = new HomeBook();
+  expect([again.papers.get(HOME_MAIN), again.papers.get(HOME_UPPER)]).toEqual(["menta", undefined]);
+  expect(generateHomeLevel(HOME_MAIN, again).palette.wall).toBe(PAPERS.find((p) => p.id === "menta")!.wall);
 });

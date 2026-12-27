@@ -30,8 +30,10 @@ export const PARTS: readonly Part[] = [
 ];
 
 export type Room = "cocina" | "baño" | "living" | "dormitorio" | "bodega" | "todo";
-export interface Decor { id: string; kind: FurnitureKind; label: string; token: TokenId; price: number; w: number; d: number; h: number; variant?: number }
+/** Se paga con el emblema de quien lo hace o, si no hay `token`, con monedas a `seller`. */
+export interface Decor { id: string; kind: FurnitureKind; label: string; token?: TokenId; seller?: string; price: number; w: number; d: number; h: number; variant?: number }
 const decor = (id: string, kind: FurnitureKind, label: string, token: TokenId, price: number, [w, d, h]: [number, number, number], variant = 0): Decor => ({ id, kind, label, token, price, w, d, h, variant });
+const goods = (seller: string, id: string, kind: FurnitureKind, label: string, price: number, [w, d, h]: [number, number, number], variant = 0): Decor => ({ id, kind, label, seller, price, w, d, h, variant });
 /** Todo lo que se puede comprar, por vecino. Lo interactivo funciona igual que en el resto del juego. */
 export const DECOR: readonly Decor[] = [
   decor("chimenea", "fireplace", "Chimenea", "araucaria", 5, [2.1, 0.9, 1.85]), decor("litera", "bunk", "Litera", "araucaria", 4, [1.15, 2.3, 1.7]), decor("trofeos", "trophies", "Vitrina de trofeos", "araucaria", 3, [1.15, 0.45, 1.05]),
@@ -48,8 +50,54 @@ export const DECOR: readonly Decor[] = [
   decor("fogones", "stove", "Fogones de chef", "gorro", 5, [2.5, 0.9, 0.92]), decor("tapas", "lids", "Colgador de tapas", "gorro", 4, [1.8, 0.7, 1.75]), decor("cafe", "coffeebar", "Barra de café", "gorro", 5, [2.4, 0.8, 1]),
   decor("escritorio", "desk", "Computadora con juegos", "chip", 6, [2, 0.9, 0.78]), decor("piano", "piano", "Piano", "chip", 8, [1.6, 1.3, 0.95]),
   decor("yunque", "anvil", "Yunque", "lingote", 5, [1.4, 0.9, 1]), decor("armario", "suitrack", "Perchero de bombero", "lingote", 4, [1.8, 0.7, 1.75]),
+  // Flora y los vecinos del centro: cada tienda vende cosas de su oficio.
+  decor("atrapasuenos", "dreamhoop", "Atrapasueños de Flora", "rosa", 3, [0.7, 0.5, 1.8]), decor("atrapasuenos-mar", "dreamhoop", "Atrapasueños de cobre", "cobre", 3, [0.7, 0.5, 1.8], 2),
+  decor("barra-pesas", "weights", "Barra de Trueno", "pesa", 4, [1.7, 0.7, 1.1]), decor("alfombra-gim", "homerug", "Colchoneta", "pesa", 2, [2.2, 1.6, 0.03], 3),
+  decor("cafetera", "coffeebar", "Rincón del café", "grano", 5, [2.2, 0.8, 1], 1), decor("alfombra-cafe", "homerug", "Alfombra de granos", "grano", 2, [2.2, 1.6, 0.03], 4),
+  decor("mostrador-soda", "counter", "Mostrador de soda", "quesito", 4, [2.2, 0.8, 0.9], 1), decor("mesa-soda", "table", "Mesa de soda", "quesito", 2, [1, 1, 0.5], 1),
+  decor("lavadora", "laundry", "Lavadora", "burbuja", 4, [1.8, 0.8, 1]), decor("alfombra-burbuja", "homerug", "Alfombra de burbujas", "burbuja", 2, [2.2, 1.6, 0.03], 5),
+  decor("vitrina-gemas", "jewels", "Vitrina de gemas", "gema", 6, [1.6, 0.7, 1.1]),
+  decor("vitrina-tecno", "gadgets", "Mueble de aparatos", "circuito", 5, [1.6, 0.6, 1.2]),
+  decor("pc-ciber", "pcdesk", "Puesto de cibercafé", "ficha", 6, [1.4, 0.9, 1.3]),
+  decor("botiquin", "medshelf", "Estante de botiquín", "venda", 4, [1.4, 0.5, 1.7]),
+  decor("pizarra", "blackboard", "Pizarra", "estrella", 4, [1.8, 0.4, 1.7]), decor("pupitre", "schooldesk", "Pupitre", "estrella", 2, [1, 0.9, 0.8]),
+  decor("muro-libros", "bookwall", "Muro de libros", "sello", 5, [1.9, 0.5, 1.9]),
+  decor("butacas", "cineseats", "Butacas de cine", "entrada", 5, [2.2, 0.9, 1]), decor("cabritas", "popcorn", "Máquina de cabritas", "entrada", 4, [0.9, 0.7, 1.7]),
+  decor("casilleros", "mailboxes", "Casillero del conserje", "llave", 4, [1.4, 0.4, 1.5]),
+  decor("percha-19", "suitrack", "Perchero de la 19", "casco", 3, [1.8, 0.7, 1.75], 1), decor("vitrina-33", "trophies", "Copas de la 33", "silbato", 4, [1.15, 0.45, 1.05]),
+  decor("sofa-roble", "sofa", "Sofá de Maestro Roble", "clavo", 4, [2, 0.9, 0.85], 1), decor("mesa-roble", "table", "Mesa de roble", "clavo", 3, [1.4, 1.4, 0.6], 1),
+  decor("nevera-super", "fridge", "Nevera de bajo consumo", "cupon", 4, [0.8, 0.8, 1.5], 1),
+  decor("biombo", "homerug", "Tatami", "grulla", 3, [2.6, 1.8, 0.03], 6), decor("te-grulla", "teaset", "Juego de té de papel", "grulla", 4, [1.1, 0.9, 0.6], 1),
+  decor("trofeo-kart", "trophies", "Copas de karts", "volante", 4, [1.15, 0.45, 1.05]), decor("cama-posada", "guestbed", "Cama de la posada", "almohada", 5, [2, 2.3, 0.75], 1),
+  decor("recreativa", "arcadebox", "Máquina recreativa", "pixel", 6, [0.9, 0.9, 1.9]), decor("lampara-taller", "lamp", "Lámpara rescatada", "tornillo", 3, [0.45, 0.45, 1.25], 1),
+  decor("alfombra-helado", "homerug", "Alfombra de tres sabores", "cucurucho", 3, [2.2, 1.6, 0.03], 7), decor("estante-especias", "shelf", "Estante de especias", "aji", 3, [1.1, 0.4, 1.6], 1),
+  decor("percha-escudo", "suitrack", "Equipo completo", "escudo", 4, [1.8, 0.7, 1.75], 2), decor("figura-cobre", "gold", "Figura de cobre", "campanita", 5, [0.8, 0.75, 1.3], 1),
+  decor("matraces", "flasks", "Mesa de matraces", "probeta", 5, [1.8, 0.8, 1.2]), decor("conejera", "hutch", "Casita de conejos", "probeta", 6, [1.8, 1, 1.2]),
+  // Lo general, con monedas.
+  goods("Pétalo", "maceta-alta", "plant", "Maceta alta", 12, [0.55, 0.55, 0.9], 1), goods("Pétalo", "balde-flores", "flowerstand", "Puesto de flores", 30, [1.8, 0.8, 1.1]), goods("Pétalo", "cantero", "flowerbed", "Cantero florido", 18, [1.6, 1.2, 0.7], 1),
+  goods("Tuerca", "torre-neumaticos", "tirerack", "Estante de neumáticos", 25, [1.6, 0.6, 1.4]), goods("Tuerca", "silla-taller", "chair", "Silla de taller", 8, [0.5, 0.5, 0.5], 1),
+  goods("Orégano", "mesa-pizza", "table", "Mesita de pizzería", 12, [1, 1, 0.5], 1), goods("Orégano", "caja-harina", "crate", "Caja de harina", 6, [0.9, 0.8, 0.7]),
+  goods("Cromo", "alfombra-auto", "homerug", "Alfombra de pista", 20, [2.6, 1.8, 0.03], 8), goods("Cromo", "lampara-cromo", "lamp", "Lámpara cromada", 15, [0.45, 0.45, 1.25], 2),
+  goods("Señor Llavín", "maqueta", "propboard", "Maqueta de la ciudad", 30, [1.6, 0.6, 1.5]), goods("Cabo Pellín", "pizarra-19", "drillboard", "Plan de evacuación", 15, [1.6, 0.4, 1.6]),
 ];
 export const findDecor = (id: string) => DECOR.find((d) => d.id === id);
+
+/** Papel mural: tonos lisos y un dibujo sencillo, siempre plano. Se pone por planta. */
+export type PaperMotif = "liso" | "rayas" | "lunares" | "zocalo" | "ondas" | "hojas";
+export interface Paper { id: string; label: string; token?: TokenId; seller?: string; price: number; wall: string; trim: string; motif: PaperMotif; ink: string }
+const paper = (id: string, label: string, by: TokenId | null, price: number, wall: string, trim: string, motif: PaperMotif, ink: string): Paper => ({ id, label, price, wall, trim, motif, ink, ...(by ? { token: by } : { seller: "Dedal" }) });
+export const PAPERS: readonly Paper[] = [
+  paper("crema", "Crema lisa", null, 10, "#f2e4c8", "#c99a66", "liso", "#f2e4c8"), paper("cielo", "Celeste liso", null, 10, "#bfdcea", "#6f9ab5", "liso", "#bfdcea"), paper("menta", "Menta a rayas", null, 18, "#cfe6d0", "#6f9c7a", "rayas", "#b4d6b8"),
+  paper("rosas", "Pétalos rosas", "rosa", 3, "#f7d9e0", "#d98aa4", "lunares", "#ee8fb0"), paper("cafe-leche", "Café con leche", "grano", 3, "#e6cfae", "#8a5f42", "zocalo", "#a87a54"), paper("soda", "Soda roja", "quesito", 3, "#fbeedc", "#d9483b", "rayas", "#ef8a78"),
+  paper("espuma", "Espuma", "burbuja", 3, "#cdebf0", "#4fb0c0", "lunares", "#ffffff"), paper("lila", "Lila de vitrina", "gema", 3, "#ddd0f0", "#8a5fc0", "zocalo", "#a98ad8"), paper("neon", "Noche de neón", "ficha", 4, "#4a4580", "#f27ab8", "ondas", "#7a70d0"),
+  paper("clinica", "Azulejo limpio", "venda", 3, "#e4f4ee", "#5fb09a", "zocalo", "#9ad4c2"), paper("cuaderno", "Cuaderno", "estrella", 3, "#fff8e2", "#f2b52f", "rayas", "#cfe0ee"), paper("lectura", "Sala de lectura", "sello", 3, "#8f5a42", "#e0b15a", "zocalo", "#6f4230"),
+  paper("telon", "Telón", "entrada", 4, "#b8405e", "#f2c14e", "rayas", "#9a2f4c"), paper("mirador", "Hotel Mirador", "llave", 3, "#d8c48a", "#8a6a2f", "ondas", "#c4ac6a"), paper("papel-grulla", "Papel de grulla", "grulla", 3, "#fbeee8", "#e07a8a", "ondas", "#f0b4bc"),
+  paper("camino", "Posada del camino", "almohada", 3, "#dcc8e4", "#8a5a9a", "lunares", "#c4a4d0"), paper("arcade", "Salón Arcadia", "pixel", 4, "#3f3a78", "#5fe0d0", "lunares", "#f2c14e"), paper("sabores", "Tres sabores", "cucurucho", 3, "#ffe4ea", "#a8705a", "zocalo", "#bfe8d4"),
+  paper("bazar", "Bazar de especias", "aji", 3, "#f0b45a", "#a8402a", "ondas", "#e0953a"), paper("laboratorio", "Laboratorio", "probeta", 4, "#d4f0e8", "#6a55b8", "lunares", "#2fa58a"), paper("patagua", "Bosque de Anya", "araucaria", 3, "#a9c79a", "#4f7a4a", "hojas", "#7fa86f"),
+];
+export const findPaper = (id: string | undefined) => PAPERS.find((p) => p.id === id);
+/** Lo que vende cada quien para la casa: con su emblema o con monedas. */
+export const soldBy = <T extends { token?: TokenId; seller?: string }>(list: readonly T[], mine: readonly TokenId[], name: string) => list.filter((d) => d.token ? mine.includes(d.token) : d.seller === name);
 
 export const WINDOW_STYLES = ["Clásica", "Cortinas rojas", "Cortinas verdes", "Redonda", "Con flores", "Postigos cerrados"] as const;
 
@@ -69,18 +117,23 @@ export class HomeBook {
   readonly owned = new Map<string, number>();
   placed: Placed[] = [];
   readonly windows = new Map<string, number>();
+  /** Papeles comprados y el que tiene cada planta. */
+  readonly rolls = new Set<string>();
+  readonly papers = new Map<HomeFloor, string>();
   /** De qué planta se viene: decide dónde se aparece. No se guarda. */
   from: HomeFloor | null = null;
 
   constructor() { this.load(); }
   load() {
-    this.rep = this.points = 0; this.asked = this.fixed = false; this.parts.clear(); this.owned.clear(); this.windows.clear(); this.placed = [];
+    this.rep = this.points = 0; this.asked = this.fixed = false; this.parts.clear(); this.owned.clear(); this.windows.clear(); this.rolls.clear(); this.papers.clear(); this.placed = [];
     try {
       const raw = JSON.parse(localStorage.getItem(HOME_KEY) ?? "{}") as Record<string, unknown>;
       this.rep = whole(raw.rep, 1e6); this.points = whole(raw.points, 1e9); this.asked = raw.asked === true; this.fixed = raw.fixed === true;
       if (Array.isArray(raw.parts)) for (const id of raw.parts) if (PARTS.some((p) => p.id === id)) this.parts.add(id as string);
       for (const [id, n] of Object.entries((raw.owned ?? {}) as Record<string, unknown>)) if (findDecor(id) && whole(n, 99)) this.owned.set(id, whole(n, 99));
       for (const [id, n] of Object.entries((raw.windows ?? {}) as Record<string, unknown>)) if (whole(n, WINDOW_STYLES.length - 1)) this.windows.set(id, whole(n, WINDOW_STYLES.length - 1));
+      if (Array.isArray(raw.rolls)) for (const id of raw.rolls) if (typeof id === "string" && findPaper(id)) this.rolls.add(id);
+      for (const floor of HOME_FLOORS) { const id = ((raw.papers ?? {}) as Record<string, unknown>)[floor]; if (typeof id === "string" && this.rolls.has(id)) this.papers.set(floor, id); }
       if (Array.isArray(raw.placed)) for (const p of raw.placed as Placed[]) {
         if (p && findDecor(p.piece) && HOME_FLOORS.includes(p.floor) && Number.isFinite(p.x) && Number.isFinite(p.z) && this.spare(p.piece) > 0) this.placed.push({ piece: p.piece, floor: p.floor, x: p.x, z: p.z, r: Math.abs(Math.trunc(p.r) || 0) % 4 });
       }
@@ -88,7 +141,7 @@ export class HomeBook {
   }
   store() {
     try {
-      localStorage.setItem(HOME_KEY, JSON.stringify({ rep: this.rep, points: this.points, asked: this.asked, fixed: this.fixed, parts: [...this.parts], owned: Object.fromEntries(this.owned), windows: Object.fromEntries(this.windows), placed: this.placed }));
+      localStorage.setItem(HOME_KEY, JSON.stringify({ rep: this.rep, points: this.points, asked: this.asked, fixed: this.fixed, parts: [...this.parts], owned: Object.fromEntries(this.owned), windows: Object.fromEntries(this.windows), rolls: [...this.rolls], papers: Object.fromEntries(this.papers), placed: this.placed }));
     } catch { /* sin almacenamiento */ }
   }
   get stage(): HomeStage { return this.fixed ? "home" : this.asked ? "repair" : this.rep >= REP_GOAL ? "call" : "wait"; }

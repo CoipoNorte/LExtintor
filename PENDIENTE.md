@@ -19,16 +19,14 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [ ] (Hechas dos tiendas grandes por barrio y cuatro en el Laboratorio; se pueden sumar más.) Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
 - [ ] Manzanas y plazas interconectadas también fuera del centro.
 - [ ] Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
-- [ ] La galería ya está; falta que venda y que la ropa se pueda poner. Modista, verano, invierno, elegante, calle, uniformes de bombero del mundo. ExtintoresXL: diseños para los extintores.
 - [ ] Complejo de almacenes por número en la Gasolinera, con actividades y curiosidades.
 
 ## D. Actividades
 - [ ] Afinar a mano la dificultad de los 27 juegos nuevos.
+- [ ] Ajustar a mano los precios de ropa (18 a 45 monedas), diseños de extintor (15 a 25) y muebles, jugando de verdad.
 
 ## E. Vecinos y economía
-- [ ] Cada NPC con actividad da su propia insignia, canjeable en su tienda por muebles, papel mural y decoración de su estilo.
-- [ ] Puntos: moneda común (la de los casinos). Sirve en tiendas que no piden insignias, para lo general.
-- [ ] Personalidad y diferencias sociales de cada individuo; que cada uno deje su marca en su entorno (Flora: atrapasueños, y que los venda).
+- [ ] Personalidad y diferencias sociales de cada individuo; que cada uno deje su marca en su entorno.
 - [ ] Más población, tutoriales, diálogos e incentivos para explorar.
 
 ## F. Propiedades

@@ -1,3 +1,4 @@
+import { HEADS, wardrobe, type Bottle, type Dress } from "./wardrobe";
 import { MERKEN_LOOK } from "./sites/downtownCast";
 import { NEBULA_LOOK } from "./sites/labCast";
 import * as THREE from "three";
@@ -9,7 +10,7 @@ import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
 import { TOTORA_LOOK } from "./sites/gasOutskirts";
-import { animateRat, createOutline, createRat, geo, Kit, spin, type MouseColorId, type RatPose } from "./rat";
+import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type MouseColorId, type RatPose } from "./rat";
 
 /**
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
@@ -185,7 +186,7 @@ export interface HeroRig {
 }
 
 /** Botella a la espalda y boquilla en la pata derecha, sobre cualquier rig de conejo o zorro. */
-export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: boolean) {
+export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: boolean, bottle: Bottle | null = null) {
   const disposables: Array<{ dispose: () => void }> = [];
   const toon = (color: string) => {
     const material = new THREE.MeshToonMaterial({ color });
@@ -234,6 +235,7 @@ export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: b
   tube([[0.02, 0.548, back - 0.02], [0.13, 0.6, -0.22], [0.24, 0.52, -0.08], [0.235, 0.43, 0.02]], 0.018, "#2c2b29", 16);
   const rigging = kit.bake();
   piece(onBody, rigging, painted, 0, 0, 0);
+  if (bottle) piece(onBody, paintBottle(bottle, [0, 0.35, back]), painted, 0, 0, 0);
   // El brazo cuelga hacia -y: la lanza lo prolonga y apunta al frente al levantarlo.
   kit.add(geo.cylinder, "#2c2b29", [0, -0.25, 0], [0.021, 0.12, 0.021]);
   kit.add(geo.cylinder, "#c1272d", [0, -0.212, 0], [0.026, 0.05, 0.026]);
@@ -256,9 +258,12 @@ export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: b
   };
 }
 
-function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costume?: RabbitCostume): HeroRig {
+function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, uniform?: RabbitCostume): HeroRig {
+  const { suit, bottle } = dressed ?? { suit: null, bottle: null };
+  const look: RabbitLook = suit ? { ...plain, outfit: suit.cut, cloth: suit.cloth, trim: suit.trim, head: HEADS[suit.hat], headColor: suit.hatColor, helmet: [suit.hatColor, suit.hatDark], gear: [...new Set([...plain.gear.filter((g) => g === "glasses" || g === "freckles" || g === "teeth"), ...suit.gear ?? []])] } : plain;
+  const costume = suit ? suit.hat === "casco" ? "overol" : undefined : uniform;
   const rig = createRabbit(mobile, { look, costume });
-  const kit = equipFirefighter(rig, mobile);
+  const kit = equipFirefighter(rig, mobile, bottle);
   // Solo el protagonista lleva contorno, igual que Momo.
   const outline = createOutline();
   const solid: THREE.Mesh[] = [];
@@ -313,7 +318,14 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
   };
 }
 
-export function createHero(mobile: boolean, id: HeroId): HeroRig {
+/** Lo que lleva puesto quien se está construyendo ahora. */
+let dressed: Dress | null = null;
+/** Con la ropa del armario; con `null`, tal cual es (retratos del menú). */
+export function createHero(mobile: boolean, id: HeroId, dress: Dress | null = wardrobe.dress): HeroRig {
+  dressed = dress;
+  try { return makeHero(mobile, id); } finally { dressed = null; }
+}
+function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox-clasico") return createCritterHero(mobile, id, { ...FOX_LOOKS.nickolai, ...CLASSIC.fox }, "overol");
   if (id === "scientist-clasico") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, ...CLASSIC.scientist });
   if (id === "flora-clasico") return createCritterHero(mobile, id, { ...FLORA_LOOK, ...CLASSIC.flora });
@@ -343,7 +355,7 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);
   if (id === "flora-garden") return createCritterHero(mobile, id, FLORA_GARDEN);
   if (id === "buu-floral") return createCritterHero(mobile, id, BUU_FLORAL);
-  const rig = createRat(mobile, id);
+  const rig = createRat(mobile, id, dressed);
   rig.root.scale.setScalar(HERO_SCALE);
   return { ...rig, id, loose: true, animate: (pose, t, dt) => animateRat(rig, pose, t, dt) };
 }

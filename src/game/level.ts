@@ -261,6 +261,8 @@ export interface LevelDef {
   centerZ?: number;
   /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
   lodge?: number;
+  /** Papel mural: dibujo plano sobre las paredes altas. */
+  paper?: { motif: string; ink: string };
   rooms: RoomDef[];
   /** Zonas con nombre de un mapa de trabajo: solo para el plano. */
   zones?: RoomDef[];

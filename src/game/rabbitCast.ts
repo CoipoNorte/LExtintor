@@ -49,6 +49,8 @@ export interface RabbitLook {
   pants?: string;
   legs?: number;
   head: Headgear;
+  /** Casco de bombero: cúpula y ala. */
+  helmet?: readonly [string, string];
   headColor: string;
   gear: Gear[];
   /** Carácter al moverse: ritmo, altura del salto y balanceo (1 = normal). */

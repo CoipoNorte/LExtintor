@@ -1,4 +1,4 @@
-import { findDecor, FLOOR_NAMES, home, HOME_CELLAR, HOME_MAIN, HOME_UPPER, type HomeBook, type HomeFloor, type Placed } from "./home";
+import { findDecor, findPaper, FLOOR_NAMES, home, HOME_CELLAR, HOME_MAIN, HOME_UPPER, type HomeBook, type HomeFloor, type Placed } from "./home";
 import type { FurnitureDef, LevelDef, RoomDef, WallDef } from "./level";
 
 /** Por dentro es bastante más grande que por fuera. */
@@ -84,6 +84,7 @@ export function fits(p: Placed, others: readonly Placed[], player?: { x: number;
 export function generateHomeLevel(floor: HomeFloor, book: HomeBook = home): LevelDef {
   const { w, d, rooms, walls, stairs, windows, box, palette } = HOME_PLANS[floor];
   const furniture: FurnitureDef[] = [];
+  const paper = findPaper(book.papers.get(floor));
   const fit = (id: string, x: number, z: number, variant: number, size: [number, number, number], extra: Partial<FurnitureDef> = {}) => furniture.push({ id: `home-${id}`, kind: "homefit", x, z, w: size[0], d: size[1], h: size[2], rot: 0, room: 0, burnable: false, variant, ...extra });
   for (const s of stairs) if (s.up) fit(`stairs-${s.to}`, s.x, s.z, 0, [0.95, 1.3, 1.3]); else fit(`stairs-${s.to}`, s.x, s.z, 1, [0.95, 1.1, 0.1], { elevation: 0 });
   fit("box", box.x, box.z, 2, [0.85, 0.7, 0.6]);
@@ -102,7 +103,8 @@ export function generateHomeLevel(floor: HomeFloor, book: HomeBook = home): Leve
     ],
     portals: [], furniture, debris: [], npcSpots: [], spawns: [], extinguisherStations: [], wallArt: [],
     playerStart: back ?? (door ? { x: 0, z: d / 2 - 1.1 } : stairs[0].stand), stairs: { x: 0, z: 0 },
-    palette: { wall: palette[0], wallTrim: palette[1], floor: palette[2], corridor: "#a9b49b", stair: "#f2b968", ink: "#2a2119" },
+    ...(paper ? { paper: { motif: paper.motif, ink: paper.ink } } : {}),
+    palette: { wall: paper?.wall ?? palette[0], wallTrim: paper?.trim ?? palette[1], floor: palette[2], corridor: "#a9b49b", stair: "#f2b968", ink: "#2a2119" },
     width: w, depth: d, firstSpawnId: "",
   };
 }
