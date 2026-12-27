@@ -1,6 +1,6 @@
 # Patitas al Rescate
 
-Un juego 3D isométrico, procedural e infinito para navegador. Eres **Momo**, un pequeño ratón bombero que entra a un edificio de oficinas que nunca termina. Apaga todos los focos de la planta, corre a la escalera y sube antes de que el fuego se propague.
+Un juego 3D isométrico, procedural e infinito para navegador. Eres **Momo**, una pequeña vizcacha bombera que entra a un edificio de oficinas que nunca termina. Apaga todos los focos de la planta, corre a la escalera y sube antes de que el fuego se propague.
 
 > **URL de publicación:** [https://coiponorte.github.io/LExtintor/](https://coiponorte.github.io/LExtintor/). Se actualiza al ejecutar el despliegue con permisos sobre el repositorio.
 
@@ -209,4 +209,4 @@ No hay backend ni analítica: todo ocurre en el navegador. La partida activa se 
 
 ---
 
-Hecho con cariño (y mucho humo) para **CoipoNorte**. Tecnología libre, oficinas de los 70 y un ratón con casco.
+Hecho con cariño (y mucho humo) para **CoipoNorte**. Tecnología libre, oficinas de los 70 y una vizcacha con casco.

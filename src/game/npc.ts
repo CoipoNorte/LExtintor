@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { ANATOMY, addAnimalFace, anatomy, animalEar, animalTail, komodoTongue, skinAt } from "./animalParts";
+import { ANATOMY, addAnimalFace, anatomy, animalEar, animalTail, carved, komodoTongue, skinAt } from "./animalParts";
 import {
-  DARK, NOSE, PINK, arc, band, bib, box, capsule, colorize, cone, dome, dot, drum, merge, openTorso, piece, ring, round, smile, sphere, spike, torso, transform, ear3,
+  DARK, NOSE, PINK, arc, band, belly, bib, box, capsule, colorize, cone, dome, dot, drum, merge, openTorso, piece, piping, ring, round, smile, sphere, spike, toe, torso, transform, ear3,
   type Add, type V3,
 } from "./critterShapes";
+import { carvedDepth, carvedHead, type Carved } from "./look/sculpt";
 import { CREW_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
 
 /** Conejos del juego: un mismo esqueleto, pero cada uno con su aspecto y carácter. */
@@ -64,34 +65,33 @@ function addFace(add: Add, eye: Add, fine: Add, l: RabbitLook) {
   const skin = (x: number, y: number) => skinAt(l, x, y);
   const rabbit = !l.species || l.species === "rabbit";
   if (rabbit) {
-    const { skull } = anatomy(l);
-    add(round, l.fur, [0, skull.y, skull.z], skull.r);
-    if (l.marking === "mask") add(round, l.mark, [0, 0.705, 0.019], [0.228, 0.158, 0.203]);
-    if (l.marking === "patch") add(round, l.mark, [0.1, 0.69, 0.09], [0.1, 0.1, 0.112]);
-    if (l.marking === "blaze") add(round, l.light, [0, 0.75, 0.09], [0.036, 0.11, 0.115]);
-    if (l.marking === "spots") {
-      add(sphere, l.mark, [-0.12, 0.785, 0.04], [0.075, 0.056, 0.075]);
-      add(sphere, l.mark, [0.15, 0.7, -0.07], [0.09, 0.085, 0.1]);
-    }
-    if (l.native) {
-      // Conejo silvestre: nuca entrecana y aro claro en los ojos.
-      add(round, l.native.coat, [0, 0.715, -0.045], [0.21, 0.165, 0.172]);
-      for (const sx of [-1, 1]) add(sphere, l.light, [sx * at.x, at.y, skin(at.x, at.y) - 0.014], [0.046, 0.054, 0.018], [0, sx * 0.42, 0]);
+    if (carved(l)) {
+      add(carvedHead(l), "", [0, 0, 0], [1, 1, 1]);
+      // Mofletes con mechones y un copete corto.
+      for (const sx of [-1, 1]) for (const [x, y, z, len, fall] of [[0.204, 0.59, 0.01, 0.07, 2.2], [0.212, 0.63, -0.015, 0.06, 1.8]]) add(spike, l.fur, [sx * x, y, z], [0.042, len, 0.026], [0.12, 0, -sx * fall]);
+      for (const [x, z, len, tilt] of [[0, 0.055, 0.07, 0.5], [-0.024, 0.035, 0.056, 0.4], [0.024, 0.035, 0.056, 0.4]]) add(spike, l.marking === "blaze" ? l.light : l.marking === "mask" ? l.mark : l.fur, [x, 0.868, z], [len * 0.32, len, len * 0.28], [tilt, 0, -x * 8]);
+    } else {
+      const { skull } = anatomy(l);
+      add(round, l.fur, [0, skull.y, skull.z], skull.r);
     }
     // Hociquito partido: lo justo para que se lea como conejo.
-    if (l.outfit !== "sheet") for (const sx of [-1, 1]) add(sphere, l.light, [sx * 0.026, 0.614, 0.192], [0.036, 0.026, 0.028]);
-    if (l.outfit !== "sheet") fine(dot, NOSE, [0, 0.64, 0.222], [0.018, 0.013, 0.01]);
+    if (l.outfit !== "sheet") for (const sx of [-1, 1]) add(sphere, l.light, [sx * 0.026, 0.606, skin(0.026, 0.606) - 0.018], [0.034, 0.026, 0.028]);
+    if (l.outfit !== "sheet") {
+      fine(dot, NOSE, [0, 0.633, skin(0, 0.633) + 0.002], [0.02, 0.014, 0.012]);
+      fine(dot, "#ffffff", [0.006, 0.638, skin(0, 0.638) + 0.013], [0.005, 0.003, 0.002]);
+      for (const sx of [-1, 1]) for (const dy of [0, -0.016]) fine(box, "#fbf3e6", [sx * 0.112, 0.606 + dy, skin(0.06, 0.606) - 0.006], [0.1, 0.003, 0.003], [0, sx * 0.3, sx * (dy ? -0.14 : 0.04)]);
+    }
     // Dientes de conejo: dos palas con la punta redondeada.
     if (l.gear.includes("teeth")) for (const sx of [-1, 1]) {
-      fine(box, "#fffdf6", [sx * 0.0115, 0.59, 0.215], [0.021, 0.022, 0.009]);
-      fine(dot, "#fffdf6", [sx * 0.0115, 0.579, 0.215], [0.0105, 0.012, 0.0048]);
+      fine(box, "#fffdf6", [sx * 0.0115, 0.582, skin(0, 0.59) + 0.004], [0.021, 0.022, 0.009]);
+      fine(dot, "#fffdf6", [sx * 0.0115, 0.571, skin(0, 0.59) + 0.004], [0.0105, 0.012, 0.0048]);
     }
   } else addAnimalFace(add, fine, l);
-  if (l.marking === "spots" && l.species !== "cat") add(sphere, l.mark, [0.1, 0.26, -0.12], [0.1, 0.1, 0.09]);
+  if (l.marking === "spots" && !l.species) add(sphere, l.mark, [0.1, 0.26, -0.12], [0.1, 0.1, 0.09]);
   // Rubor: apenas un tono más cálido que el pelaje, plano sobre la piel.
   const blush = `#${new THREE.Color(l.fur).lerp(new THREE.Color(PINK), 0.42).getHexString()}`;
   for (const sx of [-1, 1]) {
-    if (rabbit || l.species === "mouse") {
+    if (rabbit || l.species === "mouse" || l.species === "vizcacha" || l.species === "chinchilla") {
       const cx = sx * 0.148;
       fine(dot, blush, [cx, 0.632, skin(cx, 0.632) - 0.004], [0.026, 0.014, 0.008], [0, sx * 0.72, 0]);
     }
@@ -126,7 +126,8 @@ function addEye(add: Add, eye: Add, l: RabbitLook, sx: number, x: number, y: num
     add(box, l.mark, [x * 0.97, y + 0.04, z + 0.008], [0.066, 0.014, 0.022], [-0.1, turn, sx * 0.3]);
     return;
   }
-  eye(dot, "#ffffff", [x + 0.007, y - EYE_Y + 0.011 * big, z + 0.011], [0.006 * big, 0.007 * big, 0.004]);
+  eye(dot, "#ffffff", [x + 0.007, y - EYE_Y + 0.011 * big, z + 0.011], [0.0075 * big, 0.0085 * big, 0.004]);
+  eye(dot, "#e8dcd0", [x - 0.006, y - EYE_Y - 0.013 * big, z + 0.01], [0.0036 * big, 0.004 * big, 0.003]);
   if (l.eyes === "sly") add(box, l.fur, [x, y + 0.026, z + 0.004], [0.062, 0.02, 0.026], [-0.15, turn, sx * 0.2]);
   if (l.eyes === "lashes") add(box, DARK, [x + sx * 0.024, y + 0.022, z - 0.002], [0.024, 0.007, 0.008], [0, sx * 0.6, sx * 0.55]);
 }
@@ -154,7 +155,7 @@ function addGlasses(add: Add, l: RabbitLook) {
 
 /** Diadema de cartulina: se nota la cinta, las orejas van algo torcidas y así debe ser. */
 function addCosplay(add: Add, body: Add, l: RabbitLook) {
-  add(smile, "#3b3f45", [0, 0.705, -0.01], [0.196, 0.196, 0.1]);
+  add(arc, "#3b3f45", [0, 0.665, -0.03], [0.221, 0.206, 0.16]);
   for (const sx of [-1, 1]) {
     const crooked = sx > 0 ? 0.16 : 0;
     if (l.cosplay === "fox") {
@@ -207,10 +208,12 @@ function addClothes(add: Add, l: RabbitLook) {
   switch (l.outfit) {
     case "vest":
       add(openTorso, l.cloth, at, T);
+      add(piping, l.trim, at, T);
       for (const sx of [-1, 1]) add(dot, l.trim, [sx * 0.125, 0.27, 0.185], [0.018, 0.018, 0.014]);
       break;
     case "coat":
       add(openTorso, l.cloth, at, [0.238, 0.255, 0.222]);
+      add(piping, l.trim, at, [0.238, 0.255, 0.222]);
       add(cone, l.cloth, [0, 0.175, -0.018], [0.245, 0.15, 0.215]);
       for (const y of [0.2, 0.27]) add(dot, l.trim, [0.06, y, 0.212], [0.015, 0.015, 0.012]);
       for (const sx of [-1, 1]) add(box, l.trim, [sx * 0.075, 0.41, 0.165], [0.03, 0.11, 0.02], [-0.55, 0, sx * -0.4]);
@@ -283,6 +286,21 @@ function addClothes(add: Add, l: RabbitLook) {
       const [spot, angle] = onTorso([0.262, 0.32, 0.246], a, y, 0.004, turn);
       if (spots.length === 1) add(box, l.mark, spot, [0.07, 0.062, 0.01], angle);
       else for (let k = 0; k < 4; k++) add(dot, k % 2 ? "#fffaf2" : l.mark, [spot[0] + Math.cos(k * 1.57) * 0.017, spot[1] + Math.sin(k * 1.57) * 0.017, spot[2]], [0.014, 0.014, 0.007], angle);
+    }
+  }
+  if (l.outfit === "plumage") {
+    // Plumón: lomo dorado con motas grises, pecho blanco con pintas y piernas emplumadas.
+    const D: V3 = [0.222, 0.258, 0.208];
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 9; i++) {
+      const y = 0.45 - row * 0.066;
+      const a = Math.PI + (i - 4 + (row % 2) * 0.5) * 0.34;
+      const [where, turn] = onTorso(D, a, y, 0.002);
+      add(dot, (i + row) % 3 ? l.trim : "#c08f4e", where, [0.034, 0.05, 0.012], turn);
+      if ((i + row) % 2) { const [w2, t2] = onTorso(D, a, y - 0.026, 0.012); add(dot, "#8f8a92", w2, [0.01, 0.014, 0.005], t2); }
+    }
+    for (const [a, y] of [[0.3, 0.38], [-0.34, 0.36], [0.05, 0.33], [0.62, 0.32], [-0.66, 0.3], [0.3, 0.27], [-0.25, 0.26], [0.75, 0.23], [-0.8, 0.22], [0.08, 0.21], [0.46, 0.18], [-0.48, 0.18]]) {
+      const [where, turn] = onTorso(D, a, y, 0.001);
+      add(dot, "#a8815a", where, [0.008, 0.011, 0.005], turn);
     }
   }
   if (l.outfit === "office") {
@@ -527,6 +545,49 @@ function earGeometry(l: RabbitLook, side: number): THREE.BufferGeometry {
   return merge(parts);
 }
 
+const isSeal = (l: RabbitLook) => l.species === "otaria" || l.species === "austral";
+/** Mano: palma con dedos y pulgar; aleta en los lobos marinos y ala en la lechuza. */
+function handParts(l: RabbitLook, side: number, paw: string): THREE.BufferGeometry[] {
+  if (isSeal(l)) return [
+    piece(sphere, l.mark, [0, -0.19, 0.012], [0.046, 0.072, 0.024], [0.2, 0, side * -0.12]),
+    ...[-1, 0, 1].map((i) => piece(dot, "#2f2624", [i * 0.018, -0.232 + Math.abs(i) * 0.008, 0.03], [0.006, 0.01, 0.005])),
+  ];
+  if (l.species === "owl") {
+    // Tres capas de plumas, del hombro a las remeras barradas.
+    const list = [piece(sphere, l.trim, [side * 0.012, -0.05, -0.006], [0.05, 0.092, 0.062]), piece(sphere, l.fur, [side * -0.004, -0.165, 0.012], [0.04, 0.042, 0.042])];
+    for (let i = 0; i < 4; i++) {
+      list.push(piece(sphere, i % 2 ? "#c08f4e" : l.trim, [side * 0.03, -0.12 - i * 0.012, 0.03 - i * 0.03], [0.016, 0.075, 0.026], [0.1 + i * 0.12, 0, side * 0.06]));
+      list.push(piece(sphere, i % 2 ? l.fur : "#cfa060", [side * 0.026, -0.19 - i * 0.012, 0.016 - i * 0.032], [0.011, 0.075, 0.022], [0.16 + i * 0.16, 0, side * 0.04]));
+      list.push(piece(dot, "#8f8a92", [side * 0.043, -0.085 - i * 0.016, 0.034 - i * 0.028], [0.007, 0.011, 0.008]));
+    }
+    return list;
+  }
+  return [
+    piece(sphere, paw, [0, -0.172, 0.004], [0.05, 0.048, 0.05]),
+    ...[-1, 0, 1].map((i) => piece(toe, paw, [i * 0.023, -0.205 + Math.abs(i) * 0.004, 0.02], [0.0185, 0.024, 0.021])),
+    piece(toe, paw, [side * -0.042, -0.166, 0.026], [0.017, 0.026, 0.018], [0, 0, side * 0.35]),
+  ];
+}
+/** Pie: planta con tres dedos; aleta ancha o garras según quién. */
+function footParts(l: RabbitLook, paw: string): THREE.BufferGeometry[] {
+  if (isSeal(l)) return [
+    piece(sphere, l.mark, [0, -0.016, 0.055], [0.088, 0.03, 0.13]),
+    ...[-2, -1, 0, 1, 2].map((i) => piece(sphere, l.mark, [i * 0.032, -0.022, 0.16 - Math.abs(i) * 0.014], [0.021, 0.02, 0.05], [0, i * 0.2, 0])),
+  ];
+  if (l.species === "owl") return [
+    piece(sphere, l.fur, [0, 0.03, -0.004], [0.062, 0.062, 0.062]),
+    ...[-1, 0, 1].flatMap((i) => [
+      piece(capsule, "#e8c9b4", [i * 0.034, -0.026, 0.066], [0.0155, 0.022, 0.0155], [Math.PI / 2, 0, -i * 0.35]),
+      piece(spike, "#3b3230", [i * 0.048, -0.034, 0.122], [0.011, 0.04, 0.011], [Math.PI / 2 + 0.35, 0, -i * 0.35]),
+    ]),
+    piece(capsule, "#e8c9b4", [0, -0.03, -0.055], [0.014, 0.014, 0.014], [Math.PI / 2, 0, 0]),
+  ];
+  return [
+    piece(sphere, paw, [0, 0, 0.026], [0.072, 0.05, 0.102]),
+    ...[-1, 0, 1].map((i) => piece(toe, paw, [i * 0.036, -0.01, 0.112 - Math.abs(i) * 0.01], [0.0255, 0.03, 0.032])),
+  ];
+}
+
 export function createRabbit(mobile: boolean, options?: { scientist?: boolean; costume?: RabbitCostume; look?: RabbitLook }): RabbitRig {
   const costume = options?.costume;
   const l = options?.look ?? (options?.scientist ? CREW_LOOKS.cientifico : OFFICE_CAST[0].look);
@@ -560,8 +621,10 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
 
   // Con terno se lleva camisa.
   const shirt = l.outfit === "coat" && (l.species === "goat" || l.species === "gorilla") ? "#f7f4ee" : null;
-  add(sphere, shirt ?? l.fur, [0, 0.3, 0], [0.215, 0.24, 0.2]);
-  add(sphere, shirt ?? l.light, [0, 0.3, 0.1], [0.135, 0.15, 0.108]);
+  const owl = l.species === "owl";
+  add(belly(shirt ?? l.fur, shirt ?? l.light, owl ? [0.222, 0.258, 0.208] : l.outfit === "turnout" ? [0.19, 0.2, 0.18] : [0.217, 0.242, 0.204], shirt ?? (owl ? l.trim : l.native?.coat)), "", [0, 0, 0], [1, 1, 1]);
+  // Pechera de pelo asomando por la ropa abierta.
+  if ((l.outfit === "vest" || l.outfit === "coat") && !shirt && !l.gear.includes("scarf")) for (const [x, y, len] of [[0, 0.425, 0.07], [-0.03, 0.44, 0.06], [0.03, 0.44, 0.06]]) add(spike, l.light, [x, y, 0.178], [0.024, len, 0.014], [Math.PI - 0.45, 0, x * 6]);
   if (!l.species || l.species === "rabbit") add(sphere, l.light, [0, 0.2, -0.205], [0.075, 0.07, 0.065]); // cola
   addClothes(add, l);
   const fineParts: THREE.BufferGeometry[] = [];
@@ -569,18 +632,20 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   const eyeParts: THREE.BufferGeometry[] = [];
   if (l.cosplay) addCosplay(addHead, add, l);
   // Colita fina de ratón: el disfraz no engaña a nadie.
-  if (l.species === "mouse" && l.cosplay !== "fox") add(sphere, PINK, [0.03, 0.12, -0.27], [0.022, 0.022, 0.12], [0.5, 0.2, 0]);
+  if (l.species === "mouse") add(sphere, PINK, [0.03, 0.12, -0.27], [0.022, 0.022, 0.12], [0.5, 0.2, 0]);
   addFace(addHead, (geometry, color, pos, scale, rot = [0, 0, 0]) => { eyeParts.push(transform(colorize(geometry, color), pos, scale, rot)); }, fineAdd, l);
   // Brazos y pies van aparte del torso, con su articulación en el hombro y el tobillo.
   const has = (g: RabbitLook["gear"][number]) => l.gear.includes(g);
   const holding: RabbitRig["holding"] = has("book") || has("drum") ? "both"
     : has("mug") || has("cigarette") || has("cigar") || has("clipboard") || has("brush") || has("ladle") ? "right" : "none";
   const rolled = l.outfit === "office" || l.outfit === "tropic";
-  const sleeve = l.outfit === "vest" ? l.fur : l.outfit === "overalls" || l.outfit === "apron" ? l.trim : l.cloth;
+  const sleeve = l.outfit === "vest" || l.outfit === "plumage" ? l.fur : l.outfit === "overalls" || l.outfit === "apron" ? l.trim : l.cloth;
   const paw = l.marking === "socks" ? l.mark : l.fur;
   const armParts = new Map([-1, 1].map((side) => [side, [
     transform(colorize(capsule, sleeve), [0, -0.075, 0], [0.053, 0.052, 0.053]),
-    transform(colorize(sphere, paw), [0, -0.175, 0.004], [0.052, 0.05, 0.052]),
+    ...handParts(l, side, paw),
+    // Puño vuelto, del color del ribete.
+    ...(l.outfit === "vest" || l.outfit === "turnout" || l.outfit === "sheet" || l.outfit === "plumage" || rolled ? [] : [piece(ring, l.outfit === "overalls" || l.outfit === "apron" ? l.cloth : l.trim, [0, -0.138, 0], [0.045, 0.045, 0.062], [Math.PI / 2, 0, 0])]),
     // Mangas remangadas: vuelta en el codo y antebrazo al aire.
     ...(l.outfit === "turnout" ? [piece(drum, l.trim, [0, -0.105, 0], [0.056, 0.046, 0.056]), piece(drum, "#e6edef", [0, -0.105, 0], [0.0585, 0.02, 0.0585])] : []),
     ...(rolled ? [piece(ring, l.outfit === "office" ? "#ffffff" : l.cloth, [0, -0.095, 0], [0.053, 0.053, 0.09], [Math.PI / 2, 0, 0]), piece(capsule, l.fur, [0, -0.128, 0.002], [0.047, 0.03, 0.047])] : []),
@@ -643,7 +708,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   head.add(eyes);
   const mouthMat = new THREE.MeshBasicMaterial({ color: "#6e2430" });
   const mouth = new THREE.Mesh(dot, mouthMat);
-  mouth.position.set(0, shape.mouth.y, shape.mouth.z);
+  mouth.position.set(0, shape.mouth.y, carved(l) ? carvedDepth((l.species ?? "rabbit") as Carved, 0, shape.mouth.y) + 0.002 : shape.mouth.z);
   mouth.scale.setScalar(0.01);
   mouth.visible = false;
   head.add(mouth);
@@ -651,7 +716,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   const tail: THREE.Object3D[] = [];
   // Cola en tramos encadenados: la onda recorre de base a punta.
   let parent: THREE.Object3D = body;
-  for (const [at, blobs] of animalTail(l)) {
+  for (const [at, blobs] of l.cosplay || l.outfit === "sheet" ? [] : animalTail(l)) {
     const link = new THREE.Group();
     link.position.set(...at);
     const geometry = merge(blobs.map((blob) => piece(...blob)));
@@ -695,7 +760,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   });
   // Los pies cuelgan de la raíz: así pisan el suelo aunque el cuerpo rebote.
   const footGeo = merge([
-    transform(colorize(sphere, paw), [0, 0, 0.03], [0.074, 0.052, 0.112]),
+    ...footParts(l, paw),
     transform(colorize(capsule, l.pants ?? l.fur), [0, 0.05, -0.02], [0.05, 0.03, 0.05]),
     // Piernas de pantalón para quien es alto de verdad.
     ...(l.legs ? [piece(drum, l.pants ?? l.fur, [0, (l.legs + 0.1) / 2, -0.03], [0.07, l.legs + 0.1, 0.072])] : []),
@@ -734,8 +799,8 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   // El carácter cambia el ritmo, el salto y el balanceo de cada conejo.
   const { tempo, bounce, sway, girth, height } = rig.look;
   const species = rig.look.species ?? "rabbit";
-  // Zorros, lobos y gatos se deslizan; los demás van a saltitos.
-  const fox = species === "fox" || species === "wolf" || species === "cat" || species === "komodo";
+  // Zorros, gatos y lobos marinos se deslizan; los demás van a saltitos.
+  const fox = species === "fox" || species === "otaria" || species === "austral" || species === "cat" || species === "komodo";
   const legs = rig.look.legs ?? 0;
   const t = time * tempo;
   // La zancada crece con la velocidad real, y entra y sale poco a poco.
@@ -836,13 +901,13 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
     const lag = i * 0.85;
     const wag = (Math.sin(t * 2 * wagSpeed - lag) * 0.16 * (1 - g) + Math.sin(rig.phase - lag) * 0.2 * g + Math.sin(t * 6 - lag) * 0.3 * dance) * wagSize;
     link.rotation.y = wag;
-    const low = species === "komodo" || species === "beaver";
+    const low = species === "komodo" || species === "beaver" || species === "otaria" || species === "austral" || species === "owl";
     link.rotation.x = (low ? 0.03 : i === 0 ? 0.12 - 0.2 * g + 0.3 * dance : 0.12 - 0.1 * g) + Math.sin(t * 1.3 - lag) * (low ? 0.02 : 0.05) + (panicked || action === "heat" ? 0.3 : 0);
   });
 
   // Las orejas llegan un poco tarde a cada rebote. Las caídas apenas se levantan.
   const flop = Math.cos(rig.phase * 2 - 1.1) * 0.14 * g;
-  const drop = species === "bear" || species === "koala" || species === "beaver" || species === "komodo" ? 0.22 : rig.look.ears === "lop" ? 0.35 : species !== "rabbit" ? 0.5 : 1;
+  const drop = species === "bear" || species === "koala" || species === "beaver" || species === "komodo" || species === "otaria" || species === "austral" ? 0.22 : rig.look.ears === "lop" ? 0.35 : species !== "rabbit" ? 0.5 : 1;
   const dropR = rig.look.ears === "half" ? 0.35 : drop;
   const spread = (species !== "rabbit" ? 0.02 : 0.12) + 0.16 * g + 0.14 * dance + flop;
   rig.earL.rotation.z = drop * (spread + Math.sin(t * 2.8) * 0.06 + (panicked ? Math.sin(t * 15) * 0.12 : 0));

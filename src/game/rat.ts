@@ -2,17 +2,18 @@ import * as THREE from "three";
 import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { copyGeometry } from "./mergeSolid";
+import { carvedDepth, carvedHead } from "./look/sculpt";
+import { BASE_LOOK } from "./rabbitCast";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 
 /**
- * Momo, the firefighter rat. Built procedurally from primitives which are
+ * Momo, la vizcacha bombera. Built procedurally from primitives which are
  * baked into a handful of vertex-coloured toon meshes (one per animated
  * part), plus an inverted-hull outline for that cartoon look.
  */
 
 export interface RatRig {
   root: THREE.Group;
-  applySkin: (skin: MouseColorId) => void;
   setExtinguisher: (type: ExtinguisherType) => void;
   body: THREE.Group;
   head: THREE.Group;
@@ -70,14 +71,14 @@ const OUTLINE_FRAG = /* glsl */ `
 `;
 
 export type MouseColorId = "cream" | "gray" | "cocoa" | "wood" | "chick" | "mono" | "degu";
-const SKINS: Record<MouseColorId, { fur: string; furLight: string; pink: string; nose: string; cheek: string }> = {
-  cream: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
-  gray: { fur: "#9da5ab", furLight: "#ded8cf", pink: "#c28887", nose: "#b86b76", cheek: "#cd9291" },
-  wood: { fur: "#b5824f", furLight: "#dcb580", pink: "#8f6039", nose: "#5a3b26", cheek: "#c9945f" },
-  mono: { fur: "#dcdcdc", furLight: "#fbfbfb", pink: "#5c5c5c", nose: "#161616", cheek: "#a8a8a8" },
-  chick: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
-  degu: { fur: "#a5814f", furLight: "#f2dfb6", pink: "#c79c86", nose: "#8a5a4c", cheek: "#c98f6c" },
-  cocoa: { fur: "#8b6044", furLight: "#e2c9ab", pink: "#c07d6f", nose: "#cf6f79", cheek: "#cd846e" },
+const SKINS: Record<MouseColorId, { fur: string; furLight: string; pink: string; nose: string; cheek: string; mark: string }> = {
+  cream: { fur: "#cbb596", furLight: "#fbf2e0", pink: "#d99f90", nose: "#a8625f", cheek: "#e0a08c", mark: "#7d6a56" },
+  gray: { fur: "#9da5ab", furLight: "#ece8e0", pink: "#c28887", nose: "#a0606a", cheek: "#cd9291", mark: "#5b636a" },
+  wood: { fur: "#b5824f", furLight: "#dcb580", pink: "#8f6039", nose: "#5a3b26", cheek: "#c9945f", mark: "#7d5430" },
+  mono: { fur: "#dcdcdc", furLight: "#fbfbfb", pink: "#5c5c5c", nose: "#161616", cheek: "#a8a8a8", mark: "#6e6e6e" },
+  chick: { fur: "#cbb596", furLight: "#fbf2e0", pink: "#d99f90", nose: "#a8625f", cheek: "#e0a08c", mark: "#7d6a56" },
+  degu: { fur: "#a5814f", furLight: "#f2dfb6", pink: "#c79c86", nose: "#8a5a4c", cheek: "#c98f6c", mark: "#5b4024" },
+  cocoa: { fur: "#8b6044", furLight: "#ecd6ba", pink: "#c07d6f", nose: "#a8525c", cheek: "#cd846e", mark: "#543725" },
 };
 
 const C = {
@@ -102,12 +103,13 @@ const C = {
   nozzle: "#3a3a36",
 };
 
-const geo = {
+export const geo = {
   sphere: new THREE.SphereGeometry(1, 22, 16),
   hemi: new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2),
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 18),
   sleeve: new THREE.CylinderGeometry(1, 0.82, 1, 16),
   box: new THREE.BoxGeometry(1, 1, 1),
+  tuft: new THREE.ConeGeometry(1, 1, 10),
   torus: new THREE.TorusGeometry(1, 0.13, 8, 28),
   arc: new THREE.TorusGeometry(1, 0.12, 8, 20, Math.PI),
   capsule: new THREE.CapsuleGeometry(1, 1.4, 6, 14),
@@ -124,7 +126,7 @@ function coatAt(y: number): number {
   }
   return 0;
 }
-const spin = (profile: Profile, segments = 30, from = 0, sweep = Math.PI * 2) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), segments, from, sweep);
+export const spin = (profile: Profile, segments = 30, from = 0, sweep = Math.PI * 2) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), segments, from, sweep);
 /** Trozo de tela cosido sobre el chaquetón: entre dos alturas y dos ángulos (0 es el frente), con grosor. */
 function patch(y0: number, y1: number, a0: number, a1: number, out: number): THREE.BufferGeometry {
   const steps = 5;
@@ -132,13 +134,13 @@ function patch(y0: number, y1: number, a0: number, a1: number, out: number): THR
   return spin([[coatAt(y0) - 0.004, y0 - 0.002], ...outer, [coatAt(y1) - 0.004, y1 + 0.002]], Math.max(3, Math.ceil((a1 - a0) * 5)), a0, a1 - a0);
 }
 /** Tubo que se afina hacia la punta. */
-function taperTube(path: THREE.Curve<THREE.Vector3>, segments: number, radius: number, sides: number, end: number) {
+function taperTube(path: THREE.Curve<THREE.Vector3>, segments: number, radius: number, sides: number, end: number | ((k: number) => number)) {
   const tube = new THREE.TubeGeometry(path, segments, radius, sides, false);
   const at = tube.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i <= segments; i++) {
     const c = path.getPointAt(i / segments);
-    const k = 1 + (end - 1) * (i / segments);
+    const k = typeof end === "number" ? 1 + (end - 1) * (i / segments) : end(i / segments);
     for (let j = 0; j <= sides; j++) { const n = i * (sides + 1) + j; v.fromBufferAttribute(at, n).sub(c).multiplyScalar(k).add(c); at.setXYZ(n, v.x, v.y, v.z); }
   }
   return tube;
@@ -164,19 +166,20 @@ const FEATHER: Record<string, string> = {
 };
 const [KNOT, SAP] = [new THREE.Color("#5a3823"), new THREE.Color("#e2bd86")];
 const AMBER = "#ffc65c";
-function tone(color: string) {
-  const c = new THREE.Color(plume ? FEATHER[color] ?? color : color);
+function tone(color: string | THREE.Color) {
+  const name = typeof color === "string" ? color : "";
+  const c = new THREE.Color(plume && name ? FEATHER[name] ?? name : color);
   if (mono) {
     const light = Math.sqrt(c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
-    const v = KEEP.has(color) ? light : Math.min(0.92, Math.max(0.1, 1.08 - light * 1.25));
+    const v = !name || KEEP.has(name) ? light : Math.min(0.92, Math.max(0.1, 1.08 - light * 1.25));
     return c.setScalar(v * v);
   }
-  if (!grain || color === AMBER) return c;
+  if (!grain || name === AMBER) return c;
   const light = Math.sqrt(c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
   return KNOT.clone().lerp(SAP, light);
 }
 
-class Kit {
+export class Kit {
   parts: THREE.BufferGeometry[] = [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -215,6 +218,18 @@ class Kit {
     this.parts.push(clone.index ? clone : clone);
   }
 
+  /** Pieza que ya trae el pelaje pintado por vértices. */
+  paint(g: THREE.BufferGeometry, matrix: THREE.Matrix4) {
+    g.applyMatrix4(matrix);
+    const colors = g.getAttribute("color");
+    const c = new THREE.Color();
+    for (let i = 0; i < colors.count; i++) {
+      const next = tone(c.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i)));
+      colors.setXYZ(i, next.r, next.g, next.b);
+    }
+    this.parts.push(g);
+  }
+
   bake() {
     const indexed = this.parts.map((p) => (p.index ? p : p));
     const loose = indexed.some((p) => !p.index);
@@ -248,12 +263,12 @@ function addSleeve(kit: Kit, shoulder: [number, number, number], wrist: [number,
   ringAt(0.016, 0.066, 0.034, C.jacketDark);
 }
 
-/** Contorno de dibujo animado: solo lo llevan los protagonistas. */
+/** Contorno fino y cálido: separa al protagonista del fondo sin endurecerle el dibujo. */
 export function createOutline() {
   return new THREE.ShaderMaterial({
     vertexShader: OUTLINE_VERT,
     fragmentShader: OUTLINE_FRAG,
-    uniforms: { uThick: { value: 0.0075 }, uColor: { value: new THREE.Color("#6b4a38") } },
+    uniforms: { uThick: { value: 0.0034 }, uColor: { value: new THREE.Color("#8a6a56") } },
     side: THREE.BackSide,
   });
 }
@@ -264,6 +279,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   plume = skin === "chick";
   mono = skin === "mono";
   const plain = mono;
+  // El degú conserva orejas redondas y cola con pincel; los demás son vizcachas.
+  const degu = skin === "degu";
   const disposables: Array<{ dispose: () => void }> = [];
   const toon = new THREE.MeshToonMaterial({ vertexColors: true });
   const outline = createOutline();
@@ -480,10 +497,36 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
     new THREE.Vector3(-0.2, 0.17, -0.33),
     new THREE.Vector3(-0.17, 0.26, -0.24),
   ]);
-  const tailGeo = taperTube(tailPath, 26, 0.036, 9, 0.42);
-  tailKit.push(tailGeo, P.pink);
-  tailGeo.dispose();
-  tailKit.add(geo.sphere, P.pink, [-0.17, 0.26, -0.24], [0.0155, 0.0155, 0.0155]);
+  const tailGeo = taperTube(tailPath, 26, degu ? 0.026 : 0.05, 12, degu ? 0.5 : (k) => 0.62 + Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.62);
+  {
+    // Lomo de la cola oscuro, vientre claro y punta teñida, sin cortes.
+    tailGeo.deleteAttribute("uv");
+    const n = tailGeo.attributes.normal;
+    const color = new Float32Array(n.count * 3);
+    const [fur, dark, c] = [new THREE.Color(P.fur), new THREE.Color(P.mark), new THREE.Color()];
+    for (let i = 0; i < n.count; i++) {
+      const k = Math.floor(i / 13) / 26;
+      const up = n.getY(i) * (1 - k * 0.6) - n.getZ(i) * k * 0.9;
+      c.copy(fur).lerp(dark, degu ? THREE.MathUtils.smoothstep(k, 0.7, 0.85) : Math.max(THREE.MathUtils.smoothstep(up, 0.1, 0.75), THREE.MathUtils.smoothstep(k, 0.72, 0.9)));
+      color.set([c.r, c.g, c.b], i * 3);
+    }
+    tailGeo.setAttribute("color", new THREE.BufferAttribute(color, 3));
+    tailKit.paint(tailGeo, new THREE.Matrix4());
+  }
+  if (degu) for (const k of [0.8, 0.88, 0.96, 1]) { const c = tailPath.getPointAt(k); tailKit.add(geo.sphere, P.mark, [c.x, c.y, c.z], [0.03 - (k - 0.8) * 0.04, 0.036, 0.03]); }
+  else {
+    // Cola tupida: pelos sueltos a lo largo de la cresta y pincel en la punta.
+    for (let i = 0; i < 9; i++) {
+      const k = 0.2 + i * 0.085, c = tailPath.getPointAt(k), way = tailPath.getTangentAt(k);
+      const out = new THREE.Vector3(0, 1 - k * 0.6, -k * 0.9).normalize();
+      const lean = way.clone().multiplyScalar(0.8).add(out).normalize();
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), lean));
+      const r = 0.05 * (0.62 + Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.62);
+      tailKit.add(geo.sphere, P.mark, [c.x + out.x * r * 0.8 + lean.x * 0.01, c.y + out.y * r * 0.8 + lean.y * 0.01, c.z + out.z * r * 0.8 + lean.z * 0.01], [0.013, 0.034, 0.013], [e.x, e.y, e.z]);
+    }
+    const tip = tailPath.getPointAt(1);
+    tailKit.add(geo.capsule, P.mark, [tip.x + 0.012, tip.y + 0.02, tip.z + 0.02], [0.03, 0.026, 0.03], [0.5, 0, -0.3]);
+  }
   const tailSkin = tailKit.bake();
   const { mesh: tailMesh, bones } = boneTail(tailSkin, toon, tailPath);
   tailMesh.castShadow = !mobile;
@@ -530,22 +573,33 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   head.position.set(0, 0.67, 0.03);
   body.add(head);
   const headKit = new Kit();
-  headKit.add(geo.sphere, P.fur, [0, 0.006, -0.004], [0.246, 0.218, 0.228]);
-  // Mofletes bajos: la cara se ensancha hacia abajo, como en un ratón de verdad.
-  for (const sx of [-1, 1]) headKit.add(geo.sphere, P.fur, [sx * 0.102, -0.082, 0.062], [0.132, 0.102, 0.138]);
-  headKit.add(geo.sphere, P.furLight, [0, -0.112, 0.086], [0.12, 0.078, 0.126]);
-  // Hocico corto que se afina hasta la nariz.
-  headKit.add(geo.capsule, P.furLight, [0, -0.07, 0.2], [0.07, 0.03, 0.054], [Math.PI / 2 + 0.08, 0, 0]);
-  const fineKit = new Kit(); // sin contorno: nariz, boca, dientes y rubor
-  fineKit.add(geo.sphere, P.nose, [0, -0.046, 0.286], [0.027, 0.021, 0.018]);
-  fineKit.add(geo.sphere, C.white, [0.009, -0.037, 0.301], [0.007, 0.005, 0.003]);
-  // Sonrisa de lado a lado y dos palas pequeñas.
-  for (const sx of [-1, 1]) fineKit.add(geo.arc, C.eye, [sx * 0.026, -0.084, 0.262], [0.026, 0.017, 0.045], [0.25, sx * 0.42, Math.PI]);
-  for (const sx of [-1, 1]) fineKit.add(geo.sphere, C.white, [sx * 0.0125, -0.112, 0.25], [0.0125, 0.021, 0.008], [-0.2, 0, 0]);
-  for (const sx of [-1, 1]) fineKit.add(geo.sphere, P.cheek, [sx * 0.172, -0.07, 0.164], [0.036, 0.022, 0.01], [0, sx * 0.72, 0]);
-  if (!mono) for (const sx of [-1, 1]) fineKit.add(geo.capsule, P.pink, [sx * 0.098, 0.052, 0.214], [0.0065, 0.014, 0.006], [0, sx * 0.4, Math.PI / 2 - sx * 0.22]);
+  const kin = degu ? "mouse" as const : "vizcacha" as const;
+  const size = 1.07;
+  headKit.paint(carvedHead({ ...BASE_LOOK, species: kin, fur: P.fur, light: P.furLight, mark: P.mark }), new THREE.Matrix4().compose(new THREE.Vector3(0, -0.665 * size, 0), new THREE.Quaternion(), new THREE.Vector3(size, size, size)));
+  /** Punto de la cara: en altura desde el centro de la cabeza. */
+  const face = (x: number, y: number, lift = 0): [number, number, number] => [x, y, carvedDepth(kin, x / size, y / size + 0.665) * size + lift];
+  // Mechones de la quijada.
+  for (const sx of [-1, 1]) for (const [x, y, z, len, fall] of [[0.226, -0.088, 0.02, 0.085, 2.2], [0.232, -0.045, -0.005, 0.075, 1.8], [0.2, -0.125, 0.03, 0.075, 2.6]]) headKit.add(geo.tuft, P.fur, [sx * x, y, z], [0.05, len, 0.03], [0.12, 0, -sx * fall]);
+  const fineKit = new Kit(); // sin contorno: nariz, boca, dientes, bigotes y rubor
+  const snoutY = degu ? -0.046 : -0.04;
+  fineKit.add(geo.sphere, P.nose, face(0, snoutY, -0.002), [0.026, 0.018, 0.016]);
+  fineKit.add(geo.sphere, P.nose, face(0, snoutY - 0.014, -0.002), [0.01, 0.014, 0.011]);
+  fineKit.add(geo.sphere, C.white, face(0.008, snoutY + 0.008, 0.012), [0.006, 0.004, 0.003]);
+  for (const sx of [-1, 1]) {
+    fineKit.add(geo.arc, C.eye, face(sx * 0.023, -0.086, 0), [0.023, 0.015, 0.03], [0.1, sx * 0.3, Math.PI]);
+    fineKit.add(geo.sphere, C.white, face(sx * 0.0115, -0.107, -0.004), [0.0115, 0.017, 0.008], [-0.1, 0, 0]);
+    fineKit.add(geo.sphere, P.cheek, face(sx * 0.168, -0.062, -0.004), [0.032, 0.018, 0.008], [0, sx * 0.72, 0]);
+    // Bigotes larguísimos, finos para que de lejos no rayen la cara.
+    for (let i = 0; i < 3; i++) {
+      const fall = 0.3 - i * 0.26, len = 0.2;
+      const [x, y, z] = face(sx * 0.076, -0.044 - i * 0.012);
+      fineKit.add(geo.box, mono ? "#3a3a3a" : "#7a6655", [x + sx * Math.cos(fall) * len * 0.47, y + Math.sin(fall) * len * 0.5, z - len * 0.12], [len, 0.0022, 0.0022], [0, sx * 0.26, sx * fall]);
+      fineKit.add(geo.sphere, "#4d3a33", face(sx * 0.068, -0.044 - i * 0.012, 0.001), [0.004, 0.004, 0.003]);
+    }
+  }
+  if (!mono) for (const sx of [-1, 1]) fineKit.add(geo.capsule, P.mark, face(sx * 0.104, 0.06, 0), [0.006, 0.013, 0.006], [0, sx * 0.4, Math.PI / 2 + sx * 0.12]);
   // Cejas de malas ideas.
-  if (mono) for (const sx of [-1, 1]) fineKit.add(geo.box, C.eye, [sx * 0.1, 0.036, 0.222], [0.082, 0.02, 0.016], [0, sx * 0.4, sx * 0.42]);
+  if (mono) for (const sx of [-1, 1]) fineKit.add(geo.box, C.eye, face(sx * 0.1, 0.05, 0.004), [0.082, 0.02, 0.016], [0, sx * 0.4, sx * 0.42]);
   // helmet
   const place = (g: THREE.BufferGeometry, color: string, y: number, z: number, tilt = -0.06) => { headKit.push(g, color, new THREE.Matrix4().compose(new THREE.Vector3(0, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, 0, 0)), new THREE.Vector3(1, 1, 1.05))); g.dispose(); };
   // Casco de cuero moldeado: cúpula, banda, ala que baja por detrás y cinco nervios.
@@ -572,22 +626,31 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
 
   // eyes (blink + shock)
   const eyes = new THREE.Group();
-  eyes.position.set(0, -0.025, 0.21);
+  const eyeZ = face(0.106, 0.004)[2];
+  eyes.position.set(0, 0.004, eyeZ);
   head.add(eyes);
   const eyeKit = new Kit();
   for (const sx of [-1, 1]) {
-    eyeKit.add(geo.sphere, C.eye, [sx * 0.1, 0, 0.002], [0.034, 0.046, 0.02], [0, sx * 0.42, 0]);
-    eyeKit.add(geo.sphere, C.white, [sx * 0.1 + 0.011, 0.018, 0.021], [0.0115, 0.013, 0.005]);
-    eyeKit.add(geo.sphere, C.white, [sx * 0.1 - 0.01, -0.018, 0.02], [0.0055, 0.006, 0.004]);
+    eyeKit.add(geo.sphere, C.eye, [sx * 0.106, 0, -0.001], [0.033, 0.044, 0.018], [0, sx * 0.42, 0]);
+    eyeKit.add(geo.sphere, C.white, [sx * 0.106 + 0.01, 0.016, 0.016], [0.0105, 0.012, 0.005]);
+    eyeKit.add(geo.sphere, C.white, [sx * 0.106 - 0.009, -0.018, 0.015], [0.005, 0.0055, 0.004]);
   }
   eyes.add(mesh(eyeKit.bake(), false));
 
   // ears
   const earKit = new Kit();
-  // Oreja en cuenco: borde grueso y fondo rosado hundido.
-  earKit.add(geo.sphere, P.fur, [0, 0.074, -0.008], [0.125, 0.125, 0.032]);
-  earKit.add(geo.torus, P.fur, [0, 0.074, 0.01], [0.107, 0.107, 0.13]);
-  earKit.add(geo.sphere, P.pink, [0, 0.07, 0.012], [0.094, 0.094, 0.016]);
+  if (degu) {
+    // Oreja en cuenco: borde grueso y fondo rosado hundido.
+    earKit.add(geo.sphere, P.fur, [0, 0.074, -0.008], [0.125, 0.125, 0.032]);
+    earKit.add(geo.torus, P.fur, [0, 0.074, 0.01], [0.107, 0.107, 0.13]);
+    earKit.add(geo.sphere, P.pink, [0, 0.07, 0.012], [0.094, 0.094, 0.016]);
+  } else {
+    // Orejas de vizcacha: largas, de punta redonda y ribete oscuro.
+    earKit.add(geo.capsule, P.fur, [0, 0.13, -0.004], [0.062, 0.096, 0.026]);
+    earKit.add(geo.sphere, P.mark, [0, 0.262, -0.006], [0.046, 0.044, 0.025]);
+    earKit.add(geo.capsule, P.pink, [0, 0.124, 0.014], [0.039, 0.074, 0.015]);
+    for (const i of [-1, 0, 1]) earKit.add(geo.sphere, P.furLight, [i * 0.018, 0.04, 0.024], [0.009, 0.036, 0.007], [0, 0, -i * 0.25]);
+  }
   const earGeo = earKit.bake();
   const earL = new THREE.Group();
   const earR = new THREE.Group();
@@ -601,44 +664,8 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
   earR.add(earRMesh, earROutline);
   head.add(earL, earR);
 
-  // whiskers
-  const whiskerMat = new THREE.LineBasicMaterial({ color: mono ? "#3a3a3a" : "#c9a888", transparent: true, opacity: 0.9 });
-  const pts: THREE.Vector3[] = [];
-  for (const sx of [-1, 1]) {
-    pts.push(new THREE.Vector3(sx * 0.07, -0.062, 0.215), new THREE.Vector3(sx * 0.2, -0.05, 0.23));
-    pts.push(new THREE.Vector3(sx * 0.07, -0.08, 0.215), new THREE.Vector3(sx * 0.195, -0.1, 0.222));
-  }
-  const whiskerGeo = new THREE.BufferGeometry().setFromPoints(pts);
-  head.add(new THREE.LineSegments(whiskerGeo, whiskerMat));
-  disposables.push(whiskerGeo, whiskerMat);
-
   root.scale.setScalar(1.28);
   grain = plume = mono = false;
-  const applySkin = (next: MouseColorId) => {
-    const nextP = SKINS[next];
-    const keys: Array<keyof typeof nextP> = ["fur", "furLight", "pink", "nose", "cheek"];
-    const source = keys.map((key) => new THREE.Color(P[key]));
-    const target = keys.map((key) => new THREE.Color(nextP[key]));
-    const updated = new Set<THREE.BufferGeometry>();
-    root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      if (updated.has(object.geometry)) return;
-      updated.add(object.geometry);
-      const colors = object.geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
-      if (!colors) return;
-      for (let i = 0; i < colors.count; i++) {
-        for (let c = 0; c < source.length; c++) {
-          if (Math.abs(colors.getX(i) - source[c].r) > 0.01 || Math.abs(colors.getY(i) - source[c].g) > 0.01 || Math.abs(colors.getZ(i) - source[c].b) > 0.01) continue;
-          colors.setXYZ(i, target[c].r, target[c].g, target[c].b);
-          break;
-        }
-      }
-      colors.needsUpdate = true;
-    });
-    Object.assign(P, nextP);
-  };
-
-
   let currentTankColor = C.tank;
   const setExtinguisher = (type: ExtinguisherType) => {
     const visual = EXTINGUISHER_VISUALS[type];
@@ -677,7 +704,6 @@ export function createRat(mobile: boolean, skin: MouseColorId = "cream"): RatRig
 
   return {
     root,
-    applySkin,
     setExtinguisher,
     body,
     head,

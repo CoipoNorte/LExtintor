@@ -7,13 +7,13 @@ export interface TutorialStage {
   objectName: string;
   label: string;
   covers: ExtinguisherType[];
-  /** Páginas del diálogo del Conejo Científico. La última pide elegir y apagar. */
+  /** Páginas del diálogo del Profesor Mara. La última pide elegir y apagar. */
   pages: string[];
   /** Frase al apagar el foco de esta sala. */
   guide: string;
 }
 
-/** Las 5 salas del tutorial, en orden. La puerta de ratón queda en la sexta sala. */
+/** Las 5 salas del tutorial, en orden. La puerta de Momo queda en la sexta sala. */
 export const TUTORIAL_STAGES: TutorialStage[] = [
   {
     fireType: "A",
@@ -22,7 +22,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
     label: "Madera, papel y tela",
     covers: ["A", "ABC"],
     pages: [
-      "¡Hola! Soy el Conejo Científico. ¿Para qué sirve un extintor? Sirve para apagar un fuego pequeño antes de que crezca.",
+      "¡Hola! Soy el Profesor Mara. ¿Para qué sirve un extintor? Sirve para apagar un fuego pequeño antes de que crezca.",
       "El fuego clase A es de madera, papel o tela, como este escritorio.",
       "El extintor A es de agua a presión. El extintor ABC es de polvo químico seco. Los dos sirven para el fuego clase A.",
       "Elige el extintor A o ABC y apaga el foco que acaba de aparecer.",
@@ -84,7 +84,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
 ];
 
 export const TUTORIAL_COMPLETE_MESSAGE =
-  "¡Lo lograste! Ya conoces los 5 tipos de fuego. Sal por la puerta de ratón para volver al menú de niveles.";
+  "¡Lo lograste! Ya conoces los 5 tipos de fuego. Sal por la puerta de Momo para volver al menú de niveles.";
 
 /** Salas amplias para que la fila de extintores y el foco se lean bien. */
 export const TUTORIAL_ROOM_W = 7.4;
@@ -115,8 +115,8 @@ export function tutorialStationSpots(room: RoomDef, count: number): Array<{ x: n
 /**
  * Nivel especial "Tipos de Extintores": salas amplias en línea recta, una por
  * clase de fuego. Cada sala tiene su mueble (apagado hasta que toca), la fila
- * central de extintores útiles y un Conejo Científico que explica la clase.
- * La última sala guarda la puerta de ratón para volver al menú.
+ * central de extintores útiles y un Profesor Mara que explica la clase.
+ * La última sala guarda la puerta de Momo para volver al menú.
  */
 export function generateTutorialLevel(): LevelDef {
   const rooms: RoomDef[] = Array.from({ length: TUTORIAL_ROOMS }, (_, id) => {
@@ -369,7 +369,7 @@ export function generateTutorialLevel(): LevelDef {
   return level;
 }
 
-/** Posición del Conejo Científico de cada sala (incluida la sala de salida). */
+/** Posición del Profesor Mara de cada sala (incluida la sala de salida). */
 export function tutorialScientistSpots(level: LevelDef): Array<{ x: number; z: number; room: number }> {
   return level.rooms.map((room, index) => {
     const cx = (room.x0 + room.x1) / 2;

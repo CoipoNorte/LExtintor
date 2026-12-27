@@ -95,7 +95,7 @@ test("se entra en la casona, se gana el desafío y Nickolai queda disponible", a
 
 test("si juegas como Nickolai, en su puesto está Momo disfrazado de él", async ({ page }) => {
   await camp(page, "fox");
-  expect(await engine(page, (e) => [e.fox!.npc.name, e.fox!.npc.rig.look.species, e.fox!.npc.rig.look.cosplay])).toEqual(["Momo", "mouse", "fox"]);
+  expect(await engine(page, (e) => [e.fox!.npc.name, e.fox!.npc.rig.look.species, e.fox!.npc.rig.look.cosplay])).toEqual(["Momo", "vizcacha", "fox"]);
 });
 
 test("un conejo a salvo se para a charlar junto a la escalera", async ({ page }) => {

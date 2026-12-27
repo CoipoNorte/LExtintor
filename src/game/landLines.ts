@@ -6,7 +6,7 @@ export const LAND_LINES: Record<string, string[]> = {
     "La regla es fácil: si gotea, perdió. Si gotea y se ríe, empate.",
   ],
   Remojo: [
-    "Los castores no nos mojamos: nos entrenamos.",
+    "Los coipos no nos mojamos: nos entrenamos.",
     "He construido una trinchera con mesas. Anya dice que son para comer. Discutimos.",
     "Charco siempre avisa antes de disparar. Yo no se lo digo, pero gracias.",
   ],

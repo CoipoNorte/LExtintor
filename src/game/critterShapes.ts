@@ -13,6 +13,8 @@ export const DARK = "#24191a";
 export const sphere = new THREE.SphereGeometry(1, 14, 10);
 export const round = new THREE.SphereGeometry(1, 22, 16);
 export const dot = new THREE.SphereGeometry(1, 8, 6);
+/** Dedos: tan pequeños que con pocas caras sobra. */
+export const toe = new THREE.SphereGeometry(1, 6, 5);
 export const capsule = new THREE.CapsuleGeometry(1, 2, 4, 10);
 export const box = new THREE.BoxGeometry(1, 1, 1);
 export const drum = new THREE.CylinderGeometry(1, 1, 1, 14);
@@ -36,6 +38,8 @@ export const dome = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.P
 export function colorize(geometry: THREE.BufferGeometry, color: string) {
   const clone = copyGeometry(geometry);
   clone.deleteAttribute("uv");
+  // Sin color: la pieza ya viene pintada.
+  if (!color) return clone;
   const c = new THREE.Color(color);
   const count = clone.attributes.position.count;
   const values = new Float32Array(count * 3);
@@ -60,6 +64,33 @@ export function transform(geometry: THREE.BufferGeometry, pos: V3, scale: V3, ro
 
 /** Pieza ya coloreada y colocada. */
 export const piece = (geometry: THREE.BufferGeometry, color: string, pos: V3, scale: V3, rot?: V3) => transform(colorize(geometry, color), pos, scale, rot);
+
+/** Ribete cosido al borde de `openTorso`: solapas, cuello y bajo. */
+export const piping = (() => {
+  const at = (phi: number, theta: number) => new THREE.Vector3(Math.sin(phi) * Math.sin(theta), Math.cos(theta), Math.cos(phi) * Math.sin(theta));
+  const [open, top, low] = [0.42, Math.PI * 0.18, Math.PI * 0.74];
+  const path: THREE.Vector3[] = [];
+  for (let i = 0; i < 7; i++) path.push(at(open, top + (low - top) * i / 7));
+  for (let i = 0; i < 16; i++) path.push(at(open + (Math.PI * 2 - open * 2) * i / 16, low));
+  for (let i = 0; i < 7; i++) path.push(at(-open, low + (top - low) * i / 7));
+  for (let i = 0; i < 10; i++) path.push(at(-open - (Math.PI * 2 - open * 2) * i / 10, top));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true), 56, 0.036, 4, true);
+})();
+const trunk = new THREE.SphereGeometry(1, 22, 16);
+/** Torso con la barriga clara difuminada en el pelaje. */
+export function belly(fur: string, light: string, scale: V3, back?: string): THREE.BufferGeometry {
+  const g = colorize(trunk, fur);
+  const [at, color] = [g.attributes.position, g.attributes.color];
+  const [base, pale, dark] = [new THREE.Color(fur), new THREE.Color(light), new THREE.Color(back ?? fur)];
+  const c = new THREE.Color();
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const inside = z < 0 ? 0 : 1 - THREE.MathUtils.smoothstep(Math.hypot(x / 0.66, (y + 0.06) / 0.86), 0.82, 1.06);
+    c.copy(base).lerp(dark, THREE.MathUtils.smoothstep(-z, 0, 0.7)).lerp(pale, inside);
+    color.setXYZ(i, c.r, c.g, c.b);
+  }
+  return transform(g, [0, 0.3, 0], scale);
+}
 
 /** Une piezas en una sola malla y libera las originales. */
 export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {

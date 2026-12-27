@@ -23,7 +23,7 @@ test("los pisos altos cambian de gente, de muebles y de pasatiempos @clave", asy
 
   await engine(page, (e) => { e.debugJumpToFloor(20); e.nextFloor(); });
   await expect(page.getByText(/La planta noble/)).toBeVisible();
-  expect(await engine(page, (e) => [e.floor, e.npcs.length > 2, e.npcs.every((n) => ["goat", "sheep", "wolf", "gorilla"].includes(n.rig.look.species ?? ""))])).toEqual([21, true, true]);
+  expect(await engine(page, (e) => [e.floor, e.npcs.length > 2, e.npcs.every((n) => ["goat", "sheep", "otaria", "austral", "gorilla"].includes(n.rig.look.species ?? ""))])).toEqual([21, true, true]);
 });
 
 interface Swap {

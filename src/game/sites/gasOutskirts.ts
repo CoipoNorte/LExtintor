@@ -175,7 +175,7 @@ export const GAS_OUT: Outskirts = {
     { id: "gas-volantin", who: "Ráfaga", x: 43, z: -17.2, game: "kite", label: "Volar los volantines de Ráfaga", found: "¡Juego secreto! Ráfaga tenía dos volantines.", hint: "el molino del norte" },
     { id: "gas-pajaros", who: "Semilla", x: 14.6, z: -26.4, game: "birds", label: "Volar con los pájaros de Semilla", found: "¡Juego secreto! Los pájaros se fían de Semilla.", hint: "la casita de pájaros" },
     { id: "gas-abejas", who: "Lata", x: -20, z: -40.4, game: "bees", label: "Saltar con las abejas de Lata", found: "¡Juego secreto! Las abejas de Lata también juegan.", hint: "la colmena del Bosque Quemado" },
-    { id: "gas-agua", who: "Goterón", x: 12.2, z: 41.2, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de castor.", hint: "el pozo de la plaza" },
+    { id: "gas-agua", who: "Goterón", x: 12.2, z: 41.2, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de coipo.", hint: "el pozo de la plaza" },
   ],
   finale: { who: "Doña Brasa", hero: "totora", scene: "Ningún foco que apagar. Solo vecinos, farolillos y un arroyo limpio.", text: "Ven, siéntate. El arroyo, limpio. El bosque, plantado. El agua, en su sitio y el pueblo, con su anillo. ¿Sabes cuántos focos apagaste para lograrlo? Ninguno. Evilla y Nube Oscura pueden prender mil. Yo ya no los persigo: les quito dónde arder. Apagar nos salva una tarde. Al final, criatura, solo la prevención nos puede salvar. Ah, y Totora quiere salir contigo de patrulla. Se ha puesto hasta el sombrero." },
 };

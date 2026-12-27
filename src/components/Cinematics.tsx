@@ -62,7 +62,7 @@ const FLIGHTS = {
   servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },
   ancient: { chip: "Bosque antiguo", title: "Mira hacia arriba. Aquí nadie tiene prisa.", steps: [] as string[] },
   home: { chip: "Centro del Forestal", title: "Una casa vieja, muchas manos.", steps: [] as string[] },
-  tutorial: { chip: "Experiencia guiada", title: "El Conejo Científico te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },
+  tutorial: { chip: "Experiencia guiada", title: "El Profesor Mara te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },
 };
 
 /** Rótulos de la presentación de un modo. El escenario lo mueve el motor. */

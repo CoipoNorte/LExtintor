@@ -438,15 +438,17 @@ export function TreeIcon(props: IconProps) {
   );
 }
 
-/** Brand mark: a tiny rat firefighter head. */
+/** Brand mark: la cabeza de Momo, vizcacha bombera. */
 export function MomoMark({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle cx="16" cy="21" r="10" fill="#f3d4bd" stroke="#241b14" strokeWidth="2.6" />
-      <circle cx="48" cy="21" r="10" fill="#f3d4bd" stroke="#241b14" strokeWidth="2.6" />
-      <circle cx="16" cy="21" r="5" fill="#e8a795" stroke="#241b14" strokeWidth="1.8" />
-      <circle cx="48" cy="21" r="5" fill="#e8a795" stroke="#241b14" strokeWidth="1.8" />
-      <ellipse cx="32" cy="37" rx="22" ry="21" fill="#f3e2cb" stroke="#241b14" strokeWidth="2.6" />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`rotate(${side * 27} ${32 + side * 14} 26)`} stroke="#241b14">
+          <ellipse cx={32 + side * 14} cy="13" rx="6.500" ry="12" fill="#cbb596" strokeWidth="2.600" />
+          <ellipse cx={32 + side * 14} cy="15" rx="3" ry="7.500" fill="#d99f90" strokeWidth="1.600" />
+        </g>
+      ))}
+      <ellipse cx="32" cy="37" rx="22" ry="21" fill="#cbb596" stroke="#241b14" strokeWidth="2.6" />
       <path d="M10 31c0-13 9-20 22-20s22 7 22 20H10Z" fill="#eeb447" stroke="#241b14" strokeWidth="2.6" />
       <rect x="6" y="27" width="52" height="7" rx="3.5" fill="#eeb447" stroke="#241b14" strokeWidth="2.6" />
       <path d="M26 25.5h12v9.5a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-9.5Z" fill="#ed6a36" stroke="#241b14" strokeWidth="2" />
@@ -454,7 +456,9 @@ export function MomoMark({ className = "" }: { className?: string }) {
       <circle cx="39.5" cy="41" r="3.2" fill="#241b14" />
       <circle cx="25.6" cy="39.9" r="1" fill="#fff" />
       <circle cx="40.6" cy="39.9" r="1" fill="#fff" />
-      <ellipse cx="32" cy="48" rx="4.4" ry="3.2" fill="#e8a795" />
+      <ellipse cx="32" cy="51" rx="12" ry="6" fill="#fbf2e0" />
+      <path d="M22 47 6 44M22 50 6 51M42 47l16-3M42 50l16 1" stroke="#3a2f2b" strokeWidth="1.200" strokeLinecap="round" />
+      <ellipse cx="32" cy="47.500" rx="3.600" ry="2.600" fill="#a8625f" />
       <path d="M28 51.5c1.2 1.5 6.8 1.5 8 0" stroke="#241b14" strokeWidth="1.8" strokeLinecap="round" fill="none" />
     </svg>
   );

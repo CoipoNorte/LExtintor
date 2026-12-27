@@ -7,7 +7,7 @@ import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
 import { TOTORA_LOOK } from "./sites/gasOutskirts";
-import { animateRat, createOutline, createRat, type MouseColorId, type RatPose } from "./rat";
+import { animateRat, createOutline, createRat, geo, Kit, spin, type MouseColorId, type RatPose } from "./rat";
 
 /**
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
@@ -45,12 +45,12 @@ export interface HeroInfo {
 
 const CHEESE = { one: "¡Queso!", eaten: "¡Queso comido!", finale: "¡Queso gigante!", finaleSub: "Momo llegó a la cima y encontró su premio." };
 export const HEROES: HeroInfo[] = [
-  { id: "cream", who: "momo", outfit: "Crema", kind: "mouse", name: "Momo", title: "Pelaje crema", about: "Pequeño, valiente y con buen olfato para el queso.", treat: CHEESE, color: "#f4b63b" },
+  { id: "cream", who: "momo", outfit: "Natural", kind: "mouse", name: "Momo", title: "Vizcacha bombera", about: "Una vizcacha del cerro: orejas largas, valiente y con buen olfato para el queso.", treat: CHEESE, color: "#f4b63b" },
   { id: "gray", who: "momo", outfit: "Gris", kind: "mouse", name: "Momo", title: "Pelaje gris", about: "El mismo Momo, con ceniza de más de un rescate.", treat: CHEESE, color: "#9da5ab" },
   { id: "cocoa", who: "momo", outfit: "Cacao", kind: "mouse", name: "Momo", title: "Pelaje cacao", about: "El mismo Momo, versión chocolate caliente.", treat: CHEESE, color: "#8b6044" },
   {
-    id: "scientist", who: "scientist", outfit: "Bata de laboratorio", kind: "rabbit", name: "Conejo Científico", title: "Profesor de extintores",
-    about: "Avanza a saltitos y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».", from: { map: "Tipos de Extintores", how: "Al completar el tutorial." },
+    id: "scientist", who: "scientist", outfit: "Bata de laboratorio", kind: "rabbit", name: "Profesor Mara", title: "Mara patagónica y maestro",
+    about: "Una mara con bata: corre como el viento y nunca se separa de sus gafas.", unlock: "Completa el tutorial «Tipos de extintores».", from: { map: "Tipos de Extintores", how: "Al completar el tutorial." },
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "La cosecha del siglo: suficiente para todo el laboratorio." }, color: "#7f97a8",
   },
   {
@@ -59,16 +59,16 @@ export const HEROES: HeroInfo[] = [
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
   {
-    id: "buu", who: "buu", outfit: "Sábana blanca", kind: "rabbit", name: "Buu", title: "Fantasma (dice)",
-    about: "Nadie sabe quién hay debajo. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
-    treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Un fantasma que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
+    id: "buu", who: "buu", outfit: "Plumaje blanco", kind: "rabbit", name: "Buu", title: "Lechuza blanca (fantasma, dice)",
+    about: "Vuela sin ruido y mira fijo. Con eso basta para que la tomen por fantasma. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
+    treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Una lechuza que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
   },
 ];
 const suit = (from: HeroId, extra: Pick<HeroInfo, "id" | "outfit" | "title" | "about">): HeroInfo => ({ ...HEROES.find((hero) => hero.id === from)!, ...extra });
 HEROES.splice(4, 0, suit("scientist", { id: "scientist-fire", outfit: "Uniforme de bombero", title: "Profesor de guardia", about: "De la pizarra al pasillo: hoy la clase es práctica." }));
 HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tarde libre", title: "Zorro fuera de turno", about: "Camisa de hojas y corbata floja. El extintor, siempre a mano." }));
 
-HEROES.push(suit("buu", { id: "buu-floral", outfit: "Sábana de flores", title: "Fantasma de primavera", about: "La sábana buena, la de las visitas." }));
+HEROES.push(suit("buu", { id: "buu-floral", outfit: "Corona de flores", title: "Fantasma de primavera", about: "Corona de flores y bufanda. Así no asusta ni queriendo." }));
 
 HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
 Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al reunir las diecinueve tallas del Halo con Flora." }, key: "wood", color: "#b5824f" });
@@ -78,25 +78,25 @@ HEROES.splice(5, 0, suit("cream", { id: "mono", outfit: "Blanco y negro", title:
 Object.assign(HEROES[5], { unlock: "En el tutorial hay algo escondido, justo enfrente de la salida. Encuentra a quien está en la jaula.", from: { map: "Tipos de Extintores", how: "Al liberar a quien estaba en la jaula del laboratorio secreto." }, key: "mono", color: "#4a4a4a" });
 HEROES.push({
   id: "flora", who: "flora", outfit: "Vestido claro", kind: "rabbit", name: "Flora", title: "Florista del sendero",
-  about: "Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al completar las tres clases de jardinería de Flora." },
+  about: "Chinchilla de pelaje de nube. Adorna todo lo que se está quieto. Al fuego le habla bajito, y luego lo apaga.", unlock: "Completa las tres clases de jardinería de Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al completar las tres clases de jardinería de Flora." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias en flor!", finaleSub: "Nadie sabía que florecían así. Ella sí." }, color: "#f2a3b5",
 });
 HEROES.push(suit("flora", { id: "flora-garden", outfit: "Día de huerto", title: "Jardinera con sombrero", about: "Peto, sombrero de paja y tierra hasta los codos." }));
 
 HEROES.push({
   id: "chispita", who: "chispita", outfit: "Mono de taller", kind: "fox", name: "Chispita", title: "Mecánica de guardia",
-  about: "Huele una fuga a tres manzanas. Y un bocadillo, a cuatro.", unlock: "Gana medalla en los cinco minijuegos de la Gasolinera.", from: { map: "Gasolinera", how: "Al ganar medalla en sus cinco minijuegos." },
+  about: "Quiltra de pura calle. Huele una fuga a tres manzanas. Y un bocadillo, a cuatro.", unlock: "Gana medalla en los cinco minijuegos de la Gasolinera.", from: { map: "Gasolinera", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Ni el motor más grande hace tanta ilusión." }, color: "#d5653a",
 });
 HEROES.push({
   id: "canela", who: "canela", outfit: "Uniforme de cocina", kind: "fox", name: "Canela", title: "Cocinera de guardia",
-  about: "Güiña de bosque y fogón. Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
+  about: "Gata colocolo de bosque y fogón. Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Le falta una pizca de canela. A ella no." }, color: "#e8a45c",
 });
 
 HEROES.push({
   id: "tronco", who: "tronco", outfit: "Jersey de guardia", kind: "rabbit", name: "Tronco", title: "Informático de guardia",
-  about: "Hace copia de seguridad hasta del almuerzo. Si algo arde, primero corta la corriente.", unlock: "Gana medalla en los cuatro minijuegos pequeños del Centro de datos.", from: { map: "Centro de datos", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
+  about: "Un coipo precavido. Hace copia de seguridad hasta del almuerzo. Si algo arde, primero corta la corriente.", unlock: "Gana medalla en los cuatro minijuegos pequeños del Centro de datos.", from: { map: "Centro de datos", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Crujen casi como la madera. Casi." }, color: "#8a5a3b",
 });
 HEROES.push({ ...suit("chispita", { id: "chispita-campo", outfit: "Ropa de humedal", title: "Mecánica con botas", about: "Cosida con lonas recicladas. Impermeable. Casi." }),
@@ -117,12 +117,12 @@ HEROES.push({ ...suit("tronco", { id: "tronco-campo", outfit: "Ropa de embalse",
   key: "tronco-campo", unlock: "Recoge los aparatos viejos con Reciclón, junto al Centro de datos.", from: { map: "Centro de datos", how: "Al recoger los ocho aparatos viejos, con Reciclón." }, color: "#3fae8c" });
 HEROES.push({
   id: "cometa", who: "cometa", outfit: "Abrigo de noche", kind: "rabbit", name: "Cometa", title: "Astrónoma de guardia",
-  about: "Una koala que ve un punto naranja en el monte antes que nadie. Si está despierta.", unlock: "Completa los cinco cuidados alrededor del Centro de datos y habla con Abuela Dial.", from: { map: "Centro de datos", how: "Al completar los cinco cuidados de la Colonia Antena." },
+  about: "Una monita del monte que ve un punto naranja en el monte antes que nadie. Si está despierta.", unlock: "Completa los cinco cuidados alrededor del Centro de datos y habla con Abuela Dial.", from: { map: "Centro de datos", how: "Al completar los cinco cuidados de la Colonia Antena." },
   treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Una pasó volando. Pidió un deseo: siesta." }, color: "#6a5fb0",
 });
 HEROES.push({
   id: "felipe", who: "felipe", outfit: "Camisa y corbata", kind: "fox", name: "Felipe", title: "Supervisor de guardia",
-  about: "Serio por fuera. Por dentro también, pero con chistes.", unlock: "Gana medalla en los cuatro minijuegos pequeños de la Fundidora.", from: { map: "Fundidora", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
+  about: "Lobo marino. Serio por fuera. Por dentro también, pero con chistes.", unlock: "Gana medalla en los cuatro minijuegos pequeños de la Fundidora.", from: { map: "Fundidora", how: "Al ganar medalla en sus cuatro minijuegos pequeños." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Correcta. Es su mayor elogio." }, color: "#8d939b",
 });
 HEROES.push({ ...suit("felipe", { id: "felipe-taller", outfit: "Ropa de taller", title: "Supervisor sin corbata", about: "Se quitó la corbata un martes. En la Fundidora aún se habla de ello." }),
@@ -138,12 +138,12 @@ HEROES.push({ ...suit("cream", { id: "degu", outfit: "Pelaje de degú", title: "
 // La ropa y los colores de antes, para quien los eche de menos. Vienen con su dueño.
 for (const [from, id, outfit, title, about] of [
   ["fox", "fox-clasico", "Nickolai clásico", "Zorro de cuento", "Naranja entero, como en los cuentos. Dice que era una fase."],
-  ["scientist", "scientist-clasico", "Profesor clásico", "Conejo de pizarra", "Blanco tiza. Según él, no era tiza."],
-  ["flora", "flora-clasico", "Flora clásica", "Florista rosada", "Rosada de orejas a cola. Las abejas la confundían con una flor."],
+  ["scientist", "scientist-clasico", "Profesor clásico", "Conejo de pizarra", "De cuando iba disfrazado de conejo blanco. Coló varios años."],
+  ["flora", "flora-clasico", "Flora clásica", "Florista rosada", "Una conejita rosada de orejas a cola. Las abejas la confundían con una flor."],
   ["canela", "canela-clasico", "Canela clásica", "Gata de fogón", "Del color de su nombre. Con una pizca más de especia."],
   ["totora", "totora-clasico", "Totora clásica", "Bióloga verdosa", "Verde junco: tanto tiempo en el humedal, algo se pega."],
   ["pepino", "pepino-clasico", "Pepino clásico", "Zorrito naranja", "Naranja zanahoria. Con ese nombre, nadie lo entendía."],
-  ["tronco", "tronco-clasico", "Tronco clásico", "Castor de peluche", "Más claro y con los dientes blancos. Se los cepillaba mucho."],
+  ["tronco", "tronco-clasico", "Tronco clásico", "Coipo de peluche", "Más claro y con los dientes blancos. Se los cepillaba mucho."],
 ] as const) HEROES.push({ ...suit(from, { id, outfit, title, about }) });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
@@ -191,25 +191,45 @@ export function equipFirefighter(rig: ReturnType<typeof createRabbit>, mobile: b
   };
   const tank = toon("#c1272d");
   const band = toon("#2456a6");
-  const dark = toon("#2c2b29");
-  const brass = toon("#d8b25a");
-  const back = -0.285;
+  const painted = new THREE.MeshToonMaterial({ vertexColors: true });
+  disposables.push(painted);
+  const back = -0.292;
   const onBody = new THREE.Group();
   const onArm = new THREE.Group();
   rig.body.add(onBody);
   rig.armR.add(onArm);
-  piece(onBody, new THREE.CylinderGeometry(0.078, 0.078, 0.24, 14), tank, 0, 0.375, back, 0.1);
-  piece(onBody, new THREE.SphereGeometry(0.078, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tank, 0, 0.493, back - 0.012, 0.1);
-  piece(onBody, new THREE.CylinderGeometry(0.082, 0.082, 0.08, 14), band, 0, 0.385, back, 0.1);
-  piece(onBody, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), brass, 0, 0.58, back - 0.02, 0.1);
-  for (const sx of [-1, 1]) piece(onBody, new THREE.BoxGeometry(0.028, 0.2, 0.17), dark, sx * 0.11, 0.4, -0.17, 0.25);
-  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.02, 0.6, back - 0.02), new THREE.Vector3(0.15, 0.62, -0.2), new THREE.Vector3(0.25, 0.5, -0.06), new THREE.Vector3(0.2, 0.43, 0.02),
-  ]), 12, 0.019, 6);
-  piece(onBody, hose, dark, 0, 0, 0);
-  // El brazo cuelga hacia -y: la boquilla lo prolonga y apunta al frente al levantarlo.
-  piece(onArm, new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), dark, 0, -0.26, 0);
-  piece(onArm, new THREE.CylinderGeometry(0.026, 0.036, 0.045, 10), brass, 0, -0.35, 0);
+  // Botella de hombros redondos con su etiqueta, igual que la de Momo.
+  piece(onBody, spin([[0, -0.15], [0.076, -0.15], [0.09, -0.136], [0.092, -0.08], [0.092, 0.08], [0.086, 0.12], [0.064, 0.152], [0.032, 0.17], [0, 0.172]], 24), tank, 0, 0.35, back, 0.1);
+  piece(onBody, new THREE.CylinderGeometry(0.0945, 0.0945, 0.1, 24, 1, true), band, 0, 0.355, back, 0.1);
+  const kit = new Kit();
+  const lay = (g: THREE.BufferGeometry, color: string) => { kit.push(g, color, new THREE.Matrix4().compose(new THREE.Vector3(0, 0.35, back), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, 0)), new THREE.Vector3(1, 1, 1))); g.dispose(); };
+  lay(spin([[0, -0.166], [0.08, -0.166], [0.086, -0.158], [0.084, -0.142], [0, -0.142]], 22), "#2c2b29");
+  lay(spin([[0.03, 0.166], [0.036, 0.172], [0.034, 0.2], [0.022, 0.212], [0, 0.212]], 16), "#d8b25a");
+  // Palanca, manómetro y pasador.
+  kit.add(geo.box, "#2c2b29", [0, 0.582, back - 0.03], [0.026, 0.014, 0.105], [0.32, 0, 0]);
+  kit.add(geo.box, "#d8b25a", [0, 0.56, back - 0.03], [0.022, 0.012, 0.09], [0.02, 0, 0]);
+  kit.add(geo.cylinder, "#e6edef", [0.036, 0.545, back + 0.004], [0.02, 0.014, 0.02], [0, 0, Math.PI / 2]);
+  kit.add(geo.cylinder, "#57a55f", [0.045, 0.545, back + 0.004], [0.012, 0.004, 0.012], [0, 0, Math.PI / 2]);
+  // Arnés de cincha con hebillas y manguera.
+  const tube = (points: Array<[number, number, number]>, radius: number, color: string, segments = 24) => {
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((at) => new THREE.Vector3(...at))), segments, radius, 6);
+    kit.push(g, color); g.dispose();
+  };
+  for (const sx of [-1, 1]) {
+    tube([[0.09, 0.2, -0.24], [0.115, 0.33, -0.215], [0.115, 0.45, -0.12], [0.108, 0.478, 0.01], [0.112, 0.44, 0.13], [0.128, 0.36, 0.198], [0.168, 0.26, 0.17], [0.215, 0.2, 0.06], [0.2, 0.18, -0.1], [0.1, 0.2, -0.235]].map(([x, y, z]): [number, number, number] => [sx * x, y, z]), 0.0105, "#3a3632", 34);
+    kit.add(geo.box, "#d8b25a", [sx * 0.129, 0.36, 0.205], [0.034, 0.026, 0.012], [-0.3, sx * 0.55, 0]);
+  }
+  tube([[0.02, 0.548, back - 0.02], [0.13, 0.6, -0.22], [0.24, 0.52, -0.08], [0.235, 0.43, 0.02]], 0.018, "#2c2b29", 16);
+  const rigging = kit.bake();
+  piece(onBody, rigging, painted, 0, 0, 0);
+  // El brazo cuelga hacia -y: la lanza lo prolonga y apunta al frente al levantarlo.
+  kit.add(geo.cylinder, "#2c2b29", [0, -0.25, 0], [0.021, 0.12, 0.021]);
+  kit.add(geo.cylinder, "#c1272d", [0, -0.212, 0], [0.026, 0.05, 0.026]);
+  kit.add(geo.cylinder, "#d8b25a", [0, -0.31, 0], [0.027, 0.016, 0.027]);
+  const horn = spin([[0.022, -0.31], [0.026, -0.33], [0.037, -0.378], [0.031, -0.378], [0, -0.345]], 18);
+  kit.push(horn, "#2c2b29"); horn.dispose();
+  kit.add(geo.torus, "#d8b25a", [0, -0.377, 0], [0.034, 0.034, 0.03], [Math.PI / 2, 0, 0]);
+  piece(onArm, kit.bake(), painted, 0, 0, 0);
   const nozzleTip = new THREE.Object3D();
   nozzleTip.position.set(0, -0.385, 0);
   rig.armR.add(nozzleTip);

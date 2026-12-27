@@ -38,12 +38,15 @@ export function MapGlyph({ icon, color }: { icon: MapIconId; color: string }) {
 }
 /** Cara de un vecino, con su pelaje y las orejas de su especie. */
 export function FolkFace({ fur, mark, species }: { fur: string; mark: string; species: string }) {
-  const tall = species === "rabbit";
+  const tall = species === "rabbit" || species === "vizcacha" || species === "mara";
+  const pointed = species === "fox" || species === "cat" || species === "dog";
+  const bare = species === "owl" || species === "otaria" || species === "austral";
+  const wide = species === "koala" || species === "chinchilla" || species === "mouse";
   return (
     <g stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
       {tall ? [-2, 2].map((x) => <ellipse key={x} cx={x} cy="-6" rx="1.5" ry="3.8" fill={fur} />)
-        : species === "fox" ? <path d="M-4.6 -2 L-4 -7.4 L-0.6 -4 M4.6 -2 L4 -7.4 L0.6 -4" fill={mark} />
-          : [-3.6, 3.6].map((x) => <circle key={x} cx={x} cy="-3.8" r="1.9" fill={mark} />)}
+        : pointed ? <path d="M-4.6 -2 L-4 -7.4 L-0.6 -4 M4.6 -2 L4 -7.4 L0.6 -4" fill={mark} />
+          : bare ? null : [-3.6, 3.6].map((x) => <circle key={x} cx={x} cy="-3.8" r={wide ? 2.8 : 1.9} fill={wide ? fur : mark} />)}
       <circle r="4.8" fill={fur} />
       <circle cx="-1.6" cy="-0.2" r="0.6" fill={INK} stroke="none" /><circle cx="1.6" cy="-0.2" r="0.6" fill={INK} stroke="none" />
       <path d="M-0.8 1.5 H0.8 L0 2.4 Z" fill={INK} stroke="none" />

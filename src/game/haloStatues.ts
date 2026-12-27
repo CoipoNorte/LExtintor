@@ -24,7 +24,7 @@ export const STATUES: Statue[] = [
   { name: "El Rayo", legend: "Lo que partió el árbol, hecho del árbol partido. Nadie lo tallaba con miedo." },
   { name: "La Cabra de la Cumbre", legend: "Sus cuernos cierran el círculo. Marcaba el sendero alto, hoy perdido." },
   { name: "La Barca Vacía", legend: "Cruzaba el arroyo sin nadie a bordo. Siempre aparecía en la orilla buena." },
-  { name: "El Ratón de la Brasa", legend: "Un ratón pequeño que sostiene una llama sin quemarse. ¿No te suena de algo?" },
+  { name: "La Vizcacha de la Brasa", legend: "Una vizcacha pequeña que sostiene una llama sin quemarse. ¿No te suena de algo?" },
   { name: "La Espiral", legend: "Si la sigues con el dedo, acabas donde empezaste. Pero más tranquilo." },
   { name: "La Lluvia Buena", legend: "Tres gotas bajo el Halo. Venía sola cuando algo ardía. Dicen que aún viene." },
   { name: "El Guardián", legend: "El último en tallarse. Lleva el Halo en la cabeza y las patas abiertas: pasa, estás en casa." },

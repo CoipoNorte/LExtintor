@@ -52,7 +52,7 @@ test("los tres ambientes tienen habitantes propios, sin nombres repetidos", () =
   const all = [...OFFICE_CAST, ...CORPORATE_CAST, ...EXECUTIVE_CAST, ...CAREFREE_CAST];
   assert.equal(new Set(all.map((c) => c.name)).size, all.length);
   assert.ok(castOf("corporate").every((c) => c.look.species === "mouse"));
-  assert.deepEqual([...new Set(castOf("executive").map((c) => c.look.species))].sort(), ["goat", "gorilla", "sheep", "wolf"]);
+  assert.deepEqual([...new Set(castOf("executive").map((c) => c.look.species))].sort(), ["austral", "goat", "gorilla", "otaria", "sheep"]);
   for (const c of [...CORPORATE_CAST, ...EXECUTIVE_CAST, ...CAREFREE_CAST]) {
     assert.ok(c.lines.length >= 4, c.name);
     const rig = createRabbit(true, { look: c.look });

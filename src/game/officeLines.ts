@@ -70,7 +70,7 @@ export const BUU_LINES = ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me
 
 /** Pequeños ratos bajo techo en el Forestal. */
 export const INDOOR_LINES = {
-  coffee: ["Calentito y sin prisa. El bosque puede esperar.", "Huele a canela. Anya dice que es secreto; el bote lo pone en la etiqueta.", "Un sorbo, un suspiro. Ya me siento persona. O ratón."],
+  coffee: ["Calentito y sin prisa. El bosque puede esperar.", "Huele a canela. Anya dice que es secreto; el bote lo pone en la etiqueta.", "Un sorbo, un suspiro. Ya me siento persona. O vizcacha."],
   warm: ["Las patas primero, luego la nariz. Así se entra en calor.", "Un fuego en su sitio, con pantalla y alguien cerca. Así, sí.", "Crepita bajito. Parece que cuenta algo y se le olvida el final."],
   terrarium: ["Un bosque del tamaño de una caja. El caracol va por su segunda vuelta de la semana.", "El vaho sube, se hace gota y vuelve al musgo. Llueve solo aquí dentro.", "Si acercas la cara, los helechos parecen árboles enormes."],
   trophies: ["Tres copas de rescate y una de tartas. La de tartas brilla más.", "En la base pone: «Campeonato de nudos, 1.º: Anya. 2.º: Olmo»."],

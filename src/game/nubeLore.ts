@@ -54,7 +54,7 @@ export const LORE_TALK: Record<string, string[]> = {
   "Capra Fina": ["Cené con los de Evilla en el LomitosAlpaso. Divino. Nos fuimos sin pagar. Dicen que es «crear alianza»."],
   // ---------------------------------------------- Forestal: lo que llega río abajo
   Nickolai: ["Nube Oscura ofreció comprar mi cabaña. Felipito les devolvió el contrato. En tiras.", "Un foco al lado del río, sin tormenta y sin fogata. No fue mala suerte. Alguien tiene prisa por que esto se queme."],
-  Anya: ["Dos mil firmas contra el centro de datos de Nube Oscura. Y subiendo. Hoy firmó un castor: con los dientes.", "Vinieron dos señoras cabras con maletín. Les ofrecí té. Me ofrecieron dinero. Se fueron sin el bosque y sin té."],
+  Anya: ["Dos mil firmas contra el centro de datos de Nube Oscura. Y subiendo. Hoy firmó un coipo: con los dientes.", "Vinieron dos señoras cabras con maletín. Les ofrecí té. Me ofrecieron dinero. Se fueron sin el bosque y sin té."],
   Olmo: ["Desde la torre se ve la chimenea de la Fundidora. Humea de noche. Lo apunto con hora y con rabia."],
   Sabina: ["Con los binoculares conté nueve camiones en la gasolinera. Ninguno pasó por caja. Lo tengo anotado."],
   Caléndula: ["Tres ranitas con la piel irritada esta semana. Todas de la orilla. Lo que baja por el río no es solo agua."],

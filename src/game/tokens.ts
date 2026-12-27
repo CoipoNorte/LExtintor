@@ -68,7 +68,7 @@ const GOODS: Record<TokenId, [Offer, Offer]> = {
   volantin: [treat("volantin", "Cintas de colores", "De un volantín que se fue. Buen viaje, volantín.", { points: 15 }), perk("volantin", "Viento a favor", "Corres un poquito más rápido. ¡Pero a nosotros no nos ganas!")],
   tapa: [treat("tapa", "Café de guardia", "Cargado, como los surtidores. Pero este se bebe.", { points: 15 }), perk("tapa", "Olfato de mecánica", "Hueles la fuga antes que nadie: los derrames crecen a la mitad de velocidad.")],
   gorro: [treat("gorro", "Lomito al paso", "Con doble salsa. Cómetelo caliente y no me manches el casco.", { points: 15 }), perk("gorro", "Ojo de chef", "Ya hueles el humo antes de verlo: las sartenes tardan el doble en prender.")],
-  chip: [treat("chip", "Galleta de madera", "Receta de mi abuela castor. Cruje. Mucho.", { points: 15 }), perk("chip", "Vigilante de red", "Te avisan los sensores: lo apagado con corriente tarda el doble en volver a prender.")],
+  chip: [treat("chip", "Galleta de madera", "Receta de mi abuela coipo. Cruje. Mucho.", { points: 15 }), perk("chip", "Vigilante de red", "Te avisan los sensores: lo apagado con corriente tarda el doble en volver a prender.")],
   lingote: [treat("lingote", "Pan de fragua", "Horneado junto al horno. Cruje como una armadura y sabe a domingo.", { points: 15 }), perk("lingote", "Oído de fundidor", "Escuchas el metal antes de verlo: las coladas y los charcos van a la mitad de velocidad.")],
   mariquita: [treat("mariquita", "Tirita con lunares", "No te pasa nada. Es por si acaso, y porque es bonita.", { points: 15 }), perk("mariquita", "Pulso firme", "La camilla se te moverá la mitad. Respiras mejor, ¿a que sí?")],
 };

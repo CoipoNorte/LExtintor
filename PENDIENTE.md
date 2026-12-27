@@ -10,20 +10,46 @@ Reglas que siguen valiendo:
 
 - [ ] Cámara, álbum y mapa nuevo a mano en el iPad y el iPhone (guardar en Fotos pasa por el menú de compartir: Safari no deja hacerlo solo).
 
-# 0.69: especies chilenas y personajes jugables con más detalle (pedido el 27-12-2026)
+# 0.69: queda por mirar
 
-«Los modelos se ven raros, no parecen hechos con cuidado: los NPC tienen un detalle hermoso y los jugables se ven toscos.»
-- [ ] Revisar los modelos jugables: mismo nivel de detalle que los vecinos.
-- [ ] Momo: vizcacha.
-- [ ] Conejo Científico: mara patagónica.
-- [ ] Nickolai: zorro culpeo.
-- [ ] Fantasma: lechuza blanca.
-- [ ] Flora: chinchilla.
-- [ ] Perro: quiltro.
-- [ ] Gato: gato colocolo.
-- [ ] Castores: coipos (casi iguales, con la cola delgada).
-- [ ] Lobos: lobos marinos o lobos australes, según el lobo.
-- [ ] Koalas: koalas o monitos del monte.
+- [ ] Personajes nuevos a mano en el iPad: fluidez con muchos vecinos (cada uno tiene un tercio más de triángulos que en la 0.68).
+- [ ] Las imágenes de la ficha de instalación (`public/screenshots`) y `public/images/momo-hero.png` aún muestran al Momo ratón.
+
+# Ciudad viva: vehículos, Metro y centro (pedido el 27-12-2026, después de la 0.69)
+
+Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada, hermosa y llena de vida.
+
+## Geografía (manda en vistas, letreros y Metro)
+- En el centro, el Edificio X (oficinas de Nube Negra) y el Forestal: un área medianamente protegida, inserta en la ciudad y con la entrada bien señalizada.
+- Alrededor, en círculo: Fundidora río arriba; Centro de datos a la izquierda de la Fundidora, también tomando del río; debajo, el Restaurante; debajo de este, el Edificio X; Gasolinera río abajo.
+
+## Etapa 1: tránsito y Gasolinera
+- [ ] Vehículos que van y vienen en los mapas que los tienen, con comportamiento de verdad (carril, frenar, ceder, entrar a cargar, estacionar).
+- [ ] Si están por atropellarte: salto hacia atrás, susto y «más cuidado al cruzar, aquí no hay paso de cebra».
+- [ ] En el paso de cebra, los vehículos paran y dejan pasar.
+- [ ] Gasolinera como parada recreativa en una esquina concurrida: reposar, comer, estirarse, ver vehículos, mecánico, limpieza, tratamiento de agua y casas alrededor.
+
+## Etapa 2: ventanas del Edificio X
+- [ ] Mirar por la ventana en primera persona. Según la orientación se ve la entrada del Forestal, la Gasolinera, el letrero del Restaurante, la silueta cúbica del Centro de datos o los humos de la Fundidora.
+
+## Etapa 3: Metro (cambiar de mapa sin salir de la partida)
+- [ ] Entrada subterránea a la derecha del Forestal, y una en cada mapa.
+- [ ] Andén: unos segundos de espera y anuncio del destino. Orden desde el Forestal: Fundidora, Centro de datos, Restaurante, Edificio X, Gasolinera, y vuelta al Forestal.
+- [ ] Dentro del tren: elegir dónde bajar, sentarse, estar de pie, hablar con pasajeros. 10 s entre paradas, anunciadas. Se puede bajar antes, o dar la vuelta entera.
+- [ ] Al bajar, se sube la escalera y se sale en el mapa elegido.
+
+## Etapa 4: calle céntrica del Edificio X
+- [ ] Mapa no muy grande pero muy denso: un mall a cielo abierto entre cemento y naturaleza guiada, con mesas para comer.
+- [ ] Locales visibles desde fuera y con entrada sin transición (la cámara se recoloca suave): cafetería, pizzería, hamburguesería, lavandería, gimnasio, plaza comercial, florería, repuestos de auto, joyería, electrónica y tecnología, cibercafé…
+- [ ] Desde aquí se accede al contenido jugable de todas las áreas.
+
+## Etapa 5: Compañía de Bomberos 19, la base de Momo
+- [ ] Todos los extintores a mano, y sala de entrenamiento con focos como desafíos.
+
+## Etapa 6: Edificio X en dos modos
+- [ ] Emergencia (en llamas) o visita de mantenimiento de línea húmeda y seca (todos los pisos en calma).
+- [ ] En la escalera, elegir entre subir un piso o tomar el ascensor a un piso concreto.
+- [ ] En la visita, la azotea no da recompensa: solo vistas de todas las áreas a lo lejos.
 
 # Para la depuración (después de los mapas)
 

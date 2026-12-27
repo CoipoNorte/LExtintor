@@ -12,7 +12,7 @@ async function startTutorial(page: Page) {
   await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
 }
 
-/** Deja a Momo ante la puerta de ratón, con las cinco clases terminadas. */
+/** Deja a Momo ante la puerta de Momo, con las cinco clases terminadas. */
 async function goToDoor(page: Page) {
   await page.evaluate(() => {
     const e = window.__engine as typeof window.__engine & Inner;
@@ -40,12 +40,12 @@ test("salir por la puerta con el teclado abre el menú de niveles", { tag: "@cla
   await startTutorial(page);
   await goToDoor(page);
   await page.keyboard.press("KeyE", { delay: 200 });
-  await expect(page.getByRole("dialog", { name: "Personaje nuevo" })).toContainText("Conejo Científico");
+  await expect(page.getByRole("dialog", { name: "Personaje nuevo" })).toContainText("Profesor Mara");
   await expectLevelsMenu(page);
   await button(page, "Cerrar").click();
   await button(page, /^Personaje/).click();
   await button(page, "Siguiente").click();
-  await button(page, "Elegir a Conejo Científico").click();
+  await button(page, "Elegir a Profesor Mara").click();
   await expect(page.getByTestId("skin-scientist")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("tab", { name: "Personaje" }).click();
   await button(page, "Siguiente").click();

@@ -57,7 +57,7 @@ export default function StartScreen({
 
         {firstTime && ready && (
           <div className="home-first" role="note">
-            <p><b>¿Primera vez aquí?</b>El Conejo Científico te enseña a usar los extintores.</p>
+            <p><b>¿Primera vez aquí?</b>El Profesor Mara te enseña a usar los extintores.</p>
             <button type="button" className="go" onClick={onTutorial}>Ir al tutorial</button>
             <button type="button" className="no" aria-label="Ahora no" onClick={onDismiss}>✕</button>
           </div>
@@ -171,7 +171,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="Metal en llamas, un barrio con campanario y un río que era azul."
           tag={record("fundidora")} onClick={go(() => onScenario("fundidora"))} />
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
-          body="El Conejo Científico te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
+          body="El Profesor Mara te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
       </div>
     </Modal>
   );

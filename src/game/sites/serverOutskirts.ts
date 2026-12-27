@@ -1,4 +1,4 @@
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
 
 /**
@@ -7,7 +7,7 @@ import type { Outskirts } from "./outskirts";
  * loma del observatorio. Enfriar mil servidores cuesta un río: aquí se cuida.
  */
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
-export const COMETA_LOOK = look({ species: "koala", fur: "#9fa8b8", light: "#f1f4f8", mark: "#6f7a8f", eyes: "wide", girth: 1.02, height: 0.94, outfit: "coat", cloth: "#3b4a7a", trim: "#f2d25a", head: "beanie", headColor: "#6a5fb0", gear: ["scarf"], tempo: 0.8, bounce: 0.8 });
+export const COMETA_LOOK = look({ species: "monito", ...COATS.monito, eyes: "wide", girth: 1.02, height: 0.94, outfit: "coat", cloth: "#3b4a7a", trim: "#f2d25a", head: "beanie", headColor: "#6a5fb0", gear: ["scarf"], tempo: 0.8, bounce: 0.8 });
 
 export const SERVER_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0xdc1a,
@@ -129,7 +129,7 @@ export const SERVER_OUT: Outskirts = {
       lessons: ["Un aparato roto va al punto limpio: lleva metales que envenenan el agua.", "Reparar gasta cien veces menos que fabricar de nuevo.", "Las pilas y baterías, siempre aparte: aplastadas, prenden."] },
     { id: "dc-fugas", title: "El agua que nadie mira", scene: "El embalse sube despacito. Nadie lo oye, y qué bien.", giver: "Compuerta", label: "Cerrar la fuga", name: "Cerrar", work: 1.3, before: "drip", clears: true, token: "chip", pay: 5,
       ask: "La tubería que enfría las máquinas pierde por seis sitios. En la empresa dicen que «es evaporación». Con charco y con ranas. Ciérralas, por favor.",
-      done: "El nivel ha subido un dedo. Un dedo mío, de castor. ¡Un dedo es muchísimo!",
+      done: "El nivel ha subido un dedo. Un dedo mío, de coipo. ¡Un dedo es muchísimo!",
       spots: [[-27.4, -8], [-28, 7], [-26.8, 16.6], [28, 5.6], [-12.6, 24.8], [22.6, 24.8]],
       lessons: ["Un centro de datos grande bebe tanta agua como una ciudad pequeña.", "El agua de enfriar se puede usar muchas veces si nadie la deja escapar.", "Menos fotos repetidas, menos calor, menos agua."] },
     { id: "dc-nidos", title: "Que vuelvan los pájaros", scene: "Los pájaros han vuelto. Cantan sin contraseña.", giver: "Lenga", label: "Levantar la casita", name: "Montar", work: 1.7, before: "nestbox", after: "nest", token: "chip", pay: 5,

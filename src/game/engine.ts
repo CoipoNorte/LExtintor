@@ -593,7 +593,7 @@ const CAMPER_TRAITS: string[][] = [
     "Cuando hay una oleada de focos me escondo en el centro. No es cobardía, es estrategia.",
   ],
   [
-    "Soy el ratón de los libros... digo, el conejo lector. Aprendo mucho en el colegio, aunque sea aburrido.",
+    "Soy la polilla de los libros... digo, el conejo lector. Aprendo mucho en el colegio, aunque sea aburrido.",
     "Los carteles de los arcos dicen CAMPAMENTO. Antes decían otra cosa, pero nadie se acuerda.",
     "El Conejo Instructor habla mucho y sabe mucho. Escúchalo cuando anuncie una oleada.",
     "Si alguna vez te pierdes, busca la casona de madera del centro. Es el edificio más grande del claro.",
@@ -2441,7 +2441,7 @@ export class GameEngine {
       b.box(g, dx - 0.1 + off, 0.5, dz + 0.105, 0.03, 0.88, 0.02, "#8a6844");
     }
     b.sphere(g, dx + 0.14, 0.55, dz + 0.11, 0.05, "#e0b24c");
-    // Cartel SALIDA / PUERTA DE RATÓN.
+    // Cartel SALIDA / PUERTA DE MOMO.
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = 192;
@@ -2458,7 +2458,7 @@ export class GameEngine {
     ctx.fillText("SALIDA", 256, 72);
     ctx.fillStyle = "#eadfc9";
     ctx.font = "700 34px monospace";
-    ctx.fillText("PUERTA DE RATÓN", 256, 140);
+    ctx.fillText("PUERTA DE MOMO", 256, 140);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
@@ -2495,7 +2495,7 @@ export class GameEngine {
     this.tutorialActors.push({ rig, x: spot.x, z: spot.z, seed: 0.3, vx: 0, vz: 0 });
   }
 
-  /** El mismo Conejo Científico espera en cada sala. */
+  /** El mismo Profesor Mara espera en cada sala. */
   private placeTutorialScientist(roomIndex: number) {
     const actor = this.tutorialActors[0];
     const spot = tutorialScientistSpots(this.level)[roomIndex];
@@ -2555,7 +2555,7 @@ export class GameEngine {
     this.tutorialPhase = "talk";
     this.tutorialPages = [...stage.pages];
     if (roomIndex === 0 && this.who === "scientist") {
-      this.tutorialPages[0] = "¡Hola! Hoy el Conejo Científico soy yo. Lo dice la bata. Tú haz como que no sabes nada, profe. ¿Para qué sirve un extintor? Para apagar un fuego pequeño antes de que crezca.";
+      this.tutorialPages[0] = "¡Hola! Hoy el Profesor Mara soy yo. Lo dice la bata. Tú haz como que no sabes nada, profe. ¿Para qué sirve un extintor? Para apagar un fuego pequeño antes de que crezca.";
     }
     this.tutorialPage = 0;
     this.tutorialDone = false;
@@ -2672,12 +2672,12 @@ export class GameEngine {
       this.guideShoutTimer = 0;
       this.startGuidePath(finishedRoom + 1);
       this.setTutorialSpeech(this.tutorialGuideMessage);
-      this.callbacks.onToast("¡BIEN! SIGUE AL CONEJO AL SIGUIENTE CUARTO", "good");
+      this.callbacks.onToast("¡BIEN! SIGUE AL PROFESOR AL SIGUIENTE CUARTO", "good");
     } else {
       this.tutorialDone = true;
       this.cleared = true;
       this.tutorialPhase = "done";
-      this.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE RATÓN", "good");
+      this.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE MOMO", "good");
       audio.sfx("clear");
       this.setTutorialSpeech(TUTORIAL_COMPLETE_MESSAGE);
       this.burstConfetti(this.level.stairs.x, 1.2, this.level.stairs.z, 40);
@@ -6051,7 +6051,7 @@ export class GameEngine {
       "El río baja desde las montañas y cruza todo el campamento. Por los tres puentes se pasa al otro lado sin mojarse.",
       "Me gusta caminar por los troncos del centro como si fueran un puente estrecho. ¡Casi nunca me caigo!",
       "Antes de armar una tienda de campaña mira bien el terreno: nada de ramas secas ni piedras afiladas debajo.",
-      "En el campamento contamos historias junto a la fogata. La mejor es la del ratón que apagó un incendio con un chorro de agua.",
+      "En el campamento contamos historias junto a la fogata. La mejor es la de la vizcacha que apagó un incendio con un chorro de agua.",
       "Si haces una fogata, rodéala de piedras y apágala con agua antes de dormir. Las brasas siguen calientes mucho rato.",
       "Las caminatas al amanecer son lo mejor. Se ven los pinos cubiertos de rocío y los conejos estiran las orejas.",
       "En el colegio de campistas nos enseñan a leer las señales del bosque. Los arcos de madera siempre llevan al centro.",
@@ -6473,7 +6473,7 @@ export class GameEngine {
       this.zoomPunch = 1;
       this.emitPopup(`+${points}`, x, y + 1.1, z, by ? `Con ${by}` : this.streak > 1 ? `Combo ×${this.streak}` : isIdeal ? "¡Extintor ideal!" : "¡Apagado!", "score");
     } else {
-      this.emitPopup("¡APAGADO!", x, y + 1.1, z, this.who === "scientist" ? "por Momo" : "por el Conejo Científico", "info");
+      this.emitPopup("¡APAGADO!", x, y + 1.1, z, this.who === "scientist" ? "por Momo" : "por el Profesor Mara", "info");
     }
     // Efectos de rociado y residuo según el tipo de extintor usado
     switch (this.extinguisherType) {
@@ -8240,7 +8240,7 @@ export class GameEngine {
     this.buuSeen = true;
     const npc = this.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Buu", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.who === "buu" ? BUU_COSPLAY : BUU_LOOK);
     npc.role = null;
-    npc.job = "Fantasma (dice)";
+    npc.job = "Lechuza (y fantasma, dice)";
     this.buu = { npc, outX: spot.outX, outZ: spot.outZ, age: 0, leaving: false, talks: 0 };
     npc.facing = Math.atan2(-spot.outX || 0.01, -spot.outZ);
     audio.office("boo", 0.7);
@@ -9210,7 +9210,7 @@ export class GameEngine {
     }
     this.dyingFires = this.dyingFires.filter((f) => f.dying > 0);
 
-    // --- Conejo Científico del tutorial (camina al siguiente cuarto o mira a Momo)
+    // --- Profesor Mara del tutorial (camina al siguiente cuarto o mira a Momo)
     for (const actor of this.tutorialActors) {
       const moving = Math.hypot(actor.vx, actor.vz) > 0.05;
       const sprayFire = this.scientistRescue === "spray" ? this.fires[0] : null;
@@ -10603,13 +10603,13 @@ export class GameEngine {
         ? this.playerFallPhase !== "none"
           ? "¡TE CAES POR EL AGUJERO!"
           : this.tutorialDone
-            ? this.lab?.message ? "LABORATORIO SECRETO" : "SAL POR LA PUERTA DE RATÓN →"
+            ? this.lab?.message ? "LABORATORIO SECRETO" : "SAL POR LA PUERTA DE MOMO →"
             : this.tutorialPhase === "talk"
-              ? "ESCUCHA AL CONEJO CIENTÍFICO: PULSA ACCIÓN PARA SEGUIR"
+              ? "ESCUCHA AL PROFESOR MARA: PULSA ACCIÓN PARA SEGUIR"
               : this.tutorialPhase === "guide"
-                ? "SIGUE AL CONEJO AL SIGUIENTE CUARTO →"
+                ? "SIGUE AL PROFESOR AL SIGUIENTE CUARTO →"
                 : this.scientistRescue !== "none"
-                  ? "EL CONEJO CIENTÍFICO APAGA EL FUEGO"
+                  ? "EL PROFESOR MARA APAGA EL FUEGO"
                   : `APAGA EL FUEGO CLASE ${TUTORIAL_STAGES[Math.min(this.tutorialRoom, TUTORIAL_STAGES.length - 1)].fireType}`
         : this.cleared
           ? "ESCALERA ABIERTA →"
@@ -10628,7 +10628,7 @@ export class GameEngine {
           room: total,
           total,
           fireType: "K",
-          speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
+          speaker: this.who === "scientist" ? "Momo" : "Profesor Mara",
           message: this.lab?.message ?? TUTORIAL_COMPLETE_MESSAGE,
           revealed: this.lab?.message?.length ?? (this.tutorialRevealActive
             ? Math.min(this.tutorialReveal, TUTORIAL_COMPLETE_MESSAGE.length)
@@ -10647,7 +10647,7 @@ export class GameEngine {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
-            speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
+            speaker: this.who === "scientist" ? "Momo" : "Profesor Mara",
             message: text,
             revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: 1,
@@ -10662,7 +10662,7 @@ export class GameEngine {
             room: this.tutorialRoom + 1,
             total,
             fireType: stage.fireType,
-            speaker: this.who === "scientist" ? "Momo" : "Conejo Científico",
+            speaker: this.who === "scientist" ? "Momo" : "Profesor Mara",
             message: text,
             revealed: this.tutorialRevealActive ? Math.min(this.tutorialReveal, text.length) : text.length,
             page: this.tutorialPage + 1,

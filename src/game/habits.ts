@@ -113,7 +113,7 @@ export const FRIENDS: Array<[string, string, string, string]> = [
   ["Ceniza", "Coco", "Dame un ritmo.", "¡Pum, pum, pa!"], ["Coco", "Ceniza", "¿Hacemos una banda?", "Tres baterías otra vez, no."],
 ];
 export const SMALL_TALK: Array<[string, string]> = [
-  ["¿Has merendado?", "Dos veces. ¿Por?"], ["Qué tarde tan buena.", "Se oye hasta el río."], ["¿Viste al ratón del casco?", "¡Sí! Es más bajito de lo que pensaba."],
+  ["¿Has merendado?", "Dos veces. ¿Por?"], ["Qué tarde tan buena.", "Se oye hasta el río."], ["¿Viste a la vizcacha del casco?", "¡Sí! Tiene las orejas más largas de lo que pensaba."],
   ["Anoche oí a los grillos.", "Yo oí a Maní."], ["Tienes una hoja en la oreja.", "Es a propósito."], ["¿Revisaste tu fogata?", "Fría como una piedra."],
 ];
 const HELLO = ["¡Hola!", "¡Ey, buenas!", "¡Mira quién viene!", "¡Hola, hola!"];
