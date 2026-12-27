@@ -11,7 +11,7 @@ import { CREW_LOOKS, type RabbitLook } from "./rabbitCast";
  * Están el Forestal, la Gasolinera, la Cocina y el Centro de datos; los demás se añadirán en sus propias
  * entregas. Lo propio de cada mapa de trabajo vive en `sites/`.
  */
-export type ScenarioId = "forest" | "gasolinera" | "servidores" | "cocina" | "fundidora";
+export type ScenarioId = "forest" | "gasolinera" | "servidores" | "cocina" | "fundidora" | "centro";
 
 export interface ScenarioGround {
   dirt: string;
@@ -269,8 +269,42 @@ export const SCENARIO_FOUNDRY: ScenarioDef = {
   ground: { dirt: "#6b5f5c", dirtDark: "#574c4a", grass: "#7d6f69", grassDark: "#695c58", path: "#7d6f69" },
 };
 
+export const SCENARIO_DOWNTOWN: ScenarioDef = {
+  id: "centro",
+  name: "Centro",
+  tagline: "Diez locales, una fuente y la torre más alta de la ciudad.",
+  fireType: "A",
+  extinguisher: "ABC",
+  extinguishers: ["ABC", "A", "BC", "K", "B"],
+  exitLabel: "Tomar el bus de vuelta",
+  costume: "rescatista",
+  width: 76,
+  depth: 68,
+  startTime: 25,
+  bonusTime: 15,
+  maxFires: 4,
+  maxRabbits: 6,
+  center: {
+    x: 0,
+    z: 4.6,
+    radius: 5,
+    rabbits: [
+      { id: "ct-center-bombero", role: "bombero", name: "Conejo Bombero", x: -2.6, z: 3.4, costume: "overol", look: CREW_LOOKS.bombero },
+      { id: "ct-center-instructor", role: "instructor", name: "Conejo Instructor", x: 1.8, z: 3.8, costume: "lentes", look: CREW_LOOKS.instructor },
+    ],
+  },
+  waves: [10, 15, 20, 30],
+  exitTent: { x: -6, z: 8.8, rot: 0 },
+  fireControlMaxLevel: 3,
+  fireControlBaseCost: 100,
+  fireControlCostStep: 80,
+  fireControlReduction: 0.12,
+  palette: { wall: "#e9d3b0", wallTrim: "#c98f74", floor: "#e2d6c0", corridor: "#d9b79a", stair: "#f2b968", ink: "#2a2119" },
+  ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#8fae5c", grassDark: "#7a9a4c", path: "#d9c49a" },
+};
+
 /** Escenarios jugables. La lista crece con cada entrega. */
-export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST, SCENARIO_GAS, SCENARIO_KITCHEN, SCENARIO_SERVERS, SCENARIO_FOUNDRY];
+export const SCENARIOS: ScenarioDef[] = [SCENARIO_FOREST, SCENARIO_GAS, SCENARIO_KITCHEN, SCENARIO_SERVERS, SCENARIO_FOUNDRY, SCENARIO_DOWNTOWN];
 
 export function getScenario(id: ScenarioId): ScenarioDef | undefined {
   return SCENARIOS.find((scenario) => scenario.id === id);

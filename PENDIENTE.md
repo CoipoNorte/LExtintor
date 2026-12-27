@@ -49,10 +49,13 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 - [x] Al bajar, se sube la escalera y se sale en el mapa elegido.
 - [ ] El Edificio X todavía no tiene boca propia: al bajar ahí se entra directo al turno. Llega con la calle céntrica (etapa 4).
 
+> Pedido (27-12-2026): terminar las etapas 4 a 6, publicar y, solo entonces, apagar el notebook.
+
 ## Etapa 4: calle céntrica del Edificio X
-- [ ] Mapa no muy grande pero muy denso: un mall a cielo abierto entre cemento y naturaleza guiada, con mesas para comer.
-- [ ] Locales visibles desde fuera y con entrada sin transición (la cámara se recoloca suave): cafetería, pizzería, hamburguesería, lavandería, gimnasio, plaza comercial, florería, repuestos de auto, joyería, electrónica y tecnología, cibercafé…
-- [ ] Desde aquí se accede al contenido jugable de todas las áreas.
+- [x] Mapa no muy grande pero muy denso: un mall a cielo abierto entre cemento y naturaleza guiada, con mesas para comer.
+- [x] Locales visibles desde fuera y con entrada sin transición (la cámara se recoloca suave): cafetería, pizzería, hamburguesería, lavandería, gimnasio, plaza comercial, florería, repuestos de auto, joyería, electrónica y tecnología, cibercafé…
+- [x] Desde aquí se accede al contenido jugable de todas las áreas.
+- Hecho en la 0.74.0 (`downtown.ts`, `downtownCast.ts`, `downtownFurniture.ts`). Falta jugarlo a mano: oleadas, los tres cuidados con su final y la fluidez en iPad.
 
 ## Etapa 5: Compañía de Bomberos 19, la base de Momo
 - [ ] Todos los extintores a mano, y sala de entrenamiento con focos como desafíos.

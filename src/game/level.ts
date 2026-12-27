@@ -1,3 +1,4 @@
+import { shopWalls } from "./sites/downtownFurniture";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { assignRooms, ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, towerPlan, type HallWall } from "./tower";
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
@@ -12,6 +13,7 @@ export const GENERATOR_VERSION = 21;
 export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
   | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
 export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
+  | "storefront" | "xtower" | "cityblock" | "laundry" | "jewels" | "gadgets" | "flowerstand" | "tirerack" | "pcdesk" | "burgerbar"
   | "metro" | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
@@ -291,7 +293,7 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 }
 
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
-  metro: "boca de Metro",
+  metro: "boca de Metro", storefront: "local", xtower: "Edificio X", cityblock: "edificio", laundry: "lavadoras", jewels: "vitrina de joyas", gadgets: "estante de aparatos", flowerstand: "puesto de flores", tirerack: "estante de repuestos", pcdesk: "computador", burgerbar: "barra de hamburguesas",
   treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
   cigarbox: "caja de puros", pipes: "pipas", humidor: "humidor de puros", bench: "banco del pasillo", console: "consola dorada", column: "columna dorada", ropes: "cordón de terciopelo", sportscar: "deportivo de lujo", motorbike: "moto de lujo", aicore: "supercomputadora con IA", bullion: "metales preciosos con inflamables", cash: "montaña de billetes", teller: "ventanilla del banco", roulette: "mesa de ruleta", slots: "tragaperras", banquet: "mesa de manjares", champagne: "torre de copas", piano: "piano de cola",
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",
@@ -977,7 +979,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds", "doorway", "homerug",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds", "doorway", "storefront", "homerug",
 ]);
 
 /**
@@ -1048,6 +1050,7 @@ export function levelColliders(level: LevelDef): Rect[] {
   return [
     ...bridgeRails(level),
     ...level.furniture.filter((f) => f.kind === "arch" || f.kind === "bunting").flatMap(archPosts),
+    ...level.furniture.filter((f) => f.kind === "storefront").flatMap(shopWalls),
     ...level.walls.map((w) => ({ ...w, w: w.w + 0.12, d: w.d + 0.12 })),
     ...level.furniture.map(furnitureCollider).filter((c): c is Rect => c !== null),
     ...(level.tutorial || level.scenario ? [] : [stairsBounds(level)]),

@@ -5,7 +5,7 @@ import type { ScenarioId } from "../scenarios";
 
 /** Dónde está la boca de Metro de cada mapa. La escalera mira al sur, hacia la cámara. */
 export const METRO_GATES: Readonly<Record<ScenarioId, readonly [x: number, z: number]>> = {
-  forest: [15, 4.5], gasolinera: [-1, 23], servidores: [12, 9], cocina: [12.5, 13.5], fundidora: [7.5, 14],
+  forest: [15, 4.5], gasolinera: [-1, 23], servidores: [12, 9], cocina: [12.5, 13.5], fundidora: [7.5, 14], centro: [9.4, 6.2],
 };
 export const GATE = { w: 2.6, d: 3.4, h: 2.5 } as const;
 /** Donde se aparece al salir, y donde se ofrece bajar. */

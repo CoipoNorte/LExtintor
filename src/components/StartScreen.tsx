@@ -10,7 +10,7 @@ import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
 import { MenuAction, MenuHeader, Modal } from "./Menu";
 import {
-  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, RabbitIcon, AnvilIcon, ServerIcon,
+  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, RabbitIcon, AnvilIcon, BuildingIcon, ServerIcon,
   StairsIcon, TreeIcon, TrophyIcon,
 } from "./Icons";
 
@@ -155,6 +155,9 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
         )}
         <Mode icon={<StairsIcon className="h-7 w-7" />} tone="#f9c9a4" title={savedRun ? "Turno nuevo" : "Turno normal"}
           body="El Edificio X, piso a piso hasta la azotea." tag="30 pisos" onClick={go(onStart)} />
+        <Mode icon={<BuildingIcon className="h-7 w-7" />} tone="#e9c0b0" title="Centro"
+          body="La plaza del Edificio X: diez locales abiertos, una avenida y el Metro."
+          tag={record("centro")} onClick={go(() => onScenario("centro"))} />
         <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#bcd9a4" title="Forestal"
           body="Oleadas de focos, un zorro con experiencia y una casona que visitar."
           tag={record("forest")} onClick={go(() => onScenario("forest"))} />

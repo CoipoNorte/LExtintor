@@ -105,6 +105,7 @@ import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
+import { inShop } from "./sites/downtownFurniture";
 import { gateFront } from "./sites/metroGate";
 import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
@@ -4518,6 +4519,19 @@ export class GameEngine {
       this.callbacks.onTravel?.(station, this.visitInfo(def));
     });
   }
+  /** Por la puerta de la plaza, al turno del Edificio X. */
+  private enterTower() {
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (def) this.veil.cover("Edificio X", () => { this.saveScenarioProgress(); this.callbacks.onTravel?.("edificio", this.visitInfo(def)); });
+  }
+  /** El local en el que se está: la cámara lo encuadra entero, sin cambiar de escena. */
+  private shop: FurnitureDef | null = null;
+  private shopFocus = 0;
+  private findShop() {
+    const { x, z } = this.player;
+    if (this.shop && this.level.furniture.includes(this.shop) && inShop(this.shop, x, z, 0.35)) return;
+    this.shop = this.scenarioId === "centro" && !this.level.wing ? this.level.furniture.find((f) => f.kind === "storefront" && inShop(f, x, z, -0.2)) ?? null : null;
+  }
   /** Se llega en Metro: sin vuelo de presentación y en la boca de la estación. */
   arriveByMetro() {
     if (!this.scenarioId) return;
@@ -7403,7 +7417,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }
@@ -7987,8 +8001,11 @@ export class GameEngine {
       }
       const awe = this.guide?.awe;
       const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
-      const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
-      const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
+      this.findShop();
+      const { shop } = this;
+      this.shopFocus += ((shop && !actor ? 1 : 0) - this.shopFocus) * (snap ? 1 : 1 - Math.exp(-2.6 * dt));
+      const goalX = actor ? this.talkPoint.x : scene?.x ?? (shop ? tx * 0.45 + shop.x * 0.55 : tx);
+      const goalZ = actor ? this.talkPoint.z : scene?.z ?? (shop ? tz * 0.45 + (shop.z - 1.1) * 0.55 : tz);
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
       this.cameraTarget.z += (goalZ - this.cameraTarget.z) * k;
       const f = this.talkFocus * this.talkFocus * (3 - 2 * this.talkFocus);
@@ -7999,6 +8016,7 @@ export class GameEngine {
       // Un rato libre se mira de cerca.
       this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
+      halfH *= 1 + this.shopFocus * 0.2 * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
@@ -10555,6 +10573,7 @@ export class GameEngine {
       if (Math.hypot(player.x - way.x, player.z - way.z) > 1.25) continue;
       list.push({ id: `way-${way.wing ?? way.to}`, kind: "door", label: way.label, name: way.label, target: way, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
+        else if (way.wing === "edificio") this.enterTower();
         else this.travel(way.to, null, false, way.wing ?? null);
       } });
     }

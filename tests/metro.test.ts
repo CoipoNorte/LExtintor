@@ -24,7 +24,7 @@ it("la línea es circular: 10 s entre paradas, se baja donde se quiera o se da l
   expect(STATIONS[loop.at].id).toBe("gasolinera");
 });
 it("cada mapa tiene su boca de Metro, y se llega andando", () => {
-  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora"] as const) {
+  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora", "centro"] as const) {
     const level = generateScenarioLevel(id), front = gateFront(id);
     expect(level.furniture.filter((f) => f.kind === "metro"), id).toHaveLength(1);
     expect(blocksPoint(levelColliders(level), front.x, front.z, 0.34), id).toBe(false);

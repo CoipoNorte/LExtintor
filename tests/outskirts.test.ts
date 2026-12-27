@@ -17,7 +17,7 @@ import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
 import { wildReach } from "../src/game/wildPlaces";
 
-describe.each(["gasolinera", "cocina", "servidores", "fundidora"] as const)("alrededores de %s", (id) => {
+describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro"] as const)("alrededores de %s", (id) => {
   const level = generateScenarioLevel(id);
   const out = siteOf(id)!.out!;
   const solids = levelColliders(level);
@@ -33,7 +33,7 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora"] as const)("alr
     const site = siteOf(id)!;
     const spots = [...getScenario(id)!.center.rabbits, ...site.folk, ...level.npcSpots, ...level.extinguisherStations, level.playerStart];
     for (const p of spots) { expect(blocksPoint(solids, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(reach(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
-    for (const d of level.doors!) { expect(reach(d.x, d.z), d.label).toBe(true); expect(blocksPoint(solids, d.x, d.z + 1.1, 0.34), d.label).toBe(false); expect(site.wings![d.to!], d.label).toBeTruthy(); }
+    for (const d of level.doors!) { expect(reach(d.x, d.z), d.label).toBe(true); expect(blocksPoint(solids, d.x, d.z + 1.1, 0.34), d.label).toBe(false); if (d.to !== "edificio") expect(site.wings![d.to!], d.label).toBeTruthy(); }
     for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(solids, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
     for (const s of level.spawns) expect(level.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
     expect(checkScenarioNavigation(level).unreachableSpawns).toEqual([]);

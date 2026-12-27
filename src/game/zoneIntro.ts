@@ -34,6 +34,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "El Conejo Bombero lanza las oleadas, aquí en la plaza o dentro. Quien lleva una moneda encima tiene faena para ti, y Tronco, el informático, paga en chips. Y yo no he dicho nada: quieren talar el Forestal. Dentro hay cinco pruebas. Fotografíalas y llévaselas.",
     "Y pasea por los alrededores, que aquí se respira. Al sur, la Colonia Antena; al oeste, el embalse que se beben estas máquinas; al este, el observatorio; al norte, el bosque. Ayuda a los vecinos y pídeles un paseo.",
   ] },
+  centro: { host: "Copihue", steps: [
+    "¡Bienvenida sea tu cola! Soy Copihue y administro el centro. Lo de atrás es el Edificio X: por esa puerta entras a tu turno de siempre. Lo demás, diez locales sin puertas. Entra andando, sin permiso.",
+    "En cada local hay algo que hacer: pizzas, café, lavadoras, karts, joyas… Y en el cibercafé, todos los juegos de la ciudad en un solo computador. Quien lleva una moneda encima tiene faena para ti.",
+    "El Conejo Bombero lanza las oleadas. En la plancha, extintor K; en los enchufes, CO₂; en el cartón, agua o polvo. Hay de todos repartidos. Y para cruzar la avenida, por la cebra: los autos paran.",
+    "El Metro sale de esta plaza y da la vuelta a toda la ciudad. Al sur, el parque del canal. Ayuda a los vecinos y pídeles un paseo. ¡Y come algo, que estás en los huesos!",
+  ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
     "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",

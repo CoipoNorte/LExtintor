@@ -2,6 +2,7 @@ import type { FurnitureKind } from "./level";
 
 /** Nombres de los muebles que merece la pena ver de cerca en el inspector. */
 export const FURNITURE_LABELS: Partial<Record<FurnitureKind, string>> = {
+  storefront: "Local del centro", xtower: "Edificio X", cityblock: "Edificio vecino", laundry: "Lavadoras", jewels: "Vitrina de joyas", gadgets: "Estante de aparatos", flowerstand: "Puesto de flores", tirerack: "Repuestos", pcdesk: "Computador del cibercafé", burgerbar: "Barra de hamburguesas", metro: "Boca de Metro",
   desk: "Escritorio", chair: "Silla", table: "Mesa", sofa: "Sofá", shelf: "Estantería", cabinet: "Archivador", plant: "Planta", cooler: "Dispensador de agua",
   printer: "Impresora", rack: "Servidores", counter: "Cocina", fridge: "Nevera", cart: "Carrito", tank: "Tanque de combustible", ingot: "Taller de metal", lamp: "Lámpara",
   fireplace: "Chimenea", bunk: "Litera", trophies: "Vitrina de trofeos", campmap: "Mapa del campamento",

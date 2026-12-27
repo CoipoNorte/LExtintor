@@ -35,6 +35,12 @@ export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
   ups: { game: "thermal", label: "Pasar la cámara térmica", name: "Cámara" },
   anvil: { game: "forge", label: "Forjar con Fragua", name: "Forjar" },
   forgefire: { game: "forge", label: "Encender la fragua", name: "Forjar" },
+  laundry: { game: "sort", label: "Separar la ropa y lo demás", name: "Separar" },
+  burgerbar: { game: "stack", label: "Armar la torre más alta", name: "Armar" },
+  flowerstand: { game: "bees", label: "Volar con las abejas", name: "Abejas" },
+  gadgets: { game: "thermal", label: "Probar la cámara térmica", name: "Cámara" },
+  tirerack: { game: "kart", label: "Correr en kart", name: "Kart" },
+  pcdesk: { game: "retro", label: "Jugar en el computador", name: "Jugar" },
   slots: { game: "slots", label: "Jugar a las tragaperras", name: "Jugar" },
 };
 /** Alcance desde el borde del mueble, en metros. */

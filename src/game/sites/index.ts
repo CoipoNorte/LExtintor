@@ -17,6 +17,8 @@ import { GAS_OUT } from "./gasOutskirts";
 import { SERVER_OUT } from "./serverOutskirts";
 import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { KITCHEN_OUT } from "./kitchenOutskirts";
+import { DOWNTOWN_HOST, DOWNTOWN_VISITORS } from "./downtownCast";
+import { DOWNTOWN_GROUND, DOWNTOWN_OUT, DOWNTOWN_PLAN, DOWNTOWN_TRAFFIC, generateDowntown } from "./downtown";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
@@ -71,6 +73,9 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   servidores: {
     generate: generateServerWorld, ground: SERVER_YARD_GROUND, plan: SERVER_YARD, folk: at(only(SERVER_FOLK, "Acceso"), 2.6, -5.8), visitors: SERVER_VISITORS, music: "servers", out: SERVER_OUT,
     wings: { sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
+  },
+  centro: {
+    generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT, wings: {},
   },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
