@@ -1,4 +1,5 @@
 import { MERKEN_LOOK } from "./sites/downtownCast";
+import { NEBULA_LOOK } from "./sites/labCast";
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { FELIPE, FUTURE_CAST } from "./futureCast";
@@ -14,10 +15,10 @@ import { animateRat, createOutline, createRat, geo, Kit, spin, type MouseColorId
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "felipe" | "felipe-taller" | "chispin"
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "felipe" | "felipe-taller" | "chispin"
   | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "felipe" | "chispin";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "felipe" | "chispin";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -125,6 +126,11 @@ HEROES.push({
   id: "merken", who: "merken", outfit: "Delantal y pañuelo", kind: "fox", name: "Merkén", title: "Pizzaiolo de guardia",
   about: "Una güiña que amasa rápido y evacúa más rápido. Su primer casco fue una olla.", unlock: "Completa los tres cuidados del Centro y habla con Burbuja.", from: { map: "Centro", how: "Al completar los tres cuidados del centro." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Sabor a orégano. No preguntes." }, color: "#c9473a",
+});
+HEROES.push({
+  id: "nebula", who: "nebula", outfit: "Delantal de laboratorio", kind: "fox", name: "Nébula", title: "Doctora en nubes",
+  about: "Una coneja que cambió los sprays por extintores. Las nubes la siguen por si acaso.", unlock: "Completa los cuatro cuidados del Laboratorio y habla con Nana Trébola.", from: { map: "Laboratorio", how: "Al completar los cuatro cuidados del Laboratorio." },
+  treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "Una por cada conejo. Bueno, media." }, color: "#8f7bd4",
 });
 HEROES.push({
   id: "felipe", who: "felipe", outfit: "Camisa y corbata", kind: "fox", name: "Felipe", title: "Supervisor de guardia",
@@ -328,6 +334,7 @@ export function createHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "pepino") return createCritterHero(mobile, id, PEPINO_LOOK);
   if (id === "tronco-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, outfit: "vest", cloth: "#3fae8c", trim: "#fff3dc", head: "explorer", headColor: "#d9c08a", gear: ["satchel", "glasses"] });
   if (id === "merken") return createCritterHero(mobile, id, MERKEN_LOOK);
+  if (id === "nebula") return createCritterHero(mobile, id, NEBULA_LOOK);
   if (id === "cometa") return createCritterHero(mobile, id, COMETA_LOOK);
   if (id === "felipe") return createCritterHero(mobile, id, FELIPE.look);
   if (id === "felipe-taller") return createCritterHero(mobile, id, { ...FELIPE.look, outfit: "jumpsuit", cloth: "#c9573f", trim: "#f0c419", gear: ["badge"], head: "cap", headColor: "#3f4a5a" });

@@ -1,5 +1,6 @@
 import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
+import { withShops } from "./venueLooks";
 
 /**
  * Alrededores de la Gasolinera: Villa Retén al sur de la carretera, el Humedal
@@ -9,7 +10,7 @@ import type { Outskirts } from "./outskirts";
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 export const TOTORA_LOOK = look({ species: "cat", ...COATS.colocolo, eyes: "lashes", outfit: "overalls", cloth: "#3f8f86", trim: "#f2d25a", head: "explorer", headColor: "#d9c08a", gear: ["satchel"], tempo: 0.95 });
 
-export const GAS_OUT: Outskirts = {
+export const GAS_OUT: Outskirts = withShops<Outskirts>({
   w: 112, d: 104, centerZ: 4, seed: 0x6a57,
   bare: [
     { x: 0, z: 17.3, w: 112, d: 5.6 }, { x: 20, z: 20.8, w: 13, d: 2.4 }, { x: 20.6, z: 24, w: 13.6, d: 4 }, { x: -30.2, z: -4.6, w: 4.6, d: 2.8 }, { x: 7, z: 42.6, w: 13, d: 8.4 }, { x: 0, z: -1.8, w: 18, d: 11.4 }, { x: 0, z: 9.4, w: 24, d: 11 },
@@ -193,7 +194,7 @@ export const GAS_OUT: Outskirts = {
     { id: "gas-agua", who: "Goterón", x: 12.2, z: 41.2, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de coipo.", hint: "el pozo de la plaza" },
   ],
   finale: { who: "Doña Brasa", hero: "totora", scene: "Ningún foco que apagar. Solo vecinos, farolillos y un arroyo limpio.", text: "Ven, siéntate. El arroyo, limpio. El bosque, plantado. El agua, en su sitio y el pueblo, con su anillo. ¿Sabes cuántos focos apagaste para lograrlo? Ninguno. Evilla y Nube Oscura pueden prender mil. Yo ya no los persigo: les quito dónde arder. Apagar nos salva una tarde. Al final, criatura, solo la prevención nos puede salvar. Ah, y Totora quiere salir contigo de patrulla. Se ha puesto hasta el sombrero." },
-};
+}, "gasolinera");
 
 /** Manías, rincones preferidos y amistades de Villa Retén. */
 export const VILLAGE_HABITS = {

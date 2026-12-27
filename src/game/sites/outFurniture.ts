@@ -3,6 +3,7 @@ import type { Builder } from "../builder";
 import type { FurnitureDef, FurnitureKind } from "../level";
 
 import { CITY_FURNITURE } from "./cityFurniture";
+import { LAB_FURNITURE } from "./labFurniture";
 import { DOWNTOWN_FURNITURE } from "./downtownFurniture";
 import { buildMetroGate } from "./metroGate";
 
@@ -179,4 +180,4 @@ export function turnOutside(parts: readonly THREE.Object3D[], time: number, dt: 
     else if (sway) o.rotation[axis ?? "z"] = Math.sin(time * (axis ? 1.6 : 0.25) + (phase ?? 0)) * sway;
   }
 }
-export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, metro: buildMetroGate, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };
+export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, ...LAB_FURNITURE, metro: buildMetroGate, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };

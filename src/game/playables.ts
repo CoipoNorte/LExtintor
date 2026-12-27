@@ -1,4 +1,4 @@
-import { ARCADE_NAMES, type ArcadeId } from "./arcade";
+import type { ArcadeId } from "./arcade";
 import { flatName, isFlat } from "./arcade/flat";
 import type { FurnitureDef, FurnitureKind } from "./level";
 
@@ -50,6 +50,7 @@ export const PLAY_REACH = 0.75;
 export function playOf(item: Pick<FurnitureDef, "kind" | "play">): Playable | undefined {
   const { play } = item;
   if (!play) return PLAYABLES[item.kind];
-  const name = isFlat(play) ? flatName(play) : ARCADE_NAMES[play];
-  return { game: play, label: name, name: "Jugar" };
+  if (isFlat(play)) return { game: play, label: flatName(play), name: "Jugar" };
+  // El mismo texto que lleva el mueble que ya trae ese juego. Sin importar los juegos: haría un ciclo con los mapas.
+  return Object.values(PLAYABLES).find((p) => p.game === play) ?? { game: play, label: "Jugar una partida", name: "Jugar" };
 }

@@ -8,7 +8,9 @@ import type { Haul } from "./landFurniture";
  */
 export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro" | "chip" | "lingote"
   /** Vecinos del centro. */
-  | "pesa" | "grano" | "quesito" | "burbuja" | "gema" | "circuito" | "ficha" | "casco" | "venda" | "estrella" | "sello" | "entrada" | "llave" | "silbato" | "clavo" | "cupon" | "grulla";
+  | "pesa" | "grano" | "quesito" | "burbuja" | "gema" | "circuito" | "ficha" | "casco" | "venda" | "estrella" | "sello" | "entrada" | "llave" | "silbato" | "clavo" | "cupon" | "grulla"
+  /** Tiendas de los barrios y el laboratorio. */
+  | "volante" | "almohada" | "pixel" | "tornillo" | "cucurucho" | "aji" | "escudo" | "campanita" | "probeta";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
   araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
@@ -42,6 +44,15 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   clavo: { id: "clavo", one: "clavito", many: "clavitos", from: "la Mueblería", holders: ["Maestro Roble"], color: "#8a6a4a", how: "Encajar una mudanza perfecta." },
   cupon: { id: "cupon", one: "cupón", many: "cupones", from: "el Supermercado", holders: ["Doña Etiqueta"], color: "#6fae3c", how: "Ordenar la despensa." },
   grulla: { id: "grulla", one: "grulla de papel", many: "grullas de papel", from: "Casa Grulla", holders: ["Umi"], color: "#e07a8a", how: "Los rollos y las cajitas de almuerzo." },
+  volante: { id: "volante", one: "volantito", many: "volantitos", from: "Karts El Retén", holders: ["Doña Pista"], color: "#d0432f", how: "Correr en karts, cambiar ruedas y la ruta de emergencia, en su tienda." },
+  almohada: { id: "almohada", one: "almohadita", many: "almohaditas", from: "la Posada del Camino", holders: ["Doña Frazada"], color: "#8a5a9a", how: "Las escondidas y las parejas de la posada." },
+  pixel: { id: "pixel", one: "píxel", many: "píxeles", from: "el Salón Arcadia", holders: ["Ocho Bits"], color: "#6f5ad8", how: "Cualquier máquina del Salón Arcadia." },
+  tornillo: { id: "tornillo", one: "tornillito", many: "tornillitos", from: "Segunda Vida", holders: ["Soldadura"], color: "#2f8f6f", how: "Reparar, separar y cuidar en Segunda Vida." },
+  cucurucho: { id: "cucurucho", one: "cucurucho", many: "cucuruchos", from: "la Heladería Témpano", holders: ["Vainilla"], color: "#e07a9a", how: "Atender la heladería y juntar sabores." },
+  aji: { id: "aji", one: "ajicito", many: "ajicitos", from: "la Casa de Especias", holders: ["Don Ají"], color: "#c9422a", how: "Ordenar, armar cajitas y servir en la Casa de Especias." },
+  escudo: { id: "escudo", one: "escudito", many: "escuditos", from: "Equipo y Escudo", holders: ["Remache"], color: "#2f6fa8", how: "Vestirse a tiempo y cruzar con arnés." },
+  campanita: { id: "campanita", one: "campanita", many: "campanitas", from: "el Taller del Cobre", holders: ["Filigrana"], color: "#b8662f", how: "Las piezas, las parejas y las gemas del taller." },
+  probeta: { id: "probeta", one: "probeta", many: "probetas", from: "el Laboratorio Nube Oscura", holders: ["Doctora Nébula", "Mechero", "Probeta", "Don Traspié", "Mamá Pelusa", "Nana Trébola"], color: "#2fa58a", how: "Los juegos y los cuidados del Laboratorio." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
 export const tokensOf = (name: string): TokenInfo[] => TOKEN_IDS.map((id) => TOKENS[id]).filter((token) => token.holders.includes(name));
@@ -110,6 +121,15 @@ const GOODS: Record<TokenId, [Offer, Offer?]> = {
   silbato: [treat("silbato", "Naranjas del entretiempo", "Cortadas en cuatro, como manda el reglamento.", { points: 15 })],
   clavo: [treat("clavo", "Juguete de madera", "Hecho con recortes. Aquí no sobra nada.", { points: 15 })],
   cupon: [treat("cupon", "Fruta de temporada", "Hoy está madura. Mañana, también.", { points: 15 })],
+  volante: [treat("volante", "Limonada de boxes", "Fría y servida en la copa número doce.", { points: 15 })],
+  almohada: [treat("almohada", "Cazuela de la posada", "Con choclo. El choclo no se discute.", { points: 15 })],
+  pixel: [treat("pixel", "Vida extra", "Es un caramelo verde. Funciona igual.", { points: 15 })],
+  tornillo: [treat("tornillo", "Llavero de engranajes", "Era un reloj. Ahora va siempre a la hora de tus llaves.", { points: 15 })],
+  cucurucho: [treat("cucurucho", "Helado de lúcuma", "Bienvenida sea otra persona al club.", { points: 15 })],
+  aji: [treat("aji", "Empanada con merkén", "Pica lo justo. Lo justo para mí.", { points: 15 })],
+  escudo: [treat("escudo", "Par de guantes nuevos", "Sin agujeros. Revísalos igual.", { points: 15 })],
+  campanita: [treat("campanita", "Aro de cobre", "No combina con el casco. Póntelo igual.", { points: 15 })],
+  probeta: [treat("probeta", "Gelatina que brilla", "Es por la luz. Casi seguro.", { points: 15 }), perk("probeta", "Nube de bolsillo", "Va contigo a todas partes: las actividades del Laboratorio te dan una probeta más.")],
   grulla: [treat("grulla", "Onigiri de salmón", "Lo envolví como un regalo, porque lo es.", { points: 15 })],
 };
 export const offersOf = (token: TokenId): Offer[] => {
@@ -139,11 +159,11 @@ export class Purse {
   of(id: TokenId) { return this.count[id] ?? 0; }
   has(token: TokenId) { return this.owned.has(`${token}-perk`); }
   earn(id: TokenId, count: number) { if (count > 0) { this.count[id] = Math.min(999, this.of(id) + count); this.store(); } }
-  /** Lo que paga una ronda; se apunta y se devuelve. */
-  award(game: string, value: number): { medal: number; token: TokenId | null; count: number } {
+  /** Lo que paga una ronda; se apunta y se devuelve. `host`: el emblema de quien invita, si no es el del juego. */
+  award(game: string, value: number, host?: TokenId | null): { medal: number; token: TokenId | null; count: number } {
     const won = medal(game, value);
-    const token = GOALS[game]?.token ?? null;
-    const count = token && won ? won + (won === 3 && this.has("uva") ? 1 : 0) + (!GOODS[token][1] && this.has(token) ? 1 : 0) : 0;
+    const token = host ?? GOALS[game]?.token ?? null;
+    const count = token && won ? won + (won === 3 && this.has("uva") ? 1 : 0) + ((!GOODS[token][1] || token === "probeta") && this.has(token) ? 1 : 0) : 0;
     if (token) this.earn(token, count);
     return { medal: won, token, count };
   }

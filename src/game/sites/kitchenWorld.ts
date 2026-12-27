@@ -3,6 +3,7 @@ import { KITCHEN_OUT } from "./kitchenOutskirts";
 import { KITCHEN_PLAN } from "./kitchen";
 import { openWorld, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
+import { sectorDoors, sectorGround } from "./venueLooks";
 import type { SitePlan } from "./siteLife";
 
 /** LomitosAlpaso por fuera: la casona, su terraza con fuente y el huerto de hierbas, entre el mercado, las huertas, el monte y el río. */
@@ -26,10 +27,11 @@ export function generateKitchenWorld(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0xc0d, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 10 }, keep: KITCHEN_YARD.hazards,
     stations: [["A", -3.4, 4.6], ["ABC", 3.2, 4.8], ["K", 11.4, -9.6], ["B", 11, -5.6], ["A", -3.2, 32], ["BC", -36, 39.6], ["A", 11, -30], ["K", 46, 5.4], ["A", 42.6, 19], ["B", 18.4, 33.4]],
-    doors: [{ x: 0, z: -4.4, label: "Entrar al restaurante", to: "cocina" }],
+    doors: [{ x: 0, z: -4.4, label: "Entrar al restaurante", to: "cocina" }, ...sectorDoors("cocina")],
   }, KITCHEN_OUT);
 }
 export const KITCHEN_YARD_GROUND: Patch[] = [
+  ...sectorGround("cocina"),
   [-12, 19.6, 84, 4.4, "#b8a68c"], ...Array.from({ length: 28 }, (_, i): Patch => [-52.4 + i * 3, 19.6, 1.4, 3.8, "#c6b59b"]),
   [-6, 38.6, 17, 10.4, "#c9a77c", true], [-6, 38.6, 15.8, 9.2, "#dcc096", true], ...[-11, -6, -1].map((x): Patch => [x, 38.9, 2.4, 2.4, "#c98a5f", true]),
   [0, 4.6, 21, 21, "#c9a77c", true], [0, 4.6, 19.8, 19.8, "#e6cfa4", true], [0, 2.4, 9, 9, "#c98a5f", true], [0, 2.4, 8, 8, "#f0dcb4", true], [0, 16, 4.4, 5, "#dcc096"], [0, -4.2, 4, 2, "#c25a43"],

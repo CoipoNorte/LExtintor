@@ -5,13 +5,14 @@ import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
 
 /** La línea circular: se sale del Forestal y se vuelve al Forestal. */
-export type StationId = "forest" | "fundidora" | "servidores" | "cocina" | "centro" | "gasolinera";
+export type StationId = "forest" | "fundidora" | "servidores" | "cocina" | "laboratorio" | "centro" | "gasolinera";
 export interface Station { id: StationId; name: string; color: string; wall: string; hello: string }
 export const STATIONS: readonly Station[] = [
   { id: "forest", name: "Forestal", color: "#5f8a45", wall: "#dfe8c8", hello: "Salida al bosque. No alimente a los guardabosques." },
   { id: "fundidora", name: "Fundidora", color: "#c25a3c", wall: "#ecd2bd", hello: "Zona de calor. Casco puesto y botella de agua." },
   { id: "servidores", name: "Centro de datos", color: "#4f7fae", wall: "#d3e2ee", hello: "Hace frío dentro. Lleve chaleco y no pise los cables." },
   { id: "cocina", name: "Restaurante", color: "#c9473a", wall: "#f5dfc0", hello: "Si huele rico, es normal. Si huele a humo, avise." },
+  { id: "laboratorio", name: "Laboratorio", color: "#6a55b8", wall: "#e6e0f6", hello: "Lentes puestos. Si ve un conejo corriendo, camine en la misma dirección." },
   { id: "centro", name: "Edificio X", color: "#5d5a78", wall: "#dcd8e4", hello: "Centro de la ciudad. Combinación con todo lo demás." },
   { id: "gasolinera", name: "Gasolinera", color: "#d0342f", wall: "#f1e6d2", hello: "Río abajo. Prohibido fumar, también en la escalera." },
 ];

@@ -1,5 +1,6 @@
 import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
+import { withShops } from "./venueLooks";
 
 /**
  * Alrededores de LomitosAlpaso: el mercado y el barrio de Vega del Perejil al
@@ -9,7 +10,7 @@ import type { Outskirts } from "./outskirts";
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 export const PEPINO_LOOK = look({ species: "fox", ...COATS.darwin, ears: "fox", eyes: "wide", girth: 0.92, height: 0.88, outfit: "apron", cloth: "#6fa04a", trim: "#fff6e4", head: "beret", headColor: "#fffaf0", gear: ["ladle"], tempo: 1.4, bounce: 1.3 });
 
-export const KITCHEN_OUT: Outskirts = {
+export const KITCHEN_OUT: Outskirts = withShops<Outskirts>({
   w: 108, d: 100, centerZ: 4, seed: 0xc0c1,
   bare: [{ x: 0, z: -9.4, w: 18, d: 10 }, { x: 0, z: 4.6, w: 17, d: 18 }, { x: 0, z: 4.6, w: 20, d: 10 }, { x: 0, z: 16, w: 4.4, d: 5 }, { x: 14.6, z: -7, w: 7, d: 9 }, { x: -12, z: 19.6, w: 84, d: 4.4 }, { x: -6, z: 38.6, w: 16, d: 9 }],
   map: {
@@ -162,7 +163,7 @@ export const KITCHEN_OUT: Outskirts = {
     { id: "coc-tenis", who: "Pepino", x: 49.6, z: -10, game: "tennis", label: "Tenis con Pepino", found: "¡Juego secreto! Pepino traía dos raquetas.", hint: "la cancha de la otra orilla" },
   ],
   finale: { who: "Cucharón", hero: "pepino", scene: "La mejor receta contra el fuego: que nadie tenga que apagarlo.", text: "Siéntate, que esto se cuenta sin prisa. El río corre limpio. La tierra come lo que antes tirábamos. Hay brotes, hay abejas y ninguna casa tiene la mecha puesta. ¿Sabes qué lleva la mejor receta contra el fuego? Nada que se encienda. Nube Oscura puede dejar mil cenas sin pagar y mil trapos junto al fogón: aquí siempre habrá alguien mirando la sartén. Se apaga con espuma, sí. Pero solo la prevención nos puede salvar. Y ahora llévate a Pepino, que ya tiene el delantal puesto y no hay quien lo pare." },
-};
+}, "cocina");
 
 export const KITCHEN_HABITS = {
   "Salmuera": [["lookout", "Marea baja. En una laguna. Mal asunto.", "La garza ha llegado puntual. Sospechoso."], ["count", "Peces: doce. Deudas: una."], ["sniff", "Huele a lluvia. O a merluza."], ["nod"]],

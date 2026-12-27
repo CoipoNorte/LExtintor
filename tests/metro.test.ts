@@ -7,7 +7,7 @@ import { gateFront } from "../src/game/sites/metroGate";
 
 const until = (line: MetroLine, phase: string) => { let t = 0; while (line.phase !== phase && t < 200) { line.tick(0.1); t += 0.1; } return t; };
 it("la línea es circular: 10 s entre paradas, se baja donde se quiera o se da la vuelta", () => {
-  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Centro de datos", "Restaurante", "Edificio X", "Gasolinera"]);
+  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Centro de datos", "Restaurante", "Laboratorio", "Edificio X", "Gasolinera"]);
   const line = new MetroLine("forest");
   expect(line.board()).toBe(false);
   until(line, "doors");
@@ -20,11 +20,11 @@ it("la línea es circular: 10 s entre paradas, se baja donde se quiera o se da l
   expect(line.leave()).toBe(true);
   const loop = new MetroLine("gasolinera");
   until(loop, "doors"); loop.aim("round"); loop.board();
-  for (let i = 0; i < 6; i++) { until(loop, "ride"); until(loop, "stop"); expect(loop.arrived).toBe(i === 5); }
+  for (let i = 0; i < STATIONS.length; i++) { until(loop, "ride"); until(loop, "stop"); expect(loop.arrived).toBe(i === STATIONS.length - 1); }
   expect(STATIONS[loop.at].id).toBe("gasolinera");
 });
 it("cada mapa tiene su boca de Metro, y se llega andando", () => {
-  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora", "centro"] as const) {
+  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora", "centro", "laboratorio"] as const) {
     const level = generateScenarioLevel(id), front = gateFront(id);
     expect(level.furniture.filter((f) => f.kind === "metro"), id).toHaveLength(1);
     expect(blocksPoint(levelColliders(level), front.x, front.z, 0.34), id).toBe(false);

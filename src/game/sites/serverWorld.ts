@@ -3,6 +3,7 @@ import { SERVER_OUT } from "./serverOutskirts";
 import { SERVER_PLAN } from "./serverRoom";
 import { openWorld, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
+import { sectorDoors, sectorGround } from "./venueLooks";
 import type { SitePlan } from "./siteLife";
 
 /** Nube Oscura por fuera: cristal y ventiladores en una plaza que la Colonia ha ido llenando de árboles de fibra, flores y un invernadero que se calienta con las máquinas. */
@@ -26,10 +27,11 @@ export function generateServerWorld(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0xdc2, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 10 }, keep: SERVER_YARD.hazards,
     stations: [["BC", -3.4, 5], ["ABC", 3.4, 7], ["B", 13.6, -9.4], ["A", -11.6, 6], ["BC", -13, -9.4], ["A", 11.4, 36], ["BC", 26.4, -3], ["B", 38, 12.6], ["A", 47, 10], ["BC", -40, -12], ["A", -47, 16]],
-    doors: [{ x: 0, z: -6.2, label: "Entrar a Nube Oscura", to: "sala" }],
+    doors: [{ x: 0, z: -6.2, label: "Entrar a Nube Oscura", to: "sala" }, ...sectorDoors("servidores")],
   }, SERVER_OUT);
 }
 export const SERVER_YARD_GROUND: Patch[] = [
+  ...sectorGround("servidores"),
   [12, 21.6, 88, 4.4, "#aeb4ba"], ...Array.from({ length: 29 }, (_, i): Patch => [-30.4 + i * 3, 21.6, 1.4, 3.8, "#c1c7cc"]),
   [2, 41, 16.4, 10.4, "#b9a98e", true], [2, 41, 15.2, 9.2, "#d3c5a8", true], [4.6, 42.8, 3.4, 3.4, "#9fb6c4", true], [-2, 41.6, 2.6, 2.6, "#c98f6a", true],
   [0, 4, 23, 22, "#93a7b8", true], [0, 4, 21.8, 20.8, "#c9d5de", true], [0, 2.6, 9.6, 9.6, "#4f7fae", true], [0, 2.6, 8.8, 8.8, "#dfe9f0", true], [0, 17, 4.6, 5.4, "#c1c7cc"], [0, -5.8, 4.4, 2, "#55799b"],

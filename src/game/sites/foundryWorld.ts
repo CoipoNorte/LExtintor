@@ -3,6 +3,7 @@ import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { FOUNDRY_PLAN } from "./foundry";
 import { openWorld, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
+import { sectorDoors, sectorGround } from "./venueLooks";
 import type { SitePlan } from "./siteLife";
 
 /** La Fundidora por fuera: la nave de ladrillo con sus chimeneas, la plaza de los engranajes y un jardín de flores de chatarra que el barrio planta donde antes había escoria. */
@@ -27,11 +28,12 @@ const SPOTS: Array<[number, number]> = [[-3.6, -3.6], [4.6, -2.4], [-4.4, 1], [4
 export function generateFoundryWorld(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0xfd2, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 10 }, keep: FOUNDRY_YARD.hazards,
-    stations: [["D", 3.4, 7], ["ABC", -3.4, 5], ["D", 13.4, -6.4], ["B", 12.8, -11], ["B", -14, -9.4], ["A", 19.8, 6.8], ["BC", 3, 32.4], ["D", 16, -32], ["D", -15.4, 44], ["B", 44, 2.4], ["A", -45, 16], ["BC", -30.4, -4]],
-    doors: [{ x: 0, z: -6.1, label: "Entrar a la nave", to: "nave" }],
+    stations: [["D", 3.4, 7], ["ABC", -3.4, 5], ["D", 13.4, -6.4], ["B", 12.8, -11], ["B", -14, -9.4], ["A", 19.8, 6.8], ["BC", 3, 32.4], ["D", 16, -32], ["D", -12.8, 45.4], ["B", 44, 2.4], ["A", -45, 16], ["BC", -30.4, -4]],
+    doors: [{ x: 0, z: -6.1, label: "Entrar a la nave", to: "nave" }, ...sectorDoors("fundidora")],
   }, FOUNDRY_OUT);
 }
 export const FOUNDRY_YARD_GROUND: Patch[] = [
+  ...sectorGround("fundidora"),
   [-12, 21.6, 88, 4.4, "#a08c7c"], ...Array.from({ length: 29 }, (_, i): Patch => [-54.4 + i * 3, 21.6, 1.4, 3.8, "#b39e8c"]),
   [-3, 41, 16.4, 10.4, "#b98a6a", true], [-3, 41, 15.2, 9.2, "#d0a684", true], [-3, 40.4, 3.6, 3.6, "#e6c9a4", true],
   // El engranaje del suelo: dientes, corona y cubo.

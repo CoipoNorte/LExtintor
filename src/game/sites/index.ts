@@ -19,7 +19,10 @@ import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { KITCHEN_OUT } from "./kitchenOutskirts";
 import { DOWNTOWN_HOST, DOWNTOWN_VISITORS } from "./downtownCast";
 import { DOWNTOWN_GROUND, DOWNTOWN_OUT, DOWNTOWN_PLAN, DOWNTOWN_TRAFFIC, generateDowntown } from "./downtown";
-import { VENUES } from "./venueLooks";
+import { ATRIO, SECTORS, type SectorId, VENUES } from "./venueLooks";
+import { LAB_HOST, LAB_VISITORS } from "./labCast";
+import { LAB_OUT } from "./labOutskirts";
+import { generateLabWorld, LAB_YARD, LAB_YARD_GROUND } from "./labWorld";
 import { venueWing } from "./venues";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
@@ -60,29 +63,36 @@ export function groundLayers(ground: SiteDef["ground"]): number[] {
 const only = (folk: SiteFolk[], ...names: string[]) => folk.filter((f) => names.includes(f.name));
 const except = (folk: SiteFolk[], ...names: string[]) => folk.filter((f) => !names.includes(f.name));
 const at = (folk: SiteFolk[], x: number, z: number) => folk.map((f) => ({ ...f, x, z }));
+/** Los interiores de las tiendas de un barrio, con su propia gente de paso. */
+const shops = (zone: SectorId, visitors: SiteVisitor[]): Record<string, Wing> => Object.fromEntries(SECTORS.filter((v) => v.zone === zone).map((v, i) => [v.id, venueWing(v, visitors.map((_, k) => visitors[(k + i * 2) % visitors.length]).slice(0, 5))]));
 const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   gasolinera: {
     generate: generateGasStation, ground: GAS_GROUND, plan: GAS_PLAN, traffic: GAS_TRAFFIC, folk: only(GAS_FOLK, "Bidón"), visitors: GAS_VISITORS, music: "road", light: "dusk", out: GAS_OUT,
     wings: {
+      ...shops("gasolinera", GAS_VISITORS),
       tienda: { name: "Minimarket", generate: generateShop, ground: SHOP_GROUND, plan: SHOP_PLAN, folk: at(only(GAS_FOLK, "Eucalipto"), 6.8, -2.2), visitors: GAS_VISITORS.slice(0, 4), roof: "hall", crew: [[-1.6, 2.6], [3.6, 2.4]] },
       taller: { name: "Taller", generate: generateGarage, ground: GARAGE_GROUND, plan: GARAGE_PLAN, folk: at(only(GAS_FOLK, "Chispita"), -3, -2.4), visitors: GAS_VISITORS.slice(4), roof: "hall", crew: [[-2, 2.6], [1.4, 2]] },
     },
   },
   cocina: {
     generate: generateKitchenWorld, ground: KITCHEN_YARD_GROUND, plan: KITCHEN_YARD, folk: at(only(KITCHEN_FOLK, "Juan Chonguito"), 3.6, 0), visitors: KITCHEN_VISITORS, music: "diner", out: KITCHEN_OUT,
-    wings: { cocina: { name: "LomitosAlpaso", generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: except(KITCHEN_FOLK, "Juan Chonguito"), visitors: KITCHEN_VISITORS, roof: "hall" } },
+    wings: { ...shops("cocina", KITCHEN_VISITORS), cocina: { name: "LomitosAlpaso", generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: except(KITCHEN_FOLK, "Juan Chonguito"), visitors: KITCHEN_VISITORS, roof: "hall" } },
   },
   servidores: {
     generate: generateServerWorld, ground: SERVER_YARD_GROUND, plan: SERVER_YARD, folk: at(only(SERVER_FOLK, "Acceso"), 2.6, -5.8), visitors: SERVER_VISITORS, music: "servers", out: SERVER_OUT,
-    wings: { sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
+    wings: { ...shops("servidores", SERVER_VISITORS), sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
   },
   centro: {
     generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT,
     wings: Object.fromEntries(VENUES.map((v, i) => [v.id, venueWing(v, [0, 2, 4].map((k) => DOWNTOWN_VISITORS[(i + k) % DOWNTOWN_VISITORS.length]))])),
   },
+  laboratorio: {
+    generate: generateLabWorld, ground: LAB_YARD_GROUND, plan: LAB_YARD, folk: [LAB_HOST], visitors: LAB_VISITORS, music: "servers", out: LAB_OUT,
+    wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS) },
+  },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
-    wings: { nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },
+    wings: { ...shops("fundidora", FOUNDRY_VISITORS), nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },
   },
 };
 const rooms = new Map<Wing, SiteDef & { name?: string }>();

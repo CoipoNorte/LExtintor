@@ -40,6 +40,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "El Conejo Bombero lanza las oleadas. En la plancha, extintor K; en los enchufes, CO₂; en el cartón, agua o polvo. Hay de todos repartidos. Y para cruzar la avenida, por la cebra: los autos paran.",
     "El Metro sale de esta plaza y da la vuelta a toda la ciudad. Al sur, el parque del canal, la Compañía 33 y la Compañía 19, tu base: allí se entrena con fuego de verdad. Ayuda a los vecinos y pídeles un paseo.",
   ] },
+  laboratorio: { host: "Bigotes", steps: [
+    "¡Alto! Credencial… Ah, eres de los de casco. Pasa, pasa. Soy Bigotes, portería. Este es el Laboratorio Nube Oscura: aquí se prueba todo. Desde que mandan los conejos, se prueba bien.",
+    "Dentro hay líquidos que arden, aparatos enchufados y hasta metales. Mira la etiqueta antes de elegir extintor: CO₂ o polvo para casi todo, y el D, para el magnesio. Agua, solo en la huerta.",
+    "Al poniente, la Sala de Química; al oriente, la Tienda de la Ciencia. Bajando, el Museo de los Errores, con excursión semanal a lo que NO hay que hacer, y la Casa de los Conejos. Todos pagan con probetas.",
+    "Y fuera, la Gran Madriguera, el cerro que estamos replantando y el estero que bajaba morado. Zarza, Brinco y la doctora Eco esconden secretos: pídeles un paseo. ¡Y no des de comer a nadie después de las seis!",
+  ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
     "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",

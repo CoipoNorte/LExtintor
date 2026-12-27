@@ -12,7 +12,7 @@ import { CAMP_RIVER, Stream, type Waterway } from "./waterways";
 import { ANCIENT_R, ANCIENT_SPOTS, GARDEN_HOST, pathDistance, seeded, TRAIL_SPOTS, type WildMap } from "./wildPlaces";
 
 /** Quién vive en cada mapa. Ninguno se repite: hay que visitarlos todos. */
-export type FaunaPlace = "camp" | "meadow" | "ancient" | "gasolinera" | "cocina" | "servidores" | "fundidora" | "centro";
+export type FaunaPlace = "camp" | "meadow" | "ancient" | "gasolinera" | "cocina" | "servidores" | "fundidora" | "centro" | "laboratorio";
 export const HABITATS: Record<FaunaPlace, FaunaId[]> = {
   camp: ["chilla", "degu", "carpintero", "quique", "martin"],
   meadow: ["choique", "llama", "huemul", "cisne"],
@@ -21,11 +21,11 @@ export const HABITATS: Record<FaunaPlace, FaunaId[]> = {
   cocina: ["culpeo", "zorrillo", "lechuza"],
   servidores: ["condor", "andino", "chinchilla", "puma"],
   fundidora: ["lobo", "elefante", "pinguino", "chungungo"],
-  centro: [],
+  centro: [], laboratorio: [],
 };
 const PLACE_NAMES: Record<FaunaPlace, string> = {
   camp: "el Forestal", meadow: "la Pradera del Forestal", ancient: "el bosque antiguo", gasolinera: "los alrededores de la Gasolinera",
-  cocina: "los alrededores de la Cocina", servidores: "los alrededores del Centro de datos", fundidora: "los alrededores de la Fundidora", centro: "el centro",
+  cocina: "los alrededores de la Cocina", servidores: "los alrededores del Centro de datos", fundidora: "los alrededores de la Fundidora", centro: "el centro", laboratorio: "los alrededores del Laboratorio",
 };
 /** A estos les gusta tener el agua a un paso. */
 const SHORE = new Set<FaunaId>(["martin", "coipo", "lobo", "elefante", "pinguino", "rana"]);

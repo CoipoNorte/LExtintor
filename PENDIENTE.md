@@ -15,20 +15,15 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [ ] Devolver a los elementos decorativos su textura y color clásicos (mejorar sí, cambiar el estilo no).
 - [ ] Más vida y luz: ahora se ve vacío, apagado y poco natural.
 
-## B. Menú y niveles
-- [ ] Falta el Laboratorio en la lista de niveles (la visita pacífica ya no está).
-- [ ] Edificio nuevo: Laboratorio Nube Oscura.
-- [ ] Faltan conejos en el Laboratorio. La fauna chilena complementa, no reemplaza.
-
 ## C. Centro y ciudad
-- [ ] Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
+- [ ] (Hechas dos tiendas grandes por barrio y cuatro en el Laboratorio; se pueden sumar más.) Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
 - [ ] Manzanas y plazas interconectadas también fuera del centro.
 - [ ] Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
 - [ ] La galería ya está; falta que venda y que la ropa se pueda poner. Modista, verano, invierno, elegante, calle, uniformes de bombero del mundo. ExtintoresXL: diseños para los extintores.
 - [ ] Complejo de almacenes por número en la Gasolinera, con actividades y curiosidades.
 
-## D. Actividades (repartidas por niveles según corresponda)
-- [ ] Repartir los 27 juegos nuevos también fuera del centro. Afinar a mano la dificultad de cada uno.
+## D. Actividades
+- [ ] Afinar a mano la dificultad de los 27 juegos nuevos.
 
 ## E. Vecinos y economía
 - [ ] Cada NPC con actividad da su propia insignia, canjeable en su tienda por muebles, papel mural y decoración de su estilo.

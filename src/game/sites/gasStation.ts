@@ -2,6 +2,7 @@ import type { ScenarioDef } from "../scenarios";
 import { GAS_OUT } from "./gasOutskirts";
 import { openWorld, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
+import { sectorDoors, sectorGround } from "./venueLooks";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
 
@@ -53,7 +54,7 @@ export function generateGasStation(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0x6a5, own: true, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 8 }, keep: [...GAS_PLAN.hazards, ...GAS_PLAN.spills],
     stations: [["B", 0, 3.4], ["ABC", -3.2, 6.4], ["BC", -11.6, -8.4], ["A", 10, 7], ["BC", 11.4, -8.4], ["B", 13, -7], ["BC", -12, 1], ["A", 4.4, 34.4], ["A", 4.6, -28], ["BC", 33, 8.6], ["A", -43.4, -13]],
-    doors: [{ x: -17, z: -9.7, label: "Entrar al minimarket", to: "tienda" }, { x: 17, z: -9.7, label: "Entrar al taller", to: "taller" }],
+    doors: [{ x: -17, z: -9.7, label: "Entrar al minimarket", to: "tienda" }, { x: 17, z: -9.7, label: "Entrar al taller", to: "taller" }, ...sectorDoors("gasolinera")],
   }, GAS_OUT);
 }
 
@@ -75,6 +76,7 @@ const STRIPES = CROSSINGS.flatMap(({ x, z, w }): Patch[] => [
 
 /** Asfalto solo donde ruedan coches; el resto es pasto, y crece. */
 export const GAS_GROUND: Patch[] = [
+  ...sectorGround("gasolinera"),
   [7, 42.6, 15, 10, "#c9b48c", true], [7, 42.6, 13.8, 8.8, "#dcc9a2", true], [7, 42.6, 5.4, 5.4, "#cbb68e", true],
   [0, 17.3, 112, 5.2, "#4d4f55"], ...Array.from({ length: 27 }, (_, i): Patch => [-52 + i * 4, 17.3, 1.8, 0.16, "#f4e9c8"]).filter(([x]) => CROSSINGS.every((c) => Math.abs(c.x - x) > 2.4)),
   [20, 20.7, 13, 2, "#4d4f55"], [20, 19.86, 11, 0.12, "#f4e9c8"], ...STRIPES,

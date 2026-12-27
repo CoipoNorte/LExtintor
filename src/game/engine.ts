@@ -513,6 +513,8 @@ interface CheeseEntity {
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
 const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"],
+  "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
+  "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
   Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
   "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["jumper", "retro"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
@@ -5345,8 +5347,12 @@ export class GameEngine {
     this.emitHud();
   }
   /** Al acabar un minijuego: medalla, puntos y emblemas. */
+  /** Emblema de quien invita a esta ronda: en su tienda se paga con lo suyo, aunque el juego sea de todos. */
+  private host: TokenId | null = null;
+  /** Dentro de un local, quien lo atiende; fuera, el juego paga con su emblema de siempre. */
+  private hostHere(): TokenId | null { return this.siteDef?.folk && this.level.wing ? this.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
   private payRound(game: string, value: number) {
-    const { medal, token, count } = this.purse.award(game, value);
+    const { medal, token, count } = this.purse.award(game, value, this.host);
     if (!medal) return;
     const points = medal * 5;
     if (this.scenarioId) { this.scenarioPoints += points; this.saveScenarioProgress(); } else this.score += points * 10;
@@ -5750,6 +5756,7 @@ export class GameEngine {
     const pal = this.pal;
     if (!free && GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.camp?.comment(heroInfo(this.heroId).name, NEED_GUIDE); return; }
     if (this.veil.busy) return;
+    this.host = this.site ? this.hostHere() : null;
     this.guide?.end();
     this.resetInput();
     audio.fire(0);
@@ -7596,7 +7603,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
   }

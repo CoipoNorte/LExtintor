@@ -1,5 +1,6 @@
 import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
+import { withShops } from "./venueLooks";
 
 /**
  * Alrededores del Centro de datos: la Colonia Antena al sur, el embalse que da
@@ -9,7 +10,7 @@ import type { Outskirts } from "./outskirts";
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 export const COMETA_LOOK = look({ species: "monito", ...COATS.monito, eyes: "wide", girth: 1.02, height: 0.94, outfit: "coat", cloth: "#3b4a7a", trim: "#f2d25a", head: "beanie", headColor: "#6a5fb0", gear: ["scarf"], tempo: 0.8, bounce: 0.8 });
 
-export const SERVER_OUT: Outskirts = {
+export const SERVER_OUT: Outskirts = withShops<Outskirts>({
   w: 112, d: 104, centerZ: 4, seed: 0xdc1a,
   bare: [{ x: 0, z: -11, w: 21, d: 11 }, { x: 0, z: 4, w: 18, d: 18 }, { x: 0, z: 4, w: 21, d: 11 }, { x: 0, z: 17, w: 4.6, d: 5.4 }, { x: 17.6, z: -11.4, w: 8, d: 3.4 }, { x: 12, z: 21.6, w: 88, d: 4.4 }, { x: 2, z: 41, w: 15, d: 9 }],
   map: {
@@ -156,7 +157,7 @@ export const SERVER_OUT: Outskirts = {
     { id: "dc-abejas", who: "Píxel", x: -14, z: -35.8, game: "bees", label: "Saltar con las abejas de Píxel", found: "¡Juego secreto! Las abejas posan para Píxel.", hint: "la colmena del bosque" },
   ],
   finale: { who: "Abuela Dial", hero: "cometa", scene: "Mil lucecitas encendidas, y ninguna es una llama.", text: "Aquí Abuela Dial, para todo el valle. El embalse sube. Los pájaros han vuelto. Los aparatos viejos ya no lloran en el río y bajo los cables no hay nada que arda. Nube Oscura guarda mil secretos en sus máquinas, pero este se lo digo gratis: cortar la corriente a tiempo está bien; que no haga falta cortarla, está mejor. Repito, para los del fondo: solo la prevención nos puede salvar. Cometa está despierta. ¡Despierta, de día! Dice que quiere patrullar contigo. Aprovecha. Cambio y corto." },
-};
+}, "servidores");
 
 export const SERVER_HABITS = {
   "Compuerta": [["count", "Nivel: un dedo menos que ayer.", "Tubo uno, tubo dos… ¡tubo que gotea!"], ["lookout", "Sin helicópteros. Buen día."], ["write", "Carta número cuarenta. Asunto: agua."], ["listen", "Eso no es evaporación."]],

@@ -1,5 +1,6 @@
 import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
+import { withShops } from "./venueLooks";
 
 /**
  * Alrededores de la Fundidora: el Barrio Yunque al sur, con su campanario; el
@@ -9,7 +10,7 @@ import type { Outskirts } from "./outskirts";
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 export const CHISPIN_LOOK = look({ species: "goat", fur: "#f0dcc0", light: "#fffaf0", mark: "#c98a5a", marking: "patch", eyes: "happy", girth: 0.92, height: 0.88, outfit: "overalls", cloth: "#c9573f", trim: "#f7cf5b", head: "bandana", headColor: "#3f7f9e", gear: ["scarf"], tempo: 1.4, bounce: 1.4 });
 
-export const FOUNDRY_OUT: Outskirts = {
+export const FOUNDRY_OUT: Outskirts = withShops<Outskirts>({
   w: 112, d: 104, centerZ: 4, seed: 0xfd1a,
   bare: [{ x: 0, z: -11, w: 21, d: 11 }, { x: 0, z: 4, w: 18, d: 18 }, { x: 0, z: 4, w: 21, d: 11 }, { x: 0, z: 17, w: 4.6, d: 5.4 }, { x: 17, z: -10, w: 7.4, d: 6 }, { x: -17.4, z: -11.4, w: 7.4, d: 3.4 }, { x: -12, z: 21.6, w: 88, d: 4.4 }, { x: -3, z: 41, w: 15, d: 9 }],
   map: {
@@ -154,7 +155,7 @@ export const FOUNDRY_OUT: Outskirts = {
     { id: "fd-abejas", who: "Tomillo", x: -28, z: -36.8, game: "bees", label: "Saltar con las abejas de Tomillo", found: "¡Juego secreto! Con Tomillo, las abejas juegan.", hint: "la colmena de los cerros" },
   ],
   finale: { who: "Tenaza", hero: "chispin", scene: "Esta noche la campana no toca a fuego. Toca a merienda.", text: "Trae esa silla. El río lleva su color. La escoria tiene raíces. La campana tiene agua detrás y la chispa no encuentra dónde caer. ¿Oyes el barrio? No se oye nada. Eso es lo que hemos forjado: nada. El mejor trabajo de mi vida. Evilla vendía fuego y Nube Oscura vendía humo; los dos contaban con que nadie mirase. Pero tú miraste. Se puede apagar un metal ardiendo, sí, con polvo y con suerte. Pero solo la prevención nos puede salvar. Anda, llévate a Chispín. Ha hecho una lista de seis cosas y la sexta es la merienda." },
-};
+}, "fundidora");
 
 export const FOUNDRY_HABITS = {
   "Remanso": [["lookout", "Hoy baja azul. Azulito.", "Allí. Un pez. ¡Buenas!"], ["listen", "El río suena a río. Por fin."], ["yawn"], ["nod"]],

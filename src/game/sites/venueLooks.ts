@@ -1,6 +1,7 @@
 /** Cómo se ve por fuera cada local del centro. El orden es la variante de `storefront`. */
 export type Facade = "shop" | "civic" | "tall";
-export interface VenueLook { id: string; name: string; sign: string; wall: string; board: string; floor: readonly [string, string]; style: Facade; /** Centro de su solar. */ at: readonly [x: number, z: number] }
+export interface VenueLook { id: string; name: string; sign: string; wall: string; board: string; floor: readonly [string, string]; style: Facade; /** Centro de su solar. */ at: readonly [x: number, z: number]; /** Barrio, si no es del centro. */ zone?: SectorId }
+export type SectorId = "gasolinera" | "servidores" | "cocina" | "fundidora" | "laboratorio";
 const [A, B, C] = [-17, 3.2, 23.4];
 const v = (id: string, name: string, sign: string, wall: string, board: string, floor: readonly [string, string], at: readonly [number, number], style: Facade = "shop"): VenueLook => ({ id, name, sign, wall, board, floor, at, style });
 export const VENUES: readonly VenueLook[] = [
@@ -30,3 +31,55 @@ export const VENUES: readonly VenueLook[] = [
   v("bomberos33", "Compañía 33", "BOMBEROS 33", "#d8f0de", "#2f9460", ["#cfd8cc", "#dbe3d8"], [50.2, C], "civic"),
 ];
 export const PLOT = { w: 9, d: 6.4 };
+
+const far = (zone: SectorId, look: VenueLook): VenueLook => ({ ...look, zone });
+/** Las tiendas de cada barrio: menos que en el centro, pero más grandes por dentro y con lo suyo. */
+export const SECTORS: readonly VenueLook[] = [
+  far("gasolinera", v("karts", "Karts El Retén", "KARTS", "#fbe3c4", "#d0432f", ["#c9c4b8", "#d6d1c5"], [-6, -28], "civic")),
+  far("gasolinera", v("posada", "Posada del Camino", "POSADA", "#f6e0c8", "#8a5a9a", ["#d9ac7c", "#e2b98c"], [25, -39], "civic")),
+  far("servidores", v("arcadia", "Salón Arcadia", "ARCADIA", "#dcd6f6", "#5a48c0", ["#7f78c4", "#8d86d0"], [16, -23], "civic")),
+  far("servidores", v("segunda", "Segunda Vida", "SEGUNDA VIDA", "#d6efe2", "#2f8f6f", ["#dcd3bc", "#e6decb"], [-19, -19], "civic")),
+  far("cocina", v("helados", "Heladería Témpano", "HELADOS", "#e4f4fa", "#e07a9a", ["#fff4f6", "#f9cfdc"], [25, 7], "civic")),
+  far("cocina", v("especias", "Casa de Especias", "ESPECIAS", "#fbe2b4", "#c9622a", ["#dca868", "#e6b67a"], [-17, -22], "civic")),
+  far("fundidora", v("escudo", "Equipo y Escudo", "ESCUDO", "#dfe8f0", "#2f6fa8", ["#c4ccd2", "#d0d8dd"], [-16, -24], "civic")),
+  far("fundidora", v("cobres", "Taller del Cobre", "COBRES", "#f8dcc2", "#b8662f", ["#d3a578", "#deb287"], [-34, 6], "civic")),
+  far("laboratorio", v("quimica", "Sala de Química", "QUIMICA", "#e6f6ee", "#2fa58a", ["#eef6f2", "#d3ebe2"], [-20, -11], "civic")),
+  far("laboratorio", v("ciencia", "Tienda de la Ciencia", "CIENCIA", "#fdeed0", "#e08a2f", ["#fbf3e2", "#f6dfb8"], [20, -11], "civic")),
+  far("laboratorio", v("errores", "Museo de los Errores", "ERRORES", "#f8dcd8", "#c94a4a", ["#f3e6dc", "#e9d2c6"], [-25, 11.4], "civic")),
+  far("laboratorio", v("conejario", "Casa de los Conejos", "CONEJOS", "#e8f3d0", "#7a9c3f", ["#e2c79a", "#ebd3aa"], [22, 11.4], "civic")),
+];
+/** Dentro del propio laboratorio: su fachada es el edificio entero. */
+export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));
+/** Todas las fachadas de local. El orden es la variante de `storefront`. */
+export const LOOKS: readonly VenueLook[] = [...VENUES, ...SECTORS];
+export const PLOT_H = { shop: 3, civic: 4.4, tall: 6 } as const;
+const shopsOf = (zone: SectorId) => SECTORS.filter((s) => s.zone === zone);
+/** Puertas de las tiendas de un barrio. */
+export const sectorDoors = (zone: SectorId) => shopsOf(zone).map(({ id, name, at: [x, z] }) => ({ x, z: z + PLOT.d / 2 + 0.65, label: `Entrar: ${name}`, to: id }));
+/** Vereda clara y felpudo delante de cada una. */
+export const sectorGround = (zone: SectorId) => shopsOf(zone).flatMap(({ at: [x, z], board }): Array<[number, number, number, number, string, boolean?]> => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]]);
+
+type Spot = readonly [number, number];
+interface Land { w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
+/** El punto de los senderos más cercano a una puerta. */
+function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number): [number, number] {
+  let best: [number, number] = [x, z], far2 = Infinity;
+  for (const path of paths) for (let i = 1; i < path.length; i++) {
+    const [ax, az] = path[i - 1], [bx, bz] = path[i], [dx, dz] = [bx - ax, bz - az];
+    const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const [px, pz] = [ax + dx * k, az + dz * k], off = (px - x) ** 2 + (pz - z) ** 2;
+    // Se llega por delante: lo que queda detrás de la fachada no sirve.
+    if (off < far2 && pz > z - 1.2) { far2 = off; best = [px, pz]; }
+  }
+  return best;
+}
+/** Suma a un mapa las tiendas de su barrio: solar limpio, fachada, nombre en el mapa y sendero hasta la puerta. */
+export function withShops<T extends Land>(out: T, zone: SectorId): T {
+  const shops = shopsOf(zone);
+  const spurs = shops.map(({ at: [x, z] }): Array<[number, number]> => { const front = z + PLOT.d / 2 + 2; return [[x, front], nearest(out.map.paths, x, front)]; }).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.8);
+  return {
+    ...out, bare: [...out.bare, ...shops.map(({ at: [x, z] }) => ({ x, z: z + 1, w: 11, d: 10 }))], map: { ...out.map, paths: [...out.map.paths, ...spurs] },
+    pieces: [...out.pieces, ...shops.map((s) => ["storefront", s.at[0], s.at[1], PLOT.w, PLOT.d, PLOT_H[s.style], { variant: LOOKS.indexOf(s) }])],
+    marks: [...out.marks, ...shops.map(({ name, at: [x, z] }) => ({ name, x, z }))],
+  };
+}

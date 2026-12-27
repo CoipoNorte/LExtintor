@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FurnitureDef, FurnitureKind } from "../level";
-import { VENUES } from "./venueLooks";
+import { LOOKS } from "./venueLooks";
 
 /**
  * El centro de la ciudad por fuera: locales cerrados con su vitrina y su
@@ -40,7 +40,7 @@ export function blockText(b: Builder, g: THREE.Object3D, text: string, x: number
 /** Local cerrado: vitrinas encendidas, toldo, puerta y un tejado que se reconoce de lejos. */
 const storefront: Build = (b, g, f) => {
   const { w, d } = f;
-  const { wall, board, sign, style } = VENUES[f.variant % VENUES.length];
+  const { wall, board, sign, style } = LOOKS[f.variant % LOOKS.length];
   const high = f.h, front = d / 2;
   b.soft(g, 0, high / 2, 0, w, high, d, wall, 0.12); b.soft(g, 0, 0.18, 0, w + 0.14, 0.36, d + 0.14, board, 0.06);
   b.soft(g, 0, high + 0.06, 0, w + 0.4, 0.24, d + 0.4, CREAM, 0.08); b.soft(g, 0, high + 0.2, 0, w - 0.3, 0.12, d - 0.3, board, 0.05);
@@ -67,7 +67,7 @@ const storefront: Build = (b, g, f) => {
 };
 /** Lo que corona cada tejado: una pista de lo que hay dentro. */
 function crest(b: Builder, g: THREE.Object3D, f: FurnitureDef, y: number) {
-  const { id } = VENUES[f.variant % VENUES.length], z = -0.7;
+  const { id } = LOOKS[f.variant % LOOKS.length], z = -0.7;
   const ball = (x: number, h: number, r: number, c: string, sy = 1) => b.sphere(g, x, y + h, z, r, c, sy);
   if (id === "cafeteria") { b.taper(g, 0, y + 0.6, z, 0.7, 0.5, 1.1, CREAM); b.cylinder(g, 0, y + 1.16, z, 0.62, 0.05, "#7a4a30"); b.hoop(g, 0.76, y + 0.66, z, 0.28, 0.08, CREAM); }
   else if (id === "pizzeria") { b.taper(g, 0, y + 0.5, z, 0.06, 1.1, 0.9, "#f2c14e"); for (let i = 0; i < 6; i++) ball(Math.cos(i * 1.05) * 0.56, 0.42, 0.17, "#d9483b", 0.6).position.z += Math.sin(i * 1.05) * 0.56; b.hoop(g, 0, y + 0.1, z, 1.08, 0.13, "#d99a4e").rotation.x = Math.PI / 2; }
@@ -88,6 +88,18 @@ function crest(b: Builder, g: THREE.Object3D, f: FurnitureDef, y: number) {
   else if (id === "muebleria") { b.soft(g, 0, y + 0.4, z, 2, 0.5, 0.9, "#6fae9a", 0.16); b.soft(g, 0, y + 0.86, z - 0.36, 2, 0.8, 0.26, "#6fae9a", 0.12); for (const s of [-1, 1]) b.soft(g, s * 0.96, y + 0.6, z, 0.26, 0.56, 0.94, "#5a9684", 0.12); }
   else if (id === "tecno" || id === "ciber") { b.soft(g, 0, y + 0.75, z, 1.6, 1.2, 0.8, id === "tecno" ? "#5fa3cf" : "#9b7fc9", 0.14); b.box(g, 0, y + 0.78, z + 0.42, 1.24, 0.86, 0.03, "#263452", false); for (const s of [-1, 1]) b.sphere(g, s * 0.28, y + 0.9, z + 0.44, 0.1, "#8ff0c8", 1.3).scale.z *= 0.3; b.box(g, 0, y + 0.6, z + 0.45, 0.5, 0.07, 0.01, "#8ff0c8", false); }
   else if (id === "residencial") for (let i = 0; i < 8; i++) ball((i - 3.5) * 0.9, 0.34, 0.46, i % 2 ? "#7fb85c" : "#9ccc72", 0.9);
+  else if (id === "helados") { b.taper(g, 0, y + 0.56, z, 0.08, 0.6, 1.1, "#e0a860"); ball(0, 1.3, 0.62, "#f7b6c8"); ball(-0.28, 1.86, 0.48, "#bfe8dc"); ball(0.3, 1.9, 0.46, "#fff0c4"); ball(0.02, 2.4, 0.16, "#d9402f"); }
+  else if (id === "especias") for (const [x, h, c] of [[-0.8, 1, "#d9622f"], [0, 1.4, "#f2b53a"], [0.8, 0.9, "#7fa84c"]] as const) { b.cylinder(g, x, y + h / 2, z, 0.36, h, CREAM); b.cylinder(g, x, y + h * 0.42, z, 0.38, h * 0.6, c); b.cylinder(g, x, y + h + 0.06, z, 0.4, 0.14, WOOD); }
+  else if (id === "karts") { b.soft(g, 0, y + 0.44, z, 2, 0.36, 0.9, "#d0432f", 0.14); b.soft(g, -0.2, y + 0.76, z, 0.7, 0.4, 0.6, "#fff0d8", 0.12); for (const s of [-1, 1]) for (const k of [-1, 1]) b.cylinder(g, s * 0.74, y + 0.3, z + k * 0.5, 0.3, 0.2, DARK).rotation.x = Math.PI / 2; }
+  else if (id === "posada") { b.soft(g, 0, y + 0.36, z, 2, 0.4, 1, "#8a5a9a", 0.14); b.soft(g, -0.66, y + 0.66, z, 0.6, 0.24, 0.8, CREAM, 0.1); b.soft(g, -1, y + 0.66, z, 0.14, 1, 1.1, WOOD, 0.05); ball(0.7, 1.7, 0.36, "#ffe08a"); }
+  else if (id === "arcadia") { b.soft(g, 0, y + 0.18, z, 1.7, 0.36, 1, "#5a48c0", 0.1); b.cylinder(g, -0.36, y + 0.8, z, 0.08, 1, STEEL); ball(-0.36, 1.42, 0.32, "#e8536a"); for (const [x, c] of [[0.26, "#f2c14e"], [0.64, "#6fd0a0"]] as const) b.cylinder(g, x, y + 0.42, z, 0.16, 0.14, c); }
+  else if (id === "segunda") { b.hoop(g, 0, y + 0.95, z, 0.66, 0.16, "#2f8f6f"); for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.5; b.taper(g, Math.cos(a) * 0.66, y + 0.95 + Math.sin(a) * 0.66, z, 0.3, 0.02, 0.46, "#7fcf9c").rotation.z = a; } }
+  else if (id === "escudo") { b.soft(g, 0, y + 0.95, z, 1.3, 1.2, 0.26, "#2f6fa8", 0.2); b.taper(g, 0, y + 0.2, z, 0.05, 0.62, 0.5, "#2f6fa8"); b.soft(g, 0, y + 0.95, z + 0.12, 0.26, 0.9, 0.14, "#f2c14e", 0.05); b.soft(g, 0, y + 1.05, z + 0.12, 0.84, 0.24, 0.14, "#f2c14e", 0.05); }
+  else if (id === "cobres") { b.taper(g, 0, y + 0.64, z, 0.86, 0.36, 1.1, "#d98a4a"); b.cylinder(g, 0, y + 0.1, z, 0.94, 0.16, "#b8662f"); ball(0, 1.24, 0.34, "#e6a468", 0.7); ball(0, 0.04, 0.18, "#8a4a22"); }
+  else if (id === "quimica") { b.taper(g, 0, y + 0.56, z, 0.86, 0.2, 1.1, "#8fe0c4"); b.cylinder(g, 0, y + 1.34, z, 0.2, 0.5, "#e4f6f0"); b.cylinder(g, 0, y + 1.62, z, 0.27, 0.1, CREAM); ball(-0.2, 1.94, 0.15, "#8fe0c4"); ball(0.16, 2.22, 0.2, "#c4f2e2"); }
+  else if (id === "ciencia") { ball(0, 1, 0.3, "#e8745a"); for (let i = 0; i < 3; i++) { const r = b.hoop(g, 0, y + 1, z, 0.86, 0.06, ["#5fa3cf", "#f2c14e", "#7fb84c"][i]); r.rotation.set(1.1, i * 1.05, 0); ball(Math.cos(i * 2.1) * 0.82, 1 + Math.sin(i * 2.1) * 0.5, 0.13, CREAM); } }
+  else if (id === "errores") { b.taper(g, 0, y + 0.8, z, 1.02, 0.04, 1.5, "#f2c14e", 3).rotation.y = Math.PI; b.soft(g, 0, y + 0.76, z + 0.46, 0.16, 0.56, 0.12, DARK, 0.04); ball(0, 0.32, 0.1, DARK).position.z += 0.6; }
+  else if (id === "conejario") for (const s of [-1, 1]) { b.sphere(g, 0, y + 0.5, z, 0.62, "#f6eee2"); b.sphere(g, s * 0.26, y + 1.4, z, 0.2, "#f6eee2", 2.7).rotation.z = -s * 0.16; b.sphere(g, s * 0.22, y + 0.62, z + 0.54, 0.08, DARK); b.sphere(g, 0, y + 0.44, z + 0.6, 0.08, "#f2a3b5"); }
   else { b.soft(g, 0, y + 0.8, z, 1.2, 1.6, 1.2, CREAM, 0.1); b.taper(g, 0, y + 1.9, z, 0.05, 1, 0.7, "#cf3a2e"); b.sphere(g, 0, y + 0.95, z + 0.5, 0.3, "#f2c14e"); }
 }
 
