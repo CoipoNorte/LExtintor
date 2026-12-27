@@ -58,7 +58,7 @@ it("por dentro hay cuatro habitaciones, dos arriba y subterráneo; ventanas dond
     const plan = HOME_PLANS[floor];
     for (const room of plan.rooms) {
       const windows = plan.windows.filter((w) => w.x >= room.x0 && w.x <= room.x1 && w.z >= room.z0 && w.z <= room.z1);
-      expect(windows.length > 0, room.name).toBe(!["Entrada", "Subterráneo"].includes(room.name));
+      expect(windows.length > 0, room.name).toBe(!["Entrada", "Subterráneo", "Bodega"].includes(room.name) && !(floor > HOME_CELLAR && room.name === "Baño"));
     }
     const level = generateHomeLevel(floor, new HomeBook());
     expect(level.furniture.every((f) => f.kind === "homefit")).toBe(true); // empieza vacía

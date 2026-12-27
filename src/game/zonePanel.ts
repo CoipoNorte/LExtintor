@@ -1,4 +1,5 @@
 import { ZONE_TOKENS } from "./agenda";
+import { ESTATES, estates } from "./estate";
 import { DECOR, home, PARTS, REP_GOAL } from "./home";
 import type { ScenarioId } from "./scenarios";
 import { CareBook } from "./sites/care";
@@ -21,6 +22,10 @@ export function zoneRows(zone: ScenarioId, purse = Purse.load(), book = CareBook
   if (zone === "forest") goals.push(home.stage === "wait" || home.stage === "call"
     ? { id: "rep", label: "Confianza del bosque", have: Math.min(home.rep, REP_GOAL), need: REP_GOAL, note: home.stage === "call" ? "Anya quiere verte en la casona." : "Focos y actividades suman." }
     : { id: "cabin", label: "Cabaña", have: home.stage === "home" ? PARTS.length : home.parts.size, need: PARTS.length, note: home.stage === "home" ? "Es tuya." : home.missing[0] ? `Falta ${home.missing[0].need}: ${TOKENS[home.missing[0].token].from}.` : "Todo listo para repararla." });
+  for (const e of ESTATES) if (e.zone === zone) {
+    const step = estates.step(e), start = estates.index(e) < 0;
+    goals.push({ id: e.id, label: e.name, have: start ? estates.known(e) : estates.index(e), need: start ? e.deeds : e.steps.length, note: estates.owns(e) ? `Es tu casa, en ${e.where}.` : step ? `${step.text}${estates.ready(e) ? `: hecho. Avisa a ${e.boss}` : ""}.` : estates.known(e) >= e.deeds ? `Habla con ${e.boss}.` : `Ayuda en la zona para que ${e.boss} confíe en ti.` });
+  }
   const tokens = (ZONE_TOKENS[zone] ?? []).map((token): ZoneRow => {
     const have = purse.of(token);
     // Lo próximo que se puede llevar de esa tienda y que aún no se tiene.

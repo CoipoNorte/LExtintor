@@ -10,9 +10,18 @@ export const HOME_KEY = "raton-bombero:home:v1";
 export const HOME_MAIN = 3;
 export const HOME_UPPER = 4;
 export const HOME_CELLAR = 5;
-export type HomeFloor = typeof HOME_MAIN | typeof HOME_UPPER | typeof HOME_CELLAR;
-export const HOME_FLOORS: readonly HomeFloor[] = [HOME_MAIN, HOME_UPPER, HOME_CELLAR];
-export const FLOOR_NAMES: Record<HomeFloor, string> = { [HOME_MAIN]: "Tu cabaña", [HOME_UPPER]: "Segundo piso", [HOME_CELLAR]: "Subterráneo" };
+/** Las demás propiedades, cada una en su barrio. */
+export const HOME_FLAT = 6;
+export const HOME_OFFICE = 7;
+export const HOME_ROOM = 8;
+export const HOME_STORE = 9;
+export const HOME_LUX = 10;
+export const HOME_LUX_UP = 11;
+export type HomeFloor = typeof HOME_MAIN | typeof HOME_UPPER | typeof HOME_CELLAR | typeof HOME_FLAT | typeof HOME_OFFICE | typeof HOME_ROOM | typeof HOME_STORE | typeof HOME_LUX | typeof HOME_LUX_UP;
+export const HOME_FLOORS: readonly HomeFloor[] = [HOME_MAIN, HOME_UPPER, HOME_CELLAR, HOME_FLAT, HOME_OFFICE, HOME_ROOM, HOME_STORE, HOME_LUX, HOME_LUX_UP];
+/** Plantas con puerta a la calle: a las otras se llega por escalera. */
+export const isEntry = (floor: number) => floor !== HOME_UPPER && floor !== HOME_CELLAR && floor !== HOME_LUX_UP;
+export const FLOOR_NAMES: Record<HomeFloor, string> = { [HOME_MAIN]: "Tu cabaña", [HOME_UPPER]: "Segundo piso", [HOME_CELLAR]: "Subterráneo", [HOME_FLAT]: "Departamento 4B", [HOME_OFFICE]: "Tu oficina", [HOME_ROOM]: "Tu pieza", [HOME_STORE]: "Bodega 7", [HOME_LUX]: "Ático Miralagos", [HOME_LUX_UP]: "Terraza del ático" };
 /** Puntos del Forestal, por focos y actividades, que hacen falta para que Anya confíe. */
 export const REP_GOAL = 500;
 

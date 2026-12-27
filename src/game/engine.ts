@@ -79,7 +79,7 @@ import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TA
 import { loadField } from "./fieldSave";
 import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
-import { DECOR, findDecor, findPaper, home, PAPERS, soldBy, HOME_FLOORS, HOME_MAIN, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
+import { DECOR, findDecor, findPaper, home, PAPERS, soldBy, HOME_FLOORS, HOME_LUX, HOME_LUX_UP, HOME_MAIN, isEntry, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
 import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
 import { fits, HOME_GUEST_SPOT, HOME_PLANS, homeGuest } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
@@ -96,6 +96,7 @@ import { CoinFx } from "./coinFx";
 import { amount, findOffer, medal, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
 import { buildPin } from "./pins";
 import { agenda, type JobEvent } from "./agenda";
+import { ESTATES, estateById, estateOf, estates, type Estate } from "./estate";
 import { hangPaper } from "./homeFurniture";
 import { BOTTLES, coinsText, findBottle, findSuit, RACKS, SUITS, wardrobe, type Rack } from "./wardrobe";
 import { NatureGuide } from "./natureGuide";
@@ -768,6 +769,8 @@ export class GameEngine {
   /** Vecino que se ha apuntado a un pícnic o a un partido. */
   private guest: GameNpc | null = null;
   private tentFrom: Place = "camp";
+  /** Sala desde la que se entró a una propiedad. */
+  private tentWing: string | null = null;
   private gloom = 0;
   /** Humo, chispas y vapor de los pisos altos. */
   private mood: TowerMood | null = null;
@@ -1888,7 +1891,7 @@ export class GameEngine {
         const [tile, joint] = room.name === "Baño" ? ["#cfe6ea", "#9cc3cc"] : room.name === "Cocina" ? ["#f0dfc0", "#d98e6a"] : room.name === "Subterráneo" ? ["#a9a498", "#96917f"] : ["", ""];
         if (tile) for (let i = 0, x = room.x0 + 0.45; x < room.x1 - 0.1; x += 0.9, i++) for (let j = 0, z = room.z0 + 0.45; z < room.z1 - 0.1; z += 0.9, j++) b.flat(g, x, 0.021, z, 0.87, 0.87, (i + j) % 2 ? joint : tile);
       }
-      if (floor === HOME_MAIN) b.soft(g, 0, 0.025, depth / 2 - 0.65, 1.3, 0.03, 0.7, "#6f8a4a", 0.01);
+      if (isEntry(floor)) b.soft(g, 0, 0.025, depth / 2 - 0.65, 1.3, 0.03, 0.7, "#6f8a4a", 0.01);
       return;
     }
     ["#a8513a", "#f0dcb4", "#c9703f", "#f0dcb4", "#5f8a5a"].forEach((color, i) => {
@@ -5368,6 +5371,7 @@ export class GameEngine {
   private hostHere(): TokenId | null { return this.siteDef?.folk && this.level.wing ? this.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
   /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
   private jot(event: JobEvent) {
+    for (const text of estates.note({ zone: this.scenarioId, ...event })) this.callbacks.onToast(text, "good");
     for (const { text, coins } of agenda.note({ zone: this.scenarioId, ...event })) {
       this.coins.add(coins);
       this.callbacks.onToast(`Agenda: ${text}. +${coinsText(coins)}.`, "good");
@@ -5434,6 +5438,8 @@ export class GameEngine {
     const mine = tokensOf(name).map((t) => t.id);
     const list: ScenarioDialogueOption[] = name === "Anya" && home.stage !== "home" ? [{ id: "cabin:ask", label: home.stage === "call" ? "¿Querías verme?" : home.stage === "repair" ? "La cabaña: ¿qué falta?" : "La cabaña abandonada" }] : [];
     if (home.stage === "repair") for (const part of home.missing) if (mine.includes(part.token)) list.push({ id: `cabin:buy:${part.id}`, label: `${part.label} · ${amount(part.token, part.price)}` });
+    const estate = estateOf(name);
+    if (estate && !estates.owns(estate)) list.push({ id: `cabin:estate:${estate.id}`, label: estates.ready(estate) ? `${estate.name}: ¡listo!` : estate.name });
     if (soldBy(DECOR, mine, name).length) list.push({ id: "deco:shop", label: "Muebles para tu casa" });
     if (soldBy(PAPERS, mine, name).length) list.push({ id: "deco:papers", label: "Papel mural" });
     if (name === "Dedal") list.push({ id: "wear:racks", label: "Ver la ropa" });
@@ -5457,11 +5463,49 @@ export class GameEngine {
     if (!missing.length) { this.askHome("Cabaña abandonada", "Está todo: vigas, tejuelas, vidrios y hasta las flores. ¿Manos a la obra?", [{ id: "cabin:fix", label: "¡A repararla!" }, leave]); return; }
     this.askHome("Cabaña abandonada", `Tienes ${PARTS.length - missing.length} de ${PARTS.length} materiales. Toca uno para saber quién lo vende.`, [...missing.map((p) => ({ id: `cabin:part:${p.id}`, label: p.label })), leave]);
   }
+  /** La puerta de una propiedad: se entra si es tuya; si no, cuenta qué falta. */
+  private openEstate(id: string) {
+    const estate = estateById(id);
+    if (!estate) return;
+    if (estates.owns(estate)) {
+      home.from = null;
+      this.travel("tent", { id: `estate-${id}`, kind: "lodge", x: 0, z: 0, w: 1, d: 1, h: 1, rot: 0, room: 0, burnable: false, variant: estate.floor });
+      return;
+    }
+    const step = estates.step(estate);
+    this.askHome(estate.name, step ? `Cerrada, por ahora. Falta: ${step.text.toLowerCase()}. ${estate.boss} guarda la llave.` : `Cerrada. ${estate.boss} guarda la llave y se la da a quien ayuda en el barrio. Confianza: ${estates.known(estate)} de ${estate.deeds}.`, [{ id: "close", label: "Volveré" }]);
+  }
+  /** Encargos del mandamás de la zona hasta entregar la llave. */
+  private dealEstate(estate: Estate, npc: GameNpc, pay: boolean) {
+    const say = (text: string, options: ScenarioDialogueOption[] = [{ id: "close", label: "¡Voy!" }]) => this.openScenarioDialogue(npc, npc.name, text, options);
+    if (estates.index(estate) < 0) {
+      if (estates.known(estate) < estate.deeds) { say(`Podría haber una casa para ti en ${estate.where}. Pero primero ayuda por aquí: focos, cuidados y juegos cuentan. Llevas ${estates.known(estate)} de ${estate.deeds}.`); return; }
+      if (!pay) { say(estate.pitch, [{ id: `cabin:deal:${estate.id}`, label: "¿Qué hay que hacer?" }, { id: "close", label: "Ahora no" }]); return; }
+      estates.accept(estate);
+      say(estate.steps[0].ask);
+      return;
+    }
+    const step = estates.step(estate);
+    if (!step) return;
+    const has = step.kind === "tokens" ? this.purse.of(step.token!) : step.kind === "coins" ? this.coins.left : estates.count(estate);
+    const purse = step.kind === "tokens" || step.kind === "coins";
+    if (has < step.goal) { say(`${step.ask} ${purse ? "Llevas" : "Van"} ${has} de ${step.goal}.`); return; }
+    if (purse && !pay) { say(step.ask, [{ id: `cabin:deal:${estate.id}`, label: `Entregar ${step.kind === "tokens" ? amount(step.token!, step.goal) : coinsText(step.goal)}` }, { id: "close", label: "Todavía no" }]); return; }
+    if (step.kind === "tokens" && !this.purse.spend(step.token!, step.goal) || step.kind === "coins" && !this.coins.spend(step.goal)) return;
+    const last = estates.advance(estate);
+    audio.sfx(last ? "rescue" : "clear");
+    this.cheer = Math.max(this.cheer, last ? 2 : 1);
+    this.burstConfetti(this.player.x, 1.2, this.player.z, last ? 60 : 24);
+    this.emitHud();
+    if (last) { say(`${step.done} ${estate.keys} Está en ${estate.where}.`, [{ id: "close", label: "¡Gracias!" }]); this.callbacks.onToast(`${estate.name} ya es tuyo.`, "good"); }
+    else say(`${step.done} ${estates.step(estate)!.ask}`);
+  }
   private chooseHome(id: string, npc: GameNpc | null) {
     const [family, action, arg = "", more = ""] = id.split(":");
     const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc?.name ?? "Cabaña", text, options);
     if (family === "deco") { if (npc) this.chooseDecor(action, arg, npc); return; }
     if (family === "wear") { if (npc) this.chooseWear(action, arg, npc); return; }
+    if (action === "estate" || action === "deal") { const estate = estateById(arg); if (estate && npc) this.dealEstate(estate, npc, action === "deal"); return; }
     if (action === "ask") {
       if (home.stage === "wait") { say(`Fue la primera casa del Centro. Un verano sin cortafuegos, y nadie volvió a cuidarla. No se la dejo a cualquiera: apaga focos, echa una mano en el bosque y hablamos. Llevas ${home.rep} de ${REP_GOAL} de reputación.`); return; }
       if (home.stage === "call") {
@@ -5515,7 +5559,7 @@ export class GameEngine {
       ...(papers ? soldBy(PAPERS, mine, npc.name).map((d) => ({ id: `deco:roll:${d.id}`, label: home.rolls.has(d.id) ? `${d.label} · ya es tuyo` : `${d.label} · ${cost(d)}` })) : soldBy(DECOR, mine, npc.name).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${cost(d)}` }))),
       { id: "close", label: "¡Gracias!" },
     ]);
-    if (action === "shop" || action === "papers") { list(`${papers ? "Por rollos, y no se despega." : "Todo hecho a mano."} Llevas ${pockets}.${home.stage === "home" ? "" : " Si aún no tienes casa, te lo guardo en la caja de mudanza."}`); return; }
+    if (action === "shop" || action === "papers") { list(`${papers ? "Por rollos, y no se despega." : "Todo hecho a mano."} Llevas ${pockets}.${home.stage === "home" || ESTATES.some((e) => estates.owns(e)) ? "" : " Si aún no tienes casa, te lo guardo en la caja de mudanza."}`); return; }
     const piece = papers ? findPaper(arg) : findDecor(arg);
     if (!piece) return;
     if (papers && home.rolls.has(piece.id)) { list(`${piece.label} ya es tuyo. Se cambia desde la caja de mudanza.`); return; }
@@ -5525,7 +5569,7 @@ export class GameEngine {
     audio.sfx("clear", 0.5);
     this.burstConfetti(this.player.x, 1, this.player.z, 14);
     this.emitHud();
-    list(`${piece.label}: hecho. Te espera en la caja de mudanza${home.stage === "home" ? ", junto a la entrada de tu cabaña" : ". Cuando la cabaña del bosque sea tuya, estará junto a la puerta"}.`);
+    list(`${piece.label}: hecho. Te espera en la caja de mudanza${home.stage === "home" ? ", junto a la puerta de tu casa" : ". Cuando tengas casa, estará junto a la puerta"}.`);
   }
   /** Ropa de Dedal y botellas de Pitón. */
   private chooseWear(action: string, arg: string, npc: GameNpc) {
@@ -5586,7 +5630,7 @@ export class GameEngine {
     if (this.ghost) return [{ id: "home-ghost", kind: "quest", label: "Colocar o girar", name: "Mueble", target: this.ghost.p, run: () => this.askGhost() }];
     const near = (p: { x: number; z: number }, r: number) => Math.hypot(p.x - player.x, p.z - player.z) < r;
     const list: PromptOption[] = [];
-    for (const s of plan.stairs) if (near(s.stand, 0.75)) list.push({ id: `home-stairs-${s.to}`, kind: "door", label: s.to === HOME_MAIN ? "Planta principal" : s.up ? "Subir al segundo piso" : "Bajar al subterráneo", name: s.up ? "Subir" : "Bajar", target: s, run: () => this.changeFloor(s.to) });
+    for (const s of plan.stairs) if (near(s.stand, 0.75)) list.push({ id: `home-stairs-${s.to}`, kind: "door", label: s.to === HOME_LUX || s.to === HOME_LUX_UP ? s.up ? "Subir a la terraza" : "Bajar al ático" : s.to === HOME_MAIN ? "Planta principal" : s.up ? "Subir al segundo piso" : "Bajar al subterráneo", name: s.up ? "Subir" : "Bajar", target: s, run: () => this.changeFloor(s.to) });
     if (near(plan.box, 1)) list.push({ id: "home-box", kind: "quest", label: "Caja de mudanza", name: "Caja", target: plan.box, run: () => this.openHomeBox() });
     for (const win of plan.windows) if (near(win, 1.15)) list.push({ id: `home-window-${win.id}`, kind: "quest", label: "Cambiar la ventana", name: "Ventana", target: win, run: () => this.askWindow(win.id) });
     if (this.arranging) {
@@ -6162,9 +6206,9 @@ export class GameEngine {
     // De dónde se sale: la puerta de la casona o la de la carpa.
     const left = this.tent;
     const inside = tent && tent.kind !== "lodge" ? tentTheme(tent, this.level) : null;
-    this.buildLevel(0, false, tent?.kind === "lodge" ? generateLodgeLevel(tent.variant) : inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : place === "ancient" ? generateAncientLevel() : generateScenarioLevel(id, wing), false, id, place);
+    this.buildLevel(0, false, tent?.kind === "lodge" ? { ...generateLodgeLevel(tent.variant), scenario: id } : inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : place === "ancient" ? generateAncientLevel() : generateScenarioLevel(id, wing), false, id, place);
     this.tent = tent;
-    if (tent && from !== "tent") this.tentFrom = from;
+    if (tent && from !== "tent") { this.tentFrom = from; this.tentWing = oldWing; }
     this.scenarioPoints = keep.points;
     this.scenarioUpgrade = keep.upgrade;
     this.scenarioWave = keep.wave;
@@ -6185,8 +6229,9 @@ export class GameEngine {
     };
     if (place === "site") {
       // De una sala se sale justo delante de su puerta; al entrar, el umbral queda a la espalda.
-      const door = this.level.doors?.find((d) => d.to === (wing ? null : oldWing));
-      if (door) step(door.x, door.z + (wing ? -1.3 : 1.1), wing ? Math.PI : 0);
+      const own = left && ESTATES.find((e) => `estate-${e.id}` === left.id);
+      const door = this.level.doors?.find((d) => d.to === (own ? `home:${own.id}` : wing ? null : oldWing));
+      if (door) step(door.x, door.z + (own ? 0.5 : wing ? -1.3 : 1.1), wing && !own ? Math.PI : 0);
     } else if (place === "camp" && from === "ancient") step(TRAIL_RING.x, TRAIL_RING.z - 1.7, Math.PI);
     else if (place === "ancient") {
       step(this.level.playerStart.x, this.level.playerStart.z, 0);
@@ -6224,7 +6269,7 @@ export class GameEngine {
 
   private cabinDoor(): { x: number; z: number } | null {
     if (this.place === "ancient") return null;
-    if (this.place === "tent" && (this.level.lodge ?? 0) > HOME_MAIN) return null;
+    if (this.place === "tent" && this.level.lodge !== undefined && !isEntry(this.level.lodge)) return null;
     if (this.place === "tent") return this.level.lodge === undefined ? TENT_DOOR : { x: 0, z: this.level.depth / 2 - 0.2 };
     if (this.place === "cabin") return CABIN_DOOR;
     const cabin = this.level.furniture.find((f) => f.kind === "cabin");
@@ -10841,7 +10886,7 @@ export class GameEngine {
       const label = this.place === "camp" ? "Entrar" : "Salir";
       list.push({ id: "door", kind: "door", label, name: label, target: door, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
-        else this.travel(this.place === "camp" ? "cabin" : this.place === "tent" ? this.tentFrom : "camp");
+        else this.travel(this.place === "camp" ? "cabin" : this.place === "tent" ? this.tentFrom : "camp", null, false, this.place === "tent" ? this.tentWing : null);
       } });
     }
     for (const way of this.scenarioId && !this.duel ? this.passages() : []) {
@@ -10849,6 +10894,7 @@ export class GameEngine {
       list.push({ id: `way-${way.wing ?? way.to}`, kind: "door", label: way.label, name: way.label, target: way, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
         else if (way.wing === "edificio") this.enterTower();
+        else if (way.wing?.startsWith("home:")) this.openEstate(way.wing.slice(5));
         else this.travel(way.to, null, false, way.wing ?? null);
       } });
     }

@@ -19,7 +19,6 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [ ] (Hechas dos tiendas grandes por barrio y cuatro en el Laboratorio; se pueden sumar más.) Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
 - [ ] Manzanas y plazas interconectadas también fuera del centro.
 - [ ] Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
-- [ ] Complejo de almacenes por número en la Gasolinera, con actividades y curiosidades.
 
 ## D. Actividades
 - [ ] Afinar a mano la dificultad de los 27 juegos nuevos.
@@ -29,9 +28,9 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [ ] Personalidad y diferencias sociales de cada individuo; que cada uno deje su marca en su entorno.
 - [ ] Más población, tutoriales, diálogos e incentivos para explorar.
 
-## F. Propiedades
-- [ ] Cabaña en el Forestal, departamento en el centro, oficina en el Centro de datos, pieza en la Fundidora, almacén en la Gasolinera, departamento lujoso junto al Restaurante.
-- [ ] Tras suficientes actividades, el mandamás de cada zona ofrece su cadena de misiones (recolectar, reparar, liberar, pagar deudas) para obtenerla.
+## F. Propiedades (hechas en la 0.80)
+- [ ] Jugar a mano las cinco cadenas de encargos y ajustar: confianza (12 a 25), emblemas (3 a 8) y deudas (50 a 220 monedas).
+- [ ] Pensión, ático y bodegas por dentro: sumar más vida en las esquinas.
 
 ## G. Agenda y menús (hecha en la 0.79)
 - [ ] Probar un día y una semana enteros jugando: que los encargos cundan y los premios (6 a 30 monedas, más 15 al día y 60 a la semana) no se queden cortos.

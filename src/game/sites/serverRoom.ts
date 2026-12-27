@@ -1,3 +1,4 @@
+import { withHomeDoor } from "./estateFurniture";
 import { enclose, shell } from "./outskirts";
 import type { FireType } from "../extinguishers";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
@@ -148,5 +149,5 @@ export function generateServerRoom(def: ScenarioDef): LevelDef {
     playerStart: { x: 0, z: 10 }, stairs: { x: 0, z: 0 }, palette: def.palette, width: W, depth: D,
     firstSpawnId: spawns[0].furnitureId,
   };
-  return enclose(level, "sala");
+  return withHomeDoor(enclose(level, "sala"), "oficina", "Tu oficina", 10.9, 2);
 }

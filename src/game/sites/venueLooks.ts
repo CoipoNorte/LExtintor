@@ -47,6 +47,10 @@ export const SECTORS: readonly VenueLook[] = [
   far("laboratorio", v("ciencia", "Tienda de la Ciencia", "CIENCIA", "#fdeed0", "#e08a2f", ["#fbf3e2", "#f6dfb8"], [20, -11], "civic")),
   far("laboratorio", v("errores", "Museo de los Errores", "ERRORES", "#f8dcd8", "#c94a4a", ["#f3e6dc", "#e9d2c6"], [-25, 11.4], "civic")),
   far("laboratorio", v("conejario", "Casa de los Conejos", "CONEJOS", "#e8f3d0", "#7a9c3f", ["#e2c79a", "#ebd3aa"], [22, 11.4], "civic")),
+  // Los edificios donde se puede tener casa propia. Al final: el orden es la variante de la fachada.
+  far("gasolinera", v("bodegas", "Bodegas El Candado", "BODEGAS", "#e4e6ea", "#e8a53a", ["#c4c8cc", "#d0d4d8"], [-40, -39], "civic")),
+  far("fundidora", v("pension", "Pensión Crisol", "PENSION", "#f6d8b8", "#a8542f", ["#c98f5c", "#d49c6a"], [27, -18], "civic")),
+  far("cocina", v("miralagos", "Residencias Miralagos", "MIRALAGOS", "#efe4f6", "#6a4a8a", ["#e6dcf0", "#f4eefa"], [41, -36], "tall")),
 ];
 /** Dentro del propio laboratorio: su fachada es el edificio entero. */
 export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));

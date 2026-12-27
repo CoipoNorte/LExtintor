@@ -9,6 +9,7 @@ import type { Patch } from "./patch";
 import type { PropKind } from "./siteFurniture";
 import type { Hazard, SitePlan } from "./siteLife";
 import { VENUE_FOLK } from "./venueCast";
+import { withHomeDoor } from "./estateFurniture";
 import { LOOKS, type VenueLook } from "./venueLooks";
 
 /**
@@ -16,7 +17,8 @@ import { LOOKS, type VenueLook } from "./venueLooks";
  * dónde; de ella salen la sala, el suelo, los riesgos y los extintores.
  */
 const Q = Math.PI / 2;
-interface Room { /** Más sitio para gente de paso. */ crowd?: ReadonlyArray<readonly [number, number]>; w?: number; d?: number; pieces: OutPiece[]; risks: readonly Risk[]; stations: readonly ExtinguisherType[]; floor?: "check" | "plank" | "tile"; rug?: string; open: string; uses?: SitePlan["uses"]; keeper?: readonly [number, number]; /** Dónde se queda quien curiosea al fondo. */ browse?: readonly [number, number] }
+interface Room { /** Puerta de una propiedad en la pared del fondo: cuál, cómo se llama, dónde, de qué color y, si es bodega, su número. */ flat?: readonly [id: string, name: string, x: number, variant: number, unit?: number];
+  /** Más sitio para gente de paso. */ crowd?: ReadonlyArray<readonly [number, number]>; w?: number; d?: number; pieces: OutPiece[]; risks: readonly Risk[]; stations: readonly ExtinguisherType[]; floor?: "check" | "plank" | "tile"; rug?: string; open: string; uses?: SitePlan["uses"]; keeper?: readonly [number, number]; /** Dónde se queda quien curiosea al fondo. */ browse?: readonly [number, number] }
 type Risk = "cajas" | "regleta" | "enchufe" | "cable" | "bateria" | "pelusa" | "trapos" | "aceite" | "bidon" | "cafe" | "cargador" | "colilla" | "gas";
 const RISKS: Record<Risk, [PropKind, string, string, string]> = {
   cajas: ["boxes", "Despejar la salida", "¡Salida libre!", "La salida no es una bodega. Libre siempre, también cinco minutos."],
@@ -42,6 +44,8 @@ const box = (x: number, z: number, game: ArcadeId, variant: number, fire = false
 const rack = (x: number, z: number, variant: number, fire?: string, rot = 0) => p("clothesrack", x, z, 2.2, 0.7, 1.5, { variant, rot, ...(fire && { fire: "A" as const, name: fire }) });
 const books = (x: number, z: number, w: number, variant: number, rot = 0, fire?: string) => p("bookwall", x, z, w, 0.5, 1.9, { variant, rot, ...(fire && { fire: "A" as const, name: fire }) });
 
+/** Bodega numerada: en la pared del fondo o, con `z`, en un costado. */
+const unit = (n: number, x: number, fire?: FireType, name = "", play?: ArcadeId, z?: number) => p("bodega", x, z ?? -6.6, 2.2, 0.6, 2, { variant: n, ...(z !== undefined && { rot: x < 0 ? Q : -Q }), ...(play && { play }), ...(fire && { fire, name }) });
 const ROOMS: Record<string, Room> = {
   gimnasio: { w: 20, d: 14, floor: "tile", rug: "#f2c14e", stations: ["ABC", "BC", "A", "ABC"], risks: ["cable", "cajas", "enchufe"], open: "Mucha toalla, mucho enchufe y agua cerca. Los tres, separados.", keeper: [-1, -2], pieces: [
     p("pool", 5, -3.8, 8.4, 4.4, 0.5, { play: "swim" }), p("treadmill", -8.6, -5.6, 0.9, 1.7, 1.2, { fire: "C", name: "cinta recalentada" }), p("treadmill", -6.6, -5.6, 0.9, 1.7, 1.2), p("weights", -3.4, -6, 1.7, 0.7, 1.1, { play: "gym" }),
@@ -77,7 +81,7 @@ const ROOMS: Record<string, Room> = {
   hospital: { w: 20, d: 14, floor: "check", rug: "#8fd0c0", stations: ["BC", "ABC", "A", "ABC"], risks: ["enchufe", "cajas", "cable"], open: "Pasillos libres para la camilla, oxígeno lejos de chispas y todo el mundo sabe la salida.", keeper: [0, -3], pieces: [
     p("medbed", -8, -5, 1.1, 2.1, 0.75), p("medbed", -5.2, -5, 1.1, 2.1, 0.75, { variant: 1, fire: "A", name: "cama con mantas" }), p("medbed", 5.2, -5, 1.1, 2.1, 0.75, { variant: 2 }), p("medbed", 8, -5, 1.1, 2.1, 0.75), p("medshelf", -2.2, -6.4, 1.8, 0.6, 1.8), p("medshelf", 2.2, -6.4, 1.8, 0.6, 1.8, { fire: "B", name: "estante de alcohol" }),
     p("frontdesk", -5, 0.4, 2.6, 0.8, 1, { variant: 2, play: "lanes" }), p("controldesk", 5.2, -0.6, 2.4, 0.9, 1, { fire: "C", name: "monitor de signos" }), seat(5.2, 2.6), seat(-9.2, 3.6, Q), panel(9.4, -2, -Q), plant(9.2, 6), plant(-9.2, 6.2)] },
-  residencial: { w: 18, floor: "plank", rug: "#c9744a", stations: ["ABC", "A", "BC", "ABC"], risks: ["cargador", "regleta", "cajas"], open: "Un hall es de todos: sin bicicletas en la escalera y con el extintor a la vista.", pieces: [
+  residencial: { flat: ["depto", "Departamento 4B", 2.5, 0], w: 18, floor: "plank", rug: "#c9744a", stations: ["ABC", "A", "BC", "ABC"], risks: ["cargador", "regleta", "cajas"], open: "Un hall es de todos: sin bicicletas en la escalera y con el extintor a la vista.", pieces: [
     p("mailboxes", -6, -5.4, 2.4, 0.5, 1.6, { fire: "A", name: "buzones con papeles" }), p("frontdesk", 0, -5.3, 2.4, 0.8, 1, { variant: 0 }), p("accessgate", 4.6, -5, 1.6, 0.6, 1.4), panel(7.6, -5.5), p("sofa", -5.2, -0.8, 2.2, 0.9, 0.8, { fire: "A", name: "sofá del hall" }), p("teaset", -5.2, 1.6, 1.1, 0.9, 0.6), p("piano", 5.2, -0.8, 1.6, 1.3, 0.95), p("shelf", 5.2, 2.2, 1.8, 0.6, 1.2, { play: "hide" }), plant(8.2, -2.4), plant(-8.2, 5), plant(8.2, 5)] },
   colegio: { w: 20, d: 14, floor: "plank", stations: ["A", "ABC", "BC", "A"], risks: ["enchufe", "cajas", "cable"], open: "Se evacúa caminando, de a dos y sin volver por la mochila. Se practica, no se improvisa.", keeper: [0, -4.2], pieces: [
     p("blackboard", -3.6, -6.4, 3, 0.4, 1.9, { play: "sums" }), p("blackboard", 3.6, -6.4, 3, 0.4, 1.9, { play: "english" }), books(-9.4, -3.4, 2.6, 1, Q, "biblioteca de aula"), p("maquette", 8.2, -4.6, 2, 1.4, 1),
@@ -109,6 +113,17 @@ const ROOMS: Record<string, Room> = {
   posada: { w: 22, d: 14, floor: "plank", rug: "#8a5a9a", crowd: [[-6.4, 3.6], [6, 3.6]], stations: ["A", "ABC", "BC", "K"], risks: ["cargador", "trapos", "cajas"], open: "Detector en cada pieza y el plano detrás de la puerta. Lo miras antes de sacarte las botas.", pieces: [
     p("guestbed", -8.8, -4.8, 1.6, 2.2, 0.8, { fire: "A", name: "cama con frazadas" }), p("guestbed", -5.6, -4.8, 1.6, 2.2, 0.8, { variant: 1 }), p("frontdesk", 0, -6.3, 2.4, 0.8, 1, { variant: 0, play: "hide" }), p("fireplace", 5.4, -6.2, 2.2, 0.8, 1.7, { fire: "A", name: "chimenea encendida" }), p("chesterfield", 4, -3.4, 1.7, 0.85, 0.85), p("chesterfield", 7.4, -3.4, 1.7, 0.85, 0.85, { variant: 1 }),
     p("teaset", 9.4, -1, 1.1, 0.9, 0.6), p("longtable", 5.6, 0.4, 3, 1, 0.75, { fire: "K", name: "olla de cazuela" }), p("piano", -5.6, -0.4, 1.8, 1, 1.2, { play: "pairs" }), books(-10.4, -1, 2.4, 2, Q, "novelas de viaje"), p("lamp", 10, -6, 0.45, 0.45, 1.25), plant(-10, 3.4), plant(10, 3.6)] },
+  // Doce bodegas numeradas: once con sorpresa y la 7, que puede ser de quien juega.
+  bodegas: { flat: ["almacen", "Bodega 7", 9, 0, 7], w: 24, d: 14, floor: "tile", rug: "#e8a53a", crowd: [[-6.4, 3.6], [6.4, 3.6], [-4.4, -4.2], [4.4, -4.2]], keeper: [0, -2.2], stations: ["ABC", "B", "BC", "A"], risks: ["bateria", "bidon", "cajas"], open: "Doce bodegas y una regla: nada que explote, nada que gotee y el pasillo libre.", pieces: [
+    unit(1, -9), unit(2, -6, "A", "paraguas de papel"), unit(3, -3, undefined, "", "pairs"), unit(4, 0, undefined, "", "jumper"), unit(5, 3, "C", "robot recalentado"), unit(6, 6, undefined, "", "words"),
+    unit(8, -11.5, undefined, "", "hide", -3.6), unit(9, -11.5, undefined, "", undefined, -0.9), unit(10, 11.5, "C", "enchufe de museo", undefined, -3.6), unit(11, 11.5, "C", "congelador de Agustina", undefined, -0.9), unit(12, -11.5, undefined, "", "sort", 3.4),
+    p("frontdesk", 0, -3.6, 2.4, 0.8, 1, { variant: 1 }), p("crate", -5.4, -0.6, 1.2, 0.9, 0.8, { play: "blocks", fire: "A", name: "cajas de mudanza" }), p("crate", 5.4, -0.6, 1.2, 0.9, 0.8, { variant: 2 }), plant(11, 5.4), plant(-7, 6.2)] },
+  pension: { flat: ["pieza", "Tu pieza", 0.4, 1], w: 20, d: 13, floor: "plank", rug: "#a8542f", crowd: [[-6.2, 3.6], [6.2, 3.8]], keeper: [-3.6, -4], stations: ["A", "ABC", "K", "BC"], risks: ["cargador", "trapos", "gas"], open: "Estufa con rejilla, ropa a un metro y ventana un poquito abierta. Aquí se duerme calentito y se despierta siempre.", pieces: [
+    p("guestbed", -8.2, -5, 1.6, 2.2, 0.8, { variant: 1, fire: "A", name: "cama con guatero" }), p("frontdesk", -3.6, -5.8, 2.4, 0.8, 1, { variant: 2 }), p("fireplace", 4.6, -5.8, 2.2, 0.8, 1.7, { fire: "A", name: "estufa a leña" }), p("laundry", 8.4, -5.8, 1.8, 0.8, 1, { play: "pairs", fire: "C", name: "secadora con pelusa" }), p("chesterfield", 4.6, -3, 1.7, 0.85, 0.85),
+    p("longtable", 5.6, 0.2, 3, 1, 0.75, { fire: "K", name: "olla de porotos" }), p("teaset", -5.6, -0.6, 1.1, 0.9, 0.6), p("piano", 9, -2, 1.6, 0.9, 1.1, { rot: -Q }), books(-9.4, -1.8, 2.2, 1, Q, "cancioneros"), p("lamp", 2.4, -5.9, 0.45, 0.45, 1.25), plant(-9, 4.4), plant(9, 4.4)] },
+  miralagos: { flat: ["lujo", "Ático Miralagos", 4.6, 3], w: 24, d: 14, floor: "check", rug: "#6a4a8a", crowd: [[-6.4, 3.6], [6.4, 3.8], [9, 1.6]], stations: ["BC", "ABC", "A", "K"], risks: ["regleta", "cable", "cajas"], open: "Mucho brillo y dos escaleras de verdad. El lujo es que todas las salidas abran.", pieces: [
+    p("frontdesk", 0, -6.3, 2.4, 0.8, 1, { variant: 0 }), p("gold", -4, -6, 0.9, 0.9, 1.5, { variant: 2 }), p("piano", -8.4, -5, 1.6, 1.3, 0.95), p("chesterfield", -9, -1.4, 1.7, 0.85, 0.85, { fire: "A", name: "sillón de terciopelo" }), p("chesterfield", -5.8, -1.4, 1.7, 0.85, 0.85, { variant: 1 }), p("teaset", -7.4, 0.8, 1.1, 0.9, 0.6),
+    p("jewels", 8.6, -6, 2, 0.7, 1.1, { play: "sweets" }), p("longtable", 6, -1.8, 3, 1, 0.75, { fire: "K", name: "flambeado del banquete" }), p("accessgate", -10.6, -6, 1.6, 0.6, 1.4), panel(11.2, -4), plant(2.2, -6), plant(-11, 3.8), plant(11, 4.6)] },
   arcadia: { w: 24, d: 14, floor: "check", rug: "#5a48c0", crowd: [[-6.6, 3.6], [6.6, 3.6]], stations: ["BC", "ABC", "BC", "A"], risks: ["regleta", "cafe", "pelusa"], open: "Veinte máquinas, veinte enchufes. Ni uno prestado y ni una rejilla tapada.", pieces: [
     box(-10, -6, "sonic", 0, true), box(-8, -6, "castle", 1), box(-6, -6, "slug", 2), box(-4, -6, "blocks", 3, true), box(4, -6, "dash", 4), box(6, -6, "lanes", 5), box(8, -6, "retro", 0, true), box(10, -6, "bridge", 1), p("bigscreen", 0, -6.5, 4, 0.3, 2.4, { play: "jumper" }),
     p("pingpong", -7, -1, 2.7, 1.5, 0.95), p("pcdesk", 6, -1.6, 2.2, 0.9, 1.2, { fire: "C", name: "computador de torneo" }), p("pcdesk", 9.4, -1.6, 2.2, 0.9, 1.2, { variant: 1 }), p("vending", -11, 2, 0.8, 0.75, 1.75, { rot: Q, variant: 1, fire: "C", name: "máquina de bebidas" }), p("sofa", 10.8, 3.8, 2.2, 0.9, 0.8, { rot: -Q, fire: "A", name: "sofá de los campeones" })] },
@@ -185,11 +200,11 @@ export function venueWing(v: VenueLook, visitors: SiteVisitor[]): Wing {
   const folk = VENUE_FOLK[v.id].map((f, i) => ({ ...f, x: keeper[0] + i * 3, z: keeper[1] }));
   return {
     name: v.name, visitors, folk, roof: "hall", ground: floorOf(v, room), crew: [[-1.7, d / 2 - 2.6], [1.7, d / 2 - 2.6]],
-    generate: (def: ScenarioDef) => hallLevel({ ...def, palette: { ...def.palette, wall: v.wall, wallTrim: v.board } }, {
+    generate: (def: ScenarioDef) => { const level = hallLevel({ ...def, palette: { ...def.palette, wall: v.wall, wallTrim: v.board } }, {
       wing: v.id, name: v.name, seed: 0x7100 + LOOKS.indexOf(v), w, d, walls: [], pieces: room.pieces, start: { x: 0, z: d / 2 - 2 },
       zones: [[v.name, -w / 2, w / 2, -d / 2, d / 2 - 3, v.floor[1]], ["Entrada", -3, 3, d / 2 - 3, d / 2, "#fff6e4"]],
       spots: [[-2.2, 1.6], [2.2, 1.6], room.browse ?? [-2.4, -1.4], ...(room.crowd ?? [])], stations,
-    }),
+    }); return room.flat ? withHomeDoor(level, ...room.flat) : level; },
     plan: { open: room.open, perRound: 2, hazards, spills: [], cut: { kinds: ["panel", "coffeebar", "vending", "serverbank", "pcdesk", "arcadebox", "projector", "freezer"], label: "Cortar la corriente", done: "¡Sin corriente!", lesson: "Primero se corta. Después se apaga." }, lessons: LESSONS, uses: { ...USES, ...room.uses } },
   };
 }

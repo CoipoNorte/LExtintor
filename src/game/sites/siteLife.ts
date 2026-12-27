@@ -1,3 +1,4 @@
+import { BODEGAS, estates } from "../estate";
 import * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FurnitureKind, LevelDef, SpawnPoint } from "../level";
@@ -211,7 +212,8 @@ export class SiteLife {
   private uses(x: number, z: number): SiteOption[] {
     const out: SiteOption[] = [];
     for (const f of this.host.level.furniture) {
-      const use = this.plan.uses?.[f.kind];
+      const unit = f.kind === "bodega" ? BODEGAS.find((b) => b.n === f.variant) : undefined;
+      const use = unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
       if (!use) continue;
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
@@ -230,6 +232,7 @@ export class SiteLife {
         const n = this.used.get(f.kind) ?? 0;
         this.used.set(f.kind, n + 1);
         this.host.sound("pickup");
+        if (unit && estates.find(unit.n)) this.host.reward("+15", unit.title, f.x, f.z, 15, 0);
         this.host.toast(use.lines[n % use.lines.length], "info");
         if (use.pose) this.host.lounge?.(use.pose, f);
       } });

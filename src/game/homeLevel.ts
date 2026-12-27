@@ -1,4 +1,4 @@
-import { findDecor, findPaper, FLOOR_NAMES, home, HOME_CELLAR, HOME_MAIN, HOME_UPPER, type HomeBook, type HomeFloor, type Placed } from "./home";
+import { findDecor, findPaper, FLOOR_NAMES, home, HOME_CELLAR, HOME_FLAT, HOME_LUX, HOME_LUX_UP, HOME_MAIN, HOME_OFFICE, HOME_ROOM, HOME_STORE, HOME_UPPER, isEntry, type HomeBook, type HomeFloor, type Placed } from "./home";
 import type { FurnitureDef, LevelDef, RoomDef, WallDef } from "./level";
 
 /** Por dentro es bastante más grande que por fuera. */
@@ -11,6 +11,8 @@ interface Plan {
   windows: Array<{ id: string; x: number; z: number; side: "north" | "west" }>;
   box: { x: number; z: number };
   palette: [wall: string, trim: string, floor: string];
+  /** Pasos entre habitaciones que ningún mueble puede tapar. */
+  gaps?: Array<{ x: number; z: number }>;
 }
 const LOW = 0.55;
 export const HOME_PLANS: Record<HomeFloor, Plan> = {
@@ -43,6 +45,47 @@ export const HOME_PLANS: Record<HomeFloor, Plan> = {
     stairs: [{ to: HOME_MAIN, x: -3.7, z: -2.6, up: true, stand: { x: -3.6, z: -1.4 } }],
     windows: [], box: { x: -3.8, z: 2.8 }, palette: ["#8f8b80", "#6e6a62", "#a08d74"],
   },
+  [HOME_FLAT]: {
+    w: 10, d: 7.5,
+    rooms: [{ name: "Living", x0: -5, x1: 1, z0: -3.75, z1: 3.75, rug: "#c9744a" }, { name: "Dormitorio", x0: 1, x1: 5, z0: -3.75, z1: 0.4, rug: "#6f9ab5" }, { name: "Baño", x0: 1, x1: 5, z0: 0.4, z1: 3.75, rug: "#8fc4cf" }],
+    walls: [{ x: 1, z: -3.05, w: 0.16, d: 1.4, h: LOW }, { x: 1, z: 0.2, w: 0.16, d: 2.5, h: LOW }, { x: 1, z: 3.25, w: 0.16, d: 1, h: LOW }, { x: 3, z: 0.4, w: 4, d: 0.16, h: LOW }],
+    gaps: [{ x: 1, z: -1.7 }, { x: 1, z: 2.1 }], stairs: [],
+    windows: [{ id: "4b", x: -3.2, z: -3.75, side: "north" }, { id: "4b-2", x: -0.6, z: -3.75, side: "north" }, { id: "4b-3", x: 3.2, z: -3.75, side: "north" }, { id: "4b-4", x: -5, z: 0.4, side: "west" }],
+    box: { x: -1.6, z: 3.1 }, palette: ["#f3dcc0", "#c9744a", "#d9ac7c"],
+  },
+  [HOME_OFFICE]: {
+    w: 8, d: 6,
+    rooms: [{ name: "Oficina", x0: -4, x1: 1.6, z0: -3, z1: 3, rug: "#3f8f9a" }, { name: "Sala de reuniones", x0: 1.6, x1: 4, z0: -3, z1: 3, rug: "#f2b53a" }],
+    walls: [{ x: 1.6, z: -1.55, w: 0.16, d: 2.9, h: LOW }, { x: 1.6, z: 2.1, w: 0.16, d: 1.8, h: LOW }], gaps: [{ x: 1.6, z: 0.55 }], stairs: [],
+    windows: [{ id: "oficina", x: -2.4, z: -3, side: "north" }, { id: "oficina-2", x: 2.8, z: -3, side: "north" }], box: { x: -1.6, z: 2.35 }, palette: ["#dcecee", "#2f7f8a", "#c9c4b8"],
+  },
+  [HOME_ROOM]: {
+    w: 6.2, d: 5.2, rooms: [{ name: "Pieza", x0: -3.1, x1: 3.1, z0: -2.6, z1: 2.6, rug: "#b8662f" }], walls: [], stairs: [],
+    windows: [{ id: "pieza", x: 0.6, z: -2.6, side: "north" }, { id: "pieza-2", x: -3.1, z: 0, side: "west" }], box: { x: -1.7, z: 1.95 }, palette: ["#f0cfa4", "#a8542f", "#b98350"],
+  },
+  [HOME_STORE]: {
+    w: 9.4, d: 7, rooms: [{ name: "Bodega", x0: -4.7, x1: 4.7, z0: -3.5, z1: 3.5, rug: "#e8a53a" }], walls: [], stairs: [], windows: [], box: { x: -1.8, z: 2.85 }, palette: ["#d6dade", "#e8a53a", "#b8bcc0"],
+  },
+  [HOME_LUX]: {
+    w: 16, d: 10.5,
+    rooms: [
+      { name: "Cocina", x0: -8, x1: -2.5, z0: -5.25, z1: 5.25, rug: "#e07a5a" }, { name: "Living", x0: -2.5, x1: 3.5, z0: -5.25, z1: 5.25, rug: "#7a5aa8" },
+      { name: "Comedor", x0: 3.5, x1: 8, z0: -5.25, z1: 0.5, rug: "#c9a24a" }, { name: "Baño", x0: 3.5, x1: 8, z0: 0.5, z1: 5.25, rug: "#8fc4cf" },
+    ],
+    walls: [
+      { x: -2.5, z: -2.175, w: 0.16, d: 6.15, h: LOW }, { x: -2.5, z: 3.775, w: 0.16, d: 2.95, h: LOW }, { x: 3.5, z: -3.975, w: 0.16, d: 2.55, h: LOW }, { x: 3.5, z: 0.5, w: 0.16, d: 3.6, h: LOW },
+      { x: 3.5, z: 4.475, w: 0.16, d: 1.55, h: LOW }, { x: 5.75, z: 0.5, w: 4.5, d: 0.16, h: LOW },
+    ],
+    gaps: [{ x: -2.5, z: 1.6 }, { x: 3.5, z: -2 }, { x: 3.5, z: 3 }], stairs: [{ to: HOME_LUX_UP, x: 2.8, z: -4.3, up: true, stand: { x: 2.7, z: -3.1 } }],
+    windows: [{ id: "atico", x: -6, z: -5.25, side: "north" }, { id: "atico-2", x: -3.9, z: -5.25, side: "north" }, { id: "atico-3", x: -0.6, z: -5.25, side: "north" }, { id: "atico-4", x: 5, z: -5.25, side: "north" }, { id: "atico-5", x: 6.9, z: -5.25, side: "north" }, { id: "atico-6", x: -8, z: 0, side: "west" }],
+    box: { x: 1.9, z: 4.5 }, palette: ["#efe2f4", "#6a4a8a", "#d8b184"],
+  },
+  [HOME_LUX_UP]: {
+    w: 12, d: 8, rooms: [{ name: "Dormitorio principal", x0: -6, x1: 0.5, z0: -4, z1: 4, rug: "#7a5aa8" }, { name: "Terraza", x0: 0.5, x1: 6, z0: -4, z1: 4, rug: "#6f9c4e" }],
+    walls: [{ x: 0.5, z: -1.85, w: 0.16, d: 4.3, h: LOW }, { x: 0.5, z: 2.85, w: 0.16, d: 2.3, h: LOW }], gaps: [{ x: 0.5, z: 1 }], stairs: [{ to: HOME_LUX, x: -0.6, z: 3.1, up: false, stand: { x: -0.6, z: 2.4 } }],
+    windows: [{ id: "alto", x: -4.2, z: -4, side: "north" }, { id: "alto-2", x: -1.4, z: -4, side: "north" }, { id: "alto-3", x: 2.2, z: -4, side: "north" }, { id: "alto-4", x: 4.4, z: -4, side: "north" }, { id: "alto-5", x: -6, z: 0.4, side: "west" }],
+    box: { x: -2.6, z: 3.3 }, palette: ["#e2edf4", "#6a4a8a", "#c9986a"],
+  },
 };
 /** Vecinos que se pasan por la cabaña ya arreglada. Uno cada rato, y a veces nadie. */
 const GUESTS: ReadonlyArray<{ name: string; job: string; scale?: number; lines: string[] } | null> = [
@@ -60,6 +103,7 @@ export function homeKeep(floor: HomeFloor): Array<{ x: number; z: number; w: num
   return [
     ...plan.stairs.map(({ stand }) => ({ ...stand, w: 0.9, d: 0.9 })), { x: plan.box.x, z: plan.box.z - 0.8, w: 0.9, d: 0.7 },
     ...(floor === HOME_MAIN ? [{ x: 0, z: 3.6, w: 1.2, d: 1.6 }, { x: 0, z: 1.4, w: 1, d: 3 }, { x: -2, z: 1.45, w: 1.4, d: 1.5 }, { x: 1.6, z: 1.45, w: 1.4, d: 1.5 }, { x: -0.3, z: -0.9, w: 1, d: 1.4 }] : []),
+    ...(floor > HOME_CELLAR && isEntry(floor) ? [{ x: 0, z: plan.d / 2 - 0.95, w: 1.2, d: 1.7 }] : []), ...(plan.gaps ?? []).map((g) => ({ ...g, w: 1.5, d: 1.3 })),
     ...(floor === HOME_UPPER ? [{ x: 0.8, z: 1.35, w: 1.4, d: 1.4 }] : []),
   ];
 }
@@ -90,7 +134,7 @@ export function generateHomeLevel(floor: HomeFloor, book: HomeBook = home): Leve
   fit("box", box.x, box.z, 2, [0.85, 0.7, 0.6]);
   for (const win of windows) fit(`window-${win.id}`, win.x + (win.side === "west" ? 0.19 : 0), win.z + (win.side === "north" ? 0.19 : 0), 10 + (book.windows.get(win.id) ?? 0), [1.3, 0.12, 0.8], { elevation: 0.36, rot: win.side === "west" ? Math.PI / 2 : 0 });
   book.placed.forEach((p, i) => { if (p.floor === floor) furniture.push(placedDef(p, i)); });
-  const door = floor === HOME_MAIN;
+  const door = isEntry(floor);
   const side = w / 2 - 0.7;
   const back = book.from ? stairs.find((s) => s.to === book.from)?.stand : undefined;
   return {
