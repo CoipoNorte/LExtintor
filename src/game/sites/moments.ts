@@ -47,6 +47,11 @@ export const MOMENTS: Partial<Record<ScenarioId, readonly Moment[]>> = {
     m("Hora de sombra", "Mediodía: sombra, agua y gorro.", "stretch", "Protector en las orejas. ¿Sabes cuánta oreja tengo?", "Una siesta bajo el quitasol es prevención.", "Tomé sol cinco minutos. Quedé tostado por un lado."),
     m("Viento de la tarde", "Entra el viento de la tarde.", "wave", "¡Agarra el sombrero! Ese no, ¡el mío!", "Con viento no hay fogata. Hay cuentos con chaleco.", "La turbina grande ya está bailando."),
   ],
+  reserva: [
+    m("Pasa el viento", "El viento pasa entre las araucarias.", "listen", "Suena a mar. Pero de árboles.", "Shhh. Está hablando el de mil años.", "Se me voló el mapa. Bueno, ahora exploro."),
+    m("Ronda de guardaparques", "Ronda: se revisa el sendero, árbol por árbol.", "count", "Mochila cerrada, fósforos en casa y ganas de mirar.", "Conté doscientas araucarias. Una me contó a mí.", "Si no es sendero, es alguien. Pisa con permiso."),
+    m("La hora del piñón", "Alguien tuesta piñones en la cocina de la guardería.", "taste", "Uno para mí, tres para el bosque. Bueno, dos para mí.", "Tostado en cocina, no en fogata. Sabe igual y duermo tranquilo.", "La cachaña me robó uno. Tenía más derecho que yo."),
+  ],
   represa: [
     m("Prueba de sirena", "Prueba de sirena en la central.", "listen", "Si suena de verdad, se sale del río. Sin foto.", "Hoy es prueba. Igual me subí a una piedra. Por práctica.", "Sirena larga: compuerta. Sirena corta: el almuerzo del operador."),
     m("La hora del lago quieto", "El viento para y el lago se vuelve espejo.", "photo", "Me vi en el agua. Me caí bien.", "No tires piedras todavía. …Ya, una.", "Abajo de este espejo hubo un valle. Mi abuela nació ahí."),

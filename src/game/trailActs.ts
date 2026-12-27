@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { biteHold, carry, cupHold, grasp, type Holder } from "./grip";
 import { FEAST_BITES } from "./landLines";
 import type { ActivityHud, CampHost, CampPose } from "./campActivities";
 import type { FurnitureDef } from "./level";
@@ -38,6 +39,8 @@ export interface Act {
   hud(): Partial<ActivityHud>;
   pose(): Partial<CampPose>;
   palPose(): "sit" | "cheer" | "work" | undefined;
+  /** Con el cuerpo ya animado: lo que se come, entre las patas. */
+  grip?(rig: Holder): void;
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const from = <T,>(list: readonly T[], turn: number) => list[turn % list.length];
@@ -110,6 +113,12 @@ export class Picnic implements Act {
   }
   pose() { return { sit: true, eating: this.eating > 0 && !this.toast, hold: this.toast > 0 }; }
   palPose() { return this.toast > 0.4 ? "cheer" as const : "sit" as const; }
+  grip(rig: Holder) {
+    if (!this.food) return;
+    const k = this.toast > 0.9 ? 0.45 : 0.8 + Math.sin(this.time * 9) * 0.06;
+    const hold = this.toast > 0 ? cupHold(0.075, 0.07) : biteHold(0.12, 0.06, 0.03);
+    carry(rig, this.food, hold, k, 0.4); grasp(rig, this.food, hold);
+  }
 }
 
 /** Formas de las nubes: bolas en el plano, [x, y, radio]. */

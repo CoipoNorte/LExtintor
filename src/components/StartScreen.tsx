@@ -176,6 +176,9 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
         <Mode icon={<FlaskIcon className="h-7 w-7" />} tone="#cdbff0" title="Laboratorio"
           body="Nube Oscura por dentro: cuarenta conejos, un museo de errores y un cerro que replantar."
           tag={record("laboratorio")} onClick={go(() => onScenario("laboratorio"))} />
+        {zoneSeen("reserva") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#b6cf9c" title="Reserva"
+          body="Araucarias de mil años y un desafío: que nunca ardan nueve focos a la vez."
+          tag={record("reserva")} onClick={go(() => onScenario("reserva"))} />}
         {zoneSeen("represa") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#c4d8a8" title="Represa"
           body="Sube el río: prado, molinos de viento, una presa y su lago. Se llega en bus."
           tag={record("represa")} onClick={go(() => onScenario("represa"))} />}

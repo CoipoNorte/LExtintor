@@ -322,6 +322,11 @@ Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situ
 - [x] 0.87 Al esperar, el personaje se entretiene con ocurrencias.
 - [x] 0.88 Chistes ocasionales al fallar y al insistir con lo mismo.
 
+### Modelos y brazos (pedido del 27-12-2026, noche, 16)
+- [x] Los modelos perdieron su ternura característica: venía del tallado de la fauna (0.69 y 0.70). Cráneos más redondos, hocicos cortos, ojos grandes, mejillas y sin manchas oscuras; Buu, con sábana lisa y carita.
+- [x] Al comer y al beber matcha o café, las dos patas llegan a la taza y la taza a la boca (`grip.ts`): comidas, cata, café de oficina, picnic y fogata. Escoba, pala, libro, carpeta, cámara, pesas y tapa, con las dos patas.
+- [ ] Araucarias gigantes: al pasar por detrás se vuelven una mancha translúcida enorme.
+
 ### Historia de cada zona (pedido del 27-12-2026, noche, 11)
 Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insignias, trajes y personajes.
 **Fundidora**
@@ -354,20 +359,22 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 **Compañía**
 - [ ] Acompañantes con muchísimos diálogos, sin repetirse, y vida propia mientras acompañan.
 
-### 0.88 Reserva de Araucarias
-- [ ] Bus azul a la Reserva: como el bosque del Halo, senderos delgados, más amplia.
-- [ ] Visitantes: campistas que limpian y cuidan; turistas que dejan colillas y botellas; empleados con bencina.
-- [ ] Modo desafío: focos de uno en uno y cada vez más; rescatar animales, calmar gente, apagar con agua, mojar a los empleados para arruinarles los explosivos.
-- [ ] Con 9 focos a la vez se pierde: animación con carros de la 33 y la 19, retirada chamuscada, ánimo de la enfermera y del capitán.
-- [ ] Después: desde la entrada se ve a bomberos entrar y salir sin poder controlar el fuego; solo queda tomar el bus azul.
-- [ ] 2 min cerrada; al volver, voluntarios del Forestal replantando; tras otros 2 min, normal.
+### 0.89 Reserva de Araucarias
+- [x] 0.89 Bus azul a la Reserva: como el bosque del Halo, senderos delgados, más amplia.
+- [x] 0.89 Visitantes: campistas que limpian y cuidan; turistas que dejan colillas y botellas; empleados con bencina.
+- [x] 0.89 Modo desafío: focos de uno en uno y cada vez más; rescatar animales, calmar gente, apagar con agua, mojar a los empleados para arruinarles los explosivos.
+- [x] 0.89 Con 9 focos a la vez se pierde: animación con carros de la 33 y la 19, retirada chamuscada, ánimo de la enfermera y del capitán.
+- [x] 0.89 Después: desde la entrada se ve a bomberos entrar y salir sin poder controlar el fuego; solo queda tomar el bus azul.
+- [x] 0.89 2 min cerrada; al volver, voluntarios del Forestal replantando; tras otros 2 min, normal.
 ### Música chilena y andina (pedido del 27-12-2026, noche, 10)
 - [x] 0.85 Piano: estante «Raíces» con El cóndor pasa (dominio público) y huayno, cueca y vals chilote propios.
 - [ ] Piano: más folclor tradicional, con partitura verificada (hoy solo hay uno ajeno).
 - [x] 0.85 Piano: piezas propias en homenaje a Violeta Parra y Víctor Jara. Sus melodías siguen con derechos: solo entran con permiso de sus fundaciones.
 - [x] 0.85 Música de ambiente andina y folclórica mezclada con pop en ciertos rincones de cada mapa, con entrada y salida suaves (5 temas, 17 rincones).
 
-### 0.89 Ambiente de Chile central
+- [ ] Jugar a mano el desafío y ajustar: ritmo de focos (9 s a 3,4 s), duración (200 s) y paciencia de los empleados (26 s). Solo probado con robots y capturas.
+
+### 0.90 Ambiente de Chile central
 - [ ] Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.
 
 ## Pedido del 27-12-2026 (noche, 8): mapa de la ciudad

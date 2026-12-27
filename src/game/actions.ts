@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { reach } from "./grip";
 import type { Builder } from "./builder";
 
 /**
@@ -136,13 +137,20 @@ const PROPS: Record<PropId, Make> = {
   bag: (b, g) => { b.sphere(g, 0, -0.06, 0.06, 0.085, "#d9b98a", 1.05); b.taper(g, 0, 0.045, 0.06, 0.055, 0.025, 0.05, "#c9a470"); b.box(g, 0, 0.02, 0.06, 0.06, 0.014, 0.06, "#c0553a", false); },
 };
 
-export interface ActorRig { root: THREE.Object3D; body: THREE.Object3D; arm: THREE.Object3D; armL: THREE.Object3D; hand: THREE.Object3D }
+/** Lo que se toma con las dos patas: por dónde va la izquierda y por dónde la derecha. */
+const BOTH: Partial<Record<PropId, readonly [left: readonly [number, number, number], right: readonly [number, number, number]]>> = {
+  broom: [[0, 0.2, 0.06], [0, -0.04, 0.06]], shovel: [[0, 0.16, 0.05], [0, -0.08, 0.05]], book: [[-0.15, 0, 0.03], [0.15, 0, 0.03]], clipboard: [[-0.1, 0, 0.05], [0.1, 0, 0.05]],
+  camera: [[-0.04, 0, 0.05], [0.18, 0, 0.05]], dumbbell: [[-0.055, 0, 0.03], [0.055, 0, 0.03]], lid: [[-0.15, -0.03, 0.12], [0.15, -0.03, 0.12]],
+};
+const SIZE = 1.35;
+export interface ActorRig { root: THREE.Object3D; body: THREE.Object3D; arm: THREE.Object3D; armL: THREE.Object3D; hand: THREE.Object3D; paws?: readonly [THREE.Vector3, THREE.Vector3] }
 /** Pone la postura y la herramienta sobre un cuerpo que ya está animado. */
 export class ActionPlayer {
   private models = new Map<PropId, THREE.Group>();
   private shown: THREE.Group | null = null;
   private cue = 0;
   private at = new THREE.Vector3();
+  private to = new THREE.Vector3();
   constructor(private builder: Builder) {}
 
   /** Devuelve el efecto que toca soltar en este instante, si toca. */
@@ -158,9 +166,22 @@ export class ActionPlayer {
       if (model.parent !== rig.root) rig.root.add(model);
       rig.hand.updateWorldMatrix(true, false);
       rig.root.worldToLocal(rig.hand.getWorldPosition(this.at));
-      model.position.copy(this.at);
       model.rotation.set(...(s.prop ?? [0, 0, 0]));
-      model.scale.setScalar(Math.max(0.01, on * 1.35));
+      model.scale.setScalar(Math.max(0.01, on * SIZE));
+      const grips = BOTH[move.prop!], { at, to } = this;
+      if (grips && rig.paws) {
+        // Delante del pecho y centrado: la izquierda manda y la derecha llega a su sitio.
+        const [left, right] = grips;
+        rig.armL.updateWorldMatrix(true, false);
+        rig.body.worldToLocal(rig.armL.localToWorld(at.copy(rig.paws[1])));
+        at.set(-Math.max(0.03, (right[0] - left[0]) / 2 * SIZE), at.y, Math.max(0.27, at.z));
+        reach(rig.armL, rig.paws[1], -1, at, on);
+        rig.armL.updateWorldMatrix(true, false);
+        rig.root.worldToLocal(rig.armL.localToWorld(at.copy(rig.paws[1])));
+        model.position.copy(at).sub(to.set(...left).multiplyScalar(on * SIZE).applyQuaternion(model.quaternion));
+        model.updateWorldMatrix(true, false);
+        reach(rig.arm, rig.paws[0], 1, rig.body.worldToLocal(model.localToWorld(at.set(...right))), on);
+      } else model.position.copy(at);
     }
     this.cue -= dt;
     if (!move.fx || on < 0.8 || this.cue > 0) return null;

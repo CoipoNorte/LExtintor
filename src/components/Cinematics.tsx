@@ -61,6 +61,8 @@ const FLIGHTS = {
   centro: { chip: "Centro · Edificio X", title: "Veinticuatro puertas y todas se abren.", steps: ["Previene", "Avisa", "Apaga"] },
   playa: { chip: "Caleta Pilpilén", title: "El mar no tiene prisa. Hoy, tú tampoco.", steps: ["Bandera", "Sombra", "Agua"] },
   represa: { chip: "Cajón del Puelche", title: "Sube el río. El agua viene de más lejos de lo que crees.", steps: ["Mira", "Cuida", "Sube"] },
+  retreat: { chip: "Compañías 19 y 33", title: "El fuego ganó hoy. Ustedes salieron todos.", steps: [] as string[] },
+  reserva: { chip: "Reserva de Araucarias", title: "Habla bajito. Hay quien lleva mil años aquí.", steps: ["Sendero", "Agua", "Cuida"] },
   laboratorio: { chip: "Laboratorio Nube Oscura", title: "Cuarenta conejos y ninguna prisa por explotar.", steps: ["Lentes puestos", "Etiqueta", "Apaga"] },
   fundidora: { chip: "Evilla · Fundidora", title: "El metal no espera. Tú, mejor sí.", steps: ["Vístete", "Mira la luz", "Polvo D"] },
   servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },

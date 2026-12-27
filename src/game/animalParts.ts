@@ -20,28 +20,28 @@ export interface Anatomy {
   wag: Vec2;
 }
 
-const RABBIT: Anatomy = { skull: { y: 0.65, z: 0.015, r: [0.232, 0.208, 0.205] }, eye: { x: 0.098, y: 0.67, size: 1 }, mouth: { y: 0.603, z: 0.226, open: 1 }, ears: { y: 0.78, helmet: 0 }, wag: [0, 0] };
+const RABBIT: Anatomy = { skull: { y: 0.65, z: 0.015, r: [0.232, 0.208, 0.205] }, eye: { x: 0.102, y: 0.658, size: 1.28 }, mouth: { y: 0.603, z: 0.226, open: 1 }, ears: { y: 0.78, helmet: 0 }, wag: [0, 0] };
 export const ANATOMY: Record<Species, Anatomy> = {
   rabbit: RABBIT,
   mouse: { ...RABBIT, mouth: { y: 0.58, z: 0.205, open: 0.8 }, ears: { y: 0.8, helmet: 0.03 } },
-  fox: { skull: { y: 0.668, z: -0.005, r: [0.218, 0.182, 0.19] }, eye: { x: 0.098, y: 0.69, size: 1 }, mouth: { y: 0.568, z: 0.27, open: 0.5 }, ears: { y: 0.79, helmet: 0.075 }, wag: [1, 1] },
-vizcacha: { ...RABBIT, eye: { x: 0.112, y: 0.68, size: 1.12 }, mouth: { y: 0.57, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.02 }, wag: [0.8, 0.8] },
-  chinchilla: { ...RABBIT, eye: { x: 0.114, y: 0.682, size: 1.24 }, mouth: { y: 0.575, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.02 }, wag: [0.9, 0.9] },
-  mara: { ...RABBIT, eye: { x: 0.114, y: 0.715, size: 1.12 }, mouth: { y: 0.562, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.04 }, wag: [0, 0] },
-  otaria: { ...RABBIT, eye: { x: 0.098, y: 0.708, size: 1.16 }, mouth: { y: 0.566, z: 0.2, open: 0.9 }, ears: { y: 0.7, helmet: 0 }, wag: [0.6, 0.5] },
-  austral: { ...RABBIT, eye: { x: 0.098, y: 0.704, size: 1.14 }, mouth: { y: 0.575, z: 0.2, open: 0.8 }, ears: { y: 0.7, helmet: 0 }, wag: [0.6, 0.5] },
-  owl: { ...RABBIT, eye: { x: 0.08, y: 0.69, size: 1.14 }, mouth: { y: 0.6, z: 0.2, open: 0.6 }, ears: { y: 0.8, helmet: 0 }, wag: [0.5, 0.5] },
-  monito: { ...RABBIT, eye: { x: 0.1, y: 0.688, size: 1.36 }, mouth: { y: 0.576, z: 0.2, open: 0.7 }, ears: { y: 0.785, helmet: 0.02 }, wag: [0.8, 1] },
-  dog: { skull: { y: 0.665, z: 0, r: [0.226, 0.2, 0.2] }, eye: { x: 0.1, y: 0.695, size: 1.12 }, mouth: { y: 0.562, z: 0.255, open: 0.55 }, ears: { y: 0.8, helmet: 0.02 }, wag: [2.6, 1.5] },
-  cat: { skull: { y: 0.66, z: 0.005, r: [0.24, 0.194, 0.2] }, eye: { x: 0.104, y: 0.68, size: 1.22 }, mouth: { y: 0.578, z: 0.226, open: 0.7 }, ears: { y: 0.79, helmet: 0.06 }, wag: [0.8, 1.2] },
-  bear: { skull: { y: 0.665, z: 0, r: [0.252, 0.212, 0.216] }, eye: { x: 0.1, y: 0.7, size: 0.92 }, mouth: { y: 0.558, z: 0.268, open: 0.9 }, ears: { y: 0.82, helmet: 0.02 }, wag: [0, 0] },
-  koala: { skull: { y: 0.66, z: 0.005, r: [0.244, 0.206, 0.204] }, eye: { x: 0.112, y: 0.685, size: 0.95 }, mouth: { y: 0.555, z: 0.196, open: 0.8 }, ears: { y: 0.77, helmet: 0.02 }, wag: [0, 0] },
-  beaver: { skull: { y: 0.665, z: 0, r: [0.232, 0.2, 0.205] }, eye: { x: 0.1, y: 0.705, size: 0.95 }, mouth: { y: 0.53, z: 0.2, open: 0.6 }, ears: { y: 0.81, helmet: 0.02 }, wag: [0.8, 0.4] },
+  fox: { skull: { y: 0.668, z: -0.005, r: [0.218, 0.182, 0.19] }, eye: { x: 0.102, y: 0.678, size: 1.28 }, mouth: { y: 0.568, z: 0.27, open: 0.5 }, ears: { y: 0.79, helmet: 0.075 }, wag: [1, 1] },
+  vizcacha: { ...RABBIT, eye: { x: 0.116, y: 0.668, size: 1.34 }, mouth: { y: 0.57, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.02 }, wag: [0.8, 0.8] },
+  chinchilla: { ...RABBIT, eye: { x: 0.119, y: 0.67, size: 1.49 }, mouth: { y: 0.575, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.02 }, wag: [0.9, 0.9] },
+  mara: { ...RABBIT, eye: { x: 0.119, y: 0.703, size: 1.34 }, mouth: { y: 0.562, z: 0.2, open: 0.8 }, ears: { y: 0.8, helmet: 0.04 }, wag: [0, 0] },
+  otaria: { ...RABBIT, eye: { x: 0.102, y: 0.696, size: 1.39 }, mouth: { y: 0.566, z: 0.2, open: 0.9 }, ears: { y: 0.7, helmet: 0 }, wag: [0.6, 0.5] },
+  austral: { ...RABBIT, eye: { x: 0.102, y: 0.692, size: 1.37 }, mouth: { y: 0.575, z: 0.2, open: 0.8 }, ears: { y: 0.7, helmet: 0 }, wag: [0.6, 0.5] },
+  owl: { ...RABBIT, eye: { x: 0.083, y: 0.678, size: 1.37 }, mouth: { y: 0.6, z: 0.2, open: 0.6 }, ears: { y: 0.8, helmet: 0 }, wag: [0.5, 0.5] },
+  monito: { ...RABBIT, eye: { x: 0.104, y: 0.676, size: 1.5 }, mouth: { y: 0.576, z: 0.2, open: 0.7 }, ears: { y: 0.785, helmet: 0.02 }, wag: [0.8, 1] },
+  dog: { skull: { y: 0.665, z: 0, r: [0.226, 0.2, 0.2] }, eye: { x: 0.104, y: 0.683, size: 1.34 }, mouth: { y: 0.562, z: 0.255, open: 0.55 }, ears: { y: 0.8, helmet: 0.02 }, wag: [2.6, 1.5] },
+  cat: { skull: { y: 0.66, z: 0.005, r: [0.24, 0.194, 0.2] }, eye: { x: 0.108, y: 0.668, size: 1.46 }, mouth: { y: 0.578, z: 0.226, open: 0.7 }, ears: { y: 0.79, helmet: 0.06 }, wag: [0.8, 1.2] },
+  bear: { skull: { y: 0.665, z: 0, r: [0.252, 0.212, 0.216] }, eye: { x: 0.104, y: 0.688, size: 1.28 }, mouth: { y: 0.558, z: 0.268, open: 0.9 }, ears: { y: 0.82, helmet: 0.02 }, wag: [0, 0] },
+  koala: { skull: { y: 0.66, z: 0.005, r: [0.244, 0.206, 0.204] }, eye: { x: 0.116, y: 0.673, size: 1.28 }, mouth: { y: 0.555, z: 0.196, open: 0.8 }, ears: { y: 0.77, helmet: 0.02 }, wag: [0, 0] },
+  beaver: { skull: { y: 0.665, z: 0, r: [0.232, 0.2, 0.205] }, eye: { x: 0.104, y: 0.693, size: 1.28 }, mouth: { y: 0.53, z: 0.2, open: 0.6 }, ears: { y: 0.81, helmet: 0.02 }, wag: [0.8, 0.4] },
   komodo: { skull: { y: 0.665, z: -0.02, r: [0.196, 0.148, 0.2] }, eye: { x: 0.142, y: 0.725, size: 0.95 }, mouth: { y: 0.575, z: 0.33, open: 0.6 }, ears: { y: 0.7, helmet: 0 }, wag: [0.55, 0.8] },
-  goat: { skull: { y: 0.67, z: -0.005, r: [0.205, 0.196, 0.192] }, eye: { x: 0.112, y: 0.7, size: 0.98 }, mouth: { y: 0.552, z: 0.25, open: 0.6 }, ears: { y: 0.735, helmet: 0 }, wag: [2, 0.7] },
-  monkey: { skull: { y: 0.665, z: 0, r: [0.222, 0.206, 0.202] }, eye: { x: 0.078, y: 0.682, size: 1.05 }, mouth: { y: 0.578, z: 0.222, open: 0.9 }, ears: { y: 0.67, helmet: 0 }, wag: [0.9, 1.1] },
-  sheep: { skull: { y: 0.66, z: 0, r: [0.2, 0.196, 0.19] }, eye: { x: 0.1, y: 0.685, size: 1 }, mouth: { y: 0.56, z: 0.236, open: 0.6 }, ears: { y: 0.735, helmet: 0 }, wag: [1.6, 0.5] },
-  gorilla: { skull: { y: 0.665, z: -0.01, r: [0.232, 0.212, 0.205] }, eye: { x: 0.074, y: 0.69, size: 0.86 }, mouth: { y: 0.565, z: 0.25, open: 0.8 }, ears: { y: 0.67, helmet: 0 }, wag: [0, 0] },
+  goat: { skull: { y: 0.67, z: -0.005, r: [0.205, 0.196, 0.192] }, eye: { x: 0.116, y: 0.688, size: 1.28 }, mouth: { y: 0.552, z: 0.25, open: 0.6 }, ears: { y: 0.735, helmet: 0 }, wag: [2, 0.7] },
+  monkey: { skull: { y: 0.665, z: 0, r: [0.222, 0.206, 0.202] }, eye: { x: 0.081, y: 0.67, size: 1.28 }, mouth: { y: 0.578, z: 0.222, open: 0.9 }, ears: { y: 0.67, helmet: 0 }, wag: [0.9, 1.1] },
+  sheep: { skull: { y: 0.66, z: 0, r: [0.2, 0.196, 0.19] }, eye: { x: 0.104, y: 0.673, size: 1.28 }, mouth: { y: 0.56, z: 0.236, open: 0.6 }, ears: { y: 0.735, helmet: 0 }, wag: [1.6, 0.5] },
+  gorilla: { skull: { y: 0.665, z: -0.01, r: [0.232, 0.212, 0.205] }, eye: { x: 0.077, y: 0.678, size: 1.28 }, mouth: { y: 0.565, z: 0.25, open: 0.8 }, ears: { y: 0.67, helmet: 0 }, wag: [0, 0] },
 };
 export const anatomy = (l: RabbitLook) => ANATOMY[l.species ?? "rabbit"];
 
@@ -78,7 +78,7 @@ function snout(add: Add, fine: Add, o: { w: number; h: number; len: number; y: n
 /** Mechones de pelo: [x, y, z, largo, ancho, caída] a cada lado. */
 type Tuft = [x: number, y: number, z: number, len: number, wide: number, fall: number];
 function tufts(add: Add, color: string, list: Tuft[]) {
-  for (const sx of [-1, 1]) for (const [x, y, z, len, wide, fall] of list) add(spike, color, [sx * x, y, z], [wide, len, wide * 0.62], [0.12, 0, -sx * fall]);
+  for (const sx of [-1, 1]) for (const [x, y, z, len, wide, fall] of list) add(spike, color, [sx * x, y, z], [wide, len * 0.78, wide * 0.62], [0.12, 0, -sx * fall]);
 }
 /** Copete en lo alto de la cabeza. */
 function crest(add: Add, color: string, y: number, list: Array<[x: number, z: number, len: number, tilt: number]>) {
@@ -142,7 +142,7 @@ const FACES: Record<Exclude<Species, "rabbit">, (add: Add, fine: Add, l: RabbitL
     crest(add, l.native?.coat ?? l.fur, 0.862, [[0, 0.05, 0.08, 0.45], [-0.028, 0.03, 0.065, 0.35], [0.028, 0.03, 0.065, 0.35]]);
     nose(fine, "fox", 0.614, 0.024, 0.018, "#2b2024");
     lips(fine, "fox", 0.585, 0.017, "#4a3330");
-    whiskers(fine, "fox", 0.044, 0.6, 0.09, "#4a3a34", 2, 0.0028);
+    whiskers(fine, "fox", 0.044, 0.6, 0.08, "#8d6a58", 2, 0.0022);
   },
   vizcacha(add, fine, l) {
     add(carvedHead(l), "", [0, 0, 0], [1, 1, 1]);
@@ -170,7 +170,7 @@ const FACES: Record<Exclude<Species, "rabbit">, (add: Add, fine: Add, l: RabbitL
     nose(fine, "mara", 0.622, 0.026, 0.016, "#4a3733");
     for (const sx of [-1, 1]) stripe(fine, "mara", "#4a3733", sx * 0.032, 0.624, 0.014, 0.005, sx * 0.5);
     lips(fine, "mara", 0.578, 0.022);
-    whiskers(fine, "mara", 0.058, 0.6, 0.12, "#4a3b33");
+    whiskers(fine, "mara", 0.058, 0.6, 0.1, "#8d7463", 3, 0.0024);
   },
   // Lobo marino: hocico romo, nariz ancha y melena.
   otaria(add, fine, l) {
@@ -219,7 +219,7 @@ const FACES: Record<Exclude<Species, "rabbit">, (add: Add, fine: Add, l: RabbitL
     tufts(add, l.light, [[0.182, 0.59, 0.02, 0.07, 0.045, 2.2]]);
     nose(fine, "monito", 0.614, 0.02, 0.016, "#d98488");
     lips(fine, "monito", 0.584, 0.016);
-    whiskers(fine, "monito", 0.045, 0.6, 0.13, "#4d3b31", 3, 0.003);
+    whiskers(fine, "monito", 0.045, 0.6, 0.12, "#8d7463", 3, 0.0024);
   },
   // Quiltro: un poco de cada perro del barrio. Cejas, barba y flequillo sin peinar.
   dog(add, fine, l) {
@@ -371,9 +371,9 @@ export function animalEar(l: RabbitLook, side: number, at: (geometry: THREE.Buff
       ...[0, 1, 2].map((i) => at(spike, l.light, [side * (0.04 + i * 0.014), 0.012, 0.03], [0.014, 0.06, 0.01], [0.1, 0, side * (0.1 - i * 0.25)])),
     ]);
     case "mara": return merge([
-      at(ear3, l.fur, [side * 0.05, 0.105, 0], [0.062, 0.27, 0.032], [0.05, side * -0.35, side * -0.24]),
-      at(ear3, "#d3a08e", [side * 0.05, 0.09, 0.016], [0.038, 0.19, 0.02], [0.05, side * -0.35, side * -0.24]),
-      at(ear3, l.mark, [side * 0.074, 0.196, 0], [0.024, 0.09, 0.018], [0.05, side * -0.35, side * -0.24]),
+      at(capsule, l.fur, [side * 0.05, 0.105, 0], [0.056, 0.082, 0.026], [0.05, side * -0.35, side * -0.24]),
+      at(capsule, "#dba793", [side * 0.05, 0.1, 0.017], [0.035, 0.062, 0.015], [0.05, side * -0.35, side * -0.24]),
+      at(sphere, l.mark, [side * 0.088, 0.226, -0.002], [0.034, 0.03, 0.022], [0.05, side * -0.35, side * -0.24]),
       ...[0, 1, 2].map((i) => at(spike, l.light, [side * (0.022 + i * 0.014), 0.02, 0.026], [0.012, 0.07, 0.01], [0.1, 0, side * (0.15 - i * 0.2)])),
     ]);
     // Los lobos marinos sí tienen orejas: chiquitas, enrolladas y hacia abajo.

@@ -1,6 +1,7 @@
 import { inMeadow } from "./campLands";
 import { CANOE } from "./interactText";
 import * as THREE from "three";
+import { biteHold, carry, grasp, type Holder } from "./grip";
 import type { ArcadeId } from "./arcade";
 import { home, HOME_MAIN } from "./home";
 import { lodgeName } from "./lodgeLevel";
@@ -285,6 +286,13 @@ export class CampLife {
   get perched() { return this.phase === "perch"; }
   private get ranger() { return SCENE_NAMES[this.spot?.item.id ?? ""] ?? "Guardabosques"; }
 
+  /** Con el cuerpo ya animado: lo asado, a la boca entre las dos patas. */
+  grip(rig: Holder) {
+    if (this.phase === "act") { this.act?.grip?.(rig); return; }
+    if (this.phase !== "taste" || !this.food?.visible || this.time < 0.15) return;
+    const hold = biteHold(0.11, 0.07, 0.02);
+    carry(rig, this.food, hold, 0.86 + Math.sin(this.time * 9) * 0.06, 0.35); grasp(rig, this.food, hold);
+  }
   pose(): CampPose {
     if (this.phase === "act" && this.act) return { eating: false, cheer: false, sit: false, hidden: this.firstPerson, walk: 0, hold: false, ...this.act.pose() };
     return {

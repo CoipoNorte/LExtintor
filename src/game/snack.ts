@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { biteHold, carry, cupHold, grasp, type Hold } from "./grip";
 import type { HeroRig } from "./hero";
 
 /**
@@ -75,6 +76,16 @@ export function buildSnack(id: SnackId, shadows = false): Piece {
   return { parts, group, dispose: () => { group.removeFromParent(); kept.forEach((k) => k.dispose()); } };
 }
 
+/** Por dónde se toma cada cosa: tazas por los lados, palitos por abajo, y lo que acaba en punta, con la punta a la boca. */
+const HOLDS: Partial<Record<SnackId, Hold>> = {
+  cafe: cupHold(0.11, 0.075), te: cupHold(0.11, 0.085), chocolate: cupHold(0.12, 0.085), cazuela: cupHold(0.17, 0.065), jugo: cupHold(0.085, 0.12),
+  pizza: { half: 0.13, drop: 0.12, tip: [0, -0.18, 0], rest: 0.5, bite: 1.25, deep: 0.08 }, zanahoria: { half: 0.09, drop: 0.12, tip: [0, -0.18, 0], rest: 0.5, bite: 1.25, deep: 0.08 }, queso: { half: 0.13, drop: 0.08, tip: [0, -0.15, 0], rest: 0.4, bite: 1.2, deep: 0.08 },
+  paleta: { half: 0.015, drop: -0.2, tip: [0, 0.1, -0.05], rest: 0, bite: -0.25, deep: 0.05 }, algodon: { half: 0.012, drop: -0.26, tip: [0, 0.06, -0.15], rest: 0, bite: -0.2, deep: 0.13 },
+  helado: { half: 0.05, drop: -0.14, tip: [0, 0.14, -0.08], rest: 0, bite: -0.25, deep: 0.09 }, cabritas: { half: 0.115, drop: -0.08, tip: [0, 0.09, -0.12], rest: 0, bite: -0.3, deep: 0.13 },
+  manzana: biteHold(0.15, 0.15, 0.02), sopaipilla: biteHold(0.18, 0.03, 0.12), galleta: biteHold(0.14, 0.03, 0.09), tostada: biteHold(0.17, 0.03, 0.12), choclo: { ...biteHold(0.24, 0.08), half: 0.25 }, brocheta: { ...biteHold(0.24, 0.06), half: 0.25 },
+};
+const holdOf = (id: SnackId): Hold => HOLDS[id] ?? biteHold(0.15, 0.09, 0.04);
+
 /** Segundos: mostrar lo servido, cada bocado y el último gesto de gusto. */
 const PACE = { calm: { show: 1.1, bite: 1.05, joy: 1.1 }, quick: { show: 0, bite: 0.26, joy: 0 } } as const;
 const ease = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
@@ -86,12 +97,15 @@ export class Meal {
   private lift = 0;
   private flight = 1;
   readonly drink: boolean; readonly hot: boolean; readonly crumb: number;
-  private start = new THREE.Vector3(); private hold = new THREE.Vector3();
+  private readonly hold: Hold;
+  private start = new THREE.Vector3();
   /** `from`: de dónde llega servido, en el mundo. `quick`: al paso, sin pararse. */
   constructor(private rig: HeroRig, readonly id: SnackId, private options: { from?: { x: number; y: number; z: number }; quick?: boolean; shadows?: boolean; after?: () => void } = {}) {
     this.made = buildSnack(id, options.shadows);
     this.drink = "drink" in SNACKS[id]; this.hot = HOT.has(id); this.crumb = SNACKS[id].crumb;
+    this.hold = holdOf(id);
     rig.root.add(this.made.group);
+    this.made.group.scale.setScalar(0.82);
     if (options.from) { rig.root.updateMatrixWorld(true); this.start.copy(options.from as THREE.Vector3); rig.root.worldToLocal(this.start); this.flight = 0; }
   }
   get quick() { return !!this.options.quick; }
@@ -113,19 +127,15 @@ export class Meal {
     this.flight = Math.min(1, this.flight + dt / 0.7);
     const chew = past > 0 && !joy && k > 0.4 ? Math.abs(Math.sin(this.time * 13)) : 0;
     if (!this.quick) {
-      const up = joy && this.drink ? 0.3 : 0;
-      const arm = joy ? -2.3 + Math.sin(this.time * 11) * 0.18 : -1.12 - this.lift * 0.62 - up;
-      rig.arm.rotation.set(arm, 0, joy ? 0.25 : -0.36); rig.armL.rotation.set(arm, 0, joy ? -0.25 : 0.36);
+      if (joy && !this.drink) { const cheer = -2.3 + Math.sin(this.time * 11) * 0.18; rig.arm.rotation.set(cheer, 0, 0.25); rig.armL.rotation.set(cheer, 0, -0.25); }
       rig.body.rotation.x += this.lift * (this.drink ? -0.16 : 0.1); rig.body.position.y += chew * 0.014;
       rig.body.rotation.z += past < 0 ? Math.sin(this.time * 5) * 0.03 : 0;
     }
-    // Entre las patas: del pecho a la boca. Las medidas son las del cuerpo, en local.
-    this.hold.set(0, 0.42 + this.lift * 0.17, 0.44 - this.lift * 0.09);
-    const fly = ease(this.flight);
-    made.group.position.lerpVectors(this.start, this.hold, this.flight < 1 ? fly : 1);
-    if (this.flight < 1) made.group.position.y += Math.sin(fly * Math.PI) * 0.4;
-    if (this.drink) made.group.rotation.x = -this.lift * 0.9;
-    else made.group.rotation.x = -0.25 - this.lift * 0.2;
+    // Entre las patas: del pecho a la boca de cada cual, y las patas siempre en su borde.
+    const { group } = made, fly = ease(this.flight);
+    carry(rig, group, this.hold, this.lift);
+    if (this.flight < 1) { group.position.lerpVectors(this.start, group.position, fly); group.position.y += Math.sin(fly * Math.PI) * 0.4; }
+    if (!joy || this.drink) grasp(rig, group, this.hold, this.flight < 1 ? fly : 1);
     made.group.visible = !joy || this.drink;
     return this.time >= this.length ? "end" : beat;
   }

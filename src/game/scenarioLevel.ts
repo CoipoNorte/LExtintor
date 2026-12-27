@@ -205,7 +205,7 @@ function insideRect(rect: Rect, x: number, z: number, margin: number) {
 const made = new Map<string, LevelDef>();
 /** El mapa sale siempre igual: se monta una vez y cada visita recibe su copia. */
 export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
-  const key = wing ? `${id}/${wing}` : id;
+  const key = (wing ? `${id}/${wing}` : id) + (siteOf(id)?.season?.() ?? "");
   let level = made.get(key);
   if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : addMetroGate(growScenarioLevel(id), id));
   return structuredClone(level);

@@ -58,6 +58,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Más arriba está la presa de Nube Oscura. Rodea la roca por la Cuesta del Arriero, a la izquierda, y saldrás al lago. Hay botes, aves y una señora que mide la nieve. Si suena la sirena, sal del cauce y sube.",
     "El Conejo Bombero lanza las oleadas: tableros sin mantención, aceite y pasto seco. Extintor BC para lo eléctrico, A para el pasto y K para la sartén. Hay cuatro encargos, y se pagan con gotas. De las que valen.",
   ] },
+  reserva: { host: "Don Azulino", steps: [
+    "¡Reserva de Araucarias, última parada! Soy Don Azulino. Este bus es el único que llega. Si algo se pone feo, vuelves aquí y nos vamos.",
+    "Los senderos son delgados a propósito: lo que no es sendero es alguien. Al poniente, los árboles de mil años. Al oriente, la laguna y la torre de humos.",
+    "Hay cuatro encargos: recoger basura, plantar piñones, colgar nidos y ajustar las tomas de agua. Se hacen sin apuro. El bosque tampoco lo tiene.",
+    "Y Pehuén tiene un desafío. Los focos nacen de uno en uno, cada vez más seguidos. Con nueve a la vez, el bosque se pierde. Lleva agua, saca animales, calma gente y moja todo bidón que veas.",
+  ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
     "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",

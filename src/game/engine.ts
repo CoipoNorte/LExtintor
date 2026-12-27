@@ -72,6 +72,8 @@ import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
 import { Incidents, INCIDENTS } from "./sites/incidents";
 import { GAGS, GagShow } from "./gags";
+import { AFTER_LOSS, Blaze, Brigade, GATE_Z, WHILE_CLOSED } from "./sites/reserveBlaze";
+import { loseReserve, reserveSeason, type Season } from "./sites/reserveState";
 import { MOMENT_EVERY, MOMENTS, WRONG_AGAIN, WRONG_JOKES } from "./sites/moments";
 import { TALES } from "./sites/corners";
 import { lifeVest } from "./critterShapes";
@@ -125,7 +127,7 @@ import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_R
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
 /** Paradas del bus de la playa. */
-const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora", "playa", "represa"] as const;
+const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora", "playa", "represa", "reserva"] as const;
 import { PAD_TYPES } from "./sites/downtownFurniture";
 import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
@@ -1309,6 +1311,7 @@ export class GameEngine {
   }
   private goalName(): string | null {
     if (this.site?.beacon()) return "Hay una avería: arréglala antes de que crezca.";
+    if (this.blaze) return this.blaze.tracker;
     if (this.incidents?.tracker) return this.incidents.tracker;
     const task = !this.scenarioWaveActive && this.care?.task;
     if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
@@ -1383,6 +1386,7 @@ export class GameEngine {
     this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null; this.winding = null; this.actor?.rest();
     this.care?.dispose();
     this.incidents?.dispose(); this.incidents = null;
+    this.blaze?.dispose(); this.blaze = null; this.brigade?.dispose(); this.brigade = null; this.season = null;
     this.gag?.dispose(); this.gag = null;
     this.care = this.buddy = null;
     this.cast = null;
@@ -4120,6 +4124,97 @@ export class GameEngine {
     crowd.forEach(({ n }) => { n.habit?.play(now.gesture); });
     crowd.slice(0, now.lines.length).forEach(({ n }, i) => this.murmur(n, now.lines[i], true, 2.4 + now.lines[i].length * 0.05));
   }
+  /** La Reserva: el desafío de los nueve focos y lo que pasa después de perder. */
+  private blaze: Blaze | null = null;
+  private brigade: Brigade | null = null;
+  private season: Season | null = null;
+  private retreat: "none" | "scene" | "talk" = "none";
+  private gateTold = 0;
+  private blazeSign = (i: number, text: string | null, x: number, y: number, z: number) => {
+    let el = this.gagSigns[i];
+    if (!text) { el?.remove(); this.gagSigns[i] = null; return; }
+    if (!el) { el = document.createElement("div"); el.className = "npc-emote is-alarm"; el.setAttribute("aria-hidden", "true"); el.append(document.createElement("b")); this.overlay.appendChild(el); this.gagSigns[i] = el; }
+    if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
+    const p = this.project(x, y, z);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+  };
+  private get reserveKit() {
+    return {
+      group: this.actorsGroup, builder: this.builder, mobile: this.mobile, player: this.player,
+      puff: (x: number, y: number, z: number, color: number, size: number) => this.puffs.spawn(x, y, z, rand(-0.3, 0.3), rand(0.5, 1.5), rand(-0.3, 0.3), 1.1 + size, color, size * 0.4, size * 1.5, 0.5),
+    };
+  }
+  private reserveOptions() {
+    if (this.scenarioId !== "reserva" || this.season !== "green" || this.fires.length || this.scenarioTimedOut || Math.hypot(this.player.x - 3.8, this.player.z - 51) > 2.2) return [];
+    return [{ id: "blaze-start", label: "Desafío: nueve focos", name: "Desafío", x: 3.8, z: 51, run: () => this.startBlaze() }];
+  }
+  private startBlaze() {
+    if (this.blaze) return;
+    this.gag?.dispose(); this.gag = null; this.tale = null;
+    this.setExtinguisher("A");
+    this.callbacks.onToast("Agua lista. Los focos nacen de uno en uno: que nunca haya nueve.", "fire");
+    this.blaze = new Blaze({
+      ...this.reserveKit, spawns: () => this.level.spawns, burning: (id) => this.fires.some((f) => f.id === id), fires: () => this.fires.length,
+      ignite: (spawn) => { this.addFire(spawn, -0.3); this.emitHud(); },
+      free: (x, z) => (this.blocked(x, z, 0.5) ? this.nav?.nearestFree(x, z) ?? null : { x, z }),
+      sign: this.blazeSign,
+      toast: (text, kind) => this.callbacks.onToast(text, kind),
+      reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); },
+      sound: (name, volume) => audio.sfx(name, volume),
+      lose: () => this.loseBlaze(),
+      win: (saved, points) => {
+        this.scenarioPoints += 150; this.score += 150; this.saveScenarioProgress();
+        audio.sfx("clear");
+        this.openScenarioDialogue(this.npcs.find((n) => n.name === "Pehuén") ?? null, "Pehuén", `Se acabó. El bosque está en pie. ${saved ? `Ayudaste a ${saved} y sumaste ${points + 150} puntos.` : "Sumaste 150 puntos."} Voy a tocar el silbato una vez, de pura alegría.`, [{ id: "close", label: "¡Lo logramos!" }]);
+      },
+    });
+  }
+  /** Se perdió: retirada, carros de la 19 y la 33, y la Reserva cerrada. */
+  private loseBlaze() {
+    loseReserve();
+    this.fires = []; this.targetFire = null;
+    this.resetInput();
+    Object.assign(this.player, { x: 0, z: 52, vx: 0, vz: 0, facing: Math.PI });
+    this.brigade?.dispose();
+    this.brigade = new Brigade(this.reserveKit, "arrive");
+    this.retreat = "scene";
+    audio.sfx("boom", 0.7);
+    this.runFade(true);
+    this.saveScenarioProgress();
+    this.flight = new Flight("retreat", [], [
+      { at: 0, eye: [-16, 13, 50], look: [2, 3, 22] }, { at: 0.36, eye: [-9, 5, 56], look: [4, 1.4, 46] }, { at: 0.7, eye: [6, 3.4, 58], look: [0, 1, 46] }, { at: 1, eye: [1.8, 2, 56], look: [0, 0.8, 51.6] },
+    ]);
+    this.emitHud();
+  }
+  private updateReserve(dt: number) {
+    if (this.blaze && !this.blaze.update(dt, this.simTime)) { this.blaze.dispose(); this.blaze = null; }
+    if (this.blaze) return;
+    if (this.retreat === "scene" && !this.flight) {
+      this.retreat = "talk";
+      const [[nurse, care], [captain, words]] = AFTER_LOSS;
+      this.openScenarioDialogue(null, nurse, care, [{ id: "reserve:captain", label: "Gracias…" }]);
+      this.reserveNext = () => this.openScenarioDialogue(null, captain, words, [{ id: "reserve:end", label: "Volveré a plantar" }]);
+      return;
+    }
+    if (this.retreat === "talk") { this.brigade?.update(dt, this.simTime); if (!this.scenarioDialogue) { this.retreat = "none"; this.reloadReserve(); } return; }
+    const now = reserveSeason();
+    if (this.season === null) {
+      this.season = now;
+      if (now !== "green") { this.brigade?.dispose(); this.brigade = new Brigade(this.reserveKit, now === "closed" ? "hold" : "plant"); this.callbacks.onToast(now === "closed" ? WHILE_CLOSED[0] : "Volvió la gente del Forestal: están replantando. Mira por dónde pisas.", "info"); }
+    } else if (now !== this.season && !this.inDialogue && !this.fires.length) { this.reloadReserve(); return; }
+    this.brigade?.update(dt, this.simTime);
+    if (now === "closed" && this.player.z < GATE_Z) {
+      this.player.z = GATE_Z; this.player.vz = Math.max(0, this.player.vz);
+      if (this.simTime - this.gateTold > 5) { this.gateTold = this.simTime; this.callbacks.onToast(WHILE_CLOSED[1 + Math.floor(Math.random() * 2)], "fire"); }
+    }
+  }
+  private reserveNext: (() => void) | null = null;
+  /** El mapa cambia de estado: se monta otra vez tras el telón. */
+  private reloadReserve() {
+    const def = getScenario("reserva")!;
+    this.season = reserveSeason();
+    this.veil.cover(def.name, () => { this.saveScenarioProgress(); this.callbacks.onTravel?.("reserva", this.visitInfo(def)); });
+  }
   /** Gag mudo al fondo. Nadie lo pidió. */
   private gag: GagShow | null = null;
   private gagWait = 45;
@@ -4897,9 +4992,9 @@ export class GameEngine {
   /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
   private takeBus() {
     if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) { this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const line = this.scenarioId === "playa" || this.scenarioId === "represa";
-    this.openScenarioDialogue(null, "Parada de bus", line ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. El otro sube al cajón del Puelche: prado, molinos y lago. ¿Subes?", [
-      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }]),
+    const line = this.scenarioId === "playa" || this.scenarioId === "represa" || this.scenarioId === "reserva";
+    this.openScenarioDialogue(null, "Parada de bus", line ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche: prado, molinos y lago. Y el azul llega a la Reserva, donde viven las araucarias. ¿Subes?", [
+      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }, { id: "bus:reserva", label: "Bus azul: la Reserva" }]),
       { id: "close", label: "Ahora no" },
     ]);
     this.scenarioDialogue!.role = "Línea Costanera";
@@ -5497,6 +5592,7 @@ export class GameEngine {
     }
     if (optionId.startsWith("eat:")) { if (npc) this.serve(npc, Number(optionId.slice(4))); return; }
     if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.emitHud(); return; }
+    if (optionId.startsWith("reserve:")) { const next = this.reserveNext; this.reserveNext = null; this.closeScenarioDialogue(); next?.(); this.emitHud(); return; }
     if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId.startsWith("nimbo:")) { this.talkToNimbo(optionId); return; }
     if (optionId !== "close" && !npc) return;
@@ -7120,6 +7216,8 @@ export class GameEngine {
     if (this.place !== this.home) return;
     this.traffic?.update(dt);
     this.updateIncidents(dt);
+    if (this.scenarioId === "reserva") this.updateReserve(dt);
+    if (this.blaze) return;
     this.updateGag(dt);
     this.updateTale(dt);
     this.updateMoment(dt);
@@ -8148,7 +8246,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" || id === "reserva" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
     this.jot({ kind: "zone", id });
@@ -8825,6 +8923,7 @@ export class GameEngine {
       else {
         const { time } = this.flight;
         this.flight.update(dt);
+        if (this.retreat === "scene") { this.brigade?.update(dt, this.simTime); if (Math.random() < dt * 9) this.reserveKit.puff(this.player.x, 1, this.player.z, 0x5a5450, 0.3); }
         if (this.flight.kind === "home") this.tickWorks(time, this.flight.time);
         if (this.flight.done) this.skipFlight();
       }
@@ -10033,6 +10132,7 @@ export class GameEngine {
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
     this.poseGesture(dt, t);
     this.updateMeal(dt);
+    this.office?.grip(this.rig); this.camp?.grip(this.rig);
     if (this.lounge?.pose === "stretch") {
       // Brazos arriba, a un lado, al otro y toque de puntas.
       const p = this.lounge.time, up = Math.min(1, p * 2), fold = Math.max(0, Math.sin((p - 4.2) * 1.2)) * (p > 4.2 ? 1 : 0);
@@ -11385,7 +11485,7 @@ export class GameEngine {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? []), ...(this.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
-    for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.incidents?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
+    for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.blaze ? this.blaze.options() : [...this.incidents?.options() ?? [], ...this.reserveOptions()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
@@ -11723,7 +11823,7 @@ export class GameEngine {
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
       waypoint: this.waypoint,
-      goal: this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.care?.beacon() ?? null) : this.scenarioId ? (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.field.beacon ?? this.quests.beacon ?? null : null,
+      goal: this.site ? this.blaze ? this.blaze.beacon : this.site.beacon() ?? (this.scenarioWaveActive ? null : (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.care?.beacon() ?? null) : this.scenarioId ? (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.field.beacon ?? this.quests.beacon ?? null : null,
       goalName: this.goalName(),
       playerFacing: this.player.facing,
       viewFacing: this.chasing ? Math.atan2(this.cameraDir.x, this.cameraDir.z) : Math.PI * 1.25,

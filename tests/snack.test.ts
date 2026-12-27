@@ -2,8 +2,10 @@ import { expect, it } from "vitest";
 import { SNACKS, buildSnack, type SnackId } from "../src/game/snack";
 import { MENUS, STANDS, standFolk } from "../src/game/sites/vendors";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import type { SectorId } from "../src/game/sites/venueLooks";
 import type { ScenarioId } from "../src/game/scenarios";
 import { siteOf } from "../src/game/sites";
+import { STORY_CORNERS } from "../src/game/sites/cornersStory";
 
 it("cada plato se ve: tiene cuatro bocados, o es una bebida", () => {
   for (const id of Object.keys(SNACKS) as SnackId[]) {
@@ -22,6 +24,8 @@ it("cada carrito tiene quien lo atienda, con carta, y está en su mapa", () => {
       expect(folk.filter((f) => f.name === who.name), who.name).toHaveLength(1);
       expect(level.furniture.some((f) => f.kind === "snackcart" && f.x === cart[1] && f.z === cart[2]), `carrito de ${who.name}`).toBe(true);
     }
-    expect(standFolk(zone).length).toBe(level.furniture.filter((f) => f.kind === "snackcart").length);
+    // Los carritos de las plazuelas los llevan sus propios vecinos.
+    const tales = (STORY_CORNERS[zone as SectorId] ?? []).flatMap((c) => c.pieces ?? []).filter(([kind]) => kind === "snackcart").length;
+    expect(standFolk(zone).length + tales).toBe(level.furniture.filter((f) => f.kind === "snackcart").length);
   }
 });

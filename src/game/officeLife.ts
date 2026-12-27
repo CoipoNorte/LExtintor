@@ -1,4 +1,5 @@
-import * as THREE from "three";
+import * as THREE from "three";import { carry, cupHold, grasp, type Hold, type Holder } from "./grip";
+
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { AudioEngine } from "./audio";
 import type { FxLayer } from "./fx";
@@ -469,6 +470,19 @@ export class OfficeLife {
     if (time >= (kind === "tower" ? TOWER_PLAYS[item.kind].span : SPAN[kind])) { if (this.seat) this.leave(); else this.stop(); }
   }
 
+  /** Con el cuerpo ya animado: la taza o el bocado, entre las patas. */
+  grip(rig: Holder) {
+    const { food, spot, time } = this;
+    if (!food || !spot) return;
+    if (spot.kind === "coffee") {
+      const c = (time - 0.8) % 1.9 / 1.9, k = time < 0.8 ? 0 : Math.sin(Math.min(1, c / 0.72) * Math.PI);
+      const hold = cupHold(0.075, 0.06);
+      carry(rig, food, hold, k * k * (3 - 2 * k)); grasp(rig, food, hold);
+    } else if (spot.kind === "cookie" && time > 0.5 || spot.kind === "cook" && time > 3.1) {
+      const wide = spot.kind === "cook" ? 0.15 : 0.085, hold: Hold = { half: wide, drop: 0, tip: [0, 0.02, -wide], rest: 0.5, bite: 0.5, deep: 0.05 };
+      carry(rig, food, hold, 0.86 + Math.sin(time * 9) * 0.06); grasp(rig, food, hold);
+    }
+  }
   private bite(dt: number, height: number) {
     const { player } = this.host;
     if (!this.food) return;

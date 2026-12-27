@@ -1,3 +1,6 @@
+import { RESERVE_HOST, RESERVE_VISITORS } from "./reserveCast";
+import { reserveSeason } from "./reserveState";
+import { generateReserve, reserveGround, RESERVE_OUT, RESERVE_YARD } from "./reserveWorld";
 import { standFolk } from "./vendors";
 import type { LevelDef } from "../level";
 import type { ScenarioDef, ScenarioId } from "../scenarios";
@@ -47,6 +50,8 @@ export interface SiteDef {
   music: "road" | "diner" | "servers" | "foundry";
   /** Luz de atardecer, fría de máquinas o, sin nada, la de siempre. */
   light?: "dusk" | "cold";
+  /** Estado cambiante del mapa: con cada uno se monta de nuevo. */
+  season?: () => string;
   /** Techo que se ve al jugar desde dentro: nave con lucernarios, normal o alta. */
   roof?: "hall" | "foundry";
   /** Terreno, vecindario y cuidados de alrededor. */
@@ -98,6 +103,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   },
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
   represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: {} },
+  reserva: { generate: generateReserve, get ground() { return reserveGround(reserveSeason()); }, plan: RESERVE_YARD, folk: [RESERVE_HOST], visitors: RESERVE_VISITORS, music: "road", out: RESERVE_OUT, wings: {}, season: reserveSeason },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
     wings: { ...shops("fundidora", FOUNDRY_VISITORS), nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },

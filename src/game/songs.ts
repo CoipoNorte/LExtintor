@@ -57,6 +57,10 @@ export const SONGS: readonly Song[] = [
     chords: ["G", "Em", "C", "D", "G", "Em", "Am", "D", "C", "G", "Am", "Em", "C", "G", "D", "G"],
     melody: ["D5:1 G5:1 A5:1", "B5:2 G5:1", "E5:1 G5:1 E5:1", "D5:3", "D5:1 G5:1 A5:1", "B5:1 A5:1 G5:1", "A5:1 G5:1 E5:1", "F#5:3", "G5:2 E5:1", "D5:2 B4:1", "C5:1 E5:1 A5:1", "G5:3", "E5:1 G5:1 E5:1", "D5:1 B4:1 G4:1", "A4:1 B4:1 D5:1", "G4:3"],
     words: ["Nace en la nieve chiquito,", "baja cantando después.", "Riega el maíz y el molino,", "moja a los niños los pies.", "Nadie le puso cerrojo,", "nadie le quiera poner;", "agua que tiene un dueño", "ya no me calma la sed."] },
+  { id: "pehuenal", zone: "reserva", title: "Mil inviernos", by: "Reserva de Araucarias", bpm: 84, bar: 3, mood: "Lenta, como crece un árbol.",
+    chords: ["Am", "Em", "F", "C", "Am", "G", "F", "Em", "C", "G", "Am", "Em", "F", "C", "G", "Am"],
+    melody: ["A4:1 C5:1 E5:1", "G5:2 E5:1", "F5:1 E5:1 C5:1", "E5:3", "A4:1 C5:1 E5:1", "D5:2 B4:1", "C5:1 A4:1 C5:1", "B4:3", "E5:2 G5:1", "D5:2 G5:1", "E5:1 C5:1 A4:1", "B4:3", "F5:2 A5:1", "G5:1 E5:1 C5:1", "D5:1 B4:1 G4:1", "A4:3"],
+    words: ["Mil inviernos en la rama,", "mil veranos sin caer.", "Dame un poco de tu calma,", "yo te cuido hasta crecer.", "Un piñón cabe en la mano,", "un bosque cabe en él;", "camina lento, mi hermano,", "que todo tarda en volver."] },
   // Raíces: folclor. Lo ajeno es de dominio público; los homenajes son piezas propias y no citan a nadie.
   { id: "condor", shelf: "Raíces", hand: "huayno", title: "El cóndor pasa", by: "Daniel Alomía Robles", bpm: 88, bar: 4, mood: "Zarzuela peruana de 1913, en arreglo libre. Ya es de todo el mundo.",
     chords: ["N", "Am", "C", "Am", "C", "F", "C", "Em", "Am", "F", "C", "Em", "Am", "Am"],

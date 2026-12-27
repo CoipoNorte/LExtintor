@@ -108,6 +108,13 @@ function roots(b: Builder, g: THREE.Object3D, r: number, color: string, count = 
 /** Araucaria: tronco recto de corteza en placas y un paraguas de brazos en lo alto. */
 export function buildAraucaria(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll) {
   const r = f.w * 0.36;
+  if (f.variant === 9) {
+    // Quemada: el fuste negro, unos muñones y, si se mira bien, un brote.
+    b.taper(g, 0, f.h * 0.4, 0, r, r * 0.4, f.h * 0.8, "#2f2a28", 9);
+    for (let i = 0; i < 6; i++) { const a = i * 1.3 + roll(i), y = f.h * (0.5 + i * 0.05); lean(b.taper(g, Math.cos(a) * 0.35, y, Math.sin(a) * 0.35, 0.07, 0.03, 0.7, i % 2 ? "#3a3431" : "#262220", 5), a, 1.2); }
+    b.cylinder(g, 0, 0.02, 0, r * 2.4, 0.03, "#4a4440"); b.sphere(g, r * 0.9, 0.3, r * 0.5, 0.09, "#7fb158", 0.8);
+    return;
+  }
   b.taper(g, 0, f.h * 0.46, 0, r, r * 0.55, f.h * 0.92, "#7c6a5c", 11);
   for (let i = 0; i < 15; i++) {
     const y = 0.5 + i * f.h * 0.045;

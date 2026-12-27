@@ -1,5 +1,6 @@
 import type { Bottle, Dress, Hat } from "./wardrobe";
 import * as THREE from "three";
+import { loosen, reach } from "./grip";
 import { RELIEF_GLSL } from "./look/relief";
 import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -41,6 +42,9 @@ export interface RatRig {
   /** Pata izquierda y espalda, para llevar otras cosas. */
   hand: THREE.Object3D;
   back: THREE.Object3D;
+  /** Boca y centro de cada pata, para sujetar lo que se come. */
+  lips: THREE.Object3D;
+  paws: readonly [THREE.Vector3, THREE.Vector3];
   /** Enseña o guarda el extintor entero. */
   gear: (on: boolean) => void;
   dispose: () => void;
@@ -615,6 +619,7 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
   const back = new THREE.Object3D();
   back.position.set(0, 0.36, -0.3);
   body.add(back);
+  const paws = [new THREE.Vector3(0.04, -0.1, 0.17), new THREE.Vector3(-0.055, -0.18, 0.058)] as const;
 
   // --- head
   const head = new THREE.Group();
@@ -626,6 +631,9 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
   headKit.paint(carvedHead({ ...BASE_LOOK, species: kin, fur: P.fur, light: P.furLight, mark: P.mark }), new THREE.Matrix4().compose(new THREE.Vector3(0, -0.665 * size, 0), new THREE.Quaternion(), new THREE.Vector3(size, size, size)));
   /** Punto de la cara: en altura desde el centro de la cabeza. */
   const face = (x: number, y: number, lift = 0): [number, number, number] => [x, y, carvedDepth(kin, x / size, y / size + 0.665) * size + lift];
+  const lips = new THREE.Object3D();
+  lips.position.set(...face(0, -0.092));
+  head.add(lips);
   // Mechones de la quijada.
   for (const sx of [-1, 1]) for (const [x, y, z, len, fall] of [[0.226, -0.088, 0.02, 0.085, 2.2], [0.232, -0.045, -0.005, 0.075, 1.8], [0.2, -0.125, 0.03, 0.075, 2.6]]) headKit.add(geo.tuft, P.fur, [sx * x, y, z], [0.05, len, 0.03], [0.12, 0, -sx * fall]);
   const fineKit = new Kit(); // sin contorno: nariz, boca, dientes, bigotes y rubor
@@ -784,6 +792,8 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
     arm,
     armL,
     nozzleTip,
+    lips,
+    paws,
     hand,
     back,
     gear: (on) => { gear.visible = nozzle.visible = on; },
@@ -945,6 +955,7 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   const follow = Math.min(1, dt * (pose.eating ? 30 : 20));
   for (const key of Object.keys(goal) as Array<keyof typeof goal>) arms[key] += (goal[key] - arms[key]) * follow;
   const tremor = pose.heat ? Math.sin(t * 52) * 0.035 : 0;
+  loosen(rig.arm, rig.armL, 0.207);
   rig.arm.position.y = arms.lift;
   rig.arm.rotation.set(
     arms.x + tremor + (pose.spraying ? Math.sin(t * 46) * 0.05 : 0),
@@ -954,6 +965,13 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   rig.armL.position.y = arms.lift;
   rig.armL.rotation.set(arms.left - tremor + (pose.spraying ? Math.sin(t * 46) * 0.04 : 0), 0, arms.leftOut);
 
+  if (pose.eating) {
+    // Las dos patas en la boca, siguiendo a la cabeza.
+    rig.body.updateWorldMatrix(true, false); rig.lips.updateWorldMatrix(true, false);
+    const at = rig.body.worldToLocal(rig.lips.getWorldPosition(new THREE.Vector3()));
+    const { y, z } = at, nib = Math.sin(t * 19) * 0.01;
+    for (const side of [1, -1]) reach(side > 0 ? rig.arm : rig.armL, rig.paws[side > 0 ? 0 : 1], side, at.set(side * 0.07, y - 0.045 + nib * side, z + 0.03));
+  }
   const markerMat = rig.marker.material as THREE.MeshBasicMaterial;
   markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;
   rig.marker.scale.setScalar(1 + Math.sin(t * 3) * 0.04);

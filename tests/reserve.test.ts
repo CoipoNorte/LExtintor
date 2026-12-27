@@ -1,0 +1,41 @@
+import "../src/game/sites";
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { Builder } from "../src/game/builder";
+import type { SpawnPoint } from "../src/game/level";
+import { Blaze, BLAZE, Brigade, pace, type BlazeHost } from "../src/game/sites/reserveBlaze";
+import { CLOSED, REGROW, seasonAt } from "../src/game/sites/reserveState";
+import { GIANTS, TINDER } from "../src/game/sites/reserveWorld";
+
+const spawns = TINDER.map(([x, z], i): SpawnPoint => ({ x, y: 0.5, z, room: 0, roomName: "", objectName: "", furnitureId: `s${i}`, fireType: "A" }));
+function world() {
+  const lit = new Set<string>(), out = { lost: 0, won: 0, rewards: [] as string[] };
+  const host: BlazeHost = {
+    group: new THREE.Group(), builder: new Builder(true), mobile: true, player: { x: 0, z: 20 }, spawns: () => spawns, burning: (id) => lit.has(id), fires: () => lit.size, ignite: (s) => { lit.add(s.furnitureId); },
+    free: (x, z) => ({ x, z }), sign: () => {}, toast: () => {}, reward: (_t, note) => { out.rewards.push(note); }, sound: () => {}, puff: () => {}, lose: () => { out.lost++; }, win: () => { out.won++; },
+  };
+  return { host, lit, out };
+}
+describe("Reserva de Araucarias", () => {
+  it("hay gigantes y ramas secas de sobra", () => { expect(GIANTS.length).toBeGreaterThan(35); expect(TINDER.length).toBeGreaterThan(18); });
+  it("cruzarse de patas pierde el bosque con nueve focos, una sola vez", () => {
+    const { host, lit, out } = world(); const blaze = new Blaze(host, () => 0.5);
+    let time = 0; while (blaze.update(0.1, time)) time += 0.1;
+    expect(lit.size).toBe(BLAZE.limit); expect(out).toMatchObject({ lost: 1, won: 0 }); expect(time).toBeGreaterThan(35); expect(blaze.update(0.1, time)).toBe(false);
+  });
+  it("apagando a buen ritmo se resiste y se gana, ayudando por el camino", () => {
+    const { host, lit, out } = world(); const blaze = new Blaze(host, () => 0.5);
+    let time = 0, rest = 0;
+    while (blaze.update(0.1, time) && time < 400) { time += 0.1; rest += 0.1; if (rest > 3.2 && lit.size) { rest = 0; lit.delete([...lit][0]); } const b = blaze.beacon; if (b) { Object.assign(host.player, b); blaze.options()[0]?.run(); } }
+    expect(out).toMatchObject({ lost: 0, won: 1 }); expect(out.rewards.length).toBeGreaterThan(6); expect(out.rewards).toContain("¡Bidón mojado!");
+    blaze.dispose();
+  });
+  it("cada vez más seguidos", () => { expect(pace(0)).toBe(BLAZE.first); expect(pace(BLAZE.span)).toBeCloseTo(BLAZE.last); expect(pace(100)).toBeLessThan(pace(50)); });
+  it("dos minutos cerrada, dos replantando y vuelve a ser verde", () => {
+    const s = (sec: number) => seasonAt(1000, 1000 + sec * 1000);
+    expect([s(0), s(CLOSED - 1), s(CLOSED + 1), s(CLOSED + REGROW - 1), s(CLOSED + REGROW + 1), seasonAt(0, 5e9)]).toEqual(["closed", "closed", "regrow", "regrow", "green", "green"]);
+  });
+  it("las brigadas y los voluntarios se montan, trabajan y se recogen", () => {
+    for (const mode of ["arrive", "hold", "plant"] as const) { const { host } = world(); const b = new Brigade(host, mode); expect(host.group.children.length).toBeGreaterThan(4); for (let i = 0; i < 300; i++) b.update(0.05, i * 0.05); b.dispose(); expect(host.group.children.length).toBe(0); }
+  });
+});

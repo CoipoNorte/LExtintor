@@ -11,6 +11,7 @@ import { BUU_FLORAL, BUU_LOOK, BUU_SHEET, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CRE
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
+import { PEHUEN_LOOK } from "./sites/reserveCast";
 import { TOTORA_LOOK } from "./sites/gasOutskirts";
 import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type MouseColorId, type RatPose } from "./rat";
 
@@ -18,10 +19,10 @@ import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "felipe" | "felipe-taller" | "chispin"
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "felipe-taller" | "chispin"
   | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "felipe" | "chispin";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "chispin";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -145,6 +146,11 @@ HEROES.push({
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Sabor a mar. Con un poco de arena, claro." }, color: "#e2574a",
 });
 HEROES.push({
+  id: "pehuen", who: "pehuen", outfit: "Chaleco de guardaparque", kind: "fox", name: "Pehuén", title: "Guardaparque de la Reserva",
+  about: "Mara de pocas palabras y mucho silbato. Conoce cada araucaria y ellas, creo, también.", unlock: "Completa los cuatro encargos de la Reserva y habla con Pehuén.", from: { map: "Reserva", how: "Al completar los cuatro encargos de la Reserva." },
+  treat: { one: "¡Piñón!", eaten: "¡Piñón comido!", finale: "¡Piñones gigantes!", finaleSub: "Tostados. Tardaron dos años, valió la pena." }, color: "#4f6f3a",
+});
+HEROES.push({
   id: "nevada", who: "nevada", outfit: "Chaleco de cordillera", kind: "fox", name: "Nevada", title: "Guardiana de la nieve",
   about: "Vizcacha que mide la nieve a ojo y acierta. Sube cerros sin apuro y los baja igual.", unlock: "Completa los cuatro encargos de la Represa y habla con Don Canelo.", from: { map: "Represa", how: "Al completar los cuatro encargos de la Represa." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Nieve con miel de quillay. Receta de abuela." }, color: "#2f7fa8",
@@ -194,6 +200,9 @@ export interface HeroRig {
   marker: THREE.Mesh;
   /** Cola, de la base a la punta. `loose`: nadie más la mueve hueso a hueso. */
   bones: THREE.Object3D[];
+  /** Boca y centro de cada pata, para sujetar lo que se come. */
+  lips: THREE.Object3D;
+  paws: readonly [THREE.Vector3, THREE.Vector3];
   loose: boolean;
   setExtinguisher: (type: ExtinguisherType) => void;
   /** `pace` es la velocidad real en m/s; `pose.speed`, la misma de 0 a 1. */
@@ -290,6 +299,9 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
   const hand = new THREE.Object3D();
   hand.position.set(0, -0.26, 0);
   rig.armL.add(hand);
+  const lips = new THREE.Object3D();
+  lips.position.copy(rig.mouth.position);
+  rig.mouth.parent!.add(lips);
   const back = new THREE.Object3D();
   back.position.set(0, 0.38, -0.32);
   rig.body.add(back);
@@ -311,6 +323,8 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
     armL: rig.armL,
     hand,
     back,
+    lips,
+    paws: [new THREE.Vector3(0, -0.185, 0.01), new THREE.Vector3(0, -0.185, 0.01)],
     gear: kit.show,
     bones: rig.tail,
     loose: false,
@@ -363,6 +377,7 @@ function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "pepino") return createCritterHero(mobile, id, PEPINO_LOOK);
   if (id === "tronco-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, outfit: "vest", cloth: "#3fae8c", trim: "#fff3dc", head: "explorer", headColor: "#d9c08a", gear: ["satchel", "glasses"] });
   if (id === "merken") return createCritterHero(mobile, id, MERKEN_LOOK);
+  if (id === "pehuen") return createCritterHero(mobile, id, PEHUEN_LOOK);
   if (id === "nevada") return createCritterHero(mobile, id, NEVADA_LOOK);
   if (id === "marejada") return createCritterHero(mobile, id, MAREJADA_LOOK);
   if (id === "nebula") return createCritterHero(mobile, id, NEBULA_LOOK);

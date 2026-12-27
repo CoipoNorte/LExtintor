@@ -4,6 +4,7 @@ import {
   DARK, NOSE, PINK, arc, band, belly, bib, box, capsule, colorize, cone, dome, dot, drum, merge, openTorso, piece, piping, ring, round, smile, sphere, spike, toe, torso, transform, ear3,
   type Add, type V3,
 } from "./critterShapes";
+import { loosen, reach } from "./grip";
 import { carvedDepth, carvedHead, type Carved } from "./look/sculpt";
 import { CREW_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
 
@@ -48,6 +49,7 @@ const NECK = 0.46;
 
 const SHOULDER = { x: 0.19, y: 0.42, z: 0.02 };
 
+const PAW = new THREE.Vector3(0, -0.185, 0.01), MUNCH = new THREE.Vector3();
 /** Postura de reposo del brazo: giro adelante (x) y hacia fuera (z). */
 function restArm(holding: RabbitRig["holding"], side: number): [number, number] {
   if (holding === "eyes") return [-2.25, side * -0.35];
@@ -86,14 +88,19 @@ function addFace(add: Add, eye: Add, fine: Add, l: RabbitLook) {
       fine(box, "#fffdf6", [sx * 0.0115, 0.582, skin(0, 0.59) + 0.004], [0.021, 0.022, 0.009]);
       fine(dot, "#fffdf6", [sx * 0.0115, 0.571, skin(0, 0.59) + 0.004], [0.0105, 0.012, 0.0048]);
     }
+  } else if (l.outfit === "sheet") {
+    // Bajo la sábana todas las cabezas son iguales: redondas, y con una boquita.
+    const { skull } = anatomy(l);
+    add(round, l.fur, [0, skull.y, skull.z], skull.r);
+    fine(smile, "#8d7f9c", [0, 0.6, skin(0, 0.6) + 0.002], [0.022, 0.016, 0.012], [0, 0, Math.PI]);
   } else addAnimalFace(add, fine, l);
   if (l.marking === "spots" && !l.species) add(sphere, l.mark, [0.1, 0.26, -0.12], [0.1, 0.1, 0.09]);
   // Rubor: apenas un tono más cálido que el pelaje, plano sobre la piel.
-  const blush = `#${new THREE.Color(l.fur).lerp(new THREE.Color(PINK), 0.42).getHexString()}`;
+  const blush = `#${new THREE.Color(l.fur).lerp(new THREE.Color(PINK), 0.55).getHexString()}`;
   for (const sx of [-1, 1]) {
-    if (rabbit || l.species === "mouse" || l.species === "vizcacha" || l.species === "chinchilla") {
+    if (l.species !== "komodo" && l.species !== "owl" && l.species !== "goat" || l.outfit === "sheet") {
       const cx = sx * 0.148;
-      fine(dot, blush, [cx, 0.632, skin(cx, 0.632) - 0.004], [0.026, 0.014, 0.008], [0, sx * 0.72, 0]);
+      fine(dot, blush, [cx, 0.632, skin(cx, 0.632) - 0.004], [0.033, 0.02, 0.008], [0, sx * 0.72, 0]);
     }
     if (l.gear.includes("freckles")) for (const [fx, fy] of [[0.125, 0.646], [0.152, 0.652], [0.138, 0.63]]) fine(dot, l.mark, [sx * fx, fy, skin(fx, fy) + 0.002], [0.006, 0.006, 0.005]);
     const x = sx * at.x;
@@ -126,8 +133,8 @@ function addEye(add: Add, eye: Add, l: RabbitLook, sx: number, x: number, y: num
     add(box, l.mark, [x * 0.97, y + 0.04, z + 0.008], [0.066, 0.014, 0.022], [-0.1, turn, sx * 0.3]);
     return;
   }
-  eye(dot, "#ffffff", [x + 0.007, y - EYE_Y + 0.011 * big, z + 0.011], [0.0075 * big, 0.0085 * big, 0.004]);
-  eye(dot, "#e8dcd0", [x - 0.006, y - EYE_Y - 0.013 * big, z + 0.01], [0.0036 * big, 0.004 * big, 0.003]);
+  eye(dot, "#ffffff", [x + 0.007, y - EYE_Y + 0.011 * big, z + 0.011], [0.0092 * big, 0.0108 * big, 0.004]);
+  eye(dot, "#e8dcd0", [x - 0.006, y - EYE_Y - 0.013 * big, z + 0.01], [0.0044 * big, 0.005 * big, 0.003]);
   if (l.eyes === "sly") add(box, l.fur, [x, y + 0.026, z + 0.004], [0.062, 0.02, 0.026], [-0.15, turn, sx * 0.2]);
   if (l.eyes === "lashes") add(box, DARK, [x + sx * 0.024, y + 0.022, z - 0.002], [0.024, 0.007, 0.008], [0, sx * 0.6, sx * 0.55]);
 }
@@ -552,7 +559,7 @@ function handParts(l: RabbitLook, side: number, paw: string): THREE.BufferGeomet
     piece(sphere, l.mark, [0, -0.19, 0.012], [0.046, 0.072, 0.024], [0.2, 0, side * -0.12]),
     ...[-1, 0, 1].map((i) => piece(dot, "#2f2624", [i * 0.018, -0.232 + Math.abs(i) * 0.008, 0.03], [0.006, 0.01, 0.005])),
   ];
-  if (l.species === "owl") {
+  if (l.species === "owl" && l.outfit !== "sheet") {
     // Tres capas de plumas, del hombro a las remeras barradas.
     const list = [piece(sphere, l.trim, [side * 0.012, -0.05, -0.006], [0.05, 0.092, 0.062]), piece(sphere, l.fur, [side * -0.004, -0.165, 0.012], [0.04, 0.042, 0.042])];
     for (let i = 0; i < 4; i++) {
@@ -873,8 +880,11 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   const goal = [...arm(-1, s), ...arm(1, -s)];
   const follow = Math.min(1, dt * 13);
   for (let i = 0; i < 4; i++) rig.pose[i] += (goal[i] - rig.pose[i]) * follow;
+  loosen(rig.armR, rig.armL);
   rig.armL.rotation.set(rig.pose[0], 0, rig.pose[1]);
   rig.armR.rotation.set(rig.pose[2], 0, rig.pose[3]);
+  // Mordisquea con las patas en la boca, no a los lados de la cabeza.
+  if (action === "eat") for (const side of [-1, 1]) reach(side > 0 ? rig.armR : rig.armL, PAW, side, MUNCH.set(side * (0.065 + nib * 0.006), rig.mouth.position.y - 0.045 + nib * 0.008 * side, rig.mouth.position.z + 0.035));
 
   // Parpadeo natural y boca que se abre con la voz.
   const beat = (time * 0.31 + rig.look.tempo * 3.7 + rig.look.girth * 5) % 1;

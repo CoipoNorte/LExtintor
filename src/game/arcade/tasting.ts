@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Builder } from "../builder";
 import { createHero, HERO_CLOSE_UP, type HeroId, type HeroRig } from "../hero";
+import { biteHold, carry, cupHold, grasp, type Hold } from "../grip";
 import { cup, saucer } from "./cups";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import type { RabbitLook } from "../rabbitCast";
@@ -37,11 +38,15 @@ export interface TastingStage {
   pal?: RabbitLook | null;
 }
 
+const HOLD: Record<Dish, Hold> = { matcha: cupHold(0.2, 0.09), coffee: cupHold(0.155, 0.1), cocoa: cupHold(0.165, 0.1), herbal: cupHold(0.165, 0.1), soup: cupHold(0.22, 0.08), sandwich: { ...biteHold(0.19, 0.14, 0.02), half: 0.19 } };
+
 export class Tasting {
   readonly rig: HeroRig;
   time = 0;
   private bites = 0;
   private lookUp = 0;
+  /** Cuánto tiene ya entre las patas. */
+  private grip = 1;
   private food: THREE.Group;
   /** Quien acompaña, si hay alguien. */
   readonly pal: RabbitRig | null = null;
@@ -68,6 +73,8 @@ export class Tasting {
     this.rig.root.scale.setScalar(HERO_CLOSE_UP);
     this.rig.marker.visible = false;
     this.rig.gear(false);
+    // De tres cuartos: al beber, la taza no tapa la cara.
+    this.rig.root.rotation.y = 0.5;
     room.add(this.rig.root);
     for (let i = 0; i < 6; i++) this.pose(0.8, 0.05, false, false);
     this.rig.root.updateMatrixWorld(true);
@@ -140,9 +147,9 @@ export class Tasting {
     const n = since < 0 || idle ? 0 : Math.floor(since / every) + 1 + (this.tasted ? BITE.count : 0);
     this.pose(this.time, dt, !cheer && !(this.tasted && this.taste === 0), cheer);
     // La cara manda: barbilla arriba para que el casco no tape los ojos, y lo servido por debajo de la nariz.
-    this.lookUp += ((idle ? 0 : 0.34 + (drink ? k * 0.14 : 0)) - this.lookUp) * Math.min(1, dt * 9);
+    this.lookUp += ((idle ? 0 : 0.34 + (drink ? k * 0.05 : 0)) - this.lookUp) * Math.min(1, dt * 9);
     this.rig.body.rotation.x -= this.lookUp;
-    if (this.tasted && this.taste === 0) this.rig.root.rotation.y = Math.sin(Math.min(1.2, this.time - TASTE_SPAN) * 13) * 0.13 * Math.max(0, 1.2 - (this.time - TASTE_SPAN));
+    if (this.tasted && this.taste === 0) this.rig.root.rotation.y = 0.5 + Math.sin(Math.min(1.2, this.time - TASTE_SPAN) * 13) * 0.13 * Math.max(0, 1.2 - (this.time - TASTE_SPAN));
     if (k > 0.75 && n > this.bites) {
       this.bites = n;
       this.stage.sound(n);
@@ -150,9 +157,11 @@ export class Tasting {
     }
     if (cheer && Math.random() < dt * 9) this.stage.burst(FAR + (Math.random() - 0.5) * 0.9, 1.1, 0.3, ["#f08a8a", "#ffd27a", ...crumbs], 1, 0.7, 0.03, 0.4);
     const down = idle;
-    const rest = down ? new THREE.Vector3(0, drink ? 0.42 : 0.4, 1) : new THREE.Vector3(0, this.mouth.y - (drink ? 0.3 : 0.32) + k * (drink ? 0.21 : 0.18), this.mouth.z + 0.14 - k * 0.12);
-    this.food.position.lerp(rest, this.time < 0.05 ? 1 : Math.min(1, dt * 12));
+    const rest = new THREE.Vector3(0, drink ? 0.42 : 0.4, 1);
+    if (down) this.food.position.lerp(rest, Math.min(1, dt * 12));
     this.food.rotation.x += ((down ? 0 : drink ? -k * 0.6 : 0.25) - this.food.rotation.x) * Math.min(1, dt * 14);
+    if (!down) { const hold = HOLD[this.dish]; carry(this.rig, this.food, hold, k, this.time < 0.05 ? 1 : Math.min(1, dt * 14)); this.grip = Math.min(1, this.grip + dt * 5); grasp(this.rig, this.food, hold, this.grip); }
+    else this.grip = 0;
     // Un sándwich mordido es un sándwich más pequeño.
     if (!drink) this.food.scale.setScalar(Math.max(0.55, 1 - Math.min(this.bites, 6) * 0.075) * (idle ? 1 : 0.8));
     else this.food.scale.setScalar(this.food.scale.x + ((idle ? 1 : 0.78) - this.food.scale.x) * Math.min(1, dt * 9));
