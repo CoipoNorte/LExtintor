@@ -4,6 +4,7 @@ import { GAS_OUT } from "../src/game/sites/gasOutskirts";
 import { KITCHEN_OUT } from "../src/game/sites/kitchenOutskirts";
 import { SERVER_OUT } from "../src/game/sites/serverOutskirts";
 import { FOUNDRY_OUT } from "../src/game/sites/foundryOutskirts";
+import { DOWNTOWN_OUT } from "../src/game/sites/downtown";
 import { PERSONAL } from "../src/game/personal";
 import { CAMPER_CAST, OFFICE_CAST } from "../src/game/rabbitCast";
 
@@ -16,7 +17,7 @@ describe("personalidad", () => {
       expect(PERSONAL[name]?.length, `vida de ${name}`).toBeGreaterThanOrEqual(3);
     }
     for (const { name } of CAMPER_CAST) expect(HAUNTS[name], `rincones de ${name}`).toBeTruthy();
-    const known = [...everyone, ...[GAS_OUT, KITCHEN_OUT, SERVER_OUT, FOUNDRY_OUT].flatMap((out) => out.folk.map((f) => f.name))];
+    const known = [...everyone, ...[GAS_OUT, KITCHEN_OUT, SERVER_OUT, FOUNDRY_OUT, DOWNTOWN_OUT].flatMap((out) => out.folk.map((f) => f.name))];
     for (const [a, b] of FRIENDS) expect(known).toEqual(expect.arrayContaining([a, b]));
   });
 

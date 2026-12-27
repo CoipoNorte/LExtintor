@@ -1,8 +1,8 @@
 /** Ambientación: los doce efectos de imagen y modelado, y sus tres recetas. */
 export const EFFECTS = [
-  { id: "sculpt", label: "Malla esculpida", hint: "Relieve suave, como modelado a mano.", group: "model" },
+  { id: "sculpt", label: "Malla esculpida", hint: "Relieve suave en personajes y naturaleza.", group: "model" },
   { id: "bones", label: "Esqueleto", hint: "Cola y cuerpo siguen el movimiento.", group: "model" },
-  { id: "grain", label: "Ruido procedural", hint: "Los colores lisos ganan textura.", group: "model" },
+  { id: "grain", label: "Ruido procedural", hint: "Grano en personajes y naturaleza. Lo pintado queda liso.", group: "model" },
   { id: "sss", label: "Dispersión interna", hint: "La luz atraviesa hojas, orejas y pelaje.", group: "light" },
   { id: "rim", label: "Luz de borde", hint: "Un filo de luz separa cada figura del fondo.", group: "light" },
   { id: "shadows", label: "Sombras suaves", hint: "Bordes de sombra difuminados.", group: "light" },
@@ -24,8 +24,10 @@ export const PRESETS: ReadonlyArray<{ id: PresetId; label: string; hint: string 
   { id: "off", label: "Sin extras", hint: "Lo mínimo" }, { id: "light", label: "Ligera", hint: "La más fluida" }, { id: "nice", label: "Bonita", hint: "Equilibrada" }, { id: "full", label: "Completa", hint: "Equipos potentes" },
 ];
 const KEY = "raton-bombero:ambience:v1";
+/** Marca de que ya se cambió el tono de serie: antes era «Cine», que apagaba los colores. */
+const TONED = "raton-bombero:ambience:tone:v1";
 
-export function preset(id: PresetId, tone: ToneId = "cine", contour = false): Ambience {
+export function preset(id: PresetId, tone: ToneId = "vivid", contour = false): Ambience {
   const heavy = id === "full" ? ["ao", "bloom", "fog", "mirror", "ink"] : id === "nice" ? ["ao", "bloom"] : [];
   const out = { tone, contour, auto: false } as Ambience;
   for (const effect of EFFECTS) out[effect.id] = id !== "off" && !("heavy" in effect) || heavy.includes(effect.id);
@@ -46,10 +48,10 @@ export function loadAmbience(mobile: boolean): Ambience {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Record<string, unknown> | null;
     if (!raw || typeof raw !== "object") return out;
     for (const { id } of EFFECTS) if (typeof raw[id] === "boolean") out[id] = raw[id] as boolean;
-    if (TONES.some((t) => t.id === raw.tone)) out.tone = raw.tone as ToneId;
+    if (TONES.some((t) => t.id === raw.tone) && (raw.tone !== "cine" || localStorage.getItem(TONED))) out.tone = raw.tone as ToneId;
     out.contour = raw.contour === true;
     out.auto = raw.auto === true;
   } catch { /* valores de fábrica */ }
   return out;
 }
-export function saveAmbience(a: Ambience) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* sin almacenamiento */ } }
+export function saveAmbience(a: Ambience) { try { localStorage.setItem(KEY, JSON.stringify(a)); localStorage.setItem(TONED, "1"); } catch { /* sin almacenamiento */ } }

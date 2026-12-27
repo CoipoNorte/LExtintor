@@ -3,7 +3,7 @@ import { campSpots } from "../src/game/campActivities";
 import { MIN_GAP, spotOwner, thingAt } from "../src/game/interact";
 import { dressOptions, optionKind } from "../src/game/optionKinds";
 import type { LevelDef } from "../src/game/level";
-import { PLAYABLES } from "../src/game/playables";
+import { playOf } from "../src/game/playables";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { getScenario } from "../src/game/scenarios";
 import { siteOf } from "../src/game/sites";
@@ -13,7 +13,7 @@ const crowded = (level: LevelDef, extra: Thing[]) => {
   const spots = campSpots(level);
   const all: Thing[] = [
     ...spots.map((s) => ({ owner: spotOwner(s, spots).id, x: s.x, z: s.z })),
-    ...level.furniture.filter((f) => PLAYABLES[f.kind]).map((f) => ({ owner: f.id, x: f.x, z: f.z })),
+    ...level.furniture.filter((f) => playOf(f)).map((f) => ({ owner: f.id, x: f.x, z: f.z })),
     ...level.extinguisherStations.map((s) => ({ owner: s.id, x: s.x, z: s.z })),
     ...(level.doors ?? []).map((d) => ({ owner: d.label, x: d.x, z: d.z })), ...extra,
   ];

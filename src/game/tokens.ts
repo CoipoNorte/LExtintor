@@ -1,3 +1,4 @@
+import { FLAT } from "./arcade/flat";
 import type { Haul } from "./landFurniture";
 
 /**
@@ -5,7 +6,9 @@ import type { Haul } from "./landFurniture";
  * actividades, y solo con ese se canjea lo que ofrece. Los precios salen de
  * lo que cuesta ganarlos: una ronda da de uno a tres.
  */
-export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro" | "chip" | "lingote";
+export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahoria" | "manzana" | "caracol" | "volantin" | "mariquita" | "tapa" | "gorro" | "chip" | "lingote"
+  /** Vecinos del centro. */
+  | "pesa" | "grano" | "quesito" | "burbuja" | "gema" | "circuito" | "ficha" | "casco" | "venda" | "estrella" | "sello" | "entrada" | "llave" | "silbato" | "clavo" | "cupon" | "grulla";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
   araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
@@ -22,6 +25,23 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   chip: { id: "chip", one: "chip", many: "chips", from: "el Centro de datos", holders: ["Tronco"], color: "#3fae8c", how: "Los virus de la red y los minijuegos del Centro de datos." },
   lingote: { id: "lingote", one: "lingote", many: "lingotes", from: "la Fundidora", holders: ["Fragua", "Felipe"], color: "#c98a3a", how: "La forja, los minijuegos y los encargos de la Fundidora." },
   mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
+  pesa: { id: "pesa", one: "pesa", many: "pesas", from: "el Gimnasio", holders: ["Trueno"], color: "#3f6f9a", how: "Levantar con técnica y nadar los doscientos metros." },
+  grano: { id: "grano", one: "grano de café", many: "granos de café", from: "la Cafetería", holders: ["Canelita"], color: "#7a4f36", how: "Atender la barra en la hora del café." },
+  quesito: { id: "quesito", one: "quesito", many: "quesitos", from: "la Hamburguesería", holders: ["Quesillo"], color: "#e0a02f", how: "El mostrador a tope y el concurso de completos." },
+  burbuja: { id: "burbuja", one: "burbuja", many: "burbujas", from: "la Lavandería", holders: ["Espumita"], color: "#4fb0c0", how: "Encontrar los calcetines perdidos." },
+  gema: { id: "gema", one: "gema", many: "gemas", from: "la Joyería", holders: ["Quilate"], color: "#8a5fc0", how: "Las gemas de soda." },
+  circuito: { id: "circuito", one: "circuito", many: "circuitos", from: "Electrónica", holders: ["Chicharra"], color: "#2f7f9a", how: "Cuidar al pudú de bolsillo y las excursiones." },
+  ficha: { id: "ficha", one: "ficha", many: "fichas", from: "el Cibercafé", holders: ["Lag"], color: "#5a4fb0", how: "Cualquiera de los juegos del cibercafé." },
+  casco: { id: "casco", one: "casquito", many: "casquitos", from: "la Compañía 19", holders: ["Capitana Raulí"], color: "#c9473a", how: "La charla de cada semana." },
+  venda: { id: "venda", one: "venda", many: "vendas", from: "el Hospital", holders: ["Doctora Matico"], color: "#5fb09a", how: "Llevar botiquines en la ruta de emergencia." },
+  estrella: { id: "estrella", one: "estrellita", many: "estrellitas", from: "el Colegio", holders: ["Profe Tiza"], color: "#f2b52f", how: "Cálculo relámpago e inglés." },
+  sello: { id: "sello", one: "sello", many: "sellos", from: "la Biblioteca", holders: ["Señorita Tomo"], color: "#a0522f", how: "La sopa de letras." },
+  entrada: { id: "entrada", one: "entrada", many: "entradas", from: "el Cine", holders: ["Palomita"], color: "#d9437a", how: "Las semillas al viento." },
+  llave: { id: "llave", one: "llavecita", many: "llavecitas", from: "el Edificio Mirador", holders: ["Don Cerrojo"], color: "#b98a2f", how: "Jugar a las escondidas." },
+  silbato: { id: "silbato", one: "silbato", many: "silbatos", from: "la Compañía 33", holders: ["Capitán Arrayán"], color: "#2f8f5f", how: "Captura la bandera y el encuentro semanal." },
+  clavo: { id: "clavo", one: "clavito", many: "clavitos", from: "la Mueblería", holders: ["Maestro Roble"], color: "#8a6a4a", how: "Encajar una mudanza perfecta." },
+  cupon: { id: "cupon", one: "cupón", many: "cupones", from: "el Supermercado", holders: ["Doña Etiqueta"], color: "#6fae3c", how: "Ordenar la despensa." },
+  grulla: { id: "grulla", one: "grulla de papel", many: "grullas de papel", from: "Casa Grulla", holders: ["Umi"], color: "#e07a8a", how: "Los rollos y las cajitas de almuerzo." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
 export const tokensOf = (name: string): TokenInfo[] => TOKEN_IDS.map((id) => TOKENS[id]).filter((token) => token.holders.includes(name));
@@ -30,6 +50,7 @@ export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? 
 /** Marcas de bronce, plata y oro. Con `low` gana el número más pequeño. */
 export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
 export const GOALS: Record<string, Goal> = {
+  ...Object.fromEntries(Object.entries(FLAT).map(([id, game]): [string, Goal] => [id, { token: game.token, marks: game.marks }])),
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
   water: { token: "araucaria", marks: [40, 120, 240] },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },
@@ -56,7 +77,9 @@ export interface Offer { id: string; token: TokenId; label: string; note: string
 export const PRICE = { treat: 3, pin: 8, perk: 18 } as const;
 const treat = (token: TokenId, label: string, note: string, gift: { haul?: Haul; points?: number }): Offer => ({ id: `${token}-treat`, token, label, note, price: PRICE.treat, kind: "treat", ...gift });
 const perk = (token: TokenId, label: string, note: string): Offer => ({ id: `${token}-perk`, token, label, note, price: PRICE.perk, kind: "perk" });
-const GOODS: Record<TokenId, [Offer, Offer]> = {
+/** Los del centro ofrecen, en vez de una maña, su tarjeta: cada ronda paga una insignia más. */
+const loyal = (token: TokenId): Offer => perk(token, "Tarjeta de cliente", `Desde hoy, cada actividad que pague en ${TOKENS[token].many} te da una más.`);
+const GOODS: Record<TokenId, [Offer, Offer?]> = {
   araucaria: [treat("araucaria", "Piñones tostados", "Recién salidos del rescoldo. Quitan el frío y dan ánimo.", { points: 15 }), perk("araucaria", "Temple araucano", "Las oleadas te dan veinte segundos más. Hay árboles que llevan mil años sin prisa.")],
   olla: [treat("olla", "Merienda de campeones", "Para quien trabaja con hambre. O sea, para ti.", { points: 15 }), perk("olla", "Bolsillo con fuelle", "Lo he cosido yo: ahora te caben dos cosas más.")],
   uva: [treat("uva", "Botella de la casa", "Ganada con sudor y un poco de mosto.", { haul: "wine" }), perk("uva", "Canasta de doble fondo", "Desde hoy, cada actividad que te salga de oro da un emblema más.")],
@@ -71,11 +94,28 @@ const GOODS: Record<TokenId, [Offer, Offer]> = {
   chip: [treat("chip", "Galleta de madera", "Receta de mi abuela coipo. Cruje. Mucho.", { points: 15 }), perk("chip", "Vigilante de red", "Te avisan los sensores: lo apagado con corriente tarda el doble en volver a prender.")],
   lingote: [treat("lingote", "Pan de fragua", "Horneado junto al horno. Cruje como una armadura y sabe a domingo.", { points: 15 }), perk("lingote", "Oído de fundidor", "Escuchas el metal antes de verlo: las coladas y los charcos van a la mitad de velocidad.")],
   mariquita: [treat("mariquita", "Tirita con lunares", "No te pasa nada. Es por si acaso, y porque es bonita.", { points: 15 }), perk("mariquita", "Pulso firme", "La camilla se te moverá la mitad. Respiras mejor, ¿a que sí?")],
+  pesa: [treat("pesa", "Toalla y agua", "Primero agua, después aplausos.", { points: 15 })],
+  grano: [treat("grano", "Cortado de la casa", "A sesenta y cinco grados. Ni uno más.", { points: 15 })],
+  quesito: [treat("quesito", "Doble queso", "El tamaño «eso ya es un problema».", { points: 15 })],
+  burbuja: [treat("burbuja", "Pañuelo planchado", "Huele a sol. Es el secreto de la casa.", { points: 15 })],
+  gema: [treat("gema", "Caramelo con forma de rubí", "Lo distingo de un rubí. Casi siempre.", { points: 15 })],
+  circuito: [treat("circuito", "Pegatinas de robot", "Una dice «no pinchar». Es la más importante.", { points: 15 })],
+  ficha: [treat("ficha", "Bebida de medianoche", "Es de las seis de la tarde, pero sabe a medianoche.", { points: 15 })],
+  casco: [treat("casco", "Chocolate de guardia", "Se toma de pie y con una bota puesta.", { points: 15 })],
+  venda: [treat("venda", "Parche de dinosaurio", "Cura el doble. Está comprobado por mis pacientes de cinco años.", { points: 15 })],
+  estrella: [treat("estrella", "Manzana del profe", "Me traen tantas que las regalo.", { points: 15 })],
+  sello: [treat("sello", "Marcapáginas", "Doblar esquinas de libros está penado por mi mirada.", { points: 15 })],
+  entrada: [treat("entrada", "Cabritas saladas", "Las dulces se acabaron. Las dulces siempre se acaban.", { points: 15 })],
+  llave: [treat("llave", "Té del hall", "Con galletas del tercero B. Son las mejores.", { points: 15 })],
+  silbato: [treat("silbato", "Naranjas del entretiempo", "Cortadas en cuatro, como manda el reglamento.", { points: 15 })],
+  clavo: [treat("clavo", "Juguete de madera", "Hecho con recortes. Aquí no sobra nada.", { points: 15 })],
+  cupon: [treat("cupon", "Fruta de temporada", "Hoy está madura. Mañana, también.", { points: 15 })],
+  grulla: [treat("grulla", "Onigiri de salmón", "Lo envolví como un regalo, porque lo es.", { points: 15 })],
 };
 export const offersOf = (token: TokenId): Offer[] => {
   const [small, big] = GOODS[token];
   const emblem = TOKENS[token];
-  return [small, { id: `${token}-pin`, token, label: `Insignia de ${emblem.one}`, note: "Queda de maravilla en la chaqueta. Póntela y se te verá venir.", price: PRICE.pin, kind: "pin" }, big];
+  return [small, { id: `${token}-pin`, token, label: `Insignia de ${emblem.one}`, note: "Queda de maravilla en la chaqueta. Póntela y se te verá venir.", price: PRICE.pin, kind: "pin" }, big ?? loyal(token)];
 };
 export const findOffer = (id: string): Offer | undefined => TOKEN_IDS.flatMap(offersOf).find((offer) => offer.id === id);
 
@@ -103,7 +143,7 @@ export class Purse {
   award(game: string, value: number): { medal: number; token: TokenId | null; count: number } {
     const won = medal(game, value);
     const token = GOALS[game]?.token ?? null;
-    const count = token && won ? won + (won === 3 && this.has("uva") ? 1 : 0) : 0;
+    const count = token && won ? won + (won === 3 && this.has("uva") ? 1 : 0) + (!GOODS[token][1] && this.has(token) ? 1 : 0) : 0;
     if (token) this.earn(token, count);
     return { medal: won, token, count };
   }

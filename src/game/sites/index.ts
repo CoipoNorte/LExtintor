@@ -19,6 +19,8 @@ import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { KITCHEN_OUT } from "./kitchenOutskirts";
 import { DOWNTOWN_HOST, DOWNTOWN_VISITORS } from "./downtownCast";
 import { DOWNTOWN_GROUND, DOWNTOWN_OUT, DOWNTOWN_PLAN, DOWNTOWN_TRAFFIC, generateDowntown } from "./downtown";
+import { VENUES } from "./venueLooks";
+import { venueWing } from "./venues";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
@@ -75,7 +77,8 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
   },
   centro: {
-    generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT, wings: {},
+    generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT,
+    wings: Object.fromEntries(VENUES.map((v, i) => [v.id, venueWing(v, [0, 2, 4].map((k) => DOWNTOWN_VISITORS[(i + k) % DOWNTOWN_VISITORS.length]))])),
   },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,

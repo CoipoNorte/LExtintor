@@ -1,5 +1,6 @@
-import type { ArcadeId } from "./arcade";
-import type { FurnitureKind } from "./level";
+import { ARCADE_NAMES, type ArcadeId } from "./arcade";
+import { flatName, isFlat } from "./arcade/flat";
+import type { FurnitureDef, FurnitureKind } from "./level";
 
 /**
  * Muebles que traen un juego dentro. Basta con ponerlos en cualquier mapa
@@ -45,3 +46,10 @@ export const PLAYABLES: Partial<Record<FurnitureKind, Playable>> = {
 };
 /** Alcance desde el borde del mueble, en metros. */
 export const PLAY_REACH = 0.75;
+/** Qué se juega en un mueble concreto: lo suyo propio o lo de su tipo. */
+export function playOf(item: Pick<FurnitureDef, "kind" | "play">): Playable | undefined {
+  const { play } = item;
+  if (!play) return PLAYABLES[item.kind];
+  const name = isFlat(play) ? flatName(play) : ARCADE_NAMES[play];
+  return { game: play, label: name, name: "Jugar" };
+}

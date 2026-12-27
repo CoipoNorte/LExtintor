@@ -6,6 +6,45 @@ Reglas que siguen valiendo:
 - El juego se llama **Patitas al Rescate**. Las claves internas `raton-bombero` no se cambian: guardan las partidas.
 - Cada entrega se publica con `bash deploy.sh` tras una comprobación mínima: tipos y la prueba unitaria de lo tocado. Al publicarla, se borra de aquí.
 
+# Pedido del 27-12-2026 (tarde): colores planos, ciudad poblada y economía de los vecinos
+
+Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
+
+## A. Aspecto
+- [ ] El veteado tipo mármol, solo en elementos rústicos o lujosos concretos.
+- [ ] Devolver a los elementos decorativos su textura y color clásicos (mejorar sí, cambiar el estilo no).
+- [ ] Más vida y luz: ahora se ve vacío, apagado y poco natural.
+
+## B. Menú y niveles
+- [ ] Falta el Laboratorio en la lista de niveles (la visita pacífica ya no está).
+- [ ] Edificio nuevo: Laboratorio Nube Oscura.
+- [ ] Faltan conejos en el Laboratorio. La fauna chilena complementa, no reemplaza.
+
+## C. Centro y ciudad
+- [ ] Cada nivel tiene las de su sector, más grandes, pobladas y de distribución original.
+- [ ] Manzanas y plazas interconectadas también fuera del centro.
+- [ ] Autobús a la playa: juegos, limpieza, arqueología, cuidado marino.
+- [ ] La galería ya está; falta que venda y que la ropa se pueda poner. Modista, verano, invierno, elegante, calle, uniformes de bombero del mundo. ExtintoresXL: diseños para los extintores.
+- [ ] Complejo de almacenes por número en la Gasolinera, con actividades y curiosidades.
+
+## D. Actividades (repartidas por niveles según corresponda)
+- [ ] Repartir los 27 juegos nuevos también fuera del centro. Afinar a mano la dificultad de cada uno.
+
+## E. Vecinos y economía
+- [ ] Cada NPC con actividad da su propia insignia, canjeable en su tienda por muebles, papel mural y decoración de su estilo.
+- [ ] Puntos: moneda común (la de los casinos). Sirve en tiendas que no piden insignias, para lo general.
+- [ ] Personalidad y diferencias sociales de cada individuo; que cada uno deje su marca en su entorno (Flora: atrapasueños, y que los venda).
+- [ ] Más población, tutoriales, diálogos e incentivos para explorar.
+
+## F. Propiedades
+- [ ] Cabaña en el Forestal, departamento en el centro, oficina en el Centro de datos, pieza en la Fundidora, almacén en la Gasolinera, departamento lujoso junto al Restaurante.
+- [ ] Tras suficientes actividades, el mandamás de cada zona ofrece su cadena de misiones (recolectar, reparar, liberar, pagar deudas) para obtenerla.
+
+## G. Agenda y menús
+- [ ] Calendario en el menú de pausa: actividades diarias y semanales semialeatorias, con sugerencias que dan más puntos.
+- [ ] Semanales: charlas con diapositivas en la 19, actividades entre compañías en la 33, excursiones de Nube Oscura (lo que no hay que hacer) y de la multinacional.
+- [ ] Menú simple por zona: recursos acumulados y cuántos faltan.
+
 # 0.68: queda por mirar
 
 - [ ] Cámara, álbum y mapa nuevo a mano en el iPad y el iPhone (guardar en Fotos pasa por el menú de compartir: Safari no deja hacerlo solo).

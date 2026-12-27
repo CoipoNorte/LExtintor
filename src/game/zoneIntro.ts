@@ -35,10 +35,10 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Y pasea por los alrededores, que aquí se respira. Al sur, la Colonia Antena; al oeste, el embalse que se beben estas máquinas; al este, el observatorio; al norte, el bosque. Ayuda a los vecinos y pídeles un paseo.",
   ] },
   centro: { host: "Copihue", steps: [
-    "¡Bienvenida sea tu cola! Soy Copihue y administro el centro. Lo de atrás es el Edificio X: por esa puerta entras a tu turno de siempre. Lo demás, diez locales sin puertas. Entra andando, sin permiso.",
-    "En cada local hay algo que hacer: pizzas, café, lavadoras, karts, joyas… Y en el cibercafé, todos los juegos de la ciudad en un solo computador. Quien lleva una moneda encima tiene faena para ti.",
+    "¡Bienvenida sea tu cola! Soy Copihue y administro el centro. Lo de atrás es el Edificio X: por esa puerta entras a tu turno de siempre. Lo demás son dos docenas de locales. Cada uno con su puerta, su gente y sus cosas: entra sin miedo.",
+    "Al poniente, hospital, supermercado y la plaza de los juegos; al oriente, colegio, biblioteca, cine y la galería de ropa. En cada local hay algo que hacer, y quien lo atiende paga con su propia insignia. Quien lleva una moneda encima tiene faena para ti.",
     "El Conejo Bombero lanza las oleadas. En la plancha, extintor K; en los enchufes, CO₂; en el cartón, agua o polvo. Hay de todos repartidos. Y para cruzar la avenida, por la cebra: los autos paran.",
-    "El Metro sale de esta plaza y da la vuelta a toda la ciudad. Al sur, el parque del canal y la Compañía 19, tu base: allí se entrena con fuego de verdad. Ayuda a los vecinos y pídeles un paseo.",
+    "El Metro sale de esta plaza y da la vuelta a toda la ciudad. Al sur, el parque del canal, la Compañía 33 y la Compañía 19, tu base: allí se entrena con fuego de verdad. Ayuda a los vecinos y pídeles un paseo.",
   ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",

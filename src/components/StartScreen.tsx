@@ -124,12 +124,11 @@ export function HelpModal({ install, onClose }: { install: InstallOptions; onClo
 }
 
 /** Elección de modo. Cada tarjeta dice qué te espera y qué se gana. */
-export function LevelsModal({ savedRun, onClose, onContinue, onStart, onVisit, onTutorial, onScenario }: {
+export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial, onScenario }: {
   savedRun: RunSave | null;
   onClose: () => void;
   onContinue: () => void;
   onStart: () => void;
-  onVisit: () => void;
   onTutorial: () => void;
   onScenario: (id: ScenarioId) => void;
 }) {
@@ -154,12 +153,10 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onVisit, o
             onClick={go(onContinue)}
           />
         )}
-        <Mode icon={<StairsIcon className="h-7 w-7" />} tone="#f9c9a4" title={savedRun ? "Turno nuevo" : "Turno normal"}
-          body="El Edificio X, piso a piso hasta la azotea." tag="Emergencia" onClick={go(onStart)} />
-        <Mode icon={<GearIcon className="h-7 w-7" />} tone="#c9dfe6" title="Visita al Edificio X"
-          body="Treinta pisos en calma: revisa la red húmeda y la seca, y disfruta la azotea." tag="Mantenimiento" onClick={go(onVisit)} />
+        <Mode icon={<StairsIcon className="h-7 w-7" />} tone="#f9c9a4" title={savedRun ? "Turno nuevo en el Edificio X" : "Turno del Edificio X"}
+          body="Hay fuego dentro: piso a piso, hasta la azotea." tag="Emergencia" onClick={go(onStart)} />
         <Mode icon={<BuildingIcon className="h-7 w-7" />} tone="#e9c0b0" title="Centro"
-          body="La plaza del Edificio X: diez locales abiertos, una avenida y el Metro."
+          body="La ciudad entera: hospital, colegio, cine, dos compañías y tiendas donde entrar."
           tag={record("centro")} onClick={go(() => onScenario("centro"))} />
         <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#bcd9a4" title="Forestal"
           body="Oleadas de focos, un zorro con experiencia y una casona que visitar."

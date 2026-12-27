@@ -19,7 +19,8 @@ import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./ha
 import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
 import { moreOf, weave } from "./chatter";
 import { Acting, EMOTES, meetEyes } from "./expression";
-import { PLAYABLES, PLAY_REACH } from "./playables";
+import { flatName, isFlat } from "./arcade/flat";
+import { playOf, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
 import { castMarks, chaptersOf, Ending, type EndingHud, type Mark } from "./sites/ending";
@@ -105,7 +106,8 @@ import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
-import { inShop, PAD_TYPES } from "./sites/downtownFurniture";
+import { PAD_TYPES } from "./sites/downtownFurniture";
+import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
 import { answersOf, buildRiser, faultOf, RISER_NAMES, risersOf, Visit, visitSeed, type RiserKind } from "./visit";
 import { ROOF } from "./arcade/vista";
@@ -510,7 +512,9 @@ interface CheeseEntity {
 
 /** Dentro del Forestal: el campamento o uno de sus interiores. */
 /** Los juegos que propone cada vecino de un mapa de trabajo. */
-const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"] };
+const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"],
+  Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
+  "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["jumper", "retro"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -1485,8 +1489,12 @@ export class GameEngine {
     const g = this.levelGroup;
     // floor plate
     const cz = level.centerZ ?? 0;
-    b.box(g, 0, -0.28, cz, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
-    b.box(g, 0, -0.6, cz, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
+    // Al aire libre el suelo sigue hasta perderse de vista; bajo techo, una peana.
+    if (level.outside) b.flat(g, 0, 0.004, cz, level.width + BEYOND * 2, level.depth + BEYOND * 2, "#74935a");
+    else {
+      b.box(g, 0, -0.28, cz, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
+      b.box(g, 0, -0.6, cz, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
+    }
     b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? "#74935a" : level.palette.floor);
     // Bajo techo: la casona o una carpa.
     const cabin = this.indoors;
@@ -1511,15 +1519,26 @@ export class GameEngine {
         b.flat(g, x, y, z, w - r * 2, d, color); b.flat(g, x, y, z, w, d - r * 2, color);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) disc(sx * (w / 2 - r), sz * (d / 2 - r), r * 2, r * 2);
       });
+      if (level.outside) for (const { patch: [x, z, w, d, color], of } of longerGround(ground, level)) b.flat(g, x, 0.016 + layers[of] * 0.003, z, w, d, color);
     } else if (scenario) {
       this.buildScenarioGround();
     } else {
       for (const room of level.rooms) this.buildRoom(room);
     }
     const wallH = scenario && !cabin ? 0.78 : cabin ? 1.15 : WALL_H;
+    // El seto se abre donde pasan calles, veredas y arroyos.
+    const gaps: Rect[] = level.outside ? [
+      ...longerGround(this.siteDef?.ground ?? [], level).filter(({ patch: [, , w, d] }) => Math.min(w, d) < 12).map(({ patch: [x, z, w, d] }) => ({ x, z, w: w > d ? w + 3 : w, d: d > w ? d + 3 : d })),
+      ...level.outside.streams.flatMap((st) => new Stream(st).samples(1).map((p) => ({ x: p.x, z: p.z, w: st.width + 0.6, d: st.width + 0.6 }))),
+    ] : [];
     for (const wall of level.walls) {
       const tall = wall.h ?? wallH;
       const from = g.children.length;
+      if (wall.edge) {
+        for (const [i, r] of hedgeRuns(wall, gaps).entries()) { b.soft(g, r.x, 0.24, r.z, r.w, 0.52, r.d, i % 2 ? "#5f8f4a" : "#6a9a52", 0.16); if (i % 3 === 0) b.sphere(g, r.x, 0.5, r.z, 0.2, "#7fae5e", 0.8); }
+        this.markElement(from);
+        continue;
+      }
       b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
       b.box(g, wall.x, tall + 0.04, wall.z, wall.w + 0.06, 0.08, wall.d + 0.06, level.palette.wallTrim);
       this.markElement(from);
@@ -4682,14 +4701,6 @@ export class GameEngine {
     ]);
     this.scenarioDialogue!.role = "Portería";
   }
-  /** El local en el que se está: la cámara lo encuadra entero, sin cambiar de escena. */
-  private shop: FurnitureDef | null = null;
-  private shopFocus = 0;
-  private findShop() {
-    const { x, z } = this.player;
-    if (this.shop && this.level.furniture.includes(this.shop) && inShop(this.shop, x, z, 0.35)) return;
-    this.shop = this.scenarioId === "centro" && !this.level.wing ? this.level.furniture.find((f) => f.kind === "storefront" && inShop(f, x, z, -0.2)) ?? null : null;
-  }
   /** Se llega en Metro: sin vuelo de presentación y en la boca de la estación. */
   arriveByMetro() {
     if (!this.scenarioId) return;
@@ -6325,7 +6336,7 @@ export class GameEngine {
       this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
         ...this.careOptions(npc.name),
         ...this.proofOptions(npc.name),
-        ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: ARCADE_NAMES[id] })),
+        ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
         ...this.shopOptions(npc.name), { id: "wild-more", label: "Cuéntame más" },
         ...(npc.name === this.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
@@ -8020,7 +8031,7 @@ export class GameEngine {
     const world = scene === this.scene;
     const open = this.place !== "tent" && this.place !== "cabin";
     this.haze.set(0xf4f1e8).multiply(this.dirLight.color).multiplyScalar(0.2 + Math.min(1, this.dirLight.intensity / 2.3) * 0.62);
-    this.finish.render(scene, camera, { world, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
+    this.finish.render(scene, camera, { world, earth: open && this.scenarioId === "forest", outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
   }
 
 
@@ -8171,11 +8182,8 @@ export class GameEngine {
       }
       const awe = this.guide?.awe;
       const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
-      this.findShop();
-      const { shop } = this;
-      this.shopFocus += ((shop && !actor ? 1 : 0) - this.shopFocus) * (snap ? 1 : 1 - Math.exp(-2.6 * dt));
-      const goalX = actor ? this.talkPoint.x : scene?.x ?? (shop ? tx * 0.45 + shop.x * 0.55 : tx);
-      const goalZ = actor ? this.talkPoint.z : scene?.z ?? (shop ? tz * 0.45 + (shop.z - 1.1) * 0.55 : tz);
+      const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
+      const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
       this.cameraTarget.z += (goalZ - this.cameraTarget.z) * k;
       const f = this.talkFocus * this.talkFocus * (3 - 2 * this.talkFocus);
@@ -8186,7 +8194,6 @@ export class GameEngine {
       // Un rato libre se mira de cerca.
       this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
-      halfH *= 1 + this.shopFocus * 0.2 * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
@@ -10824,7 +10831,7 @@ export class GameEngine {
     // Muebles con juego dentro, en el mapa que sea.
     if ((this.cleared || this.scenarioId) && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) {
       for (const item of usableFurniture(this.level)) {
-        const play = PLAYABLES[item.kind];
+        const play = playOf(item);
         if (!play) continue;
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
@@ -10834,7 +10841,7 @@ export class GameEngine {
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {
       for (const { spot, label } of this.office.near(player.x, player.z)) {
         if (spot.kind === "terrarium" && this.scenarioId) list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
-        if (PLAYABLES[spot.item.kind]) continue;
+        if (playOf(spot.item)) continue;
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, owner: spot.item, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
           this.office!.start(spot);
           this.actionCooldown = 0.4;

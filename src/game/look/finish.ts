@@ -102,7 +102,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export interface ShotInfo { /** El mapa, con sus ríos y su aire libre. */ world: boolean; outdoors: boolean; water: boolean; focus: { x: number; y: number; z: number }; fog: THREE.Color; time: number; /** El edificio: dentro no entra la bruma. */ hull?: { x: number; z: number; w: number; d: number } }
+export interface ShotInfo { /** El mapa, con sus ríos y su aire libre. */ world: boolean; outdoors: boolean; /** Naturaleza sin pintar: lleva grano y relieve. */ earth?: boolean; water: boolean; focus: { x: number; y: number; z: number }; fog: THREE.Color; time: number; /** El edificio: dentro no entra la bruma. */ hull?: { x: number; z: number; w: number; d: number } }
 export class Finish {
   private prefs: Ambience | null = null;
   private stage: THREE.WebGLRenderTarget | null = null;
@@ -144,6 +144,7 @@ export class Finish {
     const { renderer, prefs } = this;
     const view = camera as THREE.OrthographicCamera | THREE.PerspectiveCamera;
     surface.uTime.value = info.time % 1000;
+    surface.uEarth.value = info.world && info.earth ? 1 : 0;
     if (!prefs) { renderer.render(scene, camera); return; }
     if (this.lit !== scene) {
       this.lit = scene;

@@ -1202,7 +1202,6 @@ export default function App() {
           onClose={() => setLevelsOpen(false)}
           onContinue={continueSavedGame}
           onStart={requestNewGame}
-          onVisit={startVisit}
           onTutorial={startTutorial}
           onScenario={startScenario}
         />

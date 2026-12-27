@@ -6,7 +6,7 @@ const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part
 export const MERKEN_LOOK = look({ species: "cat", ...COATS.guina, eyes: "happy", brows: 1, girth: 1.06, outfit: "chef", cloth: "#fff6e4", trim: "#c9473a", head: "bandana", headColor: "#c9473a", gear: ["scarf"], tempo: 1.2, bounce: 1.1 });
 
 export const DOWNTOWN_HOST: SiteFolk = { name: "Copihue", job: "Administradora del centro", x: 2.8, z: 0.4, look: look({ species: "vizcacha", ...COATS.vizcacha, eyes: "lashes", outfit: "coat", cloth: "#b5414f", trim: "#ffe3d3", head: "flower", headColor: "#e8536a", gear: ["clipboard"] }), lines: [
-  "Diez locales, una torre y una fuente. Y ni una puerta trabada: las reviso con una regla.",
+  "Veinticuatro puertas, una torre y tres plazas. Y ni una puerta trabada: las reviso con una regla.",
   "Aquí caben todos los barrios. Por eso el Metro para justo en medio.",
   "El Edificio X es el vecino alto. Cuando suena su alarma, todo el centro mira hacia arriba.",
   "Las macetas están donde están para que quepa una camilla. Mide. Te espero.",
@@ -55,8 +55,12 @@ DOWNTOWN_FOLK.push({ name: "Capitana Raulí", job: "Capitana de la Compañía 19
   "Al Edificio X se entra de dos maneras: con la alarma sonando o con la carpeta de mantenimiento. La segunda evita la primera.",
 ] });
 
+/** Quienes trabajan en la calle y piden una mano. */
+const STREET: Record<string, readonly [number, number]> = { "Merkén": [15, -12.2], Burbuja: [-26, 8.4], "Violeta Parque": [-15.2, 7.2], Biela: [-25.6, 28.2] };
+export const STREET_FOLK: SiteFolk[] = DOWNTOWN_FOLK.filter((f) => STREET[f.name]).map((f) => ({ ...f, x: STREET[f.name][0], z: STREET[f.name][1] }));
+
 export const DOWNTOWN_VISITORS: SiteVisitor[] = [
-  { name: "Peldaño", job: "Oficinista", look: look({ species: "mouse", fur: "#b9a48c", light: "#f6ecdc", mark: "#8a735c", ears: "mouse", outfit: "office", cloth: "#5f7f9c", trim: "#fff6e4", gear: ["tie", "badge"] }), lines: ["Trabajo en el piso doce. Bajo por la escalera: es mi simulacro diario.", "Tengo veinte minutos para almorzar y diez locales. Es un drama precioso."] },
+  { name: "Peldaño", job: "Oficinista", look: look({ species: "mouse", fur: "#b9a48c", light: "#f6ecdc", mark: "#8a735c", ears: "mouse", outfit: "office", cloth: "#5f7f9c", trim: "#fff6e4", gear: ["tie", "badge"] }), lines: ["Trabajo en el piso doce. Bajo por la escalera: es mi simulacro diario.", "Tengo veinte minutos para almorzar y dos docenas de locales. Es un drama precioso."] },
   { name: "Doña Ulmo", job: "Vecina de siempre", look: look({ species: "mara", ...COATS.mara, eyes: "sleepy", height: 0.94, outfit: "dress", cloth: "#8a5f9a", trim: "#ffe6c2", head: "straw", headColor: "#d9b98a", gear: ["glasses"] }), lines: ["Esta plaza la hicimos los vecinos. La fuente la elegí yo. Los colores, por desgracia, no.", "Antes de salir reviso tres cosas: llaves, gas y gato."] },
   { name: "Rayita", job: "Skater", look: look({ species: "cat", ...COATS.colocolo, eyes: "sly", height: 0.94, outfit: "stripes", cloth: "#3fae8c", trim: "#fff6e4", head: "cap", headColor: "#e8536a", tempo: 1.3 }), lines: ["¿Viste ese truco? Yo tampoco, cerré los ojos.", "Por la calle no se patina. Por la cebra, caminando y con la tabla en la mano."] },
   { name: "Turista Alerce", job: "Turista", look: look({ species: "goat", fur: "#c9a27a", light: "#f8ead2", mark: "#8a6645", eyes: "wide", outfit: "tropic", cloth: "#5fb0c9", trim: "#fff1c9", head: "explorer", headColor: "#d9b98a", gear: ["camera"] }), lines: ["¡Qué edificio más alto! ¡Qué perro más amable! ¡Qué semáforo más… normal!", "Vengo del sur. Allá los edificios son de madera y siguen creciendo."] },

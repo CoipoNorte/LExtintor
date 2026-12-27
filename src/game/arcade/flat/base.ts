@@ -1,0 +1,72 @@
+/** Juegos de pantalla plana: lógica y dibujo en un lienzo de 480 × 300, sin nada de 3D. */
+export const W = 480;
+export const H = 300;
+export type Pen = CanvasRenderingContext2D;
+export interface FlatInput {
+  /** Dirección, de −1 a 1; arriba es positivo. */
+  x: number; y: number;
+  held: boolean; tap: boolean;
+  /** Puntero en el lienzo. */
+  px: number; py: number;
+}
+export type Cue = "good" | "bad" | "tick" | null;
+export abstract class Flat {
+  score = 0;
+  over = false;
+  /** Botón principal; null si se juega tocando. */
+  action: string | null = null;
+  /** Se juega señalando: con teclas se mueve un cursor. */
+  points = false;
+  abstract readonly help: string;
+  /** Lo que se dice al acabar. */
+  ending: string | null = null;
+  constructor(protected random: () => number = Math.random) {}
+  abstract step(dt: number, i: FlatInput): Cue;
+  abstract draw(c: Pen): void;
+  protected pick<T>(list: readonly T[]): T { return list[Math.floor(this.random() * list.length)]; }
+  protected mix<T>(list: readonly T[]): T[] {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) { const k = Math.floor(this.random() * (i + 1)); [out[i], out[k]] = [out[k], out[i]]; }
+    return out;
+  }
+}
+export const INK = "#4a3b32";
+export const CREAM = "#fff8e8";
+export const near = (a: number, b: number, c: number, d: number, r: number) => Math.hypot(a - c, b - d) < r;
+export const within = (x: number, y: number, bx: number, by: number, w: number, h: number) => x >= bx && x <= bx + w && y >= by && y <= by + h;
+export function box(c: Pen, x: number, y: number, w: number, h: number, color: string, r = 8) { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); c.fill(); }
+export function dot(c: Pen, x: number, y: number, r: number, color: string, tall = 1) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, r, r * tall, 0, 0, Math.PI * 2); c.fill(); }
+export function text(c: Pen, value: string, x: number, y: number, size = 16, color = INK, align: CanvasTextAlign = "center") {
+  c.fillStyle = color; c.font = `800 ${size}px Nunito, "Baloo 2", system-ui, sans-serif`; c.textAlign = align; c.textBaseline = "middle"; c.fillText(value, x, y);
+}
+/** Texto en varias líneas, centrado. Devuelve cuántas salieron. */
+export function lines(c: Pen, value: string, x: number, y: number, wide: number, size = 16, color = INK): number {
+  c.font = `800 ${size}px Nunito, "Baloo 2", system-ui, sans-serif`;
+  const rows: string[] = [""];
+  for (const word of value.split(" ")) { const next = `${rows[rows.length - 1]} ${word}`.trim(); if (c.measureText(next).width > wide && rows[rows.length - 1]) rows.push(word); else rows[rows.length - 1] = next; }
+  rows.forEach((row, i) => text(c, row, x, y + (i - (rows.length - 1) / 2) * size * 1.25, size, color));
+  return rows.length;
+}
+/** Barra de progreso, de 0 a 1. */
+export function bar(c: Pen, x: number, y: number, w: number, h: number, k: number, color: string) { box(c, x, y, w, h, "#e6d8bd", h / 2); if (k > 0.01) box(c, x, y, Math.max(h, w * Math.min(1, k)), h, color, h / 2); }
+/** Un vecino de cuerpo entero, visto de frente. `s` es medio alto. */
+export function critter(c: Pen, x: number, y: number, s: number, fur = "#c3ae90", cloth = "#2f5066", ears: "long" | "round" | "point" = "long", helmet = false) {
+  if (ears === "long") for (const k of [-1, 1]) { dot(c, x + k * s * 0.3, y - s * 0.98, s * 0.15, fur, 2.2); dot(c, x + k * s * 0.3, y - s * 0.95, s * 0.07, "#f0b9a8", 2.2); }
+  else for (const k of [-1, 1]) dot(c, x + k * s * 0.42, y - s * 0.8, s * (ears === "round" ? 0.22 : 0.17), fur, ears === "round" ? 1 : 1.5);
+  box(c, x - s * 0.42, y + s * 0.02, s * 0.84, s * 0.8, cloth, s * 0.3);
+  for (const k of [-1, 1]) dot(c, x + k * s * 0.24, y + s * 0.84, s * 0.2, INK, 0.6);
+  dot(c, x, y - s * 0.32, s * 0.56, fur, 0.88);
+  dot(c, x, y - s * 0.14, s * 0.27, CREAM, 0.72);
+  for (const k of [-1, 1]) { dot(c, x + k * s * 0.24, y - s * 0.36, s * 0.09, "#2b211a", 1.25); dot(c, x + k * s * 0.26, y - s * 0.4, s * 0.03, "#fff"); dot(c, x + k * s * 0.4, y - s * 0.2, s * 0.09, "#f3a79b", 0.6); }
+  dot(c, x, y - s * 0.22, s * 0.06, "#7a4a3a", 0.8);
+  if (helmet) { c.fillStyle = "#f0a52a"; c.beginPath(); c.arc(x, y - s * 0.5, s * 0.52, Math.PI, 0); c.fill(); box(c, x - s * 0.66, y - s * 0.55, s * 1.32, s * 0.14, "#d9831c", s * 0.07); }
+}
+export function flame(c: Pen, x: number, y: number, s: number, t = 0) {
+  const k = 1 + Math.sin(t * 9 + x) * 0.09;
+  for (const [r, color, dy] of [[1, "#ee6a35", 0], [0.66, "#f8a53a", 0.22], [0.36, "#ffe08a", 0.42]] as const) {
+    c.fillStyle = color; c.beginPath(); c.moveTo(x, y + s * dy - s * r * 1.25 * k);
+    c.bezierCurveTo(x + s * r, y + s * dy - s * r * 0.2, x + s * r * 0.8, y + s * 0.72, x, y + s * 0.72);
+    c.bezierCurveTo(x - s * r * 0.8, y + s * 0.72, x - s * r, y + s * dy - s * r * 0.2, x, y + s * dy - s * r * 1.25 * k); c.fill();
+  }
+}
+export function pine(c: Pen, x: number, y: number, s: number, color = "#6a9a52") { box(c, x - s * 0.1, y - s * 0.3, s * 0.2, s * 0.35, "#8a5f3d", 2); for (const k of [0, 1, 2]) { c.fillStyle = color; c.beginPath(); c.moveTo(x - s * (0.5 - k * 0.1), y - s * (0.25 + k * 0.32)); c.lineTo(x + s * (0.5 - k * 0.1), y - s * (0.25 + k * 0.32)); c.lineTo(x, y - s * (0.85 + k * 0.32)); c.fill(); } }

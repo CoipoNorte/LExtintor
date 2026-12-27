@@ -7,13 +7,14 @@ import { Stream } from "../waterways";
 import { Planter, seeded, type WildMap } from "../wildPlaces";
 import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
+import { longerStream } from "./beyond";
 
 /**
  * El mundo abierto de un mapa de trabajo: arroyos, vecindario, bosque y rincones
  * de recreo, con las fachadas en el corazón. No hay recinto: todos los caminos
  * se encuentran, y a los interiores se entra por su puerta.
  */
-type Extra = { rot?: number; variant?: number; fire?: FireType; name?: string };
+type Extra = { rot?: number; variant?: number; fire?: FireType; name?: string; play?: ArcadeId };
 export type OutPiece = [kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, extra?: Extra];
 /** Minijuego escondido: solo se abre si se llega allí con esa compañía. */
 export interface Secret { id: string; who: string; x: number; z: number; game: ArcadeId; label: string; found: string; hint: string }
@@ -79,8 +80,13 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   plant.scatter("flower", out.grow.flower, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
   // Cinturón de pinos por fuera de la cerca, más lejos del lado de la cámara.
   const { rng } = plant;
-  const pine = (x: number, z: number) => { if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
-  for (const off of [2.2, 5.4]) {
+  // Ni en la calle ni en el agua que siguen fuera del mapa.
+  const area = { width: w, depth: d, centerZ };
+  const far = { ...map, streams: map.streams.map((s) => longerStream(s, area)) };
+  const wet = far.streams.flatMap((s) => new Stream(s).samples(2).map((p) => ({ x: p.x, z: p.z, r: s.width / 2 + 1.4 })));
+  const paved = (x: number, z: number) => out.bare.some((r) => (Math.abs(x) > w / 2 && Math.abs(r.x) + r.w / 2 > w / 2 - 2 && Math.abs(z - r.z) < r.d / 2 + 0.8) || (Math.abs(z - centerZ) > d / 2 && Math.abs(r.z - centerZ) + r.d / 2 > d / 2 - 2 && Math.abs(x - r.x) < r.w / 2 + 0.8));
+  const pine = (x: number, z: number) => { if (paved(x, z) || wet.some((p) => Math.hypot(p.x - x, p.z - z) < p.r)) return; if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
+  for (const off of [2.2, 5.4, 9.2, 13.4]) {
     for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) { pine(x, north - off); pine(x, south + off + 3.2); }
     for (let z = north; z <= south + off; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }
   }
@@ -88,8 +94,8 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   // Los focos guardan el nombre del mueble: se renuevan a la vez.
   for (const s of level.spawns) if (s.out) s.furnitureId = plant.furniture.find((f) => f.burnable && f.x === s.x && f.z === s.z)?.id ?? s.furnitureId;
   level.furniture.push(...plant.furniture);
-  for (const [x, z, ww, dd] of [[0, north, w, 0.3], [0, south, w, 0.3], [-w / 2, centerZ, 0.3, d], [w / 2, centerZ, 0.3, d]]) level.walls.push({ x, z, w: ww, d: dd, h: 0.42 });
-  level.outside = map;
+  for (const [x, z, ww, dd] of [[0, north, w, 0.3], [0, south, w, 0.3], [-w / 2, centerZ, 0.3, d], [w / 2, centerZ, 0.3, d]]) level.walls.push({ x, z, w: ww, d: dd, h: 0.42, edge: true });
+  level.outside = far;
   level.bare = out.bare;
   level.width = w;
   level.depth = d;
@@ -116,7 +122,7 @@ function furnish(def: ScenarioDef, tag: string, { pieces, own }: Kit) {
   const spawns: SpawnPoint[] = [];
   pieces.forEach(([kind, x, z, w, d, h, extra = {}], i) => {
     const id = `${tag}-${kind}-${i}`;
-    furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0 });
+    furniture.push({ id, kind, x, z, w, d, h, rot: extra.rot ?? 0, room: 0, burnable: !!extra.fire, variant: extra.variant ?? 0, ...(extra.play && { play: extra.play }) });
     if (extra.fire) spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: def.name, objectName: extra.name ?? kind, furnitureId: id, fireType: extra.fire, ...(!own && { out: true }) });
   });
   return { furniture, spawns };

@@ -12,6 +12,8 @@ export const surface = {
   uMirror: { value: 0 }, uMirrorMap: { value: null as THREE.Texture | null }, uMirrorMat: { value: new THREE.Matrix4() },
   /** Al dibujar el reflejo no se pinta nada por debajo del agua. */
   uFloor: { value: -1000 }, uTime: { value: 0 },
+  /** 1 en plena naturaleza; 0 donde todo está pintado: colores planos y lisos. */
+  uEarth: { value: 0 },
 };
 /** Ruido en mosaico, hecho una vez: grano en rojo y relieve, más ancho, en verde. */
 function noiseTexture(n = 128) {
@@ -42,17 +44,19 @@ const PLACE = /* glsl */ `
 // Los personajes llevan el ruido pegado al cuerpo; el mapa, al mundo.
 const HEAD = /* glsl */ `
 ${VARY}
-uniform float uMirror, uFloor, uTime; uniform mat4 uMirrorMat; uniform sampler2D uNoise;
+uniform float uMirror, uFloor, uTime, uEarth; uniform mat4 uMirrorMat; uniform sampler2D uNoise;
 #ifdef MIRROR
   uniform sampler2D uMirrorMap;
 #endif
 #ifdef TOON
+  #define AMB_ROUGH 1.
   #define AMB_UV ( vAmbLocal.xy * .9 + vAmbLocal.z * vec2( .53, .71 ) )
 #else
+  #define AMB_ROUGH uEarth
   #define AMB_UV ( vAmb.xz * .2 + vAmb.y * vec2( .11, .17 ) )
 #endif`;
 const CLIP = "if ( vAmb.y < uFloor ) discard;";
-const GRAIN = "diffuseColor.rgb *= 1. + ( texture2D( uNoise, AMB_UV ).r - .5 ) * .26 * vec3( 1.05, 1., .82 );";
+const GRAIN = "diffuseColor.rgb *= 1. + ( texture2D( uNoise, AMB_UV ).r - .5 ) * .26 * AMB_ROUGH * vec3( 1.05, 1., .82 );";
 const SCULPT = /* glsl */ `
   {
     float ambH = texture2D( uNoise, AMB_UV * 1.3 + .4 ).g;
@@ -63,7 +67,7 @@ const SCULPT = /* glsl */ `
     #ifdef TOON
       ambG *= .012;
     #else
-      ambG *= .085;
+      ambG *= .085 * AMB_ROUGH;
     #endif
     normal = normalize( abs( ambDet ) * normal - ambG );
   }`;

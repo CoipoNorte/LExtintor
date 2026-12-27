@@ -1,11 +1,11 @@
 import type * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FurnitureDef, FurnitureKind } from "../level";
-import type { Rect } from "../geometry";
+import { VENUES } from "./venueLooks";
 
 /**
- * El centro de la ciudad: locales abiertos por delante, como casas de muñecas,
- * para entrar andando sin cambiar de escena; el Edificio X y sus vecinos altos.
+ * El centro de la ciudad por fuera: locales cerrados con su vitrina y su
+ * puerta, el Edificio X y sus vecinos altos. Por dentro, `venues.ts`.
  */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const [CREAM, WOOD, DARK, STEEL, GLOW] = ["#fff6e4", "#a8744a", "#33343a", "#aeb6bb", "#ffe2a0"];
@@ -14,7 +14,7 @@ const [CREAM, WOOD, DARK, STEEL, GLOW] = ["#fff6e4", "#a8744a", "#33343a", "#aeb
 const FONT: Record<string, readonly [w: number, ...rows: number[]]> = {
   A: [3, 2, 5, 7, 5, 5], B: [3, 6, 5, 6, 5, 6], C: [3, 3, 4, 4, 4, 3], D: [3, 6, 5, 5, 5, 6], E: [3, 7, 4, 6, 4, 7], F: [3, 7, 4, 6, 4, 4], G: [3, 3, 4, 5, 5, 3], H: [3, 5, 5, 7, 5, 5], I: [1, 1, 1, 1, 1, 1], J: [3, 1, 1, 1, 5, 2],
   L: [3, 4, 4, 4, 4, 7], M: [5, 17, 27, 21, 17, 17], N: [4, 9, 13, 11, 9, 9], O: [3, 2, 5, 5, 5, 2], P: [3, 6, 5, 6, 4, 4], Q: [3, 2, 5, 5, 6, 3], R: [3, 6, 5, 6, 5, 5], S: [3, 3, 4, 2, 1, 6], T: [3, 7, 2, 2, 2, 2], U: [3, 5, 5, 5, 5, 7], V: [3, 5, 5, 5, 5, 2],
-  W: [5, 17, 17, 21, 27, 17], X: [3, 5, 5, 2, 5, 5], Y: [3, 5, 5, 2, 2, 2], Z: [3, 7, 1, 2, 4, 7], "1": [2, 1, 3, 1, 1, 1], "9": [3, 7, 5, 7, 1, 6], " ": [1, 0, 0, 0, 0, 0],
+  W: [5, 17, 17, 21, 27, 17], X: [3, 5, 5, 2, 5, 5], Y: [3, 5, 5, 2, 2, 2], Z: [3, 7, 1, 2, 4, 7], K: [3, 5, 5, 6, 5, 5], "0": [3, 7, 5, 5, 5, 7], "1": [2, 1, 3, 1, 1, 1], "2": [3, 7, 1, 7, 4, 7], "3": [3, 7, 1, 3, 1, 7], "4": [3, 5, 5, 7, 1, 1], "5": [3, 7, 4, 7, 1, 6], "6": [3, 3, 4, 7, 5, 7], "7": [3, 7, 1, 2, 2, 2], "8": [3, 7, 5, 7, 5, 7], "9": [3, 7, 5, 7, 1, 6], " ": [1, 0, 0, 0, 0, 0],
 };
 /** Rótulo en relieve, centrado en x, mirando al sur. */
 export function blockText(b: Builder, g: THREE.Object3D, text: string, x: number, y: number, z: number, wide: number, tall: number, color: string) {
@@ -37,54 +37,59 @@ export function blockText(b: Builder, g: THREE.Object3D, text: string, x: number
   }
 }
 
-/** Los diez locales y las dos salas de la Compañía 19. El número es la variante del mueble. */
-export const SHOPS = [
-  { name: "Gimnasio", sign: "GIMNASIO", wall: "#cfdfe6", board: "#3f6f9a", floor: ["#8fa3ad", "#9db0b9"] },
-  { name: "Cafetería", sign: "CAFETERIA", wall: "#ead2b4", board: "#7a4f36", floor: ["#b98a5e", "#c4966a"] },
-  { name: "Pizzería", sign: "PIZZERIA", wall: "#f3dcc0", board: "#c9473a", floor: ["#d9c9ae", "#c9785a"] },
-  { name: "Hamburguesería", sign: "BURGER", wall: "#f7e3b0", board: "#d9812e", floor: ["#f2ead8", "#d9574a"] },
-  { name: "Lavandería", sign: "LAVANDERIA", wall: "#cfe8ea", board: "#3f8f9a", floor: ["#e6eef0", "#b9d6da"] },
-  { name: "Florería", sign: "FLORERIA", wall: "#e3ecd0", board: "#5f8a45", floor: ["#d9c7a4", "#cdb98f"] },
-  { name: "Joyería", sign: "JOYERIA", wall: "#e4d9ee", board: "#6a4f8a", floor: ["#c9bcd6", "#d9cfe4"] },
-  { name: "Electrónica", sign: "TECNO", wall: "#d3d9e8", board: "#2f4f7f", floor: ["#aab4c6", "#b9c2d2"] },
-  { name: "Repuestos", sign: "REPUESTOS", wall: "#dcd6cc", board: "#4a4d55", floor: ["#9a968e", "#a5a198"] },
-  { name: "Cibercafé", sign: "CIBERCAFE", wall: "#d6cfe6", board: "#4f3f8f", floor: ["#6f6a8c", "#7b7699"] },
-  { name: "Compañía 19", sign: "BOMBEROS 19", wall: "#f3ddd0", board: "#b83a30", floor: ["#b9b4ac", "#c6c1b8"] },
-  { name: "Sala de entrenamiento", sign: "SALA DE FUEGO", wall: "#d9dfe2", board: "#2f4a5f", floor: ["#8f959c", "#9aa0a6"] },
-] as const;
-
-/** Paredes de un local: fondo y costados; por delante se entra. */
-export const shopWalls = (f: FurnitureDef): Rect[] => [
-  { x: f.x, z: f.z - f.d / 2, w: f.w, d: 0.3 }, { x: f.x - f.w / 2, z: f.z, w: 0.3, d: f.d }, { x: f.x + f.w / 2, z: f.z, w: 0.3, d: f.d },
-];
-export const inShop = (f: FurnitureDef, x: number, z: number, pad = 0) => Math.abs(x - f.x) < f.w / 2 + pad && Math.abs(z - f.z) < f.d / 2 + pad;
-
+/** Local cerrado: vitrinas encendidas, toldo, puerta y un tejado que se reconoce de lejos. */
 const storefront: Build = (b, g, f) => {
   const { w, d } = f;
-  const { wall, board, sign } = SHOPS[f.variant % SHOPS.length];
-  const [back, high] = [-d / 2, 2.3];
-  b.soft(g, 0, high / 2, back, w + 0.24, high, 0.24, wall, 0.05); b.box(g, 0, 0.22, back + 0.13, w, 0.44, 0.03, board, false);
-  // Al oeste, pared entera; al este, baja: la cámara mira desde ahí.
-  b.soft(g, -w / 2, high / 2, 0, 0.24, high, d, wall, 0.05); b.box(g, -w / 2 + 0.13, 0.22, 0, 0.03, 0.44, d - 0.1, board, false);
-  b.soft(g, w / 2, 0.32, 0, 0.24, 0.64, d, wall, 0.05); b.soft(g, w / 2, 0.68, 0, 0.32, 0.1, d + 0.06, CREAM, 0.03);
-  b.soft(g, 0, high + 0.05, back, w + 0.5, 0.14, 0.42, CREAM, 0.04); b.soft(g, -w / 2, high + 0.05, 0, 0.42, 0.14, d + 0.1, CREAM, 0.04);
-  // Letrero en lo alto, con sus focos.
-  b.soft(g, 0, high + 0.72, back + 0.02, w * 0.84, 1.12, 0.2, board, 0.08); b.soft(g, 0, high + 0.72, back + 0.1, w * 0.8, 0.98, 0.08, board, 0.05);
-  blockText(b, g, sign, 0, high + 0.72, back + 0.17, w * 0.7, 0.66, CREAM);
-  for (const s of [-1, 0, 1]) { b.cylinder(g, s * w * 0.3, high + 1.36, back + 0.2, 0.025, 0.34, DARK).rotation.x = 1.1; b.sphere(g, s * w * 0.3, high + 1.42, back + 0.36, 0.09, GLOW); }
-  // Toldo a rayas pegado al fondo y a la pared oeste.
-  const n = Math.round(w / 0.6);
-  for (let i = 0; i < n; i++) b.box(g, -w / 2 + (i + 0.5) * w / n, high - 0.2, back + 0.34, w / n, 0.05, 0.5, i % 2 ? CREAM : board).rotation.x = 0.42;
-  // Ventana interior, repisa y cuadros en la pared oeste.
-  b.soft(g, -w / 2 + 0.13, 1.4, d * 0.18, 0.06, 0.9, 1.5, CREAM, 0.03); b.box(g, -w / 2 + 0.17, 1.4, d * 0.18, 0.03, 0.74, 1.32, "#bfe3ee", false);
-  for (const [k, c] of [[-0.26, "#f2c43f"], [-0.12, "#d9574a"]] as const) { b.soft(g, -w / 2 + 0.14, 1.45, d * k, 0.05, 0.56, 0.44, WOOD, 0.02); b.box(g, -w / 2 + 0.17, 1.45, d * k, 0.02, 0.42, 0.32, c, false); }
-  // Esquinas de la entrada: faroles bajos con maceta.
+  const { wall, board, sign, style } = VENUES[f.variant % VENUES.length];
+  const high = f.h, front = d / 2;
+  b.soft(g, 0, high / 2, 0, w, high, d, wall, 0.12); b.soft(g, 0, 0.18, 0, w + 0.14, 0.36, d + 0.14, board, 0.06);
+  b.soft(g, 0, high + 0.06, 0, w + 0.4, 0.24, d + 0.4, CREAM, 0.08); b.soft(g, 0, high + 0.2, 0, w - 0.3, 0.12, d - 0.3, board, 0.05);
+  // Puerta doble, felpudo y dos vitrinas con lo que se vende.
+  b.soft(g, 0, 1.08, front + 0.02, 1.7, 2.16, 0.14, CREAM, 0.06); for (const s of [-1, 1]) { b.box(g, s * 0.37, 1.02, front + 0.1, 0.66, 1.86, 0.03, "#8fd0e2", false); b.box(g, s * 0.37, 0.3, front + 0.12, 0.66, 0.34, 0.02, board, false); b.soft(g, s * 0.1, 1.02, front + 0.14, 0.05, 0.42, 0.05, "#f2c14e", 0.02); }
+  b.soft(g, 0, 0.03, front + 0.42, 1.9, 0.05, 0.7, board, 0.02);
+  const toys = ["#e8745a", "#f2c14e", "#6fae5c", "#5fa3cf", "#9b7fc9", "#e58fb0"];
   for (const s of [-1, 1]) {
-    const x = s * (w / 2 - 0.05), z = d / 2 - 0.12;
-    b.soft(g, x, 0.5, z, 0.34, 1, 0.34, board, 0.05); b.soft(g, x, 1.03, z, 0.42, 0.1, 0.42, CREAM, 0.03);
-    for (let i = 0; i < 5; i++) b.sphere(g, x + Math.cos(i * 1.26) * 0.12, 1.18 + (i % 2) * 0.06, z + Math.sin(i * 1.26) * 0.12, 0.12, i % 2 ? "#6f9c4e" : ["#f4a6b8", "#f7cf5b", "#e4d8f7"][f.variant % 3], 0.9);
+    const x = s * w * 0.31; b.soft(g, x, 1.18, front + 0.02, w * 0.3, 1.36, 0.12, CREAM, 0.05); b.box(g, x, 1.2, front + 0.09, w * 0.27, 1.14, 0.02, "#ffeec0", false);
+    for (let i = 0; i < 4; i++) { const px = x + (i - 1.5) * w * 0.062, c = toys[(i * 2 + f.variant + (s > 0 ? 1 : 0)) % 6]; if (i % 2) b.sphere(g, px, 0.82, front + 0.12, 0.15, c, 1).scale.z *= 0.4; else b.soft(g, px, 0.88, front + 0.12, 0.26, 0.4, 0.06, c, 0.05); }
+    b.soft(g, x, 0.5, front + 0.24, w * 0.3, 0.22, 0.34, WOOD, 0.05); for (let i = 0; i < 6; i++) b.sphere(g, x + (i - 2.5) * w * 0.048, 0.7, front + 0.24, 0.13, i % 2 ? "#7fb85c" : toys[(i + f.variant) % 6], 0.9);
   }
+  // Costado que ve la cámara: ventanas y enredadera.
+  for (const k of [-0.26, 0.16]) { b.soft(g, w / 2 + 0.02, 1.36, k * d, 0.1, 1.06, 1.5, CREAM, 0.04); b.box(g, w / 2 + 0.08, 1.36, k * d, 0.02, 0.86, 1.28, "#a9dcea", false); b.box(g, w / 2 + 0.09, 1.36, k * d, 0.02, 0.86, 0.06, CREAM, false); }
+  for (let i = 0; i < 7; i++) b.sphere(g, w / 2 + 0.04, 0.4 + i * 0.32, front - 0.3 - Math.sin(i * 1.9) * 0.16, 0.24 - i * 0.012, i % 3 ? "#7fb85c" : "#9ccc72", 0.9).scale.x *= 0.45;
+  // Toldo a rayas, con ondas.
+  const n = Math.round(w / 0.6);
+  for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * w / n, c = i % 2 ? CREAM : board; b.box(g, x, 2.2, front + 0.46, w / n, 0.06, 1, c).rotation.x = 0.36; b.sphere(g, x, 1.99, front + 0.92, w / n / 2, c, 0.8).scale.z *= 0.2; }
+  if (style !== "shop") { const rows = Math.round((high - 2.9) / 1.5); for (let r = 0; r < rows; r++) { const y = 3.95 + r * 1.5; for (let i = 0; i < 5; i++) { const x = (i - 2) * w * 0.19; b.soft(g, x, y, front + 0.02, 1.02, 1, 0.1, CREAM, 0.04); b.box(g, x, y, front + 0.08, 0.82, 0.8, 0.02, (i * 3 + r + f.variant) % 3 ? "#a9dcea" : GLOW, false); if ((i + r + f.variant) % 2 === 0) { b.soft(g, x, y - 0.52, front + 0.2, 0.96, 0.16, 0.26, WOOD, 0.04); for (let k = 0; k < 3; k++) b.sphere(g, x + (k - 1) * 0.28, y - 0.36, front + 0.2, 0.14, k % 2 ? toys[(i + r) % 6] : "#7fb85c", 0.9); } } for (const k of [-0.28, 0.05, 0.36]) { b.soft(g, w / 2 + 0.02, y, k * d, 0.1, 1, 1, CREAM, 0.04); b.box(g, w / 2 + 0.08, y, k * d, 0.02, 0.8, 0.8, k > 0.1 ? GLOW : "#a9dcea", false); } } }
+  // Rótulo, en pie sobre la cornisa: se lee desde la calle.
+  const y = high + 0.72; for (const s of [-1, 1]) b.cylinder(g, s * w * 0.3, high + 0.3, front - 0.24, 0.05, 0.5, DARK);
+  b.soft(g, 0, y + 0.12, front - 0.2, w * 0.86, 1.06, 0.2, board, 0.12); b.soft(g, 0, y + 0.12, front - 0.12, w * 0.82, 0.92, 0.08, board, 0.08); blockText(b, g, sign, 0, y + 0.12, front - 0.05, w * 0.72, 0.6, CREAM);
+  crest(b, g, f, high + 0.26);
 };
+/** Lo que corona cada tejado: una pista de lo que hay dentro. */
+function crest(b: Builder, g: THREE.Object3D, f: FurnitureDef, y: number) {
+  const { id } = VENUES[f.variant % VENUES.length], z = -0.7;
+  const ball = (x: number, h: number, r: number, c: string, sy = 1) => b.sphere(g, x, y + h, z, r, c, sy);
+  if (id === "cafeteria") { b.taper(g, 0, y + 0.6, z, 0.7, 0.5, 1.1, CREAM); b.cylinder(g, 0, y + 1.16, z, 0.62, 0.05, "#7a4a30"); b.hoop(g, 0.76, y + 0.66, z, 0.28, 0.08, CREAM); }
+  else if (id === "pizzeria") { b.taper(g, 0, y + 0.5, z, 0.06, 1.1, 0.9, "#f2c14e"); for (let i = 0; i < 6; i++) ball(Math.cos(i * 1.05) * 0.56, 0.42, 0.17, "#d9483b", 0.6).position.z += Math.sin(i * 1.05) * 0.56; b.hoop(g, 0, y + 0.1, z, 1.08, 0.13, "#d99a4e").rotation.x = Math.PI / 2; }
+  else if (id === "burger") { b.cylinder(g, 0, y + 0.18, z, 0.9, 0.3, "#e0a455"); b.cylinder(g, 0, y + 0.42, z, 1, 0.14, "#7fb84c"); b.cylinder(g, 0, y + 0.6, z, 0.92, 0.24, "#7a4a30"); b.cylinder(g, 0, y + 0.76, z, 0.98, 0.09, "#f7cf5b"); ball(0, 0.84, 0.94, "#e8a24c", 0.72); }
+  else if (id === "floreria") for (let i = 0; i < 7; i++) { const a = i * 0.9; ball(i ? Math.cos(a) * 0.62 : 0, i ? 0.7 + Math.sin(a) * 0.6 : 0.7, i ? 0.38 : 0.32, i ? "#f08fb0" : "#f7cf5b"); }
+  else if (id === "joyeria") { b.taper(g, 0, y + 1, z, 0.42, 0.8, 0.4, "#c7a6f2"); b.taper(g, 0, y + 0.44, z, 0.8, 0.04, 0.72, "#a884e0"); }
+  else if (id === "hospital") { b.soft(g, 0, y + 0.8, z, 0.5, 1.5, 0.4, "#e0483a", 0.1); b.soft(g, 0, y + 0.8, z, 1.5, 0.5, 0.4, "#e0483a", 0.1); }
+  else if (id === "colegio") { b.soft(g, 0, y + 0.7, z, 1.5, 1.4, 1.3, CREAM, 0.1); b.taper(g, 0, y + 1.8, z, 0.05, 1.24, 0.9, "#d99a24"); b.cylinder(g, 0, y + 0.86, z + 0.68, 0.4, 0.06, "#ffffff").rotation.x = Math.PI / 2; b.box(g, 0, y + 0.96, z + 0.73, 0.05, 0.26, 0.02, DARK, false); b.box(g, 0.09, y + 0.86, z + 0.73, 0.2, 0.05, 0.02, DARK, false); }
+  else if (id === "biblioteca") ["#e8745a", "#f2c14e", "#5fa3cf"].forEach((c, i) => { b.soft(g, (i - 1) * 0.12, y + 0.2 + i * 0.34, z, 1.9 - i * 0.2, 0.3, 1.2, c, 0.06).rotation.y = (i - 1) * 0.16; b.box(g, (i - 1) * 0.12 + 0.05, y + 0.2 + i * 0.34, z + 0.05, 1.8 - i * 0.2, 0.18, 1.16, CREAM, false).rotation.y = (i - 1) * 0.16; });
+  else if (id === "cine") { b.soft(g, 0, y + 0.55, z, 1.7, 1, 0.6, DARK, 0.1); for (const s of [-1, 1]) { b.cylinder(g, s * 0.46, y + 1.3, z, 0.44, 0.3, "#f2c14e").rotation.x = Math.PI / 2; b.cylinder(g, s * 0.46, y + 1.3, z + 0.12, 0.14, 0.14, DARK).rotation.x = Math.PI / 2; } }
+  else if (id === "grulla") { b.taper(g, 0, y + 0.42, z, 0.5, 2.6, 0.8, "#c8566c"); b.taper(g, 0, y + 1.1, z, 0.04, 1.3, 0.62, "#c8566c"); }
+  else if (id === "supermercado") { b.soft(g, 0, y + 0.6, z, 1.7, 0.8, 1, "#8fc46a", 0.14); for (let i = 0; i < 5; i++) ball((i - 2) * 0.32, 1.1, 0.27, ["#d9483b", "#f2c14e", "#7fb84c", "#ef8a33", "#e58fb0"][i]); }
+  else if (id === "galeria") { b.taper(g, 0, y + 0.6, z, 0.26, 0.9, 1.1, "#e0708a"); b.soft(g, 0, y + 1.4, z, 0.62, 0.7, 0.42, "#f7c9d6", 0.14); b.sphere(g, 0, y + 1.9, z, 0.2, "#f3dcc0"); }
+  else if (id === "autos" || id === "repuestos") { b.hoop(g, 0, y + 0.86, z, 0.62, 0.24, DARK); b.cylinder(g, 0, y + 0.86, z, 0.36, 0.2, STEEL).rotation.x = Math.PI / 2; }
+  else if (id === "propiedades") { b.hoop(g, 0, y + 1.3, z, 0.36, 0.13, "#f2c14e"); b.soft(g, 0, y + 0.5, z, 0.2, 1, 0.2, "#f2c14e", 0.05); for (const k of [0.16, 0.42]) b.soft(g, 0.24, y + k, z, 0.36, 0.16, 0.18, "#f2c14e", 0.04); }
+  else if (id === "lavanderia") for (const [x, h, r] of [[-0.5, 0.5, 0.5], [0.3, 0.7, 0.7], [0.9, 0.3, 0.32], [-0.2, 1.4, 0.3]] as const) ball(x, h, r, "#bfeaf2");
+  else if (id === "gimnasio") { b.cylinder(g, 0, y + 0.6, z, 0.1, 2, STEEL).rotation.z = Math.PI / 2; for (const s of [-1, 1]) { b.cylinder(g, s * 0.86, y + 0.6, z, 0.56, 0.24, "#e8745a").rotation.z = Math.PI / 2; b.cylinder(g, s * 1.08, y + 0.6, z, 0.4, 0.2, "#f2c14e").rotation.z = Math.PI / 2; } }
+  else if (id === "muebleria") { b.soft(g, 0, y + 0.4, z, 2, 0.5, 0.9, "#6fae9a", 0.16); b.soft(g, 0, y + 0.86, z - 0.36, 2, 0.8, 0.26, "#6fae9a", 0.12); for (const s of [-1, 1]) b.soft(g, s * 0.96, y + 0.6, z, 0.26, 0.56, 0.94, "#5a9684", 0.12); }
+  else if (id === "tecno" || id === "ciber") { b.soft(g, 0, y + 0.75, z, 1.6, 1.2, 0.8, id === "tecno" ? "#5fa3cf" : "#9b7fc9", 0.14); b.box(g, 0, y + 0.78, z + 0.42, 1.24, 0.86, 0.03, "#263452", false); for (const s of [-1, 1]) b.sphere(g, s * 0.28, y + 0.9, z + 0.44, 0.1, "#8ff0c8", 1.3).scale.z *= 0.3; b.box(g, 0, y + 0.6, z + 0.45, 0.5, 0.07, 0.01, "#8ff0c8", false); }
+  else if (id === "residencial") for (let i = 0; i < 8; i++) ball((i - 3.5) * 0.9, 0.34, 0.46, i % 2 ? "#7fb85c" : "#9ccc72", 0.9);
+  else { b.soft(g, 0, y + 0.8, z, 1.2, 1.6, 1.2, CREAM, 0.1); b.taper(g, 0, y + 1.9, z, 0.05, 1, 0.7, "#cf3a2e"); b.sphere(g, 0, y + 0.95, z + 0.5, 0.3, "#f2c14e"); }
+}
 
 /** Edificio X: tres cuerpos con cornisas, hiedra, balcones y el arco amarillo de siempre. */
 const xtower: Build = (b, g, f) => {
@@ -216,14 +221,14 @@ const burgerbar: Build = (b, g, f) => {
 /** Carro bomba: cabina, escalera, mangueras y sirenas. El morro mira al oeste. */
 const firetruck: Build = (b, g, f) => {
   const { w, d, h } = f;
-  const red = "#d9402f";
+  const red = f.variant ? "#2f9460" : "#d9402f";
   b.soft(g, w * 0.12, h * 0.44, 0, w * 0.74, h * 0.56, d, red, 0.08); b.soft(g, -w * 0.36, h * 0.5, 0, w * 0.28, h * 0.68, d, red, 0.12);
   b.box(g, 0, h * 0.3, 0, w * 0.98, 0.1, d + 0.03, CREAM, false); b.soft(g, -w * 0.5, h * 0.24, 0, 0.12, 0.24, d * 0.96, STEEL, 0.04);
   b.box(g, -w * 0.505, h * 0.62, 0, 0.03, h * 0.26, d * 0.8, "#bfe3ee", false); for (const s of [-1, 1]) { b.box(g, -w * 0.37, h * 0.62, s * (d / 2 + 0.005), w * 0.17, h * 0.24, 0.03, "#bfe3ee", false); b.sphere(g, -w * 0.5, h * 0.34, s * d * 0.36, 0.1, "#fff2b8"); b.sphere(g, -w * 0.36, h * 0.88, s * d * 0.28, 0.11, s > 0 ? "#5f9fd0" : "#ff7a5a"); }
   for (const x of [-0.32, 0.1, 0.34]) for (const s of [-1, 1]) { b.cylinder(g, w * x, 0.3, s * d * 0.46, 0.3, 0.2, DARK).rotation.x = Math.PI / 2; b.cylinder(g, w * x, 0.3, s * d * 0.52, 0.14, 0.12, STEEL).rotation.x = Math.PI / 2; }
   // Cortinas metálicas, mangueras y el número de la Compañía.
   for (let i = 0; i < 3; i++) { const x = w * (-0.1 + i * 0.2); b.soft(g, x, h * 0.5, d / 2 + 0.01, w * 0.17, h * 0.34, 0.04, STEEL, 0.02); for (let k = 0; k < 4; k++) b.box(g, x, h * (0.39 + k * 0.07), d / 2 + 0.035, w * 0.16, 0.015, 0.01, "#8f969c", false); }
-  blockText(b, g, "19", -w * 0.37, h * 0.36, d / 2 + 0.02, 0.4, 0.26, "#f2c43f");
+  blockText(b, g, f.variant ? "33" : "19", -w * 0.37, h * 0.36, d / 2 + 0.02, 0.4, 0.26, "#f2c43f");
   for (const s of [-1, 1]) b.soft(g, w * 0.08, h * 0.86, s * 0.26, w * 0.84, 0.08, 0.08, CREAM, 0.02); for (let i = 0; i < 9; i++) b.box(g, w * (-0.3 + i * 0.095), h * 0.86, 0, 0.05, 0.05, 0.5, CREAM);
   b.hoop(g, w * 0.42, h * 0.8, 0, 0.24, 0.07, "#efe0b8").rotation.y = Math.PI / 2;
 };

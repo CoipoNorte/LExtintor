@@ -1,4 +1,6 @@
 import type { Arcade, ArcadeHost, ArcadeId } from "./stage";
+import { FLAT, type FlatId, isFlat } from "./flat";
+import { Cabinet } from "./flat/cabinet";
 import { BeeHop } from "./bees";
 import { BirdFlight } from "./birds";
 import { BowGallery } from "./archery";
@@ -54,6 +56,7 @@ export const DATA_GAMES: readonly ArcadeId[] = ["wires", "breakers", "air", "the
 export const GAZED: Partial<Record<ArcadeId, readonly [number, number]>> = { vista: [0.95, 0.95], bow: [0.55, 0.55], ants: [0.8, 0.8], photo: [0.5, 0.5], water: [2.9, 2.1], thermal: [0.9, 0.9] };
 /** Título que se lee en el telón mientras se monta la escena. */
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
+  ...(Object.fromEntries(Object.entries(FLAT).map(([id, game]) => [id, game.name])) as Record<FlatId, string>),
   metro: "Metro",
   vista: "Desde la ventana",
   dress: "Vístete para el calor", cast: "Colada perfecta", crane: "Grúa puente", powder: "Manto de polvo",
@@ -63,5 +66,5 @@ export const ARCADE_NAMES: Record<ArcadeId, string> = {
   bow: "Galería de arco", canoe: "Carrera de canoas", snails: "Carrera de caracoles", birds: "Vuelo de pájaros", bees: "Salto de abejas",
   carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", coffee: "El café perfecto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras", water: "Guerra de agua", matcha: "Matcha con Flora", tennis: "Tenis en el prado", pingpong: "Ping-pong en la bodega", falcon: "Vuela, Felipito",
 };
-const GAMES: Record<ArcadeId, new (host: ArcadeHost) => Arcade> = { metro: MetroRide, vista: WindowView, stream: StreamClean, sort: SortOut, stars: StarDraw, dress: SuitUp, cast: PerfectPour, crane: CraneRide, powder: PowderBlanket, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
-export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => new GAMES[id](host);
+const GAMES: Record<Exclude<ArcadeId, FlatId>, new (host: ArcadeHost) => Arcade> = { metro: MetroRide, vista: WindowView, stream: StreamClean, sort: SortOut, stars: StarDraw, dress: SuitUp, cast: PerfectPour, crane: CraneRide, powder: PowderBlanket, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, coffee: CoffeeBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
+export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => isFlat(id) ? new Cabinet(host, id) : new GAMES[id](host);
