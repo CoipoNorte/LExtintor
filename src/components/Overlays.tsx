@@ -192,7 +192,7 @@ interface PauseProps {
 export function PauseOverlay({
   hud, onResume, onRestart, onMenu, onRecords, onSettings, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
-  const unsaved = !!hud.scenario || !!hud.tutorial;
+  const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   const goal = objective(hud);
   return (
     <Modal label="Pausa">
@@ -226,7 +226,7 @@ export function PauseOverlay({
         <MenuAction
           icon={HomeIcon}
           title={unsaved ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
-          subtitle={hud.scenario ? "Tus puntos y mejoras se conservan." : hud.tutorial ? "El tutorial no se guarda." : undefined}
+          subtitle={hud.visit ? "Lo revisado se conserva." : hud.scenario ? "Tus puntos y mejoras se conservan." : hud.tutorial ? "El tutorial no se guarda." : undefined}
           onClick={unsaved ? onExitWithoutSaving : onMenu}
           disabled={leaving}
         />

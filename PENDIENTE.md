@@ -57,13 +57,14 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 - [x] Desde aquí se accede al contenido jugable de todas las áreas.
 - Hecho en la 0.74.0 (`downtown.ts`, `downtownCast.ts`, `downtownFurniture.ts`). Falta jugarlo a mano: oleadas, los tres cuidados con su final y la fluidez en iPad.
 
-## Etapa 5: Compañía de Bomberos 19, la base de Momo
-- [ ] Todos los extintores a mano, y sala de entrenamiento con focos como desafíos.
+## Etapa 5: Compañía de Bomberos 19, la base de Momo (hecha en la 0.75.0)
+- [x] Todos los extintores a mano, y sala de entrenamiento con focos como desafíos (`drill.ts`: cinco desafíos con medalla).
 
-## Etapa 6: Edificio X en dos modos
-- [ ] Emergencia (en llamas) o visita de mantenimiento de línea húmeda y seca (todos los pisos en calma).
-- [ ] En la escalera, elegir entre subir un piso o tomar el ascensor a un piso concreto.
-- [ ] En la visita, la azotea no da recompensa: solo vistas de todas las áreas a lo lejos.
+## Etapa 6: Edificio X en dos modos (hecha en la 0.75.0)
+- [x] Emergencia (en llamas) o visita de mantenimiento de línea húmeda y seca (`visit.ts`, todos los pisos en calma). Se elige en la puerta de la plaza o en el menú.
+- [x] En la escalera de la visita, elegir entre subir un piso o tomar el ascensor a un piso concreto.
+- [x] En la visita, la azotea no da recompensa: solo vistas de todas las áreas a lo lejos.
+- [ ] Jugar a mano: tiempos de los cinco desafíos y la visita completa, en iPad y con mando.
 
 # Para la depuración (después de los mapas)
 

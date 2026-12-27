@@ -155,6 +155,7 @@ export function objective(hud: HudState): string | null {
     if (scenario.quest) return scenario.quest;
     return scenario.wave === 0 ? "Habla con el Conejo Instructor para empezar." : null;
   }
+  if (hud.visit) return hud.visit;
   if (hud.cleared) return "¡Buen trabajo! Sube por la escalera.";
   return null;
 }

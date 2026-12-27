@@ -17,7 +17,7 @@ const ROWS = { a: -17, b: 3.2, c: 23.4 };
 export const SHOP_SIZE = { w: 9, d: 6.4 };
 const WEST = [-28.6, -17.8], EAST = [17.8, 28.6];
 /** Qué local va en cada sitio, en el orden de `SHOPS`. */
-const PLOTS: ReadonlyArray<readonly [x: number, z: number]> = [[WEST[0], ROWS.a], [WEST[1], ROWS.a], [EAST[0], ROWS.a], [EAST[1], ROWS.a], [WEST[0], ROWS.b], [WEST[1], ROWS.b], [EAST[0], ROWS.b], [EAST[1], ROWS.b], [WEST[0], ROWS.c], [WEST[1], ROWS.c]];
+const PLOTS: ReadonlyArray<readonly [x: number, z: number]> = [[WEST[0], ROWS.a], [WEST[1], ROWS.a], [EAST[0], ROWS.a], [EAST[1], ROWS.a], [WEST[0], ROWS.b], [WEST[1], ROWS.b], [EAST[0], ROWS.b], [EAST[1], ROWS.b], [WEST[0], ROWS.c], [WEST[1], ROWS.c], [12, ROWS.c], [21.4, ROWS.c]];
 /** Mobiliario de cada local, medido desde su centro. */
 const table = (x: number, z: number, variant = 1): OutPiece => ["table", x, z, 0.95, 0.95, 0.5, { variant }];
 const INSIDE: OutPiece[][] = [
@@ -31,6 +31,8 @@ const INSIDE: OutPiece[][] = [
   [["gadgets", -2.6, -2.3, 2.6, 0.6, 1.7, { fire: "C", name: "vitrina de cargadores" }], ["serverbank", 2, -2.2, 4, 0.9, 1.7, { variant: 1, fire: "C", name: "servidor de muestra" }], ["telescope", -3, 1, 1.2, 1.2, 1.7]],
   [["lift", -2.4, -1.4, 3.1, 1.9, 2, { variant: 1, fire: "B", name: "auto en el elevador" }], ["tirerack", 2, -2.3, 2.6, 0.7, 1.3], ["sandbin", 3.4, 0.8, 1.1, 0.7, 0.8]],
   [["pcdesk", -3, -2.1, 1.8, 0.9, 1.3, { fire: "C", name: "computador recalentado" }], ["pcdesk", 0, -2.1, 1.8, 0.9, 1.3, { variant: 1 }], ["pcdesk", 3, -2.1, 1.8, 0.9, 1.3, { variant: 2, fire: "C", name: "regleta del cibercafé" }], ["slots", -3.4, 1, 0.9, 0.8, 1.7]],
+  [["firetruck", -2, 1.2, 4.2, 1.8, 2], ["suitrack", 2.7, 1.7, 2.6, 0.9, 1.9]],
+  [...[0, 1, 2, 3, 4].map((i): OutPiece => ["drillpad", -3.4 + i * 1.7, -2.1, 1.05, 0.95, 0.5, { variant: i }]), ["drillboard", 0, 0.5, 1.5, 0.4, 1.7]],
 ];
 const SHOP_PIECES: OutPiece[] = PLOTS.flatMap(([x, z], i): OutPiece[] => [
   ["storefront", x, z, SHOP_SIZE.w, SHOP_SIZE.d, 2.3, { variant: i }],
@@ -73,7 +75,11 @@ const SPOTS: Array<[number, number]> = [[-3.4, -9.2], [3.6, -9], [-8.4, -5], [8.
 export function generateDowntown(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0x19c1, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 5.4 }, keep: DOWNTOWN_PLAN.hazards,
-    stations: [["ABC", -4, -11], ["BC", 4, -11], ["K", 23.2, -14.6], ["A", -23.2, -14.6], ["ABC", -12.2, 5.6], ["BC", 23.2, 4], ["B", -23.2, 24.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12]],
+    stations: [
+      // Los seis tipos, a mano, en la Compañía y junto a las bandejas de práctica.
+      ["A", 8.3, 21.2], ["B", 10.2, 21.2], ["ABC", 12, 21.2], ["BC", 13.8, 21.2], ["D", 15.7, 21.2], ["K", 15.7, 23.1],
+      ["A", 17.7, 25.6], ["B", 19.5, 25.6], ["ABC", 23.3, 25.6], ["BC", 25.1, 25.6], ["D", 17.7, 23.6], ["K", 25.1, 23.6],
+      ["ABC", -4, -11], ["BC", 4, -11], ["K", 23.2, -14.6], ["A", -23.2, -14.6], ["ABC", -12.2, 5.6], ["BC", 23.2, 4], ["B", -23.2, 24.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12]],
     doors: [{ x: 0, z: -11.4, label: "Entrar al Edificio X", to: "edificio" }],
   }, DOWNTOWN_OUT);
 }
@@ -89,7 +95,7 @@ export const DOWNTOWN_GROUND: Patch[] = [
   ...Array.from({ length: 19 }, (_, i): Patch => [-36 + i * 4, 13.9, 1.7, 0.16, "#f2d98a"]).filter(([x]) => CROSSINGS.every((c) => Math.abs(c.x - x) > 2.6)),
   ...CROSSINGS.flatMap(({ x, w }): Patch[] => Array.from({ length: 6 }, (_, i): Patch => [x, 11.75 + i * 0.86, w, 0.44, "#f7f2e2"])),
   // Al sur: vereda, locales y senderos del parque.
-  [0, 18.4, 76, 2.6, SLAB], [-23.2, 23.6, 23, 8, SLAB], [16, 23.6, 17, 8, SLAB],
+  [0, 18.4, 76, 2.6, SLAB], [-23.2, 23.6, 23, 8, SLAB], [16.7, 23.6, 19.5, 8, SLAB],
   // Pisos de los locales, a cuadros.
   ...PLOTS.flatMap(([x, z], i): Patch[] => [[x, z + 0.1, SHOP_SIZE.w, SHOP_SIZE.d, SHOPS[i].floor[0]], ...Array.from({ length: 6 }, (_, k): Patch => [x - 3.75 + k * 1.5, z + (k % 2 ? 1.6 : -1.4), 1.5, 3, SHOPS[i].floor[1]]), [x, z + SHOP_SIZE.d / 2 + 0.3, 3.4, 0.9, SHOPS[i].board]]),
 ];
@@ -118,6 +124,7 @@ export const DOWNTOWN_PLAN: SitePlan = {
     stretchbar: { label: "Estirar", name: "Estirar", pose: "stretch", lines: ["Brazos arriba. La torre también se estira."] },
     treadmill: { label: "Trotar en la cinta", name: "Trotar", pose: "stretch", lines: ["Tres kilómetros sin salir del local. Trueno aplaude.", "La cinta no lleva a ninguna parte, pero llegas con hambre."] },
     weights: { label: "Levantar pesas", name: "Pesas", pose: "stretch", lines: ["¡Arriba! Pesa como un extintor de doce kilos.", "Con las rodillas, no con la espalda. Como una camilla."] },
+    firetruck: { label: "Subir al carro bomba", name: "Subir", pose: "watch", lines: ["Huele a cuero, a jabón y a aventura.", "No toques la sirena. …Bueno, una vez."] },
     jewels: { label: "Mirar las joyas", name: "Mirar", lines: ["Un anillo con forma de casco. Cuesta un casco de verdad y medio.", "Brilla todo menos el precio, que está boca abajo."] },
     quilt: { label: "Echarse a mirar nubes", name: "Tumbarse", pose: "watch", lines: ["Una nube con forma de vizcacha. O al revés."] },
   },
@@ -125,7 +132,7 @@ export const DOWNTOWN_PLAN: SitePlan = {
 
 export const DOWNTOWN_OUT: Outskirts = {
   w: 76, d: 68, centerZ: 0, seed: 0x19c2,
-  bare: [{ x: 0, z: -11, w: 73, d: 44 }, { x: 0, z: 14, w: 76, d: 11 }, { x: -23.2, z: 23.4, w: 22, d: 8 }, { x: 16, z: 23.4, w: 17, d: 8.4 }],
+  bare: [{ x: 0, z: -11, w: 73, d: 44 }, { x: 0, z: 14, w: 76, d: 11 }, { x: -23.2, z: 23.4, w: 22, d: 8 }, { x: 16.7, z: 23.4, w: 19.4, d: 8.4 }],
   map: {
     kind: "trail", streams: [{ width: 1.3, points: [[-42, 31.4], [-20, 31], [0, 31.5], [20, 31.1], [42, 31.4]] }], lake: { x: 31.4, z: 25, r: 2.4 }, ponds: [],
     paths: [[[0, 17.6], [-0.6, 21], [-1.8, 25.6], [-6.8, 27.2]], [[-1.8, 25.6], [5.6, 28.4], [16, 28.8], [26.6, 28.2]], [[26.6, 28.2], [27, 22]]],

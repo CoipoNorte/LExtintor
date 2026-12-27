@@ -13,7 +13,7 @@ export const GENERATOR_VERSION = 21;
 export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
   | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
 export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
-  | "storefront" | "xtower" | "cityblock" | "laundry" | "jewels" | "gadgets" | "flowerstand" | "tirerack" | "pcdesk" | "burgerbar"
+  | "storefront" | "xtower" | "cityblock" | "laundry" | "jewels" | "gadgets" | "flowerstand" | "tirerack" | "pcdesk" | "burgerbar" | "firetruck" | "drillpad" | "drillboard"
   | "metro" | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
@@ -119,17 +119,15 @@ export const artMotif = (art: WallArtDef) => Math.floor(Math.abs(Math.floor(art.
 
 export interface WindowDef { x: number; z: number; side: 0 | 1 | 2 | 3; w: number }
 /** Una ventana por fachada, donde se pueda llegar y no tape nada. */
-function placeWindows(level: LevelDef): WindowDef[] {
-  const { width, depth } = level;
-  const solids = level.furniture.map(furnitureBounds);
-  const out: WindowDef[] = [];
-  for (const side of [0, 1, 2, 3] as const) {
+export function freeWall(level: LevelDef, side: 0 | 1 | 2 | 3): Array<{ k: number; x: number; z: number }> {
+    const { width, depth } = level;
+    const solids = level.furniture.map(furnitureBounds);
     const flat = side === 0 || side === 2;
     const long = (flat ? width : depth) / 2 - 1.6;
     const wall = (flat ? depth : width) / 2 - 0.15;
     const sign = side === 0 || side === 3 ? -1 : 1;
     const spots = Array.from({ length: Math.floor(long * 4) + 1 }, (_, i) => -long + i / 2).map((k) => ({ k, x: flat ? k : sign * wall, z: flat ? sign * wall : k }));
-    const good = spots.filter(({ x, z }) => {
+    return spots.filter(({ x, z }) => {
       // Sitio para quien se asoma, medio metro hacia dentro.
       const [ix, iz] = [flat ? x : x - sign * 0.75, flat ? z - sign * 0.75 : z];
       const clear = (r: Rect, pad: number) => Math.hypot(Math.max(0, Math.abs(ix - r.x) - r.w / 2), Math.max(0, Math.abs(iz - r.z) - r.d / 2)) > pad;
@@ -137,8 +135,12 @@ function placeWindows(level: LevelDef): WindowDef[] {
         && level.wallArt.every((a) => Math.hypot(a.x - x, a.z - z) > a.w / 2 + 0.95) && Math.hypot(level.stairs.x - ix, level.stairs.z - iz) > 2.6
         && level.walls.every((w) => (flat ? w.w > width - 1 : w.d > depth - 1) || clear(w, 0.75));
     });
+}
+function placeWindows(level: LevelDef): WindowDef[] {
+  const out: WindowDef[] = [];
+  for (const side of [0, 1, 2, 3] as const) {
     // La más centrada, pero no siempre la misma.
-    const best = good.sort((a, b) => Math.abs(a.k - ((level.seed * (side + 3)) % 9 - 4)) - Math.abs(b.k - ((level.seed * (side + 3)) % 9 - 4)))[0];
+    const best = freeWall(level, side).sort((a, b) => Math.abs(a.k - ((level.seed * (side + 3)) % 9 - 4)) - Math.abs(b.k - ((level.seed * (side + 3)) % 9 - 4)))[0];
     if (best) out.push({ x: best.x, z: best.z, side, w: 1.3 });
   }
   return out;
@@ -293,7 +295,7 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 }
 
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
-  metro: "boca de Metro", storefront: "local", xtower: "Edificio X", cityblock: "edificio", laundry: "lavadoras", jewels: "vitrina de joyas", gadgets: "estante de aparatos", flowerstand: "puesto de flores", tirerack: "estante de repuestos", pcdesk: "computador", burgerbar: "barra de hamburguesas",
+  metro: "boca de Metro", storefront: "local", xtower: "Edificio X", cityblock: "edificio", laundry: "lavadoras", jewels: "vitrina de joyas", gadgets: "estante de aparatos", flowerstand: "puesto de flores", tirerack: "estante de repuestos", pcdesk: "computador", burgerbar: "barra de hamburguesas", firetruck: "carro bomba", drillpad: "bandeja de práctica", drillboard: "pizarra de desafíos",
   treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
   cigarbox: "caja de puros", pipes: "pipas", humidor: "humidor de puros", bench: "banco del pasillo", console: "consola dorada", column: "columna dorada", ropes: "cordón de terciopelo", sportscar: "deportivo de lujo", motorbike: "moto de lujo", aicore: "supercomputadora con IA", bullion: "metales preciosos con inflamables", cash: "montaña de billetes", teller: "ventanilla del banco", roulette: "mesa de ruleta", slots: "tragaperras", banquet: "mesa de manjares", champagne: "torre de copas", piano: "piano de cola",
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",

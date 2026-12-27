@@ -105,7 +105,10 @@ import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
-import { inShop } from "./sites/downtownFurniture";
+import { inShop, PAD_TYPES } from "./sites/downtownFurniture";
+import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
+import { answersOf, buildRiser, faultOf, RISER_NAMES, risersOf, Visit, visitSeed, type RiserKind } from "./visit";
+import { ROOF } from "./arcade/vista";
 import { gateFront } from "./sites/metroGate";
 import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
@@ -324,6 +327,8 @@ export interface HudState {
   tokens: Array<{ id: TokenId; count: number }>;
   /** Monedas del casino; null donde no pintan nada. */
   coins: number | null;
+  /** Qué falta en este piso, durante la visita de mantenimiento. */
+  visit?: string | null;
 }
 
 export interface Waypoint { name: string; x: number; z: number; path: Array<{ x: number; z: number }> }
@@ -402,7 +407,8 @@ export interface EngineCallbacks {
   /** El jugador salió del modo Forestal por la carpa EXIT. */
   onScenarioExit: (info: GameOverInfo) => void;
   /** Se baja del Metro en otra estación. */
-  onTravel?: (station: string, info: GameOverInfo) => void;
+  /** `info` falta al salir de la visita: no hay partida que anotar. */
+  onTravel?: (station: string, info?: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
   /** El motor aligera la ambientación por su cuenta. */
   onAmbience: (prefs: Ambience) => void;
@@ -1460,6 +1466,9 @@ export class GameEngine {
         ? generateScenarioLevel(scenario)
         : generateLevel(floor, demo ? 90210 + floor : undefined));
     this.level = level;
+    if (demo || tutorial || scenario) this.visit = null;
+    if (this.visit) this.visit.risers = risersOf(level);
+    this.drill = null;
     this.cleared = false;
     this.floorClearInfo = null;
     this.gameOverSent = false;
@@ -1660,7 +1669,7 @@ export class GameEngine {
     this.applyLight();
     if (cabin) this.office = this.createOfficeLife();
     if (!tutorial && !scenario) {
-      this.spawnDebris();
+      if (!this.visit) this.spawnDebris();
       if (!demo) {
         this.spawnCheeses();
         this.office = this.createOfficeLife();
@@ -1701,11 +1710,17 @@ export class GameEngine {
       this.spreadRemaining = 999;
       this.cleared = false;
     } else {
-      const fireCount = demo ? (this.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5);
+      const fireCount = this.visit ? 0 : demo ? (this.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5);
       this.initialFires = fireCount;
       this.pickInitialSpawns(fireCount).forEach((spawn, i) => this.addFire(spawn, -0.25 - i * 0.16));
       this.spreadTotal = 75; // máximo de referencia (1 foco)
       this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
+      if (this.visit) {
+        // Nadie corre: la gente está en lo suyo desde el principio.
+        this.cleared = true;
+        for (const npc of this.npcs) { npc.state = "safe"; npc.panicSign.visible = false; this.initSafeOrbit(npc); }
+        this.rescuedCount = this.calmed();
+      }
     }
     this.elapsed = 0;
     this.cheer = 0;
@@ -1784,6 +1799,13 @@ export class GameEngine {
       group.position.set(win.x, 0, win.z);
       group.rotation.y = ((4 - win.side) % 4) * (Math.PI / 2);
       this.paintWindow(group, win.w);
+      g.add(group);
+    }
+    for (const riser of this.visit?.risers ?? []) {
+      const group = new THREE.Group();
+      group.position.set(riser.x, 0, riser.z);
+      group.rotation.y = ((4 - riser.side) % 4) * (Math.PI / 2);
+      buildRiser(this.builder, group, riser.kind);
       g.add(group);
     }
     for (const art of this.level.wallArt) {
@@ -4519,10 +4541,146 @@ export class GameEngine {
       this.callbacks.onTravel?.(station, this.visitInfo(def));
     });
   }
-  /** Por la puerta de la plaza, al turno del Edificio X. */
+  /** Visita de mantenimiento en marcha: pisos en calma, sin turno ni récords. */
+  private visit: Visit | null = null;
+  startVisit() {
+    audio.init();
+    this.resetInput();
+    this.score = 0; this.panic = 0; this.streak = 1; this.extinguished = 0; this.lastExtinguish = -100;
+    this.setExtinguisher("ABC");
+    this.phase = "playing";
+    this.paused = false;
+    this.visit = Visit.load();
+    this.buildLevel(1, false, generateLevel(1, visitSeed(1)));
+  }
+  private visitFloor(floor: number) {
+    this.veil.cover(`Piso ${floor}`, () => {
+      this.resetInput();
+      this.buildLevel(floor, false, generateLevel(floor, visitSeed(floor)));
+      const intro = ERA_INTRO[floor];
+      if (intro) this.callbacks.onToast(intro, "info");
+    });
+  }
+  /** En la escalera de la visita: un piso más, el ascensor o la calle. */
+  private askFloor(text?: string) {
+    const top = this.floor >= TOP_FLOOR;
+    this.openScenarioDialogue(null, "Escalera", text ?? (this.visit!.left(this.floor).length ? "Aquí queda algo por revisar, pero puedes volver cuando quieras. ¿Adónde vamos?" : "Piso al día. ¿Adónde vamos? Hoy el ascensor se puede usar: en una emergencia, nunca."), [
+      { id: "visit:up", label: top ? "Subir a la azotea" : `Subir al piso ${this.floor + 1}` },
+      { id: "visit:lift", label: "Tomar el ascensor" },
+      { id: "visit:out", label: "Salir a la plaza" },
+      { id: "close", label: "Quedarme en este piso" },
+    ]);
+    this.scenarioDialogue!.role = `Piso ${this.floor}`;
+  }
+  private checkRiser(kind: RiserKind) {
+    this.openScenarioDialogue(null, RISER_NAMES[kind], `${faultOf(this.floor, kind).see} ¿Qué haces?`, [...answersOf(this.floor, kind).map(({ id, label }) => ({ id: `visit:${kind}:${id}`, label })), { id: "close", label: "Mirarlo luego" }]);
+    this.scenarioDialogue!.role = "Revisión";
+  }
+  /** Boca que falta por revisar, la más cercana. */
+  private riserAhead() {
+    const { player } = this;
+    return [...(this.visit?.left(this.floor) ?? [])].sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0] ?? null;
+  }
+
+  /** Desafío de la Compañía 19 en marcha. */
+  private drill: Drill | null = null;
+  private readonly drills = DrillBook.load();
+  private askDrill(text = "Cinco desafíos, fuego de verdad. Los seis extintores están a tu alrededor. ¿Cuál enciendo?") {
+    this.openScenarioDialogue(null, "Pizarra de desafíos", text, [...DRILLS.map((d) => { const medal = this.drills.of(d.id); return { id: `drill:${d.id}`, label: `${d.name} · ${d.fires.length} focos, ${d.time} s${medal ? ` · ${DRILL_MEDALS[medal]}` : ""}` }; }), { id: "close", label: "Ahora no" }]);
+    this.scenarioDialogue!.role = "Compañía 19";
+  }
+  private updateDrill(dt: number) {
+    const { drill } = this;
+    if (!drill || this.scenarioDialogue) return;
+    const board = this.level.furniture.find((f) => f.kind === "drillboard");
+    if (!board || Math.hypot(board.x - this.player.x, board.z - this.player.z) > 15) { this.endDrill("Desafío cancelado: te alejaste de la sala."); return; }
+    const step = drill.tick(dt, this.fires.map((f) => f.fireType));
+    if (step === "lost") { this.endDrill("¡Tiempo! La Capitana apagó el resto. Otra vez sale."); return; }
+    if (step === "won") {
+      const { def, left } = drill;
+      const medal = drillMedal(left, def.time);
+      const better = this.drills.keep(def.id, medal);
+      const points = better ? DRILL_POINTS[medal] : 10;
+      this.scenarioPoints += points; this.score += points;
+      this.saveScenarioProgress();
+      this.cheer = 1;
+      audio.sfx("clear");
+      this.burstConfetti(this.player.x, 1.2, this.player.z, 14 * medal);
+      this.emitPopup(`+${points}`, this.player.x, 1.8, this.player.z, `${DRILL_MEDALS[medal]} · sobraron ${Math.round(left)} s`, "score");
+      this.endDrill(this.drills.full && better ? "¡Oro en los cinco! La Compañía 19 te nombra voluntario honorario." : `¡${def.name} superado! ${DRILL_MEDALS[medal]}.`, "good");
+      return;
+    }
+    if (!step) return;
+    const pad = this.level.furniture.find((f) => f.kind === "drillpad" && PAD_TYPES[f.variant] === step);
+    if (pad) this.addFire({ x: pad.x, y: 0.62, z: pad.z, room: 0, roomName: "Sala de entrenamiento", objectName: "bandeja de práctica", furnitureId: pad.id, fireType: step }, -0.2);
+  }
+  private endDrill(text: string, kind: "good" | "info" = "info") {
+    this.drill = null;
+    this.fires = [];
+    this.callbacks.onToast(text, kind);
+    this.emitHud();
+  }
+
+  private chooseTower(id: string) {
+    const [what, arg, answer] = id.split(":");
+    this.closeScenarioDialogue();
+    if (what === "drill") {
+      const def = DRILLS.find((d) => d.id === arg);
+      if (!def || this.scenarioWaveActive || this.fires.length) return;
+      this.drill = new Drill(def);
+      this.callbacks.onToast(`${def.name}: ${def.tip}`, "fire");
+      return;
+    }
+    if (what === "tower") {
+      const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+      if (def) this.veil.cover("Edificio X", () => { this.saveScenarioProgress(); this.callbacks.onTravel?.(arg === "visit" ? "visita" : "edificio", this.visitInfo(def)); });
+      return;
+    }
+    const { visit } = this;
+    if (!visit) return;
+    if (arg === "wet" || arg === "dry") {
+      const { why } = faultOf(this.floor, arg);
+      if (answer !== "right") { audio.sfx("thud"); this.openScenarioDialogue(null, RISER_NAMES[arg], `Mmm, eso no. ${why}`, [{ id: `visit:retry:${arg}`, label: "Mirar otra vez" }, { id: "close", label: "Luego vuelvo" }]); return; }
+      visit.mark(this.floor, arg);
+      this.cheer = 1;
+      audio.sfx("rescue");
+      this.emitPopup("¡Revisada!", this.player.x, 1.8, this.player.z, RISER_NAMES[arg], "score");
+      this.callbacks.onToast(why, "good");
+      if (visit.ready(this.floor)) {
+        this.burstConfetti(this.player.x, 1.2, this.player.z, visit.count === TOP_FLOOR ? 60 : 18);
+        if (visit.count === TOP_FLOOR) this.callbacks.onToast("¡Los treinta pisos, al día! Sube a la azotea: hoy la ciudad se ve más tranquila.", "good");
+      }
+    } else if (arg === "retry") this.checkRiser(answer as RiserKind);
+    else if (arg === "up") { if (this.floor >= TOP_FLOOR) this.playArcade("vista", ROOF + 2, true); else this.visitFloor(this.floor + 1); }
+    else if (arg === "out") this.veil.cover("Plaza de la Fuente", () => this.callbacks.onTravel?.("plaza"));
+    else if (arg === "stairs") this.askFloor();
+    else if (arg === "lift") {
+      this.openScenarioDialogue(null, "Ascensor", "¿A qué altura?", [...[0, 1, 2, 3, 4, 5].map((i) => ({ id: `visit:range:${i}`, label: `Pisos ${i * 5 + 1} a ${i * 5 + 5}` })), { id: "visit:roof", label: "Azotea" }, { id: "visit:stairs", label: "Volver" }]);
+      this.scenarioDialogue!.role = `Piso ${this.floor}`;
+    } else if (arg === "range") {
+      const from = Number(answer) * 5 + 1;
+      this.openScenarioDialogue(null, "Ascensor", "¿Qué piso?", [...[0, 1, 2, 3, 4].map((i) => from + i).filter((n) => n !== this.floor).map((n) => ({ id: `visit:go:${n}`, label: `Piso ${n}${visit.ready(n) ? " · al día" : ""}` })), { id: "visit:lift", label: "Volver" }]);
+      this.scenarioDialogue!.role = `Piso ${this.floor}`;
+    } else if (arg === "roof") this.playArcade("vista", ROOF + 2, true);
+    else if (arg === "go") this.visitFloor(clamp(Number(answer), 1, TOP_FLOOR));
+  }
+  /** Se sale del Edificio X a su plaza. */
+  arriveAtTower() {
+    this.flight = null;
+    Object.assign(this.player, { x: 0, z: -10.2, facing: 0, vx: 0, vz: 0 });
+    this.updateCamera(0, true);
+    if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
+    this.emitHud();
+  }
+
+  /** La puerta de la plaza: con la alarma sonando o con la carpeta de mantenimiento. */
   private enterTower() {
-    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
-    if (def) this.veil.cover("Edificio X", () => { this.saveScenarioProgress(); this.callbacks.onTravel?.("edificio", this.visitInfo(def)); });
+    this.openScenarioDialogue(null, "Edificio X", "Treinta pisos, dos maneras de entrar. ¿Qué toca hoy?", [
+      { id: "tower:alarm", label: "Emergencia: hay fuego dentro" },
+      { id: "tower:visit", label: "Visita de mantenimiento: revisar las redes" },
+      { id: "close", label: "Ahora no" },
+    ]);
+    this.scenarioDialogue!.role = "Portería";
   }
   /** El local en el que se está: la cámara lo encuadra entero, sin cambiar de escena. */
   private shop: FurnitureDef | null = null;
@@ -4951,6 +5109,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (/^(tower|visit|drill):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
       this.emitHud();
@@ -6413,6 +6572,7 @@ export class GameEngine {
     if (this.place !== this.home) return;
     this.traffic?.update(dt);
     this.site?.update(dt);
+    this.updateDrill(dt);
     if (this.duel) {
       this.updateDuel(dt);
       return;
@@ -6525,6 +6685,8 @@ export class GameEngine {
 
   // ===================================================================== fires
   private addFire(spawn: SpawnPoint, age = 0) {
+    // En la visita de mantenimiento no arde nada, nunca.
+    if (this.visit) return;
     if (this.fires.some((f) => f.id === spawn.furnitureId)) return;
     const maxHp = this.scenarioId
       ? Math.round(80 + this.scenarioIntensity * 32)
@@ -6554,6 +6716,12 @@ export class GameEngine {
         // En el tutorial no se propaga el fuego: solo avisa y deja intentar otro.
         this.emitPopup("¡EXTINTOR EQUIVOCADO!", fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "PRUEBA OTRO", "danger");
         this.callbacks.onToast("¡EXTINTOR EQUIVOCADO! PRUEBA CON OTRO", "fire");
+        audio.sfx("thud");
+        return;
+      }
+      if (this.drill) {
+        this.drill.fine();
+        this.emitPopup(`−${DRILL_FINE} s`, fire.spawn.x, fire.spawn.y + 1.1, fire.spawn.z, "Extintor equivocado", "danger");
         audio.sfx("thud");
         return;
       }
@@ -6604,7 +6772,7 @@ export class GameEngine {
         const level = this.mastery.gain(fire.fireType);
         if (level) this.callbacks.onToast(`¡MAESTRÍA EN ${FIRE_KINDS[fire.fireType].toUpperCase()}, NIVEL ${level}! LOS APAGAS UN ${Math.round(level * GAIN * 100)} % MÁS RÁPIDO`, "good");
       }
-      if (this.scenarioId && !this.duel) {
+      if (this.scenarioId && !this.duel && !this.drill) {
         const bonus = (getScenario(this.scenarioId)?.bonusTime ?? 15) + (this.waveOut ? 8 : 0);
         this.scenarioTime += bonus;
         this.emitPopup(`+${bonus} s`, x, y + 1.7, z, "tiempo extra", "info");
@@ -7061,7 +7229,7 @@ export class GameEngine {
   // ===================================================================== debug
   /** Debug: salta al piso indicado (1-30). Solo en el Edificio. */
   debugJumpToFloor(floor: number): boolean {
-    if (this.demo || this.tutorial || this.scenarioId) return false;
+    if (this.demo || this.tutorial || this.scenarioId || this.visit) return false;
     const wasPaused = this.paused;
     this.phase = "playing";
     this.buildLevel(clamp(Math.round(floor), 1, TOP_FLOOR), false);
@@ -7478,6 +7646,7 @@ export class GameEngine {
   }
 
   startRun() {
+    this.visit = null;
     audio.init();
     this.resetInput();
     this.runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -7668,7 +7837,7 @@ export class GameEngine {
   }
 
   getSnapshot(): RunSave | null {
-    if (this.demo || this.tutorial || this.scenarioId || this.gameOverSent || (this.phase !== "playing" && this.phase !== "floorclear")) return null;
+    if (this.visit || this.demo || this.tutorial || this.scenarioId || this.gameOverSent || (this.phase !== "playing" && this.phase !== "floorclear")) return null;
     return {
       version: 1, generatorVersion: GENERATOR_VERSION, runId: this.runId,
       savedAt: Date.now(), phase: this.phase, floor: this.floor, seed: this.level.seed,
@@ -7713,6 +7882,7 @@ export class GameEngine {
     // occupied, drop Momo back at the floor entrance and keep everything else.
     const spotBlocked = blocksPoint(levelColliders(level), save.player.x, save.player.z);
     if (spotBlocked) save = { ...save, player: { ...level.playerStart, facing: save.player.facing } };
+    this.visit = null;
     this.resetInput();
     const posts = [...level.extinguisherStations, xStationForLevel(level)];
     if (save.extinguisher) this.extinguisherType = save.extinguisher === "X" && !this.xAvailable() ? "ABC" : save.extinguisher;
@@ -8368,8 +8538,9 @@ export class GameEngine {
         this.callbacks.onToast(`${by.name} calmó a ${npc.name}.`, "good");
         this.checkpoint();
       },
-      warn: (npc) => this.callbacks.onToast(`${npc.name} está haciendo de las suyas. Háblale para distraer su atención.`, "info"),
+      warn: (npc) => !this.visit && this.callbacks.onToast(`${npc.name} está haciendo de las suyas. Háblale para distraer su atención.`, "info"),
       ignite: (spawn, npc, how) => {
+        if (this.visit) return;
         this.addFire(spawn, -0.45);
         this.panic = Math.min(100, this.panic + 4);
         audio.sfx("spread");
@@ -9822,8 +9993,8 @@ export class GameEngine {
     const step = this.waypoint?.path.find((p) => Math.hypot(p.x - this.player.x, p.z - this.player.z) > 3) ?? this.waypoint;
     if (running && step && !this.scenarioWaveActive) place(this.wayIndicator, step.x, 0.6, step.z, step === this.waypoint || Math.hypot(step.x - way!.x, step.z - way!.z) < 0.6 ? Math.hypot(step.x - this.player.x, step.z - this.player.z) : Infinity);
     else this.wayIndicator.el.style.display = "none";
-    const lead = this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.field.beacon;
-    if (running && lead && this.place === this.home) place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
+    const lead = this.visit ? this.riserAhead() : this.drill ? null : this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.field.beacon;
+    if (running && lead && (this.visit || this.place === this.home)) place(this.fieldIndicator, lead.x, 1.7, lead.z, Math.hypot(lead.x - this.player.x, lead.z - this.player.z));
     else this.fieldIndicator.el.style.display = "none";
     // Canastas: se ven con las patas libres y se esconden durante cualquier actividad.
     const spreads = running && !this.scenarioWaveActive && !this.duel && !this.camp?.active && !this.reading && this.fires.length === 0 ? this.picnics().filter((p) => !p.muted) : [];
@@ -10637,6 +10808,16 @@ export class GameEngine {
       if (!d.cleared && dist < bestDebris) { bestDebris = dist; debris = d; }
     }
     if (debris) list.push({ id: `debris-${debris.x}-${debris.z}`, kind: "debris", label: null, name: "Limpiar", target: { x: debris.x, z: debris.z }, debris });
+    if (this.visit && this.climbY === 0) for (const riser of this.visit.risers) {
+      if (Math.hypot(player.x - riser.x, player.z - riser.z) < 1.25) list.push({ id: `riser-${riser.kind}`, kind: "quest", label: `Revisar la ${RISER_NAMES[riser.kind].toLowerCase()}`, name: RISER_NAMES[riser.kind], target: { x: riser.x, z: riser.z }, run: () => {
+        if (this.visit!.has(this.floor, riser.kind)) this.callbacks.onToast(`${RISER_NAMES[riser.kind]}: revisada y firmada.`, "info");
+        else this.checkRiser(riser.kind);
+      } });
+    }
+    if (this.scenarioId === "centro" && !this.drill && !this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0) {
+      const board = this.level.furniture.find((f) => f.kind === "drillboard");
+      if (board && Math.hypot(player.x - board.x, player.z - board.z) < 1.4) list.push({ id: "drills", kind: "quest", label: "Elegir un desafío", name: "Entrenar", owner: board, target: { x: board.x, z: board.z }, run: () => this.askDrill() });
+    }
     if (this.level.windows?.length && !this.scenarioId && !this.tutorial && this.fires.length === 0 && this.climbY === 0) for (const win of this.level.windows) {
       if (Math.hypot(player.x - win.x, player.z - win.z) < 1.25) list.push({ id: `window-${win.side}`, kind: "office", label: "Ver la ciudad", name: "Ventana", target: { x: win.x, z: win.z }, run: () => this.playArcade("vista", this.floor * 4 + win.side, true) });
     }
@@ -10762,6 +10943,7 @@ export class GameEngine {
   private enterStairs() {
     // Un escenario de Supervivencia nunca sube pisos del Edificio.
     if (this.scenarioId) return;
+    if (this.visit) { this.askFloor(); return; }
     const s = this.level.stairs;
     if (this.tutorial) {
       this.resetInput();
@@ -10946,7 +11128,8 @@ export class GameEngine {
       bag: this.scenarioId ? [...this.larder.bag] : [],
       fruit: this.scenarioId ? this.larder.picked : 0,
       tokens: this.scenarioId ? TOKEN_IDS.map((id) => ({ id, count: this.purse.of(id) })).filter((t) => t.count > 0) : [],
-      coins: !this.scenarioId && !this.tutorial && paysCoins(this.floor) ? this.coins.left : null,
+      visit: this.visit?.text(this.floor) ?? null,
+      coins: !this.visit && !this.scenarioId && !this.tutorial && paysCoins(this.floor) ? this.coins.left : null,
       xUsed: this.xUsed,
       treat: heroInfo(this.heroId).kind,
       dialogue: this.scenarioDialogue ?? (tutorial?.phase === "talk" ? {
@@ -10980,7 +11163,7 @@ export class GameEngine {
             tent: this.place === "tent" ? this.level.layoutName : null,
             site: !!this.site,
             alert: this.site?.alert() ?? null,
-            quest: this.site ? this.care?.tracker() ?? this.site.tracker() : (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
+            quest: this.drill ? `${this.drill.def.name}: ${this.fires.length + this.drill.waiting} focos · ${Math.ceil(this.drill.left)} s` : this.site ? this.care?.tracker() ?? this.site.tracker() : (this.place === "camp" ? this.quests.tracker : null) ?? this.field.tracker ?? this.larder.tracker,
             wild: this.onMeadow ? "trail" : this.place === "ancient" ? "ancient" : null,
             companion: this.pal?.npc.name ?? null,
             companionKind: this.pal?.kind ?? null,

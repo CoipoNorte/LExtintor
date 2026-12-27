@@ -304,7 +304,7 @@ export default function App() {
         setScreen("menu");
       },
       onTravel: (station, info) => {
-        noteVisit(info);
+        if (info) noteVisit(info);
         travelRef.current(station);
       },
       onScenarioExit: (info) => {
@@ -540,6 +540,26 @@ export default function App() {
     addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
   }, [ready, muted, addToast]);
 
+  /** Edificio X en calma: revisar la red húmeda y la seca de cada piso. */
+  const startVisit = useCallback(() => {
+    if (!ready) return;
+    setActiveScenario(null);
+    audio.init();
+    engineRef.current?.setMutedState(muted);
+    setToasts([]);
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setNewRunOpen(false);
+    setMapOpen(false);
+    setLevelsOpen(false);
+    setDebugOpen(false);
+    engineRef.current?.startVisit();
+    setScreen("playing");
+    addToast("VISITA DE MANTENIMIENTO · Nada arde. Busca la red húmeda y la red seca.", "good");
+  }, [ready, muted, addToast]);
+
   const startTutorial = useCallback(() => {
     if (!ready) return;
     setActiveScenario(null);
@@ -597,12 +617,18 @@ export default function App() {
       startTutorial();
       return;
     }
+    if (hud.visit) {
+      startVisit();
+      return;
+    }
     audio.init();
     launchIntro("restart");
-  }, [activeScenario, startScenario, inTutorial, startTutorial, launchIntro]);
+  }, [activeScenario, startScenario, inTutorial, startTutorial, hud.visit, startVisit, launchIntro]);
 
   /** Se baja del Metro en otro mapa; en el Edificio X, se entra a trabajar. */
   travelRef.current = (station) => {
+    if (station === "visita") { startVisit(); return; }
+    if (station === "plaza") { startScenario("centro"); engineRef.current?.arriveAtTower(); return; }
     if (station !== "edificio") { startScenario(station as ScenarioId); engineRef.current?.arriveByMetro(); return; }
     engineRef.current?.toMenu();
     setActiveScenario(null);
@@ -1047,13 +1073,13 @@ export default function App() {
               hud={hud}
               onResume={resumeGame}
               onRestart={restartGame}
-              onMenu={activeScenario || inTutorial ? returnToLevels : goMenu}
+              onMenu={activeScenario || inTutorial || hud.visit ? returnToLevels : goMenu}
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
-              onExitWithoutSaving={activeScenario || inTutorial ? returnToLevels : returnToMenu}
+              onExitWithoutSaving={activeScenario || inTutorial || hud.visit ? returnToLevels : returnToMenu}
               leaving={leaving}
             />
           )}
@@ -1176,6 +1202,7 @@ export default function App() {
           onClose={() => setLevelsOpen(false)}
           onContinue={continueSavedGame}
           onStart={requestNewGame}
+          onVisit={startVisit}
           onTutorial={startTutorial}
           onScenario={startScenario}
         />

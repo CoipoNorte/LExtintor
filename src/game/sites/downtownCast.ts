@@ -47,6 +47,14 @@ export const DOWNTOWN_FOLK: SiteFolk[] = [
     "Una regleta por mesa. Y ninguna regleta colgando de otra regleta: eso no es una red, es una fogata.", "Récord del laberinto: mío. Récord de dormir sentado: también." ] },
 ];
 
+DOWNTOWN_FOLK.push({ name: "Capitana Raulí", job: "Capitana de la Compañía 19", x: 12.4, z: 23, look: look({ species: "fox", ...COATS.culpeo, eyes: "stern", brows: 1, outfit: "turnout", cloth: "#2f3a4f", trim: "#f2d43f", head: "cap", headColor: "#b83a30", gear: ["badge"] }), lines: [
+  "Compañía 19: voluntarios, puntuales y con olor a humo. Aquí tienes los seis extintores. Todos vigentes; compruébalo.",
+  "Al lado está la sala de fuego. Eliges un desafío en la pizarra y arde de verdad. Con cuidado, pero de verdad.",
+  "Esta es la base de Momo. La taza de la abolladura también es de Momo. No la laves.",
+  "Un minuto para salir. No por correr: por tener cada bota en su sitio.",
+  "Al Edificio X se entra de dos maneras: con la alarma sonando o con la carpeta de mantenimiento. La segunda evita la primera.",
+] });
+
 export const DOWNTOWN_VISITORS: SiteVisitor[] = [
   { name: "Peldaño", job: "Oficinista", look: look({ species: "mouse", fur: "#b9a48c", light: "#f6ecdc", mark: "#8a735c", ears: "mouse", outfit: "office", cloth: "#5f7f9c", trim: "#fff6e4", gear: ["tie", "badge"] }), lines: ["Trabajo en el piso doce. Bajo por la escalera: es mi simulacro diario.", "Tengo veinte minutos para almorzar y diez locales. Es un drama precioso."] },
   { name: "Doña Ulmo", job: "Vecina de siempre", look: look({ species: "mara", ...COATS.mara, eyes: "sleepy", height: 0.94, outfit: "dress", cloth: "#8a5f9a", trim: "#ffe6c2", head: "straw", headColor: "#d9b98a", gear: ["glasses"] }), lines: ["Esta plaza la hicimos los vecinos. La fuente la elegí yo. Los colores, por desgracia, no.", "Antes de salir reviso tres cosas: llaves, gas y gato."] },

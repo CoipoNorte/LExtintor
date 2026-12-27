@@ -37,7 +37,7 @@ export function blockText(b: Builder, g: THREE.Object3D, text: string, x: number
   }
 }
 
-/** Los diez locales. El número es la variante del mueble. */
+/** Los diez locales y las dos salas de la Compañía 19. El número es la variante del mueble. */
 export const SHOPS = [
   { name: "Gimnasio", sign: "GIMNASIO", wall: "#cfdfe6", board: "#3f6f9a", floor: ["#8fa3ad", "#9db0b9"] },
   { name: "Cafetería", sign: "CAFETERIA", wall: "#ead2b4", board: "#7a4f36", floor: ["#b98a5e", "#c4966a"] },
@@ -49,6 +49,8 @@ export const SHOPS = [
   { name: "Electrónica", sign: "TECNO", wall: "#d3d9e8", board: "#2f4f7f", floor: ["#aab4c6", "#b9c2d2"] },
   { name: "Repuestos", sign: "REPUESTOS", wall: "#dcd6cc", board: "#4a4d55", floor: ["#9a968e", "#a5a198"] },
   { name: "Cibercafé", sign: "CIBERCAFE", wall: "#d6cfe6", board: "#4f3f8f", floor: ["#6f6a8c", "#7b7699"] },
+  { name: "Compañía 19", sign: "BOMBEROS 19", wall: "#f3ddd0", board: "#b83a30", floor: ["#b9b4ac", "#c6c1b8"] },
+  { name: "Sala de entrenamiento", sign: "SALA DE FUEGO", wall: "#d9dfe2", board: "#2f4a5f", floor: ["#8f959c", "#9aa0a6"] },
 ] as const;
 
 /** Paredes de un local: fondo y costados; por delante se entra. */
@@ -211,4 +213,38 @@ const burgerbar: Build = (b, g, f) => {
   for (const [k, c] of [[-0.36, "#d9574a"], [-0.27, "#f2c43f"], [0.32, "#8fd0e0"]] as const) { b.taper(g, w * k, h + 0.17, 0.05, 0.05, 0.07, 0.26, c); b.taper(g, w * k, h + 0.34, 0.05, 0.012, 0.045, 0.1, c); }
 };
 
-export const DOWNTOWN_FURNITURE: Partial<Record<FurnitureKind, Build>> = { storefront, xtower, cityblock, laundry, jewels, gadgets, flowerstand, tirerack, pcdesk, burgerbar };
+/** Carro bomba: cabina, escalera, mangueras y sirenas. El morro mira al oeste. */
+const firetruck: Build = (b, g, f) => {
+  const { w, d, h } = f;
+  const red = "#d9402f";
+  b.soft(g, w * 0.12, h * 0.44, 0, w * 0.74, h * 0.56, d, red, 0.08); b.soft(g, -w * 0.36, h * 0.5, 0, w * 0.28, h * 0.68, d, red, 0.12);
+  b.box(g, 0, h * 0.3, 0, w * 0.98, 0.1, d + 0.03, CREAM, false); b.soft(g, -w * 0.5, h * 0.24, 0, 0.12, 0.24, d * 0.96, STEEL, 0.04);
+  b.box(g, -w * 0.505, h * 0.62, 0, 0.03, h * 0.26, d * 0.8, "#bfe3ee", false); for (const s of [-1, 1]) { b.box(g, -w * 0.37, h * 0.62, s * (d / 2 + 0.005), w * 0.17, h * 0.24, 0.03, "#bfe3ee", false); b.sphere(g, -w * 0.5, h * 0.34, s * d * 0.36, 0.1, "#fff2b8"); b.sphere(g, -w * 0.36, h * 0.88, s * d * 0.28, 0.11, s > 0 ? "#5f9fd0" : "#ff7a5a"); }
+  for (const x of [-0.32, 0.1, 0.34]) for (const s of [-1, 1]) { b.cylinder(g, w * x, 0.3, s * d * 0.46, 0.3, 0.2, DARK).rotation.x = Math.PI / 2; b.cylinder(g, w * x, 0.3, s * d * 0.52, 0.14, 0.12, STEEL).rotation.x = Math.PI / 2; }
+  // Cortinas metálicas, mangueras y el número de la Compañía.
+  for (let i = 0; i < 3; i++) { const x = w * (-0.1 + i * 0.2); b.soft(g, x, h * 0.5, d / 2 + 0.01, w * 0.17, h * 0.34, 0.04, STEEL, 0.02); for (let k = 0; k < 4; k++) b.box(g, x, h * (0.39 + k * 0.07), d / 2 + 0.035, w * 0.16, 0.015, 0.01, "#8f969c", false); }
+  blockText(b, g, "19", -w * 0.37, h * 0.36, d / 2 + 0.02, 0.4, 0.26, "#f2c43f");
+  for (const s of [-1, 1]) b.soft(g, w * 0.08, h * 0.86, s * 0.26, w * 0.84, 0.08, 0.08, CREAM, 0.02); for (let i = 0; i < 9; i++) b.box(g, w * (-0.3 + i * 0.095), h * 0.86, 0, 0.05, 0.05, 0.5, CREAM);
+  b.hoop(g, w * 0.42, h * 0.8, 0, 0.24, 0.07, "#efe0b8").rotation.y = Math.PI / 2;
+};
+/** Bandeja de práctica: cada letra con lo suyo. */
+export const PAD_TYPES = ["A", "B", "C", "D", "K"] as const;
+const drillpad: Build = (b, g, f) => {
+  const { w, d } = f, color = ["#5f9a4c", "#d9402f", "#3f7fbf", "#e0a02f", "#7a5a9a"][f.variant % 5];
+  b.soft(g, 0, 0.08, 0, w, 0.16, d, DARK, 0.03); b.soft(g, 0, 0.3, 0, w * 0.86, 0.28, d * 0.86, STEEL, 0.04); b.box(g, 0, 0.45, 0, w * 0.74, 0.02, d * 0.74, "#4a4f55", false);
+  b.soft(g, 0, 0.3, d * 0.44, 0.3, 0.24, 0.03, color, 0.03); blockText(b, g, "ABCDK"[f.variant % 5], 0, 0.3, d * 0.46, 0.14, 0.17, CREAM);
+  if (f.variant === 0) for (let i = 0; i < 4; i++) b.soft(g, 0, 0.52 + (i >> 1) * 0.12, (i % 2 ? 0.14 : -0.14) * (i > 1 ? 0.6 : 1), w * 0.6, 0.1, 0.12, WOOD, 0.02).rotation.y = i > 1 ? 1.2 : 0;
+  else if (f.variant === 1) { b.cylinder(g, -0.12, 0.62, 0, 0.17, 0.34, "#d9402f"); b.cylinder(g, 0.2, 0.48, 0.08, 0.2, 0.02, "#6d5a94", false); }
+  else if (f.variant === 2) { b.soft(g, 0, 0.66, 0, 0.44, 0.42, 0.24, "#aeb6bb", 0.03); b.box(g, 0, 0.68, 0.13, 0.32, 0.28, 0.01, "#2f3a44", false); b.sphere(g, 0.1, 0.72, 0.14, 0.03, "#7fe0a0"); }
+  else if (f.variant === 3) for (let i = 0; i < 7; i++) b.hoop(g, Math.cos(i * 0.9) * 0.18, 0.52 + (i % 3) * 0.05, Math.sin(i * 0.9) * 0.16, 0.07, 0.018, "#d9dee2").rotation.x = i;
+  else { b.cylinder(g, 0, 0.52, 0, 0.25, 0.1, DARK); b.cylinder(g, 0, 0.575, 0, 0.21, 0.01, "#e0b04a", false); b.box(g, 0.36, 0.55, 0, 0.3, 0.04, 0.06, DARK); }
+};
+/** Pizarra con los cinco desafíos y sus medallas. */
+const drillboard: Build = (b, g, f) => {
+  const { w, h } = f;
+  for (const s of [-1, 1]) b.box(g, s * w * 0.44, h / 2, 0, 0.08, h, 0.1, WOOD);
+  b.soft(g, 0, h * 0.66, 0, w, h * 0.6, 0.1, "#2f4a40", 0.04); b.soft(g, 0, h, 0, w + 0.12, 0.1, 0.16, "#d9402f", 0.03); b.soft(g, 0, h * 0.36, 0.08, w, 0.06, 0.14, WOOD, 0.02);
+  for (let i = 0; i < 5; i++) { const y = h * (0.88 - i * 0.105); b.sphere(g, -w * 0.38, y, 0.06, 0.045, ["#5f9a4c", "#7a5a9a", "#e0a02f", "#5f9fd0", "#d9402f"][i], 1).scale.z *= 0.4; b.box(g, w * 0.02, y, 0.055, w * (0.5 - (i % 3) * 0.07), 0.035, 0.01, CREAM, false); b.sphere(g, w * 0.4, y, 0.06, 0.04, "#f2c43f").scale.z *= 0.4; }
+};
+
+export const DOWNTOWN_FURNITURE: Partial<Record<FurnitureKind, Build>> = { storefront, xtower, cityblock, laundry, jewels, gadgets, flowerstand, tirerack, pcdesk, burgerbar, firetruck, drillpad, drillboard };
