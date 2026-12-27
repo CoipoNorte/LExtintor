@@ -65,8 +65,35 @@ export const WORK_LINES = [
   "Si me concentro mucho, no me tiemblan las patas. Funciona.", "He desenchufado lo que no uso. Me siento la persona más responsable del piso.",
   "¡Sube tranquilo! Nosotros nos ocupamos de que esto vuelva a parecer una oficina.", "Un paso, una carpeta, otro paso. Así se vuelve a la normalidad.", ...NUBE_WORK.classic];
 
-/** El tipo de la sábana. Cada aparición, tres intentos de asustar. */
-export const BUU_LINES = ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me voy."];
+/** El tipo de la sábana: una charla de tres partes por aparición. Primero asusta; después, conversa. */
+export const BUU_TALKS: ReadonlyArray<{ lines: readonly [string, string, string]; asks: readonly [string, string]; bye: string }> = [
+  { lines: ["Buu…", "Buuuu. Buu. ¿Buu?", "¡BUU! …Vale, ya me voy."], asks: ["¿Hola?", "Te veo los pies"], bye: "…Adiós, Buu" },
+  { lines: ["Buu… ¡Ah, eres tú! Digo… ¡BUU!", "¿No tiemblas? Ensayé toda la tarde delante del extintor. Él tampoco tembló.", "Nadie se queda a hablar conmigo. Casi siempre corren. Bueno. Buu. Hasta otra."], asks: ["¿Hola?", "Te veo los pies"], bye: "…Adiós, Buu" },
+  { lines: ["Buu. Con educación: buu.", "Es la tercera vez que me haces caso. Los fantasmas contamos hasta tres y luego hacemos amistades.", "¿Sabes qué? Mañana te acompaño. Tráete el casco. Yo llevo la sábana."], asks: ["¿Hola?", "Te veo los pies"], bye: "…Adiós, Buu" },
+  { lines: ["Buu. Que en este caso significa «qué bien verte».", "La sábana era de la lavandería. La encontré sola en un pasillo, sin nadie que la doblara. Nos entendimos.", "Debajo no hay nada. Nada de nada. No mires. Buu."], asks: ["¿De dónde salió la sábana?", "¿Y qué hay debajo?"], bye: "Guardo el secreto" },
+  { lines: ["¡Bu…! Perdón, hoy me sale con hipo.", "De noche hago la ronda por los pisos vacíos. Si veo una luz encendida, la apago. Dicen que está embrujado. Está bien administrado.", "Una vez soplé una vela y me felicitaron. Aún pienso en ello."], asks: ["¿Qué haces por las noches?", "¿Alguna vez ayudaste a alguien?"], bye: "Buena ronda, Buu" },
+  { lines: ["Buu. Hoy te cuento lo de debajo.", "Soy una lechuza. Ya está, lo dije. Llegué por una ventana, buscando el bosque que había aquí antes. Encontré un edificio.", "Me puse la sábana porque a un fantasma nadie le pregunta qué hace en la oficina. Contigo no me hace falta. Mira… sin sábana."], asks: ["Te escucho", "¿Y por qué te tapas?"], bye: "Qué plumas más lindas" },
+  { lines: ["Uh-uh. Perdón, sin querer hablé en lechuza.", "Una lechuza se come mil ratones al año. No pongas esa cara. Yo como zanahorias. Es una larga historia y una promesa corta.", "Si pones veneno para ratones, también enfermo yo. Mejor cerrar bien la comida. Díselo a la cocina, de parte de nadie."], asks: ["¿Qué dijiste?", "¿Y tú qué comes?"], bye: "Se lo diré" },
+  { lines: ["¿Oyes? No. Exacto. Así vuelo yo.", "Mis plumas tienen flecos que se comen el ruido. Copiaron la idea para los ventiladores de arriba. A mí no me pagaron ni una zanahoria.", "Si algún día hay humo y no ves, sigue la pared con la pata y ve bajito. Eso lo aprendí volando demasiado alto."], asks: ["No oigo nada", "¿Cómo lo haces?"], bye: "Iré bajito" },
+  { lines: ["Buu, amistad mía.", "Mi mamá hacía coronas con flores caídas. Nunca cortadas: caídas. Decía que el suelo ya las había soltado.", "Estoy juntando para una. En la azotea crece una enredadera que nadie plantó. Falta poquito."], asks: ["Cuéntame de tu familia", "¿Me enseñas?"], bye: "Esperaré la corona" },
+  { lines: ["¡No mires! …Ya puedes. ¿Qué tal?", "Diez flores, una por cada vez que te quedaste a hablar. La última la trajo Lupe. Me ha visto. No gritó. Me regó.", "Ya no quiero dar miedo. Quiero dar los buenos días. Buu… enos días. ¿Ves? Casi me sale."], asks: ["¡Una corona!", "¿Diez flores?"], bye: "Buenos días, Buu" },
+  { lines: ["Buenos… buu. Días. Uno de los dos.", "Nimbo, la máquina que habla, me guarda el secreto. Borra mi paso por la cámara y escribe: «corriente de aire». Me gusta ser corriente de aire.", "Oye, si la ves triste, quédate un ratito. Funciona. Lo sé por experiencia."], asks: ["¿Conoces a la IA?", "¿Son amistades?"], bye: "Le haré una visita" },
+  { lines: ["Shhh. Hoy el edificio está durmiendo.", "Cada piso ronca distinto. El siete hace «brrr». El veintiuno, «clin, clin», por el oro. El doce suspira.", "El que me gusta es este, cuando te vas y queda apagado sin que falte nadie. Ese silencio es el bueno."], asks: ["¿Se oye algo?", "¿Cuál prefieres?"], bye: "Que descanses, Buu" },
+  { lines: ["Buu. Pregunta de fantasma: ¿a ti qué te da miedo?", "A mí, los papeles que dicen «despejar el bosque». Los he visto. Tienen un sello y ningún árbol en la foto.", "Cuando me asusto, cuento salidas. Una, dos. Siempre dos. Con dos salidas se piensa mejor."], asks: ["Uf. ¿Y a ti?", "¿Y qué haces entonces?"], bye: "Contaré las mías" },
+  { lines: ["¡Uh! Te vi antes de que me vieras. Eso cuenta como susto.", "Giro la cabeza casi entera. Sirve para mirar atrás y también para decir que no con mucho énfasis.", "No. ¿Ves? Énfasis. Era por si te ofrecían un ascensor en un incendio."], asks: ["Cuenta como medio", "¿Me enseñas?"], bye: "Siempre la escalera" },
+];
+/** Con Buu de protagonista, el fantasma es Momo, y se le nota. */
+export const BUU_MIRROR: typeof BUU_TALKS = [
+  { lines: ["Buu… ¿Se dice así?", "Es que si tú vas de ti, alguien tiene que hacer de fantasma. Me tocó. Huele a suavizante.", "¡BUU! …Perdón, creo que he pisado la sábana."], asks: ["Te veo las orejas", "Eres Momo"], bye: "Buen intento" },
+  { lines: ["¡Buu! Hoy sin tropezar.", "¿Cómo ves algo aquí dentro? Llevo tres puertas saludadas y una era un armario.", "Admiro tu trabajo. Es muy blanco y muy solitario. Si quieres, hacemos turnos."], asks: ["Mucho mejor", "Con práctica"], bye: "Hacemos turnos" },
+  { lines: ["Buu, dijo la vizcacha.", "He encontrado una zanahoria en tu sábana. No pregunto. La he dejado donde estaba. Media.", "Lo de atravesar el muro… ¿es técnica o es fe? Voy a probar. No mires."], asks: ["Ese es mi bolsillo", "¿Media?"], bye: "Ánimo con el muro" },
+];
+export const buuTalk = (count: number, mirror: boolean) => {
+  if (mirror) return BUU_MIRROR[count % BUU_MIRROR.length];
+  // Contada su historia, repite solo las charlas de confianza.
+  const calm = BUU_TALKS.length - 4;
+  return BUU_TALKS[count < BUU_TALKS.length ? count : calm + (count - calm) % 4];
+};
 
 /** Pequeños ratos bajo techo en el Forestal. */
 export const INDOOR_LINES = {

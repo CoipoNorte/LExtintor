@@ -1,10 +1,56 @@
+import { memo } from "react";
 import type { HudState, LevelInfo } from "@/game/engine";
 import { EXTINGUISHER_NAMES } from "@/game/extinguishers";
 import ExtinguisherMark from "./ExtinguisherMark";
-import { FolkFace, GROUP_COLOR, MapGlyph } from "./MapGlyph";
+import { TREE_TONES } from "@/game/mapPlan";
+import { FolkFace, GROUP_COLOR, KeyFace, MapGlyph } from "./MapGlyph";
 import { declutter, nameless, type MapItem, type Pin } from "./mapItems";
 
 const INK = "#3a2c21";
+
+/** Lo que no se mueve: tierra, agua, senderos, calles, árboles y techos. Se dibuja una sola vez por mapa. */
+const Ground = memo(function Ground({ level, k, H }: { level: LevelInfo; k: number; H: number }) {
+  const { plan } = level;
+  const X = (x: number) => (x + level.width / 2) * k;
+  const Y = (z: number) => (z - (level.centerZ ?? 0) + level.depth / 2) * k;
+  const path = (points: ReadonlyArray<{ x: number; z: number }>) => points.map((p) => `${X(p.x).toFixed(1)},${Y(p.z).toFixed(1)}`).join(" ");
+  const trail = (line: ReadonlyArray<readonly [number, number]>) => path(line.map(([x, z]) => ({ x, z })));
+  const crown = (x: number, z: number, r: number) => `M${(X(x) - r * k).toFixed(1)} ${Y(z).toFixed(1)}a${(r * k).toFixed(2)} ${(r * k).toFixed(2)} 0 1 0 ${(r * k * 2).toFixed(2)} 0a${(r * k).toFixed(2)} ${(r * k).toFixed(2)} 0 1 0 ${(-r * k * 2).toFixed(2)} 0`;
+  const line = { fill: "none", strokeLinejoin: "round", strokeLinecap: "round" } as const;
+  const road = plan?.road;
+  return (
+    <g>
+      <clipPath id="map-land"><rect x="0" y="0" width="200" height={H} rx="6" /></clipPath>
+      <rect x="0" y="0" width="200" height={H} rx="6" fill="#c9dca2" />
+      <g clipPath="url(#map-land)">
+        {level.paved?.map((r, i) => <rect key={i} x={X(r.x - r.w / 2)} y={Y(r.z - r.d / 2)} width={r.w * k} height={r.d * k} rx="2" fill="#ddd6c4" />)}
+        {level.waters?.map(({ points, width }, i) => <polyline key={i} points={path(points)} {...line} stroke="#8cc7d8" strokeWidth={Math.max(1.3, width * k) + 1.4} />)}
+        {plan?.ponds.map((p, i) => <circle key={i} cx={X(p.x)} cy={Y(p.z)} r={p.r * k} fill="#5fb0cc" stroke="#8cc7d8" strokeWidth="1.4" />)}
+        {level.waters?.map(({ points, width }, i) => <polyline key={i} points={path(points)} {...line} stroke="#5fb0cc" strokeWidth={Math.max(1.3, width * k)} />)}
+        {plan && TREE_TONES.map((tone, i) => <path key={tone} d={plan.trees.filter((t) => t[3] === i).map(([x, z, r]) => crown(x, z, r)).join("")} fill={tone} opacity="0.9" />)}
+        {level.trails?.map((t, i) => <polyline key={i} points={trail(t)} {...line} stroke="#c9ab6c" strokeWidth={1.9 * k + 1} />)}
+        {level.trails?.map((t, i) => <polyline key={i} points={trail(t)} {...line} stroke="#f4e4b8" strokeWidth={1.9 * k} />)}
+        {level.zoned && level.rooms.map((r) => <rect key={r.id} x={X(r.x0)} y={Y(r.z0)} width={(r.x1 - r.x0) * k} height={(r.z1 - r.z0) * k} rx="1.5" fill={r.rug} opacity="0.4" />)}
+        {road && <g>
+          <rect x="0" y={Y(road.z0)} width="200" height={(road.z1 - road.z0) * k} fill="#80838c" />
+          <line x1="0" x2="200" y1={Y((road.z0 + road.z1) / 2)} y2={Y((road.z0 + road.z1) / 2)} stroke="#f8dd84" strokeWidth="0.7" strokeDasharray="5 4" />
+          {road.zebras.map((c, i) => <g key={i} fill="#fff">{[0, 1, 2, 3].map((n) => <rect key={n} x={X(c.x - c.w / 2)} y={Y(road.z0) + (road.z1 - road.z0) * k * (0.06 + n * 0.25)} width={c.w * k} height={(road.z1 - road.z0) * k * 0.13} />)}</g>)}
+        </g>}
+        {plan?.builds.map((b, i) => {
+          const [x, y, w, h] = [X(b.x - b.w / 2), Y(b.z - b.d / 2), b.w * k, b.d * k];
+          return (
+            <g key={i}>
+              <rect x={x + 0.9} y={y + 1.1} width={w} height={h} rx="1.1" fill="#3a2c21" opacity="0.22" />
+              <rect x={x} y={y} width={w} height={h} rx="1.1" fill={b.color} stroke={INK} strokeWidth={b.name ? 0.8 : 0.45} />
+              {w > 4 && h > 4 && <path d={w >= h ? `M${x + 0.8} ${y + h / 2}H${x + w - 0.8}` : `M${x + w / 2} ${y + 0.8}V${y + h - 0.8}`} stroke="#fff" strokeWidth="0.8" opacity="0.4" />}
+              {b.door !== undefined && <rect x={X(b.door) - 1.5} y={y + h - 1.1} width="3" height="2.2" rx="0.6" fill="#fff6dc" stroke={INK} strokeWidth="0.5" />}
+            </g>
+          );
+        })}
+      </g>
+    </g>
+  );
+});
 
 /**
  * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
@@ -50,23 +96,27 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   // Solo se dibuja lo que cabe sin amontonarse; al acercar va apareciendo el resto.
-  const pins = items.filter((item) => item.icon || item.folk).map((item): Pin => ({ key: item.key, x: X(item.x) / dot, y: Y(item.z) / dot, r: item.folk ? icon * 0.9 : icon, label: nameless(item.name) ? undefined : item.name, always: item.key === chosen }));
-  pins.sort((a, b) => Number(!!b.always) - Number(!!a.always));
+  const pins = items.filter((item) => item.icon || item.folk).map((item): Pin => ({ key: item.key, x: X(item.x) / dot, y: Y(item.z) / dot, r: item.who ? icon * 1.05 : item.folk ? icon * 0.9 : icon * 0.86, label: nameless(item.name) ? undefined : item.name, always: item.key === chosen || !!item.who && item.who.role !== "trade", soft: item.key !== chosen }));
+  pins.sort((a, b) => Number(b.key === chosen) - Number(a.key === chosen) || Number(!!b.always) - Number(!!a.always));
   const zones = view ? items.filter((item) => item.layer === "zone" && item.key !== "spot") : [];
   // De los nombres de zona que se pisan queda el primero.
-  const named = zones.filter((item, i) => !zones.slice(0, i).some((other) => Math.abs(X(other.x) - X(item.x)) / dot < (other.name.length + item.name.length) * 4.6 && Math.abs(Y(other.z) - Y(item.z)) / dot < 19));
-  const free = declutter(pins, outdoors ? named.map((item) => ({ x: X(item.x) / dot, y: Y(item.z) / dot - 5, w: item.name.length * 9, h: 18 })) : []);
+  const roof = (item: { name: string; built?: number }) => {
+    // El nombre se parte y se encoge hasta caber en su techo.
+    const lines = item.name.split(" ").reduce<string[]>((all, word) => { const last = all.at(-1); if (last && (last.length + word.length < 10 || last.length < 3 || /^(de|y|del|la)$/.test(last))) all[all.length - 1] = `${last} ${word}`; else all.push(word); return all; }, []);
+    const long = Math.max(...lines.map((l) => l.length));
+    return { lines, size: Math.max(8.5, Math.min(13.5, (item.built! * k / dot) * 1.5 / long)) };
+  };
+  const wide = (item: (typeof zones)[number]) => { if (!item.built) return item.name.length * 9; const { lines, size: px } = roof(item); return Math.max(...lines.map((l) => l.length)) * px * 0.62; };
+  const high = (item: (typeof zones)[number]) => (item.built ? roof(item).lines.length * roof(item).size : 17);
+  const named = zones.filter((item, i) => !zones.slice(0, i).some((other) => Math.abs(X(other.x) - X(item.x)) / dot < (wide(other) + wide(item)) / 2 && Math.abs(Y(other.z) - Y(item.z)) / dot < (high(other) + high(item)) / 2));
+  const free = declutter(pins, outdoors ? [...named.map((item) => ({ x: X(item.x) / dot, y: Y(item.z) / dot - (item.built ? 0 : 5), w: wide(item), h: high(item) + 1 })), { x: X(hud.playerX) / dot, y: Y(hud.playerZ) / dot + 12, w: 86, h: 52 }] : []);
   const words = (text: string, y: number) => <text y={y} textAnchor="middle" fontSize={12 * dot} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={4 * dot} strokeLinejoin="round" paintOrder="stroke">{text}</text>;
 
   return (
     <svg viewBox={view ? `${view.x - view.w / 2} ${view.y - view.h / 2} ${view.w} ${view.h}` : slide === null ? `-4 -4 ${W + 8} ${H + 8}` : `-4 ${slide - 4} ${W + 8} ${tall + 8}`} className={view ? "block h-full w-full" : "block h-auto w-full"} role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
-      {outdoors && <rect x="0" y="0" width={W} height={H} rx="6" fill="#c3d79a" />}
-      {level?.trails?.map((line, i) => (
-        <polyline key={i} points={line.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ")} fill="none" stroke="#ecd9a6" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
-      ))}
-      {level?.paved?.map((r, i) => <rect key={i} x={X(r.x - r.w / 2)} y={Y(r.z - r.d / 2)} width={r.w * k} height={r.d * k} rx="2" fill={i ? "#cfc8b8" : "#b9bec6"} />)}
-      {level?.paved && level.rooms.map((r) => <rect key={r.id} x={X(r.x0)} y={Y(r.z0)} width={(r.x1 - r.x0) * k} height={(r.z1 - r.z0) * k} rx="1.5" fill={r.rug} opacity="0.75" />)}
+      {outdoors && level && <Ground level={level} k={k} H={H} />}
+      {outdoors && view && level?.plan && level.plan.edges.map((name, i) => <text key={name} x={W / 2} y={i ? H + 5 + 16 * dot : -5 - 7 * dot} textAnchor="middle" fontSize={15 * dot} fontWeight="800" letterSpacing={1.5 * dot} fill="#fffaf0" stroke={name === "Mar" ? "#3f8fae" : "#6a6656"} strokeWidth={4 * dot} strokeLinejoin="round" paintOrder="stroke">{i ? "↓" : "↑"} {name}</text>)}
       {!outdoors && level?.rooms.filter((room) => !room.hall).map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"
           fill={room.rug} className="map-paper" fillOpacity={room === here ? 1 : 0.5} />
@@ -83,7 +133,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
       {expanded && !outdoors && level?.obstacles.map((o, i) => (
         <rect key={i} x={X(o.x - o.w / 2)} y={Y(o.z - o.d / 2)} width={o.w * k} height={o.d * k} rx="1.2" fill="#fffaf0" opacity="0.6" />
       ))}
-      {level?.waters?.map(({ points, width: wide }, i) => (
+      {!outdoors && level?.waters?.map(({ points, width: wide }, i) => (
         <polyline key={i} points={points.map((p) => `${X(p.x).toFixed(1)},${Y(p.z).toFixed(1)}`).join(" ")} fill="none" stroke="#4b9cbd" strokeWidth={Math.max(1.3, wide * k)} strokeLinejoin="round" strokeLinecap="round" />
       ))}
       {!outdoors && level?.walls.map((wall, i) => (
@@ -145,23 +195,31 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
           <title>{item.name}</title>
           {free.icons.has(item.key) && <>
             {item.key === chosen && <circle r={(icon + 6) * dot} fill="#fff" stroke="#c94a21" strokeWidth={3.5 * dot} />}
-            <g transform={`scale(${((item.folk ? 2.1 : 1.85) * icon * dot / 16).toFixed(4)})`}>{item.folk ? <FolkFace {...item.folk} /> : <MapGlyph icon={item.icon!} color={item.layer === "picnic" ? "#fff" : GROUP_COLOR[item.layer as keyof typeof GROUP_COLOR]} />}</g>
+            <g transform={`scale(${((item.folk ? 2.1 : 1.85) * icon * dot / 16).toFixed(4)})`}>{item.who ? <g transform="scale(0.86)"><KeyFace who={item.who} /></g> : item.folk ? <FolkFace {...item.folk} /> : <MapGlyph icon={item.icon!} color={item.layer === "picnic" ? "#fff" : GROUP_COLOR[item.layer as keyof typeof GROUP_COLOR]} />}</g>
             {free.labels.has(item.key) && words(item.name, (icon + 13) * dot)}
           </>}
         </g>
       ))}
-      {outdoors && named.map((item) => (
-        <text key={item.key} x={X(item.x)} y={Y(item.z)} textAnchor="middle" fontSize={16 * dot} fontWeight="800" fill={INK} opacity="0.85" stroke="#fbf3e0" strokeWidth={5 * dot} strokeLinejoin="round" paintOrder="stroke">{item.name}</text>
+      {outdoors && named.map((item) => item.built ? (() => { const { lines, size: px } = roof(item); return (
+        <text key={item.key} textAnchor="middle" fontSize={px * dot} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={3.4 * dot} strokeLinejoin="round" paintOrder="stroke">
+          {lines.map((l, i) => <tspan key={i} x={X(item.x)} y={Y(item.z) + ((i - (lines.length - 1) / 2) * 1.02 + 0.34) * px * dot}>{l}</tspan>)}
+        </text>); })() : (
+        <text key={item.key} x={X(item.x)} y={Y(item.z)} textAnchor="middle" fontSize={15 * dot} fontWeight="800" fontStyle="italic" fill="#3f5c2a" stroke="#fbf3e0" strokeWidth={5 * dot} strokeLinejoin="round" paintOrder="stroke">{item.name}</text>
       ))}
       {[spot && { ...spot, key: "spot" }, hud.waypoint && { ...hud.waypoint, key: "way" }].map((flag) => flag && (
         <g key={flag.key} transform={`translate(${X(flag.x).toFixed(1)} ${Y(flag.z).toFixed(1)}) scale(${expanded ? 2.4 * dot : 1.4})`}><title>{flag.key === "way" ? "Tu señal" : "Punto elegido"}</title><path d="M0 0C-5-6-6-8.600-6-11a6 6 0 0 1 12 0C6-8.600 5-6 0 0Z" fill="#ed6a36" stroke={INK} strokeWidth="1" /><circle cy="-11" r="2.200" fill="#fff" /></g>
       ))}
       {hud.goal && <g transform={at(hud.goal.x, hud.goal.z, expanded ? 2.2 * dot : 1.3)}><title>Tu encargo</title><circle r="6" fill="none" stroke="#3f8f5a" strokeWidth="2.4"><animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite" /></circle><circle r="2.4" fill="#3f8f5a" /></g>}
+      {!expanded && outdoors && hud.people.filter((p) => p.role !== "trade" && p.role !== "guide").map((p) => <g key={p.name} transform={at(p.x, p.z, 0.75)}><title>{p.name}</title><KeyFace who={p} /></g>)}
+      {/* El abanico es lo que enseña la cámara; la punta, hacia dónde camina el cuerpo. */}
       <g transform={at(hud.playerX, hud.playerZ, view ? 2.7 * dot : undefined)}>
         <title>Tú</title>
-        <circle r="5.4" fill="#fff" opacity="0.75" />
+        {outdoors && <path d="M0 0 L-11 -20 A23 23 0 0 1 11 -20 Z" transform={`rotate(${180 - hud.viewFacing * 180 / Math.PI})`} fill="#ed6a36" opacity="0.3" />}
+        <path d="M0 -9.4 L4.300 -3.600 H-4.300 Z" transform={`rotate(${180 - hud.playerFacing * 180 / Math.PI})`} fill="#ed6a36" stroke="#fff" strokeWidth="1.1" strokeLinejoin="round" />
+        <circle r="5.4" fill="#fff" />
         <circle r="3.9" fill={heroColor} stroke={INK} strokeWidth="1.3" />
         <circle cx="-1.2" cy="-0.2" r="0.65" fill={INK} /><circle cx="1.2" cy="-0.2" r="0.65" fill={INK} />
+        {view && <text y="12.500" textAnchor="middle" fontSize="5.400" fontWeight="800" fill="#c94a21" stroke="#fffaf0" strokeWidth="1.900" strokeLinejoin="round" paintOrder="stroke">Estás aquí</text>}
       </g>
     </svg>
   );

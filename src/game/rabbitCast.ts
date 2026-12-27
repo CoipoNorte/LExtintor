@@ -168,6 +168,8 @@ export const BUU_LOOK = look({ species: "owl", ...COATS.lechuza, ears: "up", eye
 export const BUU_FLORAL = look({ ...BUU_LOOK, head: "crown", headColor: "#f3a0b4", gear: ["scarf"] });
 const SHEET = { fur: "#f6f3fb", light: "#f6f3fb", mark: "#d9d2ea", native: undefined, outfit: "sheet", cloth: "#f6f3fb", trim: "#e3dcf2" } as const;
 
+/** Como se presenta siempre: una lechuza bajo una sábana con un remiendo. */
+export const BUU_SHEET = look({ ...BUU_LOOK, ...SHEET });
 /** Si ya juegas como Buu, el fantasma es Momo con una sábana. */
 export const BUU_COSPLAY = look({ ...BUU_LOOK, ...SHEET, species: "vizcacha", ...COATS.vizcacha, eyes: "happy" });
 

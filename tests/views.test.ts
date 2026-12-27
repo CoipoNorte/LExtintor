@@ -32,7 +32,7 @@ describe("ver a través de lo que tapa", () => {
     parts.forEach((p, i) => see.add(merged, i * 36, 36, [new THREE.Box3().setFromObject(p)]));
     const behind = { x: -1.6, y: 0, z: -1.6 };
     for (let i = 0; i < 80; i++) see.update(1 / 60, behind, ISO, 40, true);
-    expect(group.children).toHaveLength(1);
+    expect(group.children).toHaveLength(2); // el cristal y su capa de profundidad
     const ghost = group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
     expect(ghost.material.opacity).toBeCloseTo(GHOST_ALPHA, 1);
     expect([...ghost.geometry.index!.array]).toEqual(before.slice(0, 36));

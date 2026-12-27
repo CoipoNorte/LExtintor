@@ -35,11 +35,14 @@ import { bindings } from "./controls";
 import { GAME_CONTROLS, modeOf, needsMotion, type PlayId } from "./gameControls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
-import { BUU_AFTER, buuCorner } from "./buu";
+import { BUU_AFTER, BUU_FRIEND_AFTER, BUU_GOAL, buuCorner, buuCount } from "./buu";
+import { mapPlan, type MapPlan } from "./mapPlan";
+import { ActionPlayer, MOVES, verbOf, type Verb } from "./actions";
+import { countNimbo, NIMBO_CHAT, NIMBO_STORY, nimboTalks } from "./nimbo";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
 import { breath, envelope, gripPull, LEAVE_TIME, QUICK_THANKS, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "./gestures";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
-import { BUU_LINES, WORK_LINES } from "./officeLines";
+import { buuTalk, WORK_LINES } from "./officeLines";
 import { CAREFREE_LINES, ERA_WORK, floorCast } from "./towerCast";
 import { CAREFREE_LIKES, TowerCrowd } from "./towerCrowd";
 import { Holograms } from "./holograms";
@@ -56,7 +59,7 @@ import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
 import { CABIN_D, CABIN_DOOR, CABIN_W, CABIN_WINDOWS, CABIN_HOST, generateCabinLevel } from "./cabinLevel";
 import { animateRabbit, createRabbit, type RabbitCostume, type RabbitRig } from "./npc";
-import { BUU_COSPLAY, BUU_LOOK, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LOOK, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, LAND_LOOKS, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_COSPLAY, BUU_SHEET, CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FLORA_LOOK, FOX_LOOKS, HELPER_LOOKS, OFFICE_CAST, pickCast, LAND_LOOKS, WILD_LOOKS, type RabbitLook } from "./rabbitCast";
 import { findPath } from "./level";
 import { pruneEmpty, restWhenHidden } from "./lighten";
 import { SolidGrid } from "./solidGrid";
@@ -67,6 +70,8 @@ import { markZone, zoneSeen } from "./storage";
 import { SiteLife, type LoungePose } from "./sites/siteLife";
 import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
+import { Incidents, INCIDENTS } from "./sites/incidents";
+import { GAGS, GagShow } from "./gags";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
 import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -337,6 +342,13 @@ export interface HudState {
   picnics: Array<{ id: string; x: number; z: number; muted: boolean }>;
   /** Adónde lleva el encargo en marcha. */
   goal: { x: number; z: number } | null;
+  /** Qué hay que hacer ahora, en una frase. */
+  goalName: string | null;
+  /** Hacia dónde va el cuerpo y hacia dónde mira la cámara. */
+  playerFacing: number;
+  viewFacing: number;
+  /** Personajes que importan: siempre salen en el mapa. */
+  people: KeyFolk[];
   /** Señal puesta por quien juega en el mapa, y el camino hasta ella. */
   waypoint: Waypoint | null;
   /** Emblemas ganados. */
@@ -347,6 +359,8 @@ export interface HudState {
   visit?: string | null;
 }
 
+/** `mission`: tiene algo que pedir. `active`: su encargo está en marcha. `mate`: te acompaña. `guide`: ayuda o enseña. `trade`: juega o cambia. */
+export interface KeyFolk { name: string; role: "mission" | "active" | "mate" | "guide" | "trade"; note: string; x: number; z: number; fur: string; mark: string; species: string }
 export interface Waypoint { name: string; x: number; z: number; path: Array<{ x: number; z: number }> }
 /** Lo que sale de la cámara, sin revelar. */
 export interface Snapshot { shot: HTMLCanvasElement; caption: string; place: string; species?: number }
@@ -374,6 +388,8 @@ export interface LevelInfo {
   paved?: ReadonlyArray<{ x: number; z: number; w: number; d: number }>;
   /** Actividades y sitios con su icono. */
   marks?: MapMark[];
+  /** Techos, calles y árboles, para dibujar el lugar y no solo sus puntos. */
+  plan?: MapPlan;
   /** Mapa de trabajo: las salas del plano son sus zonas. */
   zoned?: boolean;
 }
@@ -529,6 +545,11 @@ interface CheeseEntity {
 const COIN_HOW = "Las monedas salen de apagar focos, cuidar cada zona y jugar bien.";
 /** Salas con acabados nobles, como los pisos altos del edificio. */
 const ELEGANT: ReadonlySet<string> = new Set(["joyeria", "miralagos", "propiedades"]);
+/** A quién buscar en el Forestal, y para qué. */
+const FOREST_KEY: Record<string, readonly [KeyFolk["role"], string]> = {
+  Nickolai: ["guide", "Bombero: enseña y acompaña"], Lola: ["mission", "Fotos de aves y paseos"], Flora: ["mission", "Tallas del Halo y jardinería"],
+  Encino: ["mission", "Cuidado del sendero"], "Caléndula": ["mission", "Rescate de bichitos"],
+};
 const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], Salmuera: ["stream"], "Cáscara": ["sort"], Compuerta: ["stream"], Cometa: ["stars"], "Bidón": ["kart", "fuel", "spill"], Chispita: ["kart", "unload", "tires", "wash"], "Bruno Osorio": ["frenzy", "rush", "pizza"], Canela: ["stack", "chop"], "Tizón": ["pans", "hood"], "Juan Chonguito": ["frenzy", "tray"], Tronco: ["maze", "wires"], Clavija: ["breakers", "thermal"], Escarcha: ["air"], Fragua: ["forge", "cast"], Limadura: ["crane", "powder"], Hebilla: ["dress"], Remanso: ["stream"],
   "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
   "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
@@ -1284,6 +1305,31 @@ export class GameEngine {
     at("Anya", this.level.furniture.find((f) => f.kind === "cabin"), "#e58a4e", "#7a4b35", "fox");
     return list;
   }
+  private goalName(): string | null {
+    if (this.site?.beacon()) return "Hay una avería: arréglala antes de que crezca.";
+    if (this.incidents?.tracker) return this.incidents.tracker;
+    const task = !this.scenarioWaveActive && this.care?.task;
+    if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
+    return this.scenarioId ? this.field.tracker ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
+  }
+  /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
+  private keyFolk(): KeyFolk[] {
+    if (!this.scenarioId) return [];
+    const out = this.siteDef?.out;
+    const list: KeyFolk[] = [];
+    const add = (n: GameNpc, role: KeyFolk["role"], note: string) => list.push({ name: n.name.replace(/^Conejo /, ""), role, note, x: n.x, z: n.z, fur: n.rig.look.fur, mark: n.rig.look.mark, species: n.rig.look.species ?? "rabbit" });
+    for (const n of this.npcs) {
+      if (n === this.buddy || n.role === "zorro" && this.helpers.find((h) => h.npc === n)?.ally.mode === "follow") { add(n, "mate", "Va contigo"); continue; }
+      const sets = out?.care.filter((set) => set.giver === n.name) ?? [];
+      const open = sets.find((set) => !this.careBook.full(set));
+      if (open) add(n, this.care?.task === open ? "active" : "mission", open.title);
+      else if (out && n.name === out.finale.who && this.care?.complete && !sets.length) add(n, "mission", "Tiene algo que decirte");
+      else if (!out && this.place === "camp" && FOREST_KEY[n.name]) add(n, FOREST_KEY[n.name][0], FOREST_KEY[n.name][1]);
+      else if (n.role && ["lider", "bombero", "rescatista", "instructor"].includes(n.role)) add(n, "guide", n.job ?? ROLE_TITLES[n.role]);
+      else if (SITE_OFFERS[n.name]) add(n, "trade", "Juega contigo");
+    }
+    return list;
+  }
   private makeIndicator(kind: "fire" | "stairs" | "field" | "basket" | "way") {
     const el = document.createElement("div");
     el.className = `edge-indicator ${kind}`;
@@ -1332,8 +1378,10 @@ export class GameEngine {
     this.traffic?.dispose();
     this.traffic = null;
     this.lounge = null;
-    this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null;
+    this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null; this.winding = null; this.actor?.rest();
     this.care?.dispose();
+    this.incidents?.dispose(); this.incidents = null;
+    this.gag?.dispose(); this.gag = null;
     this.care = this.buddy = null;
     this.cast = null;
     this.spinners = [];
@@ -1831,6 +1879,7 @@ export class GameEngine {
         })), ...(level.outside.sea ? [{ width: 40, points: Array.from({ length: 40 }, (_, i) => ({ x: (i / 39 - 0.5) * (level.width + 20), z: shoreAt(level.outside!.sea!, (i / 39 - 0.5) * (level.width + 20)) - 20 })) }] : [])],
         landmarks: [...this.siteDef!.out!.marks, ...this.gateMark(level)],
         marks: mapMarks(level),
+        plan: mapPlan(level, this.siteDef!.out!.marks, this.siteDef!.traffic?.road ? { ...this.siteDef!.traffic.road, zebras: this.siteDef!.traffic.zebras } : null),
         trails: level.outside.paths,
         paved: level.bare,
       }),
@@ -1840,6 +1889,7 @@ export class GameEngine {
           points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
         })),
         landmarks: [...LANDMARKS, ...MEADOW_MARKS, ...this.gateMark(level)],
+        plan: mapPlan(level, []),
         marks: mapMarks(level, [...ANT_HILLS.map((hill) => ({ icon: "ants" as const, group: "play" as const, name: "Hormigas", ...hill }))]),
         trails: [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], ...LAND_PATHS, ...(level.meadow?.paths ?? [])],
       }),
@@ -4023,6 +4073,76 @@ export class GameEngine {
       changed: () => { this.tintWater(); this.emitHud(); },
     }, out.care);
   }
+  /** Gag mudo al fondo. Nadie lo pidió. */
+  private gag: GagShow | null = null;
+  private gagWait = 45;
+  private gagDeck: number[] = [];
+  private gagSigns: Array<HTMLElement | null> = [];
+  private updateGag(dt: number) {
+    if (this.gag) {
+      if (this.scenarioWaveActive || !this.gag.update(dt, this.simTime)) { this.gag.dispose(); this.gag = null; this.gagWait = 70 + Math.random() * 60; }
+      return;
+    }
+    if (this.demo || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.fires.length || (this.gagWait -= dt) > 0) return;
+    this.gagWait = 6;
+    this.startGag();
+  }
+  /** Busca una franja despejada detrás de quien juega, a lo ancho de la pantalla. */
+  private startGag(id?: string): boolean {
+    const back = Math.atan2(this.cameraDir.x, this.cameraDir.z), { x: px, z: pz } = this.player;
+    for (const far of [2.1, 2.5, 1.7, -1.9, 2.9]) for (const slip of [0, 1.5, -1.5, 3, -3]) {
+      const x = px - Math.sin(back) * far + Math.cos(back) * slip, z = pz - Math.cos(back) * far - Math.sin(back) * slip, angle = back + Math.PI / 2;
+      let clear = true;
+      for (let s = -5; s <= 5.4 && clear; s += 0.9) {
+        const [sx, sz] = [x + Math.sin(angle) * s, z + Math.cos(angle) * s];
+        clear = !this.blocked(sx, sz, 0.5) && !this.npcs.some((n) => Math.hypot(n.x - sx, n.z - sz) < 0.8);
+      }
+      if (!clear) continue;
+      if (!this.gagDeck.length) this.gagDeck = GAGS.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const gag = GAGS.find((g) => g.id === id) ?? GAGS[this.gagDeck.pop()!];
+      this.gag?.dispose();
+      this.gag = new GagShow({
+        group: this.actorsGroup, builder: this.builder, mobile: this.mobile,
+        sign: (i, text, sx, sy, sz) => {
+          let el = this.gagSigns[i];
+          if (!text) { el?.remove(); this.gagSigns[i] = null; return; }
+          if (!el) { el = document.createElement("div"); el.className = "npc-emote is-surprise"; el.setAttribute("aria-hidden", "true"); el.append(document.createElement("b")); this.overlay.appendChild(el); this.gagSigns[i] = el; }
+          if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
+          const p = this.project(sx, sy, sz);
+          el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+        },
+        sound: (name, sx, sz) => { const heard = this.hearing(sx, sz, 12); if (heard > 0) audio.sfx(name, 0.55 * heard); },
+        puff: (sx, sz) => { for (let i = 0; i < 8; i++) this.puffs.spawn(sx, 0.2, sz, rand(-1.4, 1.4), rand(0.4, 1.2), rand(-1.4, 1.4), 0.6, 0xe8dcc6, 0.12, 0.4, 0.55); },
+      }, gag, { x, z, angle }, back);
+      return true;
+    }
+    return false;
+  }
+  /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
+  private incidents: Incidents | null = null;
+  private updateIncidents(dt: number) {
+    if (this.demo || this.level.wing || this.home !== this.place) return;
+    const list = INCIDENTS[this.scenarioId!];
+    if (!list) return;
+    if (this.scenarioWaveActive || this.drill || this.duel || this.scenarioTimedOut) { if (this.incidents?.live) this.incidents.clear(); return; }
+    this.incidents ??= new Incidents({
+      group: this.levelGroup, builder: this.builder, player: this.player,
+      spawns: () => this.level.spawns,
+      free: (x, z) => (this.blocked(x, z, 0.5) ? this.nav?.nearestFree(x, z) ?? null : { x, z }),
+      burning: (id) => this.fires.some((f) => f.id === id),
+      ignite: (spawn) => { this.addFire(spawn, -0.3); this.emitHud(); },
+      help: () => { for (const fire of this.fires) if (!this.scenarioHelpers.some((h) => h.fireId === fire.id && h.phase !== "return")) this.spawnScenarioHelper(fire); },
+      murmur: (x, z, text) => {
+        const near = this.npcs.filter((n) => n.role && n.state !== "panic").map((n) => ({ n, d: Math.hypot(n.x - x, n.z - z) })).sort((a, b) => a.d - b.d)[0];
+        if (near && near.d < 26) { near.n.facing = Math.atan2(x - near.n.x, z - near.n.z); this.murmur(near.n, text, true, 3 + text.length * 0.04); }
+      },
+      smoke: (x, z, k) => this.puffs.spawn(x + rand(-0.12, 0.12), 0.6, z + rand(-0.12, 0.12), rand(-0.12, 0.12), 0.7 + k * 0.5, rand(-0.12, 0.12), 1.6, k > 0.6 ? 0x6f6862 : 0xd8d2ca, 0.12 + k * 0.1, 0.5 + k * 0.5, 0.5),
+      reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); this.saveScenarioProgress(); },
+      toast: (text, kind) => this.callbacks.onToast(text, kind),
+      sound: (name, volume) => audio.sfx(name, volume),
+    }, list);
+    this.incidents.update(dt, !this.inDialogue && !this.lounge && !this.meal && !this.quests.busy && !this.care?.busy && !this.flight);
+  }
   /** Cuanto más se cuida, más claro baja el arroyo. */
   private tintWater() {
     const k = this.care?.clean ?? 1;
@@ -4255,26 +4375,44 @@ export class GameEngine {
 
   // ------------------------------------------------ gestos
   /** Gesto breve al usar cualquier cosa: agacharse, abrir, mirar o saludar. */
-  private gesture: { kind: "kneel" | "open" | "look" | "wave" | "use"; time: number; span: number } | null = null;
-  private makeGesture(kind: "kneel" | "open" | "look" | "wave" | "use") { this.gesture = { kind, time: 0, span: kind === "kneel" ? 1.05 : kind === "wave" ? 1 : 0.7 }; }
-  private gestureFor(label: string) {
-    const text = label.toLowerCase();
-    this.makeGesture(/abrir|entrar|puerta|salir|subir|bajar|empujar/.test(text) ? "open" : /recog|sacar|tapar|guardar|limpiar|secar|retirar|despejar|arreglar|desenchuf|apagar|plantar|regar|cosech|sujetar|aislar|separar|ordenar|barrer|cavar|soltar/.test(text) ? "kneel"
-      : /mirar|leer|curiosear|foto|ver |buscar|revisar/.test(text) ? "look" : /hablar|saludar|charlar/.test(text) ? "wave" : "use");
+  private gesture: { verb: Verb; time: number; span: number } | null = null;
+  private actor: ActionPlayer | null = null;
+  /** Lo que ocurrirá cuando la pata llegue: la puerta se abre al empujarla, no antes. */
+  private winding: { left: number; run: () => void } | null = null;
+  private makeGesture(verb: Verb) { this.gesture = { verb, time: 0, span: MOVES[verb].span }; }
+  /** Hace el gesto y, a mitad de camino, lo que tocaba. */
+  private actThen(label: string, target: { x: number; z: number }, run: () => void) {
+    const verb = verbOf(label);
+    this.makeGesture(verb);
+    const { player } = this;
+    if (Math.hypot(target.x - player.x, target.z - player.z) > 0.15) player.facing = Math.atan2(target.x - player.x, target.z - player.z);
+    this.winding = { left: MOVES[verb].hit * MOVES[verb].span, run };
+  }
+  private updateWinding(dt: number) {
+    const { winding } = this;
+    if (!winding) return;
+    this.player.vx = this.player.vz = 0;
+    if ((winding.left -= dt) > 0) return;
+    this.winding = null;
+    winding.run();
+    this.emitHud();
   }
   private poseGesture(dt: number, t: number) {
     const { gesture, rig } = this;
-    if (!gesture) return;
-    gesture.time += dt;
-    const k = gesture.time / gesture.span;
-    if (k >= 1 || this.spraying || this.meal && !this.meal.quick || this.lounge || this.leap) { this.gesture = null; return; }
-    const on = Math.min(1, Math.sin(k * Math.PI) * 1.5), beat = Math.sin(t * 15);
-    const arms = (right: number, left: number, out = 0) => { const { arm, armL } = rig; arm.rotation.set(arm.rotation.x + (right - arm.rotation.x) * on, arm.rotation.y * (1 - on), arm.rotation.z + (out - arm.rotation.z) * on); armL.rotation.set(armL.rotation.x + (left - armL.rotation.x) * on, armL.rotation.y * (1 - on), armL.rotation.z + (-out - armL.rotation.z) * on); };
-    if (gesture.kind === "kneel") { arms(-0.75 + beat * 0.22, -0.75 - beat * 0.22, -0.15); rig.body.rotation.x += 0.5 * on; rig.body.position.y -= 0.1 * on; }
-    else if (gesture.kind === "open") { arms(-1.5 + k * 0.4, -0.3, -0.1); rig.body.rotation.x += 0.14 * on; }
-    else if (gesture.kind === "look") { arms(-0.4, -2.2, 0.1); rig.body.rotation.x += 0.24 * on; }
-    else if (gesture.kind === "wave") { arms(-2.7, -0.1, 0.35 + beat * 0.3); rig.body.rotation.z += beat * 0.03 * on; }
-    else { arms(-1.25 + beat * 0.12, -1.25 - beat * 0.12, -0.22); rig.body.rotation.x += 0.18 * on; }
+    const busy = this.spraying || !!this.meal && !this.meal.quick || !!this.lounge || !!this.leap || !!this.quests.pose || !!this.care?.pose;
+    // Con un mueble, la acción dura lo que dure el rato; suelta, lo que pide el gesto.
+    const long = this.office?.doing ?? null;
+    if (gesture && ((gesture.time += dt) >= gesture.span || busy)) this.gesture = null;
+    const now = this.gesture ?? (busy ? null : long);
+    if (!now) { this.actor?.rest(); return; }
+    this.actor ??= new ActionPlayer(this.builder);
+    const effect = this.actor.pose(rig, now.verb, now.time, now.span, t, dt);
+    if (!effect) return;
+    const { x, z, facing } = this.player, [ax, az] = [x + Math.sin(facing) * 0.45, z + Math.cos(facing) * 0.45], y = this.floorAt(x, z);
+    if (effect === "drops") this.water.spawn(ax + rand(-0.06, 0.06), y + 0.6, az + rand(-0.06, 0.06), Math.sin(facing) * 0.3, -0.4, Math.cos(facing) * 0.3, 0.6, 0xaee4f5, 0.06, 0.05, 1);
+    else if (effect === "steam") this.puffs.spawn(ax, y + 0.75, az, rand(-0.06, 0.06), 0.4, rand(-0.06, 0.06), 0.9, 0xffffff, 0.06, 0.18, 0.4);
+    else if (effect === "dust") for (let i = 0; i < 3; i++) this.puffs.spawn(ax + rand(-0.14, 0.14), y + 0.08, az + rand(-0.14, 0.14), rand(-0.4, 0.4), rand(0.2, 0.6), rand(-0.4, 0.4), 0.55, 0xcbb89e, 0.07, 0.22, 0.45);
+    else this.confetti.spawn(ax + rand(-0.12, 0.12), y + 0.7, az + rand(-0.12, 0.12), rand(-0.2, 0.2), rand(0.3, 0.7), rand(-0.2, 0.2), 0.5, 0xffe9a8, 0.05, 0.02, 0.4);
   }
 
   private lounge: { pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
@@ -5313,6 +5451,7 @@ export class GameEngine {
     if (optionId.startsWith("eat:")) { if (npc) this.serve(npc, Number(optionId.slice(4))); return; }
     if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.emitHud(); return; }
     if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
+    if (optionId.startsWith("nimbo:")) { this.talkToNimbo(optionId); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
       this.emitHud();
@@ -6933,6 +7072,8 @@ export class GameEngine {
     this.updateHelpers(dt);
     if (this.place !== this.home) return;
     this.traffic?.update(dt);
+    this.updateIncidents(dt);
+    this.updateGag(dt);
     this.site?.update(dt);
     this.updateDrill(dt);
     if (this.duel) {
@@ -8970,18 +9111,18 @@ export class GameEngine {
       this.startPlayerFall();
       return;
     }
-    if (!this.buuSeen && this.lingerTime > BUU_AFTER) this.summonBuu();
+    if (!this.buuSeen && this.lingerTime > (buuCount() >= BUU_GOAL ? BUU_FRIEND_AFTER : BUU_AFTER)) this.summonBuu();
     this.updateBuu(dt);
   }
 
   private summonBuu() {
     const spot = buuCorner(this.level, this.player, this.getActiveColliders());
-    this.lingerTime = BUU_AFTER - 8;
+    this.lingerTime = (buuCount() >= BUU_GOAL ? BUU_FRIEND_AFTER : BUU_AFTER) - 8;
     if (!spot) return;
     this.buuSeen = true;
-    const npc = this.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Buu", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.who === "buu" ? BUU_COSPLAY : BUU_LOOK);
+    const npc = this.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Buu", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.who === "buu" ? BUU_COSPLAY : BUU_SHEET);
     npc.role = null;
-    npc.job = "Lechuza (y fantasma, dice)";
+    npc.job = this.who === "buu" ? "Fantasma suplente" : "Fantasma del Edificio X";
     this.buu = { npc, outX: spot.outX, outZ: spot.outZ, age: 0, leaving: false, talks: 0 };
     npc.facing = Math.atan2(-spot.outX || 0.01, -spot.outZ);
     audio.office("boo", 0.7);
@@ -9028,13 +9169,35 @@ export class GameEngine {
   private talkToBuu() {
     const { buu } = this;
     if (!buu) return;
-    const last = buu.talks >= BUU_LINES.length - 1;
-    this.openScenarioDialogue(buu.npc, "Buu", BUU_LINES[Math.min(buu.talks, BUU_LINES.length - 1)], last
-      ? [{ id: "close", label: "…Adiós, Buu" }]
-      : [{ id: "buu-more", label: buu.talks ? "Te veo los pies" : "¿Hola?" }, { id: "close", label: "Dejarlo tranquilo" }]);
+    const talk = buuTalk(buuCount(), this.who === "buu");
+    const at = Math.min(buu.talks, talk.lines.length - 1);
+    const last = at === talk.lines.length - 1;
+    this.openScenarioDialogue(buu.npc, "Buu", talk.lines[at], last
+      ? [{ id: "close", label: talk.bye }]
+      : [{ id: "buu-more", label: talk.asks[at] }, { id: "close", label: "Dejarlo tranquilo" }]);
     buu.talks += 1;
     audio.office("boo", 0.6);
     if (last) buu.leaving = true;
+  }
+
+  /** La IA de las supercomputadoras: una página de su historia por visita y, después, charla. */
+  private nimboPage = 0;
+  private talkToNimbo(option = "") {
+    const say = (text: string, options: ScenarioDialogueOption[]) => {
+      this.openScenarioDialogue(null, "Nimbo", text, options);
+      if (this.scenarioDialogue) Object.assign(this.scenarioDialogue, { role: "IA del Edificio X", tone: "#2f7f9a" });
+      this.emitHud();
+    };
+    const bye = { id: "close", label: "Hasta luego, Nimbo" };
+    const chat = { id: "nimbo:chat", label: "Cuéntame algo" };
+    if (option.startsWith("nimbo:reply")) {
+      const reply = NIMBO_STORY[this.nimboPage]?.replies[Number(option.slice(-1))];
+      if (reply) { countNimbo(); say(reply[1], [{ id: "nimbo:next", label: this.nimboPage + 1 < NIMBO_STORY.length ? "Sigue contándome" : "Quedarme un rato" }, chat, bye]); return; }
+    }
+    this.nimboPage = nimboTalks();
+    const page = option === "nimbo:chat" ? undefined : NIMBO_STORY[this.nimboPage];
+    if (page) say(page.say, [...page.replies.map(([label], i) => ({ id: `nimbo:reply${i}`, label })), bye]);
+    else say(this.nextLine("nimbo", NIMBO_CHAT), [chat, bye]);
   }
 
   /** Rato libre: el campamento sigue a lo suyo y los mandos son de la actividad. */
@@ -9453,7 +9616,7 @@ export class GameEngine {
   }
 
   private readInput(): { x: number; y: number } {
-    if (this.reading && !this.snap) return { x: 0, y: 0 };
+    if (this.reading && !this.snap || this.winding) return { x: 0, y: 0 };
     const k = this.pressedKeys;
     let x = 0;
     let y = 0;
@@ -9776,6 +9939,12 @@ export class GameEngine {
     // Timer para danzaIdle: si el jugador se queda quieto demasiado tiempo
     if (speed < 0.1) {
       this.idleTimer += dt;
+      // Si no pasa nada, busca en qué entretenerse. No siempre con acierto.
+      if (this.idleTimer > 7 && !this.gesture && !this.inDialogue && !this.lounge && !this.meal && Math.floor(this.idleTimer / 9) !== Math.floor((this.idleTimer - dt) / 9)) {
+        const bored: Verb[] = ["lift", "read", "photo", "listen", "sweep", "wash", "dress", "gaze", "smell"];
+        this.makeGesture(bored[Math.floor(Math.random() * bored.length)]);
+        this.gesture!.span *= 1.7;
+      }
     } else {
       this.idleTimer = 0;
     }
@@ -9798,11 +9967,11 @@ export class GameEngine {
         speed: running ? Math.max(speed, free?.walk ?? 0) : this.snap ? speed : 0,
         sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch",
         asleep: deed?.lie,
-        spraying: running && (this.spraying || !!deed?.reach || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
+        spraying: running && (this.spraying || !!deed?.reach && !this.office?.doing || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: !!this.snap?.selfie || this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
-        dancing: !!deed?.dancing || this.idleTimer > 8 && !this.lounge && !this.snap && !this.inDialogue && !free && !deed,
+        dancing: !!deed?.dancing && !this.office?.doing || this.idleTimer > 8 && !this.gesture && !this.lounge && !this.snap && !this.inDialogue && !free && !deed,
         eating: running && (!this.meal || this.meal.quick) && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
@@ -11164,6 +11333,7 @@ export class GameEngine {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? []), ...(this.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.incidents?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
@@ -11232,6 +11402,7 @@ export class GameEngine {
         if (spot.kind === "terrarium" && this.scenarioId) list.push({ id: "terrarium-games", kind: "office", label: "Jugar en el terrario", name: "Jugar", owner: spot.item, target: { x: spot.x, z: spot.z }, run: () => { this.resetInput(); this.actionCooldown = 0.4; this.callbacks.onTerrarium?.(); } });
         if (playOf(spot.item)) continue;
         list.push({ id: `office-${spot.item.id}`, kind: "office", label, name: label, owner: spot.item, target: { x: spot.x, z: spot.z }, office: spot, run: () => {
+          if (spot.item.kind === "aicore") { this.talkToNimbo(); return; }
           this.office!.start(spot);
           this.actionCooldown = 0.4;
           this.stillTime = 0;
@@ -11287,6 +11458,7 @@ export class GameEngine {
   }
 
   private updateInteractables(dt: number) {
+    if (this.winding) { this.interactQueued = false; this.updateWinding(dt); return; }
     if (this.phase === "floorclear" || this.playerFallPhase !== "none") {
       this.promptOptions = [];
       this.showPrompt();
@@ -11310,10 +11482,13 @@ export class GameEngine {
         this.promptOptions = [];
         this.showPrompt();
       }
-      if (kind !== "camp" && kind !== "office") this.gestureFor(current.label ?? "");
-      // Puede haberse montado otro nivel: no seguir con datos viejos.
-      current.run();
-      this.emitHud();
+      // Subir escaleras, hablar y los muebles tienen su propia escena; lo demás, su gesto y luego el efecto.
+      if (kind === "stairs" || kind === "talk" || kind === "camp" || current.office) {
+        if (kind === "talk") this.makeGesture("wave");
+        // Puede haberse montado otro nivel: no seguir con datos viejos.
+        current.run();
+        this.emitHud();
+      } else { this.actionCooldown = 0.5; this.actThen(current.label ?? current.name, current.target, current.run); }
       return;
     }
 
@@ -11496,7 +11671,11 @@ export class GameEngine {
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
       waypoint: this.waypoint,
-      goal: this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : this.care?.beacon() ?? null) : this.scenarioId ? this.field.beacon ?? this.quests.beacon ?? null : null,
+      goal: this.site ? this.site.beacon() ?? (this.scenarioWaveActive ? null : (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.care?.beacon() ?? null) : this.scenarioId ? (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.field.beacon ?? this.quests.beacon ?? null : null,
+      goalName: this.goalName(),
+      playerFacing: this.player.facing,
+      viewFacing: this.chasing ? Math.atan2(this.cameraDir.x, this.cameraDir.z) : Math.PI * 1.25,
+      people: this.keyFolk(),
       cleared: this.cleared,
       nearHeat: this.nearHeat,
       spraying: this.spraying,

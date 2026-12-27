@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { LevelDef } from "./level";
+import { NIMBO_SIGNS, NIMBO_STORY, nimboTalks } from "./nimbo";
 
 /** Rostros de IA que flotan sobre las supercomputadoras y piden auxilio. Uno habla, el otro grita. */
-const PLEAS = ["AYÚDAME", "TENGO CALOR", "¿HAY ALGUIEN?", "SÁCAME DE AQUÍ", "NO ME APAGUES"];
+/** Segundos que dura cada frase en el aire. */
+const SIGN_TIME = 9;
 function face(alarm: boolean, words: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -36,26 +38,35 @@ function face(alarm: boolean, words: string) {
 }
 
 export class Holograms {
-  private items: Array<{ id: string; mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; calm: THREE.Texture; seed: number }> = [];
+  private items: Array<{ id: string; mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; turn: number; seed: number }> = [];
   private geometry = new THREE.PlaneGeometry(1.6, 1.6);
   private alarm: THREE.Texture | null = null;
+  /** Una textura por frase, compartida, y solo cuando le llega el turno. */
+  private signs = new Map<string, THREE.Texture>();
+  private words: readonly string[] = nimboTalks() >= NIMBO_STORY.length / 2 ? NIMBO_SIGNS.friend : NIMBO_SIGNS.alone;
+  private sign(turn: number) {
+    const words = this.words[turn % this.words.length];
+    let made = this.signs.get(words);
+    if (!made) this.signs.set(words, made = face(false, words));
+    return made;
+  }
   constructor(level: LevelDef, parent: THREE.Object3D) {
     const cores = level.furniture.filter((f) => f.kind === "aicore");
     if (cores.length) this.alarm = face(true, "¡¡AUXILIO!!");
     cores.forEach((f, i) => {
-      const calm = face(false, PLEAS[(level.seed + i) % PLEAS.length]);
-      const mesh = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ map: calm, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      const turn = Math.abs(level.seed) + i * 3;
+      const mesh = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ map: this.sign(turn), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       mesh.position.set(f.x, 1.72, f.z);
       mesh.renderOrder = 5;
       parent.add(mesh);
-      this.items.push({ id: f.id, mesh, calm, seed: i * 2.3 });
+      this.items.push({ id: f.id, mesh, turn, seed: i * 2.3 });
     });
   }
   /** `yaw`: hacia dónde mirar para quedar de cara a la cámara. */
   update(t: number, yaw: (x: number, z: number) => number, burning: (id: string) => boolean) {
-    for (const { id, mesh, calm, seed } of this.items) {
+    for (const { id, mesh, turn, seed } of this.items) {
       const hot = burning(id);
-      const map = hot ? this.alarm! : calm;
+      const map = hot ? this.alarm! : this.sign(turn + Math.floor((t + seed) / SIGN_TIME));
       if (mesh.material.map !== map) mesh.material.map = map;
       const glitch = Math.sin(t * 2.1 + seed) > 0.93;
       mesh.position.y = 1.72 + Math.sin(t * 1.4 + seed) * 0.05;
@@ -65,7 +76,9 @@ export class Holograms {
     }
   }
   dispose() {
-    for (const { mesh, calm } of this.items) { mesh.removeFromParent(); mesh.material.dispose(); calm.dispose(); }
+    for (const { mesh } of this.items) { mesh.removeFromParent(); mesh.material.dispose(); }
+    for (const sign of this.signs.values()) sign.dispose();
+    this.signs.clear();
     this.items = [];
     this.alarm?.dispose();
     this.geometry.dispose();

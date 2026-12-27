@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { FELIPE, FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
-import { BUU_FLORAL, BUU_LOOK, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_FLORAL, BUU_LOOK, BUU_SHEET, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
@@ -18,7 +18,7 @@ import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "felipe" | "felipe-taller" | "chispin"
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "felipe" | "felipe-taller" | "chispin"
   | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
 export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "felipe" | "chispin";
@@ -64,8 +64,8 @@ export const HEROES: HeroInfo[] = [
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
   {
-    id: "buu", who: "buu", outfit: "Plumaje blanco", kind: "rabbit", name: "Buu", title: "Lechuza blanca (fantasma, dice)",
-    about: "Vuela sin ruido y mira fijo. Con eso basta para que la tomen por fantasma. Asusta poco y ayuda mucho.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
+    id: "buu", who: "buu", outfit: "Sábana de fantasma", kind: "rabbit", name: "Buu", title: "Fantasma del Edificio X",
+    about: "Una sábana con un remiendo y dos ojos enormes. Asusta poco y ayuda mucho. Se le ven los pies.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Una lechuza que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
   },
 ];
@@ -73,7 +73,11 @@ const suit = (from: HeroId, extra: Pick<HeroInfo, "id" | "outfit" | "title" | "a
 HEROES.splice(4, 0, suit("scientist", { id: "scientist-fire", outfit: "Uniforme de bombero", title: "Profesor de guardia", about: "De la pizarra al pasillo: hoy la clase es práctica." }));
 HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tarde libre", title: "Zorro fuera de turno", about: "Camisa de hojas y corbata floja. El extintor, siempre a mano." }));
 
-HEROES.push(suit("buu", { id: "buu-floral", outfit: "Corona de flores", title: "Fantasma de primavera", about: "Corona de flores y bufanda. Así no asusta ni queriendo." }));
+// Se quita la sábana cuando hay confianza: hay que seguir haciéndole caso.
+HEROES.push({ ...suit("buu", { id: "buu-plumas", outfit: "Sin la sábana", title: "Lechuza blanca", about: "Debajo de la sábana había una lechuza. Vuela sin ruido y mira fijo. Solo se la quita con amistades." }),
+  key: "buu-plumas", unlock: "Consigue a Buu y sigue conversando con él, hasta el final, en los pisos despejados.", from: { map: "Edificio X", how: "Al conversar seis veces con Buu." } });
+HEROES.push({ ...suit("buu", { id: "buu-floral", outfit: "Corona de flores", title: "Fantasma de primavera", about: "Corona de flores y bufanda. Así no asusta ni queriendo." }),
+  key: "buu-floral", unlock: "Cuando Buu se quite la sábana, conversa todavía más con él. Guarda una corona para alguien.", from: { map: "Edificio X", how: "Al conversar diez veces con Buu." } });
 
 HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
 Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al reunir las diecinueve tallas del Halo con Flora." }, key: "wood", color: "#b5824f" });
@@ -349,7 +353,8 @@ function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, outfit: "turnout", cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");
   if (id === "fox-casual") return createCritterHero(mobile, id, FOX_LOOKS.nickolaiPaseo);
-  if (id === "buu") return createCritterHero(mobile, id, BUU_LOOK);
+  if (id === "buu") return createCritterHero(mobile, id, BUU_SHEET);
+  if (id === "buu-plumas") return createCritterHero(mobile, id, BUU_LOOK);
   if (id === "chispita") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look);
   if (id === "chispita-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "perra-gasolinera")!.look, outfit: "overalls", cloth: "#3f8f86", trim: "#f2d25a", head: "straw", headColor: "#e2b75e", gear: ["satchel"] });
   if (id === "totora") return createCritterHero(mobile, id, TOTORA_LOOK);

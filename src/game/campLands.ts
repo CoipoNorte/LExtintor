@@ -1,3 +1,4 @@
+import { crowdGrid } from "./geometry";
 import type { Rect } from "./geometry";
 import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./level";
 import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "./river";
@@ -245,16 +246,17 @@ export function plantLands(level: LevelDef, rng: () => number) {
 
   // El bosque crece alrededor de todo eso, sin tocar caminos ni agua.
   const scatter = (kind: FurnitureKind, count: number, size: [number, number], high: [number, number], clear: number, room: number) => {
+    const { busy, book } = crowdGrid(solids, room);
     for (let placed = 0, tries = 0; placed < count && tries < count * 30; tries++) {
       const x = (rng() - 0.5) * (LAND.w - 3.6);
       const z = (rng() - 0.5) * (LAND.d - 3.6);
       if (inCore(x, z) || Math.abs(x) < CORE.w / 2 + 1.4 + room && Math.abs(z) < CORE.d / 2 + 0.6 + room) continue;
       // Primero lo barato: medir hasta caminos y arroyos cuesta mucho más.
-      if (solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + room)) continue;
+      if (busy(x, z)) continue;
       if (landPathDistance(x, z) < clear || brookDistance(x, z) < 0.5 + room * 0.45) continue;
       const w = size[0] + rng() * (size[1] - size[0]);
       add(kind, x, z, w, kind === "log" ? 0.62 : w, high[0] + rng() * (high[1] - high[0]), { rot: rng() * Math.PI * 2, variant: Math.floor(rng() * 4) });
-      if (room) solids.push({ x, z, r: w / 2 + room });
+      if (room) { const s = { x, z, r: w / 2 + room }; solids.push(s); book(s); }
       placed++;
     }
   };

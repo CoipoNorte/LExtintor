@@ -43,3 +43,19 @@ export function clearLine(walls: readonly Rect[], x: number, z: number, tx: numb
   }
   return true;
 }
+
+type Round = { x: number; z: number; r: number };
+/** Cuadrícula de lo ocupado: cada intento mira solo su casilla, no el mapa entero. */
+export function crowdGrid(solids: readonly Round[], room: number) {
+  const CELL = 3, taken = new Map<number, Round[]>();
+  const at = (v: number) => Math.floor(v / CELL) + 512;
+  const book = (s: Round) => {
+    const r = s.r + room;
+    for (let i = at(s.x - r); i <= at(s.x + r); i++) for (let k = at(s.z - r); k <= at(s.z + r); k++) {
+      const list = taken.get(i * 1024 + k);
+      if (list) list.push(s); else taken.set(i * 1024 + k, [s]);
+    }
+  };
+  solids.forEach(book);
+  return { book, busy: (x: number, z: number) => !!taken.get(at(x) * 1024 + at(z))?.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + room) ** 2) };
+}

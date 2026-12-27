@@ -6,25 +6,33 @@ import * as THREE from "three";
  * su tramo de triángulos: al taparnos, ese tramo se apaga en la malla grande y
  * lo dibuja un «fantasma» que comparte los mismos vértices.
  */
-export const GHOST_ALPHA = 0.2;
+export const GHOST_ALPHA = 0.26;
 /** Alturas del personaje que no deben quedar tapadas. */
-const SIGHT = [0.5, 0.95];
-const MARGIN = 0.1;
+const SIGHT = [0.35, 0.65, 0.95];
+/** Cuánto hay que tapar para que valga la pena: medio cuerpo. Un banco delante de los pies no molesta. */
+export const HIDDEN = 2;
+const MARGIN = 0.02;
+/** Segundos tapado antes de aclararse, y despejado antes de volver: al pasar de largo nada parpadea. */
+const HOLD = { hide: 0.14, show: 0.3 };
+/** Farolas, letreros y troncos sueltos: finos, no llegan a esconder a nadie. */
+const THIN = 0.34;
 export interface Tall { boxes: THREE.Box3[]; bound: THREE.Box3 }
 /** Vista de binoculares: desde dónde, hacia dónde, cuánto abarca y hasta dónde estorba un árbol. */
 export interface Spy { from: Point; rays: Point[]; reach: number }
 interface Item extends Tall {
-  geometry: THREE.BufferGeometry; start: number; index: THREE.TypedArray; alpha: number;
+  geometry: THREE.BufferGeometry; start: number; index: THREE.TypedArray; alpha: number; wait: number; thin: boolean;
+  veil: THREE.Mesh | null;
   ghost: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | null; tree: boolean;
 }
 export interface Point { x: number; y: number; z: number }
 
 /** ¿Alguna pieza se cruza entre el personaje y la cámara? `reach`: distancia a la cámara. */
-export function covers(item: Tall, from: Point, dir: Point, reach: number, heights: readonly number[] = SIGHT): boolean {
+export function covers(item: Tall, from: Point, dir: Point, reach: number, heights: readonly number[] = SIGHT, need = 1): boolean {
   // Descarte rápido: lo que queda más lejos que la cámara no puede tapar.
   const { min, max } = item.bound;
   if (min.x - from.x > reach + MARGIN || from.x - max.x > reach + MARGIN || min.z - from.z > reach + MARGIN || from.z - max.z > reach + MARGIN) return false;
-  return heights.some((h) => {
+  let hidden = 0;
+  for (const h of heights) {
     const crosses = (box: THREE.Box3) => {
       let enter = 0.05;
       let leave = reach;
@@ -39,8 +47,9 @@ export function covers(item: Tall, from: Point, dir: Point, reach: number, heigh
       }
       return enter < leave;
     };
-    return crosses(item.bound) && item.boxes.some(crosses);
-  });
+    if (crosses(item.bound) && item.boxes.some(crosses) && ++hidden >= need) return true;
+  }
+  return false;
 }
 
 /** Mirada al centro y a los lados, para que un tronco en el borde no se cuele. `spread` en radianes. */
@@ -52,6 +61,8 @@ export function spyRays(yaw: number, pitch: number, spread: number): Point[] {
 }
 export const spied = (item: Tall, spy: Spy) => spy.rays.some((ray) => covers(item, spy.from, ray, spy.reach, [0]));
 
+const VEIL = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+
 export class SeeThrough {
   private items: Item[] = [];
   constructor(private parent: THREE.Object3D, private shadows: boolean) {}
@@ -60,15 +71,18 @@ export class SeeThrough {
   add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[], tree = false) {
     const bound = boxes.reduce((all, box) => all.union(box), new THREE.Box3());
     if (bound.max.y < 1.05) return;
-    this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, ghost: null, tree });
+    this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, wait: 0, veil: null, ghost: null, tree, thin: Math.max(bound.max.x - bound.min.x, bound.max.z - bound.min.z) < THIN });
   }
 
   /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. Con `spy`, los árboles que estorban desaparecen del todo. */
   update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null) {
     for (const item of this.items) {
-      const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : on && covers(item, from, dir, reach) ? GHOST_ALPHA : 1;
+      const over = !spy && on && !item.thin && covers(item, from, dir, reach, SIGHT, HIDDEN);
+      // Aguanta un instante en cada sentido antes de cambiar de idea.
+      item.wait = over ? Math.min(HOLD.hide, Math.max(0, item.wait) + dt) : item.wait > 0 && item.alpha < 1 ? item.wait - dt * (HOLD.hide / HOLD.show) : 0;
+      const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : over ? item.wait >= HOLD.hide || item.alpha < 1 ? GHOST_ALPHA : 1 : item.wait > 0 ? GHOST_ALPHA : 1;
       if (goal === 1 && item.alpha === 1) continue;
-      item.alpha += (goal - item.alpha) * Math.min(1, dt * 9);
+      item.alpha += (goal - item.alpha) * Math.min(1, dt * 7);
       if (goal === 1 && item.alpha > 0.97) item.alpha = 1;
       if (item.alpha === 1) { this.solid(item); continue; }
       item.ghost ??= this.haunt(item);
@@ -92,12 +106,18 @@ export class SeeThrough {
     ghost.castShadow = this.shadows;
     ghost.renderOrder = 5;
     this.parent.add(ghost);
+    // Primero solo profundidad: así se ve un cristal limpio y no las tripas del mueble.
+    const veil = new THREE.Mesh(geometry, VEIL);
+    veil.renderOrder = 4;
+    this.parent.add(veil);
+    item.veil = veil;
     return ghost;
   }
   private solid(item: Item) {
     if (!item.ghost) return;
     this.write(item, item.index);
     item.ghost.removeFromParent();
+    item.veil?.removeFromParent(); item.veil = null;
     item.ghost.material.dispose();
     // Los vértices son de la malla grande: se sueltan antes de liberar.
     for (const name of Object.keys(item.ghost.geometry.attributes)) item.ghost.geometry.deleteAttribute(name);

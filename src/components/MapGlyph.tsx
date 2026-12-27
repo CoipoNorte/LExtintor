@@ -36,6 +36,23 @@ const GLYPH: Record<MapIconId, ReactNode> = {
 export function MapGlyph({ icon, color }: { icon: MapIconId; color: string }) {
   return <><circle r="8" fill={color} stroke={INK} strokeWidth="1.1" />{GLYPH[icon]}</>;
 }
+export const ROLE_COLOR = { mission: "#e8a21c", active: "#3f8f5a", mate: "#3b7fb5", guide: "#d2442f", trade: "#8a55b0" } as const;
+/** Personaje importante: su cara en un disco del color de su papel, con su seña. */
+export function KeyFace({ who }: { who: { fur: string; mark: string; species: string; role: keyof typeof ROLE_COLOR } }) {
+  const color = ROLE_COLOR[who.role];
+  return (
+    <g>
+      <circle r="8.6" fill="#fffaf0" stroke={color} strokeWidth="2.2" />
+      <g transform="translate(0 1.6) scale(0.92)"><FolkFace {...who} /></g>
+      <circle cx="6.6" cy="-6.6" r="4" fill={color} stroke="#fffaf0" strokeWidth="1" />
+      {who.role === "mission" ? <path d="M6.6 -9 V-6.4 M6.6 -4.7 V-4.6" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
+        : who.role === "active" ? <path d="M4.9 -6.6 L6.2 -5.2 L8.4 -8" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          : who.role === "mate" ? <path d="M6.6 -4.6 C3.4 -6.8 5 -9.400 6.600 -7.800 C8.200 -9.400 9.800 -6.800 6.600 -4.600 Z" fill="#fff" />
+            : who.role === "guide" ? <path d="M6.6 -8.800 V-4.400 M4.400 -6.600 H8.800" stroke="#fff" strokeWidth="1.500" strokeLinecap="round" />
+              : <circle cx="6.600" cy="-6.600" r="1.500" fill="#fff" />}
+    </g>
+  );
+}
 /** Cara de un vecino, con su pelaje y las orejas de su especie. */
 export function FolkFace({ fur, mark, species }: { fur: string; mark: string; species: string }) {
   const tall = species === "rabbit" || species === "vizcacha" || species === "mara";

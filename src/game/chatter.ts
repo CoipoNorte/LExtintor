@@ -1,4 +1,5 @@
 import { LORE_TALK } from "./nubeLore";
+import { VOICES_MORE } from "./voices";
 
 /**
  * Más charla para todos: cotilleos, sustos, manías y confidencias. Se
@@ -87,7 +88,7 @@ const mixed = new Map<string, readonly string[]>();
 export function moreOf(name: string): readonly string[] {
   let out = mixed.get(name);
   if (!out) {
-    const own = MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? [];
+    const own = [...(MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? []), ...(VOICES_MORE[name] ?? VOICES_MORE[plain(name)] ?? [])];
     const lore = LORE_TALK[name] ?? LORE_TALK[plain(name)] ?? [];
     out = Array.from({ length: Math.max(own.length, lore.length) }, (_, i) => [own[i], lore[i]]).flat().filter((line) => !!line);
     mixed.set(name, out);
@@ -100,7 +101,8 @@ const VOICES: Record<string, string> = {
 };
 /** Mete lo nuevo entre lo de siempre, sin tocar la primera frase. */
 export function weave(key: string, lines: readonly string[]): readonly string[] {
-  const more = moreOf(VOICES[key] ?? key);
+  // A las cabras de los pisos altos se les habla con el fuego en marcha o sin él.
+  const more = moreOf(VOICES[key] ?? key.replace(/-(true|false)$/, ""));
   if (!more.length || !lines.length) return lines;
   const out: string[] = [];
   for (let i = 0; i < Math.max(lines.length, more.length); i++) { if (lines[i]) out.push(lines[i]); if (more[i]) out.push(more[i]); }

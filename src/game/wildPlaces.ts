@@ -1,3 +1,4 @@
+import { crowdGrid } from "./geometry";
 import { type SeaDef, shoreAt, WADE } from "./coast";
 import { blocksPoint, type Rect } from "./geometry";
 import { brookDistance, CROSSING, LAND, landPathDistance, MEADOW, MEADOW_Z } from "./campLands";
@@ -95,15 +96,16 @@ export class Planter {
   scatter(kind: FurnitureKind, count: number, size: [number, number], high: [number, number], clear: number, room: number) {
     // Sin medidas propias, un cuadrado algo mayor que sus caminos.
     const reachX = this.area?.[0] ?? Math.max(...this.map.paths.flat().map(([x]) => Math.abs(x))) + 14;
+    const { busy, book } = crowdGrid(this.solids, room);
     for (let placed = 0, tries = 0; placed < count && tries < count * 40; tries++) {
       const x = (this.rng() * 2 - 1) * reachX;
       const z = (this.rng() * 2 - 1) * (this.area?.[1] ?? reachX) + (this.area?.[2] ?? 0);
       // Primero lo barato: medir hasta caminos y arroyos cuesta mucho más.
-      if (this.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + room) || pathDistance(this.map, x, z) < clear) continue;
-      if (waterDistance(this.map, x, z) < 0.55 + room * 0.4 || !this.inside(x, z)) continue;
+      if (!this.inside(x, z) || busy(x, z) || pathDistance(this.map, x, z) < clear) continue;
+      if (waterDistance(this.map, x, z) < 0.55 + room * 0.4) continue;
       const w = size[0] + this.rng() * (size[1] - size[0]);
       this.add(kind, x, z, w, w, high[0] + this.rng() * (high[1] - high[0]), { rot: this.rng() * Math.PI * 2 });
-      if (room > 0) this.solids.push({ x, z, r: w / 2 + room });
+      if (room > 0) { const s = { x, z, r: w / 2 + room }; this.solids.push(s); book(s); }
       placed++;
     }
   }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import type { HudState, LevelInfo } from "@/game/engine";
 import { cn } from "@/utils/cn";
 import { CloseIcon, LocateIcon } from "./Icons";
-import { FolkFace, GROUP_COLOR, MapGlyph } from "./MapGlyph";
+import { heading } from "@/game/mapPlan";
+import { FolkFace, GROUP_COLOR, KeyFace, MapGlyph } from "./MapGlyph";
 import { mapItems, nameless, type MapItem, type MapLayer } from "./mapItems";
 import { useEscape } from "./Menu";
 import Minimap from "./Minimap";
@@ -16,10 +17,13 @@ const EDGE = 6;
 const OPEN = 44;
 const CLOSE = 13;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const LAYERS: ReadonlyArray<[MapLayer, string]> = [["play", "Actividades"], ["food", "Comida"], ["place", "Lugares"], ["picnic", "Pícnics"], ["folk", "Vecinos"]];
+const LAYERS: ReadonlyArray<[MapLayer, string]> = [["key", "Misiones y guías"], ["place", "Lugares"], ["play", "Actividades"], ["food", "Comida"], ["picnic", "Pícnics"], ["folk", "Vecinos"]];
+/** Al abrirlo solo sale lo que orienta; el resto se enciende arriba. */
+const FIRST: readonly MapLayer[] = ["key", "place", "picnic"];
 
 /** Dibujo de un sitio, igual en el plano, en la lista y en la ficha. */
 function Badge({ item }: { item: MapItem }) {
+  if (item.who) return <svg viewBox="-12 -12 24 24" aria-hidden="true"><KeyFace who={item.who} /></svg>;
   if (item.folk) return <svg viewBox="-8 -11 16 18" aria-hidden="true"><FolkFace {...item.folk} /></svg>;
   if (item.icon) return <svg viewBox="-9 -9 18 18" aria-hidden="true"><MapGlyph icon={item.icon} color={item.layer === "picnic" ? "#fff" : GROUP_COLOR[item.layer as keyof typeof GROUP_COLOR]} /></svg>;
   return <svg viewBox="-9 -9 18 18" aria-hidden="true"><circle r="8" fill={item.layer === "goal" ? "#cfe6cf" : "#fff6e2"} stroke="#3a2c21" strokeWidth="1.1" /><path d="M0 4.6C-3.4 0.8-3.8-0.600-3.8-1.600a3.800 3.800 0 0 1 7.600 0C3.800-0.600 3.400 0.800 0 4.600Z" fill={item.layer === "goal" ? "#3f8f5a" : "#ed6a36"} /><circle cy="-1.600" r="1.300" fill="#fff" /></svg>;
@@ -58,7 +62,7 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
     return { z, x: hold(x, area.w / px / 2, W), y: half * 2 >= tall - 0.01 ? H / 2 - EDGE + (down - up) / 2 : clamp(y, half - EDGE - up, H - EDGE + down - half) };
   };
   const [view, setView] = useState<MapWindow>(() => ({ ...me, z: clamp(Math.min(area.w, area.h) / (OPEN * k) / whole, 1, max) }));
-  const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(LAYERS.map(([id]) => id)));
+  const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(FIRST));
   const [listing, setListing] = useState(false);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<{ key: string; spot?: { x: number; z: number } } | null>(null);
@@ -155,6 +159,12 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
   const query = search.trim();
   // Sin buscar nada, de lo repetido solo sale lo más cercano.
   const listed = query ? found : found.filter((item, i) => found.findIndex((other) => other.name === item.name) === i);
+  const { plan } = level;
+  const lead = (item: { name: string; x: number; z: number }) => { onGuide({ name: item.name, x: item.x, z: item.z }); onClose(); };
+  /** El sitio con nombre más cercano: dónde se está. */
+  const near = plan ? every.filter((item) => item.layer === "zone").sort((a, b) => away(a) - away(b))[0] : null;
+  const goal = every.find((item) => item.layer === "goal");
+  const missions = every.filter((item) => item.who?.role === "mission").sort((a, b) => away(a) - away(b)).slice(0, low ? 2 : 3);
   const guided = !!chosen && hud.waypoint?.x === chosen.x && hud.waypoint?.z === chosen.z;
 
   return (
@@ -197,7 +207,7 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
       {!listing && (chosen ? (
         <section className="map-card" aria-label="Sitio elegido" aria-live="polite">
           <Badge item={chosen} />
-          <div><b>{chosen.name}</b><small>a {away(chosen)} metros de ti</small></div>
+          <div><b>{chosen.name}</b><small>{chosen.note && `${chosen.note} · `}a {away(chosen)} metros de ti</small></div>
           <div className="map-card-go">
             {chosen.picnic && <button type="button" className="is-soft" aria-label={chosen.picnic.muted ? "Volver a marcar este pícnic" : "Quitar la marca de este pícnic"} onClick={() => onPicnic(chosen.picnic!.id)}>{chosen.picnic.muted ? "Avisar" : "No avisar"}</button>}
             <button type="button" onClick={() => { if (guided) onGuide(null); else { onGuide({ name: chosen.name === "Este punto" ? "el punto que marcaste" : chosen.name, x: chosen.x, z: chosen.z }); onClose(); } }}>{guided ? "Quitar guía" : "Llévame"}</button>
@@ -207,6 +217,17 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
         <section className="map-card" aria-label="Guía en marcha">
           <div><small>Vas hacia</small><b>{hud.waypoint.name}</b></div>
           <div className="map-card-go"><button type="button" onClick={() => onGuide(null)}>Quitar guía</button></div>
+        </section>
+      ) : plan ? (
+        <section className="map-now" aria-label="Dónde estoy">
+          <p>Estás {near && away(near) < 7 ? "en" : "cerca de"} <b>{near?.name ?? title}</b>, mirando {heading(hud.viewFacing, plan.edges)}.</p>
+          {goal?.note && <p>{goal.note}</p>}
+          <ul>
+            {goal && <li className="is-goal"><button type="button" onClick={() => lead(goal)}>Llévame al encargo · {away(goal)} m</button></li>}
+            {missions.map((item) => <li key={item.key}><button type="button" onClick={() => { setPicked({ key: item.key }); go(item); }}><Badge item={item} /><span>{item.name}<br /><small>{item.note}</small></span></button></li>)}
+          </ul>
+          {!goal && !missions.length && note && <p>{note}</p>}
+          {foot}
         </section>
       ) : (note || foot) && <div className="map-note">{note && <p>{note}</p>}{foot}</div>)}
     </div>

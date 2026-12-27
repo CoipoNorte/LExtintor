@@ -288,15 +288,39 @@ Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Co
 - [x] Cordillera de los Andes en el horizonte del este (vistas en perspectiva; en la Represa, también en el borde).
 - [x] `mapa-ciudad.png` con la Represa, el oeste (mar, arriba) y los Andes (abajo).
 ### 0.87 Nube Oscura en cada zona (causa, tiempo y efecto)
-- [ ] Forestal: empleados que miden terrenos, deambulan y ensucian; recoger su basura da puntos.
-- [ ] Fundidora: el agua caliente devuelta al río mata peces.
-- [ ] Centro de datos: escasez de agua en cultivos y casas.
-- [ ] Gasolinera: incidentes por falta de mantención; vehículos que se prenden.
-- [ ] Restaurante: peces, frutas y verduras contaminados; comensales que notan sabor a cobre y metal; cocineros tristes.
-- [ ] Situaciones que llevan a focos: si nadie las atiende se propagan; si aun así nadie va, las atienden los vecinos.
+- [x] 0.87 Forestal: empleados que miden terrenos, deambulan y ensucian; recoger su basura da puntos.
+- [x] 0.87 Fundidora: el agua caliente devuelta al río mata peces.
+- [x] 0.87 Centro de datos: escasez de agua en cultivos y casas.
+- [x] 0.87 Gasolinera: incidentes por falta de mantención; vehículos que se prenden.
+- [x] 0.87 Restaurante: peces, frutas y verduras contaminados; comensales que notan sabor a cobre y metal; cocineros tristes.
+- [x] 0.87 Situaciones que llevan a focos: si nadie las atiende se propagan; si aun así nadie va, las atienden los vecinos.
 - [ ] Comportamiento por periodos y temporizadores en todas las zonas.
 ### Gestos (pedido del 27-12-2026, noche, 12)
 - [x] 0.86 Calmar a la gente en un foco: patas en los hombros, un vaivén lento y una respiración juntos (antes, tres sacudidas).
+
+### Fantasma y diálogos (pedido del 27-12-2026, noche, 13)
+- [x] El Fantasma del Edificio X lleva su sábana como traje principal.
+- [x] Su traje sin sábana se gana hablándole más veces después de desbloquearlo; el segundo, hablándole aún más después del primero.
+- [x] Los trajes clásicos se pueden usar en cuanto se consigue el personaje.
+- [x] Más diálogos para todos los personajes, incluida la IA.
+
+### Mapas, animaciones y vida (pedidos del 27-12-2026, noche, 14)
+- [x] En la pausa, los atajos a mapa y mochila no funcionan.
+- [x] 0.87 Mapas intuitivos en todos los niveles: calles y senderos dibujados, edificios con nombre, «estás aquí» con hacia dónde se mira, a dónde ir, y los personajes importantes (misiones, acompañantes).
+- [x] 0.87 La animación del Edificio X debe coincidir con el modelo del edificio en el Centro: es el mismo.
+- [x] 0.87 Cada interacción con su animación propia, fluida, en la que se vea qué acción se hace.
+- [x] 0.87 El menú vertical de listas ocupa demasiado: que ocupe lo justo.
+- [x] 0.87 Transparencias: revisar dónde las cosas se vuelven transparentes sin que corresponda.
+- [x] 0.87 Los mapas se generan mucho más rápido (el Centro, 21 veces) con el mismo resultado.
+- [ ] Más vecinos realistas en personalidad, comportamiento, gustos y actividades: mil cosas por escuchar, ver, hacer, amar y aprender.
+
+### Humor visual (pedido del 27-12-2026, noche, 15)
+Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situaciones absurdas en plena escena seria y chistes ocasionales. Todo original.
+- [x] 0.87 Gags que ocurren solos entre vecinos, al fondo, sin parar el juego.
+- [x] 0.87 Gag en la entrada al Edificio X: a veces la puerta tarda y hay choque.
+- [ ] Gags dentro de las escenas: llegada a cada zona y finales.
+- [x] 0.87 Al esperar, el personaje se entretiene con ocurrencias.
+- [ ] Chistes ocasionales al fallar y al insistir con lo mismo.
 
 ### Historia de cada zona (pedido del 27-12-2026, noche, 11)
 Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insignias, trajes y personajes.

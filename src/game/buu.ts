@@ -6,7 +6,13 @@ import { findPath, type LevelDef } from "./level";
  * un piso ya despejado. Si se le insiste, se va atravesando el muro de fuera.
  */
 export const BUU_AFTER = 70;
+/** Cuando ya hay amistad, se asoma antes. */
+export const BUU_FRIEND_AFTER = 40;
 export const BUU_GOAL = 3;
+/** Charlas completas que hacen falta para cada premio, contando desde la primera. */
+export const BUU_PRIZES = [[BUU_GOAL, "buu"], [6, "buu-plumas"], [10, "buu-floral"]] as const;
+/** Lo que toca ganar con `count` charlas, de uno en uno y en orden. */
+export const buuPrize = (count: number, owned: ReadonlySet<string>) => BUU_PRIZES.find(([need, id]) => count >= need && !owned.has(id))?.[1] ?? null;
 const KEY = "raton-bombero:buu:v1";
 
 export function buuCount(): number {

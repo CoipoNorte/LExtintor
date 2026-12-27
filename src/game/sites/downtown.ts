@@ -153,3 +153,5 @@ export const DOWNTOWN_OUT: Outskirts = {
   ],
   finale: { who: "Burbuja", hero: "merken", scene: "Una ciudad que se cuida entre todos.", text: "Calles limpias, agua en los grifos y sombra nueva junto al canal. Copihue revisó todos los locales con su regla: todo en orden. Merkén dice que ya no aguanta más y que quiere ponerse un casco de verdad. ¿Miramos juntos lo que hicimos?" },
 };
+/** El Edificio X y lo que lo rodea, para la animación de entrada. */
+export const DOWNTOWN_SKYLINE = PIECES.filter(([kind, x, z]) => ["xtower", "cityblock", "storefront"].includes(kind) && Math.abs(x) < 33 && z < -14);

@@ -9,6 +9,7 @@ import { Bubbles } from "./bubbles";
 import { furnitureDice } from "./officeFurniture";
 import { ART_THOUGHTS, BOOKS, CALM_THOUGHTS, FRIDGE_NOTES, GEAR_LINES, INDOOR_LINES, MAILS, POSTER_LESSONS, SIT_THOUGHTS } from "./officeLines";
 import { TOWER_PLAYS } from "./towerCast";
+import { MOVES, type Verb } from "./actions";
 import type { ParticlePool } from "./particles";
 import { TENT_THEMES } from "./tentLevel";
 
@@ -80,8 +81,17 @@ const LABELS: Record<OfficePlay, string> = {
 };
 /** Lo que dura cada gesto, en segundos. Sentarse no tiene fin: se deja al andar. */
 const SPAN: Record<OfficePlay, number> = {
-  chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.25, cooler: 3, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3, art: 5,
+  chair: Infinity, cook: 4.4, disco: 6, chess: 5.5, cookie: 2.4, read: 4.6, plant: 2.6, lamp: 0.7, cooler: 3, papers: 2.6, files: 2.2, mail: 3.6, fridge: 3, art: 5,
   warm: 6, coffee: 4.6, terrarium: 5, trophies: 4, map: 4, rest: 5, dream: 4.5, gear: 4.5, stew: 4.2, cask: 3.6, tower: 4,
+};
+/** Con qué movimiento se hace cada cosa. Sentarse, dormir, comer y bailar ya tienen el suyo. */
+const VERBS: Partial<Record<OfficePlay, Verb>> = {
+  cook: "stir", read: "read", plant: "water", lamp: "lever", papers: "type", files: "sort", mail: "type", fridge: "open", art: "gaze", warm: "warm", terrarium: "look", trophies: "wipe",
+  map: "check", dream: "gaze", gear: "sort", stew: "stir", cask: "listen", cooler: "pour",
+};
+const TOWER_VERBS: Record<string, Verb> = {
+  weights: "lift", guestbed: "use", sink: "wash", toilet: "lever", vending: "pay", ashtray: "pour", boardtable: "wave", screen: "look", gold: "smell", safe: "spin", humidor: "look", bench: "read", console: "dress",
+  sportscar: "spin", aicore: "listen", bullion: "read", cash: "sort", teller: "pay", roulette: "spin", slots: "lever", banquet: "pick", champagne: "look", piano: "piano", shower: "wash",
 };
 const DISCO = [0xff5f8a, 0x5fd0ff, 0xffd84d, 0x8fe08a, 0xc08bff];
 
@@ -356,6 +366,16 @@ export class OfficeLife {
       eating: kind === "cookie" && this.time > 0.5 || kind === "cook" && this.time > 3.1 || kind === "coffee" && this.time > 0.8 && this.time % 1.6 < 0.7,
       reach: kind === "tower" && TOWER_PLAYS[this.spot.item.kind].move === "reach" || kind === "warm" || kind === "coffee" || kind === "gear" || kind === "stew" || kind === "plant" || kind === "files" || kind === "mail" || kind === "cook" && this.time <= 3.1,
     };
+  }
+
+  /** Lo que se hace ahora con las patas, si tiene movimiento propio. */
+  get doing(): { verb: Verb; time: number; span: number } | null {
+    if (!this.spot || this.seat) return null;
+    const { kind, item } = this.spot;
+    const verb = kind === "tower" ? TOWER_VERBS[item.kind] : kind === "cook" && this.time > 3.1 ? undefined : VERBS[kind];
+    if (!verb) return null;
+    const span = kind === "tower" ? TOWER_PLAYS[item.kind].span : kind === "cook" ? 3.1 : Math.max(SPAN[kind], kind === "lamp" ? 0 : MOVES[verb].span);
+    return this.time < span ? { verb, time: this.time, span } : null;
   }
 
   update(dt: number) {

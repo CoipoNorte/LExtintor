@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buuCorner } from "../src/game/buu";
 import { blocksPoint } from "../src/game/geometry";
 import { findPath, generateLevel, levelColliders } from "../src/game/level";
-import { BOOKS, BUU_LINES, WORK_LINES } from "../src/game/officeLines";
+import { BOOKS, BUU_TALKS, WORK_LINES } from "../src/game/officeLines";
 
 describe("la oficina en calma", () => {
   it("Buu siempre encuentra una esquina junto al muro de fuera a la que se puede llegar", () => {
@@ -21,6 +21,6 @@ describe("la oficina en calma", () => {
     expect(new Set(BOOKS.map(([title]) => title)).size).toBe(BOOKS.length);
     expect(new Set(BOOKS.map(([, , place]) => place)).size).toBeGreaterThan(25);
     expect(new Set(WORK_LINES).size).toBe(WORK_LINES.length);
-    expect(BUU_LINES).toHaveLength(3);
+    expect(new Set(BUU_TALKS.flatMap((talk) => talk.lines)).size).toBe(BUU_TALKS.length * 3);
   });
 });

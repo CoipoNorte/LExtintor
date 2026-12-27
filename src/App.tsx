@@ -52,7 +52,7 @@ import {
 } from "@/game/storage";
 import type { ScenarioId } from "@/game/scenarios";
 import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
-import { BUU_GOAL, countBuu } from "@/game/buu";
+import { BUU_GOAL, buuPrize, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
 import PolaroidCamera from "@/components/Polaroid";
 import PhotoAlbum from "@/components/PhotoAlbum";
@@ -92,6 +92,10 @@ const DEFAULT_HUD: HudState = {
   lolaLeft: 0,
   picnics: [],
   goal: null,
+  goalName: null,
+  playerFacing: 0,
+  viewFacing: 0,
+  people: [],
   waypoint: null,
   npcRescued: 0,
   panic: 0,
@@ -298,8 +302,10 @@ export default function App() {
       },
       onBuuGone: () => {
         const seen = countBuu();
-        if (seen >= BUU_GOAL) unlockHero("buu");
-        if (seen <= BUU_GOAL) addToast(seen < BUU_GOAL ? `Buu atravesó el muro… (${seen} de ${BUU_GOAL})` : "Buu quiere venir contigo.", "good");
+        const prize = buuPrize(seen, loadUnlockedHeroes());
+        if (prize) unlockHero(prize);
+        addToast(prize === "buu" ? "Buu quiere venir contigo." : prize === "buu-plumas" ? "Buu se quitó la sábana. Eso es confianza." : prize ? "Buu estrena una corona de flores."
+          : seen < BUU_GOAL ? `Buu atravesó el muro… (${seen} de ${BUU_GOAL})` : "Buu atravesó el muro. Le gusta conversar contigo.", "good");
       },
       onTutorialFall: () => {
         engineRef.current?.toMenu();
@@ -727,7 +733,9 @@ export default function App() {
   }, [persist]);
 
   const openSheet = useCallback((sheet: "map" | "bag") => {
-    if (screen !== "playing") return;
+    // Desde la pausa se reanuda antes, para que el mapa pueda abrirse en vivo.
+    if (screen === "paused") engineRef.current?.resume();
+    else if (screen !== "playing") return;
     // En el Forestal en calma se mira en directo: solo se queda quieto quien juega.
     if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
@@ -1090,8 +1098,8 @@ export default function App() {
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               onAgenda={() => setAgendaOpen(true)}
-              onBag={hud.scenario && !hud.scenario.duel ? () => { resumeGame(); openBag(); } : undefined}
-              onMap={() => { resumeGame(); openMap(); }}
+              onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
+              onMap={openMap}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}

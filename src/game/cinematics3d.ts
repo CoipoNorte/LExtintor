@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { createHero, HERO_CLOSE_UP, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import type { RatPose } from "./rat";
+import { Builder } from "./builder";
+import type { FurnitureDef, FurnitureKind } from "./level";
+import { mergeSolid } from "./mergeSolid";
+import { DOWNTOWN_SKYLINE } from "./sites/downtown";
+import { DOWNTOWN_FURNITURE as BUILDINGS } from "./sites/downtownFurniture";
 
 export type CinematicKind = "intro" | "roof";
 
@@ -88,6 +93,10 @@ export class Cinematic3D {
   private raf = 0;
   private disposed = false;
   private aspect = 1;
+  /** A veces la puerta automática tarda un segundo más que quien corre hacia ella. */
+  private bump = Math.random() < 0.4;
+  /** Hojas de la puerta de entrada: se corren al llegar. */
+  private doors: THREE.Group[] = [];
   private resizeObserver: ResizeObserver | null = null;
 
   private geos = new Set<THREE.BufferGeometry>();
@@ -498,69 +507,11 @@ export class Cinematic3D {
     const city = new THREE.Group();
     this.scene.add(city);
 
-    // Calle y acera
-    this.addBox(city, 64, 0.4, 36, this.lambert(0x463a30), 0, -0.2, 8, false, true);
-    this.addBox(city, 38, 0.3, 5.2, this.lambert(0xcbb794), 0, 0.15, 5.5, false, true);
-    this.addBox(city, 38, 0.16, 0.28, this.lambert(0x8b765b), 0, 0.12, 8.12);
-    this.addBox(city, 38, 0.1, 0.2, this.lambert(0xa38d6f), 0, 0.31, 2.95);
-    // Paso de cebra
-    for (let i = 0; i < 4; i++) {
-      this.addBox(city, 4.6, 0.03, 0.42, this.lambert(0xd9ccb5), 0, 0.02, 9.7 + i * 0.95);
-    }
+    // La plaza del Centro, con sus losas claras
+    this.addBox(city, 110, 0.4, 70, this.lambert(0xd6ccb8), 0, 0.1, 14, false, true);
+    for (let i = 0; i < 9; i++) this.addBox(city, 110, 0.02, 0.07, this.lambert(0xbfb398), 0, 0.31, 6 + i * 2.7);
 
-    // Torre principal de oficinas
-    const towerH = 38;
-    const tower = this.addBuilding(city, 9, towerH, 6, 0, 0.3, 0, 4, 2, 14, 1);
-    tower.receiveShadow = !this.mobile;
-
-    // Edificios vecinos
-    this.addBuilding(city, 8, 25, 7, -10.5, 0.3, -1, 3, 2, 9, 2);
-    this.addBuilding(city, 8.5, 29, 7, 11.2, 0.3, 0, 3, 2, 10, 3);
-    this.addBuilding(city, 7, 48, 6, 7.5, 0.3, -10.5, 3, 2, 17, 4);
-    this.addBuilding(city, 9, 34, 8, -19.5, 0.3, -5, 4, 2, 12, 5);
-
-    // Detalles de azotea
-    const roofY = 0.3 + towerH;
-    const parapetMat = this.lambert(0x97928a);
-    this.addBox(city, 9.3, 0.55, 0.35, parapetMat, 0, roofY + 0.22, 2.85);
-    this.addBox(city, 9.3, 0.55, 0.35, parapetMat, 0, roofY + 0.22, -2.85);
-    this.addBox(city, 0.35, 0.55, 6.1, parapetMat, 4.48, roofY + 0.22, 0);
-    this.addBox(city, 0.35, 0.55, 6.1, parapetMat, -4.48, roofY + 0.22, 0);
-
-    const tank = new THREE.Group();
-    tank.position.set(-2.2, roofY, -1.1);
-    const legMat = this.lambert(0x4c443c);
-    for (const [lx, lz] of [[-0.62, -0.5], [0.62, -0.5], [-0.62, 0.5], [0.62, 0.5]]) {
-      this.addCylinder(tank, 0.07, 0.07, 0.9, legMat, lx, 0.45, lz, 8);
-    }
-    const tankMat = this.lambert(0xc9b28d);
-    this.addCylinder(tank, 0.82, 0.82, 1.8, tankMat, 0, 1.8, 0, 18);
-    const roofCap = this.addCylinder(tank, 0.9, 0.86, 0.18, this.lambert(0xb29b76), 0, 2.79, 0, 18);
-    void roofCap;
-    this.addCylinder(tank, 0.84, 0.84, 0.12, this.lambert(0x8a7a62), 0, 1.25, 0, 18);
-    this.addCylinder(tank, 0.84, 0.84, 0.12, this.lambert(0x8a7a62), 0, 2.3, 0, 18);
-    city.add(tank);
-
-    const acMat = this.lambert(0xa8a196);
-    const acDark = this.lambert(0x6f6a62);
-    this.addBox(city, 1.5, 0.85, 1.0, acMat, 2.6, roofY + 0.43, -1.3, true);
-    this.addCylinder(city, 0.32, 0.32, 0.08, acDark, 2.6, roofY + 0.9, -1.3, 14);
-    this.addBox(city, 1.1, 0.6, 0.9, acMat, 0.9, roofY + 0.3, -2.0, true);
-
-    const mast = new THREE.Group();
-    mast.position.set(3.4, roofY, -2.1);
-    const mastMat = this.lambert(0x3a332d);
-    this.addCylinder(mast, 0.05, 0.07, 5.2, mastMat, 0, 2.6, 0, 8);
-    this.addBox(mast, 1.5, 0.06, 0.06, mastMat, 0, 4.0, 0);
-    this.addBox(mast, 1.0, 0.06, 0.06, mastMat, 0, 4.6, 0);
-    this.addBox(mast, 0.66, 0.06, 0.06, mastMat, 0, 5.1, 0);
-    const beacon = this.addSphere(mast, 0.11, this.basic(COL.fire), 0, 5.25, 0, 10, 8);
-    beacon.castShadow = false;
-    city.add(mast);
-
-    // Plinto y entrada
-    this.addBox(city, 9.1, 0.55, 0.16, this.lambert(0x7c776f), 0, 0.58, 3.04);
-    this.buildEntrance(city);
+    this.addDowntown(city);
 
     // Farola
     const lamp = new THREE.Group();
@@ -613,124 +564,53 @@ export class Cinematic3D {
     this.rig.root.position.set(-3.1, 0.3, 4.9);
   }
 
-  private buildEntrance(parent: THREE.Object3D) {
-    const doorGroup = new THREE.Group();
-    doorGroup.position.set(0, 0.3, 3.16);
-    parent.add(doorGroup);
-
-    const arch = (halfW: number, straightH: number) => {
-      const shape = new THREE.Shape();
-      shape.moveTo(-halfW, 0);
-      shape.lineTo(halfW, 0);
-      shape.lineTo(halfW, straightH);
-      shape.absarc(0, straightH, halfW, 0, Math.PI, false);
-      shape.lineTo(-halfW, 0);
-      return shape;
+  /** El mismo Edificio X que se visita en el Centro, con sus vecinos de verdad. */
+  private addDowntown(parent: THREE.Object3D) {
+    const b = new Builder(this.mobile), still = new THREE.Group();
+    const put = (kind: FurnitureKind, x: number, z: number, w: number, d: number, h: number, variant = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z + 17);
+      still.add(g);
+      BUILDINGS[kind]?.(b, g, { id: 0, kind, roomId: 0, x, z, w, d, h, rot: 0, variant, solid: true } as unknown as FurnitureDef);
     };
-
-    // Marco oscuro de fondo (contorno + hueco)
-    const backShape = arch(1.12, 1.18);
-    const backGeo = this.geo(new THREE.ExtrudeGeometry(backShape, { depth: 0.12, bevelEnabled: false, curveSegments: 24 }));
-    const backMesh = new THREE.Mesh(backGeo, this.lambert(0x2a1e17));
-    doorGroup.add(backMesh);
-
-    // Marco ember
-    const frameShape = arch(1.02, 1.14);
-    const hole = new THREE.Path();
-    const hw = 0.78;
-    const hs = 1.0;
-    hole.moveTo(hw, 0);
-    hole.lineTo(hw, hs);
-    hole.absarc(0, hs, hw, 0, Math.PI, false);
-    hole.lineTo(-hw, 0);
-    hole.closePath();
-    frameShape.holes.push(hole);
-    const frameGeo = this.geo(
-      new THREE.ExtrudeGeometry(frameShape, {
-        depth: 0.2,
-        bevelEnabled: true,
-        bevelSize: 0.025,
-        bevelThickness: 0.025,
-        bevelSegments: 2,
-        curveSegments: 24,
-      }),
-    );
-    const frameMesh = new THREE.Mesh(frameGeo, this.lambert(COL.ember));
-    frameMesh.position.z = 0.07;
-    frameMesh.castShadow = !this.mobile;
-    doorGroup.add(frameMesh);
-
-    // Escalón y felpudo
-    this.addBox(parent, 2.5, 0.14, 0.62, this.lambert(0xb8a382), 0, 0.36, 3.62, false, true);
-    this.addBox(parent, 1.55, 0.035, 0.62, this.lambert(0x8e6a4b), 0, 0.45, 4.08, false, true);
-
-    // Toldo a rayas
-    const stripeCanvas = document.createElement("canvas");
-    stripeCanvas.width = 256;
-    stripeCanvas.height = 64;
-    const sctx = stripeCanvas.getContext("2d")!;
-    sctx.fillStyle = "#fbf5e8";
-    sctx.fillRect(0, 0, 256, 64);
-    sctx.fillStyle = "#f3b04a";
-    for (let i = 0; i < 8; i++) sctx.fillRect(i * 32, 0, 16, 64);
-    sctx.strokeStyle = "#241b14";
-    sctx.lineWidth = 8;
-    sctx.strokeRect(4, 4, 248, 56);
-    const stripeTex = this.canvasTexture(stripeCanvas);
-    const awningMat = this.mat(new THREE.MeshLambertMaterial({ map: stripeTex, side: THREE.DoubleSide }));
-    const awning = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(3.1, 1.14)), awningMat);
-    awning.position.set(0, 3.12, 3.55);
-    awning.rotation.x = -1.05;
-    awning.castShadow = !this.mobile;
-    parent.add(awning);
-
-    // Cartel ENTRADA
-    const signCanvas = document.createElement("canvas");
-    signCanvas.width = 512;
-    signCanvas.height = 160;
-    const gctx = signCanvas.getContext("2d")!;
-    gctx.clearRect(0, 0, 512, 160);
-    this.roundRect(gctx, 8, 8, 496, 144, 34);
-    gctx.fillStyle = "#fbf5e8";
-    gctx.fill();
-    gctx.lineWidth = 12;
-    gctx.strokeStyle = "#241b14";
-    gctx.stroke();
-    gctx.fillStyle = "#ed6a36";
-    gctx.beginPath();
-    gctx.arc(74, 80, 15, 0, Math.PI * 2);
-    gctx.fill();
-    gctx.fillStyle = "#241b14";
-    gctx.font = "800 86px 'Bricolage Grotesque', 'Trebuchet MS', sans-serif";
-    gctx.textAlign = "center";
-    gctx.textBaseline = "middle";
-    gctx.fillText("ENTRADA", 286, 86);
-    const signTex = this.canvasTexture(signCanvas);
-    const signMat = this.meshSignMaterial(signTex);
-    const sign = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(2.0, 0.64)), signMat);
-    sign.position.set(0, 3.82, 3.12);
-    parent.add(sign);
-    this.addBox(parent, 2.1, 0.74, 0.1, this.lambert(0x3a2c21), 0, 3.82, 3.06);
-
-    // Macetas junto a la puerta
-    this.addPottedPlant(parent, -1.85, 0.3, 3.86, 0.95);
-    this.addPottedPlant(parent, 1.85, 0.3, 3.86, 0.95);
-  }
-
-  private meshSignMaterial(tex: THREE.Texture) {
-    return this.mat(new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    for (const [kind, x, z, w, d, h, more] of DOWNTOWN_SKYLINE) put(kind, x, z, w, d, h, more?.variant ?? 0);
+    still.updateMatrixWorld(true);
+    const meshes: THREE.Mesh[] = [];
+    still.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o); });
+    const whole = mergeSolid(meshes);
+    b.dispose();
+    if (!whole) return;
+    const mesh = new THREE.Mesh(this.geo(whole), this.mat(new THREE.MeshLambertMaterial({ vertexColors: true })));
+    mesh.scale.setScalar(1.35);
+    // La puerta queda donde antes: a tres pasos del origen.
+    mesh.position.set(0, 0.3, 3 - 4 * 1.35);
+    mesh.castShadow = mesh.receiveShadow = !this.mobile;
+    parent.add(mesh);
+    // Vestíbulo encendido y dos hojas correderas delante.
+    this.addBox(parent, 2.16, 2.66, 0.02, this.basic(0xffe0a0), 0, 1.68, 3.385);
+    this.addBox(parent, 1.5, 0.05, 0.03, this.basic(0xd9a35c), 0, 0.72, 3.39);
+    this.addBox(parent, 0.5, 0.9, 0.03, this.basic(0xc4824e), 0.55, 0.8, 3.39);
+    for (const s of [-1, 1]) {
+      const leaf = new THREE.Group();
+      this.addBox(leaf, 1.07, 2.66, 0.05, this.lambert(0x3a2c22), 0, 1.68, 0, true);
+      this.addBox(leaf, 0.93, 2.5, 0.06, this.lambert(0x7fb0c4), 0, 1.68, 0.005);
+      this.addBox(leaf, 0.07, 0.68, 0.08, this.lambert(0xf2b33d), -s * 0.36, 1.65, 0.04);
+      leaf.position.set(s * 0.54, 0, 3.43);
+      parent.add(leaf);
+      this.doors.push(leaf);
+    }
   }
 
   private updateIntro(t: number, dt: number) {
     this.updateAmbient(t, dt);
 
     const pan = easeInOut(clamp01(t / 2.8));
-    const dStart = fitDistance(34, this.aspect, 11, 14);
+    const dStart = fitDistance(34, this.aspect, 25, 21);
     const dFinal = fitDistance(34, this.aspect, 7.4, 6.6);
     const push = 1 - 0.06 * easeInOut(clamp01((t - 4.05) / 1.35));
-    this.tmpA.set(0, 34, 0).lerp(this.tmpB.set(0, 2.0, 2.3), pan);
+    this.tmpA.set(0, 9.6, 0).lerp(this.tmpB.set(0, 2.0, 2.3), pan);
     this.camTarget.copy(this.tmpA);
-    this.tmpA.set(0.18, 1.12, 0.85).normalize();
+    this.tmpA.set(-0.34, 0.2, 1).normalize();
     this.tmpB.set(0.2, 0.2, 1).normalize();
     this.camDir.copy(this.tmpA).lerp(this.tmpB, pan).normalize();
     const dist = lerp(dStart, dFinal, pan) * push;
@@ -738,6 +618,10 @@ export class Cinematic3D {
     this.camera.lookAt(this.camTarget);
 
     this.enterBuilding(t, dt);
+    // Se abren cuando ya está cerca y se cierran a su espalda.
+    const [opens, shuts] = this.bump ? [4.25, 5.55] : [3.35, 4.9];
+    const open = easeInOut(clamp01((t - opens) / 0.5)) * (1 - easeInOut(clamp01((t - shuts) / 0.4)));
+    this.doors.forEach((leaf, i) => { leaf.position.x = (i ? 1 : -1) * (0.54 + open * 0.98); });
   }
 
   private pose(t: number, dt: number, part: Partial<RatPose>) {
@@ -748,7 +632,22 @@ export class Cinematic3D {
    * Cada uno llega a su manera: Momo corre, el Científico va a grandes saltos y
    * se para a mirar el edificio, y Nickolai entra deslizándose y se gira a cámara.
    */
+  /** Corre, choca de cara, cae sentado, mira la puerta abrirse… y entra con toda dignidad. */
+  private bumpIn(t: number, dt: number) {
+    const { root } = this.rig;
+    root.visible = t >= 2.35 && t < 5.5;
+    if (!root.visible) return;
+    const run = clamp01((t - 2.35) / 1), hit = clamp01((t - 3.35) / 0.12) * (1 - clamp01((t - 3.55) / 0.15)), fall = easeInOut(clamp01((t - 3.55) / 0.3)), rise = easeInOut(clamp01((t - 4.45) / 0.35)), go = clamp01((t - 4.8) / 0.65);
+    const down = fall * (1 - rise);
+    root.position.set(lerp(-3.15, 0, run), 0.3 + Math.sin(fall * Math.PI) * 0.18 + down * 0.12, lerp(lerp(5.05, 3.72, run), 4.45, fall) - go * 0.95);
+    root.rotation.set(-down * 1.15, run < 1 ? lerp(Math.atan2(3.15, -1.33), Math.PI, clamp01((run - 0.8) / 0.2)) : Math.PI, 0);
+    const size = 1.35 * (1 - 0.66 * easeInOut(go));
+    root.scale.set(size * (1 + hit * 0.3), size * (1 + hit * 0.08), size * (1 - hit * 0.5));
+    this.pose(t, dt, run < 1 ? { speed: 1 } : go > 0 ? { speed: 0.55 } : down > 0.5 ? { heat: true } : {});
+  }
+
   private enterBuilding(t: number, dt: number) {
+    if (this.bump) { this.bumpIn(t, dt); return; }
     const { root } = this.rig;
     const runStart = 2.35;
     const runEnd = 4.0;
@@ -778,7 +677,7 @@ export class Cinematic3D {
       return;
     }
     const q = (t - runEnd) / (enterEnd - runEnd);
-    root.position.set(lerp(-0.06, 0, q), 0.3 + Math.sin(q * Math.PI) * (this.hero === "fox" ? 0.12 : 0.3), lerp(4.05, 3.36, q));
+    root.position.set(lerp(-0.06, 0, q), 0.3 + Math.sin(q * Math.PI) * (this.hero === "fox" ? 0.12 : 0.3), lerp(4.05, 3.5, q));
     const from = this.hero === "mouse" ? 1.88 : this.hero === "fox" ? 0.12 : Math.PI;
     root.rotation.set(0, lerp(from, Math.PI, clamp01(q / 0.28)), 0);
     root.scale.setScalar(1.35 * (1 - 0.66 * easeInOut(q)));
@@ -883,8 +782,8 @@ export class Cinematic3D {
     this.scene.add(floor);
 
     // Pretil trasero y laterales
-    const parapetMat = this.lambert(0xb3a082);
-    const capMat = this.lambert(0xd2be9f);
+    const parapetMat = this.lambert(0xefdcbd);
+    const capMat = this.lambert(0xfff6e4);
     this.addBox(this.scene, 26, 1.15, 0.55, parapetMat, 0, 0.575, -8.72, true, true);
     this.addBox(this.scene, 26, 0.14, 0.76, capMat, 0, 1.22, -8.72, true, true);
     for (const sx of [-12.72, 12.72]) {
@@ -903,7 +802,7 @@ export class Cinematic3D {
     this.addCylinder(tank, 1.3, 1.3, 2.5, this.lambert(COL.clay), 0, 2.35, 0, 20);
     this.addCylinder(tank, 1.34, 1.34, 0.16, this.lambert(0x8f7a5e), 0, 1.55, 0, 20);
     this.addCylinder(tank, 1.34, 1.34, 0.16, this.lambert(0x8f7a5e), 0, 3.1, 0, 20);
-    this.addCylinder(tank, 0.1, 1.46, 0.75, this.lambert(0xa48d6b), 0, 3.98, 0, 20);
+    this.addCylinder(tank, 0.1, 1.46, 0.75, this.lambert(0x8f5341), 0, 3.98, 0, 20);
     this.scene.add(tank);
 
     // Aire acondicionado
