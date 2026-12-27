@@ -95,6 +95,7 @@ import { CoinBag, fireCoins, paysCoins } from "./casino";
 import { CoinFx } from "./coinFx";
 import { amount, findOffer, medal, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
 import { buildPin } from "./pins";
+import { agenda, type JobEvent } from "./agenda";
 import { hangPaper } from "./homeFurniture";
 import { BOTTLES, coinsText, findBottle, findSuit, RACKS, SUITS, wardrobe, type Rack } from "./wardrobe";
 import { NatureGuide } from "./natureGuide";
@@ -4673,6 +4674,7 @@ export class GameEngine {
       const { why } = faultOf(this.floor, arg);
       if (answer !== "right") { audio.sfx("thud"); this.openScenarioDialogue(null, RISER_NAMES[arg], `Mmm, eso no. ${why}`, [{ id: `visit:retry:${arg}`, label: "Mirar otra vez" }, { id: "close", label: "Luego vuelvo" }]); return; }
       visit.mark(this.floor, arg);
+      this.jot({ kind: "riser" });
       this.cheer = 1;
       audio.sfx("rescue");
       this.emitPopup("¡Revisada!", this.player.x, 1.8, this.player.z, RISER_NAMES[arg], "score");
@@ -4794,6 +4796,7 @@ export class GameEngine {
   private openScenarioDialogue(npc: GameNpc | null, speaker: string, text: string, options: ScenarioDialogueOption[] | null = null) {
     this.guide?.end();
     this.asking = null;
+    if (npc?.name && this.dialogueNpc !== npc) this.jot({ kind: "talk", id: npc.name });
     this.dialogueNpc = npc;
     this.dialoguePages = this.paginate(text);
     this.dialogueOptions = options && dressOptions(options);
@@ -5354,6 +5357,7 @@ export class GameEngine {
     if (count <= 0) return;
     this.purse.earn(token, count);
     this.coins.add(count);
+    this.jot({ kind: "token", n: count });
     this.callbacks.onToast(`+${amount(token, count)} de ${TOKENS[token].from}. Llevas ${this.purse.of(token)}. +${coinsText(count)}.`, "good");
     this.emitHud();
   }
@@ -5362,9 +5366,19 @@ export class GameEngine {
   private host: TokenId | null = null;
   /** Dentro de un local, quien lo atiende; fuera, el juego paga con su emblema de siempre. */
   private hostHere(): TokenId | null { return this.siteDef?.folk && this.level.wing ? this.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
+  /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
+  private jot(event: JobEvent) {
+    for (const { text, coins } of agenda.note({ zone: this.scenarioId, ...event })) {
+      this.coins.add(coins);
+      this.callbacks.onToast(`Agenda: ${text}. +${coinsText(coins)}.`, "good");
+      audio.sfx("clear", 0.6);
+    }
+  }
   private payRound(game: string, value: number) {
     const { medal, token, count } = this.purse.award(game, value, this.host);
     if (!medal) return;
+    this.jot({ kind: "play", id: game });
+    if (count) this.jot({ kind: "token", n: count });
     const points = medal * 5;
     const coins = medal * 3;
     this.coins.add(coins);
@@ -6195,6 +6209,7 @@ export class GameEngine {
     else audio.sfx("thud");
     this.runFade(ring);
     this.updateCamera(0, true);
+    if (place === "site" && wing) this.jot({ kind: "venue", id: wing });
     this.emitHud();
   }
 
@@ -6841,6 +6856,7 @@ export class GameEngine {
       const coins = !this.scenarioId && paysCoins(this.floor) ? fireCoins() : 1;
       this.coins.add(coins);
       this.coinFx.toss(x, y, z, coins);
+      this.jot({ kind: "fire" });
     }
     if (by && !this.helperScores) {
       this.emitPopup(by, x, y + 1.1, z, "apagó este foco", "danger");
@@ -7679,6 +7695,7 @@ export class GameEngine {
     this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
+    this.jot({ kind: "zone", id });
   }
 
   /** Entrada al modo en curso, y si ya se leyó lo que tenía guardado. */

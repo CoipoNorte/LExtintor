@@ -58,6 +58,7 @@ import PolaroidCamera from "@/components/Polaroid";
 import PhotoAlbum from "@/components/PhotoAlbum";
 import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/polaroids";
 import type { SnapCam } from "@/game/snapCam";
+import AgendaModal from "@/components/AgendaModal";
 import BackpackModal from "@/components/BackpackModal";
 import SettingsModal from "@/components/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/viewCam";
@@ -147,6 +148,7 @@ export default function App() {
   const portraits = useHeroPortraits(hero);
   const [heroOpen, setHeroOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [agendaOpen, setAgendaOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [reward, setReward] = useState<HeroId | null>(null);
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
@@ -869,6 +871,7 @@ export default function App() {
       if (event.repeat || leaving) return;
       if (event.target instanceof HTMLInputElement) return;
       if (reward || duel) return;
+      if (agendaOpen) return;
       if (settingsOpen || heroOpen || helpOpen) {
         if (event.code === "Escape") {
           setSettingsOpen(false);
@@ -968,6 +971,7 @@ export default function App() {
     reward,
     duel,
     settingsOpen,
+    agendaOpen,
     heroOpen,
     helpOpen,
   ]);
@@ -1068,7 +1072,7 @@ export default function App() {
             <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
           )}
 
-          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && (
+          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && (
             <PauseOverlay
               hud={hud}
               onResume={resumeGame}
@@ -1076,6 +1080,7 @@ export default function App() {
               onMenu={activeScenario || inTutorial || hud.visit ? returnToLevels : goMenu}
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
+              onAgenda={() => setAgendaOpen(true)}
               saveStatus={saveStatus}
               saveError={saveError}
               onRetrySave={retrySave}
@@ -1158,6 +1163,7 @@ export default function App() {
               onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
             />
           )}
+          {agendaOpen && <AgendaModal zone={activeScenario} onClose={() => setAgendaOpen(false)} />}
           {settingsOpen && (
             <SettingsModal
               muted={muted}

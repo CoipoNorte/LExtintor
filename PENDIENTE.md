@@ -33,10 +33,8 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [ ] Cabaña en el Forestal, departamento en el centro, oficina en el Centro de datos, pieza en la Fundidora, almacén en la Gasolinera, departamento lujoso junto al Restaurante.
 - [ ] Tras suficientes actividades, el mandamás de cada zona ofrece su cadena de misiones (recolectar, reparar, liberar, pagar deudas) para obtenerla.
 
-## G. Agenda y menús
-- [ ] Calendario en el menú de pausa: actividades diarias y semanales semialeatorias, con sugerencias que dan más puntos.
-- [ ] Semanales: charlas con diapositivas en la 19, actividades entre compañías en la 33, excursiones de Nube Oscura (lo que no hay que hacer) y de la multinacional.
-- [ ] Menú simple por zona: recursos acumulados y cuántos faltan.
+## G. Agenda y menús (hecha en la 0.79)
+- [ ] Probar un día y una semana enteros jugando: que los encargos cundan y los premios (6 a 30 monedas, más 15 al día y 60 a la semana) no se queden cortos.
 
 # 0.68: queda por mirar
 

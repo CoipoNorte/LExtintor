@@ -1,3 +1,4 @@
+import { agenda } from "@/game/agenda";
 import { useState } from "react";
 import { cn } from "@/utils/cn";
 import type { DuelResult, FloorClearInfo, GameOverInfo, HudState, LevelInfo } from "@/game/engine";
@@ -20,7 +21,7 @@ import {
   FlameIcon,
   GearIcon,
   HomeIcon,
-  PauseIcon,
+  AlbumIcon, PauseIcon,
   MomoMark,
   PlayIcon,
   RestartIcon,
@@ -182,6 +183,7 @@ interface PauseProps {
   onMenu: () => void;
   onRecords: () => void;
   onSettings: () => void;
+  onAgenda: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   onRetrySave: () => void;
@@ -190,10 +192,11 @@ interface PauseProps {
 }
 
 export function PauseOverlay({
-  hud, onResume, onRestart, onMenu, onRecords, onSettings, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, onAgenda, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   const goal = objective(hud);
+  const due = agenda.daily.filter((item) => !item.done).length;
   return (
     <Modal label="Pausa">
       <MenuHeader icon={PauseIcon} title="Pausa" subtitle="El fuego te espera quietecito." />
@@ -218,6 +221,7 @@ export function PauseOverlay({
       </div>
       <div className="mt-4 space-y-3">
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
+        <MenuAction title="Agenda" icon={AlbumIcon} subtitle={due ? `Hoy ${due === 1 ? "queda 1 encargo" : `quedan ${due} encargos`}` : "Lo de hoy está hecho"} onClick={onAgenda} />
         <div className="grid grid-cols-2 gap-3">
           <MenuAction title="Ajustes" icon={GearIcon} onClick={onSettings} />
           <MenuAction title="Récords" icon={TrophyIcon} onClick={onRecords} />
