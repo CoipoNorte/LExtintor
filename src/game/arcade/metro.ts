@@ -7,7 +7,7 @@ import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
 /** La línea circular: se sale del Forestal y se vuelve al Forestal. */
 export type StationId = "forest" | "fundidora" | "servidores" | "cocina" | "laboratorio" | "centro" | "gasolinera";
 export interface Station { id: StationId; name: string; color: string; wall: string; hello: string }
-/** En anillo, como quedan en el plano (docs/mapa-ciudad.png): sin cruzar la ciudad dos veces. */
+/** En anillo, como quedan en el plano (mapa-ciudad.png): sin cruzar la ciudad dos veces. */
 export const STATIONS: readonly Station[] = [
   { id: "forest", name: "Forestal", color: "#5f8a45", wall: "#dfe8c8", hello: "Salida al bosque. No alimente a los guardabosques." },
   { id: "fundidora", name: "Fundidora", color: "#c25a3c", wall: "#ecd2bd", hello: "Zona de calor. Casco puesto y botella de agua." },

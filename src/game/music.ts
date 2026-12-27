@@ -164,7 +164,7 @@ export class MusicTransport {
         this.playStep(this.step, this.nextTime);
         this.nextTime += SIXTEENTH;
       }
-      this.step = (this.step + 1) % 256;
+      this.step = (this.step + 1) % (score?.loop ?? 256);
     }
   };
 

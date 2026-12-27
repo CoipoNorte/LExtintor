@@ -280,8 +280,39 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 
 - Los cuatro mapas están abiertos desde el principio.
 
+## Pedido del 27-12-2026 (noche, 9): Chile central, Nube Oscura y la Reserva
+Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Cocina (confirmado).
+### 0.86 El cerro
+- [ ] Alturas de verdad: playa abajo, prado eólico a media ladera, represa y lago arriba.
+- [ ] Hidroeléctrica de Nube Oscura; actividades en las orillas del lago.
+- [ ] Cordillera de los Andes dibujada en el horizonte del este.
+- [ ] Rehacer `mapa-ciudad.png` con el oeste a la izquierda y los Andes a la derecha.
+### 0.87 Nube Oscura en cada zona (causa, tiempo y efecto)
+- [ ] Forestal: empleados que miden terrenos, deambulan y ensucian; recoger su basura da puntos.
+- [ ] Fundidora: el agua caliente devuelta al río mata peces.
+- [ ] Centro de datos: escasez de agua en cultivos y casas.
+- [ ] Gasolinera: incidentes por falta de mantención; vehículos que se prenden.
+- [ ] Restaurante: peces, frutas y verduras contaminados; comensales que notan sabor a cobre y metal; cocineros tristes.
+- [ ] Situaciones que llevan a focos: si nadie las atiende se propagan; si aun así nadie va, las atienden los vecinos.
+- [ ] Comportamiento por periodos y temporizadores en todas las zonas.
+### 0.88 Reserva de Araucarias
+- [ ] Bus azul a la Reserva: como el bosque del Halo, senderos delgados, más amplia.
+- [ ] Visitantes: campistas que limpian y cuidan; turistas que dejan colillas y botellas; empleados con bencina.
+- [ ] Modo desafío: focos de uno en uno y cada vez más; rescatar animales, calmar gente, apagar con agua, mojar a los empleados para arruinarles los explosivos.
+- [ ] Con 9 focos a la vez se pierde: animación con carros de la 33 y la 19, retirada chamuscada, ánimo de la enfermera y del capitán.
+- [ ] Después: desde la entrada se ve a bomberos entrar y salir sin poder controlar el fuego; solo queda tomar el bus azul.
+- [ ] 2 min cerrada; al volver, voluntarios del Forestal replantando; tras otros 2 min, normal.
+### Música chilena y andina (pedido del 27-12-2026, noche, 10)
+- [x] 0.85 Piano: estante «Raíces» con El cóndor pasa (dominio público) y huayno, cueca y vals chilote propios.
+- [ ] Piano: más folclor tradicional, con partitura verificada (hoy solo hay uno ajeno).
+- [x] 0.85 Piano: piezas propias en homenaje a Violeta Parra y Víctor Jara. Sus melodías siguen con derechos: solo entran con permiso de sus fundaciones.
+- [x] 0.85 Música de ambiente andina y folclórica mezclada con pop en ciertos rincones de cada mapa, con entrada y salida suaves (5 temas, 17 rincones).
+
+### 0.89 Ambiente de Chile central
+- [ ] Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.
+
 ## Pedido del 27-12-2026 (noche, 8): mapa de la ciudad
-- [x] Plano completo con Metro, bus, ríos, calles y locales: `docs/mapa-ciudad.png` (posiciones reales dentro de cada mapa; la colocación entre mapas se deduce de ríos y calles).
+- [x] Plano completo con Metro, bus, ríos, calles y locales: `mapa-ciudad.png` (posiciones reales dentro de cada mapa; la colocación entre mapas se deduce de ríos y calles).
 - [x] (0.84) Metro en anillo sin cruces y bus de vuelta desde la playa a los siete mapas.
 - [ ] Llevar ese plano al juego (mapa general) y usarlo como regla al construir: ríos de sur a norte, mar al norte.
 

@@ -8,9 +8,9 @@ import type { ScenarioId } from "./scenarios";
 export interface Song {
   id: string; title: string; by: string;
   /** Estante del cancionero. Sin él: la del lugar, o un clásico. */
-  shelf?: "Aventuras";
-  /** Mano izquierda: arpegio de siempre, marcha, motor a octavas o solo el bajo. */
-  hand?: "march" | "drive" | "still";
+  shelf?: "Aventuras" | "Raíces";
+  /** Mano izquierda: arpegio de siempre, marcha, motor a octavas, solo el bajo, galope andino o cueca. */
+  hand?: "march" | "drive" | "still" | "huayno" | "cueca";
   /** Mapa al que pertenece; sin él, se toca en cualquier piano. */
   zone?: ScenarioId;
   /** Pulsos por minuto y por compás. */
@@ -53,6 +53,27 @@ export const SONGS: readonly Song[] = [
     chords: ["D", "A", "Bm", "G", "D", "A", "G", "A", "G", "D", "Em", "Bm", "G", "D", "A", "D"],
     melody: ["F#5:2 D5:1", "E5:2 C#5:1", "D5:1 C#5:1 B4:1", "B4:3", "F#5:2 A5:1", "E5:2 C#5:1", "D5:1 B4:1 D5:1", "E5:3", "G5:2 D5:1", "F#5:2 D5:1", "E5:1 F#5:1 G5:1", "F#5:3", "G5:2 B5:1", "A5:1 F#5:1 D5:1", "E5:1 D5:1 C#5:1", "D5:3"],
     words: ["Baja la marea,", "sube la mañana.", "Deja en la arena", "conchas y campanas.", "Lo que me presta", "lo devuelvo entero:", "limpia la orilla,", "limpio el sendero."] },
+  // Raíces: folclor. Lo ajeno es de dominio público; los homenajes son piezas propias y no citan a nadie.
+  { id: "condor", shelf: "Raíces", hand: "huayno", title: "El cóndor pasa", by: "Daniel Alomía Robles", bpm: 88, bar: 4, mood: "Zarzuela peruana de 1913, en arreglo libre. Ya es de todo el mundo.",
+    chords: ["N", "Am", "C", "Am", "C", "F", "C", "Em", "Am", "F", "C", "Em", "Am", "Am"],
+    melody: ["-:3 -:0.5 E4:0.5", "A4:0.5 G#4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 C5:0.5 D5:0.5", "E5:2 G5:2", "E5:3 -:0.5 E5:0.5", "G5:2 A5:1 G5:1", "A5:3 G5:0.5 E5:0.5", "G5:1 E5:3", "D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:2", "A4:3 -:0.5 G5:0.5", "A5:2 A5:1 G5:0.5 A5:0.5", "G5:1 E5:3", "D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:1 G4:1", "A4:4", "A4:2 -:2"] },
+  { id: "arpillera", shelf: "Raíces", title: "Carta en arpillera", by: "Homenaje a Violeta Parra", bpm: 116, bar: 3, mood: "Tonada propia, bordada con hilo de lana. Gracias, Violeta.",
+    chords: ["Em", "Em", "Am", "Em", "C", "G", "D", "Em", "Am", "Em", "D", "G", "C", "Am", "D", "Em"],
+    melody: ["B4:1 E5:1 F#5:1", "G5:2 E5:1", "A5:1 G5:1 E5:1", "B4:3", "C5:1 E5:1 G5:1", "B5:2 G5:1", "F#5:1 E5:1 D5:1", "E5:3", "A5:2 G5:1", "G5:2 E5:1", "F#5:1 A5:1 F#5:1", "G5:3", "E5:1 G5:1 E5:1", "C5:2 A4:1", "B4:1 D5:1 F#5:1", "E5:3"],
+    words: ["Con hilo rojo y paciencia", "le bordo al cerro una flor.", "La aguja sabe del frío,", "la lana sabe de sol.", "Que vuelva el agua a su cauce,", "que vuelva el pájaro al nido;", "lo que se cose entre todos", "no lo descose el olvido."] },
+  { id: "surco", shelf: "Raíces", title: "Guitarra de surco", by: "Homenaje a Víctor Jara", bpm: 92, bar: 4, mood: "Canción propia para manos que siembran. Gracias, Víctor.",
+    chords: ["Am", "Em", "Am", "G", "C", "G", "Em", "Am", "F", "C", "G", "Am", "F", "C", "E", "Am"],
+    melody: ["A4:1 C5:0.5 D5:0.5 E5:2", "D5:0.5 E5:0.5 D5:0.5 B4:0.5 G4:2", "A4:1 C5:0.5 D5:0.5 E5:1 G5:1", "D5:3 -:1", "G5:1 E5:0.5 G5:0.5 A5:2", "G5:0.5 E5:0.5 D5:1 B4:2", "E5:0.5 D5:0.5 B4:1 G4:1 B4:1", "A4:3 -:1", "A5:1.5 G5:0.5 F5:1 A5:1", "G5:2 E5:2", "D5:1 E5:0.5 D5:0.5 B4:1 D5:1", "C5:1 A4:3", "A5:1.5 G5:0.5 F5:2", "E5:1 G5:1 E5:1 C5:1", "B4:1 D5:0.5 C5:0.5 B4:1 G#4:1", "A4:4"],
+    words: ["Abro la tierra despacio,", "dejo caer una voz.", "Crece si alguien la riega,", "crece mejor entre dos.", "Manos con barro y guitarra,", "surco, semilla y canción;", "nadie se lleva la lluvia,", "nadie le pone patrón."] },
+  { id: "quinua", shelf: "Raíces", hand: "huayno", title: "Huayno de la quinua", by: "Patitas al Rescate", bpm: 100, bar: 4, mood: "Del altiplano: se baila zapateando sobre la quinua seca.",
+    chords: ["Am", "C", "G", "Am", "F", "C", "Em", "Am"],
+    melody: ["A4:0.5 C5:0.5 D5:1 E5:2", "G5:1 E5:1 D5:0.5 C5:0.5 D5:1", "D5:0.5 E5:0.5 G5:1 D5:2", "C5:1 A4:3", "A5:1.5 G5:0.5 E5:2", "G5:1 E5:1 C5:2", "D5:0.5 E5:0.5 D5:1 B4:1 G4:1", "A4:4"] },
+  { id: "panuelo", shelf: "Raíces", hand: "cueca", title: "Cueca del pañuelo a lunares", by: "Patitas al Rescate", bpm: 168, bar: 3, mood: "Vuelta, media luna y zapateo. ¡Tiqui tiqui ti!",
+    chords: ["D", "D", "A", "A", "A", "A", "D", "D", "G", "D", "A", "D", "G", "D", "A", "D"],
+    melody: ["D5:0.5 F#5:0.5 A5:1 F#5:1", "G5:0.5 F#5:0.5 E5:0.5 D5:1.5", "C#5:0.5 E5:0.5 G5:1 E5:1", "F#5:0.5 E5:0.5 D5:0.5 C#5:1.5", "C#5:0.5 E5:0.5 G5:1 A5:1", "G5:1 E5:1 C#5:1", "E5:0.5 D5:0.5 C#5:0.5 D5:1.5", "D5:2 -:1", "B5:1 G5:1 D5:1", "A5:1.5 F#5:1.5", "E5:0.5 G5:0.5 F#5:0.5 E5:1.5", "F#5:1 D5:2", "B5:1 G5:1 B5:1", "A5:1.5 F#5:0.5 E5:0.5 D5:0.5", "C#5:0.5 D5:0.5 E5:0.5 C#5:1.5", "D5:3"] },
+  { id: "palafito", shelf: "Raíces", title: "Vals del palafito", by: "Patitas al Rescate", bpm: 150, bar: 3, mood: "Chiloé con lluvia: el agua debajo y el acordeón arriba.",
+    chords: ["G", "G", "D", "D", "D", "D", "G", "G", "C", "G", "D", "G", "C", "G", "D", "G"],
+    melody: ["D5:1 G5:1 B5:1", "A5:1 G5:2", "F#5:1 A5:1 C6:1", "B5:1 A5:2", "A5:1 F#5:1 D5:1", "E5:1 F#5:1 A5:1", "G5:2 F#5:1", "G5:3", "E5:1 G5:1 C6:1", "B5:2 G5:1", "A5:1 F#5:1 A5:1", "B5:3", "C6:1 G5:1 E5:1", "B5:1 G5:1 D5:1", "E5:1 F#5:1 D5:1", "G5:3"] },
   // Aventuras: piezas propias con el aire de las consolas de los noventa. Ninguna cita una melodía ajena.
   { id: "cristales", shelf: "Aventuras", hand: "still", title: "Preludio de la gruta", by: "Patitas al Rescate", bpm: 100, bar: 4, mood: "Antes de empezar, todo brilla un poco.",
     chords: ["C", "Am", "Dm", "G", "C", "Em", "F", "G", "Ab", "Bb", "C", "Am", "F", "G", "C", "C"],
@@ -143,7 +164,9 @@ export function arrange(song: Song, duet: boolean): Sheet {
     }
     if (!chord.length) return;
     const [root, third, fifth, top = root + 12] = chord;
-    if (bar === 3) { tones.push({ at: from, length: 3, midi: root, hand: "left", loud: 0.6 }); for (const k of [1, 2]) for (const midi of [third + 12, fifth + 12, top + 12]) tones.push({ at: from + k, length: 0.9, midi, hand: "left", loud: 0.24 }); }
+    if (song.hand === "cueca") for (const [k, midis, loud] of [[0, [root], 0.6], [1, [third + 12, top + 12], 0.26], [1.5, [fifth], 0.42], [2, [third + 12, fifth + 12], 0.24], [2.5, [top + 12], 0.24]] as const) for (const midi of midis) tones.push({ at: from + k, length: 0.5, midi, hand: "left", loud });
+    else if (song.hand === "huayno") for (let k = 0; k < 4; k++) { tones.push({ at: from + k, length: 0.5, midi: k % 2 ? fifth : root, hand: "left", loud: 0.5 }); for (const late of [0.5, 0.75]) for (const midi of [third + 12, top + 12]) tones.push({ at: from + k + late, length: 0.22, midi, hand: "left", loud: 0.22 }); }
+    else if (bar === 3) { tones.push({ at: from, length: 3, midi: root, hand: "left", loud: 0.6 }); for (const k of [1, 2]) for (const midi of [third + 12, fifth + 12, top + 12]) tones.push({ at: from + k, length: 0.9, midi, hand: "left", loud: 0.24 }); }
     else if (song.hand === "still") for (const [k, midi] of [[0, root], [0, root + 12], [2, fifth]] as const) tones.push({ at: from + k, length: 2, midi, hand: "left", loud: 0.45 });
     else if (song.hand === "march") for (let k = 0; k < 4; k++) { if (k % 2) for (const midi of [third + 12, fifth + 12]) tones.push({ at: from + k, length: 0.6, midi, hand: "left", loud: 0.28 }); else tones.push({ at: from + k, length: 1, midi: k ? fifth : root, hand: "left", loud: 0.55 }); }
     else if (song.hand === "drive") for (let k = 0; k < 8; k++) tones.push({ at: from + k / 2, length: 0.45, midi: k === 6 ? fifth : k === 7 ? third + 12 : root + (k % 2 ? 12 : 0), hand: "left", loud: k % 4 ? 0.3 : 0.5 });

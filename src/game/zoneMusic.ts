@@ -1,3 +1,5 @@
+import { FOLK_SCORES } from "./folkMusic";
+
 /**
  * Temas propios de cada zona. Todos duran 256 pasos y vuelven a empezar; las
  * notas se escriben como [paso dentro del compás, nota MIDI, duración en pasos].
@@ -21,7 +23,7 @@ export interface Band {
   /** En pausa o en un menú, sin percusión. */
   calm: boolean;
 }
-export interface ZoneScore { /** Segundos por paso. */ step: number; mix: number; cutoff: number; play(band: Band, step: number, time: number): void }
+export interface ZoneScore { /** Segundos por paso. */ step: number; /** Pasos de la vuelta entera, si no son 256. */ loop?: number; mix: number; cutoff: number; play(band: Band, step: number, time: number): void }
 type Note = readonly [at: number, midi: number, length: number];
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** Azar fijo: la misma vuelta suena igual siempre. */
@@ -302,4 +304,4 @@ const foundry: ZoneScore = {
   },
 };
 
-export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner, servers, foundry };
+export const ZONE_SCORES = { meadow, ancient, corporate, executive, road, diner, servers, foundry, ...FOLK_SCORES };

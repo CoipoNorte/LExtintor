@@ -95,6 +95,7 @@ import { ForestParty, partyPosts, partySpot } from "./forestParty";
 import { faunaKind, type FaunaKind } from "./chileFauna";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { AncientSky } from "./ancientSky";
+import { nookAt, type FolkTheme } from "./folkMusic";
 import { CoinBag, fireCoins, paysCoins } from "./casino";
 import { CoinFx } from "./coinFx";
 import { amount, findOffer, medal, MEDALS, offersOf, Purse, TOKENS, TOKEN_IDS, tokensOf, type TokenId } from "./tokens";
@@ -6202,8 +6203,16 @@ export class GameEngine {
   /** Quien juega está en la Pradera, al sur del arroyo. */
   private get onMeadow() { return this.place === "camp" && !!this.level.meadow && inMeadow(this.player.z); }
   /** Cada zona, su música. */
+  private nook: FolkTheme | null = null;
+  /** Folclor pop en los rincones con nombre, solo con todo en calma. */
+  private nookTheme(): FolkTheme | null {
+    const open = this.place === "camp" || this.place === "site" && !!this.level.outside;
+    const quiet = open && !this.scenarioWaveActive && !this.level.wing;
+    return (this.nook = quiet ? nookAt(this.scenarioId!, this.place === "camp" ? [...LANDMARKS, ...MEADOW_MARKS] : this.siteDef?.out?.marks ?? [], this.player, this.nook) : null);
+  }
   private zoneTheme(): MusicTheme {
     if (this.demo || this.tutorial) return "main";
+    if (this.scenarioId) { const nook = this.nookTheme(); if (nook) return nook; }
     if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
     const place = this.place === "tent" ? this.tentFrom : this.place;
     if (place === "ancient") return "ancient";
