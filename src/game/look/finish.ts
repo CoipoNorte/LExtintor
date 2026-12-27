@@ -146,15 +146,15 @@ export class Finish {
     surface.uTime.value = info.time % 1000;
     surface.uEarth.value = info.world && info.earth ? 1 : 0;
     surface.uGround.value = info.world ? 1 : 0;
+    if (this.worn.get(scene) !== surfaceRecipe()) {
+      // Cambió la receta: los materiales de esta escena se vuelven a preparar.
+      if (this.worn.has(scene)) scene.traverse((o) => { const worn = (o as THREE.Mesh).material; if (worn) for (const m of [worn].flat()) m.needsUpdate = true; });
+      this.worn.set(scene, surfaceRecipe());
+    }
     if (!prefs) { renderer.render(scene, camera); return; }
     if (this.lit !== scene) {
       this.lit = scene;
       scene.traverse((o) => { if (o instanceof THREE.DirectionalLight && o.castShadow) { o.shadow.radius = prefs.shadows ? 4.5 : 1; } });
-    }
-    if (this.worn.get(scene) !== surfaceRecipe()) {
-      // Cambió la receta: los materiales de esta escena se vuelven a preparar.
-      if (this.worn.has(scene)) scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat() as THREE.Material[]) m.needsUpdate = true; });
-      this.worn.set(scene, surfaceRecipe());
     }
     renderer.getDrawingBufferSize(this.size);
     surface.uMirror.value = 0;

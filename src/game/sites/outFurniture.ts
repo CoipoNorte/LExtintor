@@ -9,6 +9,7 @@ import { DOWNTOWN_FURNITURE } from "./downtownFurniture";
 import { buildMetroGate } from "./metroGate";
 import { MUSIC_FURNITURE } from "./musicFurniture";
 import { BEACH_FURNITURE } from "./beachFurniture";
+import { DAM_FURNITURE } from "./damFurniture";
 
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const WOOD = "#8a5f3d";
@@ -183,4 +184,4 @@ export function turnOutside(parts: readonly THREE.Object3D[], time: number, dt: 
     else if (sway) o.rotation[axis ?? "z"] = Math.sin(time * (axis ? 1.6 : 0.25) + (phase ?? 0)) * sway;
   }
 }
-export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, ...LAB_FURNITURE, ...ESTATE_FURNITURE, ...MUSIC_FURNITURE, ...BEACH_FURNITURE, metro: buildMetroGate, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };
+export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, ...LAB_FURNITURE, ...ESTATE_FURNITURE, ...MUSIC_FURNITURE, ...BEACH_FURNITURE, ...DAM_FURNITURE, metro: buildMetroGate, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };

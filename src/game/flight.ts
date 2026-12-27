@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** Vuelos de cámara que presentan un modo con su propio escenario. */
-export type FlightKind = "forest" | "tutorial" | "ancient" | "gasolinera" | "cocina" | "servidores" | "fundidora" | "centro" | "laboratorio" | "playa" | "home";
+export type FlightKind = "forest" | "tutorial" | "ancient" | "gasolinera" | "cocina" | "servidores" | "fundidora" | "centro" | "laboratorio" | "playa" | "represa" | "home";
 export interface Shot { at: number; eye: [number, number, number]; look: [number, number, number] }
 
 /** Desde lo alto del claro hasta la puerta de la casona. */
@@ -65,7 +65,14 @@ const BEACH: Shot[] = [
   { at: 0.72, eye: [-22, 8, 6], look: [-34, 0, -8] },
   { at: 1, eye: [0.6, 3.4, 23], look: [0, 1, 10] },
 ];
-const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 9.4, cocina: 9.4, servidores: 9.4, fundidora: 9.4, centro: 9.4, laboratorio: 9.4, playa: 9.4, home: 11 };
+/** De la nieve al mar, siguiendo el agua. Las alturas se cuentan desde la vega. */
+const DAM: Shot[] = [
+  { at: 0, eye: [20, 21, -14], look: [8, 11, -60] },
+  { at: 0.34, eye: [15, 13.5, 11], look: [3, 7, -22] },
+  { at: 0.7, eye: [8, 13, 40], look: [36, 9, 14] },
+  { at: 1, eye: [-13.4, 3.4, 60], look: [-14, 1, 47] },
+];
+const SPAN: Record<FlightKind, number> = { forest: 6.4, tutorial: 7, ancient: 8.5, gasolinera: 9.4, cocina: 9.4, servidores: 9.4, fundidora: 9.4, centro: 9.4, laboratorio: 9.4, playa: 9.4, represa: 10.4, home: 11 };
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
 export class Flight {
@@ -87,6 +94,7 @@ export class Flight {
     else if (kind === "centro") this.shots = DOWNTOWN;
     else if (kind === "laboratorio") this.shots = LAB;
     else if (kind === "playa") this.shots = BEACH;
+    else if (kind === "represa") this.shots = DAM;
     else {
       // Recorre el laboratorio del final al principio y aterriza junto al profesor.
       const last = rooms[rooms.length - 1];

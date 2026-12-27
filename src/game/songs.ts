@@ -53,6 +53,10 @@ export const SONGS: readonly Song[] = [
     chords: ["D", "A", "Bm", "G", "D", "A", "G", "A", "G", "D", "Em", "Bm", "G", "D", "A", "D"],
     melody: ["F#5:2 D5:1", "E5:2 C#5:1", "D5:1 C#5:1 B4:1", "B4:3", "F#5:2 A5:1", "E5:2 C#5:1", "D5:1 B4:1 D5:1", "E5:3", "G5:2 D5:1", "F#5:2 D5:1", "E5:1 F#5:1 G5:1", "F#5:3", "G5:2 B5:1", "A5:1 F#5:1 D5:1", "E5:1 D5:1 C#5:1", "D5:3"],
     words: ["Baja la marea,", "sube la mañana.", "Deja en la arena", "conchas y campanas.", "Lo que me presta", "lo devuelvo entero:", "limpia la orilla,", "limpio el sendero."] },
+  { id: "puelche", zone: "represa", title: "El río baja cantando", by: "Cajón del Puelche", bpm: 100, bar: 3, mood: "Nace en la nieve y termina en el mar.",
+    chords: ["G", "Em", "C", "D", "G", "Em", "Am", "D", "C", "G", "Am", "Em", "C", "G", "D", "G"],
+    melody: ["D5:1 G5:1 A5:1", "B5:2 G5:1", "E5:1 G5:1 E5:1", "D5:3", "D5:1 G5:1 A5:1", "B5:1 A5:1 G5:1", "A5:1 G5:1 E5:1", "F#5:3", "G5:2 E5:1", "D5:2 B4:1", "C5:1 E5:1 A5:1", "G5:3", "E5:1 G5:1 E5:1", "D5:1 B4:1 G4:1", "A4:1 B4:1 D5:1", "G4:3"],
+    words: ["Nace en la nieve chiquito,", "baja cantando después.", "Riega el maíz y el molino,", "moja a los niños los pies.", "Nadie le puso cerrojo,", "nadie le quiera poner;", "agua que tiene un dueño", "ya no me calma la sed."] },
   // Raíces: folclor. Lo ajeno es de dominio público; los homenajes son piezas propias y no citan a nadie.
   { id: "condor", shelf: "Raíces", hand: "huayno", title: "El cóndor pasa", by: "Daniel Alomía Robles", bpm: 88, bar: 4, mood: "Zarzuela peruana de 1913, en arreglo libre. Ya es de todo el mundo.",
     chords: ["N", "Am", "C", "Am", "C", "F", "C", "Em", "Am", "F", "C", "Em", "Am", "Am"],

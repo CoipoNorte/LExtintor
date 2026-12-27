@@ -6,7 +6,7 @@ import { OFFICE_CAST } from "../src/game/rabbitCast";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
 import { arrange, midiOf, songbook, SONGS } from "../src/game/songs";
 
-const ZONES = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa"] as const;
+const ZONES = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa"] as const;
 it("cada mapa tiene su canción y su piano en la calle", () => {
   for (const zone of ZONES) {
     expect(SONGS.filter((s) => s.zone === zone), zone).toHaveLength(1);

@@ -4,6 +4,7 @@ import { assignRooms, ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, tow
 import { INTERACT_RANGE, SAFE_SHOT_MAX, SAFE_SHOT_MIN, STAIRS_RANGE } from "./balance";
 import { EXTINGUISHER_ORDER, fireTypeForFurnitureKind, type ExtinguisherType, type FireType, FIRE_TYPES } from "./extinguishers";
 import type { ScenarioId } from "./scenarios";
+import type { Relief } from "./look/relief";
 import type { WildMap } from "./wildPlaces";
 import { crossingRails } from "./campLands";
 import type { StreamDef } from "./waterways";
@@ -33,7 +34,9 @@ export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sa
   | "market" | "greenhouse" | "compost" | "dish" | "telescope" | "slag" | "minecart" | "belltower"
   /** Fachadas y adornos de los mundos abiertos. */
   | "shopfront" | "garagefront" | "dinerfront" | "datafront" | "forgefront" | "streetlamp" | "flowerbed" | "fountain" | "parasol" | "busgarden" | "fibertree" | "gearflower" | "bunting" | "doorway"
-  | "snackcart" | "lookout" | "stretchbar" | "waterplant";
+  | "snackcart" | "lookout" | "stretchbar" | "waterplant"
+  /** El cajón del Puelche: presa, central y viento. */
+  | "dam" | "cliff" | "powerhouse" | "pylon" | "transformer" | "turbine";
 
 export interface FurnitureDef {
   id: string;
@@ -271,6 +274,8 @@ export interface LevelDef {
   /** Zonas con nombre de un mapa de trabajo: solo para el plano. */
   zones?: RoomDef[];
   walls: WallDef[];
+  /** Alturas del terreno; sin él, todo es llano. */
+  relief?: Relief;
   portals: PortalDef[];
   furniture: FurnitureDef[];
   wallArt: WallArtDef[];
@@ -330,7 +335,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   serverbank: "fila de servidores", breaker: "interruptor de fila", ups: "armario de baterías", chiller: "climatizador", genset: "generador", controldesk: "puesto de control", screenwall: "pantalla gigante", accessgate: "control de acceso",
   furnace: "horno", ladle: "cuchara de colada", mold: "molde", crane: "grúa puente", scrap: "contenedor de viruta", sawbench: "sierra de metal", suitrack: "perchero de protección", anvil: "yunque", quench: "tina de templar", forgefire: "fragua", archive: "archivador", maquette: "maqueta del Forestal",
   home: "casa del barrio", windmill: "molino de viento", solar: "panel solar", haybale: "fardo de paja", reeds: "totoras", culvert: "paso del arroyo", netpost: "red del arroyo", mural: "mural del barrio", market: "puesto del mercado", greenhouse: "invernadero", compost: "compostera", dish: "antena", telescope: "telescopio", slag: "montón de escoria", minecart: "vagoneta", belltower: "campanario",
-  snackcart: "carrito de sopaipillas", lookout: "banco mirador", stretchbar: "barras para estirar", waterplant: "planta de agua",
+  snackcart: "carrito de sopaipillas", dam: "presa", cliff: "roca", powerhouse: "central hidroeléctrica", pylon: "torre de alta tensión", transformer: "transformador", turbine: "aerogenerador", lookout: "banco mirador", stretchbar: "barras para estirar", waterplant: "planta de agua",
   shopfront: "minimarket", garagefront: "taller", dinerfront: "restaurante", datafront: "centro de datos", forgefront: "fundidora", streetlamp: "farola", flowerbed: "arriate", fountain: "fuente", parasol: "mesa con sombrilla", busgarden: "autobús jardín", fibertree: "árbol de fibra", gearflower: "flor de chatarra", bunting: "guirnalda", doorway: "puerta",
 };
 const COLS = 4;

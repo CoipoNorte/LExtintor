@@ -1,5 +1,6 @@
 import type { Bottle, Dress, Hat } from "./wardrobe";
 import * as THREE from "three";
+import { RELIEF_GLSL } from "./look/relief";
 import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { copyGeometry } from "./mergeSolid";
@@ -59,10 +60,12 @@ export interface RatPose {
   asleep?: boolean;
 }
 
-const OUTLINE_VERT = /* glsl */ `
+const OUTLINE_VERT = /* glsl */ `${RELIEF_GLSL}
 uniform float uThick;
 void main() {
-  vec4 at = modelViewMatrix * vec4( position + normal * uThick, 1. );
+  vec4 world = modelMatrix * vec4( position + normal * uThick, 1. );
+  world.y += reliefAt( world.xz );
+  vec4 at = viewMatrix * world;
   gl_Position = projectionMatrix * at;
   // Detrás de todo el cuerpo: solo asoma lo que sobresale de la silueta.
   vec4 far = projectionMatrix * vec4( at.xy, at.z - .55, 1. );

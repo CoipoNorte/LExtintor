@@ -283,10 +283,10 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 ## Pedido del 27-12-2026 (noche, 9): Chile central, Nube Oscura y la Reserva
 Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Cocina (confirmado).
 ### 0.86 El cerro
-- [ ] Alturas de verdad: playa abajo, prado eólico a media ladera, represa y lago arriba.
-- [ ] Hidroeléctrica de Nube Oscura; actividades en las orillas del lago.
-- [ ] Cordillera de los Andes dibujada en el horizonte del este.
-- [ ] Rehacer `mapa-ciudad.png` con el oeste a la izquierda y los Andes a la derecha.
+- [x] Alturas de verdad: vega abajo, prado eólico a media ladera, represa y lago arriba. Se llega en bus.
+- [x] Hidroeléctrica de Nube Oscura; bote, pesca, piedras, nidos y observación en las orillas.
+- [x] Cordillera de los Andes en el horizonte del este (vistas en perspectiva; en la Represa, también en el borde).
+- [x] `mapa-ciudad.png` con la Represa, el oeste (mar, arriba) y los Andes (abajo).
 ### 0.87 Nube Oscura en cada zona (causa, tiempo y efecto)
 - [ ] Forestal: empleados que miden terrenos, deambulan y ensucian; recoger su basura da puntos.
 - [ ] Fundidora: el agua caliente devuelta al río mata peces.
@@ -295,6 +295,41 @@ Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Co
 - [ ] Restaurante: peces, frutas y verduras contaminados; comensales que notan sabor a cobre y metal; cocineros tristes.
 - [ ] Situaciones que llevan a focos: si nadie las atiende se propagan; si aun así nadie va, las atienden los vecinos.
 - [ ] Comportamiento por periodos y temporizadores en todas las zonas.
+### Gestos (pedido del 27-12-2026, noche, 12)
+- [x] 0.86 Calmar a la gente en un foco: patas en los hombros, un vaivén lento y una respiración juntos (antes, tres sacudidas).
+
+### Historia de cada zona (pedido del 27-12-2026, noche, 11)
+Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insignias, trajes y personajes.
+**Fundidora**
+- [ ] El lobo y los dragones de Komodo mantienen a flote el oficio.
+- [ ] Mandan material a la joyería del Centro, donde un orfebre hace las joyas.
+- [ ] Chatarreros que recogen lo desechado, hacen baratijas y las venden en puestos ambulantes.
+- [ ] Partes de autos para el chatarrero y para el mecánico.
+- [ ] Los trabajadores comen helado de día en la heladería y comida rápida en el turno de noche.
+**Restaurante**
+- [ ] Camiones que llegan desde la Gasolinera, con productos quemados, ahumados o contaminados.
+- [ ] Cocineros muy buenos que hacen lo que pueden; platos excelentes de sabor.
+- [ ] Nube Oscura compró una parte: abarata la seguridad; focos en cocina, mesas y alrededores.
+- [ ] Los comensales lo toman como espectáculo («perfectamente normal»); la carga cae en Bomberos.
+- [ ] Alrededor: tiendas de muebles y parques con máquinas de ejercicio.
+**Centro de datos**
+- [ ] Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
+- [ ] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.
+- [ ] La hidroeléctrica se hizo para alimentarlo: contarlo en ambos mapas.
+- [ ] Ratos libres en cafetería y gelatería; matcha, café, computación y dulces.
+- [ ] Residencias de empleados, universidad y colegio de Nube Oscura: estudios caros, sueldos bajos.
+**Gasolinera**
+- [ ] Multinacional con convenio con Nube Oscura: gasolina en el piso, mala inyección, mecánicos que no saben.
+- [ ] Gimnasio que cree en la bebida «Octano» por la propaganda (bebida de fantasía, nunca combustible real).
+- [ ] «Soyas Hermanas»: pollo de soya asada, con gente del gimnasio y de la gasolinera.
+- [ ] Minimarket con empleados que no duermen y viven de energéticas.
+**Playa y Represa**
+- [ ] Cada tanto, derrame minero desde los Andes: playa desierta y cerrada; solo se observa y se rescatan animales.
+- [ ] El mismo derrame afecta a la hidroeléctrica y se puede limpiar.
+- [ ] Parque eólico siempre visitable, para aprender de energías renovables; se habla de los paneles del norte, nunca se ven.
+**Compañía**
+- [ ] Acompañantes con muchísimos diálogos, sin repetirse, y vida propia mientras acompañan.
+
 ### 0.88 Reserva de Araucarias
 - [ ] Bus azul a la Reserva: como el bosque del Halo, senderos delgados, más amplia.
 - [ ] Visitantes: campistas que limpian y cuidan; turistas que dejan colillas y botellas; empleados con bencina.

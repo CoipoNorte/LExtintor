@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RELIEF_GLSL } from "./look/relief";
 
 /**
  * GPU-friendly particle pool. One draw call per pool, no per-frame allocations.
@@ -19,7 +20,7 @@ export interface PoolOptions {
   renderOrder?: number;
 }
 
-const VERT = /* glsl */ `
+const VERT = /* glsl */ `${RELIEF_GLSL}
   attribute float aSize;
   attribute float aAlpha;
   attribute vec3 aColor;
@@ -29,7 +30,9 @@ const VERT = /* glsl */ `
   void main() {
     vColor = aColor;
     vAlpha = aAlpha;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    world.y += reliefAt(world.xz);
+    vec4 mv = viewMatrix * world;
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aSize * uScale;
   }

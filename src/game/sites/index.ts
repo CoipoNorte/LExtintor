@@ -27,6 +27,8 @@ import { generateLabWorld, LAB_YARD, LAB_YARD_GROUND } from "./labWorld";
 import { BEACH_HOST, BEACH_VISITORS } from "./beachCast";
 import { BEACH_OUT } from "./beachOutskirts";
 import { BEACH_GROUND, BEACH_YARD, generateBeach } from "./beachWorld";
+import { DAM_HOST, DAM_VISITORS } from "./damCast";
+import { DAM_GROUND, DAM_OUT, DAM_YARD, generateDam } from "./damWorld";
 import { venueWing } from "./venues";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
@@ -95,6 +97,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS) },
   },
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
+  represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: {} },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
     wings: { ...shops("fundidora", FOUNDRY_VISITORS), nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },

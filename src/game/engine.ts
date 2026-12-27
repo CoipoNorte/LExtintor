@@ -37,7 +37,7 @@ import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { BUU_AFTER, buuCorner } from "./buu";
 import { buildExtinguisher, extinguisherSign } from "./extinguisherModel";
-import { envelope, gripPull, LEAVE_TIME, QUICK_THANKS, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "./gestures";
+import { breath, envelope, gripPull, LEAVE_TIME, QUICK_THANKS, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "./gestures";
 import { OfficeLife, type OfficeSpot } from "./officeLife";
 import { BUU_LINES, WORK_LINES } from "./officeLines";
 import { CAREFREE_LINES, ERA_WORK, floorCast } from "./towerCast";
@@ -94,6 +94,8 @@ import { Wildlife } from "./wildlife";
 import { ForestParty, partyPosts, partySpot } from "./forestParty";
 import { faunaKind, type FaunaKind } from "./chileFauna";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
+import { buildAndes, dimAndes } from "./andes";
+import { liftAt, setRelief, standAt, terrain, withRelief } from "./look/relief";
 import { AncientSky } from "./ancientSky";
 import { nookAt, type FolkTheme } from "./folkMusic";
 import { CoinBag, fireCoins, paysCoins } from "./casino";
@@ -116,7 +118,7 @@ import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_R
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
 /** Paradas del bus de la playa. */
-const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora"] as const;
+const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora", "playa", "represa"] as const;
 import { PAD_TYPES } from "./sites/downtownFurniture";
 import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
@@ -817,6 +819,7 @@ export class GameEngine {
   private ambientLight!: THREE.AmbientLight;
   /** Prado que llega al horizonte: solo se ve en primera persona. */
   private horizon: THREE.Mesh | null = null;
+  private andes: ReturnType<typeof buildAndes> | null = null;
   private lanternParts: { frame: THREE.BufferGeometry; glass: THREE.BufferGeometry; wood: THREE.Material; light: THREE.Material } | null = null;
   /** Altura del jugador en la escalera. */
   private climbY = 0;
@@ -1518,12 +1521,18 @@ export class GameEngine {
     // floor plate
     const cz = level.centerZ ?? 0;
     // Al aire libre el suelo sigue hasta perderse de vista; bajo techo, una peana.
-    if (level.outside) b.flat(g, 0, 0.004, cz, level.width + BEYOND * 2, level.depth + BEYOND * 2, "#74935a");
+    setRelief(level.relief);
+    if (level.relief) {
+      const land = terrain(level.relief, level.width / 2 + BEYOND, cz - level.depth / 2 - BEYOND, cz + level.depth / 2 + BEYOND);
+      g.add(land); this.levelDisposables.push(land.geometry, land.material as THREE.Material);
+      const andes = buildAndes(false, -1, level.depth / 2 - cz); dimAndes(andes.group, this.night);
+      g.add(andes.group); this.levelDisposables.push(andes);
+    } else if (level.outside) b.flat(g, 0, 0.004, cz, level.width + BEYOND * 2, level.depth + BEYOND * 2, "#74935a");
     else {
       b.box(g, 0, -0.28, cz, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
       b.box(g, 0, -0.6, cz, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
     }
-    b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? "#74935a" : level.palette.floor);
+    if (!level.relief) b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? "#74935a" : level.palette.floor);
     // Bajo techo: la casona o una carpa.
     const cabin = this.indoors;
     const { wild } = level;
@@ -4703,9 +4712,9 @@ export class GameEngine {
   /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
   private takeBus() {
     if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) { this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const beach = this.scenarioId === "playa";
-    this.openScenarioDialogue(null, "Parada de bus", beach ? "¿Adónde vas? Cinturón puesto y arena sacudida." : "Bus directo a Caleta Pilpilén: mar, pozas, excavación y vóley. ¿Subes?", [
-      ...(beach ? BUS_STOPS.map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "¡A la playa!" }]),
+    const line = this.scenarioId === "playa" || this.scenarioId === "represa";
+    this.openScenarioDialogue(null, "Parada de bus", line ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. El otro sube al cajón del Puelche: prado, molinos y lago. ¿Subes?", [
+      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }]),
       { id: "close", label: "Ahora no" },
     ]);
     this.scenarioDialogue!.role = "Línea Costanera";
@@ -7385,6 +7394,7 @@ export class GameEngine {
   }
 
   private project(x: number, y: number, z: number) {
+    y += liftAt(x, z);
     if (this.chasing) {
       const { eye } = this.viewCam;
       this.tmpV.set(x, y, z).applyMatrix4(eye.matrixWorldInverse);
@@ -7948,7 +7958,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
     this.jot({ kind: "zone", id });
@@ -8362,11 +8372,11 @@ export class GameEngine {
   /** Última cámara que dibujó: sirve para repetir el mismo fotograma. */
   private lastShot: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
   private draw(scene: THREE.Scene, camera: THREE.Camera) {
-    this.paint(scene, camera);
+    withRelief(scene === this.scene, () => this.paint(scene, camera));
     this.lastShot = { scene, camera };
   }
   private redraw() {
-    if (this.lastShot && !this.warming) this.paint(this.lastShot.scene, this.lastShot.camera);
+    if (this.lastShot && !this.warming) { const { scene, camera } = this.lastShot; withRelief(scene === this.scene, () => this.paint(scene, camera)); }
   }
   private finish!: Finish;
   private ambience: Ambience = defaultAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
@@ -8607,6 +8617,7 @@ export class GameEngine {
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
     const running = this.phase === "playing" && !this.paused && !this.veil.busy;
+    standAt(this.player.x, this.player.z);
     audio.setTheme(this.zoneTheme());
     this.gyro?.step(dt, running && !this.inDialogue && this.gyroLook);
     if (this.arcade) {
@@ -8648,6 +8659,7 @@ export class GameEngine {
     const view = this.lens;
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
+    if (view) this.andes?.group.position.set(this.player.x, 0, this.player.z);
     if (!this.warming) this.draw(this.scene, view ?? this.camera);
     this.updateOverlay(running && !this.inDialogue && !this.camp?.active && !this.flight);
 
@@ -9372,6 +9384,7 @@ export class GameEngine {
       this.scene.background = null;
       this.scene.fog = null;
       if (this.horizon) this.horizon.visible = false;
+      if (this.andes) this.andes.group.visible = false;
       this.fx.setBillboard(this.camera.quaternion);
       return;
     }
@@ -9381,8 +9394,12 @@ export class GameEngine {
     this.scene.fog = new THREE.Fog(sky, 30, this.night ? 85 : 110);
     this.horizon ??= new THREE.Mesh(new THREE.CircleGeometry(160, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#7f9f5c" }));
     this.horizon.position.y = -0.7;
-    this.horizon.visible = !lab;
+    this.horizon.visible = !lab && !this.level.relief;
     this.scene.add(this.horizon);
+    // La cordillera, siempre al oriente. En el cajón del Puelche ya está encima.
+    if (!this.andes) this.scene.add((this.andes = buildAndes(true, 1)).group);
+    this.andes.group.visible = !lab && !this.sky && !this.level.relief && !!this.scenarioId;
+    dimAndes(this.andes.group, this.night);
   }
 
   private updateMovement(dt: number) {
@@ -9811,14 +9828,14 @@ export class GameEngine {
     }
 
     if (this.waking) {
-      // Lo agarra con las dos patas y lo menea; las piernas siguen a lo suyo.
+      // Le pone las dos patas en los hombros y respira a la par; las piernas siguen a lo suyo.
       const k = this.waking.t / SHAKE_TIME;
       const grip = envelope(k);
       const swing = wobble(k);
-      if (!this.spraying) this.rig.arm.rotation.set(-1.5 * grip + swing * 0.3, 0, -0.18 * grip);
-      this.rig.armL.rotation.set(-1.5 * grip - swing * 0.3, 0, 0.18 * grip);
-      this.rig.body.rotation.x += 0.12 * grip;
-      this.rig.body.rotation.y += swing * 0.16;
+      if (!this.spraying) this.rig.arm.rotation.set(-1.4 * grip + swing * 0.07, 0, -0.18 * grip);
+      this.rig.armL.rotation.set(-1.4 * grip - swing * 0.07, 0, 0.18 * grip);
+      this.rig.body.rotation.x += 0.1 * grip - breath(k) * 0.07;
+      this.rig.body.rotation.z += swing * 0.05;
     }
     this.animateSwap(running ? dt : 0);
     this.animateLeaving(running ? dt : 0, t);
@@ -10644,12 +10661,12 @@ export class GameEngine {
   }
   private startle = 0;
 
-  /** Lo sujeta y lo sacude mientras se sigue jugando; el rescate cuenta al soltarlo. */
+  /** Le pone las patas en los hombros y respiran juntos mientras se sigue jugando; el rescate cuenta al soltarlo. */
   private startShake(npc: GameNpc) {
     this.finishShake();
     this.waking = { npc, t: 0 };
-    audio.sfx("thud", 0.35);
-    buzz([10, 30, 10, 30, 10]);
+    audio.sfx("pickup", 0.3);
+    buzz([12, 220, 12]);
   }
 
   private updateShake(dt: number) {
@@ -10677,11 +10694,13 @@ export class GameEngine {
     const k = this.waking!.t / SHAKE_TIME;
     const grip = envelope(k);
     const swing = wobble(k);
-    npc.rig.body.rotation.x += swing * 0.3;
-    npc.rig.body.rotation.z += Math.sin(k * Math.PI * 9) * 0.16 * grip;
-    npc.rig.body.position.y += grip * 0.05;
-    npc.rig.armL.rotation.set(-0.5 - swing * 0.9, 0, -0.7 * grip);
-    npc.rig.armR.rotation.set(-0.5 + swing * 0.9, 0, 0.7 * grip);
+    // Se mece apenas, toma aire, y los brazos bajan solos hasta quedar sueltos.
+    npc.rig.body.rotation.z += swing * 0.08;
+    npc.rig.body.rotation.x -= breath(k) * 0.08;
+    npc.rig.body.position.y += breath(k) * 0.045;
+    const loose = grip * (1 - k);
+    npc.rig.armL.rotation.set(-0.7 * loose, 0, -0.3 * grip);
+    npc.rig.armR.rotation.set(-0.7 * loose, 0, 0.3 * grip);
   }
 
   /** Ya espabilados: se alejan corriendo y desaparecen en una nubecilla. */
@@ -11127,7 +11146,7 @@ export class GameEngine {
     }
     // Al lado de la salida, en la misma parada: el bus a otro mapa.
     if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.duel) {
-      list.push({ id: "bus", kind: "office", label: this.scenarioId === "playa" ? "Tomar el bus a otra zona" : "Tomar el bus a la playa", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.takeBus() });
+      list.push({ id: "bus", kind: "office", label: "Tomar el bus a otra zona", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.takeBus() });
     }
     const gate = scenarioDef && this.scenarioId && !this.duel ? gateFront(this.scenarioId) : null;
     if (gate) {
@@ -11573,6 +11592,7 @@ export class GameEngine {
     this.embers.dispose();
     this.confetti.dispose();
     this.rig.dispose();
+    this.andes?.dispose();
     if (this.horizon) {
       this.horizon.geometry.dispose();
       (this.horizon.material as THREE.Material).dispose();

@@ -1,0 +1,22 @@
+import { expect, it } from "vitest";
+import "../src/game/scenarioLevel";
+import { heightOf } from "../src/game/look/relief";
+import { DAM_OUT, DAM_RELIEF } from "../src/game/sites/damWorld";
+
+const h = (x: number, z: number) => heightOf(DAM_RELIEF, x, z);
+it("se sube río arriba: la vega abajo, el prado a media ladera y el lago en lo alto", () => {
+  expect(h(-14, 50)).toBeCloseTo(0, 1);
+  expect(h(-34, 14)).toBeCloseTo(3, 0);
+  expect(h(-11, -14)).toBeCloseTo(6, 1);
+  const { x, z, r } = DAM_OUT.map.lake;
+  for (let a = 0; a < 6.3; a += 0.4) expect(h(x + Math.cos(a) * r, z + Math.sin(a) * r), "el lago está a nivel").toBeCloseTo(11, 1);
+});
+it("todos los senderos tienen una cuesta que se puede caminar", () => {
+  for (const path of DAM_OUT.map.paths) for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]], n = 20;
+    for (let k = 0; k < n; k++) {
+      const at = (t: number) => h(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+      expect(Math.abs(at((k + 1) / n) - at(k / n)) / (Math.hypot(b[0] - a[0], b[1] - a[1]) / n), JSON.stringify([a, b])).toBeLessThan(0.75);
+    }
+  }
+});

@@ -52,6 +52,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "El Conejo Bombero lanza las oleadas: carritos con aceite, botes con bencina y pasto seco en la duna. Extintor K, B y A. Todos pagan con perlas, y las perlas se cambian por cosas de playa.",
     "Al poniente, botes y dunas; al sur, la caleta; al oriente, por el puente, el faro y sus pozas. Hay cuatro encargos para dejar esto mejor de como estaba. Cuando quieras volver, el bus espera junto a la plaza.",
   ] },
+  represa: { host: "Cuesta", steps: [
+    "¡Llegamos! Soy Cuesta, chofer. Este es el cajón del Puelche. Aquí se mira hacia la cordillera: subir es ir al oriente, y el río baja a tu espalda, hacia el mar.",
+    "Media ladera, el Prado Nuevo: Retoño lo está plantando árbol por árbol. Al otro lado del puente, los molinos de Aspa. Dan luz sin pedirle nada al río.",
+    "Más arriba está la presa de Nube Oscura. Rodea la roca por la Cuesta del Arriero, a la izquierda, y saldrás al lago. Hay botes, aves y una señora que mide la nieve. Si suena la sirena, sal del cauce y sube.",
+    "El Conejo Bombero lanza las oleadas: tableros sin mantención, aceite y pasto seco. Extintor BC para lo eléctrico, A para el pasto y K para la sartén. Hay cuatro encargos, y se pagan con gotas. De las que valen.",
+  ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
     "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RELIEF_GLSL } from "./look/relief";
 
 /**
  * Instanced effects layer: flames, glows and floor decals (scorch, puddles,
@@ -23,7 +24,7 @@ const NOISE = /* glsl */ `
   }
 `;
 
-const FLAME_VERT = /* glsl */ `
+const FLAME_VERT = /* glsl */ `${RELIEF_GLSL}
   attribute float aSeed;
   attribute float aHeat;
   varying vec2 vUv;
@@ -33,7 +34,10 @@ const FLAME_VERT = /* glsl */ `
     vUv = uv;
     vSeed = aSeed;
     vHeat = aHeat;
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    mat4 at = modelMatrix * instanceMatrix;
+    vec4 world = at * vec4(position, 1.0);
+    world.y += reliefAt(at[3].xz);
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 
@@ -77,14 +81,17 @@ const FLAME_FRAG = /* glsl */ `
   }
 `;
 
-const GLOW_VERT = /* glsl */ `
+const GLOW_VERT = /* glsl */ `${RELIEF_GLSL}
   attribute float aAlpha;
   varying vec2 vUv;
   varying float vAlpha;
   void main() {
     vUv = uv;
     vAlpha = aAlpha;
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    mat4 at = modelMatrix * instanceMatrix;
+    vec4 world = at * vec4(position, 1.0);
+    world.y += reliefAt(at[3].xz);
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 
@@ -100,7 +107,7 @@ const GLOW_FRAG = /* glsl */ `
   }
 `;
 
-const DECAL_VERT = /* glsl */ `
+const DECAL_VERT = /* glsl */ `${RELIEF_GLSL}
   attribute float aAlpha;
   attribute float aMode;
   attribute float aSeed;
@@ -116,7 +123,10 @@ const DECAL_VERT = /* glsl */ `
     vMode = aMode;
     vSeed = aSeed;
     vColor = aColor;
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    mat4 at = modelMatrix * instanceMatrix;
+    vec4 world = at * vec4(position, 1.0);
+    world.y += reliefAt(at[3].xz);
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 

@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
-import { envelope, GRIP, gripPull, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "../src/game/gestures";
+import { breath, envelope, GRIP, gripPull, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "../src/game/gestures";
 
 it("cambiar de extintor pide al menos un 75 % menos que antes, y los gestos no se eternizan", () => {
   expect(SWAP_HOLD).toBeLessThanOrEqual(0.5 * 0.25);
-  expect(Math.max(SHAKE_TIME, SWAP_TIME)).toBeLessThan(0.5);
+  expect(SWAP_TIME).toBeLessThan(0.5);
+  expect(SHAKE_TIME).toBeLessThan(1);
 });
 it("el viejo sale de la espalda al soporte y el nuevo hace el camino contrario", () => {
   const back = { x: 0, y: 0.4, z: 0 };
@@ -21,8 +22,9 @@ it("quien se sujeta se queda delante aunque el héroe corra", () => {
   expect(Math.hypot(npc.x - hero.x, npc.z - hero.z)).toBeLessThan(GRIP + 0.35);
   expect(gripPull({ x: 0, z: 0 }, { x: 0, z: 0, facing: 0 }).vz).toBeGreaterThan(0);
 });
-it("el zarandeo empieza y acaba quieto", () => {
-  for (const k of [0, 1, 1.4]) expect([envelope(k), Math.abs(wobble(k))]).toEqual([0, 0]);
+it("calmar es suave: un solo vaivén y una respiración, sin tirones", () => {
+  for (const k of [0, 1, 1.4]) expect([envelope(k), Math.abs(wobble(k)), breath(k)]).toEqual([0, 0, 0]);
   const swings = Array.from({ length: 100 }, (_, i) => wobble(i / 100));
-  expect([Math.max(...swings) > 0.8, Math.min(...swings) < -0.8]).toEqual([true, true]);
+  expect(swings.filter((v, i) => i > 1 && Math.sign(v) !== Math.sign(swings[i - 1])).length).toBe(1);
+  expect(Math.max(...swings.slice(1).map((v, i) => Math.abs(v - swings[i])))).toBeLessThan(0.08);
 });

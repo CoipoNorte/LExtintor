@@ -60,6 +60,7 @@ const FLIGHTS = {
   cocina: { chip: "LomitosAlpaso Juan Chonguito", title: "Huele a lomito. Y un poco a humo.", steps: ["Previene", "Corta el gas", "Tapa"] },
   centro: { chip: "Centro · Edificio X", title: "Veinticuatro puertas y todas se abren.", steps: ["Previene", "Avisa", "Apaga"] },
   playa: { chip: "Caleta Pilpilén", title: "El mar no tiene prisa. Hoy, tú tampoco.", steps: ["Bandera", "Sombra", "Agua"] },
+  represa: { chip: "Cajón del Puelche", title: "Sube el río. El agua viene de más lejos de lo que crees.", steps: ["Mira", "Cuida", "Sube"] },
   laboratorio: { chip: "Laboratorio Nube Oscura", title: "Cuarenta conejos y ninguna prisa por explotar.", steps: ["Lentes puestos", "Etiqueta", "Apaga"] },
   fundidora: { chip: "Evilla · Fundidora", title: "El metal no espera. Tú, mejor sí.", steps: ["Vístete", "Mira la luz", "Polvo D"] },
   servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },

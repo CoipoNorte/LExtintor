@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { noteShade, raise, reliefMark } from "./relief";
 import type { Ambience } from "./prefs";
 
 /**
@@ -158,13 +159,15 @@ const LIGHT = /* glsl */ `
 let hooked = false;
 /** Lo encendido, en una palabra: lo apagado ni siquiera entra en el sombreador. */
 let recipe = "";
-export const surfaceRecipe = () => recipe;
+export const surfaceRecipe = () => recipe + reliefMark();
 export function hookSurfaces() {
   if (hooked) return;
   hooked = true;
   surface.uNoise.value = noiseTexture();
-  THREE.Material.prototype.customProgramCacheKey = () => recipe;
+  THREE.Material.prototype.customProgramCacheKey = surfaceRecipe;
   THREE.Material.prototype.onBeforeCompile = function (shader) {
+    noteShade(this);
+    raise(shader);
     if (!recipe || !/#define (LAMBERT|TOON)\b/.test(shader.fragmentShader)) return;
     const has = (letter: string) => recipe.includes(letter);
     Object.assign(shader.uniforms, surface);
