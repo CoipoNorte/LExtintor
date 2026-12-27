@@ -69,13 +69,14 @@ const OUTLINE_FRAG = /* glsl */ `
   void main() { gl_FragColor = vec4(uColor, 1.0); }
 `;
 
-export type MouseColorId = "cream" | "gray" | "cocoa" | "wood" | "chick" | "mono";
+export type MouseColorId = "cream" | "gray" | "cocoa" | "wood" | "chick" | "mono" | "degu";
 const SKINS: Record<MouseColorId, { fur: string; furLight: string; pink: string; nose: string; cheek: string }> = {
   cream: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
   gray: { fur: "#9da5ab", furLight: "#ded8cf", pink: "#c28887", nose: "#b86b76", cheek: "#cd9291" },
   wood: { fur: "#b5824f", furLight: "#dcb580", pink: "#8f6039", nose: "#5a3b26", cheek: "#c9945f" },
   mono: { fur: "#dcdcdc", furLight: "#fbfbfb", pink: "#5c5c5c", nose: "#161616", cheek: "#a8a8a8" },
   chick: { fur: "#f4e4cd", furLight: "#fdf5e8", pink: "#ec9f95", nose: "#e67f7b", cheek: "#f4a39a" },
+  degu: { fur: "#a5814f", furLight: "#f2dfb6", pink: "#c79c86", nose: "#8a5a4c", cheek: "#c98f6c" },
   cocoa: { fur: "#8b6044", furLight: "#e2c9ab", pink: "#c07d6f", nose: "#cf6f79", cheek: "#cd846e" },
 };
 

@@ -1,4 +1,4 @@
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
 
 /**
@@ -7,7 +7,7 @@ import type { Outskirts } from "./outskirts";
  * este. Todo lo que gotea en los surtidores acaba en ese arroyo.
  */
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
-export const TOTORA_LOOK = look({ species: "cat", fur: "#7f8f7a", light: "#f3efdf", mark: "#56654f", marking: "socks", eyes: "lashes", outfit: "overalls", cloth: "#3f8f86", trim: "#f2d25a", head: "explorer", headColor: "#d9c08a", gear: ["satchel"], tempo: 0.95 });
+export const TOTORA_LOOK = look({ species: "cat", ...COATS.colocolo, eyes: "lashes", outfit: "overalls", cloth: "#3f8f86", trim: "#f2d25a", head: "explorer", headColor: "#d9c08a", gear: ["satchel"], tempo: 0.95 });
 
 export const GAS_OUT: Outskirts = {
   w: 112, d: 104, centerZ: 4, seed: 0x6a57,

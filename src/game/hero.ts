@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { FELIPE, FUTURE_CAST } from "./futureCast";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
-import { BUU_FLORAL, BUU_LOOK, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
+import { BUU_FLORAL, BUU_LOOK, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
 import { COMETA_LOOK } from "./sites/serverOutskirts";
 import { CHISPIN_LOOK } from "./sites/foundryOutskirts";
@@ -13,7 +13,8 @@ import { animateRat, createOutline, createRat, type MouseColorId, type RatPose }
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "felipe" | "felipe-taller" | "chispin";
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "felipe" | "felipe-taller" | "chispin"
+  | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
 export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "felipe" | "chispin";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
@@ -54,7 +55,7 @@ export const HEROES: HeroInfo[] = [
   },
   {
     id: "fox", who: "fox", outfit: "Uniforme de bombero", kind: "fox", name: "Nickolai", title: "Zorro bombero",
-    about: "Joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.", from: { map: "Forestal", how: "Al ganar el desafío de Anya en la casona." },
+    about: "Zorro culpeo: joven, astuto y con más rescates de los que admite.", unlock: "Gana el desafío de Anya en la casona del Forestal.", from: { map: "Forestal", how: "Al ganar el desafío de Anya en la casona." },
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
   {
@@ -89,7 +90,7 @@ HEROES.push({
 });
 HEROES.push({
   id: "canela", who: "canela", outfit: "Uniforme de cocina", kind: "fox", name: "Canela", title: "Cocinera de guardia",
-  about: "Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
+  about: "Güiña de bosque y fogón. Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Le falta una pizca de canela. A ella no." }, color: "#e8a45c",
 });
 
@@ -102,14 +103,14 @@ HEROES.push({ ...suit("chispita", { id: "chispita-campo", outfit: "Ropa de humed
   key: "chispita-campo", unlock: "Recoge la basura del humedal con Lata, junto a la Gasolinera.", from: { map: "Gasolinera", how: "Al dejar el humedal sin basura, con Lata." }, color: "#3f8f86" });
 HEROES.push({
   id: "totora", who: "totora", outfit: "Botas de humedal", kind: "fox", name: "Totora", title: "Bióloga de patrulla",
-  about: "Una gata que adora el agua. Conoce a cada rana por su nombre.", unlock: "Completa los cinco cuidados alrededor de la Gasolinera y habla con Doña Brasa.", from: { map: "Gasolinera", how: "Al completar los cinco cuidados de Villa Retén." },
+  about: "Una gata colocolo que adora el agua. Conoce a cada rana por su nombre.", unlock: "Completa los cinco cuidados alrededor de la Gasolinera y habla con Doña Brasa.", from: { map: "Gasolinera", how: "Al completar los cinco cuidados de Villa Retén." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Se derrite despacio. Ni una gota al arroyo." }, color: "#7f8f7a",
 });
 HEROES.push({ ...suit("canela", { id: "canela-huerto", outfit: "Ropa de huerto", title: "Cocinera de la tierra", about: "Del bancal a la olla en cuarenta pasos. Los ha contado." }),
   key: "canela-huerto", unlock: "Recoge las sobras del valle con Cáscara, junto a la Cocina.", from: { map: "Cocina", how: "Al recoger las sobras del valle, con Cáscara." }, color: "#5f9a5c" });
 HEROES.push({
   id: "pepino", who: "pepino", outfit: "Delantal de aprendiz", kind: "fox", name: "Pepino", title: "Chef bombero (en prácticas)",
-  about: "Sabe hacer pan con pan y apagar un fuego sin correr. Bueno, corriendo un poco.", unlock: "Completa los seis cuidados alrededor de la Cocina y habla con Cucharón.", from: { map: "Cocina", how: "Al completar los seis cuidados de Vega del Perejil." },
+  about: "Zorrito de Darwin. Sabe hacer pan con pan y apagar un fuego sin correr. Bueno, corriendo un poco.", unlock: "Completa los seis cuidados alrededor de la Cocina y habla con Cucharón.", from: { map: "Cocina", how: "Al completar los seis cuidados de Vega del Perejil." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "De pepino. Alguien tenía que inventarla." }, color: "#e58a45",
 });
 HEROES.push({ ...suit("tronco", { id: "tronco-campo", outfit: "Ropa de embalse", title: "Informático al aire libre", about: "Bolsillos dentro de los bolsillos. En uno hay un pez. Está bien, tiene agua." }),
@@ -131,6 +132,19 @@ HEROES.push({
   about: "Casco, careta, guantes, delantal, botas y merienda. Nunca se deja la merienda.", unlock: "Completa los cinco cuidados alrededor de la Fundidora y habla con Tenaza.", from: { map: "Fundidora", how: "Al completar los cinco cuidados del Barrio Yunque." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "¡La sexta cosa de la lista!" }, color: "#e8a04a",
 });
+
+HEROES.push({ ...suit("cream", { id: "degu", outfit: "Pelaje de degú", title: "Vigía de la colonia", about: "Café, de ojos grandes y siempre atento. Ha conocido a toda la fauna de Chile, y se le nota." }),
+  key: "degu", unlock: "Observa los veintinueve animales de la fauna chilena, repartidos por todos los mapas.", from: { map: "Todos los mapas", how: "Al completar el álbum de la fauna chilena." }, color: "#a5814f" });
+// La ropa y los colores de antes, para quien los eche de menos. Vienen con su dueño.
+for (const [from, id, outfit, title, about] of [
+  ["fox", "fox-clasico", "Nickolai clásico", "Zorro de cuento", "Naranja entero, como en los cuentos. Dice que era una fase."],
+  ["scientist", "scientist-clasico", "Profesor clásico", "Conejo de pizarra", "Blanco tiza. Según él, no era tiza."],
+  ["flora", "flora-clasico", "Flora clásica", "Florista rosada", "Rosada de orejas a cola. Las abejas la confundían con una flor."],
+  ["canela", "canela-clasico", "Canela clásica", "Gata de fogón", "Del color de su nombre. Con una pizca más de especia."],
+  ["totora", "totora-clasico", "Totora clásica", "Bióloga verdosa", "Verde junco: tanto tiempo en el humedal, algo se pega."],
+  ["pepino", "pepino-clasico", "Pepino clásico", "Zorrito naranja", "Naranja zanahoria. Con ese nombre, nadie lo entendía."],
+  ["tronco", "tronco-clasico", "Tronco clásico", "Castor de peluche", "Más claro y con los dientes blancos. Se los cepillaba mucho."],
+] as const) HEROES.push({ ...suit(from, { id, outfit, title, about }) });
 
 export const isUnlocked = (hero: HeroInfo, owned: ReadonlySet<string>) => !hero.unlock || owned.has(hero.key ?? hero.who);
 export const heroInfo = (id: HeroId): HeroInfo => HEROES.find((hero) => hero.id === id) ?? HEROES[0];
@@ -268,6 +282,13 @@ function createCritterHero(mobile: boolean, id: HeroId, look: RabbitLook, costum
 }
 
 export function createHero(mobile: boolean, id: HeroId): HeroRig {
+  if (id === "fox-clasico") return createCritterHero(mobile, id, { ...FOX_LOOKS.nickolai, ...CLASSIC.fox }, "overol");
+  if (id === "scientist-clasico") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, ...CLASSIC.scientist });
+  if (id === "flora-clasico") return createCritterHero(mobile, id, { ...FLORA_LOOK, ...CLASSIC.flora });
+  if (id === "canela-clasico") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "gata-chef")!.look, ...CLASSIC.canela }, "cocinero");
+  if (id === "totora-clasico") return createCritterHero(mobile, id, { ...TOTORA_LOOK, ...CLASSIC.totora });
+  if (id === "pepino-clasico") return createCritterHero(mobile, id, { ...PEPINO_LOOK, ...CLASSIC.pepino });
+  if (id === "tronco-clasico") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, ...CLASSIC.tronco });
   if (id === "scientist") return createCritterHero(mobile, id, CREW_LOOKS.cientifico);
   if (id === "scientist-fire") return createCritterHero(mobile, id, { ...CREW_LOOKS.cientifico, outfit: "turnout", cloth: "#c9483a", trim: "#f5d25a", gear: ["glasses"] }, "overol");
   if (id === "fox") return createCritterHero(mobile, id, FOX_LOOKS.nickolai, "overol");

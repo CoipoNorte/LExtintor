@@ -1,5 +1,5 @@
 import type { RabbitCostume } from "./npc";
-import { BASE_LOOK, type RabbitLook } from "./rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "./rabbitCast";
 
 /**
  * Animales de los próximos niveles. Ya están modelados y animados: se ven en
@@ -17,7 +17,7 @@ export const FELIPE: FutureCharacter = {
 export const FUTURE_CAST: FutureCharacter[] = [
   FELIPE,
   { id: "gata-chef", name: "Canela", job: "Cocinera", about: "Nunca deja una sartén sola. Ni un plato sin probar.",
-    look: look({ species: "cat", fur: "#e8a45c", light: "#fff3e0", mark: "#b9692f", marking: "spots", eyes: "lashes", girth: 0.98, height: 0.98, outfit: "chef", cloth: "#fffaf0", trim: "#c1452f", headColor: "#c1452f", gear: ["ladle"], tempo: 1.1, bounce: 0.6, sway: 1.3 }), costume: "cocinero" },
+    look: look({ species: "cat", ...COATS.guina, eyes: "lashes", girth: 0.98, height: 0.98, outfit: "chef", cloth: "#fffaf0", trim: "#c1452f", headColor: "#c1452f", gear: ["ladle"], tempo: 1.1, bounce: 0.6, sway: 1.3 }), costume: "cocinero" },
   { id: "gato-pinche", name: "Tizón", job: "Pinche de cocina", about: "Negro como el hollín, y muy orgulloso de que no lo sea.",
     look: look({ species: "cat", fur: "#4a4650", light: "#e9e4e6", mark: "#2f2c34", marking: "mask", eyes: "wide", girth: 0.92, height: 0.94, outfit: "apron", cloth: "#6fa08f", trim: "#fdf3df", head: "bandana", headColor: "#d8654a", tempo: 1.3, bounce: 0.8 }) },
   { id: "perro-gasolinera", name: "Bidón", job: "Encargado de gasolinera", about: "Motor apagado, móvil guardado y nadie fuma. En ese orden.",
@@ -29,7 +29,7 @@ export const FUTURE_CAST: FutureCharacter[] = [
   { id: "koala-tienda", name: "Eucalipto", job: "Vendedor del minimarket", about: "Atiende despacio, pero siempre sabe dónde está el extintor.",
     look: look({ species: "koala", fur: "#9aa0a8", light: "#eff0ee", mark: "#6d737c", eyes: "round", girth: 1.06, height: 0.92, outfit: "apron", cloth: "#4f9a6b", trim: "#f7efd8", gear: ["badge"], tempo: 0.65, bounce: 0.6 }) },
   { id: "castor-sistemas", name: "Tronco", job: "Informático", about: "Construye redes como quien construye presas: con copia de seguridad.",
-    look: look({ species: "beaver", fur: "#8a5a3b", light: "#e2bd92", mark: "#4f3324", eyes: "round", girth: 1.08, height: 0.94, outfit: "sweater", cloth: "#5b6fa8", trim: "#cfd8ef", head: "headphones", headColor: "#f0b84f", gear: ["glasses", "badge"], tempo: 1.05, bounce: 0.8 }) },
+    look: look({ species: "beaver", ...COATS.castor, eyes: "round", girth: 1.08, height: 0.94, outfit: "sweater", cloth: "#5b6fa8", trim: "#cfd8ef", head: "headphones", headColor: "#f0b84f", gear: ["glasses", "badge"], tempo: 1.05, bounce: 0.8 }) },
   { id: "komodo-fundidora", name: "Fragua", job: "Operario de la Fundidora", about: "El calor no le molesta. Que le quiten el casco, sí.",
     look: look({ species: "komodo", fur: "#7f8a5c", light: "#cfc89a", mark: "#59633f", eyes: "round", girth: 1.08, height: 1.02, outfit: "jumpsuit", cloth: "#4a5566", trim: "#f2a03d", tempo: 0.8, bounce: 0.4, sway: 1.2 }), costume: "fundidor" },
 ];

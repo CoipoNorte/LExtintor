@@ -29,6 +29,8 @@ export interface RabbitLook {
   /** Color de manchas, calcetines y puntas de las orejas. */
   mark: string;
   marking: Marking;
+  /** Fauna de Chile: color del lomo y de la punta de la cola, y los rasgos de su especie. */
+  native?: { coat: string; tail: string };
   ears: EarStyle;
   earTips?: boolean;
   eyes: EyeStyle;
@@ -70,6 +72,29 @@ export const BASE_LOOK: RabbitLook = {
   gear: [], tempo: 1, bounce: 1, sway: 1,
 };
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
+
+type Coat = Pick<RabbitLook, "fur" | "light" | "mark" | "native"> & { marking?: Marking };
+/** Pelajes de la fauna de Chile. */
+export const COATS = {
+  culpeo: { fur: "#bf7440", light: "#f8ead6", mark: "#4a3630", native: { coat: "#8d8278", tail: "#2c2422" } },
+  chilla: { fur: "#ab9f90", light: "#f3eadb", mark: "#6b4f3f", native: { coat: "#857a70", tail: "#2f2a28" } },
+  darwin: { fur: "#5b504b", light: "#dccdb8", mark: "#9c5a36", native: { coat: "#3b3431", tail: "#26201f" } },
+  guina: { fur: "#b98a55", light: "#f8ead0", mark: "#33261e", marking: "spots", native: { coat: "#a67a48", tail: "#2f251f" } },
+  colocolo: { fur: "#b7a184", light: "#f8eed8", mark: "#6d4126", marking: "spots", native: { coat: "#a08a6e", tail: "#5b4030" } },
+  andino: { fur: "#b5b0a8", light: "#f6f2ea", mark: "#6b5142", marking: "spots", native: { coat: "#a39d94", tail: "#4a3b34" } },
+  castor: { fur: "#6b4128", light: "#c99a6c", mark: "#2f231d", native: { coat: "#55331f", tail: "#2f231d" } },
+  conejo: { fur: "#ad967a", light: "#f8efe0", mark: "#7d664e", native: { coat: "#8f7a62", tail: "#ffffff" } },
+} satisfies Record<string, Coat>;
+/** Los colores de antes: siguen disponibles como traje. */
+export const CLASSIC = {
+  fox: { fur: "#e2743a", light: "#fff3e2", mark: "#43302b", native: undefined },
+  scientist: { fur: "#f6f0e6", light: BASE_LOOK.light, mark: "#c9b79f", native: undefined },
+  flora: { fur: "#f3b3c1", light: "#fff1f1", mark: "#dd8ba0", native: undefined },
+  canela: { fur: "#e8a45c", light: "#fff3e0", mark: "#b9692f", marking: "spots", native: undefined },
+  totora: { fur: "#7f8f7a", light: "#f3efdf", mark: "#56654f", marking: "socks", native: undefined },
+  pepino: { fur: "#e58a45", light: "#fff3e0", mark: "#5b3526", native: undefined },
+  tronco: { fur: "#8a5a3b", light: "#e2bd92", mark: "#4f3324", native: undefined },
+} satisfies Record<string, Coat>;
 
 /** Plantilla del Edificio X. En un mismo piso nunca se repite nadie. */
 export const OFFICE_CAST: RabbitCharacter[] = [
@@ -136,7 +161,7 @@ export const BUU_COSPLAY = look({ ...BUU_LOOK, species: "mouse", ears: "mouse", 
 
 /** Conejos con papel fijo: llevan uniforme, pero cara y pelaje propios. */
 export const CREW_LOOKS = {
-  cientifico: look({ fur: "#f6f0e6", mark: "#c9b79f", earTips: true, ears: "half", eyes: "round", brows: 0, outfit: "coat", cloth: "#eef2ee", trim: "#7f97a8", gear: ["glasses", "bowtie", "badge"] }),
+  cientifico: look({ ...COATS.conejo, earTips: true, ears: "half", eyes: "round", brows: 0, outfit: "coat", cloth: "#eef2ee", trim: "#7f97a8", gear: ["glasses", "bowtie", "badge"] }),
   bombero: look({ fur: "#c98d5b", light: "#fbe6cc", mark: "#94613a", marking: "blaze", ears: "short", brows: 1, girth: 1.14, height: 1.04, outfit: "overalls", cloth: "#4f6f9e", trim: "#f5d25a", tempo: 0.9, bounce: 0.8 }),
   rescatista: look({ fur: "#fbf6ec", mark: "#6e625c", earTips: true, ears: "up", eyes: "lashes", girth: 0.98, outfit: "coat", cloth: "#d9483b", trim: "#fff3d6", gear: ["satchel"] }),
   instructor: look({ fur: "#9a9da0", light: "#f0efea", mark: "#e7e4dc", ears: "long", eyes: "round", brows: 1, height: 1.1, girth: 1.02, outfit: "vest", cloth: "#5d6b3e", trim: "#f0d58c", gear: ["glasses", "tie", "clipboard"], tempo: 0.8, bounce: 0.7 }),
@@ -149,9 +174,9 @@ export const CREW_LOOKS = {
 
 /** Zorros del campamento. */
 export const FOX_LOOKS = {
-  nickolai: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.94, height: 1.06, legs: 0.05, pants: "#2f5066", outfit: "turnout", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
-  nickolaiPaseo: look({ species: "fox", fur: "#e2743a", light: "#fff3e2", mark: "#43302b", marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
-  anya: look({ species: "fox", fur: "#d9643a", light: "#fff6ea", mark: "#4a2f2a", marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
+  nickolai: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.94, height: 1.06, legs: 0.05, pants: "#2f5066", outfit: "turnout", cloth: "#2f5066", trim: "#f5d25a", headColor: "#4f8a5a", gear: ["scarf"], tempo: 1, bounce: 0.6, sway: 1.1 }),
+  nickolaiPaseo: look({ species: "fox", ...COATS.culpeo, marking: "socks", ears: "fox", eyes: "sly", brows: 1, girth: 0.92, height: 1.06, outfit: "tropic", cloth: "#5f9a5c", trim: "#dbe8a4", pants: "#c9ad7f", legs: 0.07, headColor: "#5a3f6b", tempo: 1, bounce: 0.6, sway: 1.1 }),
+  anya: look({ species: "fox", ...COATS.chilla, marking: "socks", ears: "fox", eyes: "lashes", brows: 1, girth: 0.9, height: 1.06, outfit: "vest", cloth: "#4f7f5e", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["scarf", "clipboard"], tempo: 1.05, bounce: 0.7, sway: 1.2 }),
 } satisfies Record<string, RabbitLook>;
 
 /** Quienes se encuentran al otro lado del arroyo y en el bosque antiguo. */
@@ -166,8 +191,8 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
   Bellota: look({ fur: "#a86f43", light: "#f4dcb9", mark: "#6e4426", marking: "blaze", ears: "half", eyes: "wide", brows: 1, girth: 0.98, outfit: "vest", cloth: "#5f7a4a", trim: "#f5d25a", head: "explorer", headColor: "#8a6b45", gear: ["satchel", "teeth"], tempo: 1.4, bounce: 1.4 }),
   Risco: look({ species: "goat", fur: "#d9d2c4", light: "#f7f2e8", mark: "#8a7a66", eyes: "sly", brows: 0, girth: 0.98, height: 1.08, legs: 0.07, outfit: "vest", cloth: "#b5523c", trim: "#f0d58c", pants: "#5b5348", head: "none", gear: ["scarf", "satchel"], tempo: 0.85, bounce: 0.8 }),
   Brinca: look({ species: "goat", fur: "#8d6a4c", light: "#ecd9bf", mark: "#4f3b2b", marking: "blaze", eyes: "lashes", girth: 0.92, height: 1.02, legs: 0.05, outfit: "sweater", cloth: "#4f8a8a", trim: "#f5e3b0", pants: "#6b5a44", gear: ["satchel"], tempo: 1.25, bounce: 1.4 }),
-  Presa: look({ species: "beaver", fur: "#7b4f34", light: "#dfb88c", mark: "#46301f", eyes: "lashes", girth: 1.08, height: 0.94, outfit: "coat", cloth: "#e9efe2", trim: "#6f9a5c", head: "leaf", headColor: "#6f9c4e", gear: ["glasses", "clipboard"], tempo: 0.9 }),
-  Dique: look({ species: "beaver", fur: "#96673f", light: "#ecca9f", mark: "#5a3b26", eyes: "round", brows: -1, girth: 1.14, height: 0.98, outfit: "coat", cloth: "#e9e6da", trim: "#5f86a0", head: "explorer", headColor: "#8a6b45", gear: ["glasses", "clipboard"], tempo: 0.95 }),
+  Presa: look({ species: "beaver", ...COATS.castor, eyes: "lashes", girth: 1.08, height: 0.94, outfit: "coat", cloth: "#e9efe2", trim: "#6f9a5c", head: "leaf", headColor: "#6f9c4e", gear: ["glasses", "clipboard"], tempo: 0.9 }),
+  Dique: look({ species: "beaver", ...COATS.castor, fur: "#7d5133", eyes: "round", brows: -1, girth: 1.14, height: 0.98, outfit: "coat", cloth: "#e9e6da", trim: "#5f86a0", head: "explorer", headColor: "#8a6b45", gear: ["glasses", "clipboard"], tempo: 0.95 }),
   Canelo: look({ species: "monkey", fur: "#7a5136", light: "#f3ddc0", mark: "#3a2a22", eyes: "wide", girth: 0.88, height: 0.96, outfit: "vest", cloth: "#d08a3c", trim: "#fff0d0", gear: ["camera"], tempo: 1.35, bounce: 1.3, sway: 1.5 }),
   Moka: look({ species: "monkey", fur: "#54382c", light: "#f0d3b4", mark: "#271c18", eyes: "lashes", girth: 0.86, height: 0.92, outfit: "vest", cloth: "#8b6fae", trim: "#f4e6f4", gear: ["camera", "scarf"], tempo: 1.15, bounce: 1.1, sway: 1.4 }),
 };
@@ -176,9 +201,9 @@ export const WILD_LOOKS: Record<string, RabbitLook> = {
 export const LAND_LOOKS: Record<string, RabbitLook> = {
   // La pandilla del agua: Charco y Remojo juegan en el centro.
   Charco: look({ fur: "#e8d3b0", light: "#fff6e4", mark: "#b88a5a", marking: "patch", ears: "half", eyes: "wide", brows: 1, girth: 1.02, height: 0.88, outfit: "stripes", cloth: "#5aa6d8", trim: "#fffaf0", head: "cap", headColor: "#e2543f", tempo: 1.2, bounce: 1.3 }),
-  Remojo: look({ species: "beaver", fur: "#8a5a3b", light: "#e6c49a", mark: "#4f3324", eyes: "round", brows: 1, girth: 1.12, height: 0.88, outfit: "overalls", cloth: "#7bc142", trim: "#ffe08a", head: "bandana", headColor: "#ffd24a", tempo: 1.1, bounce: 1.1 }),
+  Remojo: look({ species: "beaver", ...COATS.castor, fur: "#744a30", eyes: "round", brows: 1, girth: 1.12, height: 0.88, outfit: "overalls", cloth: "#7bc142", trim: "#ffe08a", head: "bandana", headColor: "#ffd24a", tempo: 1.1, bounce: 1.1 }),
   Gota: look({ species: "sheep", fur: "#fbf5ea", light: "#fffdf6", mark: "#cfc4b2", ears: "lop", eyes: "lashes", girth: 1.1, height: 0.88, outfit: "dress", cloth: "#f29ab0", trim: "#fff3ea", head: "bow", headColor: "#7fc4e0", tempo: 1.1, bounce: 1.1 }),
-  Chubasco: look({ species: "cat", fur: "#8d939c", light: "#e8ebef", mark: "#5d636d", eyes: "sly", brows: 1, girth: 0.96, height: 0.9, outfit: "sweater", cloth: "#f2c33c", trim: "#4a5a6a", head: "beanie", headColor: "#4a5a6a", tempo: 1.25 }),
+  Chubasco: look({ species: "cat", ...COATS.andino, eyes: "sly", brows: 1, girth: 0.96, height: 0.9, outfit: "sweater", cloth: "#f2c33c", trim: "#4a5a6a", head: "beanie", headColor: "#4a5a6a", tempo: 1.25 }),
   Parra: look({ fur: "#d8c3dc", light: "#fbf3fb", mark: "#8f6aa0", earTips: true, ears: "long", eyes: "lashes", girth: 0.98, height: 1.04, outfit: "dress", cloth: "#7a4f6a", trim: "#f0d9a8", head: "straw", headColor: "#dcb964", gear: ["satchel"], tempo: 0.8 }),
   Corcho: look({ fur: "#8a6a50", light: "#e9d5bb", mark: "#5b4231", marking: "socks", ears: "lop", eyes: "sleepy", brows: 0, girth: 1.14, height: 0.96, outfit: "apron", cloth: "#6b3f52", trim: "#f0d9a8", head: "beret", headColor: "#5d6c3c", gear: ["mug"], tempo: 0.65, bounce: 0.6 }),
   Cazuela: look({ fur: "#f0dcc0", light: "#fffaf0", mark: "#c98f5e", marking: "patch", ears: "half", eyes: "happy", girth: 1.16, height: 1, outfit: "chef", cloth: "#fffaf0", trim: "#d9573f", head: "bandana", headColor: "#d9573f", gear: ["ladle"], tempo: 0.95 }),
@@ -196,7 +221,7 @@ export const LAND_LOOKS: Record<string, RabbitLook> = {
 };
 
 /** Flora: rosada, con vestido claro y flores por todas partes. */
-export const FLORA_LOOK = look({ fur: "#f3b3c1", light: "#fff1f1", mark: "#dd8ba0", earTips: true, ears: "long", eyes: "lashes", girth: 0.94, height: 1.05, outfit: "dress", cloth: "#fff6ec", trim: "#f5b8a8", head: "flower", headColor: "#f7c64f", gear: ["freckles"], tempo: 1, bounce: 1.05, sway: 1.3 });
+export const FLORA_LOOK = look({ ...COATS.conejo, fur: "#c8a88a", earTips: true, ears: "long", eyes: "lashes", girth: 0.94, height: 1.05, outfit: "dress", cloth: "#fff6ec", trim: "#f5b8a8", head: "flower", headColor: "#f7c64f", gear: ["freckles"], tempo: 1, bounce: 1.05, sway: 1.3 });
 export const FLORA_GARDEN = look({ ...FLORA_LOOK, outfit: "overalls", cloth: "#9cc4a4", trim: "#fff3da", head: "straw", headColor: "#e8c878" });
 
 /**

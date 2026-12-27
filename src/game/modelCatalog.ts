@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Builder } from "./builder";
+import { createFauna, FAUNA, poseFauna } from "./chileFauna";
 import { CABIN_FURNITURE_KINDS, FURNITURE_LABELS } from "./furnitureLabels";
 import { buildFurniture } from "./furniture";
 import { FUTURE_CAST } from "./futureCast";
@@ -106,6 +107,16 @@ export function modelCatalog(): CatalogGroup[] {
       critter("momo-zorro", "Momo de Nickolai", "Disfraz de cartulina", COSPLAY_LOOKS.fox, "overol"),
       critter("momo-conejo", "Momo de Científico", "Profe suplente", COSPLAY_LOOKS.scientist),
     ] },
+    { id: "fauna", label: "Fauna de Chile", items: FAUNA.map((kind): CatalogItem => ({
+      id: `fauna-${kind.id}`, name: kind.name, note: `${kind.latin}. ${kind.fact}`, actions: kind.pace ? ["idle", "walk", "run"] : ["idle"],
+      build: (mobile) => {
+        const rig = createFauna(kind.id, mobile);
+        // Todos caben en la misma vitrina, del degú al huemul.
+        const box = new THREE.Box3().setFromObject(rig.root);
+        rig.root.scale.setScalar(1.15 / Math.max(0.3, box.max.y, (box.max.z - box.min.z) * 0.85));
+        return { object: rig.root, update: (action, t) => poseFauna(rig, action === "run" ? t * 1.5 : t, SPEED[action] ? 1 : 0), dispose: rig.dispose };
+      },
+    })) },
     { id: "wild", label: "Sendero y bosque antiguo", items: Object.entries({ ...TRAIL_FOLK, ...ANCIENT_FOLK }).map(([name, { job }]) => critter(`salvaje-${name}`, name, job, WILD_LOOKS[name])) },
     { id: "objects", label: "Oficina y casona", items: pieces.filter((f) => home.has(f.kind)).map(furniture) },
     { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind) && !f.id.startsWith("gas-")).map(furniture) },

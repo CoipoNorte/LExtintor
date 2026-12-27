@@ -73,6 +73,11 @@ function addFace(add: Add, eye: Add, fine: Add, l: RabbitLook) {
       add(sphere, l.mark, [-0.12, 0.785, 0.04], [0.075, 0.056, 0.075]);
       add(sphere, l.mark, [0.15, 0.7, -0.07], [0.09, 0.085, 0.1]);
     }
+    if (l.native) {
+      // Conejo silvestre: nuca entrecana y aro claro en los ojos.
+      add(round, l.native.coat, [0, 0.715, -0.045], [0.21, 0.165, 0.172]);
+      for (const sx of [-1, 1]) add(sphere, l.light, [sx * at.x, at.y, skin(at.x, at.y) - 0.014], [0.046, 0.054, 0.018], [0, sx * 0.42, 0]);
+    }
     // Hociquito partido: lo justo para que se lea como conejo.
     if (l.outfit !== "sheet") for (const sx of [-1, 1]) add(sphere, l.light, [sx * 0.026, 0.614, 0.192], [0.036, 0.026, 0.028]);
     if (l.outfit !== "sheet") fine(dot, NOSE, [0, 0.64, 0.222], [0.018, 0.013, 0.01]);

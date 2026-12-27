@@ -36,10 +36,19 @@ Exterior, misión, reparación, tres plantas, ventanas y muebles (`home.ts`, `ho
 - [ ] Colocar, girar y guardar muebles con los dedos en el iPad y con mando.
 - [ ] Ideas: visitas de los vecinos a la cabaña y luces por la noche.
 
-## 0.66 en adelante: fauna chilena
+## 0.66: fauna chilena (hecho, falta verla entera a mano)
 
-- [ ] Modelos nuevos: choique, coipo, chinchilla, llama, lobo marino, gato andino, zorro chilla, cóndor, pingüino, chungungo, degú, culpeo, águila, puma, lechuza, quique, carpintero negro, colocolo, rana, zorrillo (chingue), güiña, nutria (huillín), martín pescador, monito del monte, pudú, zorro de Darwin, cisne de cuello negro, huemul y elefante marino. («Dengu» se entiende como degú.)
-- [ ] Los que ya hay y coinciden con fauna de Chile (conejos, zorros, castores…): retocar colores y rasgos. El modelo actual queda como traje y el nuevo pasa a ser su traje principal.
+Los 29 animales (`chileFauna.ts`), repartidos por mapas y con su álbum (`faunaLife.ts`). Nickolai es culpeo, Anya chilla, Pepino zorro de Darwin, Canela güiña, Totora colocolo, Chubasco gato andino, los castores llevan los dientes naranjos, y Flora y el Científico son conejos silvestres. El aspecto anterior de los jugables es su traje «clásico». Completar el álbum da a Momo el pelaje de degú.
+- [ ] Vistos en el juego: Forestal, Pradera y Fundidora. Falta mirar los del bosque antiguo, Gasolinera, Cocina y Centro de datos.
+- [ ] Rendimiento en el iPad con los animales a la vista.
+
+## 0.67: remates
+
+- [ ] Fiesta y cartel en el Forestal al salvar el bosque.
+- [ ] La protección de la Fundidora se ve puesta en el personaje.
+- [ ] Caras casi juntas que parpadean: piso de la cabaña, surtidores, congelador y horno de leña.
+- [ ] La cabaña propia: visitas de los vecinos y luces por la noche.
+- [ ] Repasar las pruebas de navegador que quedaron sin correr (`trail`, `wild`, `lands`, `gas`, `forest`).
 
 # Historia (base para los mapas nuevos)
 

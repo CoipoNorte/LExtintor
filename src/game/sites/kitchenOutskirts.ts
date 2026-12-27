@@ -1,4 +1,4 @@
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import type { Outskirts } from "./outskirts";
 
 /**
@@ -7,7 +7,7 @@ import type { Outskirts } from "./outskirts";
  * río que baja hasta la Caleta. Lo que sale de la cocina llega a todos ellos.
  */
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
-export const PEPINO_LOOK = look({ species: "fox", fur: "#e58a45", light: "#fff3e0", mark: "#5b3526", ears: "fox", eyes: "wide", girth: 0.92, height: 0.88, outfit: "apron", cloth: "#6fa04a", trim: "#fff6e4", head: "beret", headColor: "#fffaf0", gear: ["ladle"], tempo: 1.4, bounce: 1.3 });
+export const PEPINO_LOOK = look({ species: "fox", ...COATS.darwin, ears: "fox", eyes: "wide", girth: 0.92, height: 0.88, outfit: "apron", cloth: "#6fa04a", trim: "#fff6e4", head: "beret", headColor: "#fffaf0", gear: ["ladle"], tempo: 1.4, bounce: 1.3 });
 
 export const KITCHEN_OUT: Outskirts = {
   w: 108, d: 100, centerZ: 4, seed: 0xc0c1,

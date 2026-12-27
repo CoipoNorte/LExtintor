@@ -83,6 +83,8 @@ import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
+import { faunaKind, type FaunaKind } from "./chileFauna";
+import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { AncientSky } from "./ancientSky";
 import { CoinBag, fireCoins, paysCoins } from "./casino";
 import { CoinFx } from "./coinFx";
@@ -1295,6 +1297,8 @@ export class GameEngine {
     this.rangers = [];
     this.wild?.dispose();
     this.wild = null;
+    this.fauna?.dispose();
+    this.fauna = null;
     this.surfaces = null;
     if (this.reader) {
       this.actorsGroup.remove(this.reader.root);
@@ -1493,6 +1497,13 @@ export class GameEngine {
     const plot = scenario && place === "camp" ? level.furniture.find((f) => f.id === "forest-home") : undefined;
     if (plot) { this.house = new HomeHouse(b, plot, home.fixed); g.add(this.house.group); }
     this.colliders = levelColliders(level);
+    const ground = scenario && this.scenarioId ? faunaGround(level, this.scenarioId, () => this.colliders) : null;
+    const spots: FaunaSpot[] = ground ? faunaPlaces(this.scenarioId!, place, level).flatMap((p) => placeFauna(level, p, ground)) : [];
+    for (const { id, x, z } of spots) {
+      const { mode, room } = faunaKind(id);
+      // Postes, rocas y focas grandes no se atraviesan.
+      if (mode === "perch" || mode === "rest") { const size = mode === "rest" ? room * 1.1 : Math.min(0.7, room * 0.9); this.colliders.push({ x, z, w: size, d: size }); }
+    }
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
     this.stepY = this.stepV = 0;
     this.grounded = true;
@@ -1511,6 +1522,8 @@ export class GameEngine {
     }
     if (!this.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    // Después de fundir lo fijo: si no, se quedarían quietos y sin dibujar.
+    if (ground && spots.length) this.fauna = new FaunaLife({ group: this.levelGroup, mobile: this.mobile, player: this.player, blocked: ground.blocked, water: ground.water, observe: (kind) => this.observeFauna(kind) }, spots);
     const hall = place === "site" ? this.siteDef?.roof : undefined;
     const roofed = !scenario || cabin || !!hall;
     if (roofed) {
@@ -2194,6 +2207,20 @@ export class GameEngine {
       return { length: loop * Math.PI * 2, at: (d) => { const a = d / loop; return { x: x + Math.cos(a) * loop, z: z + Math.sin(a) * loop, facing: -a, width: r * 0.68 }; } };
     })];
     return wild ? ways(wild) : [CAMP_RIVER, ...brookStreams(), ...(meadow ? ways(meadow) : [])];
+  }
+
+  private fauna: FaunaLife | null = null;
+  private faunaBook = new FaunaBook();
+  /** Mirar un animal: su ficha, y si es nuevo, al álbum. */
+  private observeFauna(kind: FaunaKind) {
+    const { faunaBook: book } = this;
+    const fresh = book.add(kind.id);
+    if (this.camp) this.camp.comment(kind.name, kind.fact); else this.guide?.say(kind.name, kind.fact);
+    if (!fresh) return;
+    audio.sfx("pickup");
+    this.pay("mariquita", 2);
+    this.callbacks.onToast(`${kind.name}, al álbum. ${book.hint(this.scenarioId ? faunaPlaces(this.scenarioId, this.place, this.level) : [])}`, "good");
+    if (book.done) { this.burstConfetti(this.player.x, 1, this.player.z, 60); this.callbacks.onUnlock("degu"); }
   }
 
   private createWildlife(): Wildlife {
@@ -9174,6 +9201,7 @@ export class GameEngine {
     if (running) this.kids?.update(dt, this.npcs, (name) => this.scenarioWaveActive || this.dialogueNpc?.name === name || this.npcs.some((n) => n.name === name && this.attends(n)));
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
+    if (running) this.fauna?.update(dt, t);
     if (running) this.bloom?.update(dt);
     if (running && this.balls) {
       const kickers = [this.player, ...this.npcs.filter((n) => n.role === "nino" || n.role === "zorro")];
@@ -10225,7 +10253,7 @@ export class GameEngine {
     const hop = this.leapSpot();
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
-    for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
+    for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? []), ...(this.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
