@@ -76,13 +76,14 @@ import { loadField } from "./fieldSave";
 import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
 import { DECOR, findDecor, home, HOME_FLOORS, HOME_MAIN, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
-import { HomeHouse, PIECE_COUNT, popAt } from "./homeHouse";
-import { fits, HOME_PLANS } from "./homeLevel";
+import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
+import { fits, HOME_GUEST_SPOT, HOME_PLANS, homeGuest } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
 import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
+import { ForestParty, partyPosts, partySpot } from "./forestParty";
 import { faunaKind, type FaunaKind } from "./chileFauna";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { AncientSky } from "./ancientSky";
@@ -1299,6 +1300,8 @@ export class GameEngine {
     this.wild = null;
     this.fauna?.dispose();
     this.fauna = null;
+    this.party?.dispose();
+    this.party = null;
     this.surfaces = null;
     if (this.reader) {
       this.actorsGroup.remove(this.reader.root);
@@ -1498,6 +1501,9 @@ export class GameEngine {
     if (plot) { this.house = new HomeHouse(b, plot, home.fixed); g.add(this.house.group); }
     this.colliders = levelColliders(level);
     const ground = scenario && this.scenarioId ? faunaGround(level, this.scenarioId, () => this.colliders) : null;
+    // Fiesta en el campamento desde que se publican las pruebas contra Nube Oscura.
+    const feast = ground && place === "camp" && this.proofs.stage ? partySpot(ground) : null;
+    if (feast && ground) { ground.busy.push(feast); for (const p of partyPosts(feast)) this.colliders.push({ ...p, w: 0.2, d: 0.2 }); }
     const spots: FaunaSpot[] = ground ? faunaPlaces(this.scenarioId!, place, level).flatMap((p) => placeFauna(level, p, ground)) : [];
     for (const { id, x, z } of spots) {
       const { mode, room } = faunaKind(id);
@@ -1522,6 +1528,10 @@ export class GameEngine {
     }
     if (!this.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    if (feast) {
+      this.party = new ForestParty(b, this.levelGroup, feast);
+      if (this.proofs.stage === 1) this.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");
+    }
     // Después de fundir lo fijo: si no, se quedarían quietos y sin dibujar.
     if (ground && spots.length) this.fauna = new FaunaLife({ group: this.levelGroup, mobile: this.mobile, player: this.player, blocked: ground.blocked, water: ground.water, observe: (kind) => this.observeFauna(kind) }, spots);
     const hall = place === "site" ? this.siteDef?.roof : undefined;
@@ -2209,6 +2219,17 @@ export class GameEngine {
     return wild ? ways(wild) : [CAMP_RIVER, ...brookStreams(), ...(meadow ? ways(meadow) : [])];
   }
 
+  private party: ForestParty | null = null;
+  /** De noche, la cabaña arreglada tiene luz en las ventanas; dentro, brillan las lámparas. */
+  private lightHome(t: number) {
+    if (!this.night || !home.fixed) return;
+    const plot = this.place === "camp" ? this.level.furniture.find((f) => f.id === "forest-home") : undefined;
+    if (plot) {
+      const [cos, sin] = [Math.cos(plot.rot), Math.sin(plot.rot)];
+      for (const [i, [x, y, z]] of HOUSE_WINDOWS.entries()) this.fx.glow(plot.x + x * cos + z * sin, y, plot.z - x * sin + z * cos, 1.15, 0.42 + Math.sin(t * 1.4 + i * 2) * 0.05);
+    }
+    if ((this.level.lodge ?? 0) >= HOME_MAIN) for (const f of this.level.furniture) if (f.kind === "lamp" || f.kind === "fireplace") this.fx.glow(f.x, f.kind === "lamp" ? f.h * 0.9 : 0.5, f.z, 2.4, 0.3 + Math.sin(t * 2 + f.x) * 0.04);
+  }
   private fauna: FaunaLife | null = null;
   private faunaBook = new FaunaBook();
   /** Mirar un animal: su ficha, y si es nuevo, al álbum. */
@@ -3714,6 +3735,12 @@ export class GameEngine {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (def && this.level.lodge !== undefined) {
       for (const folk of LODGE_FOLK[this.level.lodge] ?? []) this.spawnLander({ ...folk, radius: 0 });
+      const guest = this.level.lodge === HOME_MAIN && home.fixed ? homeGuest(Date.now() / 60000) : null;
+      const seat = guest && this.nav?.nearestFree(HOME_GUEST_SPOT.x, HOME_GUEST_SPOT.z);
+      if (guest && seat) {
+        this.spawnLander({ ...guest, ...seat, radius: 0 });
+        this.npcs[this.npcs.length - 1].lines = guest.lines;
+      }
       return;
     }
     if (def && this.place === "tent") {
@@ -5295,6 +5322,8 @@ export class GameEngine {
 
   /** Quien ofrece algo más que charla en las afueras. */
   private talkToLander(npc: GameNpc): boolean {
+    // De visita en la cabaña no vienen a trabajar: solo charlan.
+    if ((this.level.lodge ?? 0) >= HOME_MAIN) return false;
     const { larder } = this;
     const chat = { id: "wild-chat", label: "Cuéntame algo" };
     const bye = { id: "close", label: "¡Hasta luego!" };
@@ -5592,7 +5621,7 @@ export class GameEngine {
     const say = (text: string) => this.openScenarioDialogue(npc, npc.name, text);
     if (id === "ask") say(`${proofs.found.size ? "Vas bien. " : "Nube Oscura quiere talar el Forestal para poner otro centro como este. Con cinco pruebas, no podrá. "}${proofs.missing?.hint ?? ""}`);
     else if (id === "give" && proofs.full && !proofs.stage) { proofs.tell(1); this.cheer = 2; audio.sfx("clear"); say(PROOF_TALK.give); this.pay("chip", 6); }
-    else if (id === "lola" && proofs.stage === 1) { proofs.tell(2); this.cheer = 2; audio.sfx("rescue"); say(PROOF_TALK.lola); this.pay("caracol", 6); }
+    else if (id === "lola" && proofs.stage === 1) { proofs.tell(2); this.cheer = 2; audio.sfx("rescue"); say(PROOF_TALK.lola); this.pay("caracol", 6); for (const p of [npc, this.party?.at]) if (p) this.burstConfetti(p.x, 1.4, p.z, 70); }
     else say(PROOF_TALK.after);
   }
 
@@ -9202,6 +9231,8 @@ export class GameEngine {
     if (this.place === "tent" && this.camp && this.quests.save.told) this.fx.glow(FLORA_ALTAR.x, 1, FLORA_ALTAR.z - 0.3, 2.6, 0.2 + Math.sin(t * 1.6) * 0.05);
     if (running) this.wild?.update(dt, t);
     if (running) this.fauna?.update(dt, t);
+    this.party?.update(t, (x, y, z, size, alpha) => this.fx.glow(x, y, z, size, alpha));
+    this.lightHome(t);
     if (running) this.bloom?.update(dt);
     if (running && this.balls) {
       const kickers = [this.player, ...this.npcs.filter((n) => n.role === "nino" || n.role === "zorro")];

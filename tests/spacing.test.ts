@@ -43,7 +43,7 @@ for (const id of ["gasolinera", "cocina", "servidores", "fundidora"] as const) i
 
 it("cada respuesta lleva su tipo, lo mismo se llama igual y la salida va al final", () => {
   expect(["mate-join", "buddy-go", "fox-help"].map(optionKind)).toEqual(["join", "join", "join"]);
-  expect(["shop:pin", "buy:x", "play:bees", "duel:1", "care:gas", "train:A", "ext:ABC", "do:douse-1", "intro:again", "wild-chat"].map(optionKind))
+  expect(["shop:pin", "buy:x", "play:bees", "duel:1", "care:gas", "train:A", "ext:ABC", "do:douse-1", "intro:again", "nature-menu"].map(optionKind))
     .toEqual(["shop", "buy", "play", "play", "task", "train", "gear", "fire", "help", "chat"]);
   const dressed = dressOptions([{ id: "close", label: "¡Adiós!" }, { id: "wild-chat", label: "Hablar" }, { id: "buddy-go", label: "¿Damos un paseo?" }, { id: "play:bees", label: "Abejas" }]);
   expect(dressed.map((o) => o.label)).toEqual(["Abejas", "Acompáñame", "Charlar", "¡Adiós!"]);

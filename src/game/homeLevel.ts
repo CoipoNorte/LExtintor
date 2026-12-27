@@ -44,6 +44,16 @@ export const HOME_PLANS: Record<HomeFloor, Plan> = {
     windows: [], box: { x: -3.8, z: 2.8 }, palette: ["#8f8b80", "#6e6a62", "#a08d74"],
   },
 };
+/** Vecinos que se pasan por la cabaña ya arreglada. Uno cada rato, y a veces nadie. */
+const GUESTS: ReadonlyArray<{ name: string; job: string; scale?: number; lines: string[] } | null> = [
+  { name: "Membrillo", job: "De visita, con fruta", lines: ["¡Qué bien ha quedado! Te traía ciruelas. Lila me ha encontrado por el camino, así que te traigo saludos.", "Yo vi esta casa cuando no tenía ni techo. Ahora tiene techo y alguien dentro. Es mejor así."] },
+  null,
+  { name: "Lila", job: "De visita, por si hay merienda", scale: 0.6, lines: ["He olido galletas. ¿No hay galletas? Entonces he olido mal, pero me quedo.", "Si pones una alfombra, me tumbo. Si pones dos, invito a Garbanzo."] },
+  { name: "Terrón", job: "De visita, con barro en las botas", lines: ["Me he limpiado las patas. Las cuatro. Bueno, las dos que pisan.", "Ese subterráneo es perfecto para guardar zanahorias. O para esconderse de ellas."] },
+  { name: "Botón", job: "De visita, sin el arco", scale: 0.6, lines: ["El arco lo he dejado fuera. Anya dice que dentro de las casas no se apunta a nada.", "¿Dónde está el extintor? En mi casa está junto a la puerta. Con la aguja en verde. La miro todos los días."] },
+];
+export const HOME_GUEST_SPOT = { x: 3.4, z: 2 };
+export const homeGuest = (minutes: number) => GUESTS[Math.floor(minutes / 8) % GUESTS.length];
 /** Sitio que hay que dejar libre: puertas, escaleras y la caja. */
 export function homeKeep(floor: HomeFloor): Array<{ x: number; z: number; w: number; d: number }> {
   const plan = HOME_PLANS[floor];

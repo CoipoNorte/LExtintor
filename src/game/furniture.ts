@@ -1,3 +1,4 @@
+import { unglue } from "./unglue";
 import { HOME_FURNITURE } from "./homeFurniture";
 import { archDeck, ROPE_RAMP, ropeDeck } from "./surfaces";
 import * as THREE from "three";
@@ -26,6 +27,11 @@ export const FLORAL = 5;
 export const CABIN_NOOK = { w: 1.4, d: 1.35 };
 
 export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed = 0) {
+  const from = parent.children.length;
+  makeFurniture(b, parent, f, seed);
+  for (const group of parent.children.slice(from)) unglue(group);
+}
+function makeFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed: number) {
   const g = new THREE.Group();
   g.position.set(f.x, f.elevation ?? 0, f.z);
   g.rotation.y = f.rot;
@@ -1017,9 +1023,9 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
       body.scale.set(w * 0.98, 0.42, f.d);
       const line = b.sphere(g, 0, 0.27, 0, 0.5, trim);
       line.scale.set(w * 0.99, 0.13, f.d * 1.02);
-      const inside = b.sphere(g, 0, 0.36, 0, 0.5, "#8a5f3d");
+      const inside = b.sphere(g, 0, 0.37, 0, 0.5, "#8a5f3d");
       inside.scale.set(w * 0.86, 0.1, f.d * 0.8);
-      const floor = b.sphere(g, 0, 0.385, 0, 0.5, "#5a3d28");
+      const floor = b.sphere(g, 0, 0.392, 0, 0.5, "#5a3d28");
       floor.scale.set(w * 0.76, 0.07, f.d * 0.64);
       for (const s of [-1, 1]) {
         b.taper(g, s * w * 0.455, 0.37, 0, 0.1, 0.035, 0.34, hull, 8).rotation.z = -s * 0.42;

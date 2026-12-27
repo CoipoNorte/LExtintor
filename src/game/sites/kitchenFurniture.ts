@@ -49,7 +49,7 @@ export const KITCHEN_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
   },
   woodoven: (b, g, f) => {
     b.soft(g, 0, 0.4, 0, f.w, 0.8, f.d, "#b98a62", 0.06);
-    for (let i = 0; i < 4; i++) b.cylinder(g, (i - 1.5) * 0.24, 0.24, f.d * 0.42, 0.09, 0.3, WOOD).rotation.x = Q;
+    for (let i = 0; i < 4; i++) b.cylinder(g, (i - 1.5) * 0.24, 0.24, f.d * 0.43, 0.09, 0.3, WOOD).rotation.x = Q;
     b.sphere(g, 0, 0.8, 0, f.w * 0.48, "#d9b48a", 0.95);
     b.hoop(g, 0, 0.86, f.d * 0.44, 0.36, 0.08, RED, Math.PI);
     b.soft(g, 0, 0.98, f.d * 0.4, 0.62, 0.34, 0.12, "#3a201a", 0.1);

@@ -230,7 +230,7 @@ const forgefront: Build = (b, g, f) => {
   // Reloj de engranajes: uno grande, y el pequeño que lo mueve.
   const gear = (p: THREE.Object3D, r: number, n: number, color: string) => { b.cylinder(p, 0, 0, 0, r, 0.18, color).rotation.x = Math.PI / 2; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; b.box(p, Math.cos(a) * r, Math.sin(a) * r, 0, r * 0.3, r * 0.24, 0.18, color).rotation.z = a; } };
   moving(g, 0, high + 1.4, z + 0.1, { spin: 0.25 }, (p) => gear(p, 1.2, 12, "#d8a23c")); b.cylinder(g, 0, high + 1.4, z + 0.22, 0.86, 0.06, "#fff6e0").rotation.x = Math.PI / 2;
-  b.box(g, 0, high + 1.62, z + 0.28, 0.08, 0.5, 0.03, "#3a3034", false); b.box(g, 0.2, high + 1.4, z + 0.28, 0.42, 0.08, 0.03, "#3a3034", false); moving(g, 1.68, high + 0.78, z + 0.1, { spin: -0.5 }, (p) => gear(p, 0.58, 7, "#b5663a"));
+  b.box(g, 0, high + 1.62, z + 0.28, 0.08, 0.5, 0.03, "#3a3034", false); b.box(g, 0.2, high + 1.4, z + 0.28, 0.42, 0.08, 0.03, "#3a3034", false); moving(g, 1.68, high + 0.78, z + 0.07, { spin: -0.5 }, (p) => gear(p, 0.58, 7, "#b5663a"));
 };
 
 /** Farola: de calle, de papel, de fibra o de forja. */

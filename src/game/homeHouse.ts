@@ -113,6 +113,9 @@ export const WORKS = { span: 11, first: 2.2, gap: 0.85, pop: 0.55 };
 export const popAt = (i: number) => WORKS.first + i * WORKS.gap;
 export const PIECE_COUNT = PIECES.length;
 
+/** Centro de cada ventana de la fachada, para encenderlas de noche. */
+export const HOUSE_WINDOWS: ReadonlyArray<readonly [number, number, number]> = [-1, 1].flatMap((s) => [[s * 1.15, 0.98, F + 0.2], [s * 0.85, MID + 0.78, F + 0.2]] as const);
+
 export class HomeHouse {
   readonly group = new THREE.Group();
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });

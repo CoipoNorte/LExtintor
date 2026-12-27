@@ -14,6 +14,8 @@ export const OPTION_NAMES: Record<OptionKind, string> = {
 /** Por identificador: manda la primera regla que encaja. */
 const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^(close|wave-no|act-no|tower-down)$/, "close"],
+  [/^nature-menu$/, "chat"],
+  [/^photo-menu$/, "task"],
   [/-menu$|-back$/, "back"],
   [/^(mate-join|buddy-go|fox-help|act-guest)$/, "join"],
   [/^(mate-bye|buddy-bye|fox-bye|(flora|photo|bug)-stop)$/, "bye"],

@@ -35,7 +35,7 @@ export interface FaunaGround {
   /** Metros hasta el agua; negativo si ya se está dentro. */
   water: (x: number, z: number) => number;
   /** Gente, puertas y cosas que se usan: ahí no se ponen. */
-  busy: ReadonlyArray<{ x: number; z: number }>;
+  busy: Array<{ x: number; z: number }>;
 }
 
 /** Sitio de cada animal: junto a un camino, con hueco libre y siempre el mismo. */

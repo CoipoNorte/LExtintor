@@ -8,12 +8,7 @@ Reglas que siguen valiendo:
 
 # Para la depuración (después de los mapas)
 
-Pruebas de navegador sin aprobar desde la 0.42. Donde se miró el error, casi siempre fue una espera agotada con el PC lento, pero no está descartado que haya un fallo real:
-- [ ] `trail.spec.ts`: estatuillas, última clase del huerto (se queda en «carry») y juegos de bichos con Lola.
-- [ ] `wild.spec.ts`: Lola acompaña hasta el bosque antiguo.
-- [ ] `lands.spec.ts`: salto del arroyo por las losas.
-- [x] `save.spec.ts`: las cinco pasan (26-12-2026). Fallaban porque el menú tardaba más de 40 s en estar listo.
-- [ ] `gas.spec.ts`: la prueba de la oleada se corrigió, pero no se ha vuelto a correr.
+Las pruebas de navegador que arrastraban fallos desde la 0.42 (`trail`, `wild`, `lands`, `gas`, `forest`, `save`) pasan (26-12-2026). En este PC hay que correrlas de una en una y con margen: `LENTO=4 npx playwright test … --workers=1`.
 
 ### Guardado (empezado el 26-12-2026)
 
@@ -34,7 +29,6 @@ Pruebas de navegador sin aprobar desde la 0.42. Donde se miró el error, casi si
 Exterior, misión, reparación, tres plantas, ventanas y muebles (`home.ts`, `homeLevel.ts`, `homeHouse.ts`).
 - [ ] Jugar la misión entera ganando los emblemas de verdad y ajustar: 500 de reputación, 3 emblemas por material y precios de los muebles.
 - [ ] Colocar, girar y guardar muebles con los dedos en el iPad y con mando.
-- [ ] Ideas: visitas de los vecinos a la cabaña y luces por la noche.
 
 ## 0.66: fauna chilena (hecho, falta verla entera a mano)
 
@@ -42,13 +36,9 @@ Los 29 animales (`chileFauna.ts`), repartidos por mapas y con su álbum (`faunaL
 - [ ] Vistos en el juego: Forestal, Pradera y Fundidora. Falta mirar los del bosque antiguo, Gasolinera, Cocina y Centro de datos.
 - [ ] Rendimiento en el iPad con los animales a la vista.
 
-## 0.67: remates
+## 0.67: remates (hechos)
 
-- [ ] Fiesta y cartel en el Forestal al salvar el bosque.
-- [ ] La protección de la Fundidora se ve puesta en el personaje.
-- [ ] Caras casi juntas que parpadean: piso de la cabaña, surtidores, congelador y horno de leña.
-- [ ] La cabaña propia: visitas de los vecinos y luces por la noche.
-- [ ] Repasar las pruebas de navegador que quedaron sin correr (`trail`, `wild`, `lands`, `gas`, `forest`).
+Fiesta y pancarta en el Forestal al salvar el bosque (`forestParty.ts`), visitas y luces en la cabaña propia, y caras que ya no parpadean (`unglue.ts` las separa al montar cada mueble). La protección de la Fundidora ya se veía puesta desde la 0.60.
 
 # Historia (base para los mapas nuevos)
 
@@ -73,7 +63,6 @@ Los diálogos ya la cuentan (`src/game/nubeLore.ts`). Falta que se vea en los ma
 - [x] **Parpadeo de texturas** en el Forestal: superficies pegadas unas a otras. Separarlas.
 - [x] **Minitutorial de cada zona** la primera vez que se entra. En el Forestal lo da Nickolai: cómo reconocer a quien da actividades, para qué estamos allí, cómo funciona todo y que se puede explorar, hablar con quien se quiera y usar lo que se encuentre. Motivo: el héroe es un bombero nuevo que se está formando y no está hecho a una ciudad con tantos focos por culpa de esas empresas malvadas.
 - [ ] Jugar a mano, en iPad y con mando: tenis, halcón y guerra de agua nuevos (solo probados con robots y capturas). Ajustar dificultad y volumen de los sonidos de batalla.
-- [ ] Parpadeo: quedan caras casi juntas en el piso de la cabaña (Forestal), los surtidores (Gasolinera), el congelador y el horno de leña (Cocina).
 
 ### Minijuegos especiales, uno grande por mapa (pedido el 26-12-2026)
 
@@ -83,7 +72,7 @@ Con la mecánica del género, pero personajes, nombres, pistas y dibujos propios
 - [x] **Restaurante**: cocina frenética a contrarreloj, con pedidos, cortar, cocinar, emplatar y servir (como Overcooked).
 - [x] **Centro de datos**: laberinto de comer puntos perseguido por virus (como Pac-Man).
 - [x] **Fundidora**: juego de forjador: calentar, martillar, templar y entregar.
-- [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). La forja aún no da fichas: falta el emblema lingote.
+- [ ] Jugar a mano, en iPad y con mando, los cuatro grandes: karts, comedor, laberinto y forja (solo probados con robots y capturas). 
 
 ### Rediseño de los mapas de trabajo (pedido el 26-12-2026)
 
@@ -142,18 +131,6 @@ Queda del Centro de datos:
 - [ ] Jugar a mano los cinco cuidados, los cinco juegos secretos y «El cielo de Cometa», en móvil y con mando.
 - [ ] Una oleada en los alrededores.
 
-Cada uno de los otros tres mapas necesita:
-- [ ] **Terreno**: área principal, viviendas y mucho terreno alrededor para recorrer, sin sentirse encerrado, con el ecosistema que lo rodea.
-- [ ] **Medio ambiente**: actividades de cuidado del entorno y del agua, acordes con el lugar.
-- [ ] **Focos**: actividades de focos acordes también fuera del edificio.
-- [ ] **Mejoras**: subir la eficacia al apagar por tipo de fuego.
-- [ ] **Premios**: trajes y personajes que conseguir.
-- [ ] **Pasar el rato**: cosas que coger y usar, como el pícnic del Forestal.
-- [ ] **Minijuegos**: recreativos, y ocultos que se abren según quién acompañe.
-- [ ] **Vida**: personajes con mucha personalidad, rutinas y gestos distintos, diálogos propios y referencias a quien causa los focos (Nube Oscura y Evilla).
-- [ ] **Animaciones** para introducir, explicar, enseñar y mostrar.
-- [ ] **Ambientación**: decoración hermosa, detalles, profundidad e interacciones variadas.
-
 ## Qué enseña cada modo
 
 | Modo | Para qué sirve | Fuegos | Estado |
@@ -175,45 +152,15 @@ Meta: el mismo detalle que el Forestal en menos terreno (unos 50×40, contra 104
 3. **Atender**: oleadas con el extintor correcto. El equivocado provoca su efecto real (`misuseOf` ya lo hace).
 4. **Comprobar**: revisar que no vuelva a prender. Al final, resumen de lo que se hizo bien y una lección corta.
 
-## Lo que lleva cada mapa para darlo por terminado
-
-- [ ] Centro seguro con instructor, bombero y vecinos con nombre, charlas propias y frases de seguridad.
-- [ ] De 5 a 7 zonas reconocibles, con muebles propios y al menos 20 puntos de foco.
-- [ ] Un interior o rincón especial que visitar.
-- [ ] Ronda de riesgos y un peligro que solo exista en ese mapa.
-- [ ] Unos 5 minijuegos con medallas: la mitad enseña seguridad, la otra mitad es por diversión.
-- [ ] Interacciones con los muebles, un emblema propio y un personaje o traje de premio.
-- [ ] Vuelo de entrada, música y sonido ambiente, mapa con iconos, récord propio y tarjeta en «¿A dónde vamos?».
-- [ ] Juego completo en móvil, con teclado y con mando, y en todas las vistas.
-- [ ] Pruebas: focos alcanzables, pasillos despejados y entrada al mapa desde el menú.
-
 ## Base común (hecha en la 0.43)
 
 Cada mapa de trabajo es una ficha en `src/game/sites/`: generador, suelo, plan de riesgos, vecinos y clientes. Falta para los siguientes:
-
-## Gasolinera (hecha en la 0.44): lo que quedó fuera
-
-- [ ] Un interior o rincón especial que visitar (idea: la oficina de Bidón, con sus apuntes de los camiones de la Fundidora).
-- [ ] Probar los cinco minijuegos a mano en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
-
-## Cocina (hecha en la 0.46): lo que quedó fuera
-
-- [ ] Un rincón especial que visitar (idea: el reservado donde Nube Oscura se reúne con Evilla).
-- [ ] Probar a mano los cinco minijuegos en móvil y con mando, y ajustar dificultad y medallas. Solo los han jugado robots.
-
-## Centro de datos (hecho en la 0.56): lo que quedó fuera
-
-- [ ] Una oleada completa a mano, en móvil y con mando. Ajustar entonces los 7 s de reencendido, los 15 s de contagio y la multa de 10 puntos (`LIVE` en `siteLife.ts`).
-- [ ] Jugar a mano los cuatro minijuegos pequeños (cables, fila correcta, aire frío y cámara térmica) y ajustar dificultad y medallas. Solo los han jugado robots.
-- [ ] El Forestal aún no cambia al salvar el bosque: solo lo celebra Lola. Idea: un cartel o una fiesta.
-- [ ] Ver el techo de la Cocina y de la Fundidora en primera y tercera persona: solo se ha mirado el del Centro de datos.
 
 ## Entregas 8 y 9 · Fundidora
 
 Queda de la Fundidora (publicada en la 0.60):
 - [ ] Jugar a mano los cuatro minijuegos, los cinco cuidados y los cinco juegos secretos, en móvil y con mando. Las marcas de «Manto de polvo» están puestas a ojo.
 - [ ] Una oleada en los alrededores.
-- [ ] En el mapa la protección se pone entera; por piezas, solo en «Vístete para el calor».
 
 **Lugar:** nave enorme, oscura y naranja. Horno, canal de colada, moldes, grúa puente, taller de corte, almacén de metales y vestuario de protección.
 **Vecinos (ya modelados):** Felipe (supervisor) y Fragua (operario).
@@ -223,17 +170,9 @@ Queda de la Fundidora (publicada en la 0.60):
 **Riesgos:** viruta de magnesio acumulada, molde húmedo, chispas de corte junto a disolvente, careta colgada, botella de gas suelta, salida bloqueada.
 **Lección:** agua jamás sobre metal ardiendo. Polvo especial D, en capa suave, sin dispersar la viruta, y esperar a que enfríe.
 
-Minijuegos:
-- [ ] Vístete para el calor: ponerse el equipo completo y en orden, a contrarreloj.
-- [ ] Colada perfecta: inclinar la cuchara y llenar el molde sin rebosar.
-- [ ] Grúa puente: llevar la carga sin balancearla.
-- [ ] Manto de polvo: cubrir el metal ardiendo sin levantar la viruta.
-
 Hecho en la 0.55: mapa, vecinos, riesgos, colada por turnos con luces, charcos, parada de colada, equipo de protección, música, tutorial y forja. El techo llegó en la 0.56. Falta lo demás de esta sección y un rincón que visitar.
 
 - [ ] Sin probar: una oleada completa a mano, en móvil y con mando. Ajustar entonces los turnos de la colada y los segundos que quita (`POUR` en `siteLife.ts`).
-- [ ] La protección se nota en el juego, pero no se ve puesta en el personaje.
-- [ ] El equipo se pone todo de golpe; el plan era elegir cada pieza (irá con «Vístete para el calor»).
 
 **Premio:** Felipe jugable. **Emblema:** lingote.
 

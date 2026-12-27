@@ -23,6 +23,7 @@ export class Builder {
 
   /** `fine`: curvas más lisas, para los minijuegos, que se ven de muy cerca. */
   constructor(mobile: boolean, readonly fine = false) {
+    this.unitBox.userData.flat = true;
     this.mobile = mobile;
     const n = !fine ? 14 : mobile ? 20 : 28;
     this.unitSphere = new THREE.SphereGeometry(0.5, n, fine ? Math.round(n * 0.7) : 10);
@@ -147,6 +148,7 @@ export class Builder {
       const raw = new RoundedBoxGeometry(w, h, d, this.fine ? 3 : 1, r);
       raw.deleteAttribute("uv");
       const indexed = mergeVertices(raw);
+      indexed.userData.flat = true;
       raw.dispose();
       return indexed;
     });

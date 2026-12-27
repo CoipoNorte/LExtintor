@@ -5,6 +5,11 @@ import { FaunaBook, faunaGround, FaunaLife, type FaunaPlace, HABITATS, placeFaun
 import { levelColliders } from "../src/game/level";
 import { HEROES, isUnlocked } from "../src/game/hero";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { partyPosts, partySpot } from "../src/game/forestParty";
+import { landPathDistance } from "../src/game/campLands";
+import { homeGuest } from "../src/game/homeLevel";
+import { Builder } from "../src/game/builder";
+import { unglue } from "../src/game/unglue";
 import type { ScenarioId } from "../src/game/scenarios";
 import { generateAncientLevel, wildReach } from "../src/game/wildPlaces";
 
@@ -70,4 +75,25 @@ it("el álbum se guarda y los modelos de antes siguen como trajes de su dueño",
     expect([old.who, isUnlocked(old, new Set()), isUnlocked(old, new Set([who]))]).toEqual([who, false, true]);
   }
   expect(isUnlocked(HEROES.find((h) => h.id === "degu")!, new Set())).toBe(false);
+});
+
+it("la fiesta del bosque cabe en un claro, sin cortar caminos", () => {
+  const level = generateScenarioLevel("forest");
+  const ground = faunaGround(level, "forest", () => solids);
+  const solids = levelColliders(level);
+  const at = partySpot(ground)!;
+  expect(at).toBeTruthy();
+  for (const p of partyPosts(at)) { expect(ground.blocked(p.x, p.z, 0.4)).toBe(false); expect(landPathDistance(p.x, p.z)).toBeGreaterThan(0.8); }
+});
+
+it("dos caras en el mismo plano se separan, y a la cabaña vienen visitas", () => {
+  const b = new Builder(false);
+  const g = new THREE.Group();
+  const under = b.box(g, 0, 0, 0, 1, 1, 1, "#ff0000");
+  const over = b.box(g, 0, 0, 0.4, 0.5, 0.5, 0.2, "#00ff00");
+  const apart = b.box(g, 3, 0, 0, 1, 1, 1, "#0000ff");
+  unglue(g);
+  expect([under.scale.z, apart.scale.z]).toEqual([1, 1]);
+  expect(over.position.z + over.scale.z / 2).toBeCloseTo(0.506, 4);
+  expect([0, 8, 16, 24, 32, 40].map((m) => homeGuest(m)?.name)).toEqual(["Membrillo", undefined, "Lila", "Terrón", "Botón", "Membrillo"]);
 });
