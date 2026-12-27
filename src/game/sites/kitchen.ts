@@ -93,7 +93,7 @@ export const KITCHEN_PLAN: SitePlan = {
     { id: "extintor", x: -6.4, z: -4.4, prop: "boxes", label: "Despejar el paso", done: "¡Paso libre!", lesson: "Ni cajas ni mesas en la salida. En un apuro, cada paso cuenta." },
     { id: "colilla", x: 14.4, z: -12.6, prop: "butt", label: "Apagar la colilla", done: "¡Colilla apagada!", lesson: "Una colilla en la basura arde horas después, cuando ya no hay nadie." },
     { id: "cajas", x: -9.6, z: -1.4, prop: "boxes", label: "Apartar las cajas de la puerta", done: "¡Puerta despejada!", lesson: "Las puertas se dejan libres por los dos lados." },
-    { id: "cable", x: 4, z: -0.6, prop: "cable", label: "Recoger el cable", done: "¡Cable recogido!", lesson: "Un cable pisado se pela por dentro. Luego llega la chispa." },
+    { id: "cable", x: 3.6, z: -0.8, prop: "cable", label: "Recoger el cable", done: "¡Cable recogido!", lesson: "Un cable pisado se pela por dentro. Luego llega la chispa." },
   ],
   spills: [],
   pans: { kinds: ["range"], tool: "lids" },

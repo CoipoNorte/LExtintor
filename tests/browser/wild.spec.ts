@@ -44,7 +44,7 @@ test("Lola enseña, acompaña por el sendero hasta el bosque antiguo y vuelve", 
   await camp(page);
   await talkToLola(page);
   await expect(talk(page)).toContainText("Lola");
-  await answer(page, "Cuéntame algo");
+  await answer(page, "Charlar");
   await answer(page, "El centro de datos");
   await answer(page, "Otro tema");
   await answer(page, "Volver");

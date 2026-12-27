@@ -62,7 +62,7 @@ const SPOTS: SpotSpec[] = [
   { x: -18, z: 19, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 0, rot: 0.3 },
   { x: -8, z: 18.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 0, rot: 0 },
   { x: 3, z: 18.5, kind: "campfire", objectName: "fogata", w: 1.3, d: 1.3, h: 0.3, variant: 0, rot: 0 },
-  { x: 12, z: 17.5, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.1 },
+  { x: 12, z: 16.9, kind: "tent", objectName: "tienda de campaña", w: 2.6, d: 2.2, h: 1.5, variant: 1, rot: 0.1 },
   { x: 22, z: 17, kind: "log", objectName: "tronco seco", w: 2.4, d: 0.7, h: 0.55, variant: 1, rot: 2.0 },
   { x: 27, z: 14.5, kind: "crate", objectName: "caja de leña", w: 1.0, d: 0.9, h: 0.8, variant: 1, rot: 0.4 },
   // Zona oeste (x negativa).
@@ -270,7 +270,7 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
     { id: "forest-center-grill-1", kind: "grill", x: cx + 4.4, z: cz + 7.9, w: 1.5, d: 0.85, h: 0.95, rot: 2.47, room: 0, burnable: false, variant: 1 },
     { id: "forest-center-log-0", kind: "log", x: cx + 4.4, z: cz + 2.6, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-log-1", kind: "log", x: cx - 7.2, z: cz + 2.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
-    { id: "forest-center-log-2", kind: "log", x: cx + 6.8, z: cz - 2.8, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
+    { id: "forest-center-log-2", kind: "log", x: cx + 7.4, z: cz - 1.4, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 0 },
     { id: "forest-center-log-3", kind: "log", x: cx - 4.4, z: cz - 7.9, w: 1.8, d: 0.55, h: 0.45, rot: 0, room: 0, burnable: false, variant: 1 },
   ];
   furniture.push(...centerTents, exitTent, ...centerLife);

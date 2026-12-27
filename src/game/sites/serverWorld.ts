@@ -46,7 +46,7 @@ export const SERVER_YARD: SitePlan = {
     { id: "enchufe", x: 14, z: 4, prop: "plug", label: "Secar el enchufe de las luces", done: "¡Enchufe seco!", lesson: "Al aire libre, enchufes con tapa. La lluvia no llama antes de entrar." },
     { id: "bateria", x: -19, z: -2, prop: "battery", label: "Acordonar la batería tirada", done: "¡Zona acordonada!", lesson: "Las baterías no van a la basura: aplastadas, arden solas." },
     { id: "cajas", x: 2.8, z: -3.6, prop: "boxes", label: "Apartar las cajas de la puerta", done: "¡Puerta despejada!", lesson: "Una salida tapada por fuera tampoco es una salida." },
-    { id: "colilla", x: -4.4, z: 5, prop: "butt", label: "Apagar la colilla", done: "¡Colilla apagada!", lesson: "En la plaza hay papeles y viento. A la colilla le sobra con eso." },
+    { id: "colilla", x: -5.6, z: 5, prop: "butt", label: "Apagar la colilla", done: "¡Colilla apagada!", lesson: "En la plaza hay papeles y viento. A la colilla le sobra con eso." },
     { id: "regleta", x: 8.6, z: 5.8, prop: "strip", label: "Recoger la regleta", done: "¡Regleta recogida!", lesson: "Una regleta de interior no sale a la calle." },
   ],
   spills: [], cut: { kinds: [], label: "Cortar la corriente", done: "¡Sin corriente!", lesson: "Primero se corta. Después se apaga." }, lessons: SERVER_PLAN.lessons,

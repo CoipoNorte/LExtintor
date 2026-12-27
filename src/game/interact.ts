@@ -1,4 +1,4 @@
-import type { FurnitureKind } from "./level";
+import type { FurnitureDef, FurnitureKind } from "./level";
 import { FURNITURE_LABELS } from "./furnitureLabels";
 import { ASK } from "./interactText";
 
@@ -59,3 +59,14 @@ export const actionAnswers = (actions: readonly Prompt[]) => [
   { id: "close", label: ASK.nothing },
 ];
 export const answeredAction = (actions: readonly Prompt[], answer: string) => actions.find(({ id }) => PREFIX + id === answer) ?? null;
+
+/** Separación mínima entre dos cosas distintas con las que se puede interactuar. */
+export const MIN_GAP = 1.8;
+/** Los troncos que rodean una fogata son parte de ella: un solo objeto, un solo menú. */
+export function spotOwner(spot: { kind: string; x: number; z: number; item: FurnitureDef }, all: ReadonlyArray<{ kind: string; x: number; z: number; item: FurnitureDef }>): FurnitureDef {
+  if (spot.item.kind !== "log") return spot.item;
+  return all.find((o) => o.kind === "fire" && Math.hypot(o.x - spot.x, o.z - spot.z) < 2.6)?.item ?? spot.item;
+}
+const HOSTS: ReadonlySet<FurnitureKind> = new Set<FurnitureKind>(["fishing", "birdhouse", "hive", "court", "telescope"]);
+/** Mueble con el que se juega a un secreto: comparte menú con lo que ya ofrece. */
+export const thingAt = (furniture: readonly FurnitureDef[], at: { x: number; z: number }) => furniture.find((f) => HOSTS.has(f.kind) && Math.hypot(f.x - at.x, f.z - at.z) < 2.3);

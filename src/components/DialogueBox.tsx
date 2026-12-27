@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { DialogueHud } from "@/game/engine";
 import { cn } from "@/utils/cn";
 import { PauseIcon } from "./Icons";
+import OptionIcon from "./OptionIcon";
 import { usePeel } from "./peel";
 
 interface Props {
@@ -56,12 +57,14 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
                 <button
                   key={option.id}
                   type="button"
+                  data-kind={option.kind ?? "chat"}
                   data-cursor={index === dialogue.cursor}
                   className={cn("talk-option", index === dialogue.cursor && "is-current")}
                   style={{ animationDelay: `${index * 45}ms` }}
                   onClick={() => onChoose(option.id)}
                 >
-                  {option.label}
+                  <OptionIcon kind={option.kind ?? "chat"} />
+                  <span>{option.label}</span>
                 </button>
               ))}
             </div>

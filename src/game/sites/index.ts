@@ -66,7 +66,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { cocina: { name: "LomitosAlpaso", generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: except(KITCHEN_FOLK, "Juan Chonguito"), visitors: KITCHEN_VISITORS, roof: "hall" } },
   },
   servidores: {
-    generate: generateServerWorld, ground: SERVER_YARD_GROUND, plan: SERVER_YARD, folk: at(only(SERVER_FOLK, "Acceso"), 2.6, -4.4), visitors: SERVER_VISITORS, music: "servers", out: SERVER_OUT,
+    generate: generateServerWorld, ground: SERVER_YARD_GROUND, plan: SERVER_YARD, folk: at(only(SERVER_FOLK, "Acceso"), 2.6, -5.8), visitors: SERVER_VISITORS, music: "servers", out: SERVER_OUT,
     wings: { sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
   },
   fundidora: {

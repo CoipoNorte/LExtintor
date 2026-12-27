@@ -41,10 +41,10 @@ export const KITCHEN_YARD: SitePlan = {
   perRound: 5,
   hazards: [
     { id: "vela", x: -5.6, z: 1.2, prop: "rags", label: "Alejar la servilleta de la vela", done: "¡Vela sola!", lesson: "Una vela necesita un palmo libre a cada lado. Y a alguien mirándola." },
-    { id: "brasa", x: 13.4, z: -1.6, prop: "butt", label: "Mojar la brasa del horno", done: "¡Brasa apagada!", lesson: "Las brasas parecen dormidas y no lo están. Agua, remover y tocar." },
+    { id: "brasa", x: 12.6, z: -1.4, prop: "butt", label: "Mojar la brasa del horno", done: "¡Brasa apagada!", lesson: "Las brasas parecen dormidas y no lo están. Agua, remover y tocar." },
     { id: "aceite", x: 15.6, z: -10.4, prop: "oil", label: "Recoger el aceite derramado", done: "¡Aceite recogido!", lesson: "El aceite usado, a su bidón. Al río, nunca: una gota ensucia mil litros." },
     { id: "bidon", x: 19, z: -10, prop: "can", label: "Tapar el bidón", done: "¡Bidón tapado!", lesson: "Tapado y a la sombra. El sol también calienta lo que no debe." },
-    { id: "moto", x: 11, z: -8, prop: "exhaust", label: "Apagar la moto", done: "¡Motor apagado!", lesson: "Un tubo de escape caliente prende el pasto seco sin avisar." },
+    { id: "moto", x: 10.2, z: -7.8, prop: "exhaust", label: "Apagar la moto", done: "¡Motor apagado!", lesson: "Un tubo de escape caliente prende el pasto seco sin avisar." },
     { id: "cable", x: 5.2, z: 7, prop: "cable", label: "Recoger el cable de las luces", done: "¡Cable recogido!", lesson: "Las guirnaldas, con cable de exterior y sin regletas al aire." },
     { id: "cajas", x: 2.6, z: -2.4, prop: "boxes", label: "Apartar las cajas de la puerta", done: "¡Puerta despejada!", lesson: "Las puertas se dejan libres por los dos lados." },
   ],

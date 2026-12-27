@@ -89,7 +89,7 @@ export const GAS_PLAN: SitePlan = {
   hazards: [
     { id: "motor", x: -1.3, z: -6.8, prop: "exhaust", label: "Pedir que apague el motor", done: "¡Motor apagado!", lesson: "Motor apagado antes de cargar: una chispa basta para prender los vapores." },
     { id: "colilla", x: 1.6, z: -5.8, prop: "butt", label: "Apagar la colilla", done: "¡Colilla apagada!", lesson: "Nadie fuma en una gasolinera. Los vapores viajan pegados al suelo." },
-    { id: "telefono", x: 3.6, z: -2.6, prop: "phone", label: "Guardar el teléfono", done: "¡Teléfono guardado!", lesson: "Al cargar se mira la manguera, no la pantalla: los descuidos acaban en derrame." },
+    { id: "telefono", x: 3.6, z: -6.8, prop: "phone", label: "Guardar el teléfono", done: "¡Teléfono guardado!", lesson: "Al cargar se mira la manguera, no la pantalla: los descuidos acaban en derrame." },
     { id: "tapa", x: -5.8, z: -1.6, prop: "can", label: "Tapar el bidón", done: "¡Bidón tapado!", lesson: "Gasolina solo en envases homologados, cerrados y en el suelo al llenarlos." },
     { id: "manguera", x: -1.9, z: 1.7, prop: "hose", label: "Retirar la manguera gastada", done: "¡Manguera retirada!", lesson: "Una manguera agrietada gotea. Se deja fuera de uso y se avisa." },
     { id: "tierra", x: 16.2, z: -1.8, prop: "cable", label: "Conectar la toma de tierra", done: "¡Cisterna a tierra!", lesson: "La cisterna se conecta a tierra antes de descargar: así no salta electricidad estática." },

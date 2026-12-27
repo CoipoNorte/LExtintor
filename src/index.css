@@ -1050,8 +1050,19 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .talk-pages i.on { background: var(--color-fire); }
 .talk-next { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--color-fire); border-bottom: 0; animation: nudge 700ms ease-in-out infinite alternate; }
 .talk-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; pointer-events: auto; }
-.talk-option { flex: 1 1 auto; min-height: 40px; padding: 6px 13px; border-radius: 14px; background: #f3e4c4; color: #4a3729; font-family: var(--font-display); font-size: 14.5px; font-weight: 700; line-height: 1.15; cursor: pointer; animation: talkIn 180ms ease-out both; }
-.talk-option.is-current, .talk-option:hover { background: #ffd27a; }
+.talk-option { --tone: #7d6a58; display: flex; align-items: center; gap: 9px; text-align: left; flex: 1 1 auto; min-height: 44px; padding: 5px 13px 5px 6px; border-radius: 14px; background: #f3e4c4; color: #4a3729; font-family: var(--font-display); font-size: 14.5px; font-weight: 700; line-height: 1.15; cursor: pointer; animation: talkIn 180ms ease-out both; }
+.talk-option.is-current, .talk-option:hover { background: #ffd27a; box-shadow: 0 0 0 2px var(--tone); }
+.talk-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--tone); color: #fffaf0; }
+.talk-icon svg { width: 20px; height: 20px; }
+.talk-option[data-kind="join"], .talk-option[data-kind="ok"] { --tone: #3f8f56; }
+.talk-option[data-kind="chat"], .talk-option[data-kind="help"] { --tone: #3b7fb5; }
+.talk-option[data-kind="shop"], .talk-option[data-kind="buy"] { --tone: #8a55b0; }
+.talk-option[data-kind="play"] { --tone: #e07b1f; }
+.talk-option[data-kind="task"], .talk-option[data-kind="use"] { --tone: #b8860b; }
+.talk-option[data-kind="fire"], .talk-option[data-kind="gear"] { --tone: #d2442f; }
+.talk-option[data-kind="train"] { --tone: #1f8f8a; }
+.talk-option[data-kind="enter"] { --tone: #8a5a38; }
+.talk-option[data-kind="rest"] { --tone: #5561a8; }
 .talk-option:active { transform: translateY(2px); }
 @keyframes talkIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes nudge { to { transform: translateY(4px); } }

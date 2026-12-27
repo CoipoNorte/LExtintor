@@ -90,7 +90,8 @@ import { Sighting } from "./sighting";
 import { ANCIENT_FOLK, ANYA_LEAVE, ANYA_NO, ANYA_WITH, ANYA_YES, LOLA_HELLO, LOLA_JOIN, LOLA_LEAVE, LOLA_WITH, TRAIL_FOLK, type NatureTopic } from "./natureLines";
 import { CAMP_RIVER, lakeDisc, Stream, type Waterway } from "./waterways";
 import { buildWildGround, GIANT_KINDS, Giants, paintLayer } from "./wildFurniture";
-import { actionAnswers, answeredAction, gatherThings, type Prompt } from "./interact";
+import { actionAnswers, answeredAction, gatherThings, type Prompt, spotOwner, thingAt } from "./interact";
+import { dressOptions, type OptionKind } from "./optionKinds";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
@@ -135,6 +136,8 @@ export interface TutorialHud {
 export interface ScenarioDialogueOption {
   id: string;
   label: string;
+  /** Qué implica: decide icono, color y orden. Lo pone `dressOptions`. */
+  kind?: OptionKind;
 }
 
 /** Conversación en curso. La misma para oficina, tutorial, bosque y casona. */
@@ -3931,11 +3934,11 @@ export class GameEngine {
     return true;
   }
   /** Minijuegos que solo se abren llegando con la compañía adecuada. */
-  private secretOptions(): Array<{ id: string; label: string; x: number; z: number; run: () => void }> {
+  private secretOptions(): Array<{ id: string; label: string; x: number; z: number; owner?: FurnitureDef; run: () => void }> {
     const { buddy } = this;
     if (!buddy) return [];
     return (this.siteDef?.out?.secrets ?? []).filter((s) => s.who === buddy.name && Math.hypot(s.x - this.player.x, s.z - this.player.z) < 2.6 && Math.hypot(buddy.x - this.player.x, buddy.z - this.player.z) < 6)
-      .map((s) => ({ id: `secret-${s.id}`, label: s.label, x: s.x, z: s.z, run: () => {
+      .map((s) => ({ id: `secret-${s.id}`, label: s.label, x: s.x, z: s.z, owner: thingAt(this.level.furniture, s), run: () => {
         if (this.careBook.secret(s.id)) { this.callbacks.onToast(s.found, "good"); audio.sfx("clear"); }
         this.playArcade(s.game, undefined, true);
       } }));
@@ -4388,7 +4391,7 @@ export class GameEngine {
     this.asking = null;
     this.dialogueNpc = npc;
     this.dialoguePages = this.paginate(text);
-    this.dialogueOptions = options;
+    this.dialogueOptions = options && dressOptions(options);
     this.scenarioDialogue = {
       speaker,
       role: !npc && this.camp ? "Pensando" : npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],
@@ -9965,7 +9968,7 @@ export class GameEngine {
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
-      id: `camp-${spot.kind}-${spot.item.id}`, kind: "camp", label, name: label, owner: spot.item, target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
+      id: `camp-${spot.kind}-${spot.item.id}`, kind: "camp", label, name: label, owner: spotOwner(spot, this.camp!.spots), target: { x: spot.x, z: spot.z }, camp: spot, run: () => {
         this.resetInput();
         this.camp!.start(spot);
         // Encender la fogata no arranca nada: evita asar con el mismo toque.

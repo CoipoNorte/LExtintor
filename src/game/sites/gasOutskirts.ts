@@ -134,7 +134,7 @@ export const GAS_OUT: Outskirts = {
       "Nos querían comprar las casas, una por una. Nadie vendió. Luego empezaron los focos. Qué casualidad más puntual.",
       "Mi estufa, a un metro de la cortina. Lo mide mi nieta con una regla. La lleva siempre encima.",
     ] },
-    { name: "Regla", job: "Inspectora (tiene ocho años)", x: 4.6, z: 33, roams: true, look: look({ species: "sheep", fur: "#fff6e6", light: "#fffdf6", mark: "#e8c9a0", eyes: "wide", girth: 0.9, height: 0.86, outfit: "dress", cloth: "#d9573f", trim: "#fff3dc", head: "bow", headColor: "#4f9ec0", gear: ["clipboard"], tempo: 1.3, bounce: 1.3 }), lines: [
+    { name: "Regla", job: "Inspectora (tiene ocho años)", x: 4.6, z: 32.2, roams: true, look: look({ species: "sheep", fur: "#fff6e6", light: "#fffdf6", mark: "#e8c9a0", eyes: "wide", girth: 0.9, height: 0.86, outfit: "dress", cloth: "#d9573f", trim: "#fff3dc", head: "bow", headColor: "#4f9ec0", gear: ["clipboard"], tempo: 1.3, bounce: 1.3 }), lines: [
       "Inspección. Enséñeme su extintor. ¿Tiene la aguja en verde? Bien. Puede circular.",
       "He puesto once multas hoy. Las pago yo, con pegatinas. Es un sistema con fallos.",
       "La salida de emergencia de mi casa es la ventana del baño. La he probado. Dos veces. Me castigaron una.",
@@ -175,7 +175,7 @@ export const GAS_OUT: Outskirts = {
     { id: "gas-volantin", who: "Ráfaga", x: 43, z: -17.2, game: "kite", label: "Volar los volantines de Ráfaga", found: "¡Juego secreto! Ráfaga tenía dos volantines.", hint: "el molino del norte" },
     { id: "gas-pajaros", who: "Semilla", x: 14.6, z: -26.4, game: "birds", label: "Volar con los pájaros de Semilla", found: "¡Juego secreto! Los pájaros se fían de Semilla.", hint: "la casita de pájaros" },
     { id: "gas-abejas", who: "Lata", x: -20, z: -40.4, game: "bees", label: "Saltar con las abejas de Lata", found: "¡Juego secreto! Las abejas de Lata también juegan.", hint: "la colmena del Bosque Quemado" },
-    { id: "gas-agua", who: "Goterón", x: 13, z: 40.8, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de castor.", hint: "el pozo de la plaza" },
+    { id: "gas-agua", who: "Goterón", x: 12.2, z: 41.2, game: "water", label: "Guerra de agua con Goterón", found: "¡Juego secreto! Agua de lluvia, reglas de castor.", hint: "el pozo de la plaza" },
   ],
   finale: { who: "Doña Brasa", hero: "totora", scene: "Ningún foco que apagar. Solo vecinos, farolillos y un arroyo limpio.", text: "Ven, siéntate. El arroyo, limpio. El bosque, plantado. El agua, en su sitio y el pueblo, con su anillo. ¿Sabes cuántos focos apagaste para lograrlo? Ninguno. Evilla y Nube Oscura pueden prender mil. Yo ya no los persigo: les quito dónde arder. Apagar nos salva una tarde. Al final, criatura, solo la prevención nos puede salvar. Ah, y Totora quiere salir contigo de patrulla. Se ha puesto hasta el sombrero." },
 };

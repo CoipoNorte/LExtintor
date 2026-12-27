@@ -42,7 +42,7 @@ test("Nickolai acompaña si se le pide y se despide; hablar esconde el resto de 
   await expect(page.locator(".hud-column")).toHaveCount(0);
   await expect.poll(() => engine(page, (e) => e.talkFocus)).toBeGreaterThan(0.8);
   await toAnswers(page);
-  await answer(page, "Pedir ayuda");
+  await answer(page, "Acompáñame");
   await expect.poll(() => engine(page, (e) => e.fox!.ally.mode)).toBe("follow");
   await expect(async () => { await page.keyboard.press("KeyE"); await expect(talk(page)).toHaveCount(0, { timeout: 300 }); }).toPass();
   await expect(page.getByLabel("Nickolai te acompaña")).toBeVisible();
@@ -51,10 +51,10 @@ test("Nickolai acompaña si se le pide y se despide; hablar esconde el resto de 
   await expect.poll(() => engine(page, (e) => Math.hypot(e.fox!.npc.x - e.player.x, e.fox!.npc.z - e.player.z))).toBeLessThan(3);
   await talkToFox(page);
   await toAnswers(page);
-  await expect(talk(page).getByRole("button", { name: "Pedir ayuda" })).toHaveCount(0);
+  await expect(talk(page).getByRole("button", { name: "Acompáñame" })).toHaveCount(0);
   // Con teclado: abajo hasta «Despedir» y acción.
   await page.waitForTimeout(300);
-  await page.keyboard.press("ArrowDown");
+  for (let i = 0; i < 5 && !(await talk(page).locator('[data-cursor="true"]').innerText()).includes("Despedir"); i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("KeyE");
   await expect.poll(() => engine(page, (e) => e.fox!.ally.mode)).toBe("roam");
 });
