@@ -36,7 +36,7 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 - [ ] Queda por mirar: fluidez con ocho vehículos en iPad; faros de noche.
 
 ## Etapa 2: ventanas del Edificio X
-- [ ] Mirar por la ventana en primera persona. Según la orientación se ve la entrada del Forestal, la Gasolinera, el letrero del Restaurante, la silueta cúbica del Centro de datos o los humos de la Fundidora.
+- [x] Mirar por la ventana en primera persona. Según la orientación se ve la entrada del Forestal, la Gasolinera, el letrero del Restaurante, la silueta cúbica del Centro de datos o los humos de la Fundidora. (0.71; la ciudad vive en `src/game/city.ts` y la vista en `arcade/vista.ts`, que ya admite azotea con `ROOF`.)
 
 ## Etapa 3: Metro (cambiar de mapa sin salir de la partida)
 - [ ] Entrada subterránea a la derecha del Forestal, y una en cada mapa.

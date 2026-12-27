@@ -1773,6 +1773,13 @@ export class GameEngine {
   /** Framed pictures, hung only on wall segments the generator validated. */
   private buildWallArt() {
     const g = this.levelGroup;
+    for (const win of this.level.windows ?? []) {
+      const group = new THREE.Group();
+      group.position.set(win.x, 0, win.z);
+      group.rotation.y = ((4 - win.side) % 4) * (Math.PI / 2);
+      this.paintWindow(group, win.w);
+      g.add(group);
+    }
     for (const art of this.level.wallArt) {
       const orientation = art.orientation ?? 0;
       // Rotate so the poster's front (local +Z) points into the room:
@@ -1785,6 +1792,20 @@ export class GameEngine {
       this.paintWallArt(group, art);
       g.add(group);
     }
+  }
+
+  /** Ventana a la calle: marco, cielo con su ciudad, cortinas y una maceta en el alféizar. */
+  private paintWindow(group: THREE.Group, w: number) {
+    const b = this.builder;
+    const y = 0.72, h = 0.72;
+    b.box(group, 0, y, 0.02, w, h, 0.05, "#a9d8ec", false);
+    b.box(group, 0, y - h * 0.3, 0.048, w * 0.98, h * 0.3, 0.008, "#8fb36a", false);
+    for (const [x, hh, c] of [[-0.42, 0.26, "#e8b99a"], [-0.24, 0.36, "#f0dcc0"], [-0.05, 0.22, "#c9d6cf"], [0.15, 0.32, "#d9a58c"], [0.36, 0.24, "#f3e7cf"]] as const) b.box(group, x * w, y - h * 0.38 + hh / 2, 0.056, 0.17 * w, hh, 0.008, c, false);
+    b.sphere(group, w * 0.3, y + h * 0.28, 0.05, 0.09, "#fff3c4", 1).scale.z = 0.01;
+    for (const s of [-1, 1]) { b.soft(group, s * w / 2, y, 0.06, 0.08, h + 0.12, 0.13, "#fbf1dc", 0.02); b.soft(group, 0, y + s * h / 2, 0.06, w + 0.08, 0.08, 0.13, "#fbf1dc", 0.02); for (let i = 0; i < 3; i++) b.cylinder(group, s * (w / 2 - 0.05 - i * 0.055), y, 0.12, 0.034, h, i % 2 ? "#e9b48f" : "#f3cba8"); }
+    b.box(group, 0, y, 0.065, 0.045, h, 0.04, "#fbf1dc");
+    b.soft(group, 0, y - h / 2 - 0.05, 0.13, w + 0.24, 0.06, 0.24, "#c08a58", 0.02);
+    b.taper(group, w * 0.3, y - h / 2 + 0.04, 0.16, 0.05, 0.065, 0.11, "#c9704a"); for (let i = 0; i < 5; i++) b.sphere(group, w * 0.3 + Math.cos(i * 1.3) * 0.05, y - h / 2 + 0.14, 0.16 + Math.sin(i * 1.3) * 0.05, 0.06, i % 2 ? "#6d9a4e" : "#f2a6b8");
   }
 
   /** Tablones anchos con juntas y una alfombra trenzada redonda. */
@@ -10505,6 +10526,9 @@ export class GameEngine {
       if (!d.cleared && dist < bestDebris) { bestDebris = dist; debris = d; }
     }
     if (debris) list.push({ id: `debris-${debris.x}-${debris.z}`, kind: "debris", label: null, name: "Limpiar", target: { x: debris.x, z: debris.z }, debris });
+    if (this.level.windows?.length && !this.scenarioId && !this.tutorial && this.fires.length === 0 && this.climbY === 0) for (const win of this.level.windows) {
+      if (Math.hypot(player.x - win.x, player.z - win.z) < 1.25) list.push({ id: `window-${win.side}`, kind: "office", label: "Ver la ciudad", name: "Ventana", target: { x: win.x, z: win.z }, run: () => this.playArcade("vista", this.floor * 4 + win.side, true) });
+    }
     // Muebles con juego dentro, en el mapa que sea.
     if ((this.cleared || this.scenarioId) && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) {
       for (const item of usableFurniture(this.level)) {

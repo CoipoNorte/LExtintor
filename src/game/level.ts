@@ -115,6 +115,33 @@ export interface WallArtDef {
 /** Motivo del cuadro (0 a 3): el mismo dibujo y la misma reflexión en cada visita. */
 export const artMotif = (art: WallArtDef) => Math.floor(Math.abs(Math.floor(art.x * 37 + art.z * 53)) / 4) % 4;
 
+export interface WindowDef { x: number; z: number; side: 0 | 1 | 2 | 3; w: number }
+/** Una ventana por fachada, donde se pueda llegar y no tape nada. */
+function placeWindows(level: LevelDef): WindowDef[] {
+  const { width, depth } = level;
+  const solids = level.furniture.map(furnitureBounds);
+  const out: WindowDef[] = [];
+  for (const side of [0, 1, 2, 3] as const) {
+    const flat = side === 0 || side === 2;
+    const long = (flat ? width : depth) / 2 - 1.6;
+    const wall = (flat ? depth : width) / 2 - 0.15;
+    const sign = side === 0 || side === 3 ? -1 : 1;
+    const spots = Array.from({ length: Math.floor(long * 4) + 1 }, (_, i) => -long + i / 2).map((k) => ({ k, x: flat ? k : sign * wall, z: flat ? sign * wall : k }));
+    const good = spots.filter(({ x, z }) => {
+      // Sitio para quien se asoma, medio metro hacia dentro.
+      const [ix, iz] = [flat ? x : x - sign * 0.75, flat ? z - sign * 0.75 : z];
+      const clear = (r: Rect, pad: number) => Math.hypot(Math.max(0, Math.abs(ix - r.x) - r.w / 2), Math.max(0, Math.abs(iz - r.z) - r.d / 2)) > pad;
+      return solids.every((r) => clear(r, 0.55)) && level.extinguisherStations.every((s) => Math.hypot(s.x - ix, s.z - iz) > 1.5)
+        && level.wallArt.every((a) => Math.hypot(a.x - x, a.z - z) > a.w / 2 + 0.95) && Math.hypot(level.stairs.x - ix, level.stairs.z - iz) > 2.6
+        && level.walls.every((w) => (flat ? w.w > width - 1 : w.d > depth - 1) || clear(w, 0.75));
+    });
+    // La más centrada, pero no siempre la misma.
+    const best = good.sort((a, b) => Math.abs(a.k - ((level.seed * (side + 3)) % 9 - 4)) - Math.abs(b.k - ((level.seed * (side + 3)) % 9 - 4)))[0];
+    if (best) out.push({ x: best.x, z: best.z, side, w: 1.3 });
+  }
+  return out;
+}
+
 /** Huella que ocupa un cuadro/cartel delante de su pared (incluye margen). */
 export function wallArtFootprint(art: WallArtDef): Rect {
   const orientation = art.orientation ?? 0;
@@ -233,6 +260,8 @@ export interface LevelDef {
   portals: PortalDef[];
   furniture: FurnitureDef[];
   wallArt: WallArtDef[];
+  /** Ventanas a la calle: 0 norte, 1 este, 2 sur, 3 oeste. */
+  windows?: WindowDef[];
   debris: DebrisDef[];
   npcSpots: NpcSpot[];
   spawns: SpawnPoint[];
@@ -933,6 +962,7 @@ function createLayout(floor: number, seed: number): LevelDef {
   // Los cuadros y carteles nunca deben quedar junto a un extintor.
   level.wallArt = level.wallArt.filter((art) =>
     !artNearStation(art.x, art.z, art.w / 2, (art.orientation ?? 0) === 0 || (art.orientation ?? 0) === 2));
+  level.windows = placeWindows(level);
   return level;
 }
 
