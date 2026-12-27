@@ -1,3 +1,4 @@
+import { HOME_FURNITURE } from "./homeFurniture";
 import { archDeck, ROPE_RAMP, ropeDeck } from "./surfaces";
 import * as THREE from "three";
 import { TOWER_FURNITURE } from "./towerFurniture";
@@ -36,7 +37,7 @@ export function buildFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureD
     return;
   }
   const { roll, pick } = dice;
-  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? OUT_FURNITURE[f.kind] ?? LANDMARK_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind] ?? FOUNDRY_FURNITURE[f.kind];
+  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? HOME_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? OUT_FURNITURE[f.kind] ?? LANDMARK_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind] ?? FOUNDRY_FURNITURE[f.kind];
   if (trail) { trail(b, g, f); return; }
   const tower = TOWER_FURNITURE[f.kind] ?? LUXURY_FURNITURE[f.kind];
   if (tower) { tower(b, g, f, dice); return; }

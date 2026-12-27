@@ -1,3 +1,5 @@
+import { FLOOR_NAMES, home, HOME_MAIN, type HomeFloor } from "./home";
+import { generateHomeLevel } from "./homeLevel";
 import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
 
 /** Quien trabaja dentro de cada cabaña de las afueras. */
@@ -7,10 +9,11 @@ export const LODGE_FOLK = [
   [],
 ] as const;
 export const LODGE_NAMES = ["Bodega", "Cocina", "Cabaña de Nickolai"] as const;
-export const lodgeName = (variant: number) => LODGE_NAMES[variant] ?? LODGE_NAMES[0];
+export const lodgeName = (variant: number) => (variant === HOME_MAIN ? home.name : variant > HOME_MAIN ? FLOOR_NAMES[variant as HomeFloor] : LODGE_NAMES[variant] ?? LODGE_NAMES[0]);
 
 /** Interiores de la bodega (0), la cocina del campamento (1) y la cabaña de Nickolai (2). */
 export function generateLodgeLevel(variant: number): LevelDef {
+  if (variant >= HOME_MAIN) return generateHomeLevel(variant as HomeFloor);
   const kitchen = variant === 1;
   const den = variant === 2;
   const [w, d] = den ? [8.8, 6.8] : kitchen ? [10.8, 7.6] : [8, 6.2];

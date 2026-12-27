@@ -245,8 +245,9 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
     { id: "forest-center-tent-auxilios", kind: "tent", x: cx + 6.8, z: cz - 5.7, w: 2.9, d: 2.3, h: 1.6, rot: -0.15, room: 0, burnable: false, variant: 3 },
     { id: "forest-center-cabin", kind: "cabin", x: cx - 5.8, z: cz - 4.9, w: 4.2, d: 3.0, h: 2.2, rot: 0, room: 0, burnable: false, variant: 0 },
   ];
-  // Carpa de salida (sin letreros) en el centro seguro. La puerta mira hacia
-  // el sureste, a la vista de la cámara y del jugador.
+  // La cabaña de dos pisos que se repara y se amuebla (ver `home.ts`).
+  centerTents.push({ id: "forest-home", kind: "lodge", x: cx + 7.1, z: cz + 4.2, w: 3.7, d: 3, h: 4.6, rot: 0, room: 0, burnable: false, variant: 3 });
+  // Carpa de salida (sin letreros), al norte del claro y con la puerta hacia dentro.
   const exitTent: FurnitureDef = {
     id: "forest-exit-tent",
     kind: "tent",

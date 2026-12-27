@@ -35,6 +35,8 @@ export function buildFruit(b: Builder, g: THREE.Object3D, x: number, y: number, 
 
 /** Casita de madera: bodega (0), cocina del campamento (1) o cabaña de Nickolai (2). */
 const lodge: Build = (b, g, f) => {
+  // La cabaña del Centro cambia de aspecto en vivo: la dibuja `HomeHouse`.
+  if (f.variant === 3) return;
   const kitchen = f.variant === 1;
   const { w, d, h } = f;
   const wall = h * 0.58;

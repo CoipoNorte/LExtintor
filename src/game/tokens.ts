@@ -107,6 +107,13 @@ export class Purse {
     if (token) this.earn(token, count);
     return { medal: won, token, count };
   }
+  /** Paga con un emblema. Devuelve false si no alcanza. */
+  spend(id: TokenId, count: number): boolean {
+    if (this.of(id) < count) return false;
+    this.count[id] = this.of(id) - count;
+    this.store();
+    return true;
+  }
   buy(offer: Offer): boolean {
     if (this.of(offer.token) < offer.price || offer.kind !== "treat" && this.owned.has(offer.id)) return false;
     this.count[offer.token] = this.of(offer.token) - offer.price;

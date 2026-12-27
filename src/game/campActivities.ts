@@ -2,6 +2,7 @@ import { inMeadow } from "./campLands";
 import { CANOE } from "./interactText";
 import * as THREE from "three";
 import type { ArcadeId } from "./arcade";
+import { home, HOME_MAIN } from "./home";
 import { lodgeName } from "./lodgeLevel";
 import { bowMeter, isCrisp } from "./arcade/archery";
 import { spyRays, type Spy } from "./seeThrough";
@@ -340,7 +341,7 @@ export class CampLife {
       case "sit": return "Sentarse";
       case "tower": return "Subir a la torre";
       case "canoe": return inMeadow(spot.z) ? CANOE.race : CANOE.sail;
-      case "tent": return spot.item.kind === "lodge" ? `Entrar a la ${lodgeName(spot.item.variant).replace(/^./, (c) => c.toLowerCase())}` : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
+      case "tent": return spot.item.kind === "lodge" && spot.item.variant === HOME_MAIN ? home.fixed ? "Entrar a tu cabaña" : "Cabaña abandonada" : spot.item.kind === "lodge" ? `Entrar a la ${lodgeName(spot.item.variant).replace(/^./, (c) => c.toLowerCase())}` : spot.item.variant === 5 ? "Carpa de Flora" : "Carpa";
       case "gallery": return "Galería de arco";
       case "race": return "Carrera de caracoles";
       case "birds": return "Vuelo de pájaros";

@@ -29,29 +29,14 @@ Pruebas de navegador sin aprobar desde la 0.42. Donde se miró el error, casi si
 
 # Pedido del 26-12-2026 (interacciones, cabaña y fauna chilena)
 
-## 0.64: interacciones claras
+## 0.65: la cabaña abandonada y su interior (hecho, falta jugarlo a mano)
 
-El botón blanco (cambio de foco) solo cambia **con qué** se interactúa. **Qué hacer** con ello se elige en un menú de opciones, como en los diálogos.
-- [ ] Mantener distancia entre los elementos interactuables de todo tipo, para necesitar menos ese botón. Con prueba que lo vigile en todos los mapas.
-- [ ] Si algo ofrece varias acciones, un menú; nunca repartirlas en el botón de foco.
-- [ ] Opciones más intuitivas: un icono y un color por tipo (acompañar, canjear, comprar, actividad, charla, encargo, entrenar, viajar, despedirse…), para navegar rápido sin leer.
-- [ ] Un solo nombre por tipo: hoy hay muchas formas de decir lo mismo.
+Exterior, misión, reparación, tres plantas, ventanas y muebles (`home.ts`, `homeLevel.ts`, `homeHouse.ts`).
+- [ ] Jugar la misión entera ganando los emblemas de verdad y ajustar: 500 de reputación, 3 emblemas por material y precios de los muebles.
+- [ ] Colocar, girar y guardar muebles con los dedos en el iPad y con mando.
+- [ ] Ideas: visitas de los vecinos a la cabaña y luces por la noche.
 
-## 0.65: la cabaña abandonada del Forestal
-
-- [ ] Cabaña pequeña de dos pisos en el Centro, donde está ahora la salida del recinto, que casi no se usa. (La salida necesita otro sitio.)
-- [ ] Al principio, abandonada y roñosa.
-- [ ] Reputación: con suficientes puntos por apagar focos y hacer actividades, Anya pide que la visitemos en su cabaña y da la misión de repararla.
-- [ ] Reparación: comprar a los vecinos los objetos que la casa pide.
-- [ ] Animación: pasa de roñosa y deteriorada a una hermosa cabaña de dos pisos.
-
-## 0.66: el interior y la decoración
-
-- [ ] Por dentro es más grande de lo que parece: subterráneo; piso medio con cocina, baño, entrada y living; segundo piso con habitación principal y cuarto.
-- [ ] Ventanas en todas las habitaciones menos la entrada y el subterráneo. Las ventanas son configurables.
-- [ ] Al principio, vacía. Se compran a los vecinos muebles decorativos e interactivos, y se colocan donde se quiera. Sistema completo de decoración, que se guarda.
-
-## 0.67 en adelante: fauna chilena
+## 0.66 en adelante: fauna chilena
 
 - [ ] Modelos nuevos: choique, coipo, chinchilla, llama, lobo marino, gato andino, zorro chilla, cóndor, pingüino, chungungo, degú, culpeo, águila, puma, lechuza, quique, carpintero negro, colocolo, rana, zorrillo (chingue), güiña, nutria (huillín), martín pescador, monito del monte, pudú, zorro de Darwin, cisne de cuello negro, huemul y elefante marino. («Dengu» se entiende como degú.)
 - [ ] Los que ya hay y coinciden con fauna de Chile (conejos, zorros, castores…): retocar colores y rasgos. El modelo actual queda como traje y el nuevo pasa a ser su traje principal.

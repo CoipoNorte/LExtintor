@@ -12,7 +12,9 @@ import type { FurnitureDef } from "./level";
 /** Azar fijo por mueble y piso: al recargar, todo sigue igual. */
 export function furnitureDice(f: FurnitureDef, seed: number) {
   let h = (seed ^ 0x811c9dc5) >>> 0;
-  for (let i = 0; i < f.id.length; i++) h = Math.imul(h ^ f.id.charCodeAt(i), 0x01000193) >>> 0;
+  // En la cabaña el aspecto depende del mueble, no del hueco: no cambia al moverlo.
+  const id = f.id.replace(/^home-\d+-\d+-/, "");
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
   const roll = (salt: number) => {
     let t = (h + Math.imul(salt + 1, 0x9e3779b1)) >>> 0;
     t = Math.imul(t ^ (t >>> 16), 0x85ebca6b) >>> 0;

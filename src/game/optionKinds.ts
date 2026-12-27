@@ -17,8 +17,8 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/-menu$|-back$/, "back"],
   [/^(mate-join|buddy-go|fox-help|act-guest)$/, "join"],
   [/^(mate-bye|buddy-bye|fox-bye|(flora|photo|bug)-stop)$/, "bye"],
-  [/^shop:/, "shop"],
-  [/^(buy:|wine-buy)/, "buy"],
+  [/^(shop:|deco:shop)/, "shop"],
+  [/^(buy:|wine-buy|cabin:buy|deco:buy)/, "buy"],
   [/^(do:(play|race|terrarium|camp-(archery|gallery|race|paddles|birds|bees|arcade))|play:|land-play:|mate-play|farm-play|wine-catch|anya-duel|duel|act-derby)/, "play"],
   [/^(bombero-ext|ext:)/, "gear"],
   [/^(bombero-upgrade|bombero-mastery|train:)/, "train"],
@@ -28,6 +28,7 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^do:/, "use"],
   [/^(intro:again|bug-tip|nature|flora-halo|how:|ranger-smoke)/, "help"],
   [/^(intro:next|wave-yes)$/, "ok"],
+  [/^cabin:(take|put|turn|stow|win|arrange|more)/, "use"],
   [/^(care|proofs:(ask|give)|relic-clean|photo-(go|suit)|bug-(go|ask)|flora-(dig|garden|unlock|wood)|ranger-go|wine-help|tower-watch|lab:|cabin:)/, "task"],
 ];
 export const optionKind = (id: string): OptionKind => RULES.find(([rule]) => rule.test(id))?.[1] ?? "chat";

@@ -75,6 +75,9 @@ import { BIRD_KINDS, CALENDULA, PHOTO_AGAIN, PHOTO_LINES, PHOTO_TIERS, RESCUE_TA
 import { loadField } from "./fieldSave";
 import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
+import { DECOR, findDecor, home, HOME_FLOORS, HOME_MAIN, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
+import { HomeHouse, PIECE_COUNT, popAt } from "./homeHouse";
+import { fits, HOME_PLANS } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
@@ -1237,6 +1240,9 @@ export class GameEngine {
     this.larder.detach();
     this.field.detach();
     this.lab?.dispose();
+    this.house?.dispose();
+    this.house = null;
+    this.ghost = null;
     this.lab = null;
     this.kids = null;
     this.guest = null;
@@ -1484,6 +1490,8 @@ export class GameEngine {
       if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
       this.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree");
     }
+    const plot = scenario && place === "camp" ? level.furniture.find((f) => f.id === "forest-home") : undefined;
+    if (plot) { this.house = new HomeHouse(b, plot, home.fixed); g.add(this.house.group); }
     this.colliders = levelColliders(level);
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
     this.stepY = this.stepV = 0;
@@ -1747,6 +1755,16 @@ export class GameEngine {
       const cut = -width / 2 + width * (0.3 + ((r * 37) % 40) / 100);
       const parts: Array<[number, number]> = [[-width / 2, cut], [cut, width / 2]];
       parts.forEach(([a, c], i) => b.flat(g, (a + c) / 2, 0.018, z, c - a - 0.03, depth / rows - 0.03, tones[(r * 2 + i * 3) % 4]));
+    }
+    const floor = this.homeFloor;
+    if (floor !== null) {
+      // Cada habitación con su suelo: baldosa en cocina y baño, piedra abajo.
+      for (const room of this.level.rooms) {
+        const [tile, joint] = room.name === "Baño" ? ["#cfe6ea", "#9cc3cc"] : room.name === "Cocina" ? ["#f0dfc0", "#d98e6a"] : room.name === "Subterráneo" ? ["#a9a498", "#96917f"] : ["", ""];
+        if (tile) for (let i = 0, x = room.x0 + 0.45; x < room.x1 - 0.1; x += 0.9, i++) for (let j = 0, z = room.z0 + 0.45; z < room.z1 - 0.1; z += 0.9, j++) b.flat(g, x, 0.021, z, 0.87, 0.87, (i + j) % 2 ? joint : tile);
+      }
+      if (floor === HOME_MAIN) b.soft(g, 0, 0.025, depth / 2 - 0.65, 1.3, 0.03, 0.7, "#6f8a4a", 0.01);
+      return;
     }
     ["#a8513a", "#f0dcb4", "#c9703f", "#f0dcb4", "#5f8a5a"].forEach((color, i) => {
       b.taper(g, 0.4, 0.022 + i * 0.003, -0.7, 1.65 - i * 0.3, 1.65 - i * 0.3, 0.006, color, 28);
@@ -3668,7 +3686,7 @@ export class GameEngine {
   private spawnNpcs() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (def && this.level.lodge !== undefined) {
-      for (const folk of LODGE_FOLK[this.level.lodge]) this.spawnLander({ ...folk, radius: 0 });
+      for (const folk of LODGE_FOLK[this.level.lodge] ?? []) this.spawnLander({ ...folk, radius: 0 });
       return;
     }
     if (def && this.place === "tent") {
@@ -4715,6 +4733,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (/^(cabin|deco):/.test(optionId)) { this.chooseHome(optionId, npc); this.emitHud(); return; }
     if (this.camp?.choose(optionId)) {
       this.emitHud();
       return;
@@ -4957,7 +4976,7 @@ export class GameEngine {
     this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos`, "good");
   }
   private shopOptions(name: string): ScenarioDialogueOption[] {
-    return tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }));
+    return [...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
   }
   private chooseShopDialogue(id: string, npc: GameNpc): boolean {
     const { purse } = this;
@@ -4992,6 +5011,234 @@ export class GameEngine {
       }
     } else return false;
     return true;
+  }
+  // ------------------------------------------------------------- la cabaña
+  private house: HomeHouse | null = null;
+  /** Mueble en las manos: se mueve con quien juega hasta que se coloca. */
+  private ghost: { p: Placed; was: Placed | null; mesh: THREE.Group; pad: THREE.Mesh; ok: boolean } | null = null;
+  /** Con esto puesto, cada mueble ofrece moverse. */
+  private arranging = false;
+  /** Lo que un vecino vende para la cabaña: primero materiales, luego muebles. */
+  private homeOffers(name: string): ScenarioDialogueOption[] {
+    if (!this.scenarioId) return [];
+    const mine = tokensOf(name).map((t) => t.id);
+    const list: ScenarioDialogueOption[] = name === "Anya" && home.stage !== "home" ? [{ id: "cabin:ask", label: home.stage === "call" ? "¿Querías verme?" : home.stage === "repair" ? "La cabaña: ¿qué falta?" : "La cabaña abandonada" }] : [];
+    if (home.stage === "repair") for (const part of home.missing) if (mine.includes(part.token)) list.push({ id: `cabin:buy:${part.id}`, label: `${part.label} · ${amount(part.token, part.price)}` });
+    if (home.stage === "home") for (const token of mine) if (DECOR.some((d) => d.token === token)) list.push({ id: `deco:shop:${token}`, label: "Muebles para tu cabaña" });
+    return list;
+  }
+  /** Diálogo de la propia casa, sin nadie enfrente. */
+  private askHome(speaker: string, text: string, options: ScenarioDialogueOption[]) {
+    this.openScenarioDialogue(null, speaker, text, options);
+    if (this.scenarioDialogue) this.scenarioDialogue.role = "¿Qué hacemos?";
+    this.emitHud();
+  }
+  /** La puerta de la cabaña vieja. */
+  private openShack() {
+    const { stage, missing } = home;
+    const leave = { id: "close", label: "Dejarla estar" };
+    if (stage !== "repair") {
+      this.askHome("Cabaña abandonada", stage === "call" ? "La puerta no cede. En el buzón hay una nota nueva: «Ven a verme a la casona. Anya»." : `Tablas grises, goteras y un buzón sin cartas. La puerta no cede. Quizá Anya sepa de quién es. Reputación en el bosque: ${home.rep} de ${REP_GOAL}.`, [leave]);
+      return;
+    }
+    if (!missing.length) { this.askHome("Cabaña abandonada", "Está todo: vigas, tejuelas, vidrios y hasta las flores. ¿Manos a la obra?", [{ id: "cabin:fix", label: "¡A repararla!" }, leave]); return; }
+    this.askHome("Cabaña abandonada", `Tienes ${PARTS.length - missing.length} de ${PARTS.length} materiales. Toca uno para saber quién lo vende.`, [...missing.map((p) => ({ id: `cabin:part:${p.id}`, label: p.label })), leave]);
+  }
+  private chooseHome(id: string, npc: GameNpc | null) {
+    const [family, action, arg = "", more = ""] = id.split(":");
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc?.name ?? "Cabaña", text, options);
+    if (family === "deco") { if (npc) this.chooseDecor(action, arg, npc); return; }
+    if (action === "ask") {
+      if (home.stage === "wait") { say(`Fue la primera casa del Centro. Un verano sin cortafuegos, y nadie volvió a cuidarla. No se la dejo a cualquiera: apaga focos, echa una mano en el bosque y hablamos. Llevas ${home.rep} de ${REP_GOAL} de reputación.`); return; }
+      if (home.stage === "call") {
+        home.asked = true;
+        home.store();
+        audio.sfx("rescue");
+        say("Te he visto apagar, plantar y ayudar. El bosque también. Quiero que la cabaña vieja sea tuya, pero hay que repararla. He repartido la lista entre los vecinos: cada uno te venderá una pieza por sus emblemas. Cuando las tengas todas, ve a la puerta.");
+        return;
+      }
+      say(home.missing.length ? `Faltan ${home.missing.length}: ${home.missing.map((p) => `${p.need} (${TOKENS[p.token].from})`).join(", ")}.` : "¡Lo tienes todo! Ve a la cabaña, que yo miro desde la ventana.");
+    } else if (action === "part") {
+      const part = PARTS.find((p) => p.id === arg);
+      if (part) this.askHome("Cabaña abandonada", `${part.label}: cuesta ${amount(part.token, part.price)} (llevas ${this.purse.of(part.token)}). Pregunta por ${TOKENS[part.token].holders.slice(0, 2).join(" o ")}. Se ganan así: ${TOKENS[part.token].how}`, [{ id: "cabin:back", label: "Ver la lista" }, { id: "close", label: "Voy a por ello" }]);
+    } else if (action === "back") this.openShack();
+    else if (action === "buy" && npc) {
+      const part = home.missing.find((p) => p.id === arg);
+      if (!part) return;
+      if (!this.purse.spend(part.token, part.price)) { say(`Te faltan ${amount(part.token, part.price - this.purse.of(part.token))}. ${TOKENS[part.token].how}`); return; }
+      home.parts.add(part.id);
+      home.store();
+      audio.sfx("clear", 0.5);
+      this.burstConfetti(this.player.x, 1, this.player.z, 24);
+      say(`${part.note} ${home.missing.length ? `Te faltan ${home.missing.length} para la cabaña.` : "¡Con esto ya está todo! A la cabaña."}`);
+    } else if (action === "fix") this.startWorks();
+    else if (action === "win") this.dressWindow(arg, more);
+    else if (action === "take") this.liftPiece(arg);
+    else if (action === "more") this.openHomeBox(Number(arg) || 0);
+    else if (action === "arrange") { this.arranging = !this.arranging; this.closeScenarioDialogue(); this.callbacks.onToast(this.arranging ? "Acércate a un mueble para moverlo o guardarlo." : "Muebles en su sitio.", "good"); }
+    else if (action === "put") this.dropPiece();
+    else if (action === "turn") { if (this.ghost) { this.ghost.p.r = (this.ghost.p.r + 1) % 4; this.ghost.mesh.rotation.y = this.ghost.p.r * Math.PI / 2; } this.closeScenarioDialogue(); audio.sfx("thud"); }
+    else if (action === "stow") { this.closeScenarioDialogue(); this.clearGhost(); home.store(); audio.sfx("pickup"); }
+    this.actionCooldown = Math.max(this.actionCooldown, 0.25);
+  }
+  private chooseDecor(action: string, arg: string, npc: GameNpc) {
+    const list = (token: TokenId, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
+      ...DECOR.filter((d) => d.token === token).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${amount(token, d.price)}` })), { id: "close", label: "¡Gracias!" },
+    ]);
+    if (action === "shop") { list(arg as TokenId, `Todo hecho a mano. Llevas ${amount(arg as TokenId, this.purse.of(arg as TokenId))}.`); return; }
+    const piece = findDecor(arg);
+    if (!piece) return;
+    if (!this.purse.spend(piece.token, piece.price)) { list(piece.token, `Te faltan ${amount(piece.token, piece.price - this.purse.of(piece.token))}. ${TOKENS[piece.token].how}`); return; }
+    home.gain(piece.id);
+    audio.sfx("clear", 0.5);
+    this.burstConfetti(this.player.x, 1, this.player.z, 14);
+    list(piece.token, `${piece.label}: hecho. Te espera en la caja de mudanza, junto a la entrada de tu cabaña.`);
+  }
+  /** De ruina a cabaña: la cámara da la vuelta mientras cada pieza cae en su sitio. */
+  private startWorks() {
+    const plot = this.level.furniture.find((f) => f.id === "forest-home");
+    if (!this.house || !plot || home.missing.length) return;
+    this.closeScenarioDialogue();
+    home.fixed = true;
+    home.store();
+    this.house.begin();
+    const { x, z } = plot;
+    this.player.x = x - 2.4; this.player.z = z + 4; this.player.facing = Math.PI * 0.85; this.player.vx = this.player.vz = 0;
+    this.flight = new Flight("home", [], [
+      { at: 0, eye: [x - 1.5, 2.2, z + 7.5], look: [x, 0.7, z] }, { at: 0.35, eye: [x + 6.5, 4.4, z + 6], look: [x, 0.8, z] },
+      { at: 0.75, eye: [x + 1.5, 6.4, z + 9], look: [x, 1.1, z] }, { at: 1, eye: [x, 2.6, z + 8.4], look: [x, 1.2, z] },
+    ]);
+    audio.sfx("rescue");
+    this.emitHud();
+  }
+  private tickWorks(from: number, to: number) {
+    this.house?.at(to);
+    const { x, z } = this.house!.group.position;
+    const dust = (n: number, y: number) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2; this.puffs.spawn(x + Math.cos(a) * 1.9, y, z + Math.sin(a) * 1.6, Math.cos(a) * 1.4, rand(0.3, 1.4), Math.sin(a) * 1.4, rand(0.6, 1.2), 0xd8c6a4, 0.3, 0.8, 0.3); } };
+    if (Math.floor(to * 5) !== Math.floor(from * 5) && to > 0.8 && to < 4.6) dust(5, rand(0.2, 2.6));
+    for (let i = 0; i < PIECE_COUNT; i++) { const at = popAt(i) + 0.4; if (from < at && to >= at) { audio.sfx("thud", 0.9); dust(14, i > 2 ? 2 : 0.3); } }
+    const done = popAt(PIECE_COUNT - 1) + 0.6;
+    if (from < done && to >= done) { audio.sfx("clear"); for (const s of [-2.4, 0, 2.4]) this.burstConfetti(x + s, 2.4, z + 2, 40); }
+    if (to > done) this.cheer = Math.max(this.cheer, 0.2);
+  }
+  // Por dentro
+  private get homeFloor(): HomeFloor | null { const n = this.level.lodge; return this.place === "tent" && HOME_FLOORS.includes(n as HomeFloor) ? n as HomeFloor : null; }
+  private homeChoices(): PromptOption[] {
+    const floor = this.homeFloor;
+    if (floor === null) return [];
+    const { player } = this;
+    const plan = HOME_PLANS[floor];
+    if (this.ghost) return [{ id: "home-ghost", kind: "quest", label: "Colocar o girar", name: "Mueble", target: this.ghost.p, run: () => this.askGhost() }];
+    const near = (p: { x: number; z: number }, r: number) => Math.hypot(p.x - player.x, p.z - player.z) < r;
+    const list: PromptOption[] = [];
+    for (const s of plan.stairs) if (near(s.stand, 0.75)) list.push({ id: `home-stairs-${s.to}`, kind: "door", label: s.to === HOME_MAIN ? "Planta principal" : s.up ? "Subir al segundo piso" : "Bajar al subterráneo", name: s.up ? "Subir" : "Bajar", target: s, run: () => this.changeFloor(s.to) });
+    if (near(plan.box, 1)) list.push({ id: "home-box", kind: "quest", label: "Caja de mudanza", name: "Caja", target: plan.box, run: () => this.openHomeBox() });
+    for (const win of plan.windows) if (near(win, 1.15)) list.push({ id: `home-window-${win.id}`, kind: "quest", label: "Cambiar la ventana", name: "Ventana", target: win, run: () => this.askWindow(win.id) });
+    if (this.arranging) {
+      const gap = (f: FurnitureDef) => { const t = Math.abs(Math.sin(f.rot)) > 0.7; return Math.hypot(Math.max(0, Math.abs(player.x - f.x) - (t ? f.d : f.w) / 2), Math.max(0, Math.abs(player.z - f.z) - (t ? f.w : f.d) / 2)); };
+      const item = this.level.furniture.filter((f) => f.kind !== "homefit" && gap(f) < 0.7).sort((a, b) => gap(a) - gap(b))[0];
+      const at = item ? Number(item.id.split("-")[2]) : -1;
+      const placed = home.placed[at];
+      if (item && placed) list.push({ id: `home-move-${at}`, kind: "quest", label: `Mover: ${findDecor(placed.piece)!.label}`, name: "Mover", owner: item, target: item, run: () => this.liftPiece(placed.piece, placed) });
+    }
+    return list;
+  }
+  private changeFloor(to: HomeFloor) {
+    if (!this.tent) return;
+    home.from = this.homeFloor;
+    this.travel("tent", { ...this.tent, variant: to });
+  }
+  private askWindow(id: string) {
+    const now = home.windows.get(id) ?? 0;
+    this.askHome("Ventana", `Ahora: ${WINDOW_STYLES[now].toLowerCase()}. ¿Cómo la quieres?`, [...WINDOW_STYLES.map((name, i) => ({ id: `cabin:win:${id}:${i}`, label: name })).filter((_, i) => i !== now), { id: "close", label: "Así está bien" }]);
+  }
+  private dressWindow(id: string, style: string) {
+    home.windows.set(id, Number(style) || 0);
+    home.store();
+    this.closeScenarioDialogue();
+    this.rebuildHome();
+  }
+  private openHomeBox(page = 0) {
+    const { boxed } = home;
+    const size = 6;
+    const slice = boxed.slice(page * size, page * size + size);
+    this.askHome("Caja de mudanza", boxed.length ? "¿Qué sacamos? Se coloca donde quieras y se puede girar." : home.placed.length ? "Vacía: todo está puesto. Los vecinos venden más muebles por sus emblemas." : "Vacía, como la casa. Los vecinos venden muebles por sus emblemas: pregúntales.", [
+      ...slice.map((d) => ({ id: `cabin:take:${d.id}`, label: home.spare(d.id) > 1 ? `${d.label} ×${home.spare(d.id)}` : d.label })),
+      ...(boxed.length > size ? [{ id: `cabin:more:${(page + 1) * size < boxed.length ? page + 1 : 0}`, label: "Ver más" }] : []),
+      ...(home.placed.length ? [{ id: "cabin:arrange", label: this.arranging ? "Terminar de mover" : "Mover muebles" }] : []),
+      { id: "close", label: "Cerrar la caja" },
+    ]);
+  }
+  /** Saca un mueble de la caja, o levanta uno ya puesto. */
+  private liftPiece(piece: string, was: Placed | null = null) {
+    const floor = this.homeFloor;
+    const def = findDecor(piece);
+    this.closeScenarioDialogue();
+    if (floor === null || !def || !was && home.spare(piece) < 1) return;
+    this.clearGhost();
+    if (was) { home.placed = home.placed.filter((p) => p !== was); this.rebuildHome(); }
+    const p: Placed = { piece, floor, x: this.player.x, z: this.player.z, r: was?.r ?? 0 };
+    const mesh = new THREE.Group();
+    buildFurniture(this.builder, mesh, { id: `home-0-0-${piece}`, kind: def.kind, x: 0, z: 0, w: def.w, d: def.d, h: def.h, rot: 0, room: 0, burnable: false, variant: def.variant ?? 0 }, this.level.seed);
+    mesh.rotation.y = p.r * Math.PI / 2;
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(def.w + 0.1, def.d + 0.1), new THREE.MeshBasicMaterial({ color: 0x6fce6a, transparent: true, opacity: 0.45, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05;
+    mesh.add(pad);
+    this.levelGroup.add(mesh);
+    this.ghost = { p, was, mesh, pad, ok: false };
+    this.moveGhost();
+    this.actionCooldown = 0.35;
+    this.emitHud();
+  }
+  private moveGhost() {
+    const { ghost, player } = this;
+    if (!ghost) return;
+    const def = findDecor(ghost.p.piece)!;
+    const [w, d] = ghost.p.r % 2 ? [def.d, def.w] : [def.w, def.d];
+    const [sx, sz] = [Math.sin(player.facing), Math.cos(player.facing)];
+    // Delante de quien lo lleva, con el borde a un paso.
+    const reach = 0.5 + Math.min(w / 2 / Math.max(0.01, Math.abs(sx)), d / 2 / Math.max(0.01, Math.abs(sz)));
+    const snap = (n: number) => Math.round(n * 5) / 5;
+    const clampTo = (n: number, half: number) => Math.max(-half, Math.min(half, n));
+    ghost.p.x = clampTo(snap(player.x + sx * reach), this.level.width / 2 - w / 2 - 0.18);
+    ghost.p.z = clampTo(snap(player.z + sz * reach), this.level.depth / 2 - d / 2 - 0.18);
+    ghost.ok = fits(ghost.p, home.placed, player);
+    ghost.mesh.position.set(ghost.p.x, 0.1 + Math.sin(performance.now() / 200) * 0.03, ghost.p.z);
+    (ghost.pad.material as THREE.MeshBasicMaterial).color.setHex(ghost.ok ? 0x6fce6a : 0xe0503f);
+  }
+  private askGhost() {
+    const { ghost } = this;
+    if (!ghost) return;
+    this.askHome(findDecor(ghost.p.piece)!.label, ghost.ok ? "Aquí cabe." : "Aquí no cabe: tapa un paso o choca con algo.", [
+      ...(ghost.ok ? [{ id: "cabin:put", label: "Colocar aquí" }] : []), { id: "cabin:turn", label: "Girar" }, { id: "cabin:stow", label: "Guardar en la caja" }, { id: "close", label: "Seguir buscando sitio" },
+    ]);
+  }
+  private dropPiece() {
+    const { ghost } = this;
+    this.closeScenarioDialogue();
+    if (!ghost?.ok) return;
+    home.placed.push({ ...ghost.p });
+    home.store();
+    this.clearGhost();
+    this.rebuildHome();
+    audio.sfx("thud", 1);
+    for (let i = 0; i < 10; i++) { const a = i * 0.63; this.puffs.spawn(ghost.p.x + Math.cos(a) * 0.5, 0.1, ghost.p.z + Math.sin(a) * 0.5, Math.cos(a), 0.5, Math.sin(a), 0.5, 0xe8d8b8, 0.16, 0.5, 0.3); }
+  }
+  private clearGhost() {
+    const { ghost } = this;
+    if (!ghost) return;
+    this.ghost = null;
+    ghost.pad.geometry.dispose(); (ghost.pad.material as THREE.Material).dispose();
+    ghost.mesh.removeFromParent();
+  }
+  /** Vuelve a montar la planta sin mover a nadie. */
+  private rebuildHome() {
+    if (this.homeFloor === null || !this.tent) return;
+    const { x, z, facing } = this.player;
+    this.changePlace("tent", this.tent);
+    Object.assign(this.player, { x, z, facing });
+    this.updateCamera(0, true);
+    this.emitHud();
   }
   private pin: THREE.Group | null = null;
   private wearPin() {
@@ -5448,7 +5695,7 @@ export class GameEngine {
     const inside = tent && tent.kind !== "lodge" ? tentTheme(tent, this.level) : null;
     this.buildLevel(0, false, tent?.kind === "lodge" ? generateLodgeLevel(tent.variant) : inside ? generateTentLevel(inside) : place === "cabin" ? generateCabinLevel() : place === "ancient" ? generateAncientLevel() : generateScenarioLevel(id, wing), false, id, place);
     this.tent = tent;
-    if (tent) this.tentFrom = from;
+    if (tent && from !== "tent") this.tentFrom = from;
     this.scenarioPoints = keep.points;
     this.scenarioUpgrade = keep.upgrade;
     this.scenarioWave = keep.wave;
@@ -5507,6 +5754,7 @@ export class GameEngine {
 
   private cabinDoor(): { x: number; z: number } | null {
     if (this.place === "ancient") return null;
+    if (this.place === "tent" && (this.level.lodge ?? 0) > HOME_MAIN) return null;
     if (this.place === "tent") return this.level.lodge === undefined ? TENT_DOOR : { x: 0, z: this.level.depth / 2 - 0.2 };
     if (this.place === "cabin") return CABIN_DOOR;
     const cabin = this.level.furniture.find((f) => f.kind === "cabin");
@@ -6846,6 +7094,7 @@ export class GameEngine {
   skipFlight() {
     if (!this.flight) return;
     const scene = this.cast;
+    if (this.flight.kind === "home") { this.house?.finish(); this.callbacks.onToast("¡La cabaña es tuya! Entra: hay sitio de sobra.", "good"); }
     this.flight = null;
     this.resetInput();
     this.runFade(true);
@@ -7516,9 +7765,16 @@ export class GameEngine {
     }
     if (running && this.flight) {
       if (this.flight instanceof Ending) this.updateEnding(this.flight, dt);
-      else { this.flight.update(dt); if (this.flight.done) this.skipFlight(); }
+      else {
+        const { time } = this.flight;
+        this.flight.update(dt);
+        if (this.flight.kind === "home") this.tickWorks(time, this.flight.time);
+        if (this.flight.done) this.skipFlight();
+      }
     } else if (running) {
       if (!this.inDialogue) this.elapsed += dt;
+      if (this.scenarioId === "forest" && this.modeEntry.ready && home.track(this.scenarioPoints)) { audio.sfx("rescue"); this.callbacks.onToast("El bosque habla de ti. Anya quiere verte en su casona.", "good"); }
+      if (this.ghost && !this.inDialogue) this.moveGhost();
       const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
       for (let i = 0; i < steps && this.phase === "playing" && !this.paused; i++) this.simulate(dt / steps);
       if (now - this.lastCheckpoint > 2000) this.checkpoint();
@@ -8123,7 +8379,11 @@ export class GameEngine {
       footstep: (x, z, volume) => this.footstep(x, z, volume),
       people: () => this.npcs.map((n) => ({ x: n.x, z: n.z, name: n.camperTrait === undefined ? n.name : n.name.replace(/^Conejo /, "") })),
       isNight: () => this.night,
-      enterTent: (tent, sleep) => this.travel("tent", tent, sleep),
+      enterTent: (tent, sleep) => {
+        const mine = tent.kind === "lodge" && tent.variant === HOME_MAIN;
+        if (mine) home.from = null;
+        if (mine && !home.fixed) this.openShack(); else this.travel("tent", tent, sleep);
+      },
       arcade: (id) => this.playArcade(id),
       invite: (name) => this.invite(name),
       trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
@@ -9928,6 +10188,8 @@ export class GameEngine {
     const list: PromptOption[] = [];
     const s = this.level.stairs;
     const plain = (name: string) => name.replace(/^Conejo /, "");
+    if (this.ghost) return this.homeChoices();
+    list.push(...this.homeChoices());
     if (this.buu && !this.buu.leaving) {
       const ghost = this.buu.npc;
       if (Math.hypot(player.x - ghost.x, player.z - ghost.z) < 1.6) list.push({ id: "buu", kind: "talk", label: "¿Un fantasma?", name: "Fantasma", target: ghost, run: () => this.talkToBuu() });
