@@ -1,3 +1,4 @@
+import { standFolk } from "./vendors";
 import type { LevelDef } from "../level";
 import type { ScenarioDef, ScenarioId } from "../scenarios";
 import { FOUNDRY_FOLK, FOUNDRY_VISITORS } from "./foundryCast";
@@ -86,7 +87,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { ...shops("servidores", SERVER_VISITORS), sala: { name: "Nube Oscura", generate: generateServerRoom, ground: SERVER_GROUND, plan: SERVER_PLAN, folk: except(SERVER_FOLK, "Acceso"), visitors: SERVER_VISITORS, light: "cold", roof: "hall" } },
   },
   centro: {
-    generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT,
+    generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST, ...standFolk("centro")], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT,
     wings: Object.fromEntries(VENUES.map((v, i) => [v.id, venueWing(v, [0, 2, 4].map((k) => DOWNTOWN_VISITORS[(i + k) % DOWNTOWN_VISITORS.length]))])),
   },
   laboratorio: {

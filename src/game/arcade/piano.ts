@@ -102,7 +102,7 @@ export class PianoRecital extends Arcade {
       this.singers.push({ rig, name: who.name, in: 0, hop: 0 });
     });
     this.camera.position.set(0, 3.5, 9.6); this.camera.lookAt(0, 0.3, 0);
-    this.hint = "Elige una canción. La primera es la de este lugar.";
+    this.hint = "Elige una canción de la lista.";
     if (host.pal) this.say(pick(["¿A cuatro patas? Yo me encargo de los graves.", "Hazme un huequito en la banqueta.", "Tú la melodía, yo los adornos."]));
   }
 
@@ -127,7 +127,7 @@ export class PianoRecital extends Arcade {
     const base = super.hud();
     if (this.over) return base;
     if (this.song) return { ...base, extras: [{ id: "listen", label: this.auto ? "Tocar yo" : "Solo escuchar" }] };
-    return { ...base, choices: [{ label: "Canción", items: this.songs.map((s, i) => ({ id: s.id, label: s.title, on: i === this.index })) }] };
+    return { ...base, choices: [{ label: "Canción", items: this.songs.map((s, i) => ({ id: s.id, label: s.title, on: i === this.index, group: s.zone ? "De este lugar" : s.shelf ?? "Clásicos", note: s.zone || s.shelf ? s.mood : s.by })) }] };
   }
   protected meter(): ActivityHud["meter"] { return this.song ? { value: clamp(this.pos / this.sheet.beats, 0, 1), from: 0, to: 0, label: this.song.title } : null; }
 
@@ -135,7 +135,7 @@ export class PianoRecital extends Arcade {
     const press = this.input.pressed || this.queued;
     this.queued = false;
     if (!this.song) {
-      const way = Math.abs(this.input.move.x) > 0.5 ? Math.sign(this.input.move.x) : 0;
+      const { x, y } = this.input.move, way = Math.abs(x) > 0.5 ? Math.sign(x) : Math.abs(y) > 0.5 ? -Math.sign(y) : 0;
       if (way && way !== this.side) { this.index = (this.index + way + this.songs.length) % this.songs.length; this.host.sfx("click", 0.3); }
       this.side = way;
       if (press && this.time > 0.6) this.begin();

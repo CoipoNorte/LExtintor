@@ -29,30 +29,10 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
     list.current?.querySelector('[data-cursor="true"]')?.scrollIntoView({ block: "nearest" });
   }, [dialogue.cursor, options]);
 
-  return (
-    <div className="talk-layer" role="dialog" aria-label={`Conversación con ${dialogue.speaker}`}>
-      {!options && <button type="button" className="talk-catcher" aria-label="Seguir la conversación" 
-          onPointerDown={() => { pressedHere.current = true; }}
-          onClick={(event) => {
-            if (event.detail !== 0 && !pressedHere.current) return;
-            pressedHere.current = false;
-            onAdvance();
-          }}
-        />}
-      <button type="button" className="hud-btn talk-pause" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
-      <div className="talk-stage">
-        <div ref={box} className="talk-box">
-          <div className="talk-name" style={{ background: dialogue.tone }}>
-            <b>{dialogue.speaker}</b> <span className="talk-role">{dialogue.role}</span>
-          </div>
-          {/* El texto completo reserva el alto: la caja no salta al escribirse. */}
-          <p className="talk-text">
-            <span aria-hidden="true">{dialogue.text.slice(0, dialogue.revealed)}</span>
-            <span aria-hidden="true" className="invisible">{dialogue.text.slice(dialogue.revealed)}</span>
-            <span className="sr-only" aria-live="polite">{written ? dialogue.text : ""}</span>
-          </p>
-        {options && (
-            <div ref={list} className="talk-options" role="group" aria-label="Respuestas">
+  // Con muchas respuestas la caja taparía a quien habla: van en lista, a la derecha.
+  const many = (options?.length ?? 0) > 4;
+  const answers = options && (
+    <div ref={list} className={cn("talk-options", many && "is-side")} role="group" aria-label="Respuestas">
               {options.map((option, index) => (
                 <button
                   key={option.id}
@@ -68,7 +48,32 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
                 </button>
               ))}
             </div>
-          )}
+          );
+
+  return (
+    <div className="talk-layer" role="dialog" aria-label={`Conversación con ${dialogue.speaker}`}>
+      {!options && <button type="button" className="talk-catcher" aria-label="Seguir la conversación" 
+          onPointerDown={() => { pressedHere.current = true; }}
+          onClick={(event) => {
+            if (event.detail !== 0 && !pressedHere.current) return;
+            pressedHere.current = false;
+            onAdvance();
+          }}
+        />}
+      <button type="button" className="hud-btn talk-pause" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
+      {many && answers}
+      <div className="talk-stage">
+        <div ref={box} className="talk-box">
+          <div className="talk-name" style={{ background: dialogue.tone }}>
+            <b>{dialogue.speaker}</b> <span className="talk-role">{dialogue.role}</span>
+          </div>
+          {/* El texto completo reserva el alto: la caja no salta al escribirse. */}
+          <p className="talk-text">
+            <span aria-hidden="true">{dialogue.text.slice(0, dialogue.revealed)}</span>
+            <span aria-hidden="true" className="invisible">{dialogue.text.slice(dialogue.revealed)}</span>
+            <span className="sr-only" aria-live="polite">{written ? dialogue.text : ""}</span>
+          </p>
+          {!many && answers}
           <div className="talk-foot">
             {dialogue.pages > 1 && (
               <span className="talk-pages" aria-label={`Página ${dialogue.page} de ${dialogue.pages}`}>

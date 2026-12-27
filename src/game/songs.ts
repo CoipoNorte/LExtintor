@@ -7,6 +7,10 @@ import type { ScenarioId } from "./scenarios";
  */
 export interface Song {
   id: string; title: string; by: string;
+  /** Estante del cancionero. Sin él: la del lugar, o un clásico. */
+  shelf?: "Aventuras";
+  /** Mano izquierda: arpegio de siempre, marcha, motor a octavas o solo el bajo. */
+  hand?: "march" | "drive" | "still";
   /** Mapa al que pertenece; sin él, se toca en cualquier piano. */
   zone?: ScenarioId;
   /** Pulsos por minuto y por compás. */
@@ -49,6 +53,34 @@ export const SONGS: readonly Song[] = [
     chords: ["D", "A", "Bm", "G", "D", "A", "G", "A", "G", "D", "Em", "Bm", "G", "D", "A", "D"],
     melody: ["F#5:2 D5:1", "E5:2 C#5:1", "D5:1 C#5:1 B4:1", "B4:3", "F#5:2 A5:1", "E5:2 C#5:1", "D5:1 B4:1 D5:1", "E5:3", "G5:2 D5:1", "F#5:2 D5:1", "E5:1 F#5:1 G5:1", "F#5:3", "G5:2 B5:1", "A5:1 F#5:1 D5:1", "E5:1 D5:1 C#5:1", "D5:3"],
     words: ["Baja la marea,", "sube la mañana.", "Deja en la arena", "conchas y campanas.", "Lo que me presta", "lo devuelvo entero:", "limpia la orilla,", "limpio el sendero."] },
+  // Aventuras: piezas propias con el aire de las consolas de los noventa. Ninguna cita una melodía ajena.
+  { id: "cristales", shelf: "Aventuras", hand: "still", title: "Preludio de la gruta", by: "Patitas al Rescate", bpm: 100, bar: 4, mood: "Antes de empezar, todo brilla un poco.",
+    chords: ["C", "Am", "Dm", "G", "C", "Em", "F", "G", "Ab", "Bb", "C", "Am", "F", "G", "C", "C"],
+    melody: ["C4:0.5 G4:0.5 E5:0.5 D5:0.5 G5:0.5 E5:0.5 C5:0.5 G4:0.5", "C4:0.5 A4:0.5 E5:0.5 B4:0.5 A5:0.5 E5:0.5 C5:0.5 A4:0.5", "D4:0.5 A4:0.5 F5:0.5 E5:0.5 A5:0.5 F5:0.5 D5:0.5 A4:0.5", "D4:0.5 B4:0.5 G5:0.5 D5:0.5 B5:0.5 G5:0.5 D5:0.5 B4:0.5", "E4:0.5 C5:0.5 G5:0.5 D5:0.5 C6:0.5 G5:0.5 E5:0.5 C5:0.5", "E4:0.5 B4:0.5 G5:0.5 F#5:0.5 B5:0.5 G5:0.5 E5:0.5 B4:0.5", "F4:0.5 C5:0.5 A5:0.5 G5:0.5 C6:0.5 A5:0.5 F5:0.5 C5:0.5", "G4:0.5 D5:0.5 B5:0.5 A5:0.5 G5:0.5 D5:0.5 B4:0.5 G4:0.5", "Ab4:0.5 C5:0.5 Eb5:0.5 Bb4:0.5 Ab5:0.5 Eb5:0.5 C5:0.5 Ab4:0.5", "Bb4:0.5 D5:0.5 F5:0.5 C5:0.5 Bb5:0.5 F5:0.5 D5:0.5 Bb4:0.5", "C5:0.5 E5:0.5 G5:0.5 D5:0.5 C6:0.5 G5:0.5 E5:0.5 C5:0.5", "A4:0.5 C5:0.5 E5:0.5 B4:0.5 A5:0.5 E5:0.5 C5:0.5 A4:0.5", "A4:0.5 C5:0.5 F5:0.5 G5:0.5 A5:0.5 F5:0.5 C5:0.5 A4:0.5", "B4:0.5 D5:0.5 G5:0.5 A5:0.5 B5:0.5 G5:0.5 D5:0.5 B4:0.5", "G4:0.5 C5:0.5 E5:0.5 G5:0.5 C6:0.5 G5:0.5 E5:0.5 D5:0.5", "C5:4"] },
+  { id: "molino", shelf: "Aventuras", title: "Aldea con molino", by: "Patitas al Rescate", bpm: 104, bar: 3, mood: "La primera aldea del viaje: pan, gallinas y un consejo.",
+    chords: ["D", "G", "D", "A", "Bm", "G", "A", "D", "G", "D", "Em", "Bm", "G", "A", "A", "D"],
+    melody: ["F#4:1 A4:1 D5:1", "B4:2 D5:1", "A4:1.5 F#4:0.5 D4:1", "E4:3", "F#4:1 B4:1 D5:1", "G5:2 D5:1", "C#5:1 E5:1 A4:1", "D5:3", "B4:1 D5:1 G5:1", "F#5:2 A4:1", "G4:1 B4:1 E5:1", "D5:3", "B4:0.5 C#5:0.5 D5:1 G5:1", "E5:2 C#5:1", "B4:0.5 C#5:0.5 E5:1 C#5:1", "D5:3"] },
+  { id: "nave", shelf: "Aventuras", hand: "march", title: "Nave de papel", by: "Patitas al Rescate", bpm: 120, bar: 4, mood: "Cuando el mapa se abre y ya se puede volar.",
+    chords: ["C", "G", "Am", "F", "C", "G", "F", "G", "Am", "Em", "F", "C", "F", "G", "C", "C"],
+    melody: ["G4:1 C5:1.5 D5:0.5 E5:1", "D5:2.5 B4:0.5 G4:1", "C5:1 E5:1.5 D5:0.5 C5:1", "A4:3 -:1", "G4:1 C5:1.5 D5:0.5 E5:1", "G5:2.5 D5:0.5 B4:1", "A5:1 G5:0.5 F5:0.5 E5:1 F5:1", "D5:3 -:1", "E5:1.5 C5:0.5 A4:2", "B4:1 E5:1 G5:2", "F5:1 A5:1 G5:1 F5:1", "E5:3 G4:1", "A4:1 C5:1 F5:1.5 E5:0.5", "D5:1 G5:1 F5:1 D5:1", "C5:1.5 E5:0.5 G5:2", "C5:3 -:1"] },
+  { id: "sendero", shelf: "Aventuras", hand: "march", title: "Sendero uno y medio", by: "Patitas al Rescate", bpm: 128, bar: 4, mood: "Pasto alto, zapatillas nuevas y todo por conocer.",
+    chords: ["G", "C", "G", "D", "G", "C", "D", "G", "Em", "C", "G", "D", "C", "G", "D", "G"],
+    melody: ["D5:0.5 B4:0.5 G4:1 D5:0.5 B4:0.5 G4:1", "E5:0.5 D5:0.5 C5:0.5 E5:0.5 G5:1 E5:1", "D5:1 B4:0.5 D5:0.5 G5:2", "F#5:0.5 E5:0.5 D5:1 A4:2", "D5:0.5 B4:0.5 G4:1 D5:0.5 E5:0.5 F#5:1", "G5:1 E5:0.5 C5:0.5 E5:2", "D5:0.5 E5:0.5 F#5:0.5 A5:0.5 F#5:1 D5:1", "G5:3 -:1", "B4:1 E5:0.5 F#5:0.5 G5:2", "E5:0.5 G5:0.5 E5:0.5 C5:0.5 G4:2", "B4:0.5 D5:0.5 B4:0.5 D5:0.5 G5:1 D5:1", "A5:1 F#5:1 D5:2", "E5:1 C5:0.5 E5:0.5 A5:1 G5:1", "B5:0.5 G5:0.5 D5:1 B4:2", "C5:0.5 D5:0.5 E5:0.5 F#5:0.5 A5:1 F#5:1", "G5:2 G4:1 -:1"] },
+  { id: "pueblito", shelf: "Aventuras", title: "Pueblo donde nadie corre", by: "Patitas al Rescate", bpm: 84, bar: 4, mood: "Curan gratis y la puerta está siempre abierta.",
+    chords: ["Fmaj7", "Bb", "Gm", "C", "F", "Dm", "Bb", "C", "Bb", "F", "Gm", "Dm", "Bb", "C", "F", "F"],
+    melody: ["A4:1.5 C5:0.5 F5:2", "D5:1 C5:1 Bb4:2", "G4:1 Bb4:1 D5:1 C5:1", "C5:1 G4:3", "A4:1.5 C5:0.5 F5:1 G5:1", "A5:2 F5:2", "D5:1 F5:1 E5:1 D5:1", "C5:4", "D5:1.5 F5:0.5 Bb5:2", "A5:1 F5:1 C5:2", "Bb4:1 D5:1 G5:1 F5:1", "E5:1 D5:1 A4:2", "Bb4:1 D5:1 F5:1 D5:1", "E5:1 G5:1 C5:2", "A4:1 C5:1 G4:1 A4:1", "F4:4"] },
+  { id: "colina", shelf: "Aventuras", hand: "drive", title: "Colina a toda pata", by: "Patitas al Rescate", bpm: 138, bar: 4, mood: "Loma, voltereta y ni un segundo que perder.",
+    chords: ["F", "C", "Dm", "Bb", "F", "C", "Bb", "C", "Dm", "Am", "Bb", "F", "Gm", "C", "F", "F"],
+    melody: ["A4:0.5 C5:0.5 F5:0.5 C5:1 A5:0.5 G5:1", "E5:0.5 G5:0.5 C5:0.5 E5:1.5 D5:1", "F5:0.5 D5:0.5 A4:0.5 D5:1 F5:0.5 A5:1", "G5:0.5 F5:1 D5:0.5 Bb4:2", "A4:0.5 C5:0.5 F5:0.5 C5:1 A5:0.5 C6:1", "G5:0.5 E5:1 C5:0.5 E5:2", "D5:0.5 F5:0.5 Bb5:1 A5:0.5 F5:1.5", "G5:3 -:1", "A5:1.5 F5:0.5 D5:1 F5:1", "E5:1.5 C5:0.5 A4:2", "Bb4:0.5 D5:0.5 F5:0.5 Bb5:1.5 A5:1", "C6:1 A5:0.5 F5:0.5 C5:2", "Bb4:0.5 D5:0.5 G5:1 F5:0.5 D5:1.5", "E5:0.5 F5:0.5 G5:1 C5:1 E5:1", "F5:0.5 C5:0.5 A4:0.5 C5:0.5 F5:1 A5:1", "F5:3 -:1"] },
+  { id: "medianoche", shelf: "Aventuras", title: "Luces de medianoche", by: "Patitas al Rescate", bpm: 104, bar: 4, mood: "La ciudad de noche, vista desde muy arriba.",
+    chords: ["Dmaj7", "Bm", "G", "A", "Dmaj7", "F#m", "G", "A", "Bm", "F#m", "G", "D", "Em", "A", "D", "D"],
+    melody: ["F#5:1.5 E5:0.5 C#5:1 A4:1", "D5:1.5 C#5:0.5 B4:2", "B4:0.5 D5:0.5 G5:1.5 F#5:1.5", "E5:3 -:1", "F#5:1.5 E5:0.5 C#5:1 A5:1", "A5:1 C#5:1 F#5:2", "G5:0.5 F#5:0.5 D5:1 B4:1 D5:1", "C#5:3 -:1", "D5:0.5 F#5:0.5 B5:1 A5:0.5 F#5:1.5", "C#5:1 F#5:1 A5:2", "B5:1 G5:0.5 D5:0.5 G5:2", "F#5:1 E5:0.5 D5:0.5 A4:2", "G4:0.5 B4:0.5 E5:1 D5:1 B4:1", "C#5:0.5 E5:0.5 A5:1 G5:1 E5:1", "F#5:1 D5:1 A4:1 D5:1", "D5:4"] },
+  { id: "engranajes", shelf: "Aventuras", hand: "drive", title: "Elige tu taller", by: "Patitas al Rescate", bpm: 150, bar: 4, mood: "Ocho puertas, ocho problemas y un casco azul… digo, amarillo.",
+    chords: ["Em", "Em", "C", "D", "Em", "G", "Am", "B", "C", "D", "Em", "G", "Am", "B", "Em", "Em"],
+    melody: ["E5:0.5 E5:0.5 G5:0.5 E5:0.5 B4:1 D5:1", "E5:1.5 D5:0.5 B4:2", "C5:0.5 C5:0.5 E5:0.5 G5:0.5 E5:1 C5:1", "D5:1 F#5:1 A5:2", "E5:0.5 E5:0.5 G5:0.5 E5:0.5 B5:1 A5:1", "G5:1.5 D5:0.5 B4:2", "A4:0.5 C5:0.5 E5:0.5 A5:0.5 G5:1 E5:1", "F#5:2 D#5:2", "G5:1.5 E5:0.5 C5:1 E5:1", "F#5:1.5 D5:0.5 A4:1 D5:1", "G5:0.5 F#5:0.5 E5:1 B4:2", "D5:0.5 G5:0.5 B5:1 G5:2", "C5:0.5 E5:0.5 A5:1 C6:1 A5:1", "B5:1 F#5:1 D#5:1 F#5:1", "E5:0.5 G5:0.5 B5:0.5 G5:0.5 E5:1 B4:1", "E5:3 -:1"] },
+  { id: "torre", shelf: "Aventuras", hand: "drive", title: "La torre del engranaje", by: "Patitas al Rescate", bpm: 156, bar: 4, mood: "Último nivel. Respira, y sube.",
+    chords: ["Dm", "Bb", "C", "Dm", "Dm", "Bb", "Gm", "A", "F", "C", "Gm", "Dm", "Bb", "C", "A", "Dm"],
+    melody: ["D5:1 A4:0.5 D5:0.5 F5:1 E5:1", "D5:1 Bb4:0.5 D5:0.5 F5:2", "E5:0.5 G5:0.5 E5:0.5 C5:0.5 G4:1 C5:1", "D5:3 -:1", "D5:1 A4:0.5 D5:0.5 A5:1 G5:1", "F5:1 D5:0.5 F5:0.5 Bb5:2", "G5:0.5 Bb5:0.5 G5:0.5 D5:0.5 G5:1 F5:1", "E5:2 C#5:2", "A5:1.5 F5:0.5 C5:2", "G5:1.5 E5:0.5 C5:2", "Bb4:0.5 D5:0.5 G5:1 Bb5:1 G5:1", "A5:2 F5:1 D5:1", "D5:0.5 F5:0.5 Bb5:1 A5:1 F5:1", "G5:0.5 E5:0.5 C5:1 E5:1 G5:1", "A5:0.5 G5:0.5 E5:1 C#5:1 E5:1", "D5:3 -:1"] },
   // Para cualquier piano: clásicos de dominio público.
   { id: "alegria", title: "Himno a la alegría", by: "Ludwig van Beethoven", bpm: 104, bar: 4, mood: "Cabe en cinco dedos y en cualquier fiesta.",
     chords: ["C", "G", "C", "G", "C", "G", "C", "C", "G", "C", "G", "D", "C", "G", "C", "C"],
@@ -112,6 +144,9 @@ export function arrange(song: Song, duet: boolean): Sheet {
     if (!chord.length) return;
     const [root, third, fifth, top = root + 12] = chord;
     if (bar === 3) { tones.push({ at: from, length: 3, midi: root, hand: "left", loud: 0.6 }); for (const k of [1, 2]) for (const midi of [third + 12, fifth + 12, top + 12]) tones.push({ at: from + k, length: 0.9, midi, hand: "left", loud: 0.24 }); }
+    else if (song.hand === "still") for (const [k, midi] of [[0, root], [0, root + 12], [2, fifth]] as const) tones.push({ at: from + k, length: 2, midi, hand: "left", loud: 0.45 });
+    else if (song.hand === "march") for (let k = 0; k < 4; k++) { if (k % 2) for (const midi of [third + 12, fifth + 12]) tones.push({ at: from + k, length: 0.6, midi, hand: "left", loud: 0.28 }); else tones.push({ at: from + k, length: 1, midi: k ? fifth : root, hand: "left", loud: 0.55 }); }
+    else if (song.hand === "drive") for (let k = 0; k < 8; k++) tones.push({ at: from + k / 2, length: 0.45, midi: k === 6 ? fifth : k === 7 ? third + 12 : root + (k % 2 ? 12 : 0), hand: "left", loud: k % 4 ? 0.3 : 0.5 });
     else [root, fifth, root + 12, third + 12, fifth + 12, third + 12, root + 12, fifth].forEach((midi, k) => tones.push({ at: from + k / 2, length: k ? 0.5 : 2, midi, hand: "left", loud: k ? 0.28 : 0.55 }));
     if (duet) for (const k of [0, bar === 3 ? 1.5 : 2]) tones.push({ at: from + k, length: 1.5, midi: k ? fifth - 12 : root - 12, hand: "second", loud: 0.4 });
   });

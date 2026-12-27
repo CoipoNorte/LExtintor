@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { ActivityHud } from "@/game/campActivities";
 import { actLabel, bindings } from "@/game/controls";
 import { cn } from "@/utils/cn";
@@ -110,6 +110,28 @@ function Scope() {
  * Un rato libre del campamento: toda la pantalla es el mando. Se mantiene, se
  * arrastra o se toca según lo que se esté haciendo.
  */
+/** A partir de aquí, una fila de botones ya no se lee: pasa a lista vertical, a la derecha. */
+const MANY = 6;
+type Row = NonNullable<ActivityHud["choices"]>[number];
+function SideList({ row, onChoose }: { row: Row; onChoose: (id: string) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const current = row.items.find((item) => item.on)?.id;
+  useEffect(() => { list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); }, [current]);
+  return (
+    <div className="side-list" role="group" aria-label={row.label}>
+      <b className="side-title">{row.label}</b>
+      <div ref={list} className="side-scroll">
+        {row.items.map(({ id, label, on, off, group, note }, i) => (
+          <Fragment key={id}>
+            {group && group !== row.items[i - 1]?.group && <i className="side-group">{group}</i>}
+            <button type="button" className="side-item" aria-pressed={on} disabled={off && !on} onClick={() => onChoose(id)}><span>{label}</span>{note && <small>{note}</small>}</button>
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ActivityLayer({ activity, isTouch, controls, onPause }: {
   activity: ActivityHud; isTouch: boolean; controls: ActivityControls; onPause: () => void;
 }) {
@@ -253,6 +275,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       {activity.pad && activity.leave && <button type="button" className="hud-btn act-exit" onClick={controls.onLeave} aria-label={activity.leave}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       {activity.pad && <PadButtons buttons={activity.pad} isTouch={isTouch} onChoose={controls.onChoose} />}
       {caption && firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
+      {activity.choices?.filter((row) => row.items.length > MANY).map((row) => <SideList key={row.label} row={row} onChoose={controls.onChoose} />)}
       <div className="act-low">
         {caption && !firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
         {result && <p key={result.text} className={cn("act-result", result.tone === "good" && "is-good")} role="status">{result.text}</p>}
@@ -263,7 +286,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             {meter.to > meter.from ? <b style={{ left: `${meter.value * 100}%` }} /> : <span style={{ width: `${meter.value * 100}%` }} />}
           </div>
         )}
-        {activity.choices?.map((row) => (
+        {activity.choices?.filter((row) => row.items.length <= MANY).map((row) => (
           <div key={row.label} className="act-choices" role="group" aria-label={row.label}>
             <b aria-hidden="true">{row.label}</b>
             {row.items.map(({ id, label, on, off }) => <button key={id} type="button" aria-pressed={on} disabled={off && !on} onClick={() => controls.onChoose(id)}>{label}</button>)}

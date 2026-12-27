@@ -1,4 +1,6 @@
 import { cornerGround, withCorners } from "./corners";
+import type { SiteFolk } from "./gasCast";
+import { standFolk, standPieces } from "./vendors";
 import type { Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 /** Cómo se ve por fuera cada local del centro. El orden es la variante de `storefront`. */
@@ -70,7 +72,7 @@ export const sectorDoors = (zone: SectorId) => shopsOf(zone).map(({ id, name, at
 export const sectorGround = (zone: SectorId) => shopsOf(zone).flatMap(({ at: [x, z], board }): Patch[] => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]]).concat(cornerGround(zone));
 
 type Spot = readonly [number, number];
-interface Land { w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
+interface Land { folk: SiteFolk[]; w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
 /** El punto de los senderos más cercano a una puerta. */
 function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number): [number, number] {
   let best: [number, number] = [x, z], far2 = Infinity;
@@ -89,7 +91,7 @@ export function withShops<T extends Land>(out: T, zone: SectorId): T {
   const spurs = shops.map(({ at: [x, z] }): Array<[number, number]> => { const front = z + PLOT.d / 2 + 2; return [[x, front], nearest(out.map.paths, x, front)]; }).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.8);
   return withCorners({
     ...out, bare: [...out.bare, ...shops.map(({ at: [x, z] }) => ({ x, z: z + 1, w: 11, d: 10 }))], map: { ...out.map, paths: [...out.map.paths, ...spurs] },
-    pieces: [...out.pieces, ...shops.map((s) => ["storefront", s.at[0], s.at[1], PLOT.w, PLOT.d, PLOT_H[s.style], { variant: LOOKS.indexOf(s) }])],
+    folk: [...out.folk, ...standFolk(zone)], pieces: [...out.pieces, ...standPieces(zone), ...shops.map((s) => ["storefront", s.at[0], s.at[1], PLOT.w, PLOT.d, PLOT_H[s.style], { variant: LOOKS.indexOf(s) }])],
     marks: [...out.marks, ...shops.map(({ name, at: [x, z] }) => ({ name, x, z }))],
   } as T & Outskirts, zone, nearest);
 }

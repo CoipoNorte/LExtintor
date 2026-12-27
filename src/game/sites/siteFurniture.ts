@@ -94,15 +94,16 @@ export const SITE_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     b.taper(g, f.w * 0.62, 0.2, 0, 0.17, 0.22, 0.36, "#c9704a"); for (let i = 0; i < 7; i++) b.sphere(g, f.w * 0.62 + Math.cos(i * 0.9) * 0.14, 0.48 + (i % 3) * 0.07, Math.sin(i * 0.9) * 0.14, 0.15, i % 3 ? "#6d9a4e" : "#e8a23a");
   },
   snackcart: (b, g, f) => {
-    b.soft(g, 0, 0.66, 0, f.w, 0.66, f.d, "#d9573f", 0.07); b.soft(g, 0, 1.02, 0, f.w * 1.06, 0.08, f.d * 1.1, "#fff1d2", 0.03); b.box(g, 0, 0.66, f.d / 2 + 0.012, f.w * 0.86, 0.36, 0.02, "#fff1d2", false);
-    for (let i = 0; i < 5; i++) b.soft(g, (i - 2) * f.w * 0.16, 0.66, f.d / 2 + 0.03, 0.16, 0.16, 0.02, i % 2 ? "#e9a93a" : "#d9573f", 0.07);
+    const tone = ["#d9573f", "#3f8f8a", "#7a5aa8", "#d98a2a", "#4f86b8", "#7fa04e"][(f.variant ?? 0) % 6];
+    b.soft(g, 0, 0.66, 0, f.w, 0.66, f.d, tone, 0.07); b.soft(g, 0, 1.02, 0, f.w * 1.06, 0.08, f.d * 1.1, "#fff1d2", 0.03); b.box(g, 0, 0.66, f.d / 2 + 0.012, f.w * 0.86, 0.36, 0.02, "#fff1d2", false);
+    for (let i = 0; i < 5; i++) b.soft(g, (i - 2) * f.w * 0.16, 0.66, f.d / 2 + 0.03, 0.16, 0.16, 0.02, i % 2 ? "#e9a93a" : tone, 0.07);
     for (const s of [-1, 1]) { b.cylinder(g, s * f.w * 0.3, 0.26, f.d * 0.46, 0.26, 0.07, DARK).rotation.x = Q; b.cylinder(g, s * f.w * 0.3, 0.26, f.d * 0.47, 0.17, 0.08, CREAM).rotation.x = Q; b.cylinder(g, s * f.w * 0.46, 1.5, -f.d * 0.36, 0.03, 0.96, STEEL); b.cylinder(g, s * f.w * 0.46, 1.5, f.d * 0.36, 0.03, 0.96, STEEL); }
     // Olla de aceite, sopaipillas doradas, pebre y mostaza.
     b.cylinder(g, -f.w * 0.24, 1.13, 0, 0.27, 0.18, STEEL); b.cylinder(g, -f.w * 0.24, 1.215, 0, 0.23, 0.02, "#e2a83a", false); for (let i = 0; i < 4; i++) b.cylinder(g, -f.w * 0.24 + Math.cos(i * 1.6) * 0.11, 1.235, Math.sin(i * 1.6) * 0.11, 0.075, 0.03, "#d9882e", false);
     b.soft(g, f.w * 0.14, 1.09, 0.02, 0.5, 0.05, 0.4, "#b9814b", 0.02); for (let i = 0; i < 6; i++) b.cylinder(g, f.w * 0.14 + (i % 3 - 1) * 0.14, 1.13 + (i > 2 ? 0.025 : 0), 0.02 + (i > 2 ? 0.08 : -0.08), 0.085, 0.035, i % 2 ? "#e39a3c" : "#d9882e");
     for (const [i, c] of ["#c93a2c", "#e8c23a", "#5f9a4e"].entries()) { b.cylinder(g, f.w * 0.36 + i * 0.09, 1.15, -0.14 + i * 0.12, 0.04, 0.19, c); b.sphere(g, f.w * 0.36 + i * 0.09, 1.27, -0.14 + i * 0.12, 0.04, CREAM); }
     // Toldo a rayas con ondas.
-    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * f.w * 0.145; b.soft(g, x, 2.04, 0, f.w * 0.146, 0.09, f.d * 1.36, i % 2 ? CREAM : "#d9573f", 0.02); for (const s of [-1, 1]) b.cylinder(g, x, 1.98, s * f.d * 0.68, f.w * 0.073, 0.03, i % 2 ? CREAM : "#d9573f").rotation.x = Q; }
+    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * f.w * 0.145; b.soft(g, x, 2.04, 0, f.w * 0.146, 0.09, f.d * 1.36, i % 2 ? CREAM : tone, 0.02); for (const s of [-1, 1]) b.cylinder(g, x, 1.98, s * f.d * 0.68, f.w * 0.073, 0.03, i % 2 ? CREAM : tone).rotation.x = Q; }
     b.soft(g, 0, 2.24, 0, f.w * 0.62, 0.26, 0.06, "#fff6e2", 0.03); b.cylinder(g, 0, 2.24, 0.04, 0.1, 0.02, "#e39a3c").rotation.x = Q; for (const s of [-1, 1]) b.soft(g, s * 0.3, 2.24, 0.036, 0.3, 0.05, 0.01, "#a8432f", 0.004);
   },
   stretchbar: (b, g, f) => {

@@ -1,3 +1,5 @@
+import { Meal, SNACK_AT, SNACKS, type SnackId } from "./snack";
+import { MENUS } from "./sites/vendors";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { audio, type ExtinguisherSfx } from "./audio";
@@ -113,7 +115,7 @@ import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_R
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
 /** Paradas del bus de la playa. */
-const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina"] as const;
+const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora"] as const;
 import { PAD_TYPES } from "./sites/downtownFurniture";
 import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
@@ -1054,6 +1056,8 @@ export class GameEngine {
 
   private cameraTarget = new THREE.Vector3(0, 0, 0.2);
   private cameraDir = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
+  /** La de verdad en este instante: más baja en una charla. */
+  private viewDir = this.cameraDir.clone();
   private cameraRight = new THREE.Vector3();
   private cameraUp = new THREE.Vector3();
   private lightOffset = new THREE.Vector3(9, 18, 7);
@@ -1324,6 +1328,7 @@ export class GameEngine {
     this.traffic?.dispose();
     this.traffic = null;
     this.lounge = null;
+    this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null;
     this.care?.dispose();
     this.care = this.buddy = null;
     this.cast = null;
@@ -3860,7 +3865,8 @@ export class GameEngine {
     audio.sfx("cheese");
     buzz(25);
     this.eatingCheese = null;
-    this.eatAnim = 0.55;
+    this.startMeal(({ rabbit: "zanahoria", mouse: "queso", fox: "paleta" } as Record<string, SnackId>)[heroInfo(this.heroId).kind] ?? "paleta", { quick: true });
+    this.eatAnim = 1;
     this.checkpoint();
     this.emitHud();
   }
@@ -4169,15 +4175,107 @@ export class GameEngine {
   }
 
   /** Descanso en marcha: se corta al moverse o si hay trabajo. */
+  // ------------------------------------------------ comer y ser atendido
+  /** Lo que se está comiendo: se ve en las patas y pierde un trozo por bocado. */
+  private meal: Meal | null = null;
+  private mealFocus = 0;
+  /** Quien sirve, mientras trabaja y mientras espera la opinión. */
+  private server: { npc: GameNpc; age: number; act: "work" | "cheer" | "talk" } | null = null;
+  private startMeal(id: SnackId, options: { from?: { x: number; y: number; z: number }; quick?: boolean; after?: () => void } = {}) {
+    this.meal?.dispose();
+    this.meal = new Meal(this.rig, id, { ...options, shadows: !this.mobile });
+    if (this.meal.quick) return;
+    this.rig.gear(false);
+    // De frente a la cámara, un poco de lado: comer de espaldas no se ve.
+    if (!this.chasing) this.player.facing = Math.atan2(this.cameraDir.x, this.cameraDir.z) + 0.28;
+  }
+  private endMeal(done: boolean) {
+    const { meal } = this;
+    if (!meal) return;
+    this.meal = null;
+    if (!meal.quick) this.rig.gear(!this.quests.armed);
+    meal.dispose(done);
+    if (!done) this.server = null;
+  }
+  private updateMeal(dt: number) {
+    if (this.server && (this.server.age += dt) > 14) this.server = null;
+    const { meal } = this;
+    if (!meal) return;
+    if (!meal.quick && this.lounge?.pose !== "eat") { this.endMeal(false); return; }
+    const beat = meal.update(dt), at = meal.where(this.tmpV);
+    if (beat === "bite") {
+      audio.sfx("eat", meal.quick ? 0.3 : 0.6);
+      if (!meal.drink) for (let i = 0; i < (meal.quick ? 3 : 7); i++) this.confetti.spawn(at.x + rand(-0.08, 0.08), at.y, at.z + rand(-0.08, 0.08), rand(-0.7, 0.7), rand(0.3, 1.2), rand(-0.7, 0.7), rand(0.35, 0.6), meal.crumb, 0.055, 0.02, 1);
+    }
+    if (meal.hot && !meal.quick && Math.random() < dt * 5) this.puffs.spawn(at.x + rand(-0.05, 0.05), at.y + 0.14, at.z, rand(-0.05, 0.05), 0.35, rand(-0.05, 0.05), 0.9, 0xffffff, 0.05, 0.2, 0.35);
+    if (beat === "joy" && this.server) this.server.act = "cheer";
+    if (beat === "end") { this.endMeal(true); if (this.lounge?.pose === "eat") this.endLounge(); }
+  }
+  /** Quien atiende un mostrador, si está a su lado. */
+  private attendantOf(f: { x: number; z: number; w: number; d: number }): GameNpc | null {
+    let best: GameNpc | null = null, near = 2.9;
+    for (const npc of this.npcs) {
+      if (npc.role !== "paseante" || npc === this.buddy || npc.state === "panic") continue;
+      const gap = Math.hypot(Math.max(0, Math.abs(npc.x - f.x) - f.w / 2), Math.max(0, Math.abs(npc.z - f.z) - f.d / 2)) - (MENUS[npc.name] ? 0.8 : 0);
+      if (gap < near && npc.id.startsWith("site-")) { near = gap; best = npc; }
+    }
+    return best;
+  }
+  private menuOptions(name: string) {
+    return (MENUS[name]?.dishes ?? []).map((dish, i) => ({ id: `eat:${i}`, label: `${dish.label} · ${coinsText(dish.price)}` }));
+  }
+  private serve(npc: GameNpc, index: number) {
+    const menu = MENUS[npc.name], dish = menu?.dishes[index];
+    if (!dish) return;
+    this.closeScenarioDialogue();
+    const treat = !this.coins.spend(dish.price);
+    this.server = { npc, age: 0, act: "work" };
+    this.camp?.comment(npc.name, treat ? `Hoy invita la casa. ${dish.serve}` : dish.serve);
+    audio.sfx("pickup");
+    this.siteLounge("eat", { kind: "", x: npc.x, z: npc.z, w: 1, d: 1, rot: 0 });
+    this.startMeal(dish.food, { from: { x: npc.x, y: 0.85, z: npc.z }, after: () => {
+      this.camp?.comment(heroInfo(this.heroId).name, dish.taste);
+      this.scenarioPoints += 5; this.saveScenarioProgress();
+      this.emitPopup("+5", this.player.x, 1.6, this.player.z, SNACKS[dish.food].name, "score");
+      const bye = this.nextLine(`bye-${npc.name}`, [...menu.bye]);
+      window.setTimeout(() => { if (!this.disposed && !this.scenarioDialogue && this.npcs.includes(npc)) this.camp?.comment(npc.name, bye); }, 3600);
+    } });
+    this.emitHud();
+  }
+
+  // ------------------------------------------------ gestos
+  /** Gesto breve al usar cualquier cosa: agacharse, abrir, mirar o saludar. */
+  private gesture: { kind: "kneel" | "open" | "look" | "wave" | "use"; time: number; span: number } | null = null;
+  private makeGesture(kind: "kneel" | "open" | "look" | "wave" | "use") { this.gesture = { kind, time: 0, span: kind === "kneel" ? 1.05 : kind === "wave" ? 1 : 0.7 }; }
+  private gestureFor(label: string) {
+    const text = label.toLowerCase();
+    this.makeGesture(/abrir|entrar|puerta|salir|subir|bajar|empujar/.test(text) ? "open" : /recog|sacar|tapar|guardar|limpiar|secar|retirar|despejar|arreglar|desenchuf|apagar|plantar|regar|cosech|sujetar|aislar|separar|ordenar|barrer|cavar|soltar/.test(text) ? "kneel"
+      : /mirar|leer|curiosear|foto|ver |buscar|revisar/.test(text) ? "look" : /hablar|saludar|charlar/.test(text) ? "wave" : "use");
+  }
+  private poseGesture(dt: number, t: number) {
+    const { gesture, rig } = this;
+    if (!gesture) return;
+    gesture.time += dt;
+    const k = gesture.time / gesture.span;
+    if (k >= 1 || this.spraying || this.meal && !this.meal.quick || this.lounge || this.leap) { this.gesture = null; return; }
+    const on = Math.min(1, Math.sin(k * Math.PI) * 1.5), beat = Math.sin(t * 15);
+    const arms = (right: number, left: number, out = 0) => { const { arm, armL } = rig; arm.rotation.set(arm.rotation.x + (right - arm.rotation.x) * on, arm.rotation.y * (1 - on), arm.rotation.z + (out - arm.rotation.z) * on); armL.rotation.set(armL.rotation.x + (left - armL.rotation.x) * on, armL.rotation.y * (1 - on), armL.rotation.z + (-out - armL.rotation.z) * on); };
+    if (gesture.kind === "kneel") { arms(-0.75 + beat * 0.22, -0.75 - beat * 0.22, -0.15); rig.body.rotation.x += 0.5 * on; rig.body.position.y -= 0.1 * on; }
+    else if (gesture.kind === "open") { arms(-1.5 + k * 0.4, -0.3, -0.1); rig.body.rotation.x += 0.14 * on; }
+    else if (gesture.kind === "look") { arms(-0.4, -2.2, 0.1); rig.body.rotation.x += 0.24 * on; }
+    else if (gesture.kind === "wave") { arms(-2.7, -0.1, 0.35 + beat * 0.3); rig.body.rotation.z += beat * 0.03 * on; }
+    else { arms(-1.25 + beat * 0.12, -1.25 - beat * 0.12, -0.22); rig.body.rotation.x += 0.18 * on; }
+  }
+
   private lounge: { pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
   private updateLounge(dt: number) {
     const { lounge, player } = this;
     if (!lounge) return;
     lounge.time += dt;
     const { x, y } = this.readInput();
-    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.scenarioWaveActive || this.scenarioDialogue || this.duel || lounge.time > ({ eat: 3.4, stretch: 7, sit: 60, watch: 180 })[lounge.pose]) { this.endLounge(); return; }
+    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.scenarioWaveActive || this.scenarioDialogue || this.duel || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180 })[lounge.pose]) { this.endLounge(); return; }
     player.vx = player.vz = 0;
-    if (lounge.pose === "eat") this.eatAnim = Math.max(this.eatAnim, 0.2);
+    if (lounge.pose === "eat" && !this.meal) { this.endLounge(); return; }
     if (lounge.pose !== "watch") return;
     for (const o of this.traffic?.vehicles ?? []) {
       if (lounge.seen.has(o) || Math.abs(o.x - lounge.x) > 0.8) continue;
@@ -4185,6 +4283,16 @@ export class GameEngine {
       lounge.tally.set(o.kind, (lounge.tally.get(o.kind) ?? 0) + 1);
       this.emitPopup(`${lounge.seen.size}`, o.x, 2.4, o.z, `Pasa ${VEHICLES[o.kind].name}`, "score");
     }
+  }
+  private siteLounge(pose: LoungePose, f: { kind: string; x: number; z: number; w: number; d: number; rot: number }) {
+    const { player } = this;
+    const front = pose === "stretch" ? 0.35 : f.d / 2 + 0.24;
+    const seat = pose === "sit" || pose === "watch";
+    // En el banco, encima del asiento; en lo demás, donde se esté.
+    const at = seat ? { x: f.x + Math.sin(f.rot) * 0.06, z: f.z + Math.cos(f.rot) * 0.06 } : pose === "stretch" ? { x: f.x + Math.sin(f.rot) * front, z: f.z + Math.cos(f.rot) * front } : null;
+    this.lounge = { pose, time: 0, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)) , x: f.x };
+    if (at && Math.max(f.w, f.d) < 3) { player.x = at.x; player.z = at.z; player.facing = f.rot; } else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
+    player.vx = player.vz = 0;
   }
   private endLounge() {
     const { lounge, player } = this;
@@ -4239,16 +4347,14 @@ export class GameEngine {
         const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip", fundidora: "lingote" } as const)[this.scenarioId as "cocina"];
         return token && this.purse.has(token) ? 0.5 : 1;
       },
+      attend: (f) => {
+        const npc = this.attendantOf(f);
+        return npc && { label: MENUS[npc.name] ? `Pedir a ${npc.name}` : `Hablar con ${npc.name}`, name: "Pedir", run: () => this.talkToScenarioRabbit(npc) };
+      },
       lounge: (pose, f) => {
         if (this.lounge) { this.endLounge(); return; }
-        const { player } = this;
-        const front = pose === "stretch" ? 0.35 : f.d / 2 + 0.24;
-        const seat = pose === "sit" || pose === "watch";
-        // En el banco, encima del asiento; en lo demás, donde se esté.
-        const at = seat ? { x: f.x + Math.sin(f.rot) * 0.06, z: f.z + Math.cos(f.rot) * 0.06 } : pose === "stretch" ? { x: f.x + Math.sin(f.rot) * front, z: f.z + Math.cos(f.rot) * front } : null;
-        this.lounge = { pose, time: 0, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)) , x: f.x };
-        if (at && Math.max(f.w, f.d) < 3) { player.x = at.x; player.z = at.z; player.facing = f.rot; } else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
-        player.vx = player.vz = 0;
+        this.siteLounge(pose, f);
+        if (pose === "eat") this.startMeal(SNACK_AT[f.kind] ?? "galleta", { from: { x: f.x, y: 1, z: f.z } });
       },
       proofs: { has: (id) => this.proofs.found.has(id), add: (id) => { this.proofs.add(id); this.emitHud(); } },
     }, this.siteDef!.plan);
@@ -5194,6 +5300,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (optionId.startsWith("eat:")) { if (npc) this.serve(npc, Number(optionId.slice(4))); return; }
     if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.emitHud(); return; }
     if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId !== "close" && !npc) return;
@@ -6554,7 +6661,12 @@ export class GameEngine {
     }
 
     if (this.site) {
-      this.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [
+      const card = MENUS[npc.name];
+      // Primero ofrece su carta; después, conversación.
+      const asked = card && !(this.talkCounts.get(`carta-${npc.name}`) ?? 0);
+      if (card) this.talkCounts.set(`carta-${npc.name}`, asked ? 1 : 0);
+      this.openScenarioDialogue(npc, npc.name, asked ? this.nextLine(`carta-${npc.name}`, [...card.ask]) : this.nextLine(npc.name, npc.lines ?? []), [
+        ...this.menuOptions(npc.name),
         ...this.careOptions(npc.name),
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
@@ -7798,7 +7910,7 @@ export class GameEngine {
     this.syncAxes();
     const from = { x: this.player.x, y: this.playerHeight, z: this.player.z };
     const { eye } = this.viewCam;
-    const sight = this.chasing ? this.tmpV2.set(eye.position.x - from.x, eye.position.y - from.y - 0.8, eye.position.z - from.z) : this.tmpV2.copy(this.cameraDir).multiplyScalar(40);
+    const sight = this.chasing ? this.tmpV2.set(eye.position.x - from.x, eye.position.y - from.y - 0.8, eye.position.z - from.z) : this.tmpV2.copy(this.viewDir).multiplyScalar(40);
     const reach = Math.max(0.01, sight.length());
     this.seeThrough?.update(dt, from, sight.divideScalar(reach), reach, !this.demo && (this.chasing ? this.viewCam.mode !== "first" : !this.lens), this.camp?.spy ?? null);
   }
@@ -8414,7 +8526,7 @@ export class GameEngine {
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
       const awe = this.guide?.awe;
-      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
+      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (this.meal && !this.meal.quick ? { x: this.player.x, z: this.player.z } : null) ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
       const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
@@ -8425,13 +8537,18 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.meal && !this.meal.quick ? 0.52 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.zoomPunch * 0.045;
     halfH *= this.pinchScale;
-    const dir = yaw ? this.tmpV.copy(this.cameraDir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw) : this.cameraDir;
+    // Al hablar o comer la vista baja un poco: bajo el ala del sombrero hay una cara.
+    this.mealFocus += ((this.meal && !this.meal.quick ? 1 : 0) - this.mealFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+    const low = this.demo ? 0 : Math.max(this.talkFocus, this.mealFocus);
+    const dir = this.viewDir.copy(this.cameraDir);
+    if (low > 0.002) { const s = low * low * (3 - 2 * low); dir.y *= 1 - 0.36 * s; dir.normalize(); }
+    if (yaw) dir.applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
     this.camera.position.copy(this.cameraTarget).addScaledVector(dir, 40);
     this.camera.lookAt(this.cameraTarget);
     if (this.demo) this.fx.setBillboard(this.camera.quaternion);
@@ -9660,13 +9777,15 @@ export class GameEngine {
         cheer: !!this.snap?.selfie || this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
         dancing: !!deed?.dancing || this.idleTimer > 8 && !this.lounge && !this.snap && !this.inDialogue && !free && !deed,
-        eating: running && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
+        eating: running && (!this.meal || this.meal.quick) && (this.eatingCheese !== null || this.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
       dt
     );
     if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
+    this.poseGesture(dt, t);
+    this.updateMeal(dt);
     if (this.lounge?.pose === "stretch") {
       // Brazos arriba, a un lado, al otro y toque de puntas.
       const p = this.lounge.time, up = Math.min(1, p * 2), fold = Math.max(0, Math.sin((p - 4.2) * 1.2)) * (p > 4.2 ? 1 : 0);
@@ -9895,7 +10014,7 @@ export class GameEngine {
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
-      const action = mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const action = npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
@@ -10959,6 +11078,8 @@ export class GameEngine {
 
   /** Todo lo que se puede hacer aquí y ahora, de lo más urgente a lo menos. */
   private promptChoices(): PromptOption[] {
+    // Con la boca llena no se habla.
+    if (this.meal && !this.meal.quick) return [];
     const { player, promptNpc } = this;
     const list: PromptOption[] = [];
     const s = this.level.stairs;
@@ -11161,6 +11282,7 @@ export class GameEngine {
         this.promptOptions = [];
         this.showPrompt();
       }
+      if (kind !== "camp" && kind !== "office") this.gestureFor(current.label ?? "");
       // Puede haberse montado otro nivel: no seguir con datos viejos.
       current.run();
       this.emitHud();

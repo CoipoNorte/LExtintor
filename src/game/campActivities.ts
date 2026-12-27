@@ -83,7 +83,7 @@ export interface ActivityHud {
   /** Barra de 0 a 1; `from`–`to` es la zona buena, si la hay. */
   meter?: { value: number; from: number; to: number; label?: string } | null;
   /** Filas de botones para elegir antes de jugar. */
-  choices?: Array<{ label: string; items: Array<{ id: string; label: string; on: boolean; off?: boolean }> }> | null;
+  choices?: Array<{ label: string; items: Array<{ id: string; label: string; on: boolean; off?: boolean; /** Título bajo el que va, y una línea pequeña. */ group?: string; note?: string }> }> | null;
 }
 
 interface Body { x: number; z: number; y?: number; facing: number }

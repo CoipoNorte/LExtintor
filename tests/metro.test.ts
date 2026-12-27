@@ -7,16 +7,16 @@ import { gateFront } from "../src/game/sites/metroGate";
 
 const until = (line: MetroLine, phase: string) => { let t = 0; while (line.phase !== phase && t < 200) { line.tick(0.1); t += 0.1; } return t; };
 it("la línea es circular: 10 s entre paradas, se baja donde se quiera o se da la vuelta", () => {
-  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Centro de datos", "Restaurante", "Laboratorio", "Edificio X", "Gasolinera"]);
+  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Restaurante", "Laboratorio", "Edificio X", "Gasolinera", "Centro de datos"]);
   const line = new MetroLine("forest");
   expect(line.board()).toBe(false);
   until(line, "doors");
-  line.aim("servidores");
+  line.aim("cocina");
   expect(line.board()).toBe(true);
   expect(until(line, "stop")).toBeCloseTo(METRO.ride, 0);
   expect([STATIONS[line.at].id, line.arrived]).toEqual(["fundidora", false]);
   until(line, "ride"); until(line, "stop");
-  expect([STATIONS[line.at].id, line.arrived]).toEqual(["servidores", true]);
+  expect([STATIONS[line.at].id, line.arrived]).toEqual(["cocina", true]);
   expect(line.leave()).toBe(true);
   const loop = new MetroLine("gasolinera");
   until(loop, "doors"); loop.aim("round"); loop.board();

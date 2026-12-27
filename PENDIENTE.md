@@ -280,13 +280,24 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 
 - Los cuatro mapas están abiertos desde el principio.
 
+## Pedido del 27-12-2026 (noche, 8): mapa de la ciudad
+- [x] Plano completo con Metro, bus, ríos, calles y locales: `docs/mapa-ciudad.png` (posiciones reales dentro de cada mapa; la colocación entre mapas se deduce de ríos y calles).
+- [x] (0.84) Metro en anillo sin cruces y bus de vuelta desde la playa a los siete mapas.
+- [ ] Llevar ese plano al juego (mapa general) y usarlo como regla al construir: ríos de sur a norte, mar al norte.
+
+## Pedido del 27-12-2026 (noche, 7): el cerro sobre la playa
+- [ ] La playa, abajo, a nivel del mar; se sube un cerro río arriba (alturas de verdad: alto y bajo).
+- [ ] A media ladera: energía eólica y un prado donde el barrio intenta hacer algo bonito por el medio ambiente.
+- [ ] Arriba: hidroeléctrica de Nube Oscura, con su represa, que forma un lago.
+- [ ] Actividades en las orillas («costas») del lago.
+
 ## Pedido del 27-12-2026 (noche, 6): puestos, comida, animaciones y piano
-- [ ] Alguien atiende cada puesto: se interactúa hablando con esa persona.
-- [ ] Movimiento suave de cámara al hablar, para ver bien a quien habla y lo que se come o se hace.
-- [ ] Comer: la comida no se ve. Encontrar la causa y arreglarlo.
-- [ ] Animaciones mejores y más claras en todas las acciones.
-- [ ] Listas de opciones en vertical, a la derecha, cuando son muchas (canciones del piano y demás).
-- [ ] Canciones propias inspiradas en el periodo clásico de Final Fantasy, Pokémon, Sonic y Mega Man (originales, sin copiar melodías).
+- [x] (0.84) Alguien atiende cada puesto: se interactúa hablando con esa persona.
+- [x] (0.84) Movimiento suave de cámara al hablar, para ver bien a quien habla y lo que se come o se hace.
+- [x] (0.84) Comer: la comida no se ve. Encontrar la causa y arreglarlo.
+- [ ] (0.84: comer, servir y gestos de agacharse, abrir, mirar, saludar y usar; faltan las faenas propias) Animaciones mejores y más claras en todas las acciones.
+- [x] (0.84) Listas de opciones en vertical, a la derecha, cuando son muchas (canciones del piano y demás).
+- [x] (0.84) Canciones propias inspiradas en el periodo clásico de Final Fantasy, Pokémon, Sonic y Mega Man (originales, sin copiar melodías).
 - [ ] Seguir poblando de elementos.
 
 ## Pedido del 27-12-2026 (noche, 5): vecinos de paso que enseñan

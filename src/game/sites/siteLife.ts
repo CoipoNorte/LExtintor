@@ -1,3 +1,4 @@
+import { COUNTERS } from "./vendors";
 import { BODEGAS, estates } from "../estate";
 import * as THREE from "three";
 import type { Builder } from "../builder";
@@ -48,7 +49,9 @@ export interface SiteHost {
   /** Puntos y segundos extra, con su texto sobre el sitio. */
   reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
   toast: (text: string, kind: "good" | "fire" | "info") => void;
-  lounge?: (pose: LoungePose, at: { x: number; z: number; w: number; d: number; rot: number }) => void;
+  /** Si alguien atiende ese mueble, qué se ofrece: se habla con esa persona. */
+  attend?: (f: { kind: string; x: number; z: number; w: number; d: number }) => { label: string; name: string; run: () => void } | null;
+  lounge?: (pose: LoungePose, at: { kind: string; x: number; z: number; w: number; d: number; rot: number }) => void;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
@@ -214,7 +217,7 @@ export class SiteLife {
     for (const f of this.host.level.furniture) {
       const unit = f.kind === "bodega" ? BODEGAS.find((b) => b.n === f.variant) : undefined;
       const use = unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
-      if (!use) continue;
+      if (!use && !COUNTERS.has(f.kind)) continue;
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
       if (Math.hypot(Math.max(0, Math.abs(x - f.x) - w / 2), Math.max(0, Math.abs(z - f.z) - d / 2)) > 0.7) continue;
@@ -228,6 +231,9 @@ export class SiteLife {
         } });
         continue;
       }
+      const served = COUNTERS.has(f.kind) ? this.host.attend?.(f) : null;
+      if (served) { out.push({ id: `use-${f.id}`, ...served, x: f.x, z: f.z }); continue; }
+      if (!use) continue;
       out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, run: () => {
         const n = this.used.get(f.kind) ?? 0;
         this.used.set(f.kind, n + 1);
