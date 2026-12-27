@@ -12,7 +12,7 @@ export const GENERATOR_VERSION = 21;
 export type TowerKind = "treadmill" | "weights" | "shower" | "sink" | "toilet" | "bath" | "vending" | "espresso" | "ashtray" | "boardtable" | "execchair" | "projector" | "notebook" | "glass" | "execdesk" | "stove" | "guestbed" | "gold" | "safe" | "chesterfield" | "screen"
   | "cigarbox" | "pipes" | "humidor" | "bench" | "console" | "column" | "ropes" | "sportscar" | "motorbike" | "aicore" | "bullion" | "cash" | "teller" | "roulette" | "slots" | "banquet" | "champagne" | "piano";
 export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "shelf" | "cabinet" | "plant" | "cooler" | "printer" | "rack" | "counter" | "fridge" | "cart" | "tank" | "ingot" | "partition" | "lamp" | "mug" | "papers" | "box" | "tree" | "pine" | "log" | "stump" | "rock" | "tent" | "cabin" | "grill" | "campfire" | "crate" | "arch" | "undergrowth" | "flower" | "picnic" | "target" | "canoe" | "fishing" | "paddle" | "ball" | "tower" | "water" | "bridge" | "fireplace" | "bunk" | "trophies" | "campmap" | "cot" | "nightstand" | "gear" | "dream" | "terrarium"
-  | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
+  | "metro" | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
   | "perch" | "pingpong" | "teaset" | "mess" | "homefit" | "homerug" | SiteKind;
@@ -291,6 +291,7 @@ function roomTheme(name: string): "cafe" | "archive" | "tech" | "office" {
 }
 
 const OBJECT_NAMES: Record<FurnitureKind, string> = {
+  metro: "boca de Metro",
   treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
   cigarbox: "caja de puros", pipes: "pipas", humidor: "humidor de puros", bench: "banco del pasillo", console: "consola dorada", column: "columna dorada", ropes: "cordón de terciopelo", sportscar: "deportivo de lujo", motorbike: "moto de lujo", aicore: "supercomputadora con IA", bullion: "metales preciosos con inflamables", cash: "montaña de billetes", teller: "ventanilla del banco", roulette: "mesa de ruleta", slots: "tragaperras", banquet: "mesa de manjares", champagne: "torre de copas", piano: "piano de cola",
   desk: "escritorio", chair: "silla", table: "mesa", sofa: "sofá", shelf: "estantería",

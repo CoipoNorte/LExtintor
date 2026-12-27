@@ -72,7 +72,7 @@ export const GAS_OUT: Outskirts = {
   ],
   grow: { tree: 165, rock: 34, undergrowth: 600, flower: 820 },
   folk: [
-    { name: "Zapallo", job: "Dueño del carrito de sopaipillas", x: 14.2, z: 25.4, look: look({ species: "beaver", ...COATS.coipo, eyes: "happy", girth: 1.16, outfit: "apron", cloth: "#d9573f", trim: "#fff1d2", head: "bandana", headColor: "#fff8ea" }), lines: [
+    { name: "Zapallo", job: "Dueño del carrito de sopaipillas", x: 12.9, z: 25.2, look: look({ species: "beaver", ...COATS.coipo, eyes: "happy", girth: 1.16, outfit: "apron", cloth: "#d9573f", trim: "#fff1d2", head: "bandana", headColor: "#fff8ea" }), lines: [
       "¡Sopaipillas! ¡Calentitas las sopaipillas! La receta es de mi abuela. El carrito, también.",
       "Si el aceite humea, se apaga y se tapa. Agua jamás: salta como un volcán.",
       "Aquí para todo el mundo: camioneros, colectiveros, la micro entera una vez. Se acabó el pebre.",

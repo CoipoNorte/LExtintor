@@ -43,10 +43,11 @@ Idea general: una metrópolis acogedora de Chile central. Cada escena, detallada
 - [x] Botón principal: sacar la foto. Secundario: «¡Atención!»: los NPC miran a la cámara, sonríen, posan y hacen gestos unos 3 s, y vuelven a lo suyo.
 
 ## Etapa 3: Metro (cambiar de mapa sin salir de la partida)
-- [ ] Entrada subterránea a la derecha del Forestal, y una en cada mapa.
-- [ ] Andén: unos segundos de espera y anuncio del destino. Orden desde el Forestal: Fundidora, Centro de datos, Restaurante, Edificio X, Gasolinera, y vuelta al Forestal.
-- [ ] Dentro del tren: elegir dónde bajar, sentarse, estar de pie, hablar con pasajeros. 10 s entre paradas, anunciadas. Se puede bajar antes, o dar la vuelta entera.
-- [ ] Al bajar, se sube la escalera y se sale en el mapa elegido.
+- [x] Entrada subterránea a la derecha del Forestal, y una en cada mapa.
+- [x] Andén: unos segundos de espera y anuncio del destino. Orden desde el Forestal: Fundidora, Centro de datos, Restaurante, Edificio X, Gasolinera, y vuelta al Forestal.
+- [x] Dentro del tren: elegir dónde bajar, sentarse, estar de pie, hablar con pasajeros. 10 s entre paradas, anunciadas. Se puede bajar antes, o dar la vuelta entera.
+- [x] Al bajar, se sube la escalera y se sale en el mapa elegido.
+- [ ] El Edificio X todavía no tiene boca propia: al bajar ahí se entra directo al turno. Llega con la calle céntrica (etapa 4).
 
 ## Etapa 4: calle céntrica del Edificio X
 - [ ] Mapa no muy grande pero muy denso: un mall a cielo abierto entre cemento y naturaleza guiada, con mesas para comer.

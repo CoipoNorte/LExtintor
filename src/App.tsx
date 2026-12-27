@@ -178,6 +178,7 @@ export default function App() {
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
   const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
   const [snap, setSnap] = useState<SnapCam | null>(null);
+  const travelRef = useRef<(station: string) => void>(() => {});
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
@@ -226,6 +227,18 @@ export default function App() {
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    const noteVisit = (info: GameOverInfo) => {
+      if (info.scenario && !engineRef.current?.usedX) {
+        const record = saveScenarioRecord({
+          id: info.scenario.id,
+          score: info.score,
+          time: info.scenario.time,
+          extinguished: info.extinguished,
+          calmed: info.scenario.calmed,
+        });
+        setScenarioBest(record.score);
+      }
+    };
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
       onAmbience: setAmbience,
@@ -290,17 +303,12 @@ export default function App() {
         setClearInfo(null);
         setScreen("menu");
       },
+      onTravel: (station, info) => {
+        noteVisit(info);
+        travelRef.current(station);
+      },
       onScenarioExit: (info) => {
-        if (info.scenario && !engineRef.current?.usedX) {
-          const record = saveScenarioRecord({
-            id: info.scenario.id,
-            score: info.score,
-            time: info.scenario.time,
-            extinguished: info.extinguished,
-            calmed: info.scenario.calmed,
-          });
-          setScenarioBest(record.score);
-        }
+        noteVisit(info);
         engineRef.current?.toMenu();
         setActiveScenario(null);
         setToasts([]);
@@ -592,6 +600,15 @@ export default function App() {
     audio.init();
     launchIntro("restart");
   }, [activeScenario, startScenario, inTutorial, startTutorial, launchIntro]);
+
+  /** Se baja del Metro en otro mapa; en el Edificio X, se entra a trabajar. */
+  travelRef.current = (station) => {
+    if (station !== "edificio") { startScenario(station as ScenarioId); engineRef.current?.arriveByMetro(); return; }
+    engineRef.current?.toMenu();
+    setActiveScenario(null);
+    setScreen("menu");
+    if (savedRun) continueSavedGame(); else startGame();
+  };
 
   const pauseGame = useCallback(() => {
     if (screen !== "playing") return;

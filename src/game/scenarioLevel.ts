@@ -1,3 +1,4 @@
+import { addMetroGate } from "./sites/metroGate";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import {
@@ -206,7 +207,7 @@ const made = new Map<string, LevelDef>();
 export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const key = wing ? `${id}/${wing}` : id;
   let level = made.get(key);
-  if (!level) made.set(key, level = growScenarioLevel(id, wing));
+  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : addMetroGate(growScenarioLevel(id), id));
   return structuredClone(level);
 }
 

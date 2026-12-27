@@ -104,6 +104,8 @@ import { dressOptions, type OptionKind } from "./optionKinds";
 import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
+import { STATIONS } from "./arcade/metro";
+import { gateFront } from "./sites/metroGate";
 import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
@@ -398,6 +400,8 @@ export interface EngineCallbacks {
   onBuuGone: () => void;
   /** El jugador salió del modo Forestal por la carpa EXIT. */
   onScenarioExit: (info: GameOverInfo) => void;
+  /** Se baja del Metro en otra estación. */
+  onTravel?: (station: string, info: GameOverInfo) => void;
   onCheckpoint: (save: RunSave | null) => void;
   /** El motor aligera la ambientación por su cuenta. */
   onAmbience: (prefs: Ambience) => void;
@@ -1741,7 +1745,7 @@ export class GameEngine {
           width: way.at(way.length * 0.3).width,
           points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
         })),
-        landmarks: this.siteDef!.out!.marks,
+        landmarks: [...this.siteDef!.out!.marks, ...this.gateMark(level)],
         marks: mapMarks(level),
         trails: level.outside.paths,
         paved: level.bare,
@@ -1751,7 +1755,7 @@ export class GameEngine {
           width: way.at(way.length * 0.3).width,
           points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
         })),
-        landmarks: [...LANDMARKS, ...MEADOW_MARKS],
+        landmarks: [...LANDMARKS, ...MEADOW_MARKS, ...this.gateMark(level)],
         marks: mapMarks(level, [...ANT_HILLS.map((hill) => ({ icon: "ants" as const, group: "play" as const, name: "Hormigas", ...hill }))]),
         trails: [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], ...LAND_PATHS, ...(level.meadow?.paths ?? [])],
       }),
@@ -4501,6 +4505,29 @@ export class GameEngine {
     this.emitHud();
   }
 
+  /** Baja del tren: si es otro mapa, se cambia tras el telón; si es el mismo, se sube a la calle. */
+  private metroOut(station: string) {
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (!def) return;
+    if (station === def.id) { this.closeArcade(); return; }
+    this.veil.cover(STATIONS.find((s) => s.id === station)?.name ?? null, () => {
+      this.saveScenarioProgress();
+      this.arcade?.dispose();
+      this.arcade = null;
+      this.syncMotion();
+      this.callbacks.onTravel?.(station, this.visitInfo(def));
+    });
+  }
+  /** Se llega en Metro: sin vuelo de presentación y en la boca de la estación. */
+  arriveByMetro() {
+    if (!this.scenarioId) return;
+    this.flight = null;
+    Object.assign(this.player, gateFront(this.scenarioId), { facing: 0, vx: 0, vz: 0 });
+    this.updateCamera(0, true);
+    if (!zoneSeen(this.scenarioId)) this.startIntro();
+    this.emitHud();
+  }
+
   /** Sale del modo Forestal por la carpa EXIT. */
   private exitScenario() {
     if (this.gameOverSent) return;
@@ -4513,7 +4540,11 @@ export class GameEngine {
     this.phase = "gameover";
     audio.sfx("clear", 0.5);
     this.saveScenarioProgress();
-    this.callbacks.onScenarioExit({
+    this.callbacks.onScenarioExit(this.visitInfo(def));
+    this.emitHud();
+  }
+  private visitInfo(def: ScenarioDef): GameOverInfo {
+    return {
       score: this.score,
       floor: 0,
       extinguished: this.extinguished,
@@ -4528,14 +4559,15 @@ export class GameEngine {
         points: this.scenarioPoints,
         upgrade: this.scenarioUpgrade,
       },
-    });
-    this.emitHud();
+    };
   }
 
   private scenarioUpgradeCost(def: ScenarioDef): number | null {
     if (this.scenarioUpgrade >= def.fireControlMaxLevel) return null;
     return def.fireControlBaseCost + def.fireControlCostStep * this.scenarioUpgrade;
   }
+
+  private gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro").map(({ x, z }) => ({ name: "Metro", x, z })); }
 
   /** Hay una conversación abierta: el mundo espera. */
   private get inDialogue(): boolean {
@@ -5563,6 +5595,7 @@ export class GameEngine {
       mode: modeOf(id, bindings.games, this.gyroOn),
       cook: this.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.coins,
+      travel: (station) => this.metroOut(station),
       shot: (scene, camera, half, species) => this.callbacks.onPhoto({ shot: this.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
@@ -10529,6 +10562,13 @@ export class GameEngine {
     const exit = this.exitLocal(player.x, player.z);
     if (scenarioDef && exit && exit.front < 0.95 && exit.front > 0 && Math.abs(exit.side) < 0.55 && !this.duel) {
       list.push({ id: "exit", kind: "exit", label: scenarioDef.exitLabel, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.exitScenario() });
+    }
+    if (scenarioDef && this.scenarioId && !this.duel) {
+      const { x, z } = gateFront(this.scenarioId);
+      if (Math.abs(player.x - x) < 1.3 && Math.abs(player.z - z) < 0.95) list.push({ id: "metro", kind: "office", label: "Bajar al Metro", name: "Metro", target: { x, z: z - 1.2 }, run: () => {
+        if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
+        else this.playArcade("metro", STATIONS.findIndex((s) => s.id === this.scenarioId), true);
+      } });
     }
     if (!this.scenarioId && this.cleared && (this.tutorial ? Math.hypot(player.x - s.x, player.z - s.z) < 0.95 : this.climbY > 1.7)) {
       list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });

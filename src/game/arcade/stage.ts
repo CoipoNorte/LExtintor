@@ -15,7 +15,7 @@ import { TASTING, type Dish, type Taste } from "./tastingLines";
  * Escenario propio para los minijuegos del sendero: cada uno trae su paisaje,
  * su cámara y sus reglas. El motor solo le pasa los mandos y lo dibuja.
  */
-export type ArcadeId = "vista" | "dress" | "cast" | "crane" | "powder" | "stars" | "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
+export type ArcadeId = "metro" | "vista" | "dress" | "cast" | "crane" | "powder" | "stars" | "sort" | "stream" | "wires" | "breakers" | "air" | "thermal" | "forge" | "maze" | "frenzy" | "kart" | "pans" | "rush" | "hood" | "pizza" | "tray" | "fuel" | "spill" | "unload" | "wash" | "tires" | "bow" | "canoe" | "snails" | "birds" | "bees" | "carrots" | "ants" | "photo" | "grapes" | "chop" | "stack" | "skip" | "kite" | "coffee" | "retro" | "roulette" | "slots" | "water" | "matcha" | "tennis" | "pingpong" | "falcon";
 export interface ArcadeHost {
   mobile: boolean;
   builder: Builder;
@@ -43,6 +43,8 @@ export interface ArcadeHost {
   shot?: (scene: THREE.Scene, camera: THREE.Camera, half: number, species: number) => void;
   /** Lo que se gana jugando y se lleva al mundo. */
   reward?: (id: ArcadeId, count: number) => void;
+  /** El Metro llegó: se sale en otro mapa. */
+  travel?: (station: string) => void;
   /** Monedas del casino. */
   coins?: CoinBag;
 }
