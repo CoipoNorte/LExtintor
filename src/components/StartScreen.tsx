@@ -4,7 +4,7 @@ import type { SaveStatus } from "@/hooks/useProgress";
 import type { InstallOptions } from "@/pwa";
 import type { HeroInfo } from "@/game/hero";
 import type { ScenarioId } from "@/game/scenarios";
-import { formatScore, loadScenarioRecord } from "@/game/storage";
+import { formatScore, loadScenarioRecord, zoneSeen } from "@/game/storage";
 import InstallButton from "./InstallButton";
 import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
@@ -176,6 +176,9 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
         <Mode icon={<FlaskIcon className="h-7 w-7" />} tone="#cdbff0" title="Laboratorio"
           body="Nube Oscura por dentro: cuarenta conejos, un museo de errores y un cerro que replantar."
           tag={record("laboratorio")} onClick={go(() => onScenario("laboratorio"))} />
+        {zoneSeen("playa") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#a9dfe4" title="Playa"
+          body="Mar, pozas, vóley y una excavación. Se llega en bus desde cualquier mapa."
+          tag={record("playa")} onClick={go(() => onScenario("playa"))} />}
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
           body="El Profesor Mara te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
       </div>

@@ -3,18 +3,20 @@ import type { Builder } from "../builder";
 import { furnitureCollider, type FurnitureDef, type FurnitureKind, type LevelDef } from "../level";
 import type { ScenarioId } from "../scenarios";
 
-/** Dónde está la boca de Metro de cada mapa. La escalera mira al sur, hacia la cámara. */
-export const METRO_GATES: Readonly<Record<ScenarioId, readonly [x: number, z: number]>> = {
+/** Dónde está la boca de Metro de cada mapa; a la playa solo se llega en bus. La escalera mira al sur, hacia la cámara. */
+export const METRO_GATES: Readonly<Partial<Record<ScenarioId, readonly [x: number, z: number]>>> = {
   forest: [15, 4.5], gasolinera: [-1, 23], servidores: [12, 9], cocina: [12.5, 13.5], fundidora: [7.5, 14], centro: [9.4, 6.2], laboratorio: [12.8, 13.4],
 };
 export const GATE = { w: 2.6, d: 3.4, h: 2.5 } as const;
 /** Donde se aparece al salir, y donde se ofrece bajar. */
-export const gateFront = (id: ScenarioId) => ({ x: METRO_GATES[id][0], z: METRO_GATES[id][1] + GATE.d / 2 + 0.75 });
+export const gateFront = (id: ScenarioId) => { const at = METRO_GATES[id]; return at ? { x: at[0], z: at[1] + GATE.d / 2 + 0.75 } : null; };
 
 const LOOSE = new Set<FurnitureKind>(["tree", "rock", "undergrowth", "flower", "stump", "stones"]);
 /** Pone la boca en un mapa ya montado y aparta solo lo que crece suelto. */
 export function addMetroGate(level: LevelDef, id: ScenarioId): LevelDef {
-  const [x, z] = METRO_GATES[id];
+  const at = METRO_GATES[id];
+  if (!at) return level;
+  const [x, z] = at;
   level.furniture = level.furniture.filter((f) => {
     if (!LOOSE.has(f.kind) || f.burnable) return true;
     const c = furnitureCollider(f);

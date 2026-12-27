@@ -1,3 +1,4 @@
+import { sandAt } from "./coast";
 import type { LevelDef } from "./level";
 import { riverAt, riverNear } from "./river";
 import { brookDistance, inMeadow } from "./campLands";
@@ -68,6 +69,7 @@ export class SurfaceMap {
       if (this.bridge(x, z) || this.log(x, z)) return "wood";
       if (this.level.bare?.some((r) => Math.abs(x - r.x) < r.w / 2 && Math.abs(z - r.z) < r.d / 2)) return "stone";
       if (waterDistance(outside, x, z) < 0.6) return "wet";
+      if (outside.sea && z < sandAt(outside.sea, x)) return "dirt";
       return pathDistance(outside, x, z) < 0.6 ? "dirt" : "grass";
     }
     if (!this.ground) return this.indoor;

@@ -14,7 +14,7 @@ export interface JobEvent { kind: JobKind; id?: string; zone?: ScenarioId | null
 export interface Job { id: string; kind: JobKind; text: string; hint: string; goal: number; coins: number; want?: string; zone?: ScenarioId; /** Cuenta cosas distintas, no veces. */ distinct?: true }
 
 export const ZONE_LABEL: Record<ScenarioId, string> = {
-  forest: "Forestal", gasolinera: "Gasolinera", cocina: "Restaurante", servidores: "Centro de datos", fundidora: "Fundidora", centro: "Centro", laboratorio: "Laboratorio",
+  forest: "Forestal", gasolinera: "Gasolinera", cocina: "Restaurante", servidores: "Centro de datos", fundidora: "Fundidora", centro: "Centro", laboratorio: "Laboratorio", playa: "Playa",
 } as Record<ScenarioId, string>;
 /** Con su artículo: «en el Centro». */
 export const inZone = (zone: ScenarioId) => `en ${zone === "gasolinera" || zone === "fundidora" ? "la" : "el"} ${ZONE_LABEL[zone]}`;
@@ -24,7 +24,7 @@ export const ZONE_TOKENS: Record<string, readonly TokenId[]> = {
   forest: ["araucaria", "olla", "uva", "rosa", "cobre", "zanahoria", "manzana", "caracol", "volantin", "mariquita"],
   gasolinera: ["tapa", "volante", "almohada"], cocina: ["gorro", "cucurucho", "aji"], servidores: ["chip", "pixel", "tornillo"], fundidora: ["lingote", "escudo", "campanita"],
   centro: ["pesa", "grano", "quesito", "burbuja", "gema", "circuito", "ficha", "casco", "venda", "estrella", "sello", "entrada", "llave", "silbato", "clavo", "cupon", "grulla"],
-  laboratorio: ["probeta"],
+  laboratorio: ["probeta"], playa: ["perla"],
 };
 /** Juegos sugeridos: cuál, en qué zona y en qué puerta. */
 export const PLAYS: ReadonlyArray<readonly [game: string, zone: ScenarioId, wing: string, place: string]> = [
@@ -32,11 +32,12 @@ export const PLAYS: ReadonlyArray<readonly [game: string, zone: ScenarioId, wing
   ["sweets", "centro", "joyeria", "la Joyería"], ["pet", "centro", "tecno", "Electrónica"], ["bridge", "centro", "ciber", "el Cibercafé"], ["lanes", "centro", "hospital", "el Hospital"],
   ["hide", "centro", "residencial", "el Edificio Mirador"], ["sums", "centro", "colegio", "el Colegio"], ["english", "centro", "colegio", "el Colegio"], ["words", "centro", "biblioteca", "la Biblioteca"],
   ["pantry", "centro", "supermercado", "el Supermercado"], ["sushi", "centro", "grulla", "Casa Grulla"], ["bento", "centro", "grulla", "Casa Grulla"], ["jumper", "centro", "cine", "el Cine Halo"],
+  ["dig", "playa", "museo", "el Museo de la Marea"], ["tides", "playa", "rescate", "Rescate Marino"],
   ["blocks", "centro", "muebleria", "la Mueblería"], ["flag", "centro", "bomberos33", "la Compañía 33"], ["gym", "centro", "gimnasio", "el Gimnasio"], ["swim", "centro", "gimnasio", "la piscina del Gimnasio"],
 ];
 const VISITS: ReadonlyArray<readonly [zone: ScenarioId, wing: string, place: string]> = [
   ["gasolinera", "karts", "Karts El Retén"], ["gasolinera", "posada", "la Posada del Camino"], ["servidores", "arcadia", "el Salón Arcadia"], ["servidores", "segunda", "Segunda Vida"], ["cocina", "helados", "la Heladería Témpano"], ["cocina", "especias", "la Casa de Especias"],
-  ["fundidora", "escudo", "Equipo y Escudo"], ["fundidora", "cobres", "el Taller del Cobre"], ["laboratorio", "conejario", "la Casa de los Conejos"], ["laboratorio", "errores", "el Museo de los Errores"], ["laboratorio", "quimica", "la Sala de Química"], ["centro", "floreria", "la Florería"], ["centro", "galeria", "la Galería de la ropa"], ["centro", "fuego", "la Sala de fuego"],
+  ["fundidora", "escudo", "Equipo y Escudo"], ["fundidora", "cobres", "el Taller del Cobre"], ["playa", "museo", "el Museo de la Marea"], ["playa", "rescate", "Rescate Marino"], ["laboratorio", "conejario", "la Casa de los Conejos"], ["laboratorio", "errores", "el Museo de los Errores"], ["laboratorio", "quimica", "la Sala de Química"], ["centro", "floreria", "la Florería"], ["centro", "galeria", "la Galería de la ropa"], ["centro", "fuego", "la Sala de fuego"],
 ];
 /** Sorteo con semilla: el mismo número da siempre lo mismo. */
 const dice = (seed: number) => { let s = (seed * 2654435761) >>> 0; return (n: number) => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }; };

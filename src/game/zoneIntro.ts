@@ -46,6 +46,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Al poniente, la Sala de Química; al oriente, la Tienda de la Ciencia. Bajando, el Museo de los Errores, con excursión semanal a lo que NO hay que hacer, y la Casa de los Conejos. Todos pagan con probetas.",
     "Y fuera, la Gran Madriguera, el cerro que estamos replantando y el estero que bajaba morado. Zarza, Brinco y la doctora Eco esconden secretos: pídeles un paseo. ¡Y no des de comer a nadie después de las seis!",
   ] },
+  playa: { host: "Timonel", steps: [
+    "¡Fin del recorrido! Soy Timonel, chofer del bus. Esto es Caleta Pilpilén. Puedes mojarte las patas en la orilla; más adentro cubre. Mira la bandera antes, que Marejada no repite.",
+    "En la arena hay vóley contra un cangrejo muy serio y una excavación de verdad: pincel, paciencia y nada de golpes. En el Museo de la Marea te cuentan lo que encuentres. Y en Rescate Marino siempre falta una pata más.",
+    "El Conejo Bombero lanza las oleadas: carritos con aceite, botes con bencina y pasto seco en la duna. Extintor K, B y A. Todos pagan con perlas, y las perlas se cambian por cosas de playa.",
+    "Al poniente, botes y dunas; al sur, la caleta; al oriente, por el puente, el faro y sus pozas. Hay cuatro encargos para dejar esto mejor de como estaba. Cuando quieras volver, el bus espera junto a la plaza.",
+  ] },
   fundidora: { host: "Felipe", steps: [
     "Felipe, supervisor. Esto es la Fundidora de Evilla. La nave, por esa puerta. El metal fundido no lee carteles, así que te lo cuento a ti.",
     "Dentro arden metales. Agua, jamás: se hace vapor de golpe y salta todo. Extintor D, polvo en capa suave. Y antes de una oleada, pasa por el vestuario: con el equipo puesto, una salpicadura duele mucho menos.",

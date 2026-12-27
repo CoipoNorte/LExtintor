@@ -8,6 +8,7 @@ import { Planter, seeded, type WildMap } from "../wildPlaces";
 import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
 import { longerStream } from "./beyond";
+import { sandAt } from "../coast";
 
 /**
  * El mundo abierto de un mapa de trabajo: arroyos, vecindario, bosque y rincones
@@ -44,7 +45,9 @@ export const onBare = (out: Pick<Outskirts, "bare">, x: number, z: number, pad =
 function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number; z: number }>) {
   const { w, d, centerZ, map } = out;
   const [north, south] = [centerZ - d / 2, centerZ + d / 2];
-  const plant = new Planter(map, seeded(out.seed), (x, z) => Math.abs(x) < w / 2 - 1.8 && z > north + 1.8 && z < south - 1.8 && !onBare(out, x, z, 1.5), [w / 2, d / 2, centerZ]);
+  // En la arena no crece nada por su cuenta.
+  const dry = (x: number, z: number, pad: number) => !map.sea || z > sandAt(map.sea, x) + pad;
+  const plant = new Planter(map, seeded(out.seed), (x, z) => dry(x, z, 1.2) && Math.abs(x) < w / 2 - 1.8 && z > north + 1.8 && z < south - 1.8 && !onBare(out, x, z, 1.5), [w / 2, d / 2, centerZ]);
   const crossings = out.bridges.map(({ stream, z }) => {
     const p = new Stream(map.streams[stream]).samples(0.2).reduce((a, b) => (Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a));
     return { x: p.x, z: p.z };
@@ -85,7 +88,7 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   const far = { ...map, streams: map.streams.map((s) => longerStream(s, area)) };
   const wet = far.streams.flatMap((s) => new Stream(s).samples(2).map((p) => ({ x: p.x, z: p.z, r: s.width / 2 + 1.4 })));
   const paved = (x: number, z: number) => out.bare.some((r) => (Math.abs(x) > w / 2 && Math.abs(r.x) + r.w / 2 > w / 2 - 2 && Math.abs(z - r.z) < r.d / 2 + 0.8) || (Math.abs(z - centerZ) > d / 2 && Math.abs(r.z - centerZ) + r.d / 2 > d / 2 - 2 && Math.abs(x - r.x) < r.w / 2 + 0.8));
-  const pine = (x: number, z: number) => { if (paved(x, z) || wet.some((p) => Math.hypot(p.x - x, p.z - z) < p.r)) return; if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
+  const pine = (x: number, z: number) => { if (!dry(x, z, 1.5) || paved(x, z) || wet.some((p) => Math.hypot(p.x - x, p.z - z) < p.r)) return; if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
   for (const off of [2.2, 5.4, 9.2, 13.4]) {
     for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) { pine(x, north - off); pine(x, south + off + 3.2); }
     for (let z = north; z <= south + off; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }

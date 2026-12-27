@@ -110,12 +110,15 @@ import { ASK, CANOE } from "./interactText";
 import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, type WildFolk, type WildKind, type WildMap } from "./wildPlaces";
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
+/** Paradas del bus de la playa. */
+const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina"] as const;
 import { PAD_TYPES } from "./sites/downtownFurniture";
 import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
 import { answersOf, buildRiser, faultOf, RISER_NAMES, risersOf, Visit, visitSeed, type RiserKind } from "./visit";
 import { ROOF } from "./arcade/vista";
 import { gateFront } from "./sites/metroGate";
+import { Coast, shoreAt } from "./coast";
 import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
@@ -1336,6 +1339,7 @@ export class GameEngine {
     for (const d of this.levelDisposables) d.dispose();
     this.levelDisposables = [];
     this.riverFlow = [];
+    this.coast = null;
     for (const { npc } of this.rangers) {
       this.actorsGroup.remove(npc.rig.root);
       npc.rig.dispose();
@@ -1538,6 +1542,7 @@ export class GameEngine {
     // El seto se abre donde pasan calles, veredas y arroyos.
     const gaps: Rect[] = level.outside ? [
       ...longerGround(this.siteDef?.ground ?? [], level).filter(({ patch: [, , w, d] }) => Math.min(w, d) < 12).map(({ patch: [x, z, w, d] }) => ({ x, z, w: w > d ? w + 3 : w, d: d > w ? d + 3 : d })),
+      ...(level.outside.sea ? [{ x: 0, z: level.outside.sea.sand - 60, w: 400, d: 121 }] : []),
       ...level.outside.streams.flatMap((st) => new Stream(st).samples(1).map((p) => ({ x: p.x, z: p.z, w: st.width + 0.6, d: st.width + 0.6 }))),
     ] : [];
     for (const wall of level.walls) {
@@ -1659,6 +1664,8 @@ export class GameEngine {
     if (place === "site") this.site = this.createSiteLife();
     if (level.outside) {
       this.buildRiver();
+      const { sea } = level.outside;
+      if (sea) { this.coast = new Coast(sea, level.width / 2 + BEYOND, (level.centerZ ?? 0) - level.depth / 2 - BEYOND); this.levelGroup.add(this.coast.group); this.levelDisposables.push(this.coast); this.hasWater = true; }
       this.wild = this.createWildlife();
       this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
       this.care = this.createCareLife();
@@ -1792,10 +1799,10 @@ export class GameEngine {
       centerZ: level.centerZ,
       ...this.labMap(),
       ...(level.outside && {
-        waters: this.waterways().map((way) => ({
+        waters: [...this.waterways().map((way) => ({
           width: way.at(way.length * 0.3).width,
           points: Array.from({ length: Math.ceil(way.length / 1.6) + 1 }, (_, i) => way.at(Math.min(way.length - 0.01, i * 1.6))).map(({ x, z }) => ({ x, z })),
-        })),
+        })), ...(level.outside.sea ? [{ width: 40, points: Array.from({ length: 40 }, (_, i) => ({ x: (i / 39 - 0.5) * (level.width + 20), z: shoreAt(level.outside!.sea!, (i / 39 - 0.5) * (level.width + 20)) - 20 })) }] : [])],
         landmarks: [...this.siteDef!.out!.marks, ...this.gateMark(level)],
         marks: mapMarks(level),
         trails: level.outside.paths,
@@ -2229,6 +2236,8 @@ export class GameEngine {
   }
 
   /** El río entero en una sola cinta cerrada: orilla, agua, fondo y dos capas de ondas. */
+  /** El mar, donde lo hay. */
+  private coast: Coast | null = null;
   private buildRiver() {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (!def) return;
@@ -2256,9 +2265,11 @@ export class GameEngine {
       this.levelDisposables.push(mat);
     };
     const paint = (color: string) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
-    ribbon(0.34, 0.086, paint("#7d6a48"));
-    ribbon(0.16, 0.09, paint("#6b5839"));
-    for (const [pad, y, color] of [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]] as const) {
+    // Junto al mar, la orilla es de arena mojada y roca clara, no de barro.
+    const coastal = !!wild?.sea;
+    ribbon(0.34, 0.086, paint(coastal ? "#d3b176" : "#7d6a48"));
+    ribbon(0.16, 0.09, paint(coastal ? "#a99b86" : "#6b5839"));
+    for (const [pad, y, color] of (coastal ? [[0, 0.094, "#3fa9c4"], [-0.34, 0.098, "#5fc6cd"]] : [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]]) as Array<[number, number, string]>) {
       const mat = paint(color);
       mat.defines = { MIRROR: "" };
       this.hasWater = true;
@@ -3981,7 +3992,7 @@ export class GameEngine {
   /** Cuanto más se cuida, más claro baja el arroyo. */
   private tintWater() {
     const k = this.care?.clean ?? 1;
-    for (const { mat, clear } of this.riverPaint) mat.color.set("#5d6f5c").lerp(clear, k);
+    for (const { mat, clear } of this.riverPaint) mat.color.set(this.coast ? "#6fae9c" : "#5d6f5c").lerp(clear, k);
   }
 
   /** Vecino que pasea contigo. */
@@ -4564,11 +4575,21 @@ export class GameEngine {
   }
 
   /** Baja del tren: si es otro mapa, se cambia tras el telón; si es el mismo, se sube a la calle. */
+  /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
+  private takeBus() {
+    if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) { this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
+    const beach = this.scenarioId === "playa";
+    this.openScenarioDialogue(null, "Parada de bus", beach ? "¿Adónde vas? Cinturón puesto y arena sacudida." : "Bus directo a Caleta Pilpilén: mar, pozas, excavación y vóley. ¿Subes?", [
+      ...(beach ? BUS_STOPS.map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "¡A la playa!" }]),
+      { id: "close", label: "Ahora no" },
+    ]);
+    this.scenarioDialogue!.role = "Línea Costanera";
+  }
   private metroOut(station: string) {
     const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
     if (!def) return;
     if (station === def.id) { this.closeArcade(); return; }
-    this.veil.cover(STATIONS.find((s) => s.id === station)?.name ?? null, () => {
+    this.veil.cover(getScenario(station as ScenarioId)?.name ?? null, () => {
       this.saveScenarioProgress();
       this.arcade?.dispose();
       this.arcade = null;
@@ -4666,6 +4687,11 @@ export class GameEngine {
       this.callbacks.onToast(`${def.name}: ${def.tip}`, "fire");
       return;
     }
+    if (what === "bus") {
+      const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+      if (def) this.metroOut(arg);
+      return;
+    }
     if (what === "tower") {
       const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
       if (def) this.veil.cover("Edificio X", () => { this.saveScenarioProgress(); this.callbacks.onTravel?.(arg === "visit" ? "visita" : "edificio", this.visitInfo(def)); });
@@ -4722,7 +4748,7 @@ export class GameEngine {
   arriveByMetro() {
     if (!this.scenarioId) return;
     this.flight = null;
-    Object.assign(this.player, gateFront(this.scenarioId), { facing: 0, vx: 0, vz: 0 });
+    Object.assign(this.player, gateFront(this.scenarioId) ?? this.level.playerStart, { facing: 0, vx: 0, vz: 0 });
     this.updateCamera(0, true);
     if (!zoneSeen(this.scenarioId)) this.startIntro();
     this.emitHud();
@@ -5138,7 +5164,7 @@ export class GameEngine {
       this.emitHud();
       return;
     }
-    if (/^(tower|visit|drill):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
+    if (/^(tower|visit|drill|bus):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
       this.emitHud();
@@ -7737,7 +7763,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" ? id : "forest");
     this.emitHud();
     void this.loadScenarioProgress(id);
     this.jot({ kind: "zone", id });
@@ -9506,6 +9532,7 @@ export class GameEngine {
       const tex = flow.mat.map;
       if (tex) tex.offset.x = -(((t * flow.speed) / 4.5) % 1);
     }
+    this.coast?.update(t);
     this.act(dt);
     for (const { npc, tools, facing } of this.rangers) {
       const talking = this.dialogueNpc === npc && this.scenarioDialogue !== null;
@@ -10903,8 +10930,13 @@ export class GameEngine {
     if (scenarioDef && exit && exit.front < 0.95 && exit.front > 0 && Math.abs(exit.side) < 0.55 && !this.duel) {
       list.push({ id: "exit", kind: "exit", label: scenarioDef.exitLabel, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.exitScenario() });
     }
-    if (scenarioDef && this.scenarioId && !this.duel) {
-      const { x, z } = gateFront(this.scenarioId);
+    // Al lado de la salida, en la misma parada: el bus a otro mapa.
+    if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.duel) {
+      list.push({ id: "bus", kind: "office", label: this.scenarioId === "playa" ? "Tomar el bus a otra zona" : "Tomar el bus a la playa", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.takeBus() });
+    }
+    const gate = scenarioDef && this.scenarioId && !this.duel ? gateFront(this.scenarioId) : null;
+    if (gate) {
+      const { x, z } = gate;
       if (Math.abs(player.x - x) < 1.3 && Math.abs(player.z - z) < 0.95) list.push({ id: "metro", kind: "office", label: "Bajar al Metro", name: "Metro", target: { x, z: z - 1.2 }, run: () => {
         if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
         else this.playArcade("metro", STATIONS.findIndex((s) => s.id === this.scenarioId), true);

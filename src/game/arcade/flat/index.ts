@@ -1,5 +1,6 @@
 import { type Flat } from "./base";
 import { Beat, Bridge, FlagRun, Hide, Pantry, Serve } from "./busy";
+import { Dig, Tides, Volley } from "./beach";
 import { Blocks, english, Pairs, Pet, Quiz, sums, Sweets, Words } from "./puzzle";
 import { Dash, Lanes, Side } from "./run";
 import { type Talk, talkOfWeek } from "./talks";
@@ -33,6 +34,9 @@ export const FLAT = {
   flag: { name: "Captura la bandera", make: () => new FlagRun(), token: "silbato", marks: [10, 30, 50] },
   talk19: { name: "Charla de la semana", make: () => talk(talkOfWeek("19")), token: "casco", marks: [6, 18, 30] },
   talk33: { name: "Encuentro de compañías", make: () => talk(talkOfWeek("33")), token: "silbato", marks: [6, 18, 30] },
+  dig: { name: "Arqueología de arena", make: () => new Dig(), token: "perla", marks: [30, 70, 120] },
+  tides: { name: "Rescate en la marea", make: () => new Tides(), token: "perla", marks: [25, 60, 95] },
+  volley: { name: "Vóley en la arena", make: () => new Volley(), token: "perla", marks: [20, 45, 75] },
   tour: { name: "Excursión: lo que no se hace", make: () => talk(talkOfWeek("nube")), token: "circuito", marks: [6, 18, 30] },
 } as const satisfies Record<string, { name: string; make: () => Flat; token: string; marks: readonly [number, number, number] }>;
 export type FlatId = keyof typeof FLAT;

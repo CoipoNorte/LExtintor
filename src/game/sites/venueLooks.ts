@@ -1,7 +1,7 @@
 /** Cómo se ve por fuera cada local del centro. El orden es la variante de `storefront`. */
 export type Facade = "shop" | "civic" | "tall";
 export interface VenueLook { id: string; name: string; sign: string; wall: string; board: string; floor: readonly [string, string]; style: Facade; /** Centro de su solar. */ at: readonly [x: number, z: number]; /** Barrio, si no es del centro. */ zone?: SectorId }
-export type SectorId = "gasolinera" | "servidores" | "cocina" | "fundidora" | "laboratorio";
+export type SectorId = "gasolinera" | "servidores" | "cocina" | "fundidora" | "laboratorio" | "playa";
 const [A, B, C] = [-17, 3.2, 23.4];
 const v = (id: string, name: string, sign: string, wall: string, board: string, floor: readonly [string, string], at: readonly [number, number], style: Facade = "shop"): VenueLook => ({ id, name, sign, wall, board, floor, at, style });
 export const VENUES: readonly VenueLook[] = [
@@ -51,6 +51,8 @@ export const SECTORS: readonly VenueLook[] = [
   far("gasolinera", v("bodegas", "Bodegas El Candado", "BODEGAS", "#e4e6ea", "#e8a53a", ["#c4c8cc", "#d0d4d8"], [-40, -39], "civic")),
   far("fundidora", v("pension", "Pensión Crisol", "PENSION", "#f6d8b8", "#a8542f", ["#c98f5c", "#d49c6a"], [27, -18], "civic")),
   far("cocina", v("miralagos", "Residencias Miralagos", "MIRALAGOS", "#efe4f6", "#6a4a8a", ["#e6dcf0", "#f4eefa"], [41, -36], "tall")),
+  far("playa", v("museo", "Museo de la Marea", "MUSEO", "#fbe6c8", "#c98a4a", ["#ecd6ac", "#f4e4c4"], [-17, 16.4], "civic")),
+  far("playa", v("rescate", "Rescate Marino", "RESCATE", "#dff2f6", "#2f8fb0", ["#d3ecf0", "#e8f7f8"], [17, 17.6], "civic")),
 ];
 /** Dentro del propio laboratorio: su fachada es el edificio entero. */
 export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));

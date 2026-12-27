@@ -10,7 +10,7 @@ export type TokenId = "araucaria" | "olla" | "uva" | "rosa" | "cobre" | "zanahor
   /** Vecinos del centro. */
   | "pesa" | "grano" | "quesito" | "burbuja" | "gema" | "circuito" | "ficha" | "casco" | "venda" | "estrella" | "sello" | "entrada" | "llave" | "silbato" | "clavo" | "cupon" | "grulla"
   /** Tiendas de los barrios y el laboratorio. */
-  | "volante" | "almohada" | "pixel" | "tornillo" | "cucurucho" | "aji" | "escudo" | "campanita" | "probeta";
+  | "volante" | "almohada" | "pixel" | "tornillo" | "cucurucho" | "aji" | "escudo" | "campanita" | "probeta" | "perla";
 export interface TokenInfo { id: TokenId; one: string; many: string; from: string; holders: readonly string[]; color: string; how: string }
 export const TOKENS: Record<TokenId, TokenInfo> = {
   araucaria: { id: "araucaria", one: "araucaria", many: "araucarias", from: "Campamento Araucana", holders: ["Anya", "Nickolai"], color: "#3f7a52", how: "Galería de arco, carrera de canoas, guerra de agua y vuelos con Felipito." },
@@ -53,6 +53,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   escudo: { id: "escudo", one: "escudito", many: "escuditos", from: "Equipo y Escudo", holders: ["Remache"], color: "#2f6fa8", how: "Vestirse a tiempo y cruzar con arnés." },
   campanita: { id: "campanita", one: "campanita", many: "campanitas", from: "el Taller del Cobre", holders: ["Filigrana"], color: "#b8662f", how: "Las piezas, las parejas y las gemas del taller." },
   probeta: { id: "probeta", one: "probeta", many: "probetas", from: "el Laboratorio Nube Oscura", holders: ["Doctora Nébula", "Mechero", "Probeta", "Don Traspié", "Mamá Pelusa", "Nana Trébola"], color: "#2fa58a", how: "Los juegos y los cuidados del Laboratorio." },
+  perla: { id: "perla", one: "perla", many: "perlas", from: "la Playa", holders: ["Marejada", "Don Conchal", "Doctora Marea", "Don Cochayuyo"], color: "#e9b7c6", how: "Excavar, rescatar en la marea, el vóley y los encargos de la playa." },
 };
 export const TOKEN_IDS = Object.keys(TOKENS) as TokenId[];
 export const tokensOf = (name: string): TokenInfo[] => TOKEN_IDS.map((id) => TOKENS[id]).filter((token) => token.holders.includes(name));
@@ -129,6 +130,7 @@ const GOODS: Record<TokenId, [Offer, Offer?]> = {
   aji: [treat("aji", "Empanada con merkén", "Pica lo justo. Lo justo para mí.", { points: 15 })],
   escudo: [treat("escudo", "Par de guantes nuevos", "Sin agujeros. Revísalos igual.", { points: 15 })],
   campanita: [treat("campanita", "Aro de cobre", "No combina con el casco. Póntelo igual.", { points: 15 })],
+  perla: [treat("perla", "Empanada de alga", "Verde por dentro, dorada por fuera. Como la caleta.", { points: 15 }), perk("perla", "Pie de mar", "Ya lees las olas: cada actividad de la playa te da una perla más.")],
   probeta: [treat("probeta", "Gelatina que brilla", "Es por la luz. Casi seguro.", { points: 15 }), perk("probeta", "Nube de bolsillo", "Va contigo a todas partes: las actividades del Laboratorio te dan una probeta más.")],
   grulla: [treat("grulla", "Onigiri de salmón", "Lo envolví como un regalo, porque lo es.", { points: 15 })],
 };

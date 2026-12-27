@@ -1,3 +1,4 @@
+import { type SeaDef, shoreAt, WADE } from "./coast";
 import { blocksPoint, type Rect } from "./geometry";
 import { brookDistance, CROSSING, LAND, landPathDistance, MEADOW, MEADOW_Z } from "./campLands";
 import { levelColliders, northEdge, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
@@ -9,7 +10,7 @@ import { Stream, type Line, type StreamDef } from "./waterways";
  * mismo mapa, y, pasado el aro, el bosque antiguo. Aquí no nace ningún foco.
  */
 export type WildKind = "trail" | "ancient";
-export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; /** Más lagunas, además de la primera. */ ponds?: Array<{ x: number; z: number; r: number }> }
+export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; /** Mar al norte, con su playa. */ sea?: SeaDef; /** Más lagunas, además de la primera. */ ponds?: Array<{ x: number; z: number; r: number }> }
 export interface WildFolk { name: string; x: number; z: number }
 
 /** De las medidas antiguas de la Pradera a su sitio al sur del puente. */
@@ -76,6 +77,7 @@ export function waterDistance(map: WildMap, x: number, z: number): number {
   if (!lines) cache.set(map, lines = map.streams.map((s) => new Stream(s).samples(0.8).map((p) => [p.x, p.z])));
   let best = Math.min(...[map.lake, ...(map.ponds ?? [])].map((l) => Math.hypot(x - l.x, z - l.z) - l.r));
   lines.forEach((line, i) => { best = Math.min(best, lineDistance(line, x, z) - map.streams[i].width / 2); });
+  if (map.sea) best = Math.min(best, z - shoreAt(map.sea, x));
   return best;
 }
 
@@ -112,6 +114,9 @@ export class Planter {
       if (gaps.every((g) => Math.hypot(g.x - x, g.z - z) > g.r)) this.add("water", x, z, size, size, 0.08);
     };
     for (const def of this.map.streams) for (const p of new Stream(def).samples(0.5)) block(p.x, p.z, def.width * 0.8);
+    // En el mar se chapotea un poco; más adentro ya cubre.
+    const { sea } = this.map, half = this.area?.[0] ?? 0;
+    if (sea) for (let x = -half; x <= half; x += 1.2) this.add("water", x, shoreAt(sea, x) - WADE - 1.1, 2.4, 2.4, 0.08);
     for (const { x, z, r } of [this.map.lake, ...(this.map.ponds ?? [])]) {
       const n = Math.max(24, Math.ceil(r * 6.4));
       for (let a = 0; a < n; a++) block(x + Math.cos(a / n * Math.PI * 2) * (r - 0.6), z + Math.sin(a / n * Math.PI * 2) * (r - 0.6), 1.1);

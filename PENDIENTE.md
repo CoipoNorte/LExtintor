@@ -279,3 +279,18 @@ La Gasolinera va primero porque es al aire libre, como el Forestal. La Cocina es
 ## Decidido (24-12-2026)
 
 - Los cuatro mapas están abiertos desde el principio.
+
+## Pedido del 27-12-2026 (noche): rituales de café y matcha, y música
+
+### Café, matcha y demás bebidas: un ritual fidedigno y pacífico
+- [ ] Preparar cada bebida paso a paso, como de verdad y sin prisa: que el resultado sea una pequeña obra de arte.
+- [ ] Animación de degustarla al terminar, y decir qué tal estuvo.
+- [ ] Aplicarlo al café, al matcha y a los demás juegos de bebidas.
+
+### Música
+- [ ] Tienda de música.
+- [ ] Pianos en diferentes lugares de todos los mapas.
+- [ ] A solas se toca un repertorio de canciones en piano.
+- [ ] Una canción única por mapa.
+- [ ] Con compañía, la canción es más compleja.
+- [ ] Algunos vecinos que la oyen se acercan y se unen cantando.

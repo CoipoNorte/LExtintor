@@ -26,7 +26,7 @@ it("en el Forestal nada interactuable se pisa con otra cosa", () => {
   expect(crowded(generateScenarioLevel("forest"), [{ owner: "salida", x: def.exitTent.x, z: def.exitTent.z }, ...def.center.rabbits.map((r) => ({ owner: r.id, x: r.x, z: r.z }))])).toEqual([]);
 });
 
-for (const id of ["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio"] as const) it(`en ${id} tampoco, ni fuera ni dentro`, () => {
+for (const id of ["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa"] as const) it(`en ${id} tampoco, ni fuera ni dentro`, () => {
   for (const wing of [undefined, ...Object.keys(siteOf(id)!.wings ?? {})]) {
     const site = siteOf(id, wing)!;
     const level = generateScenarioLevel(id, wing);

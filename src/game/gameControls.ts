@@ -94,6 +94,9 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   flag: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: carrera." },
   talk19: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
   talk33: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
+  dig: { group: "tap", modes: TAP, how: "Toca la arena para quitar capas. Lo que ya asoma no se golpea." },
+  tides: { group: "tap", modes: TAP, how: "Toca la basura, deja pasar a los animales y libera a quien venga enredado." },
+  volley: { group: "move", modes: FLY, tall: true, how: "Muévete y salta para devolver la pelota." },
   tour: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
 };
 export type GameModes = Partial<Record<PlayId, GameMode>>;

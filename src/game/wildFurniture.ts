@@ -1,3 +1,4 @@
+import { sandAt } from "./coast";
 import * as THREE from "three";
 import type { Builder } from "./builder";
 import type { FurnitureDef, LevelDef } from "./level";
@@ -185,7 +186,7 @@ export function paintLayer(g: THREE.Object3D, from: number, layer: number) {
 export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) {
   const map = (level.wild ?? level.outside)!;
   // Sobre el asfalto no hay manchas de hierba ni camino.
-  const free = (x: number, z: number, r: number) => !level.bare?.some((b) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
+  const free = (x: number, z: number, r: number) => (!map.sea || z - r > sandAt(map.sea, x) + 0.3) && !level.bare?.some((b) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
   const dark = map.kind === "ancient";
   const rng = groundRandom(level.seed);
   const patches = groundPatches(level.width, level.depth, rng, level.centerZ);
