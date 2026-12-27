@@ -72,6 +72,8 @@ import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
 import { Incidents, INCIDENTS } from "./sites/incidents";
 import { GAGS, GagShow } from "./gags";
+import { MOMENT_EVERY, MOMENTS, WRONG_AGAIN, WRONG_JOKES } from "./sites/moments";
+import { TALES } from "./sites/corners";
 import { lifeVest } from "./critterShapes";
 import { SecretLab } from "./secretLab";
 import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
@@ -4073,6 +4075,51 @@ export class GameEngine {
       changed: () => { this.tintWater(); this.emitHud(); },
     }, out.care);
   }
+  /** Charla entre dos que comparten plazuela: se oye al pasar y sigue donde quedó. */
+  private tale: { a: GameNpc; b: GameNpc; lines: readonly string[]; at: number; left: number } | null = null;
+  private taleWait = 6;
+  /** Qué conversación le toca a cada quien. */
+  private taleNext = new Map<string, number>();
+  private updateTale(dt: number) {
+    const { tale } = this;
+    if (tale) {
+      const near = Math.hypot(tale.a.x - this.player.x, tale.a.z - this.player.z) < 10;
+      if (!near || this.inDialogue || this.scenarioWaveActive || this.fires.length || !this.npcs.includes(tale.a) || !this.npcs.includes(tale.b)) { this.tale = null; this.taleWait = 8; return; }
+      for (const [one, other] of [[tale.a, tale.b], [tale.b, tale.a]]) one.facing = this.angleLerp(one.facing, Math.atan2(other.x - one.x, other.z - one.z), dt * 5);
+      if ((tale.left -= dt) > 0) return;
+      const text = tale.lines[tale.at];
+      if (!text) { tale.b.habit?.play("laugh"); this.taleNext.set(tale.a.name, (this.taleNext.get(tale.a.name) ?? 0) + 1); this.tale = null; this.taleWait = 16 + Math.random() * 14; return; }
+      const [talks, hears] = tale.at % 2 ? [tale.b, tale.a] : [tale.a, tale.b], span = 1.5 + text.length * 0.05;
+      this.murmur(talks, text, true, span + 0.3);
+      talks.habit?.play("chat"); hears.habit?.play("nod");
+      tale.at++; tale.left = span;
+      return;
+    }
+    if (this.inDialogue || this.scenarioWaveActive || this.fires.length || (this.taleWait -= dt) > 0) return;
+    this.taleWait = 2;
+    for (const a of this.npcs) {
+      const set = TALES.get(a.name);
+      if (!set || Math.hypot(a.x - this.player.x, a.z - this.player.z) > 7) continue;
+      const b = this.npcs.find((n) => n.name === set.pal);
+      if (!b || Math.hypot(a.x - b.x, a.z - b.z) > 5) continue;
+      this.tale = { a, b, lines: set.tales[(this.taleNext.get(a.name) ?? 0) % set.tales.length], at: 0, left: 0.4 };
+      return;
+    }
+  }
+  /** La jornada de la zona: cada tanto suena algo y todo el mundo cambia de ánimo. */
+  private momentAt = 0;
+  private momentWait = 50;
+  private updateMoment(dt: number) {
+    const day = MOMENTS[this.scenarioId!];
+    if (!day || this.demo || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.tale || this.fires.length || (this.momentWait -= dt) > 0) return;
+    this.momentWait = rand(MOMENT_EVERY[0], MOMENT_EVERY[1]);
+    const now = day[this.momentAt++ % day.length];
+    this.callbacks.onToast(now.call, "info");
+    audio.office("bowl", 0.5);
+    const crowd = this.npcs.filter((n) => n !== this.dialogueNpc && !n.busy).map((n) => ({ n, d: Math.hypot(n.x - this.player.x, n.z - this.player.z) })).filter(({ d }) => d < 16).sort((a, b) => a.d - b.d);
+    crowd.forEach(({ n }) => { n.habit?.play(now.gesture); });
+    crowd.slice(0, now.lines.length).forEach(({ n }, i) => this.murmur(n, now.lines[i], true, 2.4 + now.lines[i].length * 0.05));
+  }
   /** Gag mudo al fondo. Nadie lo pidió. */
   private gag: GagShow | null = null;
   private gagWait = 45;
@@ -7074,6 +7121,8 @@ export class GameEngine {
     this.traffic?.update(dt);
     this.updateIncidents(dt);
     this.updateGag(dt);
+    this.updateTale(dt);
+    this.updateMoment(dt);
     this.site?.update(dt);
     this.updateDrill(dt);
     if (this.duel) {
@@ -9853,6 +9902,9 @@ export class GameEngine {
     this.site?.wrong();
     const { x, y, z } = fire.spawn;
     this.misuse = this.misuse.fire === fire.id ? { fire: fire.id, count: this.misuse.count + 1 } : { fire: fire.id, count: 1 };
+    // Nunca falta quien opine.
+    const critic = this.npcs.filter((n) => n.role && Math.hypot(n.x - x, n.z - z) < 11).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+    if (critic) { const pool = this.misuse.count > 1 ? WRONG_AGAIN : WRONG_JOKES; this.murmur(critic, pool[Math.floor(Math.random() * pool.length)], true); }
     this.emitPopup(title, x, y + 1.35, z, `Fuego ${fire.fireType}: usa ${idealExtinguisherForFireType(fire.fireType)}`, "danger");
     this.callbacks.onToast(lesson, "fire");
     buzz(20);

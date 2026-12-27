@@ -1,4 +1,6 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { COATS } from "../rabbitCast";
+import { bed, lamp, seat, who, type Corner } from "./cornerKit";
+import { STORY_CORNERS } from "./cornersStory";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
@@ -8,20 +10,6 @@ import type { SectorId } from "./venueLooks";
  * Plazuelas de barrio: un claro redondo junto al sendero y alguien que lo ha
  * hecho suyo. Lo que hay ahí cuenta quién es antes de que abra la boca.
  */
-interface Corner {
-  name: string; at: readonly [x: number, z: number];
-  /** Suelo y borde del claro. */
-  floor: string; ring: string;
-  /** Sus cosas, medidas desde el centro. */
-  pieces: OutPiece[];
-  who: Omit<SiteFolk, "x" | "z"> & { x: number; z: number };
-  habits: Array<[string, ...string[]]>;
-}
-const who = (name: string, job: string, x: number, z: number, look: Partial<RabbitLook>, ...lines: string[]): Corner["who"] => ({ name, job, x, z, look: { ...BASE_LOOK, ...look }, lines });
-const lamp = (x: number, z: number, variant = 0): OutPiece => ["streetlamp", x, z, 0.4, 0.4, 2.8, { variant }];
-const bed = (x: number, z: number, variant: number): OutPiece => ["flowerbed", x, z, 1.5, 1.2, 0.7, { variant }];
-const seat = (x: number, z: number, rot = 0): OutPiece => ["seat", x, z, 1.6, 0.6, 0.8, { rot }];
-
 export const CORNERS: Partial<Record<SectorId, Corner[]>> = {
   gasolinera: [
     { name: "Plazuela del Pedal", at: [8, -24], floor: "#ead9b4", ring: "#c0563f", pieces: [["tires", -2, -1.8, 1.4, 1.4, 1, { play: "tires" }], ["workbench", 1.6, -2.4, 2.4, 0.8, 1, { variant: 1 }], seat(0.2, 2.4, Math.PI), bed(-2.6, 1.4, 1), lamp(2.8, 1.6, 1)],
@@ -72,10 +60,13 @@ export const CORNERS: Partial<Record<SectorId, Corner[]>> = {
       who: who("Profesora Espuma", "Clases al aire libre", 0.3, -1, { species: "chinchilla", ...COATS.chinchilla, eyes: "round", outfit: "vest", cloth: "#4fb0a0", trim: "#fff6e4", head: "straw", headColor: "#e3c078", gear: ["glasses", "clipboard"], tempo: 0.95 }, "Hoy: mareas. Mañana: mareas otra vez, porque cambiaron.", "Si el mar se recoge de golpe, no se va a mirar. Se corre hacia el cerro. Sin fotos.", "¿Tarea? Contar gaviotas. Sin asustarlas. Es más difícil que matemática.", "Mis mejores alumnos llegan con arena en los bolsillos y preguntas en las orejas."), habits: [["write", "Cerro: arriba. Mar: abajo. Repitan."], ["wave"], ["count", "Veintidós gaviotas y una pregunta."]] },
   ],
 };
-const list = (zone: SectorId) => CORNERS[zone] ?? [];
+const list = (zone: SectorId) => [...CORNERS[zone] ?? [], ...STORY_CORNERS[zone] ?? []];
+const EVERY = [...Object.values(CORNERS).flat(), ...Object.values(STORY_CORNERS).flat()];
 export const cornerGround = (zone: SectorId): Patch[] => list(zone).flatMap(({ at: [x, z], floor, ring }): Patch[] => [[x, z, 8, 8, ring, true], [x, z, 7.3, 7.3, floor, true], [x, z, 1.8, 1.8, ring, true]]);
-export const cornerFolk = (zone: SectorId): SiteFolk[] => list(zone).map(({ at: [x, z], who: w }) => ({ ...w, x: x + w.x, z: z + w.z }));
-export const CORNER_HABITS = Object.fromEntries(Object.values(CORNERS).flat().map((c) => [c.who.name, c.habits]));
+export const cornerFolk = (zone: SectorId): SiteFolk[] => list(zone).flatMap(({ at: [x, z], who: w, pal }) => [w, ...pal ? [pal] : []].map((f) => ({ ...f, x: x + f.x, z: z + f.z })));
+export const CORNER_HABITS = Object.fromEntries(EVERY.flatMap((c) => [[c.who.name, c.habits], ...c.pal ? [[c.pal.name, c.palHabits ?? []]] : []]));
+/** Conversaciones que se oyen al pasar, por quien las empieza. */
+export const TALES: ReadonlyMap<string, { pal: string; tales: readonly (readonly string[])[] }> = new Map(EVERY.flatMap((c) => c.pal && c.tales ? [[c.who.name, { pal: c.pal.name, tales: c.tales }] as const] : []));
 /** Charlas entre dueños de plazuelas del mismo barrio. */
 export const CORNER_FRIENDS: Array<[string, string, string, string]> = [
   ["Tejida", "Manubrio", "Te tejí una funda para el sillín.", "¡Tiene pompón! Ahora soy el más rápido."], ["Compota", "Perejila", "¿Y si le pongo menta?", "Una hojita. UNA."],

@@ -294,7 +294,7 @@ Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Co
 - [x] 0.87 Gasolinera: incidentes por falta de mantención; vehículos que se prenden.
 - [x] 0.87 Restaurante: peces, frutas y verduras contaminados; comensales que notan sabor a cobre y metal; cocineros tristes.
 - [x] 0.87 Situaciones que llevan a focos: si nadie las atiende se propagan; si aun así nadie va, las atienden los vecinos.
-- [ ] Comportamiento por periodos y temporizadores en todas las zonas.
+- [x] 0.88 Comportamiento por periodos y temporizadores en todas las zonas.
 ### Gestos (pedido del 27-12-2026, noche, 12)
 - [x] 0.86 Calmar a la gente en un foco: patas en los hombros, un vaivén lento y una respiración juntos (antes, tres sacudidas).
 
@@ -312,7 +312,7 @@ Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Co
 - [x] 0.87 El menú vertical de listas ocupa demasiado: que ocupe lo justo.
 - [x] 0.87 Transparencias: revisar dónde las cosas se vuelven transparentes sin que corresponda.
 - [x] 0.87 Los mapas se generan mucho más rápido (el Centro, 21 veces) con el mismo resultado.
-- [ ] Más vecinos realistas en personalidad, comportamiento, gustos y actividades: mil cosas por escuchar, ver, hacer, amar y aprender.
+- [ ] (0.88: 20 vecinos nuevos en 10 plazuelas, 36 charlas que se oyen al pasar y 25 momentos del día; se pueden sumar más) Más vecinos realistas en personalidad, comportamiento, gustos y actividades: mil cosas por escuchar, ver, hacer, amar y aprender.
 
 ### Humor visual (pedido del 27-12-2026, noche, 15)
 Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situaciones absurdas en plena escena seria y chistes ocasionales. Todo original.
@@ -320,32 +320,32 @@ Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situ
 - [x] 0.87 Gag en la entrada al Edificio X: a veces la puerta tarda y hay choque.
 - [ ] Gags dentro de las escenas: llegada a cada zona y finales.
 - [x] 0.87 Al esperar, el personaje se entretiene con ocurrencias.
-- [ ] Chistes ocasionales al fallar y al insistir con lo mismo.
+- [x] 0.88 Chistes ocasionales al fallar y al insistir con lo mismo.
 
 ### Historia de cada zona (pedido del 27-12-2026, noche, 11)
 Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insignias, trajes y personajes.
 **Fundidora**
-- [ ] El lobo y los dragones de Komodo mantienen a flote el oficio.
-- [ ] Mandan material a la joyería del Centro, donde un orfebre hace las joyas.
-- [ ] Chatarreros que recogen lo desechado, hacen baratijas y las venden en puestos ambulantes.
+- [x] 0.88 (contado en charlas y plazuelas) El lobo y los dragones de Komodo mantienen a flote el oficio.
+- [x] 0.88 (contado en charlas y plazuelas) Mandan material a la joyería del Centro, donde un orfebre hace las joyas.
+- [x] 0.88 (contado en charlas y plazuelas) Chatarreros que recogen lo desechado, hacen baratijas y las venden en puestos ambulantes.
 - [ ] Partes de autos para el chatarrero y para el mecánico.
-- [ ] Los trabajadores comen helado de día en la heladería y comida rápida en el turno de noche.
+- [x] 0.88 (contado en charlas y plazuelas) Los trabajadores comen helado de día en la heladería y comida rápida en el turno de noche.
 **Restaurante**
 - [ ] Camiones que llegan desde la Gasolinera, con productos quemados, ahumados o contaminados.
 - [ ] Cocineros muy buenos que hacen lo que pueden; platos excelentes de sabor.
 - [ ] Nube Oscura compró una parte: abarata la seguridad; focos en cocina, mesas y alrededores.
-- [ ] Los comensales lo toman como espectáculo («perfectamente normal»); la carga cae en Bomberos.
+- [x] 0.88 (contado en charlas y plazuelas) Los comensales lo toman como espectáculo («perfectamente normal»); la carga cae en Bomberos.
 - [ ] Alrededor: tiendas de muebles y parques con máquinas de ejercicio.
 **Centro de datos**
-- [ ] Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
+- [x] 0.88 (contado en charlas y plazuelas) Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
 - [ ] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.
-- [ ] La hidroeléctrica se hizo para alimentarlo: contarlo en ambos mapas.
+- [x] 0.88 (contado en charlas y plazuelas) La hidroeléctrica se hizo para alimentarlo: contarlo en ambos mapas.
 - [ ] Ratos libres en cafetería y gelatería; matcha, café, computación y dulces.
 - [ ] Residencias de empleados, universidad y colegio de Nube Oscura: estudios caros, sueldos bajos.
 **Gasolinera**
 - [ ] Multinacional con convenio con Nube Oscura: gasolina en el piso, mala inyección, mecánicos que no saben.
-- [ ] Gimnasio que cree en la bebida «Octano» por la propaganda (bebida de fantasía, nunca combustible real).
-- [ ] «Soyas Hermanas»: pollo de soya asada, con gente del gimnasio y de la gasolinera.
+- [x] 0.88 (contado en charlas y plazuelas) Gimnasio que cree en la bebida «Octano» por la propaganda (bebida de fantasía, nunca combustible real).
+- [x] 0.88 (contado en charlas y plazuelas) «Soyas Hermanas»: pollo de soya asada, con gente del gimnasio y de la gasolinera.
 - [ ] Minimarket con empleados que no duermen y viven de energéticas.
 **Playa y Represa**
 - [ ] Cada tanto, derrame minero desde los Andes: playa desierta y cerrada; solo se observa y se rescatan animales.

@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { Builder } from "../src/game/builder";
 import type { SpawnPoint } from "../src/game/level";
+import { STORY_CORNERS } from "../src/game/sites/cornersStory";
+import { MOMENTS } from "../src/game/sites/moments";
+import { TALES } from "../src/game/sites/corners";
 import { INCIDENTS, Incidents, PACE, type IncidentHost } from "../src/game/sites/incidents";
 
 const spot = (id: string, x: number, fireType: SpawnPoint["fireType"]): SpawnPoint => ({ x, y: 0.5, z: 0, room: 0, roomName: "", objectName: "", furnitureId: id, fireType });
@@ -57,5 +60,23 @@ describe("incidentes de la Nube Oscura", () => {
       life.dispose();
     }
     expect(ids.size).toBeGreaterThan(35);
+  });
+});
+
+describe("vecinos con historia", () => {
+  it("cada plazuela nueva tiene pareja, costumbres y varias charlas que no se repiten", () => {
+    const names = new Set<string>(), said = new Set<string>();
+    for (const c of Object.values(STORY_CORNERS).flat()) {
+      for (const f of [c.who, c.pal!]) { expect(names.has(f.name)).toBe(false); names.add(f.name); expect(f.lines.length).toBeGreaterThan(3); }
+      expect(TALES.get(c.who.name)?.pal).toBe(c.pal!.name);
+      expect(Math.hypot(c.who.x - c.pal!.x, c.who.z - c.pal!.z)).toBeGreaterThan(1.1);
+      for (const tale of c.tales!) { expect(tale.length).toBeGreaterThan(3); expect(said.has(tale[0])).toBe(false); said.add(tale[0]); }
+    }
+    expect(names.size).toBe(20);
+  });
+  it("la jornada de cada zona tiene varios momentos con frases distintas", () => {
+    const all = Object.values(MOMENTS).flatMap((day) => day!.flatMap((m) => m.lines));
+    expect(new Set(all).size).toBe(all.length);
+    for (const day of Object.values(MOMENTS)) expect(day!.length).toBeGreaterThan(1);
   });
 });

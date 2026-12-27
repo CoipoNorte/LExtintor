@@ -1,13 +1,8 @@
-import { BEACH_FOLK } from "../src/game/sites/beachCast";
 import { describe, expect, it } from "vitest";
 import { FRIENDS, Habit, HABITS, HAUNTS, plainName } from "../src/game/habits";
-import { GAS_OUT } from "../src/game/sites/gasOutskirts";
-import { KITCHEN_OUT } from "../src/game/sites/kitchenOutskirts";
-import { SERVER_OUT } from "../src/game/sites/serverOutskirts";
-import { FOUNDRY_OUT } from "../src/game/sites/foundryOutskirts";
-import { STREET_FOLK } from "../src/game/sites/downtownCast";
-import { CORNERS } from "../src/game/sites/corners";
-import { LAB_FOLK } from "../src/game/sites/labCast";
+import { siteOf } from "../src/game/sites";
+import { MOMENTS } from "../src/game/sites/moments";
+import type { ScenarioId } from "../src/game/scenarios";
 import { PERSONAL } from "../src/game/personal";
 import { CAMPER_CAST, OFFICE_CAST } from "../src/game/rabbitCast";
 
@@ -20,7 +15,8 @@ describe("personalidad", () => {
       expect(PERSONAL[name]?.length, `vida de ${name}`).toBeGreaterThanOrEqual(3);
     }
     for (const { name } of CAMPER_CAST) expect(HAUNTS[name], `rincones de ${name}`).toBeTruthy();
-    const known = [...everyone, ...Object.values(CORNERS).flat().map((c) => c.who.name), ...[GAS_OUT, KITCHEN_OUT, SERVER_OUT, FOUNDRY_OUT].flatMap((out) => out.folk.map((f) => f.name)), ...LAB_FOLK.map((f) => f.name), ...BEACH_FOLK.map((f) => f.name), ...STREET_FOLK.map((f) => f.name)];
+    // Vale cualquiera que viva en algún mapa.
+    const known = [...everyone, ...(Object.keys(MOMENTS) as ScenarioId[]).flatMap((id) => { const site = siteOf(id); return site ? [...site.folk, ...site.out?.folk ?? []].map((f) => f.name) : []; })];
     for (const [a, b] of FRIENDS) expect(known).toEqual(expect.arrayContaining([a, b]));
   });
 
