@@ -63,7 +63,9 @@ export const SECTORS: readonly VenueLook[] = [
 /** Dentro del propio laboratorio: su fachada es el edificio entero. */
 export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));
 /** Todas las fachadas de local. El orden es la variante de `storefront`. */
-export const LOOKS: readonly VenueLook[] = [...VENUES, ...SECTORS];
+export const LOOKS: readonly VenueLook[] = [...VENUES, ...SECTORS,
+  // La misma en todas las zonas: ver gamesHouse.ts.
+  v("juegos", "Casa de Juegos", "JUEGOS", "#fbe0b0", "#7a4ac0", ["#f0dcf4", "#d8bfe8"], [0, 0], "civic")];
 export const PLOT_H = { shop: 3, civic: 4.4, tall: 6 } as const;
 const shopsOf = (zone: SectorId) => SECTORS.filter((s) => s.zone === zone);
 /** Puertas de las tiendas de un barrio. */

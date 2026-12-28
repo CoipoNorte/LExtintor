@@ -1,3 +1,4 @@
+import { biomeOf } from "./biomes";
 import type { FurnitureDef, LevelDef } from "./level";
 import { LOOKS } from "./sites/venueLooks";
 
@@ -7,6 +8,8 @@ import { LOOKS } from "./sites/venueLooks";
  */
 export interface PlanBuild { x: number; z: number; w: number; d: number; color: string; name?: string; door?: number }
 export interface MapPlan {
+  /** Color del suelo, según el paisaje. */
+  paper: string;
   trees: ReadonlyArray<readonly [x: number, z: number, r: number, tone: number]>;
   builds: readonly PlanBuild[];
   ponds: ReadonlyArray<{ x: number; z: number; r: number }>;
@@ -40,7 +43,7 @@ export function mapPlan(level: LevelDef, marks: ReadonlyArray<{ name: string; x:
     builds.push({ x: f.x, z: f.z, ...size(f), color, name, ...(big && { door: f.x }) });
   }
   const out = level.outside;
-  return { trees, builds, road, ponds: [out?.lake, ...(out?.ponds ?? [])].filter((p) => !!p), edges: level.relief ? ["Cordillera de los Andes", "Mar"] : ["Mar", "Cordillera de los Andes"] };
+  return { paper: biomeOf(level.scenario).paper, trees, builds, road, ponds: [out?.lake, ...(out?.ponds ?? [])].filter((p) => !!p), edges: level.relief ? ["Cordillera de los Andes", "Mar"] : ["Mar", "Cordillera de los Andes"] };
 }
 
 /** Hacia dónde se mira, en palabras que sirven para caminar. */

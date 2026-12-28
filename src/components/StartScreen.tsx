@@ -183,7 +183,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
           body="Sube el río: prado, molinos de viento, una presa y su lago. Se llega en bus."
           tag={record("represa")} onClick={go(() => onScenario("represa"))} />}
         {zoneSeen("playa") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#a9dfe4" title="Playa"
-          body="Mar, pozas, vóley y una excavación. Se llega en bus desde cualquier mapa."
+          body="Mar, pozas, vóley y una excavación. Se llega en bus desde la ciudad."
           tag={record("playa")} onClick={go(() => onScenario("playa"))} />}
         <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
           body="El Profesor Mara te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />

@@ -1,3 +1,4 @@
+import { biomeOf } from "./biomes";
 import { sandAt } from "./coast";
 import * as THREE from "three";
 import type { Builder } from "./builder";
@@ -195,10 +196,10 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
   const map = (level.wild ?? level.outside)!;
   // Sobre el asfalto no hay manchas de hierba ni camino.
   const free = (x: number, z: number, r: number) => (!map.sea || z - r > sandAt(map.sea, x) + 0.3) && !level.bare?.some((b) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
-  const dark = map.kind === "ancient";
+  const dark = map.kind === "ancient", land = biomeOf(level.scenario);
   const rng = groundRandom(level.seed);
   const patches = groundPatches(level.width, level.depth, rng, level.centerZ);
-  const [grass, grassDark, dirt, path] = dark ? ["#5f7a42", "#4c6637", "#5b4d36", "#8d7a56"] : ["#7a9650", "#688544", "#7d6d48", "#b09a70"];
+  const [grass, grassDark, dirt, path] = dark ? ["#5f7a42", "#4c6637", "#5b4d36", "#8d7a56"] : [land.grass, land.shade, land.dirt, "#b09a70"];
   const from = g.children.length;
   patches.grass.forEach((p, i) => { if (free(p.x, p.z, p.r * 1.25)) b.cylinder(g, p.x, 0.02 + i * (level.outside ? 0.00003 : 0.00012), p.z, p.r * 1.25, 0.008, i % 3 ? grass : grassDark, false); });
   paintLayer(g, from, 0);

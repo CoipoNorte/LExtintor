@@ -47,19 +47,21 @@ export interface FloraSign { id: FloraId; x: number; z: number }
 export interface RainGarden { x: number; z: number; r: number }
 
 type Mix = Partial<Record<FloraId, number>>;
-interface Habitat { trees: Mix; low: Mix; cactus: number; flowers: Mix; signs: FloraId[] }
+interface Habitat { trees: Mix; low: Mix; cactus: number; flowers: Mix; signs: FloraId[]; /** Parte del matorral que es nativo: lo demás es verde de jardín. */ cover?: number }
 const VALLEY: Omit<Habitat, "signs"> = { trees: { espino: 3, quillay: 3, maiten: 2, litre: 1, peumo: 1, boldo: 1 }, low: { coiron: 2, chagual: 1 }, cactus: 0.16, flowers: { ananuca: 2, huilli: 2, alstroemeria: 2, azulillo: 1 } };
 const HILLS: Omit<Habitat, "signs"> = { trees: { quillay: 3, peumo: 3, litre: 2, espino: 1, boldo: 1 }, low: { coiron: 3, chagual: 2 }, cactus: 0.32, flowers: { alstroemeria: 3, huilli: 1, ananuca: 2, azulillo: 1 } };
+/** Sierra: espino, litre y quisco entre coirones dorados. */
+const SIERRA: Omit<Habitat, "signs"> = { trees: { espino: 5, litre: 2, quillay: 2 }, low: { coiron: 5, chagual: 2 }, cactus: 0.45, cover: 0.9, flowers: { ananuca: 3, alstroemeria: 1, huilli: 1 } };
 /** Qué crece en cada mapa y qué letreros tiene. Entre todos están las veinticinco fichas. */
 export const FLORA_HABITATS: Record<string, Habitat> = {
   forest: { trees: { peumo: 3, quillay: 2, boldo: 2, maiten: 1, maqui: 2, canelo: 1 }, low: { coiron: 1, copihue: 2, chilco: 2, nalca: 1 }, cactus: 0, flowers: { alstroemeria: 2, huilli: 2, azulillo: 1, capachito: 1 }, signs: ["peumo", "boldo", "huilli", "copihue", "maqui"] },
   centro: { trees: { maiten: 3, quillay: 3, palma: 1, peumo: 1 }, low: { coiron: 1 }, cactus: 0, flowers: { alstroemeria: 3, azulillo: 2, ananuca: 1, capachito: 2 }, signs: ["maiten", "quillay", "lluvia"] },
-  gasolinera: { ...VALLEY, signs: ["espino", "ananuca", "lluvia"] },
-  cocina: { ...VALLEY, trees: { boldo: 3, peumo: 2, quillay: 2, maiten: 2, palma: 1 }, signs: ["boldo", "palma", "alstroemeria"] },
+  gasolinera: { ...SIERRA, signs: ["espino", "ananuca", "lluvia"] },
+  cocina: { ...VALLEY, trees: { boldo: 3, peumo: 2, quillay: 2, maiten: 2, palma: 1 }, low: { coiron: 1 }, cactus: 0, signs: ["boldo", "palma", "alstroemeria"] },
   laboratorio: { ...VALLEY, trees: { litre: 2, maiten: 2, quillay: 2, espino: 1, boldo: 1, canelo: 2, maqui: 1 }, low: { coiron: 1, chilco: 2, nalca: 1 }, signs: ["litre", "azulillo", "lluvia", "canelo", "chilco"] },
-  servidores: { ...HILLS, flowers: { ...HILLS.flowers, capachito: 3 }, signs: ["quisco", "coiron", "quillay", "capachito"] },
-  fundidora: { ...HILLS, signs: ["litre", "chagual", "espino"] },
-  playa: { trees: { palma: 3, boldo: 3, litre: 1, maiten: 1 }, low: { doca: 4, chagual: 1 }, cactus: 0.2, flowers: { azulillo: 3, huilli: 2, ananuca: 1 }, signs: ["doca", "palma", "azulillo"] },
+  servidores: { ...SIERRA, flowers: { ...HILLS.flowers, capachito: 3 }, signs: ["quisco", "coiron", "quillay", "capachito"] },
+  fundidora: { trees: { espino: 6, litre: 1 }, low: { coiron: 5, chagual: 2 }, cactus: 0.55, cover: 1, flowers: { ananuca: 1 }, signs: ["litre", "chagual", "espino"] },
+  playa: { trees: { palma: 2, boldo: 1, litre: 2, espino: 2 }, low: { doca: 3, chagual: 2, coiron: 3 }, cactus: 0.42, cover: 0.9, flowers: { azulillo: 3, huilli: 2, ananuca: 1 }, signs: ["doca", "palma", "azulillo"] },
   represa: { ...HILLS, trees: { peumo: 3, quillay: 2, patagua: 2, litre: 1, arrayan: 3 }, low: { coiron: 3, chagual: 1, nalca: 2, chilco: 1 }, signs: ["patagua", "quisco", "chagual", "arrayan", "nalca"] },
   reserva: { trees: {}, low: { coiron: 2, copihue: 1, chilco: 1 }, cactus: 0, flowers: { alstroemeria: 3, huilli: 1, capachito: 2 }, signs: ["araucaria", "coiron", "alstroemeria"] },
 };
@@ -93,7 +95,7 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
     const k = rng(), k2 = rng();
     let id: FloraId | null = null;
     if (f.kind === "tree" && treeFruit(f, level.seed) === null) id = zone !== "reserva" && g.water(f.x, f.z) < 3.2 && k2 < 0.75 ? (home.trees.arrayan && k < 0.45 ? "arrayan" : "patagua") : draw(home.trees, k);
-    else if (f.kind === "undergrowth" && k2 < 0.45) id = draw(home.low, k);
+    else if (f.kind === "undergrowth" && k2 < (home.cover ?? 0.45)) id = draw(home.low, k);
     else if (f.kind === "flower" && k2 < 0.85) id = draw(home.flowers, k);
     else if (f.kind === "rock" && k2 < home.cactus && g.path(f.x, f.z) > 1.7) id = "quisco";
     if (!id) continue;

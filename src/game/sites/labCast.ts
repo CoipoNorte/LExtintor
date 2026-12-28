@@ -66,5 +66,5 @@ export const LAB_HABITS = {
   "Zarza": [["lookout", "El agua baja clara. Bien."], ["sniff", "¿Jabón? No. Menta."], ["write", "Hoy: tres coipos y ningún problema."], ["listen"]],
   "Bigotes": [["count", "Cuarenta. Cuarenta y uno. ¡Felicidades!"], ["write", "Entrada: diez cajas de guantes."], ["nod"]],
 } as const;
-export const LAB_HAUNTS = { "Brinco": ["fountain", "burrow", "busstop"], "Doctora Eco": ["greenhouse", "fruittree", "birdhouse"], "Zarza": ["fishing", "reeds", "netpost"] };
+export const LAB_HAUNTS = { "Brinco": ["fountain", "burrow", "campmap"], "Doctora Eco": ["greenhouse", "fruittree", "birdhouse"], "Zarza": ["fishing", "reeds", "netpost"] };
 export const LAB_FRIENDS: Array<[string, string, string, string]> = [["Brinco", "Zarza", "¿Me ganas hasta el puente?", "Soy un zorro. ¿Seguro que quieres saberlo?"], ["Doctora Eco", "Zarza", "¿Cómo amaneció el estero?", "Claro. ¿Y el bosque?"]];

@@ -68,7 +68,7 @@ function partition(vertical: boolean, at: number, from: number, to: number, gaps
   return out;
 }
 const planks = (x: number, z: number, w: number, d: number, [a, b]: readonly [string, string]): Patch[] => [[x, z, w, d, a], ...Array.from({ length: Math.floor(d / 1.4) }, (_, i): Patch => [x, z - d / 2 + i * 1.4 + 0.35, w, 0.7, b])];
-const tiles = (x: number, z: number, w: number, d: number, [a, b]: readonly [string, string], s = 0.9): Patch[] => { const out: Patch[] = [[x, z, w, d, a]]; for (let r = 0; (r + 1) * s <= d + 0.01; r++) for (let c = r % 2; (c + 1) * s <= w + 0.01; c += 2) out.push([x - w / 2 + (c + 0.5) * s, z - d / 2 + (r + 0.5) * s, s, s, b]); return out; };
+const tiles = (x: number, z: number, w: number, d: number, [a, b]: readonly [string, string], s = 0.9): Patch[] => { const out: Patch[] = [[x, z, w, d, a]]; for (let r = 0; (r + 1) * s <= d + 0.01; r++) for (let c = r % 2; (c + 1) * s <= w + 0.01; c += 2) out.push([x - w / 2 + (c + 0.5) * s, z - d / 2 + (r + 0.5) * s, s - 0.004, s - 0.004, b]); return out; };
 const line = (label: string, name: string, lines: string[], pose?: "sit" | "eat" | "stretch" | "watch") => ({ label, name, lines, ...(pose && { pose }) });
 const USES: NonNullable<SitePlan["uses"]> = {
   sofa: line("Sentarse", "Sofá", ["Hundirse está permitido. Salir es otro tema.", "Entre los cojines: un botón, dos semillas y el control remoto de 1998."], "sit"), chesterfield: line("Sentarse", "Sillón", ["Es el sillón de alguien. Se nota en la forma."], "sit"),
@@ -124,11 +124,11 @@ export function homeWing(id: ScenarioId, wing: string, site: SiteDef): Wing | un
   const base = owner?.look ?? BASE_LOOK;
   const kin = (k: number, x: number, z: number) => { const o = KIN[k]; return { name: o.names[(i + k * 2) % o.names.length], job: fill(o.job), x, z, look: { ...base, outfit: o.outfit, cloth: o.cloth, trim: "#fff6e4", eyes: o.eyes, head: "none", gear: [], helmet: undefined, height: Math.min(1, base.height) * o.size, girth: Math.min(1.08, base.girth), tempo: o.size < 0.9 ? 1.5 : 0.95 } as RabbitLook, lines: [...o.lines.map(fill), craft.lines[k % 2]] }; };
   const [a, b] = style.floor;
-  const ground: Patch[] = above
+  let ground: Patch[] = above
     ? [...planks(-2.8, 0, 9.4, D, [a, b]), ...planks(4.7, 0, 5.6, D, [b, a])]
     : [...planks(-2.8, 0, 9.4, D, [a, b]), ...tiles(4.7, 2.55, 5.6, 5.9, style.tile), ...tiles(4.7, -2.95, 5.6, 5.1, ["#e6f1f3", "#c4dfe4"], 0.7)];
-  const pieces: OutPiece[] = above ? [
-    p("homefit", 0.7, -4.5, 0.95, 1.1, 0.1, { variant: 1 }), ...craft.above, p("homerug", -4.2, -2.2, 2.2, 1.6, 0.03, { variant: style.rug }),
+  let pieces: OutPiece[] = above ? [
+    p("homefit", 0.7, -4.1, 1.3, 2.6, 0.9, { variant: 4 }), ...craft.above, p("homerug", -4.2, -2.2, 2.2, 1.6, 0.03, { variant: style.rug }),
     // Dormitorio grande.
     p("guestbed", -6.1, 3.7, 2, 2.3, 0.75, { variant: seed % 3, fire: "A", name: "cama con calientacamas" }), p("nightstand", -4.6, 4.8, 0.62, 0.55, 0.52), p("homerug", -4, 2.6, 2.6, 1.8, 0.03, { variant: (style.rug + 2) % 8 }), p("shelf", -1.4, 5, 1.1, 0.4, 1.1, { rot: Math.PI, fire: "A", name: "ropero" }),
     // Pieza de la niñez.
@@ -136,7 +136,7 @@ export function homeWing(id: ScenarioId, wing: string, site: SiteDef): Wing | un
     // Pieza de la abuela.
     p("cot", 6.6, 3.9, 1.1, 2.1, 0.45, { fire: "A", name: "cama junto a la estufa" }), p("nightstand", 5.5, 4.8, 0.62, 0.55, 0.52), p("chesterfield", 3.2, 4.5, 1.7, 0.85, 0.85, { rot: Math.PI }), p("homerug", 4.6, 2.4, 2.2, 1.6, 0.03, { variant: (style.rug + 5) % 8 }),
   ] : [
-    p("homefit", 0.6, -4.5, 0.95, 1.3, 1.3, { variant: 0 }), ...craft.below,
+    p("homefit", 0.75, -4.1, 1.3, 2.7, 2.3, { variant: 3 }), ...craft.below,
     p("fireplace", -5.2, -4.9, 2.1, 0.9, 1.85, { variant: seed % 2, fire: "A", name: "chimenea sin rejilla" }), p("sofa", -6.7, -1.2, 2, 0.9, 0.85, { rot: Q, variant: seed % 2, fire: "A", name: "sofá con un cargador" }), p("homerug", -4.7, -1.2, 2.6, 1.8, 0.03, { variant: style.rug }), p("table", -4.7, -1.2, 0.9, 0.9, 0.45, { variant: 1 }), p("chesterfield", -4.5, 1.3, 1.7, 0.85, 0.85, { rot: Math.PI }),
     p("shelf", -6.9, 3.4, 1.1, 0.4, 1.1, { rot: Q }), p("terrarium", -4, 4.7, 1.6, 0.8, 1, { rot: Math.PI, variant: 1 }),
     // Cocina y comedor.
@@ -144,21 +144,54 @@ export function homeWing(id: ScenarioId, wing: string, site: SiteDef): Wing | un
     // Baño y lavado.
     p("bath", 6, -4.7, 2.2, 1, 0.62), p("toilet", 4.1, -4.8, 0.5, 0.7, 0.85), p("sink", 2.9, -5, 1.2, 0.5, 0.9), p("laundry", 6.8, -2, 1.7, 0.8, 1, { rot: -Q, fire: "C", name: "secadora con pelusa" }),
   ];
-  const walls = above
+  let walls = above
     ? [...partition(true, 1.9, -D / 2, D / 2, [[-2.1, -0.9], [0.7, 1.9]]), ...partition(false, 0.3, -W / 2, 1.9, [[-2.6, -1.3]]), ...partition(false, 0, 1.9, W / 2, [])]
     : [...partition(true, 1.9, -D / 2, D / 2, [[1.5, 2.8]]), ...partition(false, -0.4, 1.9, W / 2, [[2.1, 3.45]]).filter((w) => w.w > 0.3)];
-  const stations: ReadonlyArray<readonly [ExtinguisherType, number, number]> = above ? [["A", 0.9, 1.1], ["ABC", -2, -1.6]] : [["K", 2.6, 3.9], ["ABC", 1.2, 4.6], ["A", -1.3, 4.6]];
-  const hazards = above ? risks(ABOVE, i, [[-0.6, -1.4], [-2.4, 3.9]]) : risks(BELOW, i, [[-2.2, 2.7], [3.3, 1.9], [-2.4, -2]]);
-  const folk = above ? [kin(2, 3.6, 1.8), kin(3, -3.4, -2.3)] : [kin(0, -1, -0.6), kin(1, -3, 0)];
-  const zones: Array<[string, number, number, number, number, string]> = above
+  let stations: ReadonlyArray<readonly [ExtinguisherType, number, number]> = above ? [["A", 0.9, 1.1], ["ABC", -2, -1.6]] : [["K", 2.6, 3.9], ["ABC", 1.2, 4.6], ["A", -1.3, 4.6]];
+  let hazards = above ? risks(ABOVE, i, [[-0.6, -1.4], [-2.4, 3.9]]) : risks(BELOW, i, [[-2.2, 2.7], [3.3, 1.9], [-2.4, -2]]);
+  let folk = above ? [kin(2, 3.6, 1.8), kin(3, -3.4, -2.3)] : [kin(0, -1, -0.6), kin(1, -3, 0)];
+  let zones: Array<[string, number, number, number, number, string]> = above
     ? [["Rincón de arriba", -W / 2, 1.9, -D / 2, 0.3, a], ["Dormitorio grande", -W / 2, 1.9, 0.3, D / 2, b], ["Pieza de los peques", 1.9, W / 2, -D / 2, 0, a], ["Pieza tranquila", 1.9, W / 2, 0, D / 2, b]]
     : [["Living", -W / 2, 1.9, -D / 2, D / 2, a], ["Cocina y comedor", 1.9, W / 2, -0.4, D / 2, style.tile[1]], ["Baño y lavado", 1.9, W / 2, -D / 2, -0.4, "#c4dfe4"]];
+  // Cuatro repartos: la planta de siempre, otra con cocina al frente y living al fondo, y las dos en espejo.
+  const kind = (i + id.length) % 4, other = kind % 2 === 1, flip = kind > 1 ? -1 : 1;
+  let stair = above ? { x: 0.7, z: -2.25 } : { x: 0.75, z: -2.2 }, start = above ? { x: 0.7, z: -1.5 } : { x: 0, z: D / 2 - 2 };
+  if (other) ({ ground, pieces, walls, stations, hazards, folk, zones, stair, start } = above ? {
+    ground: [...planks(0, 0, W, D, [a, b]), [0.9, -0.05, 12.6, 1.5, style.trim, true] as Patch, [0.9, -0.05, 12.2, 1.1, "#fff6e4", true] as Patch],
+    // Del pasillo salen el dormitorio grande, la pieza de los peques y la de la abuela; el oficio, en el rincón abierto.
+    pieces: [p("homefit", -6.7, -4.1, 1.3, 2.6, 0.9, { variant: 4 }), ...craft.above.map(([k, x, z, w, d, h, e]): OutPiece => [k, x, -z, w, d, h, { ...e, rot: Math.PI + (e?.rot ?? 0) }]), p("homerug", -3.6, 2.4, 2.2, 1.6, 0.03, { variant: style.rug }),
+      p("guestbed", -4.3, -4.1, 2, 2.3, 0.75, { variant: seed % 3, fire: "A", name: "cama con calientacamas" }), p("nightstand", -2.8, -5, 0.62, 0.55, 0.52), p("shelf", 0, -5.1, 1.1, 0.4, 1.1, { fire: "A", name: "ropero" }), p("homerug", -1.5, -3.2, 2.2, 1.6, 0.03, { variant: (style.rug + 2) % 8 }),
+      p("bunk", 6.7, -4.1, 1.15, 2.3, 1.7), p("schooldesk", 2.2, -4.7, 1, 0.9, 0.8), p("crate", 4.9, -5, 0.8, 0.7, 0.6), p("homerug", 4.3, -3, 2.2, 1.6, 0.03, { variant: (style.rug + 4) % 8 }),
+      p("cot", 6.8, 4, 1.1, 2.1, 0.45, { fire: "A", name: "cama junto a la estufa" }), p("nightstand", 5.7, 4.9, 0.62, 0.55, 0.52), p("chesterfield", 2.7, 4.7, 1.7, 0.85, 0.85, { rot: Math.PI }), p("homerug", 4.2, 2.9, 2.2, 1.6, 0.03, { variant: (style.rug + 5) % 8 })],
+    walls: [...partition(false, -1.3, -5.6, W / 2, [[-3.6, -2.3], [3, 4.3]]), ...partition(true, -5.6, -D / 2, -1.3, []), ...partition(true, 0.9, -D / 2, -1.3, []), ...partition(false, 1.2, -0.4, W / 2, [[1.4, 2.7]]), ...partition(true, -0.4, 1.2, D / 2, [])],
+    stations: [["A", -7, 0.5], ["ABC", 6.9, 0]], hazards: risks(ABOVE, i, [[-4.7, -0.2], [0.5, 3]]), folk: [kin(2, 4.4, 2.2), kin(3, -2.6, 1.9)],
+    zones: [["Dormitorio grande", -5.6, 0.9, -D / 2, -1.3, b], ["Pieza de los peques", 0.9, W / 2, -D / 2, -1.3, a], ["Pieza tranquila", -0.4, W / 2, 1.2, D / 2, b], ["Rincón de arriba", -W / 2, -0.4, -1.3, D / 2, a]], stair: { x: -6.7, z: -2.2 }, start: { x: -6.7, z: -1.1 },
+  } : {
+    ground: [...planks(0, 0, W, D, [a, b]), ...tiles(-4.05, 2.3, 6.9, 6.3, style.tile), ...tiles(-2.75, -3.2, 4.2, 4.4, ["#e6f1f3", "#c4dfe4"], 0.7)],
+    pieces: [p("homefit", -6.7, -4.1, 1.3, 2.7, 2.3, { variant: 3 }), ...craft.below.map(([k, x, z, w, d, h, e]): OutPiece => [k, x + 3.9, z, w, d, h, e]),
+      // Baño bajo la escalera.
+      p("bath", -1.9, -4.8, 2.2, 1, 0.62), p("toilet", -4.2, -4.9, 0.5, 0.7, 0.85), p("sink", -2.2, -1.4, 1.2, 0.5, 0.9, { rot: Math.PI }),
+      // Living al fondo, alrededor de la chimenea.
+      p("fireplace", 5.3, -4.9, 2.1, 0.9, 1.85, { variant: seed % 2, fire: "A", name: "chimenea sin rejilla" }), p("sofa", 6.8, -1.6, 2, 0.9, 0.85, { rot: -Q, variant: seed % 2, fire: "A", name: "sofá con un cargador" }), p("homerug", 4.8, -1.6, 2.6, 1.8, 0.03, { variant: style.rug }), p("table", 4.8, -1.6, 0.9, 0.9, 0.45, { variant: 1 }), p("chesterfield", 4.8, 0.6, 1.7, 0.85, 0.85, { rot: Math.PI }),
+      // Cocina y comedor, con luz de la calle.
+      p("stove", -4.3, -0.4, 2.3, 0.85, 0.92, { fire: "K", name: "olla olvidada" }), p("fridge", -2.3, -0.4, 0.8, 0.8, 1.5, { variant: seed % 2 }), p("diner", -4.4, 2.9, 2.2, 1.2, 0.8, { variant: seed % 2 }), p("laundry", -6.9, 3.9, 1.7, 0.8, 1, { rot: Q, fire: "C", name: "secadora con pelusa" }),
+      p("shelf", 7.1, 3.6, 1.1, 0.4, 1.1, { rot: -Q }), p("terrarium", 4.4, 4.9, 1.6, 0.8, 1, { rot: Math.PI, variant: 1 })],
+    walls: [...partition(false, -0.95, -W / 2, -0.6, [[-7.3, -5.7]]), ...partition(true, -4.9, -D / 2, -0.95, [[-2.7, -1.4]]), ...partition(true, -0.6, -D / 2, -0.95, [])],
+    stations: [["K", -6.9, 1.5], ["ABC", 1.6, 4.7], ["A", 6.9, 1.7]], hazards: risks(BELOW, i, [[-1.6, 1.9], [2.2, 2.4], [1.8, -2]]), folk: [kin(0, 0.6, 0.6), kin(1, 3.4, 2.8)],
+    zones: [["Living", -0.6, W / 2, -D / 2, D / 2, a], ["Cocina y comedor", -W / 2, -0.6, -0.95, D / 2, style.tile[1]], ["Baño y escalera", -W / 2, -0.6, -D / 2, -0.95, "#c4dfe4"]], stair: { x: -6.7, z: -2.15 }, start: { x: 0, z: D / 2 - 2 },
+  });
+  if (flip < 0) {
+    ground = ground.map(([x, ...rest]): Patch => [-x, ...rest] as unknown as Patch); walls = walls.map((w) => ({ ...w, x: -w.x }));
+    pieces = pieces.map(([k, x, z, w, d, h, e]): OutPiece => [k, -x, z, w, d, h, { ...e, rot: -(e?.rot ?? 0) }]);
+    stations = stations.map(([t, x, z]) => [t, -x, z] as const); hazards = hazards.map((h) => ({ ...h, x: -h.x })); folk = folk.map((f) => ({ ...f, x: -f.x }));
+    zones = zones.map(([n, x0, x1, z0, z1, c]) => [n, -x1, -x0, z0, z1, c]); stair = { ...stair, x: -stair.x }; start = { ...start, x: -start.x };
+  }
   return {
     name: above ? `${homeName(site, i)}, piso de arriba` : homeName(site, i), visitors: [], folk, ground, roof: "hall", crew: [],
     generate: (def: ScenarioDef) => {
-      const level = hallLevel({ ...def, palette: { ...def.palette, wall: style.wall, wallTrim: style.trim } }, { wing, name: homeName(site, i), seed: 0x9100 + seed, w: W, d: D, walls, pieces, start: above ? { x: 0.7, z: -2.7 } : { x: 0, z: D / 2 - 2 }, zones, spots: [], stations });
-      if (above) { level.furniture = level.furniture.filter((f) => f.kind !== "doorway"); level.doors = [{ x: 0.7, z: -3.2, label: "Bajar la escalera", to: `casa-${i}` }]; }
-      else { if (flats) level.doors = [{ ...level.doors![0], label: "Volver a la residencial", to: flats.from }]; level.doors!.push({ x: 0.6, z: -3.1, label: "Subir al segundo piso", to: `casa-${i}-alto` }); }
+      const level = hallLevel({ ...def, palette: { ...def.palette, wall: style.wall, wallTrim: style.trim } }, { wing, name: homeName(site, i), seed: 0x9100 + seed, w: W, d: D, walls, pieces, start, zones, spots: [], stations });
+      if (above) { level.furniture = level.furniture.filter((f) => f.kind !== "doorway"); level.doors = [{ ...stair, label: "Bajar la escalera", to: `casa-${i}` }]; }
+      else { if (flats) level.doors = [{ ...level.doors![0], label: "Volver a la residencial", to: flats.from }]; level.doors!.push({ ...stair, label: "Subir al segundo piso", to: `casa-${i}-alto` }); }
       level.dress = { style: "paper" };
       if (style.paper) level.paper = { motif: style.paper[0], ink: style.paper[1] };
       return adorn(level, "home", seed);

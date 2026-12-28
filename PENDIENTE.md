@@ -10,6 +10,25 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## Hacia lo sublime (pedido del 28-12-2026)
+Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
+- [ ] Minijuegos con controles mal enfocados: revisar qué necesita cada uno y darle los suyos (táctil, teclado y mando), uno por uno.
+- [x] (0.101) Ambientación distinta en cada zona, según el agua que ocupan sus instalaciones (que no sean todos los mapas iguales):
+  - [x] Centro de datos, Gasolinera y Playa: sierra.
+  - [x] Restaurante y Laboratorio: prado de pasto, sin árboles interiores.
+  - [x] Fundidora: casi desértica.
+  - [x] El caudal de esteros y charcas cambia en cada una.
+- [ ] (avanzado en 0.101: las casas tienen cuatro repartos distintos; faltan los locales) Interiores con especial cuidado: que se sientan reales y bien distribuidos.
+- [x] (0.101: 8 edificios, la Casa de Juegos y todas las casas) Edificios con escaleras para acceder a los pisos superiores.
+- [ ] (0.101: cada piso se monta solo al subir; falta medir en el celular) Optimizar recursos: no cargar de más ni saturar el celular.
+- [ ] Más variedad de actividades.
+- [x] (0.101: 28 personajes) Buena cantidad de personajes nuevos en todos los niveles.
+- [x] (0.101: 22 trajes) Buena cantidad de trajes por desbloquear, en todos los niveles.
+- [x] (0.101: 10 vendedores, 20 muebles y 10 recuerdos) Vendedores, recompensas y más cosas para las diversas viviendas.
+- [x] (0.101: la brigada, 30 misiones y 3 mejoras) En cada nivel, personajes dedicados a mejorar el control de focos: mejoras, misiones, etc.
+- [x] (0.101: la Casa de Juegos en cada zona, y con Anya en el Forestal) Un lugar que reúna todos los minijuegos dispersos, como la casa de Anya.
+- [x] (0.101) En el Forestal hay una parada de bus y el bus no pasa por allí. El bus es de la ciudad: Centro, Gasolinera, Fundidora y Centro de datos.
+
 ## 1.ª tanda tras la 0.99: naturaleza de Chile (pedido del 28-12-2026)
 - [x] (0.100) Más fauna chilena: 13 especies nuevas (42 en total) en Centro, Laboratorio, Playa y Represa, que no tenían ninguna.
 - [x] (0.100) Más flora chilena: canelo, arrayán, maqui, nalca, chilco, copihue y capachito, con ficha y letrero.

@@ -12,11 +12,11 @@ const PIECES: OutPiece[] = [
   ["dinerfront", 0, -9.6, 17, 9, 7.4],
   // --- terraza
   ["fountain", 0, 2.4, 2.6, 2.6, 2, { variant: 1 }], ...[[-6.8, -1.2], [-7.4, 3.4], [6.8, -1.2], [7.4, 3.4], [-6.4, 8.4], [6.6, 8.6]].map(([x, z], i): OutPiece => ["parasol", x, z, 1.7, 1.7, 2.6, { variant: i % 3, ...(i % 2 ? { fire: "A" as const, name: "mesa con velas" } : {}) }]),
-  ["busstop", -4.8, 13.2, 2.2, 1, 2.1], ["menuboard", 3.6, -3, 1.4, 0.4, 1.45], ["bunting", 0, 6.2, 9.6, 0.3, 3, { variant: 1 }], ["seat", 3.4, 12.6, 1.6, 0.6, 0.8],
+  ["campmap", -4.8, 13.2, 1.6, 0.5, 1.6], ["menuboard", 3.6, -3, 1.4, 0.4, 1.45], ["bunting", 0, 6.2, 9.6, 0.3, 3, { variant: 1 }], ["seat", 3.4, 12.6, 1.6, 0.6, 0.8],
   ...[[-9.6, -3.6], [9.6, -3.6], [-9.4, 12.6], [9.4, 12.6]].map(([x, z], i): OutPiece => ["streetlamp", x, z, 0.4, 0.4, 2.8, { variant: 1, rot: i % 2 ? Math.PI : 0 }]),
   ["flowerbed", -10.8, 0.8, 1.4, 2.6, 0.7, { variant: 3 }], ["flowerbed", 10.8, 0.8, 1.4, 2.6, 0.7, { variant: 0 }], ["flowerbed", -10.4, 8.8, 1.6, 2, 0.7, { variant: 1 }], ["flowerbed", 10.4, 8.8, 1.6, 2, 0.7, { variant: 2 }],
   // --- huerto de hierbas, a la sombra de la chimenea
-  ["carrots", -14.6, -8, 5, 1.4, 0.4], ["carrots", -14.6, -11.4, 5, 1.4, 0.4], ["scarecrow", -18.4, -9.6, 0.7, 0.5, 1.8], ["hive", -19, -5.4, 0.8, 0.7, 1.1], ["fruittree", -15.4, -15, 1, 1, 2.7, { variant: 1 }], ["well", -15.6, -4, 1.4, 1.4, 2],
+  ["carrots", -14.6, -8, 5, 1.4, 0.4], ["carrots", -14.6, -11.4, 5, 1.4, 0.4], ["scarecrow", -18.4, -9.6, 0.7, 0.5, 1.8], ["hive", -19, -5.4, 0.8, 0.7, 1.1], ["well", -15.6, -4, 1.4, 1.4, 2],
   // --- patio de reparto
   ["woodoven", 13.6, -3.4, 1.9, 1.9, 1.6, { fire: "A", name: "horno del patio" }], ["crate", 16.4, -4.4, 1, 0.9, 0.8, { fire: "A", name: "leña del horno" }], ["motorbike", 13, -7.6, 1.8, 0.7, 1.1, { fire: "B", name: "moto de reparto" }], ["dumpster", 17.4, -8.4, 2, 1.1, 1.15, { fire: "A", name: "contenedor de restos" }], ["drums", 17.6, -11.6, 1.3, 0.9, 1, { variant: 1, fire: "K", name: "bidones de aceite usado" }],
   // --- paseo y mercado

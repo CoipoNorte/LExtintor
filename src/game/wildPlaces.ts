@@ -11,7 +11,7 @@ import { Stream, type Line, type StreamDef } from "./waterways";
  * mismo mapa, y, pasado el aro, el bosque antiguo. Aquí no nace ningún foco.
  */
 export type WildKind = "trail" | "ancient";
-export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; /** Mar al norte, con su playa. */ sea?: SeaDef; /** Más lagunas, además de la primera. */ ponds?: Array<{ x: number; z: number; r: number }> }
+export interface WildMap { kind: WildKind; streams: StreamDef[]; lake: { x: number; z: number; r: number }; paths: Line[]; /** Mar al norte, con su playa. */ sea?: SeaDef; /** Más lagunas, además de la primera. */ ponds?: Array<{ x: number; z: number; r: number }>; /** Lo que cubría el agua antes de bajar: hoy, lecho seco. */ bed?: Pick<WildMap, "streams" | "lake" | "ponds"> }
 export interface WildFolk { name: string; x: number; z: number }
 
 /** De las medidas antiguas de la Pradera a su sitio al sur del puente. */

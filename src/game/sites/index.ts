@@ -34,6 +34,8 @@ import { DAM_HOST, DAM_VISITORS } from "./damCast";
 import { DAM_GROUND, DAM_OUT, DAM_YARD, generateDam } from "./damWorld";
 import { USES, venueWing } from "./venues";
 import { homeWing } from "./homes";
+import { GAMES_VIA, gamesWing } from "./gamesHouse";
+import { lowerOf, upperWing } from "./upstairs";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
@@ -114,7 +116,7 @@ const houses = new Map<string, Wing | undefined>();
 /** Las casas del vecindario se montan solo cuando alguien las visita. */
 function houseOf(id: ScenarioId, wing: string, site: SiteDef): Wing | undefined {
   const key = `${id}/${wing}`;
-  if (!houses.has(key)) houses.set(key, homeWing(id, wing, site));
+  if (!houses.has(key)) houses.set(key, homeWing(id, wing, site) ?? gamesWing(wing, GAMES_VIA[id] ?? null) ?? (site.wings?.[lowerOf(wing)] ? upperWing(wing) : undefined));
   return houses.get(key);
 }
 const rooms = new Map<Wing, SiteDef & { name?: string }>();

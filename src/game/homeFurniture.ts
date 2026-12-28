@@ -38,6 +38,31 @@ const homefit: Build = (b, g, f) => {
     // Escalera de subida: peldaños macizos y pasamanos.
     for (let i = 0; i < 6; i++) b.soft(g, 0, 0.1 + i * 0.1, f.d / 2 - 0.11 - i * 0.215, f.w - 0.1, 0.2 + i * 0.2, 0.22, i % 2 ? "#b98350" : "#c99a66", 0.02);
     for (const s of [-1, 1]) { b.cylinder(g, s * (f.w / 2 - 0.03), 0.45, f.d / 2 - 0.1, 0.04, 0.9, DARK); const rail = b.soft(g, s * (f.w / 2 - 0.03), 1.24, -0.02, 0.07, 0.07, 1.6, DARK, 0.02); rail.rotation.x = 0.72; }
+  } else if (f.variant === 3) {
+    // Escalera de casa entera: doce peldaños con huella clara, alfombra al centro, zanca y baranda con balaustres.
+    const n = 12, run = (f.d - 0.1) / n, rise = f.h / n, back = -f.d / 2, slope = Math.atan2(f.h - rise, f.d - run), long = Math.hypot(f.h - rise, f.d - run);
+    for (let i = 0; i < n; i++) {
+      const z = f.d / 2 - 0.05 - run * (i + 0.5), y = rise * (i + 1);
+      b.box(g, 0, y - rise / 2 - 0.02, z, f.w - 0.16, rise, run, "#f3e4cb"); b.soft(g, 0, y - 0.02, z + 0.02, f.w - 0.12, 0.05, run + 0.05, i % 2 ? "#b98350" : "#c08b57", 0.015);
+      b.box(g, 0, y + 0.008, z + 0.02, 0.58, 0.012, run + 0.02, "#b8473c", false); for (const s of [-1, 1]) b.box(g, s * 0.25, y + 0.016, z + 0.02, 0.04, 0.006, run + 0.02, "#f0d9a0", false);
+      if (i < n - 1) b.box(g, 0, y / 2 - rise / 2, z, f.w - 0.2, Math.max(0.02, y - rise), run, "#e6d2b0");
+    }
+    for (const s of [-1, 1]) {
+      const x = s * (f.w / 2 - 0.05);
+      b.soft(g, x, f.h / 2 - 0.02, 0, 0.09, 0.24, long, WOOD, 0.02).rotation.x = slope;
+      for (let i = 0; i < n; i += 1) { const z = f.d / 2 - 0.05 - run * (i + 0.5), y = rise * (i + 1); b.cylinder(g, x, y + 0.34, z, 0.022, 0.72, i % 3 ? "#fff6e4" : "#f0dcb8"); }
+      b.soft(g, x, f.h / 2 + 0.72 + rise / 2, 0, 0.1, 0.08, long, DARK, 0.03).rotation.x = slope;
+      b.soft(g, x, 0.52, f.d / 2 - 0.05, 0.15, 1.04, 0.15, DARK, 0.03); b.sphere(g, x, 1.12, f.d / 2 - 0.05, 0.1, "#e0b15a");
+      b.soft(g, x, f.h + 0.4, back + 0.08, 0.13, 0.9, 0.13, DARK, 0.03);
+    }
+  } else if (f.variant === 4) {
+    // Hueco de la escalera visto desde arriba: peldaños que bajan a la sombra y baranda en tres lados.
+    b.box(g, 0, 0.012, 0, f.w - 0.1, 0.012, f.d - 0.06, "#1d1512", false);
+    for (let i = 0; i < 8; i++) { const c = ["#c99a66", "#b58656", "#9a7048", "#7f5b3b", "#654830", "#4c3626", "#36271d", "#261b16"][i]; b.box(g, 0, 0.03 - i * 0.0015, f.d / 2 - 0.2 - i * 0.3, f.w - 0.24, 0.012, 0.25, c, false); if (i < 5) b.box(g, 0, 0.038 - i * 0.0015, f.d / 2 - 0.2 - i * 0.3, 0.5, 0.008, 0.25, ["#b8473c", "#9c3c33", "#7f312a", "#5f2620", "#421c18"][i], false); }
+    b.soft(g, 0, 0.05, -f.d / 2 + 0.04, f.w, 0.1, 0.1, WOOD, 0.02); for (const s of [-1, 1]) b.soft(g, s * (f.w / 2 - 0.04), 0.05, 0, 0.1, 0.1, f.d, WOOD, 0.02);
+    const post = (x: number, z: number) => { b.soft(g, x, 0.5, z, 0.12, 1, 0.12, DARK, 0.03); b.sphere(g, x, 1.05, z, 0.08, "#e0b15a"); };
+    for (const s of [-1, 1]) { const x = s * (f.w / 2 - 0.04); post(x, f.d / 2 - 0.08); post(x, -f.d / 2 + 0.06); b.soft(g, x, 0.9, 0, 0.08, 0.07, f.d - 0.2, DARK, 0.02); for (let i = 0; i < 9; i++) b.cylinder(g, x, 0.48, -f.d / 2 + 0.32 + i * (f.d - 0.6) / 8, 0.02, 0.8, "#fff6e4"); }
+    b.soft(g, 0, 0.9, -f.d / 2 + 0.06, f.w - 0.1, 0.07, 0.08, DARK, 0.02); for (let i = 0; i < 4; i++) b.cylinder(g, (i - 1.5) * 0.26, 0.48, -f.d / 2 + 0.06, 0.02, 0.8, "#fff6e4");
   } else if (f.variant === 1) {
     // Trampilla abierta con la escala que baja.
     b.soft(g, 0, 0.03, 0, f.w, 0.06, f.d, DARK, 0.02); b.box(g, 0, 0.065, 0, f.w - 0.16, 0.01, f.d - 0.16, "#231a14", false);

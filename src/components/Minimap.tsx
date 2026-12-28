@@ -21,7 +21,7 @@ const Ground = memo(function Ground({ level, k, H }: { level: LevelInfo; k: numb
   return (
     <g>
       <clipPath id="map-land"><rect x="0" y="0" width="200" height={H} rx="6" /></clipPath>
-      <rect x="0" y="0" width="200" height={H} rx="6" fill="#c9dca2" />
+      <rect x="0" y="0" width="200" height={H} rx="6" fill={plan?.paper ?? "#c9dca2"} />
       <g clipPath="url(#map-land)">
         {level.paved?.map((r, i) => <rect key={i} x={X(r.x - r.w / 2)} y={Y(r.z - r.d / 2)} width={r.w * k} height={r.d * k} rx="2" fill="#ddd6c4" />)}
         {level.waters?.map(({ points, width }, i) => <polyline key={i} points={path(points)} {...line} stroke="#8cc7d8" strokeWidth={Math.max(1.3, width * k) + 1.4} />)}

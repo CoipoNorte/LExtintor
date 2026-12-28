@@ -6,12 +6,13 @@ import type { Gear, Headgear, Outfit } from "./rabbitCast";
  * hacer, y el color de la botella sigue diciendo qué fuego apaga.
  */
 export const WARDROBE_KEY = "raton-bombero:wardrobe:v1";
-export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo";
+export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo" | "brigada";
 export const RACKS: Record<Rack, { label: string; note: string }> = {
   verano: { label: "Verano", note: "Tela clara, sombrero y agua a mano. El sol de mediodía también quema." },
   invierno: { label: "Invierno", note: "Abriga por capas y seca la ropa lejos de la estufa: a un metro, como mínimo." },
   elegante: { label: "Elegante", note: "Para el cine, para una cena o para regar las plantas con estilo." },
   calle: { label: "De la calle", note: "Cómoda para correr, cocinar y subir a los juegos. Bolsillos de verdad." },
+  brigada: { label: "Trajes de la brigada", note: "No se venden: se ganan con las misiones de cada zona y en la Casa de Juegos." },
   mundo: { label: "Bomberos del mundo", note: "Cada país tiene su uniforme. Lo de dentro es igual: gente que va cuando los demás salen." },
 };
 export type Hat = "casco" | "paja" | "gorro" | "jockey" | "boina" | "copa";
@@ -44,6 +45,28 @@ export const SUITS: readonly Suit[] = [
   suit("mundo", "francia", "Zapadores de Francia", 40, "turnout", ["#2f3148", "#20223a", "#d9402f", "#d9402f"], "casco", ["#dfe6ea", "#c8a24a"], "Casco plateado: refleja el calor y todas las fotos."),
   suit("mundo", "brasil", "Bomberos de Brasil", 40, "turnout", ["#c98f2f", "#9a6a1c", "#fff6c8", "#2f8f5f"], "casco", ["#f2c62f", "#c99a1c"], "Cuidan selvas enteras. Un árbol en pie también apaga."),
   suit("mundo", "canada", "Bosques de Canadá", 40, "jumpsuit", ["#e8c02f", "#b8921c", "#c9302c", "#c9302c"], "casco", ["#f2f0ea", "#c9302c"], "Cortan franjas sin ramas para que el incendio no tenga por dónde pasar."),
+  suit("brigada", "coihue", "Ronda del Coihue", 0, "sweater", ["#6f7f3a", "#4f5c26", "#f2d27a", "#d9702f"], "boina", ["#4f5c26", "#f2d27a"], "Huele a leña apagada, que es como tiene que oler."),
+  suit("brigada", "guardabosque", "Guardabosque mayor", 0, "turnout", ["#d9a52f", "#a87a1c", "#fff6c8", "#4f7a3a"], "casco", ["#4f7a3a", "#33552a"], "Amarillo para que te vean entre el humo. Y para que te vean las ardillas."),
+  suit("brigada", "surtidor", "Turno del Retén", 0, "jumpsuit", ["#e8543f", "#b53a2a", "#ffffff", "#2f3148"], "jockey", ["#2f3148", "#1f2033"], "Sin bolsillos arriba: ahí se juntan los fósforos."),
+  suit("brigada", "derrames", "Control de derrames", 0, "jumpsuit", ["#f0c02f", "#bf941a", "#2f3148", "#d0432f"], "casco", ["#f7f4ea", "#c9c0ae"], "Impermeable hasta la nariz. La nariz, por tu cuenta."),
+  suit("brigada", "chefbombero", "Chef de guardia", 0, "chef", ["#fbf7ee", "#d8ccb8", "#d9483b", "#d9483b"], "boina", ["#fbf7ee", "#d9483b"], "Doble botonera: si una se mancha, se da vuelta."),
+  suit("brigada", "brasero", "Señor de las brasas", 0, "apron", ["#8a2f26", "#642019", "#f2a03f", "#f5d25a"], "gorro", ["#2f2a2a", "#f2a03f"], "Cuero en los puños y nada que cuelgue sobre la llama."),
+  suit("brigada", "circuito", "Cuadrilla eléctrica", 0, "overalls", ["#2f6f9a", "#20506f", "#8fe0f0", "#f2c14e"], "casco", ["#f2c14e", "#c0921f"], "Suela de goma. Es la parte más elegante."),
+  suit("brigada", "neon", "Turno de neón", 0, "jumpsuit", ["#26283f", "#181a2c", "#5ff0d0", "#e85fb0"], "jockey", ["#5ff0d0", "#2fae94"], "De noche se ve la costura. De día, la confianza."),
+  suit("brigada", "aluminio", "Traje aluminizado", 0, "turnout", ["#cfd6dc", "#9aa4ad", "#f2a03f", "#f2a03f"], "casco", ["#dfe5ea", "#9aa4ad"], "Devuelve el calor y todos los flashes."),
+  suit("brigada", "forjador", "Maestranza", 0, "apron", ["#5a4438", "#3f2e25", "#e8a53a", "#c9422a"], "boina", ["#3f2e25", "#e8a53a"], "Cada quemadita del delantal tiene su cuento."),
+  suit("brigada", "inspector", "Inspección municipal", 0, "coat", ["#3a5f8f", "#284468", "#f5d25a", "#f7f4ea"], "jockey", ["#284468", "#f5d25a"], "Con esto preguntas «¿y esta caja?» y la caja se va sola."),
+  suit("brigada", "metropoli", "Rescate metropolitano", 0, "turnout", ["#c9302c", "#8f1f1c", "#d8ec5a", "#2f3148"], "casco", ["#2f3148", "#1b1d30"], "Reflectante de noche, discreto nunca."),
+  suit("brigada", "quimico", "Bata a prueba de ideas", 0, "coat", ["#f2f6f4", "#c4d4ce", "#2fa58a", "#8a5fc0"], "gorro", ["#8a5fc0", "#f2f6f4"], "Manchas verdes, azules y una que no se sabe."),
+  suit("brigada", "burbujas", "Espuma perfecta", 0, "dress", ["#a8dcec", "#7ab4c8", "#ffffff", "#f29ac0"], "copa", ["#ffffff", "#a8dcec"], "Leve, redonda y corta el aire. Como la espuma."),
+  suit("brigada", "salvavidas", "Guardia de playa", 0, "stripes", ["#f2f0ea", "#e8543f", "#e8543f", "#2f8fb0"], "paja", ["#f0d28a", "#e8543f"], "Bolsillo para el silbato y otro para la arena, que entra igual."),
+  suit("brigada", "corsario", "Corsario del Pacífico", 0, "coat", ["#22395a", "#16273f", "#f2d27a", "#c9302c"], "copa", ["#22395a", "#f2d27a"], "Botón dorado, alma salada, extintor al cinto."),
+  suit("brigada", "andinista", "Cordada de altura", 0, "coat", ["#e87a2f", "#b8561a", "#4f86b5", "#4f86b5"], "gorro", ["#4f86b5", "#ffffff"], "Forro doble y un caramelo olvidado en el puño."),
+  suit("brigada", "condor", "Vuelo del cóndor", 0, "sweater", ["#2b2a30", "#19181d", "#f7f4ea", "#f7f4ea"], "boina", ["#2b2a30", "#c9574a"], "Cuello blanco, espalda negra y mucha calma para bajar."),
+  suit("brigada", "pehuen", "Manta del Pehuén", 0, "sweater", ["#4a5f3f", "#33442b", "#e8d8b0", "#a5703a"], "gorro", ["#a5703a", "#e8d8b0"], "Tejida con dibujos de escama, como el tronco."),
+  suit("brigada", "ancestral", "Guardia de los mil años", 0, "sweater", ["#7a4a2f", "#55311d", "#f2c14e", "#4f7a4a"], "paja", ["#c9a05a", "#4f7a4a"], "No es viejo: es de los que duran."),
+  suit("brigada", "arlequin", "Arlequín de la Casa", 0, "stripes", ["#7a4ac0", "#5a3494", "#f2c14e", "#e85f8a"], "copa", ["#e85f8a", "#f2c14e"], "Rombos por fuera, trampas por ningún lado."),
+  suit("brigada", "campeon", "Gran campeonato", 0, "shirt", ["#f7f4ea", "#c9c0ae", "#e0a82f", "#7a4ac0"], "jockey", ["#e0a82f", "#b8841a"], "El número de la espalda es el tuyo. Aunque no lo diga."),
 ];
 
 export type Sticker = "raya" | "estrella" | "copihue" | "huella" | "lunar" | "copo" | "hoja" | "ola";

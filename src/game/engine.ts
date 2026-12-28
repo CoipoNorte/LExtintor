@@ -109,7 +109,10 @@ import { DecorGrid, magnet } from "./homeDecorator";
 import { plantFeet, treadHeight } from "./footing";
 import { KitchenService, SEATS, TABLES } from "./sites/kitchenService";
 import { isHome } from "./sites/homes";
-import { readWays, wayGoals, wayName, type WayTo } from "./sites/wayfinding";
+import { isUpper } from "./sites/upstairs";
+import { GAMES_HOSTS, PASSPORT, SHELF_PAGE, SHELVES } from "./sites/gamesHouse";
+import { BRIGADE, BrigadeBook, brigadeSpot, GEAR, type GearId } from "./brigade";
+import { BUS_STOPS, hasBus, readWays, wayGoals, wayName, type WayTo } from "./sites/wayfinding";
 import { ARRIVAL, type Beat, BRIEFING, CAPTAIN, DEBRIEF, reach, STATION } from "./story";
 import { TapWalk } from "./tapWalk";
 import { Ladder, tallyOf } from "./arcade/ladder";
@@ -125,6 +128,7 @@ import { faunaKind, type FaunaKind } from "./chileFauna";
 import { buildFloraSign, FloraBook, type FloraId, floraKind } from "./nativeFlora";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { buildAndes, dimAndes } from "./andes";
+import { biomeOf } from "./biomes";
 import { liftAt, seat, setRelief, sink, standAt, terrain, withRelief } from "./look/relief";
 import { AncientSky } from "./ancientSky";
 import { nookAt, type FolkTheme } from "./folkMusic";
@@ -148,7 +152,6 @@ import { ANCIENT_RING, ANCIENT_SPOTS, GARDEN_HOST, generateAncientLevel, TRAIL_R
 import { PROOF_TALK, ProofBook } from "./proofs";
 import { STATIONS } from "./arcade/metro";
 /** Paradas del bus de la playa. */
-const BUS_STOPS = ["centro", "forest", "gasolinera", "cocina", "laboratorio", "servidores", "fundidora", "playa", "represa", "reserva"] as const;
 import { PAD_TYPES } from "./sites/downtownFurniture";
 import { BEYOND, hedgeRuns, longerGround } from "./sites/beyond";
 import { Drill, DRILL_FINE, DRILL_MEDALS, DRILL_POINTS, DrillBook, drillMedal, DRILLS } from "./drill";
@@ -1394,7 +1397,7 @@ export class GameEngine {
     if (this.delivery?.phase === "stay" && !this.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.scenarioWaveActive && this.care?.task;
     if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
-    return this.scenarioId ? this.field.tracker ?? this.errands.tracker ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
+    return this.scenarioId ? this.field.tracker ?? this.errands.tracker ?? this.squad.tracker(this.scenarioId) ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
   }
   /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
   private keyFolk(): KeyFolk[] {
@@ -1666,12 +1669,12 @@ export class GameEngine {
       g.add(land); this.levelDisposables.push(land.geometry, land.material as THREE.Material);
       const andes = buildAndes(false, -1, level.depth / 2 - cz); dimAndes(andes.group, this.night);
       g.add(andes.group); this.levelDisposables.push(andes);
-    } else if (level.outside) b.flat(g, 0, 0.004, cz, level.width + BEYOND * 2, level.depth + BEYOND * 2, "#74935a");
+    } else if (level.outside) b.flat(g, 0, 0.004, cz, level.width + BEYOND * 2, level.depth + BEYOND * 2, biomeOf(this.scenarioId).base);
     else {
       b.box(g, 0, -0.28, cz, level.width + 1.2, 0.55, level.depth + 1.2, "#d9c8ab", false);
       b.box(g, 0, -0.6, cz, level.width + 1.6, 0.14, level.depth + 1.6, "#a88f6e", false);
     }
-    if (!level.relief) b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? "#74935a" : level.palette.floor);
+    if (!level.relief) b.flat(g, 0, 0.012, cz, level.width, level.depth, level.outside ? biomeOf(this.scenarioId).base : level.palette.floor);
     // Bajo techo: la casona o una carpa.
     const cabin = this.indoors;
     const { wild } = level;
@@ -2448,6 +2451,18 @@ export class GameEngine {
     const paint = (color: string) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
     // Junto al mar, la orilla es de arena mojada y roca clara, no de barro.
     const coastal = !!wild?.sea;
+    const { bed } = wild ?? {};
+    if (bed) {
+      const mat = paint(biomeOf(this.scenarioId).bed);
+      for (const geo of [...bed.streams.map((s) => new Stream(s).ribbon(0.5, 0.082)), ...[bed.lake, ...(bed.ponds ?? [])].map((l) => lakeDisc(l, 0.5, 0.082))]) {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData.dynamic = true;
+        mesh.receiveShadow = true;
+        this.levelGroup.add(mesh);
+        this.levelDisposables.push(geo);
+      }
+      this.levelDisposables.push(mat);
+    }
     ribbon(0.34, 0.086, paint(coastal ? "#d3b176" : "#7d6a48"));
     ribbon(0.16, 0.09, paint(coastal ? "#a99b86" : "#6b5839"));
     for (const [pad, y, color] of (coastal ? [[0, 0.094, "#3fa9c4"], [-0.34, 0.098, "#5fc6cd"]] : [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]]) as Array<[number, number, string]>) {
@@ -4118,8 +4133,9 @@ export class GameEngine {
         this.npcs.push(npc);
       }
       if (this.shut) return;
+      if (!this.level.wing) this.spawnBrigade();
       if (this.level.wing === "cocina") this.openKitchen();
-      else if (this.level.wing && !isHome(this.level.wing)) for (const who of sittersOf(this.level, this.level.seed & 63)) this.seatNpc(who);
+      else if (this.level.wing && !isHome(this.level.wing) && !isUpper(this.level.wing)) for (const who of sittersOf(this.level, this.level.seed & 63)) this.seatNpc(who);
       const spots = this.level.npcSpots;
       const count = Math.min(this.level.wing ? 9 : def.maxRabbits, site.visitors.length);
       for (let i = 0; i < count; i++) this.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));
@@ -4130,6 +4146,7 @@ export class GameEngine {
       this.spawnHelper("lola", LOLA_HAUNTS[0].x, LOLA_HAUNTS[0].z);
       if (this.mate === "anya") this.spawnHelper("anya", 1.4, 4.6);
       for (const folk of LAND_SPOTS) this.spawnLander(folk);
+      this.spawnBrigade();
       if (this.level.meadow) {
         this.spawnWalkers(TRAIL_FOLK, TRAIL_SPOTS);
         if (this.quests.errand) this.spawnFlora(GARDEN_HOST.x, GARDEN_HOST.z);
@@ -4583,6 +4600,100 @@ export class GameEngine {
     this.delivery.update(dt, !this.scenarioWaveActive && !this.scenarioTimedOut && !this.fires.length && !this.inDialogue && !this.flight && !this.duel);
   }
 
+  // ------------------------------------------------------------ la brigada
+  private readonly squad = new BrigadeBook();
+  /** Apunta lo hecho en la misión de la zona. */
+  private enlist(duty: Parameters<BrigadeBook["note"]>[1], id?: string) {
+    if (this.tutorial || this.demo || this.duel) return;
+    const over = this.squad.note(this.scenarioId, duty, id);
+    if (over) { audio.sfx("clear", 0.5); this.callbacks.onToast(`Misión cumplida: ${over.title}. Vuelve con ${BRIGADE[this.scenarioId!].name}.`, "good"); }
+  }
+  /** Quien dirige el control de focos espera cerca de donde se empieza. */
+  private spawnBrigade() {
+    const zone = this.scenarioId;
+    if (!zone || !BRIGADE[zone] || !this.nav) return;
+    const site = this.siteDef, at = brigadeSpot(this.level, this.nav, [...this.npcs, ...(site?.plan.hazards ?? [])], site?.traffic?.routes.map((r) => r.points));
+    if (!at) return;
+    const { name, job, look, lines } = BRIGADE[zone];
+    const npc = this.makeNpc({ id: "brigada", roomId: 0, ...at }, undefined, { role: "paseante", name, homeX: at.x, homeZ: at.z, homeRadius: 0.5 }, look);
+    npc.job = job;
+    npc.lines = [...lines];
+    npc.facing = Math.PI * 0.25;
+    this.npcs.push(npc);
+  }
+  private openBrigade(npc: GameNpc, text?: string) {
+    const zone = this.scenarioId!, { squad: brigade } = this, now = brigade.mission(zone), card = BRIGADE[zone];
+    const first = !brigade.finished(zone) && !brigade.active(zone);
+    this.openScenarioDialogue(npc, npc.name, text ?? (first ? this.nextLine(`brigada-${zone}`, [card.hello]) : this.nextLine(npc.name, [...card.lines])), [
+      ...(now ? [brigade.ready(zone) ? { id: "brigada:claim", label: `Entregar: ${now.title}` } : brigade.active(zone) ? { id: "brigada:how", label: `${now.title}: ${brigade.got(zone)} de ${now.goal}` } : { id: "brigada:ask", label: `Misión ${brigade.finished(zone) + 1} de 3` }] : []),
+      { id: "brigada:gear", label: "Mejorar mi equipo" },
+      ...(card.missions.some((o) => o.suit && wardrobe.owned.has(o.suit)) ? [{ id: "brigada:suits", label: "Mis trajes de esta zona" }] : []),
+      { id: "brigada:more", label: "Cuéntame más" }, { id: "close", label: "¡A trabajar!" },
+    ]);
+  }
+  private chooseBrigade(id: string, npc: GameNpc) {
+    const zone = this.scenarioId, { squad: brigade } = this;
+    if (!zone) return;
+    const [action, arg] = id.split(":"), now = brigade.mission(zone);
+    const gear = (text: string) => this.openScenarioDialogue(npc, npc.name, text, [
+      ...(Object.keys(GEAR) as GearId[]).map((g) => { const price = brigade.price(g); return { id: `brigada:up:${g}`, label: `${GEAR[g].label}, nivel ${brigade.level(g)}${price === null ? " (máximo)" : ` · ${coinsText(price)}`}` }; }), { id: "brigada:menu", label: "Volver" },
+    ]);
+    if (action === "ask" && now) {
+      const suit = findSuit(now.suit ?? null);
+      this.openScenarioDialogue(npc, npc.name, `${now.ask} Premio: ${coinsText(now.coins)}${suit ? ` y el traje «${suit.label}»` : ""}${now.prize ? ", más un recuerdo para tu casa" : ""}.`, [{ id: "brigada:accept", label: "¡Acepto!" }, { id: "brigada:menu", label: "Todavía no" }]);
+    } else if (action === "accept" && now) { brigade.accept(zone); this.closeScenarioDialogue(); audio.sfx("pickup"); this.callbacks.onToast(brigade.tracker(zone)!, "info"); }
+    else if (action === "how" && now) this.openBrigade(npc, `${now.ask} Vas ${brigade.got(zone)} de ${now.goal}.`);
+    else if (action === "claim") {
+      const paid = brigade.claim(zone);
+      if (!paid) { this.openBrigade(npc); return; }
+      this.coins.add(paid.coins);
+      const suit = findSuit(paid.suit ?? null), prize = findDecor(paid.prize ?? "");
+      if (suit && !wardrobe.owned.has(suit.id)) { wardrobe.gain(suit.id); this.redress(); }
+      if (prize) home.gain(prize.id);
+      npc.habit?.play("dance"); audio.sfx("clear"); this.cheer = Math.max(this.cheer, 1.4);
+      this.burstConfetti(this.player.x, 1, this.player.z, paid.prize ? 60 : 30);
+      this.callbacks.onToast([`+${coinsText(paid.coins)}`, suit && `Traje nuevo: ${suit.label}`, prize && `${prize.label}, en tu caja de mudanza`].filter(Boolean).join(" · "), "good");
+      this.openBrigade(npc, paid.done);
+    } else if (action === "gear") gear(`Sirve en todas las zonas. Llevas ${coinsText(this.coins.left)}.`);
+    else if (action === "up" && arg && arg in GEAR) {
+      const g = arg as GearId, price = brigade.price(g);
+      if (price === null) gear(`${GEAR[g].label}: ya no da más. Tú sí.`);
+      else if (!this.coins.spend(price)) gear(`Te faltan ${coinsText(price - this.coins.left)}. ${COIN_HOW}`);
+      else { brigade.upgrade(g); audio.sfx("clear", 0.5); this.burstConfetti(this.player.x, 1, this.player.z, 24); gear(GEAR[g].note); }
+    } else if (action === "suits" || action === "wear") {
+      if (action === "wear" && arg && wardrobe.owned.has(arg)) { wardrobe.wear(arg); this.redress(); this.cheer = Math.max(this.cheer, 1); }
+      const mine = BRIGADE[zone].missions.flatMap((o) => findSuit(o.suit ?? null) ?? []).filter((s) => wardrobe.owned.has(s.id));
+      this.openScenarioDialogue(npc, npc.name, action === "wear" ? findSuit(arg)?.note ?? "" : "Te los ganaste. Dedal, en el Centro, también te los guarda.", [...mine.map((s) => ({ id: `brigada:wear:${s.id}`, label: `${s.label} · ${wardrobe.suit === s.id ? "quitar" : "poner"}` })), { id: "brigada:menu", label: "Volver" }]);
+    } else this.openBrigade(npc);
+    this.emitHud();
+  }
+  // ------------------------------------------------------ la Casa de Juegos
+  /** Todos los minijuegos en un solo menú: primero el estante, después la página. */
+  private browseGames(path: string, npc: GameNpc) {
+    const [shelf, arg] = path.split(":"), { best } = this.quests.save;
+    const won = (id: string) => best[id] === undefined ? 0 : medal(id, best[id]!);
+    const all = SHELVES.flatMap((s) => s.games), stars = all.filter((id) => won(id) > 0).length;
+    if (shelf === "play" && arg) { this.closeScenarioDialogue(); this.playArcade(arg as ArcadeId, arg === "photo" ? Math.floor(Math.random() * BIRD_KINDS.length) : undefined, true); return; }
+    if (shelf === "pasaporte") {
+      const next = PASSPORT[this.squad.passport];
+      if (next && stars >= next.need) {
+        this.squad.passport += 1; this.squad.store(); this.coins.add(next.coins);
+        const suit = findSuit(next.suit ?? null);
+        if (suit) { wardrobe.gain(suit.id); this.redress(); }
+        audio.sfx("clear"); this.burstConfetti(this.player.x, 1, this.player.z, 50);
+        this.openScenarioDialogue(npc, npc.name, `¡Sello! ${next.need} juegos con medalla: ${coinsText(next.coins)}${suit ? ` y el traje «${suit.label}», ya puesto` : ""}.`, [{ id: "juegos:pasaporte", label: "¿Y el siguiente?" }, { id: "close", label: "¡Gracias!" }]);
+      } else this.openScenarioDialogue(npc, npc.name, `Tienes medalla en ${stars} de ${all.length} juegos. ${next ? `Con ${next.need} hay premio.` : "Ya no me quedan sellos. Ni palabras."}`, [{ id: "juegos:", label: "Todos los juegos" }, { id: "close", label: "¡A jugar!" }]);
+      this.emitHud();
+      return;
+    }
+    const at = SHELVES.find((s) => s.id === shelf), page = Number(arg) || 0;
+    if (!at) { this.openScenarioDialogue(npc, npc.name, `${all.length} juegos, una sola puerta. ¿Qué te apetece?`, [...SHELVES.map((s) => ({ id: `juegos:${s.id}`, label: `${s.label} (${s.games.filter((g) => won(g) > 0).length}/${s.games.length})` })), { id: "close", label: "Solo miraba" }]); return; }
+    const pages = Math.ceil(at.games.length / SHELF_PAGE), list = at.games.slice(page * SHELF_PAGE, (page + 1) * SHELF_PAGE);
+    this.openScenarioDialogue(npc, npc.name, `${at.label}${pages > 1 ? `, ${page + 1} de ${pages}` : ""}. Lo que ganes aquí vale igual que en su sitio.`, [
+      ...list.map((g) => ({ id: `juegos:play:${g}`, label: `${ARCADE_NAMES[g]}${won(g) ? ` · ${MEDALS[won(g)]}` : ""}` })), ...(pages > 1 ? [{ id: `juegos:${at.id}:${(page + 1) % pages}`, label: "Más juegos" }] : []), { id: "juegos:", label: "Otro estante" }, { id: "close", label: "Nada" },
+    ]);
+  }
+
   /** Encargos que van de una zona a otra. */
   private errands = new ErrandBook();
   private errandOptions(name: string): ScenarioDialogueOption[] {
@@ -5018,6 +5129,7 @@ export class GameEngine {
         this.saveScenarioProgress();
       },
       toast: (text, kind) => this.callbacks.onToast(text, kind),
+      mended: () => this.enlist("mend"),
       sound: (name) => audio.sfx(name),
       flow: () => {
         const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip", fundidora: "lingote" } as const)[this.scenarioId as "cocina"];
@@ -5379,9 +5491,10 @@ export class GameEngine {
   /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
   private takeBus() {
     if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) { this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const line = this.scenarioId === "playa" || this.scenarioId === "represa" || this.scenarioId === "reserva";
-    this.openScenarioDialogue(null, "Parada de bus", line ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche: prado, molinos y lago. Y el azul llega a la Reserva, donde viven las araucarias. ¿Subes?", [
-      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name + (id === "playa" && this.spill.phase() === "spill" ? " (cerrada por derrame)" : "") })) : [{ id: "bus:playa", label: this.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }, { id: "bus:reserva", label: "Bus azul: la Reserva" }]),
+    const far = this.scenarioId === "playa" || this.scenarioId === "represa" || this.scenarioId === "reserva";
+    const about: Partial<Record<ScenarioId, string>> = { playa: this.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa", represa: "Al cerro: la Represa", reserva: "Bus azul: la Reserva" };
+    this.openScenarioDialogue(null, "Parada de bus", far ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche. El azul llega a la Reserva, y el de la ciudad une Centro, Gasolinera, Fundidora y Centro de datos. ¿Subes?", [
+      ...BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: about[id] ?? getScenario(id)!.name })),
       { id: "close", label: "Ahora no" },
     ]);
     this.scenarioDialogue!.role = "Línea Costanera";
@@ -5741,7 +5854,7 @@ export class GameEngine {
   private openScenarioDialogue(npc: GameNpc | null, speaker: string, text: string, options: ScenarioDialogueOption[] | null = null) {
     this.guide?.end();
     this.asking = null;
-    if (npc?.name && this.dialogueNpc !== npc) this.jot({ kind: "talk", id: npc.name });
+    if (npc?.name && this.dialogueNpc !== npc) { this.jot({ kind: "talk", id: npc.name }); if (npc.id !== "brigada") this.enlist("talk", npc.name); }
     this.dialogueNpc = npc;
     this.dialoguePages = this.paginate(text);
     this.dialogueOptions = options && dressOptions(options);
@@ -6331,6 +6444,7 @@ export class GameEngine {
     const { medal, token, count } = this.purse.award(game, value, this.host);
     if (!medal) return;
     this.jot({ kind: "play", id: game });
+    this.enlist("play", game);
     if (count) this.jot({ kind: "token", n: count });
     const points = medal * 5;
     const coins = medal * 3;
@@ -6339,9 +6453,11 @@ export class GameEngine {
     this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
   }
   private shopOptions(name: string): ScenarioDialogueOption[] {
-    return [...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
+    return [...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
   }
   private chooseShopDialogue(id: string, npc: GameNpc): boolean {
+    if (id.startsWith("juegos:")) { this.browseGames(id.slice(7), npc); return true; }
+    if (id.startsWith("brigada:")) { this.chooseBrigade(id.slice(8), npc); return true; }
     const { purse } = this;
     const open = (token: TokenId, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
       ...offersOf(token).map((offer) => ({
@@ -6521,7 +6637,7 @@ export class GameEngine {
   }
   /** Ropa de Dedal y botellas de Pitón. */
   private chooseWear(action: string, arg: string, npc: GameNpc) {
-    const label = (item: { id: string; label: string; price: number }) => ({ id: `wear:take:${item.id}`, label: wardrobe.owned.has(item.id) ? `${item.label} · ${wardrobe.suit === item.id || wardrobe.bottle === item.id ? "quitar" : "poner"}` : `${item.label} · ${coinsText(item.price)}` });
+    const label = (item: { id: string; label: string; price: number }) => ({ id: `wear:take:${item.id}`, label: wardrobe.owned.has(item.id) ? `${item.label} · ${wardrobe.suit === item.id || wardrobe.bottle === item.id ? "quitar" : "poner"}` : `${item.label} · ${findSuit(item.id)?.rack === "brigada" ? "se gana" : coinsText(item.price)}` });
     const show = (rack: Rack | null, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
       ...(rack ? SUITS.filter((s) => s.rack === rack) : BOTTLES).map(label), ...(rack ? [{ id: "wear:racks", label: "Otra percha" }] : []), { id: "close", label: "¡Gracias!" },
     ]);
@@ -6533,6 +6649,7 @@ export class GameEngine {
     if (!item) return;
     const rack = suit?.rack ?? null;
     if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
+    else if (rack === "brigada") { show(rack, `${item.note} Este se gana: pregunta por la brigada en cada zona, o por la Tía Rayuela en la Casa de Juegos.`); return; }
     else if (!this.coins.spend(item.price)) { show(rack, `Te faltan ${coinsText(item.price - this.coins.left)}. ${COIN_HOW}`); return; }
     else { wardrobe.gain(item.id); audio.sfx("clear", 0.5); this.burstConfetti(this.player.x, 1, this.player.z, 24); }
     this.redress();
@@ -7254,9 +7371,10 @@ export class GameEngine {
     };
     if (place === "site") {
       // De una sala se sale justo delante de su puerta; al entrar, el umbral queda a la espalda.
+      const indoors = isHome(oldWing) || isUpper(oldWing) || !!wing && !!oldWing && this.level.doors?.some((d) => d.to === oldWing);
       const own = left && ESTATES.find((e) => `estate-${e.id}` === left.id);
-      const door = this.level.doors?.find((d) => d.to === (own ? `home:${own.id}` : wing && !isHome(oldWing) ? null : oldWing));
-      if (door) step(door.x, door.z + (own || isHome(oldWing) && wing ? 0.5 : wing ? -1.3 : 1.1), wing && !own && !isHome(oldWing) ? Math.PI : 0);
+      const door = this.level.doors?.find((d) => d.to === (own ? `home:${own.id}` : wing && !indoors ? null : oldWing));
+      if (door) step(door.x, door.z + (own || indoors && wing ? 0.5 : wing ? -1.3 : 1.1), wing && !own && !indoors ? Math.PI : 0);
     } else if (place === "camp" && from === "ancient") step(TRAIL_RING.x, TRAIL_RING.z - 1.7, Math.PI);
     else if (place === "ancient") {
       step(this.level.playerStart.x, this.level.playerStart.z, 0);
@@ -7279,7 +7397,7 @@ export class GameEngine {
     else audio.sfx("thud");
     this.runFade(ring);
     this.updateCamera(0, true);
-    if (place === "site" && wing && !isHome(wing)) this.jot({ kind: "venue", id: wing });
+    if (place === "site" && wing && !isHome(wing)) { if (!isUpper(wing)) this.jot({ kind: "venue", id: wing }); this.enlist("venue", wing); }
     this.emitHud();
   }
 
@@ -7441,6 +7559,7 @@ export class GameEngine {
     npc.vz = 0;
 
     if (npc.id === "flora") { this.talkToFlora(npc); return; }
+    if (npc.id === "brigada") { this.openBrigade(npc); return; }
     if (npc.name === "Encino") { this.talkToRanger(npc); return; }
     if (npc.role === "paseante" && this.talkToLander(npc)) return;
     // En los mapas de trabajo tienen encargos, juegos y tienda: van más abajo.
@@ -7967,6 +8086,8 @@ export class GameEngine {
       this.coins.add(coins);
       this.coinFx.toss(x, y, z, coins);
       this.jot({ kind: "fire" });
+      this.enlist("fire", fire.fireType);
+      if (canExtinguish(fire.fireType, this.extinguisherType) && this.extinguisherType === idealExtinguisherForFireType(fire.fireType)) this.enlist("ideal");
     }
     if (by && !this.helperScores) {
       this.emitPopup(by, x, y + 1.1, z, "apagó este foco", "danger");
@@ -7985,7 +8106,7 @@ export class GameEngine {
         if (level) this.callbacks.onToast(`¡MAESTRÍA EN ${FIRE_KINDS[fire.fireType].toUpperCase()}, NIVEL ${level}! LOS APAGAS UN ${Math.round(level * GAIN * 100)} % MÁS RÁPIDO`, "good");
       }
       if (this.scenarioId && !this.duel && !this.drill) {
-        const bonus = (getScenario(this.scenarioId)?.bonusTime ?? 15) + (this.waveOut ? 8 : 0);
+        const bonus = (getScenario(this.scenarioId)?.bonusTime ?? 15) + (this.waveOut ? 8 : 0) + this.squad.bonus("clock");
         this.scenarioTime += bonus;
         this.emitPopup(`+${bonus} s`, x, y + 1.7, z, "tiempo extra", "info");
       }
@@ -10553,7 +10674,7 @@ export class GameEngine {
       }
     }
     this.targetFire = target;
-    this.targetInRange = !!target && best <= SPRAY_RANGE;
+    this.targetInRange = !!target && best <= SPRAY_RANGE + this.squad.bonus("reach");
     this.nearHeat = best < DANGER_RADIUS;
     const wants = this.sprayHeld || this.sprayButton || this.pad.x || this.pad.rt;
     // Con la pala en la pata no hay extintor: el mismo botón cava.
@@ -10573,7 +10694,7 @@ export class GameEngine {
     this.spraying = true;
     // Con agua y sin foco a tiro, el chorro busca una raíz sedienta o una fogata encendida.
     this.soakAt = null;
-    if (this.extinguisherType === "A" && !(target && best <= SPRAY_RANGE)) {
+    if (this.extinguisherType === "A" && !(target && best <= SPRAY_RANGE + this.squad.bonus("reach"))) {
       const { x, z, facing } = this.player;
       const fire = this.camp?.litNear(x, z, facing);
       const tree = fire ? null : this.larder.aim(x, z, facing);
@@ -10582,7 +10703,7 @@ export class GameEngine {
       if (this.soakAt) this.player.facing = this.angleLerp(facing, Math.atan2(this.soakAt.x - x, this.soakAt.z - z), dt * 8);
     }
     // Agua tranquila sobre el pasto: al rato, algo brota.
-    const still = !this.soakAt && Math.hypot(this.player.vx, this.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE);
+    const still = !this.soakAt && Math.hypot(this.player.vx, this.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE + this.squad.bonus("reach"));
     if (this.bloom && this.extinguisherType === "A" && still) {
       const x = this.player.x + Math.sin(this.player.facing) * 1.7;
       const z = this.player.z + Math.cos(this.player.facing) * 1.7;
@@ -10599,7 +10720,7 @@ export class GameEngine {
         const speed = this.globalExtinguishSpeed > 1
           ? this.globalExtinguishSpeed
           : 1;
-        target.hp -= (56 + this.floor * 4.5) * speed * this.mastery.speed(fireType) * dt;
+        target.hp -= (56 + this.floor * 4.5) * speed * this.mastery.speed(fireType) * (1 + this.squad.bonus("flow")) * dt;
         target.hit = 1;
         if (target.hp <= 0) this.extinguishFire(target);
       } else if (this.simTime - this.lastWrongExtinguisherAt > 1.6) {
@@ -12121,7 +12242,7 @@ export class GameEngine {
       list.push({ id: "exit", kind: "exit", label: scenarioDef.exitLabel, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.exitScenario() });
     }
     // Al lado de la salida, en la misma parada: el bus a otro mapa.
-    if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.duel) {
+    if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.duel && hasBus(this.scenarioId)) {
       const post = this.level.furniture.find((f) => f.ways && Math.hypot(f.x - this.player.x, f.z - this.player.z) < 1.35);
       if (post) list.push({ id: post.id, kind: "office", label: "Leer la señal", name: "Señal", target: post, run: () => {
         this.openScenarioDialogue(null, "Señal de caminos", readWays(post.ways!), [...post.ways!.map(({ to }) => ({ id: `go:${to}`, label: `Ir: ${wayName(to)}` })), { id: "close", label: "Seguir paseando" }]);

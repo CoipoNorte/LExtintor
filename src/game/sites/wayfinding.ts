@@ -12,10 +12,13 @@ import { gateFront } from "./metroGate";
  * como en una ciudad de verdad: se aprende una vez y sirve para todas.
  */
 export type WayTo = "metro" | "bus";
+/** Por dónde pasa el bus: cuatro zonas de la ciudad y las tres de fuera, que no tienen Metro. */
+export const BUS_STOPS: readonly ScenarioId[] = ["centro", "gasolinera", "fundidora", "servidores", "playa", "represa", "reserva"];
+export const hasBus = (id: ScenarioId | null | undefined) => !!id && BUS_STOPS.includes(id);
 export interface Way { to: WayTo; /** Hacia dónde apunta, como `rot`. */ dir: number; /** Metros en línea recta. */ far: number }
 /** Hasta dónde hay que llegar para tomar cada uno. */
 export function wayGoals(id: ScenarioId): Array<{ to: WayTo; x: number; z: number }> {
-  const gate = gateFront(id), stop = getScenario(id)?.exitTent;
+  const gate = gateFront(id), stop = hasBus(id) ? getScenario(id)?.exitTent : undefined;
   return [...(gate ? [{ to: "metro" as const, x: gate.x, z: gate.z }] : []), ...(stop ? [{ to: "bus" as const, x: stop.x + Math.sin(stop.rot) * 0.8 + Math.cos(stop.rot) * 1.1, z: stop.z + Math.cos(stop.rot) * 0.8 - Math.sin(stop.rot) * 1.1 }] : [])];
 }
 /** Una señal cada tanto: que siempre haya otra a la vista, sin llenar el prado de postes. */

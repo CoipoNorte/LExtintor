@@ -51,6 +51,8 @@ export interface SiteHost {
   /** Puntos y segundos extra, con su texto sobre el sitio. */
   reward: (text: string, note: string, x: number, z: number, points: number, seconds: number) => void;
   toast: (text: string, kind: "good" | "fire" | "info") => void;
+  /** Un riesgo corregido. */
+  mended?: () => void;
   /** Si alguien atiende ese mueble, qué se ofrece: se habla con esa persona. */
   attend?: (f: { kind: string; x: number; z: number; w: number; d: number }) => { label: string; name: string; run: () => void } | null;
   /** Lo que responde el mueble: algo asoma, cae o echa a volar. */
@@ -168,6 +170,7 @@ export class SiteLife {
     // Donde había un peligro queda un brillo: se nota que ya está bien.
     this.host.scene?.({ thing: "star", move: "orbit", fx: "sparks" }, { x: hazard.x, z: hazard.z, w: 0.5, d: 0.5, h: 0.3, rot: 0 });
     this.fixed += 1;
+    this.host.mended?.();
     this.host.sound("pickup");
     this.host.reward("+15", hazard.done, hazard.x, hazard.z, 15, 0);
     this.host.toast(hazard.lesson, "good");

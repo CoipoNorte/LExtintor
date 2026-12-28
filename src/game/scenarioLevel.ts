@@ -5,6 +5,8 @@ import { MOOD } from "./sites/venues";
 import { enliven } from "./sites/vignettes";
 import { adorn, type Mood } from "./sites/wallDecor";
 import { addMetroGate } from "./sites/metroGate";
+import { addGamesHouse, GAMES_VIA, GAMES_WING, isGames } from "./sites/gamesHouse";
+import { addStairs, isUpper, lowerOf, UPPERS } from "./sites/upstairs";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
 import {
@@ -216,7 +218,7 @@ const made = new Map<string, LevelDef>();
 export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const key = (wing ? `${id}/${wing}` : id) + (siteOf(id)?.season?.() ?? "");
   let level = made.get(key);
-  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : withNatives(signed(addMetroGate(growScenarioLevel(id), id), id), id));
+  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : withNatives(signed(addGamesHouse(addMetroGate(growScenarioLevel(id), id), id), id), id));
   return structuredClone(level);
 }
 
@@ -245,12 +247,27 @@ function withNatives(level: LevelDef, id: ScenarioId): LevelDef {
 }
 
 /** Las grandes salas de cada zona, que no salen de una ficha de local. */
+/** La puerta a la Casa de Juegos donde no cabe un edificio más: en una sala que ya existe. */
+function addSideDoor(level: LevelDef, busy: ReadonlyArray<{ x: number; z: number }>) {
+  const solids = levelColliders(level), taken = [...busy, ...level.npcSpots, ...level.extinguisherStations, ...level.doors!, level.playerStart];
+  for (let z = -level.depth / 2 + 2; z < level.depth / 2 - 1; z += 0.5) for (const s of [1, -1]) {
+    const x = s * (level.width / 2 - 1);
+    if (blocksPoint(solids, x, z, 0.5) || blocksPoint(solids, x - s, z, 0.4) || taken.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6) || level.furniture.some((f) => f.h > 0.1 && Math.hypot(f.x - x, f.z - z) < 1.7)) continue;
+    level.doors!.push({ x, z, label: "Pasar a la Casa de Juegos", to: GAMES_WING });
+    level.furniture.push({ id: "felpudo-juegos", kind: "homerug", x, z, w: 1.4, d: 1, h: 0.03, rot: 0, room: 0, burnable: false, variant: 3 });
+    return;
+  }
+}
 const HALLS: Readonly<Record<string, Mood>> = { tienda: "shop", taller: "works", cocina: "food", sala: "tech", nave: "works" };
 function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
   const site = siteOf(id, wing);
-  if (site) { const level = site.generate(def); const mood = wing && !isHome(wing) && (HALLS[wing] ?? MOOD[wing] ?? "shop"); return !wing ? addHomeDoors(level, site) : mood ? adorn(enliven(addFlatDoors(level, id, siteOf(id)!, [...site.folk, ...site.plan.hazards]), mood, wing.length, [...site.folk, ...site.plan.hazards, ...site.plan.spills, ...[...(site.plan.pour?.lamps ?? []), ...(site.crew ?? def.center.rabbits.map((r) => [r.x, r.z] as const))].map(([x, z]) => ({ x, z }))]), mood, wing.length) : level; }
+  if (site) { const level = site.generate(def); const mood = wing && !isHome(wing) && (HALLS[wing] ?? (isGames(wing) ? "tech" : isUpper(wing) ? UPPERS[lowerOf(wing)].mood : MOOD[wing]) ?? "shop");
+    const busy = [...site.folk, ...site.plan.hazards];
+    if (wing && UPPERS[wing]) addStairs(level, `${wing}-alto`, busy);
+    if (wing && wing === GAMES_VIA[id]) addSideDoor(level, busy);
+    return !wing ? addHomeDoors(level, site) : mood ? adorn(enliven(addFlatDoors(level, id, siteOf(id)!, [...site.folk, ...site.plan.hazards]), mood, wing.length, [...site.folk, ...site.plan.hazards, ...site.plan.spills, ...[...(site.plan.pour?.lamps ?? []), ...(site.crew ?? def.center.rabbits.map((r) => [r.x, r.z] as const))].map(([x, z]) => ({ x, z }))]), mood, wing.length) : level; }
 
   const rng = random(0x51f0a2 + 7);
   const rooms: RoomDef[] = [{

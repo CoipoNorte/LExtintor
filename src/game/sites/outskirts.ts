@@ -10,6 +10,7 @@ import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
 import { longerStream } from "./beyond";
 import { sandAt } from "../coast";
+import { biomeOf, drained } from "../biomes";
 
 /**
  * El mundo abierto de un mapa de trabajo: arroyos, vecindario, bosque y rincones
@@ -44,11 +45,14 @@ export const onBare = (out: Pick<Outskirts, "bare">, x: number, z: number, pad =
 
 /** Hace crecer el mapa alrededor de lo ya montado. `keep`: puntos que deben quedar libres. */
 function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number; z: number }>) {
-  const { w, d, centerZ, map } = out;
+  const { w, d, centerZ } = out, biome = biomeOf(level.scenario), map = drained(out.map, biome);
   const [north, south] = [centerZ - d / 2, centerZ + d / 2];
   // En la arena no crece nada por su cuenta.
+  // En el prado los árboles quedan en la orilla del mapa.
+  let rim = false;
+  const edge = (x: number, z: number, deep: number) => Math.min(w / 2 - Math.abs(x), z - north, south - z) < deep;
   const dry = (x: number, z: number, pad: number) => !map.sea || z > sandAt(map.sea, x) + pad;
-  const plant = new Planter(map, seeded(out.seed), (x, z) => dry(x, z, 1.2) && Math.abs(x) < w / 2 - 1.8 && z > north + 1.8 && z < south - 1.8 && !onBare(out, x, z, 1.5), [w / 2, d / 2, centerZ]);
+  const plant = new Planter(map, seeded(out.seed), (x, z) => dry(x, z, 1.2) && (!rim || edge(x, z, 10)) && Math.abs(x) < w / 2 - 1.8 && z > north + 1.8 && z < south - 1.8 && !onBare(out, x, z, 1.5), [w / 2, d / 2, centerZ]);
   const crossings = out.bridges.map(({ stream, z }) => {
     const p = new Stream(map.streams[stream]).samples(0.2).reduce((a, b) => (Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a));
     return { x: p.x, z: p.z };
@@ -65,6 +69,7 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   for (const p of keep) plant.solids.push({ x: p.x, z: p.z, r: 1.3 });
   for (const p of [...out.folk, ...out.secrets, ...out.care.flatMap((set) => set.spots.map(([x, z]) => ({ x, z })))]) plant.solids.push({ x: p.x, z: p.z, r: 1.2 });
   out.pieces.forEach(([kind, x, z, pw, pd, h, extra = {}]) => {
+    if (biome.open && kind === "fruittree" && !edge(x, z, 16)) return;
     plant.add(kind, x, z, pw, pd, h, { rot: extra.rot ?? 0, variant: extra.variant ?? 0, burnable: !!extra.fire });
     const item = plant.furniture[plant.furniture.length - 1];
     if (extra.fire) level.spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: level.layoutName, objectName: extra.name ?? kind, furnitureId: item.id, fireType: extra.fire, out: true });
@@ -78,10 +83,12 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
     plant.solids.push({ x, z, r: 3.8 });
   }
   plant.flood(crossings.map((p) => ({ ...p, r: 1.65 })));
-  plant.scatter("tree", out.grow.tree, [0.75, 1.2], [2.5, 3.9], 1.7, 1.55);
-  plant.scatter("rock", out.grow.rock, [0.8, 1.4], [0.35, 0.56], 1.3, 1.55);
-  plant.scatter("undergrowth", out.grow.undergrowth, [0.75, 1.5], [0.26, 0.46], 0.85, 0);
-  plant.scatter("flower", out.grow.flower, [0.45, 0.85], [0.18, 0.32], 0.6, 0);
+  rim = !!biome.open;
+  plant.scatter("tree", Math.round(out.grow.tree * biome.tree), [0.75, 1.2], [2.5, 3.9], 1.7, 1.55);
+  rim = false;
+  plant.scatter("rock", Math.round(out.grow.rock * biome.rock), [0.8, 1.4], [0.35, 0.56], 1.3, 1.55);
+  plant.scatter("undergrowth", Math.round(out.grow.undergrowth * biome.undergrowth), [0.75, 1.5], [0.26, 0.46], 0.85, 0);
+  plant.scatter("flower", Math.round(out.grow.flower * biome.flower), [0.45, 0.85], [0.18, 0.32], 0.6, 0);
   // Cinturón de pinos por fuera de la cerca, más lejos del lado de la cámara.
   const { rng } = plant;
   // Ni en la calle ni en el agua que siguen fuera del mapa.
@@ -89,7 +96,7 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   const far = { ...map, streams: map.streams.map((s) => longerStream(s, area)) };
   const wet = far.streams.flatMap((s) => new Stream(s).samples(2).map((p) => ({ x: p.x, z: p.z, r: s.width / 2 + 1.4 })));
   const paved = (x: number, z: number) => out.bare.some((r) => (Math.abs(x) > w / 2 && Math.abs(r.x) + r.w / 2 > w / 2 - 2 && Math.abs(z - r.z) < r.d / 2 + 0.8) || (Math.abs(z - centerZ) > d / 2 && Math.abs(r.z - centerZ) + r.d / 2 > d / 2 - 2 && Math.abs(x - r.x) < r.w / 2 + 0.8));
-  const pine = (x: number, z: number) => { if (!dry(x, z, 1.5) || paved(x, z) || wet.some((p) => Math.hypot(p.x - x, p.z - z) < p.r)) return; if (rng() > 0.2) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
+  const pine = (x: number, z: number) => { if (!dry(x, z, 1.5) || paved(x, z) || wet.some((p) => Math.hypot(p.x - x, p.z - z) < p.r)) return; if (rng() < biome.belt) plant.add("pine", x + rng() - 0.5, z + rng() - 0.5, 1 + rng() * 0.3, 1, 3.6 + rng() * 1.3); };
   for (const off of [2.2, 5.4, 9.2, 13.4]) {
     for (let x = -w / 2 - off; x <= w / 2 + off; x += 3.7) { pine(x, north - off); pine(x, south + off + 3.2); }
     for (let z = north; z <= south + off; z += 3.7) { pine(w / 2 + off + 3.2, z); pine(-w / 2 - off, z); }

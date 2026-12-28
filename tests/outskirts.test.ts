@@ -14,6 +14,8 @@ import { canExtinguish } from "../src/game/extinguishers";
 import { LANDMARK_FURNITURE } from "../src/game/sites/landmarks";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { CareBook, CareLife } from "../src/game/sites/care";
+import { isGames } from "../src/game/sites/gamesHouse";
+import { isUpper } from "../src/game/sites/upstairs";
 import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/tokens";
 import { wildReach } from "../src/game/wildPlaces";
@@ -56,7 +58,7 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
       for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(walls, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
       expect(level.doors!.some((d) => d.to === wing)).toBe(true);
       // La puerta de una propiedad: existe, se alcanza y se sale sin chocar.
-      for (const d of hall.doors!.slice(1)) { expect(d.to!.startsWith("casa-") || ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
+      for (const d of hall.doors!.slice(1)) { expect(d.to!.startsWith("casa-") || isUpper(d.to) || isGames(d.to) || ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
     }
   });
   it("cada encargo y cada secreto tienen dueño, y todo se dibuja", () => {

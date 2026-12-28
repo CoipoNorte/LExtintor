@@ -1,3 +1,4 @@
+import { hasBus } from "@/game/sites/wayfinding";
 import { useState } from "react";
 import { STATIONS } from "@/game/arcade/metro";
 import type { ScenarioId } from "@/game/scenarios";
@@ -8,28 +9,29 @@ import { useEscape } from "./Menu";
 /** Plano general: el mar arriba, al oeste; la cordillera abajo, al este. Mismo orden que mapa-ciudad.png. */
 interface Place { id: ScenarioId; name: string; x: number; y: number; color: string; about: string }
 const PLACES: readonly Place[] = [
-  { id: "playa", name: "Playa", x: 83, y: 20, color: "#2f8fae", about: "Caleta, faro y roqueríos. Se cuida la marea y a quien vive en ella." },
+  { id: "playa", name: "Playa", x: 83, y: 20, color: "#2f8fae", about: "Sierra que llega al mar: caleta, faro y roqueríos. Se cuida la marea y a quien vive en ella." },
   { id: "represa", name: "Represa", x: 83, y: 40, color: "#5f8a3f", about: "Cajón del Puelche: lago, molinos y un prado que renace." },
-  { id: "gasolinera", name: "Gasolinera", x: 17, y: 40, color: "#d0342f", about: "Surtidores, taller y minimarket. Ni una chispa cerca de la manguera." },
+  { id: "gasolinera", name: "Gasolinera", x: 17, y: 40, color: "#d0342f", about: "Sierra de espinos y estero flaco. Surtidores, taller y minimarket. Ni una chispa cerca de la manguera." },
   { id: "centro", name: "Centro", x: 50, y: 40, color: "#5d5a78", about: "El Edificio X, la Compañía 19, la 33 y casi todas las tiendas." },
-  { id: "servidores", name: "Centro de datos", x: 17, y: 66, color: "#4f7fae", about: "Pasillos fríos y cables calientes. Se ventila y se ordena." },
-  { id: "laboratorio", name: "Laboratorio", x: 50, y: 64, color: "#6a55b8", about: "Química, conejos libres y los errores de Nube Oscura en vitrina." },
-  { id: "cocina", name: "Restaurante", x: 83, y: 61, color: "#c9473a", about: "Aceite, hornos y buena mesa. Para el sartén, extintor K." },
-  { id: "fundidora", name: "Fundidora", x: 83, y: 82, color: "#c25a3c", about: "Metal líquido: nunca agua. Traje completo y extintor D." },
+  { id: "servidores", name: "Centro de datos", x: 17, y: 66, color: "#4f7fae", about: "Sierra seca: los equipos se beben el agua. Pasillos fríos y cables calientes. Se ventila y se ordena." },
+  { id: "laboratorio", name: "Laboratorio", x: 50, y: 64, color: "#6a55b8", about: "Prado abierto. Química, conejos libres y los errores de Nube Oscura en vitrina." },
+  { id: "cocina", name: "Restaurante", x: 83, y: 61, color: "#c9473a", about: "Prado de pasto y buena agua. Aceite, hornos y buena mesa. Para el sartén, extintor K." },
+  { id: "fundidora", name: "Fundidora", x: 83, y: 82, color: "#c25a3c", about: "Casi un desierto. Metal líquido: nunca agua. Traje completo y extintor D." },
   { id: "forest", name: "Forestal", x: 50, y: 92, color: "#4f8a45", about: "Campamento, senderos y práctica para incendios grandes." },
   { id: "reserva", name: "Reserva", x: 83, y: 104, color: "#2f7f5f", about: "Araucarias milenarias. Aquí se planta para dentro de mil años." },
 ];
 const spot = (id: string) => PLACES.find((p) => p.id === id)!;
 const RING = [...STATIONS, STATIONS[0]].map(({ id }) => { const { x, y } = spot(id); return `${x},${y}`; }).join(" ");
 /** Los buses que salen de la ciudad: a la costa, al cajón y a la Reserva. */
-const BUSES = [[[50, 40], [66, 32], [66, 20], [83, 20]], [[66, 32], [83, 40]], [[66, 32], [66, 104], [83, 104]]];
+const BUSES = [["gasolinera", "centro", "servidores", "fundidora"].map((id) => [spot(id).x, spot(id).y]), [[50, 40], [66, 32], [66, 20], [83, 20]], [[66, 32], [83, 40]], [[66, 32], [66, 104], [83, 104]]];
 
 /** Cómo se llega de una zona a otra. */
 export function wayTo(from: string | null, to: string): string {
   if (from === to) return "Estás aquí.";
   const a = STATIONS.findIndex((s) => s.id === from), b = STATIONS.findIndex((s) => s.id === to);
+  if (b < 0 && a >= 0 && !hasBus(from as ScenarioId)) return "Aquí no pasa el bus: ve en Metro al Centro y tómalo allí.";
   if (b < 0) return "Se llega en bus: busca la flecha azul y la parada.";
-  if (a < 0) return "Toma el bus azul; desde aquí llega a todas las zonas.";
+  if (a < 0) return hasBus(to as ScenarioId) ? "Toma el bus en la parada: te deja allí mismo." : "Toma el bus hasta el Centro y sigue en Metro.";
   const hops = (b - a + STATIONS.length) % STATIONS.length;
   return `Metro, ${hops} ${hops === 1 ? "estación" : "estaciones"}: sigue la flecha roja con la M.`;
 }
