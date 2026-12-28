@@ -25,7 +25,7 @@ import { tuneOf } from "./babble";
 import { DayClock, SkyGradient, daylightAt, type SkyClock } from "./dayLight";
 import { Gaze } from "./juice";
 import { ScenePlayer } from "./scenes";
-import { flatName, isFlat } from "./arcade/flat";
+import { flatName, isFlat, MOVIES } from "./arcade/flat";
 import { playOf, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
 import { Flight, type FlightKind } from "./flight";
@@ -586,7 +586,7 @@ const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], S
   "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
   "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
   Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee", "cocoa"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
-  "Doña Clave": ["piano"], "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["jumper", "retro"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
+  "Doña Clave": ["piano"], "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["brawl", "dune", "saber", "chase", "braid", "jumper"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -4669,6 +4669,14 @@ export class GameEngine {
   }
   // ------------------------------------------------------ la Casa de Juegos
   /** Todos los minijuegos en un solo menú: primero el estante, después la página. */
+  /** La cartelera: qué película se vive hoy. */
+  private showBill() {
+    const { best } = this.quests.save, won = (id: string) => { const n = best[id] === undefined ? 0 : medal(id, best[id]!); return n ? ` · ${MEDALS[n]}` : ""; };
+    this.openScenarioDialogue(null, "Cartelera", "Hoy la película la haces tú. Con medalla de plata, te llevas el traje.", [
+      ...[...Object.keys(MOVIES) as Array<keyof typeof MOVIES>, "jumper" as const].map((id) => ({ id: `brew:${id}`, label: `${flatName(id)}${won(id)}` })), { id: "close", label: "Solo vine por las cabritas" },
+    ]);
+    this.scenarioDialogue!.role = "Cine Halo";
+  }
   private browseGames(path: string, npc: GameNpc) {
     const [shelf, arg] = path.split(":"), { best } = this.quests.save;
     const won = (id: string) => best[id] === undefined ? 0 : medal(id, best[id]!);
@@ -6450,6 +6458,8 @@ export class GameEngine {
     const coins = medal * 3;
     this.coins.add(coins);
     if (this.scenarioId) { this.scenarioPoints += points; this.saveScenarioProgress(); } else this.score += points * 10;
+    const prize = medal > 1 && game in MOVIES ? findSuit(MOVIES[game as keyof typeof MOVIES]) : undefined;
+    if (prize && !wardrobe.owned.has(prize.id)) { wardrobe.gain(prize.id); this.redress(); this.callbacks.onToast(`Traje de película: «${prize.label}», ya puesto.`, "good"); }
     this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
   }
   private shopOptions(name: string): ScenarioDialogueOption[] {
@@ -6649,6 +6659,7 @@ export class GameEngine {
     if (!item) return;
     const rack = suit?.rack ?? null;
     if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
+    else if (rack === "cine") { show(rack, `${item.note} Lo regala su película en el Cine Halo, con medalla de plata.`); return; }
     else if (rack === "brigada") { show(rack, `${item.note} Este se gana: pregunta por la brigada en cada zona, o por la Tía Rayuela en la Casa de Juegos.`); return; }
     else if (!this.coins.spend(item.price)) { show(rack, `Te faltan ${coinsText(item.price - this.coins.left)}. ${COIN_HOW}`); return; }
     else { wardrobe.gain(item.id); audio.sfx("clear", 0.5); this.burstConfetti(this.player.x, 1, this.player.z, 24); }
@@ -12348,7 +12359,7 @@ export class GameEngine {
         if (!play) continue;
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
-        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => (play.game === "coffee" || play.game === "matcha" ? this.brewMenu() : this.playArcade(play.game)) });
+        if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => (item.kind === "bigscreen" && item.play === "jumper" ? this.showBill() : play.game === "coffee" || play.game === "matcha" ? this.brewMenu() : this.playArcade(play.game)) });
       }
     }
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {

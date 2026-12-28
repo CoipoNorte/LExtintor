@@ -38,7 +38,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   venda: { id: "venda", one: "venda", many: "vendas", from: "el Hospital", holders: ["Doctora Matico"], color: "#5fb09a", how: "Llevar botiquines en la ruta de emergencia." },
   estrella: { id: "estrella", one: "estrellita", many: "estrellitas", from: "el Colegio", holders: ["Profe Tiza"], color: "#f2b52f", how: "Cálculo relámpago e inglés." },
   sello: { id: "sello", one: "sello", many: "sellos", from: "la Biblioteca", holders: ["Señorita Tomo"], color: "#a0522f", how: "La sopa de letras." },
-  entrada: { id: "entrada", one: "entrada", many: "entradas", from: "el Cine", holders: ["Palomita"], color: "#d9437a", how: "Las semillas al viento." },
+  entrada: { id: "entrada", one: "entrada", many: "entradas", from: "el Cine", holders: ["Palomita"], color: "#d9437a", how: "Las películas de la cartelera y las semillas al viento." },
   llave: { id: "llave", one: "llavecita", many: "llavecitas", from: "el Edificio Mirador", holders: ["Don Cerrojo"], color: "#b98a2f", how: "Jugar a las escondidas." },
   silbato: { id: "silbato", one: "silbato", many: "silbatos", from: "la Compañía 33", holders: ["Capitán Arrayán"], color: "#2f8f5f", how: "Captura la bandera y el encuentro semanal." },
   clavo: { id: "clavo", one: "clavito", many: "clavitos", from: "la Mueblería", holders: ["Maestro Roble"], color: "#8a6a4a", how: "Encajar una mudanza perfecta." },

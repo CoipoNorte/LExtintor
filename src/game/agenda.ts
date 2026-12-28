@@ -31,7 +31,7 @@ export const PLAYS: ReadonlyArray<readonly [game: string, zone: ScenarioId, wing
   ["cafe", "centro", "cafeteria", "la Cafetería"], ["burger", "centro", "burger", "la Hamburguesería"], ["dogs", "centro", "burger", "la Hamburguesería"], ["pairs", "centro", "lavanderia", "la Lavandería"],
   ["sweets", "centro", "joyeria", "la Joyería"], ["pet", "centro", "tecno", "Electrónica"], ["bridge", "centro", "ciber", "el Cibercafé"], ["lanes", "centro", "hospital", "el Hospital"],
   ["hide", "centro", "residencial", "el Edificio Mirador"], ["sums", "centro", "colegio", "el Colegio"], ["english", "centro", "colegio", "el Colegio"], ["words", "centro", "biblioteca", "la Biblioteca"],
-  ["pantry", "centro", "supermercado", "el Supermercado"], ["sushi", "centro", "grulla", "Casa Grulla"], ["bento", "centro", "grulla", "Casa Grulla"], ["jumper", "centro", "cine", "el Cine Halo"],
+  ["pantry", "centro", "supermercado", "el Supermercado"], ["sushi", "centro", "grulla", "Casa Grulla"], ["bento", "centro", "grulla", "Casa Grulla"], ["jumper", "centro", "cine", "el Cine Halo"], ["brawl", "centro", "cine", "el Cine Halo"], ["dune", "centro", "cine", "el Cine Halo"], ["saber", "centro", "cine", "el Cine Halo"], ["chase", "centro", "cine", "el Cine Halo"], ["braid", "centro", "cine", "el Cine Halo"],
   ["piano", "gasolinera", "corchea", "la Casa de Música"], ["dig", "playa", "museo", "el Museo de la Marea"], ["tides", "playa", "rescate", "Rescate Marino"],
   ["blocks", "centro", "muebleria", "la Mueblería"], ["flag", "centro", "bomberos33", "la Compañía 33"], ["gym", "centro", "gimnasio", "el Gimnasio"], ["swim", "centro", "gimnasio", "la piscina del Gimnasio"],
 ];

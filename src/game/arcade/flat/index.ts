@@ -2,6 +2,7 @@ import { type Flat } from "./base";
 import { Beat, Bridge, FlagRun, Hide, Pantry, Serve } from "./busy";
 import { Dig, Tides, Volley } from "./beach";
 import { Blocks, english, Pairs, Pet, Quiz, sums, Sweets, Words } from "./puzzle";
+import { Braid, Brawl, Chase, Dune, Saber } from "./movies";
 import { Dash, Lanes, Side } from "./run";
 import { type Talk, talkOfWeek } from "./talks";
 
@@ -36,10 +37,18 @@ export const FLAT = {
   talk33: { name: "Encuentro de compañías", make: () => talk(talkOfWeek("33")), token: "silbato", marks: [6, 18, 30] },
   dig: { name: "Arqueología de arena", make: () => new Dig(), token: "perla", marks: [30, 70, 120] },
   tides: { name: "Rescate en la marea", make: () => new Tides(), token: "perla", marks: [25, 60, 95] },
-  volley: { name: "Vóley en la arena", make: () => new Volley(), token: "perla", marks: [20, 45, 75] },
+  volley: { name: "Vóley en la arena", make: () => new Volley(), token: "perla", marks: [25, 45, 75] },
   tour: { name: "Excursión: lo que no se hace", make: () => talk(talkOfWeek("nube")), token: "circuito", marks: [6, 18, 30] },
+  // La cartelera del Cine Halo.
+  brawl: { name: "Los Reunidos", make: () => new Brawl(), token: "entrada", marks: [15, 40, 62] },
+  dune: { name: "Arenas de canela", make: () => new Dune(), token: "entrada", marks: [25, 55, 90] },
+  saber: { name: "Guerra de linternas", make: () => new Saber(), token: "entrada", marks: [15, 40, 85] },
+  chase: { name: "Pudúpolis: persecución", make: () => new Chase(), token: "entrada", marks: [20, 60, 100] },
+  braid: { name: "La trenza infinita", make: () => new Braid(), token: "entrada", marks: [35, 70, 110] },
 } as const satisfies Record<string, { name: string; make: () => Flat; token: string; marks: readonly [number, number, number] }>;
 export type FlatId = keyof typeof FLAT;
+/** Las películas y el traje que da cada una con plata. */
+export const MOVIES = { brawl: "reunido", dune: "dunas", saber: "linterna", chase: "patrulla", braid: "torre" } as const satisfies Partial<Record<FlatId, string>>;
 export const FLAT_IDS = Object.keys(FLAT) as FlatId[];
 export const isFlat = (id: string): id is FlatId => id in FLAT;
 export const flatName = (id: FlatId) => id === "talk19" ? `Charla: ${talkOfWeek("19").title}` : id === "talk33" ? `Encuentro: ${talkOfWeek("33").title}` : FLAT[id].name;

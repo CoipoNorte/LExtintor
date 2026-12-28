@@ -101,6 +101,11 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   dig: { group: "tap", modes: TAP, how: "Toca la arena para quitar capas. Lo que ya asoma no se golpea." },
   tides: { group: "tap", modes: TAP, how: "Toca la basura, deja pasar a los animales y libera a quien venga enredado." },
   volley: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar." },
+  brawl: { group: "move", modes: FLY, tall: true, how: "Palanca: andar, y abajo para cubrirse. Botones: golpe y salto." },
+  dune: { group: "move", modes: FLY, tall: true, how: "La palanca hunde y levanta al gusano. Botón: rugido." },
+  saber: { group: "move", modes: FLY, tall: true, how: "La palanca pone tu luz arriba, al medio o abajo. Para y golpea." },
+  chase: { group: "move", modes: FLY, tall: true, how: "La palanca acelera y esquiva. Botón: sirena." },
+  braid: { group: "move", modes: FLY, tall: true, how: "Mantén el botón para trepar y muévete con la palanca. Con viento, suelta." },
   tour: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
 };
 /**
@@ -119,6 +124,7 @@ export const GRIPS: Readonly<Partial<Record<PlayId, Grip>>> = {
   jumper: { hands: "stick", icon: "jump" }, sonic: { hands: "stick", icon: "jump" }, volley: { hands: "stick", icon: "jump" },
   castle: { hands: "stick", icon: "spray", jump: true }, slug: { hands: "stick", icon: "foam", jump: true },
   bridge: { hands: "stick", icon: "tub" }, flag: { hands: "stick", icon: "boost" },
+  brawl: { hands: "stick", icon: "fist", jump: true }, dune: { hands: "stick", icon: "cry" }, saber: { hands: "stick", icon: "saber" }, chase: { hands: "stick", icon: "siren" }, braid: { hands: "stick", icon: "up" },
   blocks: { hands: "swipe", icon: "roll" }, lanes: { hands: "swipe", icon: "jump" },
   crane: { hands: "slide", icon: "down" },
   falcon: { hands: "drag" }, pingpong: { hands: "drag" },

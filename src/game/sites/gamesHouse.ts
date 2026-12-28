@@ -21,6 +21,7 @@ export const isGames = (wing?: string | null) => wing === GAMES_WING || wing ===
 /** Los estantes: todo lo que se puede jugar, ordenado por lo que apetece. */
 export const SHELVES: ReadonlyArray<{ id: string; label: string; games: readonly ArcadeId[] }> = [
   { id: "maquinas", label: "Máquinas y carreras", games: ["kart", "dash", "sonic", "castle", "slug", "jumper", "lanes", "bridge", "maze", "retro", "canoe"] },
+  { id: "cine", label: "Películas del Cine Halo", games: ["brawl", "dune", "saber", "chase", "braid"] },
   { id: "cabeza", label: "Mesa y cabeza", games: ["blocks", "sweets", "pairs", "words", "sums", "english", "pet", "pantry", "piano", "sort"] },
   { id: "cocina", label: "Cocina y barra", games: ["pans", "rush", "hood", "pizza", "tray", "frenzy", "chop", "stack", "cafe", "burger", "sushi", "bento", "coffee", "matcha"] },
   { id: "oficios", label: "Oficios de la brigada", games: ["spill", "fuel", "unload", "dress", "powder", "cast", "crane", "forge", "wires", "breakers", "air", "thermal", "tires", "wash"] },
