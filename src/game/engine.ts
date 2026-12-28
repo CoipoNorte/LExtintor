@@ -104,6 +104,8 @@ import { LolaMap, mapMarks, type MapMark } from "./worldMap";
 import { DECOR, findDecor, findPaper, home, PAPERS, soldBy, HOME_FLOORS, HOME_LUX, HOME_LUX_UP, HOME_MAIN, isEntry, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
 import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
 import { DecorGrid, magnet } from "./homeDecorator";
+import { plantFeet, treadHeight } from "./footing";
+import { KitchenService, SEATS, TABLES } from "./sites/kitchenService";
 import { HOME_GUEST_SPOT, HOME_PLANS, homeGuest, turned } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
@@ -115,7 +117,7 @@ import { faunaKind, type FaunaKind } from "./chileFauna";
 import { buildFloraSign, FloraBook, type FloraId, floraKind } from "./nativeFlora";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { buildAndes, dimAndes } from "./andes";
-import { liftAt, setRelief, standAt, terrain, withRelief } from "./look/relief";
+import { liftAt, seat, setRelief, sink, standAt, terrain, withRelief } from "./look/relief";
 import { AncientSky } from "./ancientSky";
 import { nookAt, type FolkTheme } from "./folkMusic";
 import { CoinBag, fireCoins, paysCoins } from "./casino";
@@ -1437,6 +1439,7 @@ export class GameEngine {
     this.traffic?.dispose();
     this.traffic = null;
     this.lounge = null;
+    this.service?.dispose(); this.service = null;
     this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null; this.winding = null; this.actor?.rest();
     this.care?.dispose();
     this.incidents?.dispose(); this.incidents = null;
@@ -1707,7 +1710,7 @@ export class GameEngine {
       dressPiece(g, item.kind, from);
       // Lo que se extiende en el suelo va por encima de la última losa del camino.
       if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
-      this.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree");
+      this.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree", item.kind);
     }
     const plot = scenario && place === "camp" ? level.furniture.find((f) => f.id === "forest-home") : undefined;
     if (plot) { this.house = new HomeHouse(b, plot, home.fixed); g.add(this.house.group); }
@@ -3676,9 +3679,29 @@ export class GameEngine {
   }
 
   /** Todo lo añadido desde `from` es un mismo elemento: si tapa, se transparenta entero. */
-  private markElement(from: number, tree = false) {
+  private markElement(from: number, tree = false, kind?: string) {
     const id = `${from}`;
-    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) { o.userData.element = id; o.userData.tree = tree; } });
+    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) { o.userData.element = id; o.userData.tree = tree; o.userData.kind = kind; } });
+  }
+
+  /** En la ladera, a qué altura se asienta cada pieza: toda ella a la misma. */
+  private seatPieces(): ((mesh: THREE.Mesh) => number | null) | null {
+    const { relief } = this.level;
+    if (!relief) return null;
+    const boxes = new Map<string, THREE.Box3>(), seats = new Map<string, number | null>();
+    const boxOf = (mesh: THREE.Mesh) => { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); return mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld); };
+    this.levelGroup.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.userData.dynamic || o.userData.element === undefined) return;
+      const box = boxes.get(o.userData.element);
+      if (box) box.union(boxOf(o)); else boxes.set(o.userData.element, boxOf(o));
+    });
+    return (mesh) => {
+      const { element, kind, paint } = mesh.userData;
+      if (paint !== undefined || element !== undefined && !kind) return null;
+      if (element === undefined) return seat(relief, boxOf(mesh));
+      if (!seats.has(element)) seats.set(element, seat(relief, boxes.get(element)!, kind));
+      return seats.get(element)!;
+    };
   }
 
   /** Bake every static office mesh into one vertex-coloured batch. */
@@ -3687,6 +3710,7 @@ export class GameEngine {
     const solid: THREE.Mesh[] = [];
     const originals: THREE.Mesh[] = [];
     const translucent = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const seats = this.seatPieces();
     this.levelGroup.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.dynamic) return;
       const material = object.material as THREE.Material;
@@ -3694,6 +3718,8 @@ export class GameEngine {
       else {
         const geometry = copyGeometry(object.geometry);
         geometry.applyMatrix4(object.matrixWorld);
+        const at = seats?.(object);
+        if (at != null) sink(this.level.relief!, geometry.attributes.position, at);
         geometry.deleteAttribute("uv");
         const list = translucent.get(material) ?? [];
         list.push(geometry);
@@ -3734,6 +3760,10 @@ export class GameEngine {
     for (const [key, list] of plots) {
       const merged = mergeSolid(list);
       if (!merged) continue;
+      if (seats && !key.startsWith("paint")) {
+        let v = 0;
+        for (const mesh of list) { const { count } = mesh.geometry.attributes.position, at = seats(mesh); if (at != null) sink(this.level.relief!, merged.attributes.position as THREE.BufferAttribute, at, v, count); v += count; }
+      }
       merged.computeBoundingSphere();
       const paint = /^paint(\d)/.exec(key);
       const mesh = new THREE.Mesh(merged, paint ? painted : material);
@@ -4061,6 +4091,7 @@ export class GameEngine {
         this.npcs.push(npc);
       }
       if (this.shut) return;
+      if (this.level.wing === "cocina") this.openKitchen();
       const spots = this.level.npcSpots;
       const count = Math.min(def.maxRabbits, site.visitors.length);
       for (let i = 0; i < count; i++) this.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));
@@ -4710,6 +4741,24 @@ export class GameEngine {
   /** Descanso en marcha: se corta al moverse o si hay trabajo. */
   // ------------------------------------------------ comer y ser atendido
   /** Lo que se está comiendo: se ve en las patas y pierde un trozo por bocado. */
+  /** El servicio del restaurante: cocina, pase, sala y mesas. */
+  private service: KitchenService | null = null;
+  private openKitchen() {
+    TABLES.forEach(({ name, job, look, lines }, i) => {
+      const { x, z, y, facing } = SEATS[i];
+      const npc = this.makeNpc({ id: `diner-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0 }, look);
+      Object.assign(npc, { job, lines, y, facing });
+      this.npcs.push(npc);
+    });
+    this.service = new KitchenService({
+      group: this.levelGroup, builder: this.builder, find: (name) => this.npcs.find((n) => n.name === name),
+      path: (from, to) => this.nav?.path(from, to) ?? null,
+      say: (name, text) => { const npc = this.npcs.find((n) => n.name === name); if (npc && Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < 8) this.murmur(npc, text); },
+      sound: (name, x, z) => { const near = this.hearing(x, z, 8); if (near > 0.05) { if (name === "bell") audio.office("bowl", near * 0.5); else audio.sfx(name, near * 0.35); } },
+      steam: (x, y, z) => this.puffs.spawn(x + rand(-0.06, 0.06), y, z + rand(-0.06, 0.06), rand(-0.05, 0.05), 0.4, rand(-0.05, 0.05), 1, 0xffffff, 0.07, 0.24, 0.35),
+    });
+  }
+  private get kitchenCalm() { return this.fires.length === 0 && !this.scenarioWaveActive && !this.scenarioTimedOut; }
   private meal: Meal | null = null;
   private mealFocus = 0;
   /** Quien sirve, mientras trabaja y mientras espera la opinión. */
@@ -9005,12 +9054,13 @@ export class GameEngine {
 
   /** Última cámara que dibujó: sirve para repetir el mismo fotograma. */
   private lastShot: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
+  private readonly bodies = [this.levelGroup, this.actorsGroup];
   private draw(scene: THREE.Scene, camera: THREE.Camera) {
-    withRelief(scene === this.scene, () => this.paint(scene, camera));
+    withRelief(scene === this.scene, () => this.paint(scene, camera), this.bodies);
     this.lastShot = { scene, camera };
   }
   private redraw() {
-    if (this.lastShot && !this.warming) { const { scene, camera } = this.lastShot; withRelief(scene === this.scene, () => this.paint(scene, camera)); }
+    if (this.lastShot && !this.warming) { const { scene, camera } = this.lastShot; withRelief(scene === this.scene, () => this.paint(scene, camera), this.bodies); }
   }
   private finish!: Finish;
   private ambience: Ambience = defaultAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
@@ -9047,6 +9097,13 @@ export class GameEngine {
   /** Suelo de verdad en ese punto: puentes, troncos o cero. */
   private floorAt(x: number, z: number): number {
     return this.surfaces ? Math.max(this.surfaces.height(x, z), this.surfaces.log(x, z)) : 0;
+  }
+
+  /** Suelo bajo cada pie, contado desde los pies de quien camina: puentes, troncos y ladera. */
+  private readonly footing = { base: 0, height: (x: number, z: number) => this.floorAt(x, z) + (this.level.relief ? liftAt(x, z) - this.footing.base : 0) };
+  private plant(rig: { root: THREE.Object3D; body: THREE.Object3D; footL: THREE.Object3D; footR: THREE.Object3D }) {
+    this.footing.base = liftAt(rig.root.position.x, rig.root.position.z);
+    plantFeet(rig, this.footing);
   }
 
   /** Salto de un arroyo en marcha. */
@@ -10493,6 +10550,9 @@ export class GameEngine {
       t,
       dt
     );
+    // Cada pie, a la altura de lo que pisa: puentes, rampas y peldaños.
+    if (this.climbY > 0) { const s = this.level.stairs; plantFeet(this.rig, { height: (x, z) => Math.abs(z - s.z) < 0.75 ? treadHeight(x - s.x) : this.climbY, steps: true }); }
+    else if (this.grounded && !this.leap && (this.stepY > 0.01 || this.level.relief) && !free && !this.office?.lift) this.plant(this.rig);
     if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
     // Quien juega mira a quien le habla, o a lo que tiene a mano.
@@ -10712,6 +10772,10 @@ export class GameEngine {
       else if (mark) npc.facing = mark.facing;
       else if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
+      } else if (this.service?.owns(npc.name) && !talking) {
+        // El trabajo decide hacia dónde mira; a la mesa, siempre al plato.
+      } else if (TABLES.some((o) => o.name === npc.name)) {
+        npc.facing = SEATS[TABLES.findIndex((o) => o.name === npc.name)].facing;
       } else if (talking || greet || npc === this.safeTalk || npc === this.waking?.npc || this.attends(npc)) {
         npc.facing = this.angleLerp(npc.facing, talking ? this.talkAngle(npc, this.player) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
@@ -10729,13 +10793,16 @@ export class GameEngine {
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
-      const action = npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const duty = this.service?.owns(npc.name) && (!talking || npc.y) ? this.service.act(npc.name) : undefined;
+      const action = duty ? duty : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 3.4 ? this.player : null, dt);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
-      if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
+      if (this.service?.owns(npc.name) && !(talking && !npc.y)) this.service.pose(npc.name, npc);
+      else if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       if (posing !== null) this.photoCall!.apply(npc, npc.rig, t);
+      if (this.surfaces && !npc.y && (ground > 0.01 || this.level.relief)) this.plant(npc.rig);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
       if (running && npc.rig.gait > 0.25 && Math.floor(npc.rig.phase / Math.PI) !== stride) {
         this.footstep(npc.x, npc.z, 0.45 * this.hearing(npc.x, npc.z, STEP_HEARING));
@@ -11604,6 +11671,7 @@ export class GameEngine {
   }
 
   private updateNpcs(dt: number) {
+    this.service?.update(dt, this.kitchenCalm, (name) => this.dialogueNpc?.name === name && this.scenarioDialogue !== null || this.server?.npc.name === name);
     this.updateHabits(dt);
     this.crowd?.update(dt);
     if (this.meeting && (this.meeting.left -= dt) <= 0) {
@@ -11625,6 +11693,8 @@ export class GameEngine {
         // Conejo del centro seguro: pasea tranquilo, pero se queda quieto al hablar.
         if (npc.role === "zorro") {
           // Se mueve por su cuenta (foxAlly.ts).
+        } else if (this.service?.owns(npc.name) && npc !== this.buddy) {
+          // Está de servicio, o a la mesa (kitchenService.ts).
         } else if (this.field.leads(npc)) {
           // Lleva la otra punta de la camilla (fieldwork.ts).
         } else if (npc === this.buddy && !talking && !this.camp?.active && !this.scenarioWaveActive) {

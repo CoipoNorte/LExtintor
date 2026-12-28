@@ -13,7 +13,7 @@ import type { SitePlan } from "./siteLife";
  */
 export const DAM_RELIEF: Relief = {
   knots: [[-104, 24], [-66, 6], [-9, 6], [2, 3], [26, 3], [42, 0]],
-  cliff: { z: -24, rise: 5, ramp: [-31, -23], slope: 11 }, wave: 1.5,
+  cliff: { z: -22.4, rise: 5, ramp: [-40, -24], slope: 11 }, wave: 1.5,
 };
 type Piece = OutPiece;
 const lamp = (x: number, z: number, i: number): Piece => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3 }];
@@ -47,7 +47,7 @@ export const DAM_OUT: Outskirts = {
   pieces: [
     // --- La presa, la roca a sus lados y la central al pie
     ["dam", 8, -22.2, 32, 1.6, 5.7], ["powerhouse", -11, -17, 9, 3.6, 4.6, { fire: "C", name: "tablero de la central" }],
-    ...[[-19.6, 0], [-12, 1], [27.6, 2], [34.8, 0], [42, 1], [49, 2]].map(([x, v]): Piece => ["cliff", x, -22.4, 7.4, 1.8, 5.6, { variant: v }]),
+    ...[[-27, 2], [-19.6, 0], [-12, 1], [27.6, 2], [34.8, 0], [42, 1], [49, 2]].map(([x, v]): Piece => ["cliff", x, -22.4, 7.4, 1.8, 5.6, { variant: v }]),
     ["pylon", 22, -14.4, 2, 2, 8.4], ["pylon", 47, -8, 2, 2, 8.4], ["pylon", 47, 50, 2, 2, 8.4], ["transformer", 28, -14.6, 2.6, 1.6, 2, { fire: "C", name: "transformador sin mantención" }],
     ["drums", -17.6, -13.8, 1.3, 0.9, 1, { variant: 1, fire: "B", name: "aceite de turbina" }], ["menuboard", 1.6, -14.4, 1.4, 0.4, 1.45], ["crate", 31.4, -10.8, 1, 0.9, 0.8, { fire: "A", name: "cajas de la empresa" }],
     // --- El parque eólico

@@ -44,6 +44,9 @@ export const KITCHEN_OUT: Outskirts = withShops<Outskirts>({
     ["home", -36, 35, 4.6, 3.4, 3.4, { variant: 2 }], ["home", -20.6, 40.4, 4.6, 3.4, 3.4, { variant: 0 }], ["home", 13.4, 43, 4.6, 3.4, 3.4, { variant: 2 }],
     ["crate", 11.4, 33.4, 1, 0.9, 0.8, { fire: "A", name: "cajas de fruta" }], ["dumpster", -23.4, 28, 2, 1.1, 1.15, { fire: "A", name: "contenedor del barrio" }], ["panel", -39, 41.6, 1, 0.5, 1.6, { fire: "C", name: "farol estropeado" }],
     ["motorbike", 20.4, 35, 1.8, 0.7, 1.1, { fire: "B", name: "moto mal aparcada" }], ["fruittree", -44, 44, 1, 1, 2.7, { variant: 1 }], ["fruittree", -49, 38, 1, 1, 2.7, { variant: 0 }], ["blanket", -44, 30, 2.2, 1.9, 0.1, { variant: 1 }],
+    // --- Mueblería de feria y plaza de ejercicio
+    ["market", 6, 32.4, 2.6, 1.3, 2.3, { variant: 1, fire: "A", name: "puesto de muebles" }],
+    ["stretchbar", -40.6, 25.4, 2.4, 1.2, 1.6], ["treadmill", -44.2, 25.6, 0.8, 1.7, 1.2], ["weights", -47.6, 25.4, 1.6, 0.55, 0.9], ["seat", -50.4, 25.2, 1.6, 0.6, 0.8],
     // --- Huertas
     ["greenhouse", -33, -8, 4.4, 2.8, 2.5], ["greenhouse", -39, -15.4, 4.4, 2.8, 2.5, { variant: 1 }], ["compost", -26.6, -6.4, 2.1, 1.1, 1.1],
     ["carrots", -30, 7, 5, 1.4, 0.4], ["carrots", -30, 11, 5, 1.4, 0.4], ["carrots", -38, 9, 5, 1.4, 0.4], ["scarecrow", -34.2, 13.6, 0.7, 0.5, 1.8],
@@ -65,6 +68,22 @@ export const KITCHEN_OUT: Outskirts = withShops<Outskirts>({
   ],
   grow: { tree: 160, rock: 34, undergrowth: 580, flower: 840 },
   folk: [
+    { name: "Ensamble", job: "Muebles de feria", x: 6, z: 34.4, look: look({ species: "beaver", fur: "#9a6b46", light: "#f0d8b6", mark: "#5f3f28", eyes: "happy", brows: 0, girth: 1.1, outfit: "apron", cloth: "#4f7f8e", trim: "#fff6e4", head: "cap", headColor: "#e0a63a" }), lines: [
+      "¡Muebles sin clavos a la vista y sin cuentos! El cuento lo pongo yo, gratis.",
+      "Esta mesa fue puerta. Antes fue barco. Está cansada de viajar: llévatela a casa.",
+      "Los de Nube Oscura venden repisas que se caen de miedo. Las mías se quedan.",
+      "Madera vieja y barniz al agua: menos humo si algún día algo sale mal.",
+      "¿Un mueble delante de la salida? No te lo vendo. Bueno, te lo vendo y voy a moverlo.",
+      "Mido dos veces y corto una. La silla de tres patas fue un martes.",
+    ] },
+    { name: "Zancada", job: "Entrena en la plaza", x: -42.4, z: 27.4, look: look({ species: "dog", fur: "#d8b48a", light: "#fff3e0", mark: "#8a5f3c", marking: "blaze", eyes: "round", outfit: "shirt", cloth: "#2f8f8a", trim: "#f0c419", head: "bandana", headColor: "#f0c419", tempo: 1.4, bounce: 1.3 }), lines: [
+      "Dos vueltas a la plaza y un lomito. Sin lomito no hay tercera vuelta.",
+      "Estira antes, bebe agua siempre. Agua. Lo del envase brillante, para la vitrina.",
+      "Los bomberos levantan camillas con las piernas. Hoy practicamos con una calabaza.",
+      "Con humo en el aire no se corre: se entra, se cierra y se estira en el living.",
+      "¡Esa postura! ¡Esa espalda! ¡Esa…! Ah, era una estatua. Muy buena postura.",
+      "La plaza es gratis y no cierra. Risco Alto preguntó dónde estaba la caja.",
+    ] },
     { name: "Salmuera", job: "Pescadora de la Caleta", x: 25.6, z: 40.6, roams: true, look: look({ species: "bear", fur: "#5f6f80", light: "#dfe6ea", mark: "#44505c", eyes: "stern", brows: 0, girth: 1.16, height: 1.05, outfit: "stripes", cloth: "#2f5f8a", trim: "#fffaf0", head: "beanie", headColor: "#d9573f", gear: ["scarf"], tempo: 0.8, bounce: 0.7 }), lines: [
       "Pesco y suelto. A los peces ya los conozco a todos. A uno le debo dinero.",
       "Una sola freidora vaciada en el desagüe y el río brilla una semana. No es un brillo bonito.",
@@ -172,6 +191,8 @@ export const KITCHEN_HABITS = {
   "Castaña": [["sniff", "Leña seca. Pan. Un zorro con prisa."], ["lookout", "Sin humo. Buen día."], ["listen", "Un caracol. A toda velocidad."], ["stretch"]],
   "Merienda": [["sing", "¡UVAS! ¡A LA RICA UVA!", "¡Repollos con garantía!"], ["count", "Tres metros. Bien. Aquí no pasa el fuego."], ["wave"], ["taste", "Solo una. Control de calidad."]],
   "Cucharón": [["nap", "Zzz… tapa puesta… zzz…", "Zzz…"], ["warm"], ["think", "Le faltaba sal. En 1987."], ["nod"]],
+  "Ensamble": [["count", "Cuatro patas. Bien. La cuarta es la importante."], ["dust"], ["think", "¿Y si fuera repisa?"], ["sing", "♪ Lija, lija, lijita… ♪"]],
+  "Zancada": [["stretch", "¡Y uno! ¡Y dos! ¡Y descanso!"], ["hop"], ["dance"], ["count", "Vuelta nueve. O dos."]],
   "Pepino": [["hop", "¡Bombero chef! ¡Chef bombero!"], ["taste", "Mmm. Pan con pan."], ["salute", "¡Sartén vigilada, jefe!"], ["dance"]],
 } as const;
 export const KITCHEN_HAUNTS = {

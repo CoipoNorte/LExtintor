@@ -11,11 +11,12 @@ export const SNACKS = {
   sopaipilla: { name: "sopaipilla", crumb: 0xe39a3c }, completo: { name: "completo", crumb: 0xe8b45c }, churro: { name: "churro", crumb: 0xd9964a }, empanada: { name: "empanada", crumb: 0xe0a458 },
   algodon: { name: "algodón de azúcar", crumb: 0xf5a8c8 }, choclo: { name: "choclo asado", crumb: 0xf2c53d }, brocheta: { name: "brocheta", crumb: 0xc9683a }, pizza: { name: "porción de pizza", crumb: 0xf2c53d },
   helado: { name: "helado", crumb: 0xf7c1d4 }, rollo: { name: "rollo de verduras", crumb: 0xffffff }, manzana: { name: "manzana", crumb: 0xf6e7b8 }, tostada: { name: "tostada con mermelada", crumb: 0xd98a3a },
+  lomito: { name: "lomito a lo pobre", crumb: 0xb5623a }, pastel: { name: "pastel de choclo", crumb: 0xf2c53d }, leche: { name: "leche asada", crumb: 0xf3dca0 },
   galleta: { name: "galleta", crumb: 0xd79a55 }, queso: { name: "queso", crumb: 0xf7c948 }, zanahoria: { name: "zanahoria", crumb: 0xee8434 }, paleta: { name: "paleta helada", crumb: 0xe2483f }, cabritas: { name: "cabritas", crumb: 0xfff1c4 },
   cafe: { name: "café", crumb: 0x6b4330, drink: true }, te: { name: "té", crumb: 0xc98a3a, drink: true }, jugo: { name: "jugo", crumb: 0xf59a2e, drink: true }, chocolate: { name: "chocolate caliente", crumb: 0x6e3f28, drink: true }, cazuela: { name: "cazuela", crumb: 0xe0a040, drink: true },
 } as const;
 export type SnackId = keyof typeof SNACKS;
-const HOT = new Set<SnackId>(["cafe", "te", "chocolate", "cazuela", "empanada", "choclo", "sopaipilla", "pizza"]);
+const HOT = new Set<SnackId>(["lomito", "pastel", "cafe", "te", "chocolate", "cazuela", "empanada", "choclo", "sopaipilla", "pizza"]);
 const Q = Math.PI / 2;
 
 interface Piece { parts: THREE.Group[]; group: THREE.Group; dispose: () => void }
@@ -48,6 +49,17 @@ export function buildSnack(id: SnackId, shadows = false): Piece {
   };
   switch (id) {
     case "sopaipilla": disc(0.19, 0.05, "#d9882e", "#f0ad4c", ["#c93a2c", "#5f9a4e", "#c93a2c"]); break;
+    case "lomito":
+      // En plato llano: carne, papas fritas, cebolla y huevo encima.
+      put(group, rod(0.2, 0.13, 0.03, 24), "#ffffff", 0, -0.02); put(group, rod(0.15, 0.15, 0.008, 24), "#e9e2d4", 0, -0.003);
+      parts.forEach((p, i) => { const x = -0.075 + i * 0.05; put(p, new THREE.BoxGeometry(0.052, 0.045, 0.15), i % 2 ? "#8a4a2c" : "#7a3f26", x, 0.03, 0.03); put(p, rod(0.03, 0.03, 0.012, 10), "#fffdf6", x, 0.06, 0.03 + (i % 2) * 0.02); for (let k = 0; k < 4; k++) put(p, new THREE.BoxGeometry(0.018, 0.018, 0.085), k % 2 ? "#f3c55a" : "#e8b13e", x + (k % 2) * 0.02 - 0.01, 0.02 + k * 0.014, -0.09, 0.2 * k, k * 0.8); if (i === 1 || i === 2) put(p, ball(0.024), "#f6a92e", x + (i === 1 ? 0.02 : -0.02), 0.068, 0.04).scale.y = 0.6; }); break;
+    case "pastel":
+      // En su paila de greda, dorado y con azúcar tostada.
+      put(group, rod(0.19, 0.15, 0.1, 24), "#8a4a2c", 0, 0); put(group, new THREE.TorusGeometry(0.185, 0.018, 8, 24), "#a55a36", 0, 0.05, 0, Q); for (const s of [-1, 1]) put(group, ball(0.035), "#a55a36", s * 0.21, 0.03); put(group, rod(0.165, 0.165, 0.01, 24), "#6e3b24", 0, 0.035);
+      parts.forEach((p, i) => { put(p, new THREE.CylinderGeometry(0.168, 0.168, 0.05, 8, 1, false, i * Q, Q), "#f0bd48", 0, 0.055); for (let k = 0; k < 3; k++) { const a = i * Q + 0.3 + k * 0.45, d = 0.07 + (k % 2) * 0.05; put(p, ball(0.024), k % 2 ? "#c9822e" : "#dd9a35", Math.sin(a) * d, 0.08, Math.cos(a) * d).scale.y = 0.35; } }); break;
+    case "leche":
+      put(group, rod(0.17, 0.11, 0.025, 24), "#cfe3e8", 0, -0.03); put(group, rod(0.13, 0.13, 0.012, 20), "#b8641f", 0, -0.012);
+      parts.forEach((p, i) => { put(p, new THREE.CylinderGeometry(0.095, 0.115, 0.09, 8, 1, false, i * Q, Q), "#f3dca0", 0, 0.04); put(p, new THREE.CylinderGeometry(0.097, 0.097, 0.014, 8, 1, false, i * Q, Q), "#a5541c", 0, 0.09); }); break;
     case "galleta": disc(0.15, 0.045, "#c98a45", "#dfa765", ["#5a3421", "#5a3421", "#5a3421"]); break;
     case "tostada": disc(0.18, 0.055, "#b97a3a", "#c2314a", ["#e86a80"]); break;
     case "manzana": parts.forEach((part, i) => put(part, new THREE.SphereGeometry(0.16, 8, 14, i * Q, Q), "#d9483b")); put(group, ball(0.075), "#f6e7b8"); put(group, rod(0.012, 0.012, 0.1, 6), "#6b4a30", 0, 0.19); put(group, ball(0.035), "#7fae55", 0.05, 0.2); break;
@@ -82,6 +94,7 @@ const HOLDS: Partial<Record<SnackId, Hold>> = {
   pizza: { half: 0.13, drop: 0.12, tip: [0, -0.18, 0], rest: 0.5, bite: 1.25, deep: 0.08 }, zanahoria: { half: 0.09, drop: 0.12, tip: [0, -0.18, 0], rest: 0.5, bite: 1.25, deep: 0.08 }, queso: { half: 0.13, drop: 0.08, tip: [0, -0.15, 0], rest: 0.4, bite: 1.2, deep: 0.08 },
   paleta: { half: 0.015, drop: -0.2, tip: [0, 0.1, -0.05], rest: 0, bite: -0.25, deep: 0.05 }, algodon: { half: 0.012, drop: -0.26, tip: [0, 0.06, -0.15], rest: 0, bite: -0.2, deep: 0.13 },
   helado: { half: 0.05, drop: -0.14, tip: [0, 0.14, -0.08], rest: 0, bite: -0.25, deep: 0.09 }, cabritas: { half: 0.115, drop: -0.08, tip: [0, 0.09, -0.12], rest: 0, bite: -0.3, deep: 0.13 },
+  lomito: { ...cupHold(0.19, 0.06), bite: -0.18 }, pastel: { ...cupHold(0.19, 0.08), bite: -0.18 }, leche: { ...cupHold(0.16, 0.09), bite: -0.18 },
   manzana: biteHold(0.15, 0.15, 0.02), sopaipilla: biteHold(0.18, 0.03, 0.12), galleta: biteHold(0.14, 0.03, 0.09), tostada: biteHold(0.17, 0.03, 0.12), choclo: { ...biteHold(0.24, 0.08), half: 0.25 }, brocheta: { ...biteHold(0.24, 0.06), half: 0.25 },
 };
 const holdOf = (id: SnackId): Hold => HOLDS[id] ?? biteHold(0.15, 0.09, 0.04);

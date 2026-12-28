@@ -15,6 +15,7 @@ export interface Relief {
   wave: number;
 }
 const KNOTS = 8;
+export const HOIST = 1000;
 const uniforms = {
   /** Altura de quien juega, encendido, onda y largo de la cuesta. */
   uRelief: { value: new THREE.Vector4() },
@@ -60,12 +61,35 @@ export function setRelief(relief: Relief | null | undefined) {
 /** Cada cuadro: dónde está quien juega. */
 export function standAt(x: number, z: number) { if (now) base = uniforms.uRelief.value.x = heightOf(now, x, z); }
 /** Solo el mapa tiene relieve: los minijuegos y los retratos, no. */
-export function withRelief(on: boolean, paint: () => void) {
+export function withRelief(on: boolean, paint: () => void, bodies: readonly THREE.Object3D[] = []) {
   uniforms.uRelief.value.y = on && now ? 1 : 0;
-  try { paint(); } finally { uniforms.uRelief.value.y = 0; }
+  if (on && now) for (const o of bodies) hoist(o, 3);
+  try { paint(); } finally { uniforms.uRelief.value.y = 0; settle(); }
 }
 
-/** Función `reliefAt( xz )` para cualquier sombreador. */
+/**
+ * Un cuerpo no se estira con la cuesta: se sube entero, según dónde pisa. Para
+ * que el sombreador no lo suba otra vez punto por punto, viaja marcado con una
+ * altura imposible que allí se descuenta.
+ */
+const lifted: Array<{ o: THREE.Object3D; y: number }> = [];
+const ONES = new THREE.Vector3(1, 1, 1);
+function hoist(o: THREE.Object3D, depth: number) {
+  if (!o.visible || !o.matrixAutoUpdate) return;
+  const { x, z } = o.position;
+  if (x || z) { lifted.push({ o, y: o.position.y }); o.position.y += HOIST + liftAt(x, z); return; }
+  // Un grupo en el origen solo reúne a otros: se mira dentro. Una malla en el origen es terreno.
+  if (depth && !(o instanceof THREE.Mesh) && !o.position.y && !o.rotation.x && !o.rotation.y && !o.rotation.z && o.scale.equals(ONES)) for (const child of o.children) hoist(child, depth - 1);
+}
+function settle() {
+  for (const { o, y } of lifted) {
+    const by = y - o.position.y;
+    o.position.y = y;
+    o.traverse((part) => { part.matrixWorld.elements[13] += by; });
+  }
+  lifted.length = 0;
+}
+/** Función `reliefAt( xz )` para cualquier sombreador; `reliefRise( mundo )`, para lo que puede tener cuerpo. */
 export const RELIEF_GLSL = /* glsl */ `
 #ifndef RELIEF
 float reliefAt( vec2 p ) { return 0.; }
@@ -78,7 +102,9 @@ float reliefAt( vec2 p ) {
   float w = mix( uRelief.w, .7, smoothstep( uCliff.z, uCliff.w, p.x ) );
   return h + uCliff.y * ( 1. - smoothstep( uCliff.x - w, uCliff.x + w, p.y ) ) - uRelief.x;
 }
-#endif`;
+#endif
+// Lo que tiene cuerpo llega ya subido entero, y se reconoce por venir de muy arriba.
+float reliefRise( vec3 p ) { return p.y > ${HOIST / 2}. ? -${HOIST}. : reliefAt( p.xz ); }`;
 const RAISE = /* glsl */ `#include <project_vertex>
   float reliefUp = 0.;
   if ( uRelief.y > .5 ) {
@@ -86,7 +112,7 @@ const RAISE = /* glsl */ `#include <project_vertex>
     #ifdef USE_INSTANCING
       reliefPos = instanceMatrix * reliefPos;
     #endif
-    reliefUp = reliefAt( ( modelMatrix * reliefPos ).xz );
+    reliefUp = reliefRise( ( modelMatrix * reliefPos ).xyz );
     mvPosition.xyz += ( viewMatrix * vec4( 0., reliefUp, 0., 0. ) ).xyz;
     gl_Position = projectionMatrix * mvPosition;
   }`;
@@ -100,7 +126,7 @@ export function raise(shader: { vertexShader: string; uniforms: Record<string, u
   if (!now) return;
   Object.assign(shader.uniforms, uniforms);
   let code = shader.vertexShader = `#define RELIEF\n${shader.vertexShader}`;
-  if (code.includes(SPRITE)) code = code.replace(SPRITE, `${SPRITE}\n  mvPosition.xyz += ( viewMatrix * vec4( 0., reliefAt( modelMatrix[ 3 ].xz ), 0., 0. ) ).xyz;`);
+  if (code.includes(SPRITE)) code = code.replace(SPRITE, `${SPRITE}\n  mvPosition.xyz += ( viewMatrix * vec4( 0., reliefRise( modelMatrix[ 3 ].xyz ), 0., 0. ) ).xyz;`);
   else if (code.includes("#include <project_vertex>")) code = code.replace("#include <project_vertex>", RAISE).replace("#include <worldpos_vertex>", SHADE);
   else return; // Los sombreadores propios ya llaman a `reliefAt`.
   shader.vertexShader = code.replace("#include <common>", `#include <common>\n${RELIEF_GLSL}`);
@@ -112,6 +138,7 @@ const moved = new THREE.Sphere();
 THREE.Frustum.prototype.intersectsSphere = function (sphere) {
   if (!now || uniforms.uRelief.value.y < 0.5) return inside.call(this, sphere);
   moved.copy(sphere);
+  if (sphere.center.y > HOIST / 2) { moved.center.y -= HOIST; return inside.call(this, moved); }
   moved.center.y += liftAt(sphere.center.x, sphere.center.z);
   // Una pieza grande cruza varias alturas; una pequeña, apenas.
   moved.radius += Math.min(high, sphere.radius * 0.8);
@@ -119,6 +146,24 @@ THREE.Frustum.prototype.intersectsSphere = function (sphere) {
 };
 
 const ROCK = new THREE.Color("#a3917a"), HILL = new THREE.Color("#7f9a58"), DRY = new THREE.Color("#b3a765"), LOW = new THREE.Color("#74935a");
+/** Lo que se tiende por el suelo sigue la ladera; lo demás se asienta entero. */
+const LAID = /^(bridge|ropebridge|logbridge|stream|path|rug|blanket|hop|dock|pier|jetty|crossing)/;
+/**
+ * Altura a la que se asienta una pieza fija, o nada si debe seguir la ladera.
+ * Lo grande se apoya por su lado bajo: la ladera le tapa la espalda, como a
+ * cualquier casa de cerro.
+ */
+export function seat(r: Relief, box: THREE.Box3, kind?: string): number | null {
+  if (kind && LAID.test(kind)) return null;
+  const w = box.max.x - box.min.x, d = box.max.z - box.min.z, [x, z] = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
+  if (!kind && (Math.max(w, d) > 3.2 || box.max.y - box.min.y < 0.25)) return null;
+  if (Math.max(w, d) < 2.4) return heightOf(r, x, z);
+  return Math.min(...[box.min.x, x, box.max.x].flatMap((a) => [box.min.z, z, box.max.z].map((b) => heightOf(r, a, b))));
+}
+/** Deja la geometría lista para que, al subirla punto por punto, quede entera a la altura `at`. */
+export function sink(r: Relief, position: { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number; setY(i: number, y: number): unknown }, at: number, from = 0, count = position.count) {
+  for (let i = from; i < from + count; i++) position.setY(i, position.getY(i) + at - heightOf(r, position.getX(i), position.getZ(i)));
+}
 /** Suelo del mapa en malla fina, teñido según la altura y lo empinado. */
 export function terrain(relief: Relief, half: number, north: number, south: number): THREE.Mesh {
   const [nx, nz] = [Math.ceil(half * 2 / 2.4), Math.ceil((south - north) / 0.9)];

@@ -90,6 +90,7 @@ export const DECOR: readonly Decor[] = [
   goods("Tuerca", "torre-neumaticos", "tirerack", "Estante de neumáticos", 25, [1.6, 0.6, 1.4]), goods("Tuerca", "silla-taller", "chair", "Silla de taller", 8, [0.5, 0.5, 0.5], 1),
   goods("Orégano", "mesa-pizza", "table", "Mesita de pizzería", 12, [1, 1, 0.5], 1), goods("Orégano", "caja-harina", "crate", "Caja de harina", 6, [0.9, 0.8, 0.7]),
   goods("Cromo", "alfombra-auto", "homerug", "Alfombra de pista", 20, [2.6, 1.8, 0.03], 8), goods("Cromo", "lampara-cromo", "lamp", "Lámpara cromada", 15, [0.45, 0.45, 1.25], 2),
+  goods("Ensamble", "mesa-feria", "table", "Mesa que fue barco", 14, [1.4, 1.4, 0.6], 1), goods("Ensamble", "estante-feria", "shelf", "Estante que no se cae", 12, [1.1, 0.4, 1.6]), goods("Ensamble", "sofa-feria", "sofa", "Sofá de feria", 22, [2, 0.9, 0.85]), goods("Ensamble", "silla-feria", "chair", "Silla de cuatro patas", 6, [0.5, 0.5, 0.5]), goods("Ensamble", "velador-feria", "nightstand", "Velador con cajón secreto", 9, [0.62, 0.55, 0.52]),
   goods("Señor Llavín", "maqueta", "propboard", "Maqueta de la ciudad", 30, [1.6, 0.6, 1.5]), goods("Cabo Pellín", "pizarra-19", "drillboard", "Plan de evacuación", 15, [1.6, 0.4, 1.6]),
 ];
 export const findDecor = (id: string) => DECOR.find((d) => d.id === id);

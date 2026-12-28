@@ -10,6 +10,18 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## 0.96: pies en cuestas y Restaurante (pedido del 27-12-2026)
+- [x] Los pies se apoyan en cuestas y escalones (jugador y vecinos)
+- [x] Restaurante: cocineros con oficio, platos excelentes, comedor vivo
+
+## 0.97 en adelante: Represa, tocar para moverse, ciudad señalizada (pedido del 27-12-2026)
+
+- [x] Represa: algunas secciones de subida deforman al personaje y al ambiente; revisar el mapa entero, que está raro.
+- [ ] Opción de moverse solo tocando la pantalla, sin joystick.
+- [ ] Más señalización hacia el Metro y hacia las paradas de buses, como una ciudad real interconectada.
+- [ ] Hacer más geniales todos los minijuegos.
+- [ ] Animaciones: más cuidadas y mejores.
+
 ## 0.95: juegos planos y decorar la casa (pedido del 27-12-2026)
 - [x] Repasar en imagen los juegos de pantalla plana y corregir lo que se vea mal
 - [x] Modo decorar: mover muebles a mano, con imán y rejilla
@@ -365,10 +377,10 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] 0.88 (contado en charlas y plazuelas) Los trabajadores comen helado de día en la heladería y comida rápida en el turno de noche.
 **Restaurante**
 - [x] Camiones que llegan desde la Gasolinera, con productos quemados, ahumados o contaminados.
-- [ ] Cocineros muy buenos que hacen lo que pueden; platos excelentes de sabor.
+- [x] Cocineros muy buenos que hacen lo que pueden; platos excelentes de sabor.
 - [x] Nube Oscura compró una parte: abarata la seguridad; focos en cocina, mesas y alrededores.
 - [x] 0.88 (contado en charlas y plazuelas) Los comensales lo toman como espectáculo («perfectamente normal»); la carga cae en Bomberos.
-- [ ] Alrededor: tiendas de muebles y parques con máquinas de ejercicio.
+- [x] Alrededor: tiendas de muebles y parques con máquinas de ejercicio.
 **Centro de datos**
 - [x] 0.88 (contado en charlas y plazuelas) Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
 - [x] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.

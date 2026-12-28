@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import "../src/game/scenarioLevel";
-import { heightOf } from "../src/game/look/relief";
+import * as THREE from "three";
+import { heightOf, seat, setRelief, sink, standAt, withRelief, HOIST } from "../src/game/look/relief";
 import { DAM_OUT, DAM_RELIEF } from "../src/game/sites/damWorld";
 
 const h = (x: number, z: number) => heightOf(DAM_RELIEF, x, z);
@@ -19,4 +20,19 @@ it("todos los senderos tienen una cuesta que se puede caminar", () => {
       expect(Math.abs(at((k + 1) / n) - at(k / n)) / (Math.hypot(b[0] - a[0], b[1] - a[1]) / n), JSON.stringify([a, b])).toBeLessThan(0.75);
     }
   }
+});
+
+it("un cuerpo sube entero y vuelve a su sitio después de dibujar", () => {
+  setRelief(DAM_RELIEF); standAt(-14, 50);
+  const actors = new THREE.Group(), body = new THREE.Group(), land = new THREE.Mesh(); actors.add(body, land); body.position.set(-34, 0.2, -30); actors.updateMatrixWorld(true);
+  withRelief(true, () => { actors.updateMatrixWorld(); expect(body.position.y).toBeCloseTo(HOIST + 0.2 + h(-34, -30) - h(-14, 50), 4); expect(land.position.y).toBe(0); }, [actors]);
+  expect([body.position.y, +body.matrixWorld.elements[13].toFixed(4)]).toEqual([0.2, 0.2]);
+  setRelief(null);
+});
+it("una casa en la ladera queda recta y sin aire debajo", () => {
+  const box = new THREE.Box3(new THREE.Vector3(18, 0, 36.4), new THREE.Vector3(23, 3, 40.4)), at = seat(DAM_RELIEF, box, "home")!, p = new THREE.BufferAttribute(new Float32Array([18, 0, 36.4, 23, 0, 40.4, 20, 3, 38]), 3);
+  sink(DAM_RELIEF, p, at);
+  const real = [0, 1, 2].map((i) => p.getY(i) + h(p.getX(i), p.getZ(i)));
+  expect(real[0]).toBeCloseTo(at, 4); expect(real[1]).toBeCloseTo(at, 4); expect(real[2]).toBeCloseTo(at + 3, 4);
+  for (const [x, z] of [[18, 36.4], [23, 40.4]]) expect(at).toBeLessThanOrEqual(h(x, z) + 1e-6);
 });

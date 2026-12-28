@@ -43,7 +43,7 @@ const PLACE = /* glsl */ `
   #ifdef USE_INSTANCING
     ambAt = instanceMatrix * ambAt;
   #endif
-  vAmb = ( modelMatrix * ambAt ).xyz; vAmbLocal = position; vLook = aLook;`;
+  vAmb = ( modelMatrix * ambAt ).xyz; if ( vAmb.y > 500. ) vAmb.y -= 1000.; vAmbLocal = position; vLook = aLook;`;
 // Los personajes llevan el ruido pegado al cuerpo; el mapa, al mundo.
 const HEAD = /* glsl */ `
 ${VARY}

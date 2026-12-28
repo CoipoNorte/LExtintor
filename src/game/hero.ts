@@ -193,6 +193,8 @@ export interface HeroRig {
   arm: THREE.Object3D;
   nozzleTip: THREE.Object3D;
   armL: THREE.Object3D;
+  footL: THREE.Object3D;
+  footR: THREE.Object3D;
   /** Pata izquierda y espalda, para llevar otras cosas. */
   hand: THREE.Object3D;
   back: THREE.Object3D;
@@ -330,7 +332,7 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
     paws: [new THREE.Vector3(0, -0.185, 0.01), new THREE.Vector3(0, -0.185, 0.01)],
     gear: kit.show,
     bones: rig.tail,
-    loose: false,
+    loose: false, footL: rig.footL, footR: rig.footR,
     marker,
     setExtinguisher: kit.setExtinguisher,
     animate: (pose, t, dt) => {

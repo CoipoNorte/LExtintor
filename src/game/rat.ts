@@ -75,7 +75,7 @@ void main() {
   vec3 transformed = position;
   #include <morphtarget_vertex>
   vec4 world = modelMatrix * vec4( transformed + normal * uThick, 1. );
-  world.y += reliefAt( world.xz );
+  world.y += reliefRise( world.xyz );
   vec4 at = viewMatrix * world;
   gl_Position = projectionMatrix * at;
   // Detrás de todo el cuerpo: solo asoma lo que sobresale de la silueta.
