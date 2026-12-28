@@ -308,6 +308,13 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       )}
+      {activity.ladder && (
+        <div className="act-ladder" role="img" aria-label={activity.ladder.next ?? "Medallas"}>
+          <i><b style={{ width: `${activity.ladder.now * 100}%` }} />{activity.ladder.best !== null && <em style={{ left: `${activity.ladder.best * 100}%` }} title="Tu mejor marca" />}</i>
+          {activity.ladder.steps.map((at, k) => <span key={at} className={cn(`is-${k + 1}`, activity.ladder!.got > k && "is-won")} style={{ left: `${at * 100}%` }} />)}
+          <small>{activity.ladder.next}</small>
+        </div>
+      )}
       <button type="button" className="hud-btn act-top" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       {activity.pad && activity.leave && <button type="button" className="hud-btn act-exit" onClick={controls.onLeave} aria-label={activity.leave}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       {activity.pad && <PadButtons buttons={activity.pad} isTouch={isTouch} onChoose={controls.onChoose} />}

@@ -195,6 +195,14 @@ export abstract class Arcade {
     };
   }
 
+  /** Un peldaño de medalla: confeti delante de la cámara y su aviso. */
+  praise(text: string, level: number) {
+    if (this.over) return;
+    this.note(text, true, 1.6);
+    const ahead = new THREE.Vector3(0, 0.1, -1).applyQuaternion(this.camera.quaternion).multiplyScalar(5).add(this.camera.position);
+    this.burst(ahead.x, ahead.y, ahead.z, [["#d08a4e", "#fff3ea"], ["#d5dde4", "#ffffff"], ["#ffd24a", "#fff3c4", "#f08a8a"]][level - 1], 10 + level * 12, 1.6, 0.05, 3);
+    this.host.bell(); this.host.sfx("pickup", 0.5); this.host.buzz(level === 3 ? [12, 40, 24] : 14);
+  }
   /** Aviso corto que se quita solo. */
   protected note(text: string, good = true, seconds = 1.3) {
     this.result = { text, tone: good ? "good" : "soft" };

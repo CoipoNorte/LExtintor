@@ -65,6 +65,8 @@ export interface ActivityHud {
   pad?: PadButtonHud[] | null;
   /** Pedidos en espera: lo que llevan y cuánto les queda, de 0 a 1. */
   orders?: Array<{ name: string; foods: Array<"lettuce" | "tomato" | "meat" | "bread">; left: number }>;
+  /** Escalera de medallas del minijuego. */
+  ladder?: { now: number; best: number | null; got: number; steps: number[]; next: string | null } | null;
   /** De 0 a 1: barro pegado a la pantalla. */
   mud?: number;
   /** Otros botones de la partida. */

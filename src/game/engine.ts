@@ -110,6 +110,7 @@ import { isHome } from "./sites/homes";
 import { readWays, wayGoals, wayName, type WayTo } from "./sites/wayfinding";
 import { ARRIVAL, type Beat, BRIEFING, CAPTAIN, DEBRIEF, reach, STATION } from "./story";
 import { TapWalk } from "./tapWalk";
+import { Ladder, tallyOf } from "./arcade/ladder";
 import { type Sitter, sittersOf } from "./sites/sitters";
 import { HOME_GUEST_SPOT, HOME_PLANS, homeGuest, turned } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
@@ -5617,6 +5618,8 @@ export class GameEngine {
     if (!this.scenarioId) return;
     this.flight = null;
     Object.assign(this.player, gateFront(this.scenarioId) ?? this.level.playerStart, { facing: 0, vx: 0, vz: 0 });
+    // Al salir a la calle, algo absurdo suele estar pasando.
+    this.gagWait = 3;
     this.updateCamera(0, true);
     if (!zoneSeen(this.scenarioId)) this.startIntro();
     this.emitHud();
@@ -6984,6 +6987,7 @@ export class GameEngine {
     this.steerGame(game, dt);
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
     for (let i = 0; i < steps; i++) game.update(dt / steps);
+    if (!game.over && this.ladder?.game === game) { const won = this.ladder.steps.step(tallyOf(game)); if (won) game.praise(won.text, won.level); }
     if (game.again) this.playArcade(game.id, this.subject, true);
   }
 
@@ -7012,11 +7016,17 @@ export class GameEngine {
     return this.inMeadow ? "meadow" : "forest";
   }
 
+  private ladder: { game: Arcade; steps: Ladder } | null = null;
+  private ladderHud(game: Arcade) {
+    if (this.ladder?.game !== game) this.ladder = { game, steps: new Ladder(game.id, this.quests.save.best[game.id]) };
+    return this.ladder.steps;
+  }
   /** El minijuego, con flechas en pantalla si se mueve algo y una línea de cómo se juega al empezar. */
   private arcadeHud(game: Arcade) {
     const hud = game.hud(), { group, tall, how } = GAME_CONTROLS[game.id];
     const free = !hud.stick && !hud.twin && !hud.dual && !hud.split && !game.over;
-    return { ...hud, hint: hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
+    const ladder = this.ladderHud(game), tally = tallyOf(game);
+    return { ...hud, ladder: game.over || tally === null ? null : ladder.hud(), hint: (game.over && tally !== null ? ladder.almost(tally) : null) ?? hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
   }
   /** Suma a las teclas y la palanca el control que se eligió para este minijuego. */
   private steerGame({ id, input }: Arcade, dt: number) {

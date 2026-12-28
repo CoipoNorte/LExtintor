@@ -17,14 +17,14 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 ## 0.97 en adelante: Represa, tocar para moverse, ciudad señalizada (pedido del 27-12-2026)
 
 - [x] Represa: algunas secciones de subida deforman al personaje y al ambiente; revisar el mapa entero, que está raro.
-- [ ] **Primero (entrega en horas):** interiores más hermosos, decorados y poblados en Centro de Datos, Gasolinera, Restaurante y los demás niveles.
+- [x] **Primero (entrega en horas):** interiores más hermosos, decorados y poblados en Centro de Datos, Gasolinera, Restaurante y los demás niveles.
 - [x] **Primero:** las casas de los vecinos de los alrededores se pueden visitar por dentro: varios cuartos y pisos, en casas y edificios.
 - [x] **Segundo:** guías a modo de tutorial. Si nunca se ha jugado, primero el Tutorial. Al terminarlo empieza la historia: sentados en la sala de conferencias de la Estación 19; somos novatos contratados por la empresa emergente de bomberos a petición del ayuntamiento, por la demanda creciente de focos en ciudad y bosques desde que llegó Nube Oscura, que no sigue ninguna regulación. Nos nombran las zonas asignadas (niveles). Estamos en el Centro, y la primera tarea es el Edificio X, instalación logística de Nube Oscura donde quieren vender un extintor multipropósito y cada día hay focos en la oficina: recorrerlo y solucionarlo, y luego:
   - Al acabar la primera vuelta del Edificio X nos liberan en el Centro: podemos ir a ayudar a donde queramos, pero de momento nos encomiendan familiarizarnos con el Forestal.
   - Nos recuerdan que hay que atender todos los sectores (niveles) constantemente y capacitarnos para incendios forestales grandes.
 - [x] Opción de moverse solo tocando la pantalla, sin joystick.
 - [x] Más señalización hacia el Metro y hacia las paradas de buses, como una ciudad real interconectada.
-- [ ] Hacer más geniales todos los minijuegos.
+- [x] (0.98) Hacer más geniales todos los minijuegos.
 - [ ] Animaciones: más cuidadas y mejores.
 
 ## 0.95: juegos planos y decorar la casa (pedido del 27-12-2026)
@@ -51,7 +51,7 @@ Conceptos pedidos, con su nombre correcto. Primero se audita qué existe; despu�
 - [x] 0.93 Audio procedural (Web Audio API): voces tipo animalese, foley por capas, pasos dinámicos según el suelo, campanillas pentatónicas, cama ambiental acústica y acogedora
 - [x] 0.93 Jugabilidad: acción según el contexto, imán al interactuar, burbuja de interacción
 - [x] Modo decorar la casa: mover muebles a mano, con imán y rejilla (0.95.0)
-- [ ] IK de pies en cuestas y escalones
+- [x] IK de pies en cuestas y escalones
 - [x] 0.93 Interfaz: UI diegética, curvas con rebote (easeOutBack), texto de máquina de escribir
 - [x] 0.93 Mundo: día y noche en tiempo real, cielo en degradado, luciérnagas, faroles, bucle acogedor (cozy loop)
 
@@ -363,7 +363,8 @@ Regla: mar al oeste (-z), Andes al este (+z). El cerro va entre la Playa y la Co
 Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situaciones absurdas en plena escena seria y chistes ocasionales. Todo original.
 - [x] 0.87 Gags que ocurren solos entre vecinos, al fondo, sin parar el juego.
 - [x] 0.87 Gag en la entrada al Edificio X: a veces la puerta tarda y hay choque.
-- [ ] Gags dentro de las escenas: llegada a cada zona y finales.
+- [x] (0.98) Gags al llegar a cada zona en Metro o bus.
+- [ ] Gags dentro de las escenas finales.
 - [x] 0.87 Al esperar, el personaje se entretiene con ocurrencias.
 - [x] 0.88 Chistes ocasionales al fallar y al insistir con lo mismo.
 
@@ -390,7 +391,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] 0.88 (contado en charlas y plazuelas) Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
 - [x] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.
 - [x] 0.88 (contado en charlas y plazuelas) La hidroeléctrica se hizo para alimentarlo: contarlo en ambos mapas.
-- [ ] Ratos libres en cafetería y gelatería; matcha, café, computación y dulces.
+- [x] (0.98: rincones de café, juegos, música y descanso en la sala) Ratos libres en cafetería y gelatería; matcha, café, computación y dulces.
 - [x] Residencias de empleados, universidad y colegio de Nube Oscura: estudios caros, sueldos bajos.
 **Gasolinera**
 - [x] Multinacional con convenio con Nube Oscura: gasolina en el piso, mala inyección, mecánicos que no saben.
@@ -433,8 +434,8 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] Muchos minijuegos tienen controles que no funcionan: revisarlos uno a uno con teclado, ratón, táctil y mando.
 - [x] Botones en pantalla para cada acción de cada minijuego, y cambiar el control donde haya una forma mejor de jugar.
 - [x] Prueba automática: con cada tipo de control, cada minijuego responde y puede terminarse.
-- [ ] Guerra de agua: quedarse quieto no termina la partida (los rivales mojan poco); la prueba ya fallaba en la 0.90.
-- [ ] Vapor de la cocina en discos de borde duro (Sartenes, Hora punta) y charco a cuadros en «Contén el derrame».
+- [x] Guerra de agua: quedarse quieto no termina la partida (los rivales mojan poco); la prueba ya fallaba en la 0.90.
+- [x] Vapor de la cocina en discos de borde duro (Sartenes, Hora punta) y charco a cuadros en «Contén el derrame».
 - [x] Interacciones vacías: listar las que solo muestran texto y darles gesto, objeto y resultado.
 
 ### Metro y piano (pedido del 27-12-2026, durante la 0.91)
@@ -456,13 +457,13 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 ## Pedido del 27-12-2026 (noche, 8): mapa de la ciudad
 - [x] Plano completo con Metro, bus, ríos, calles y locales: `mapa-ciudad.png` (posiciones reales dentro de cada mapa; la colocación entre mapas se deduce de ríos y calles).
 - [x] (0.84) Metro en anillo sin cruces y bus de vuelta desde la playa a los siete mapas.
-- [ ] Llevar ese plano al juego (mapa general) y usarlo como regla al construir: ríos de sur a norte, mar al norte.
+- [x] (0.98) Llevar ese plano al juego (mapa general) y usarlo como regla al construir: ríos de sur a norte, mar al norte.
 
 ## Pedido del 27-12-2026 (noche, 7): el cerro sobre la playa
-- [ ] La playa, abajo, a nivel del mar; se sube un cerro río arriba (alturas de verdad: alto y bajo).
-- [ ] A media ladera: energía eólica y un prado donde el barrio intenta hacer algo bonito por el medio ambiente.
-- [ ] Arriba: hidroeléctrica de Nube Oscura, con su represa, que forma un lago.
-- [ ] Actividades en las orillas («costas») del lago.
+- [x] La playa, abajo, a nivel del mar; se sube un cerro río arriba (alturas de verdad: alto y bajo).
+- [x] A media ladera: energía eólica y un prado donde el barrio intenta hacer algo bonito por el medio ambiente.
+- [x] Arriba: hidroeléctrica de Nube Oscura, con su represa, que forma un lago.
+- [x] Actividades en las orillas («costas») del lago.
 
 ## Pedido del 27-12-2026 (noche, 6): puestos, comida, animaciones y piano
 - [x] (0.84) Alguien atiende cada puesto: se interactúa hablando con esa persona.
@@ -495,7 +496,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] (0.83) Papel tapiz como opción en las paredes.
 - [ ] (0.83: separación automática por elemento; medido Forestal 22→0 y Laboratorio 3→0; faltan Centro, Gasolinera y un camión de la Fundidora) Elementos gráficos que se solapan y parpadean: encontrarlos en todos los mapas y separarlos.
 - [x] (ya estaba: boca en [12,8; 13,4], comprobada con captura) Metro en el Laboratorio, para llegar desde el Centro y los demás mapas.
-- [ ] Interconectar las zonas entre sí (Metro, bus y caminos).
+- [x] Interconectar las zonas entre sí (Metro, bus y caminos).
 - [ ] (0.83: arranque de 39 a 20 s en desarrollo) Juego optimizado y profesional: medir y aligerar.
 - [x] (0.83) Icono nuevo (favicon) e imágenes de instalación al día.
 - [x] (0.83) El icono, como imagen de carga mientras arranca el juego.

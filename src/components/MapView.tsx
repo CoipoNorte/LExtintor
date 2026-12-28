@@ -7,6 +7,7 @@ import { FolkFace, GROUP_COLOR, KeyFace, MapGlyph } from "./MapGlyph";
 import { mapItems, nameless, type MapItem, type MapLayer } from "./mapItems";
 import { useEscape } from "./Menu";
 import Minimap from "./Minimap";
+import CityMap from "./CityMap";
 
 /** Centro y aumento, en unidades del plano (200 de ancho). */
 interface MapWindow { x: number; y: number; z: number }
@@ -38,7 +39,8 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
   onClose: () => void; onPicnic: (id: string) => void;
   onGuide: (spot: { name: string; x: number; z: number } | null) => void;
 }) {
-  useEscape(true, onClose);
+  const [city, setCity] = useState(false);
+  useEscape(!city, onClose);
   const { width, depth } = level;
   const k = 200 / width;
   const [W, H] = [200 + EDGE * 2, depth * k + EDGE * 2];
@@ -169,6 +171,7 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
 
   return (
     <div className="map-screen overlay-in" role="dialog" aria-modal="true" aria-label={title}>
+      {city && <CityMap here={hud.scenario?.id ?? null} onClose={() => setCity(false)} />}
       <div ref={box} className="map-window" data-map tabIndex={0} role="group" aria-label="Mapa: arrastra para moverlo, pellizca o usa la rueda para acercar, toca un sitio para saber qué es"
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
         <Minimap hud={hud} level={level} heroColor={heroColor} expanded items={items} chosen={chosen?.key} spot={picked?.spot} view={{ x: seen.x, y: seen.y, w: area.w / px, h: area.h / px, px }} />
@@ -190,6 +193,7 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
         <button type="button" className="map-round" aria-label="Alejar" disabled={seen.z <= 1.001} onClick={() => press(1 / STEP)}>−</button>
         <button type="button" className="map-round" aria-label="Ir a donde estoy" onClick={() => { setPicked(null); go({ x: hud.playerX, z: hud.playerZ }); }}><LocateIcon className="h-5 w-5" /></button>
         <button type="button" className="map-round is-word" aria-label="Ver todo el mapa" onClick={() => setView(fit({ x: 100, y: H / 2, z: 1 }))}>Todo</button>
+        {hud.scenario && <button type="button" className="map-round is-word" onClick={() => setCity(true)}>Ciudad</button>}
       </div>
 
       {listing && (
