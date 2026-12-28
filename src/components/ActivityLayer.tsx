@@ -12,7 +12,8 @@ export interface ActivityControls {
   onPoint: (x: number, y: number) => void;
   /** Joystick de pantalla, de −1 a 1 y con «arriba» positivo. */
   onStick: (x: number, y: number) => void;
-  onAction: () => void;
+  /** Pulsar y soltar el botón principal: también vale mantenerlo. */
+  onAction: (down: boolean) => void;
   onLeave: () => void;
   onChoose: (id: string) => void;
   /** Tocar un comentario: lo completa o lo quita, sin jugar. */
@@ -128,6 +129,42 @@ function SideList({ row, onChoose }: { row: Row; onChoose: (id: string) => void 
           </Fragment>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Botón principal: responde al apretar, y sigue mientras no se suelte. */
+function HoldButton({ label, hotkey, onHold }: { label: string; hotkey: string | null; onHold: (down: boolean) => void }) {
+  const down = useRef(false), hold = useRef(onHold);
+  useEffect(() => { hold.current = onHold; }, [onHold]);
+  const set = (on: boolean) => { if (down.current === on) return; down.current = on; hold.current(on); };
+  // Si el botón desaparece apretado, no se queda pulsado.
+  useEffect(() => () => { if (down.current) hold.current(false); }, []);
+  return (
+    <button
+      type="button" className="act-btn is-main" data-testid="activity-action"
+      onPointerDown={(event) => { if (event.button !== 0) return; event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); navigator.vibrate?.(8); set(true); }}
+      onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onContextMenu={(event) => event.preventDefault()}
+      onClick={(event) => { if (event.detail === 0) { set(true); set(false); } }}
+    >{label}{hotkey && <kbd>{hotkey}</kbd>}</button>
+  );
+}
+
+/** Flechas en pantalla para lo que se mueve: con el dedo, con el ratón y a la vez que el botón. */
+const WAYS = [["left", "Izquierda", -1, 0, "M15 5l-7 7 7 7"], ["right", "Derecha", 1, 0, "M9 5l7 7-7 7"], ["up", "Arriba", 0, 1, "M5 15l7-7 7 7"], ["down", "Abajo", 0, -1, "M5 9l7 7 7-7"]] as const;
+function Arrows({ cross, onStick }: { cross: boolean; onStick: (x: number, y: number) => void }) {
+  const held = useRef(new Map<number, readonly [number, number]>());
+  const send = () => { let x = 0, y = 0; for (const [dx, dy] of held.current.values()) { x += dx; y += dy; } onStick(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); };
+  const free = (id: number) => { if (held.current.delete(id)) send(); };
+  return (
+    <div className={cn("act-ways", cross && "is-cross")} role="group" aria-label="Mover">
+      {WAYS.slice(0, cross ? 4 : 2).map(([id, label, x, y, path]) => (
+        <button
+          key={id} type="button" className={`is-${id}`} aria-label={label} data-testid={`way-${id}`}
+          onPointerDown={(event) => { if (event.button !== 0) return; event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); held.current.set(event.pointerId, [x, y]); send(); }}
+          onPointerUp={(event) => free(event.pointerId)} onPointerCancel={(event) => free(event.pointerId)} onContextMenu={(event) => event.preventDefault()}
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg></button>
+      ))}
     </div>
   );
 }
@@ -276,6 +313,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       {activity.pad && <PadButtons buttons={activity.pad} isTouch={isTouch} onChoose={controls.onChoose} />}
       {caption && firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
       {activity.choices?.filter((row) => row.items.length > MANY).map((row) => <SideList key={row.label} row={row} onChoose={controls.onChoose} />)}
+      {activity.dirs && <Arrows cross={activity.dirs === "xy"} onStick={onStick} />}
       <div className="act-low">
         {caption && !firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
         {result && <p key={result.text} className={cn("act-result", result.tone === "good" && "is-good")} role="status">{result.text}</p>}
@@ -295,7 +333,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         <div className="act-buttons">
           {activity.leave && !activity.pad && <button type="button" className="act-btn" onClick={controls.onLeave}>{activity.leave}</button>}
           {activity.extras?.map(({ id, label }) => <button key={id} type="button" className="act-btn" onClick={() => controls.onChoose(id)}>{label}{bindings.pad && !isTouch && " · RB"}</button>)}
-          {activity.action && <button type="button" className="act-btn is-main" onClick={controls.onAction}>{activity.action}</button>}
+          {activity.action && <HoldButton label={activity.action} hotkey={isTouch ? null : actLabel()} onHold={controls.onAction} />}
         </div>
       </div>
     </div>

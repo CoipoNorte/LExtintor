@@ -199,5 +199,6 @@ export class StarDraw extends Arcade {
     this.finish(`${this.done} constelaciones, ${this.points} puntos.${record && this.points ? " ¡Récord del observatorio!" : ""}`, this.points >= 50);
     this.tell(this.host.pal?.name ?? "Cometa", this.points >= 50 ? pick(["El cielo entero, y sin salirte de la línea.", "Voy a ponerle tu nombre a una. A una de las buenas."]) : "Las estrellas no se van. Bueno, de día sí. ¿Otra vez?");
   }
+  protected action() { return "Unir estrella"; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Figuras", value: String(this.done) }, { label: "Puntos", value: String(this.points) }]; }
 }

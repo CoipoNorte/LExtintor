@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { pour } from "./pouring";
 import type { ActivityHud } from "../campActivities";
 import { createHero, type HeroRig } from "../hero";
 import type { FurnitureDef, FurnitureKind } from "../level";
@@ -133,6 +134,8 @@ export class SuitUp extends SmelterGame {
 }
 
 // ------------------------------------------------------------ colada perfecta
+/** Pico de la cuchara de colada. */
+const LADLE = new THREE.Vector3(0.94, 0.56, 0);
 export const POURING = { molds: 7, rate: 0.62, lag: 0.16, band: 0.13 } as const;
 export interface MoldGoal { from: number; to: number; speed: number }
 export function moldGoal(n: number, random: Random = Math.random): MoldGoal {
@@ -208,10 +211,8 @@ export class PerfectPour extends SmelterGame {
     const high = Math.max(0.001, Math.min(1.05, this.level) * 1.2);
     this.metal.scale.y = high; this.metal.position.set(0, 0.34 + high / 2, 0.08);
     (this.metal.material as THREE.MeshBasicMaterial).color.set(this.phase === "out" ? "#d9581f" : "#ff9a2e");
-    this.ladle.rotation.z = -0.1 - this.flow * 0.75;
-    const top = 3.4; const low = 0.96 + high;
-    this.stream.visible = this.flow > 0.05 && this.phase === "pour";
-    this.stream.scale.set(0.1 + this.flow * 0.16, top - low, 0.1 + this.flow * 0.16); this.stream.position.set(0, (top + low) / 2, 0.2);
+    const low = 0.96 + high;
+    pour({ vessel: this.ladle, lip: LADLE, stream: this.stream, to: { x: 0, z: 0.2 }, surface: low, high: 3.3, tilt: -0.1 - this.flow * 0.75, flow: this.phase === "pour" ? this.flow : 0, wide: 0.1 + this.flow * 0.16, mouth: 0.4 }, dt, true);
     if (this.stream.visible && Math.random() < dt * 26) this.burst(0, low + 0.05, 0.5, ["#ffd35a", "#ff8a2a"], 1, 1.7, 0.035);
     if (this.stream.visible && Math.random() < dt * 5) host.nature("gust", 0.12);
   }
@@ -427,5 +428,6 @@ export class PowderBlanket extends SmelterGame {
     this.tiles.instanceMatrix.needsUpdate = this.flames.instanceMatrix.needsUpdate = true;
     if (this.tiles.instanceColor) this.tiles.instanceColor.needsUpdate = true;
   }
+  protected action() { return "Echar polvo"; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Cubiertos", value: String(this.done) }, { label: "Puntos", value: String(this.points) }]; }
 }

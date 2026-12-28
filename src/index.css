@@ -1166,6 +1166,14 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-choices button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 0 0 3px #fff9ec; }
 .act-choices button:disabled { opacity: 0.45; cursor: default; }
 .act-btn:active { transform: translateY(2px); }
+.act-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.act-btn kbd { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(74, 55, 41, 0.14); font: inherit; font-size: 12px; }
+.act-ways { position: absolute; left: var(--safe-l); bottom: calc(var(--safe-b) + 58px); display: flex; gap: 10px; animation: actIn 260ms ease-out both; }
+.act-ways.is-cross { display: grid; grid-template-areas: ". u ." "l . r" ". d ."; gap: 2px; }
+.act-ways button { width: clamp(50px, 14vmin, 62px); height: clamp(50px, 14vmin, 62px); display: grid; place-items: center; border-radius: 18px; background: rgba(255, 249, 236, 0.86); color: #4a3729; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.act-ways button:active { transform: translateY(2px); background: #ffd27a; }
+.act-ways svg { width: 28px; height: 28px; }
+.act-ways .is-left { grid-area: l; } .act-ways .is-right { grid-area: r; } .act-ways .is-up { grid-area: u; } .act-ways .is-down { grid-area: d; }
 .act-stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; display: grid; place-items: center; border: 3px solid rgba(255, 249, 236, 0.75); border-radius: 50%; background: rgba(58, 44, 33, 0.22); pointer-events: none; }
 .act-stick i { width: 50px; height: 50px; border-radius: 50%; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.3); }
 /* Cruz de acciones: iconos grandes, sin letras que leer. */

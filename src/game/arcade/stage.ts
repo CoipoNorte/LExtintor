@@ -50,6 +50,8 @@ export interface ArcadeHost {
   /** Dónde se está: cada lugar tiene su canción y su paisaje. */
   zone?: ScenarioId | null;
   /** Quienes andan cerca y pueden sumarse. */
+  /** Flora está de verdad junto a quien juega. */
+  flora?: boolean;
   crowd?: ReadonlyArray<{ name: string; look: RabbitLook }>;
   /** Piano y voces. */
   music?: { key: (midi: number, seconds: number, loud: number, pan?: number) => void; sing: (midi: number, seconds: number, who: number, loud: number) => void; hush: (on: boolean) => void };
@@ -161,6 +163,13 @@ export abstract class Arcade {
   tap() {
     if (this.over && this.time > this.overAt + 0.5) this.again = true;
     else if (!this.over) this.input.pressed = true;
+  }
+  /** Botón principal en pantalla: un toque cuenta como toque y mantenerlo, como mantener. */
+  mainButton(down: boolean) {
+    if (!down) { this.input.held = false; return; }
+    const { over } = this;
+    this.tap();
+    if (!over) this.input.held = true;
   }
 
   resize(aspect: number) {

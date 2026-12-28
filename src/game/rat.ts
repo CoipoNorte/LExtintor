@@ -1,6 +1,6 @@
 import type { Bottle, Dress, Hat } from "./wardrobe";
 import * as THREE from "three";
-import { loosen, reach } from "./grip";
+import { loosen, reach, stretchy } from "./grip";
 import { RELIEF_GLSL } from "./look/relief";
 import { boneTail } from "./look/body";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -65,9 +65,12 @@ export interface RatPose {
 }
 
 const OUTLINE_VERT = /* glsl */ `${RELIEF_GLSL}
+#include <morphtarget_pars_vertex>
 uniform float uThick;
 void main() {
-  vec4 world = modelMatrix * vec4( position + normal * uThick, 1. );
+  vec3 transformed = position;
+  #include <morphtarget_vertex>
+  vec4 world = modelMatrix * vec4( transformed + normal * uThick, 1. );
   world.y += reliefAt( world.xz );
   vec4 at = viewMatrix * world;
   gl_Position = projectionMatrix * at;
@@ -601,7 +604,8 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
   nozzleKit.add(geo.cylinder, C.nozzle, [0.04, -0.09, 0.26], [0.026, 0.17, 0.026], [Math.PI / 2, 0, 0]);
   nozzleKit.add(geo.cylinder, C.brass, [0.04, -0.09, 0.35], [0.036, 0.04, 0.036], [Math.PI / 2, 0, 0]);
   const nozzle = mesh(nozzleKit.bake(), true);
-  arm.add(mesh(armKit.bake(), true), nozzle);
+  const paws = [new THREE.Vector3(0.04, -0.1, 0.17), new THREE.Vector3(-0.055, -0.18, 0.058)] as const;
+  arm.add(mesh(stretchy(armKit.bake(), paws[0]), true), nozzle);
   const nozzleTip = new THREE.Object3D();
   nozzleTip.position.set(0.04, -0.09, 0.38);
   arm.add(nozzleTip);
@@ -615,11 +619,11 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
   paw(armLKit, [-0.055, -0.18, 0.058], -1);
   const hand = new THREE.Object3D();
   hand.position.set(-0.055, -0.18, 0.058);
-  armL.add(mesh(armLKit.bake(), true), hand);
+  hand.userData.held = true;
+  armL.add(mesh(stretchy(armLKit.bake(), paws[1]), true), hand);
   const back = new THREE.Object3D();
   back.position.set(0, 0.36, -0.3);
   body.add(back);
-  const paws = [new THREE.Vector3(0.04, -0.1, 0.17), new THREE.Vector3(-0.055, -0.18, 0.058)] as const;
 
   // --- head
   const head = new THREE.Group();
@@ -916,7 +920,7 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
     rig.head.rotation.x = 0.2 + nib * 0.06;
     rig.head.rotation.z = nib * 0.05;
     rig.head.position.y = 0.62 + Math.abs(nib) * 0.02;
-    Object.assign(goal, { x: -1.05 + nib * 0.14, y: -0.2, z: -0.35 + nib * 0.07, lift: 0.55, left: -1.75 - nib * 0.14, leftOut: 0.45 });
+    Object.assign(goal, { x: -1.05 + nib * 0.14, y: -0.2, z: -0.35 + nib * 0.07, lift: 0.42, left: -1.75 - nib * 0.14, leftOut: 0.45 });
     rig.body.rotation.x = 0.12 + nib * 0.025;
     rig.body.position.y += Math.abs(nib) * 0.018;
     rig.earL.rotation.z += Math.sin(t * 9) * 0.08;

@@ -7,7 +7,7 @@ import type { TokenId } from "../tokens";
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
  * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
  */
-export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest";
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon";
 export interface CareSet {
   id: string; title: string; giver: string;
   /** Rótulo de su capítulo en la escena final. */
@@ -32,10 +32,11 @@ export class CareBook {
   private spots = new Map<string, Set<number>>();
   readonly thanked = new Set<string>();
   readonly secrets = new Set<string>();
-  static load(): CareBook {
-    const book = new CareBook();
+  constructor(private key = CARE_KEY) {}
+  static load(key = CARE_KEY): CareBook {
+    const book = new CareBook(key);
     try {
-      const raw = JSON.parse(localStorage.getItem(CARE_KEY) ?? "{}") as { spots?: Record<string, unknown>; thanked?: unknown; secrets?: unknown };
+      const raw = JSON.parse(localStorage.getItem(key) ?? "{}") as { spots?: Record<string, unknown>; thanked?: unknown; secrets?: unknown };
       for (const [id, list] of Object.entries(raw.spots ?? {})) if (Array.isArray(list)) book.spots.set(id, new Set(list.filter((n): n is number => Number.isInteger(n))));
       for (const [from, to] of [[raw.thanked, book.thanked], [raw.secrets, book.secrets]] as const) if (Array.isArray(from)) for (const id of from) if (typeof id === "string") to.add(id);
     } catch { /* sin almacenamiento o dañado: se empieza de cero */ }
@@ -48,12 +49,18 @@ export class CareBook {
   thank(id: string) { this.thanked.add(id); this.store(); }
   secret(id: string): boolean { if (this.secrets.has(id)) return false; this.secrets.add(id); this.store(); return true; }
   private store() {
-    try { localStorage.setItem(CARE_KEY, JSON.stringify({ spots: Object.fromEntries([...this.spots].map(([id, set]) => [id, [...set]])), thanked: [...this.thanked], secrets: [...this.secrets] })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(this.key, JSON.stringify({ spots: Object.fromEntries([...this.spots].map(([id, set]) => [id, [...set]])), thanked: [...this.thanked], secrets: [...this.secrets] })); } catch { /* sin almacenamiento */ }
   }
 }
 
 type Build = (b: Builder, g: THREE.Object3D, i: number) => void;
 const PROPS: Record<CareProp, Build> = {
+  /** Barro de relave: cobrizo, con un borde verde agua. */
+  sludge: (b, g, i) => { for (const [x, z, r, c] of [[0, 0, 0.78, "#8a4f2c"], [0.4, 0.24, 0.44, "#b0703a"], [-0.36, -0.16, 0.36, "#5f9a8e"], [0.1, -0.3, 0.24, "#c98a4a"]] as const) b.cylinder(g, x, 0.11 + (0.78 - r) * 0.05, z, r, 0.014, c, false); for (let k = 0; k < 4; k++) b.sphere(g, Math.cos(k * 1.7 + i) * 0.42, 0.13, Math.sin(k * 1.7 + i) * 0.42, 0.09, "#7a4526", 0.6); },
+  blanket: (b, g, i) => { const c = ["#e0a23a", "#4f9ab0", "#c9576a", "#7fa857"][i % 4]; b.soft(g, 0.72, 0.11, 0.2, 0.5, 0.14, 0.36, c, 0.05); b.soft(g, 0.72, 0.2, 0.2, 0.46, 0.06, 0.34, "#fff6e4", 0.03); b.taper(g, -0.74, 0.16, 0.2, 0.14, 0.17, 0.26, "#5f97b0", 12); },
+  tub: (b, g, i) => { const c = ["#4f9ab0", "#e0705a", "#7fa857", "#8a6ab0"][i % 4]; b.taper(g, 0, 0.17, 0, 0.62, 0.74, 0.3, c, 18); b.cylinder(g, 0, 0.32, 0, 0.68, 0.02, "#bfe8ee", false); for (let k = 0; k < 9; k++) b.sphere(g, Math.cos(k * 0.7 + i) * 0.56, 0.35, Math.sin(k * 0.7 + i) * 0.56, 0.08 + (k % 3) * 0.025, "#ffffff", 0.8); b.soft(g, 0.95, 0.09, 0.3, 0.36, 0.12, 0.26, "#fff6e4", 0.04); },
+  stakes: (b, g) => { b.hoop(g, 1.1, 0.09, 0.6, 0.16, 0.05, "#e0452f").rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++) b.cylinder(g, 1 + k * 0.07, 0.06 + (k % 2) * 0.05, 0.95, 0.03, 0.8, "#fff3dc").rotation.x = Math.PI / 2; },
+  cordon: (b, g) => { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, n = a + Math.PI / 3, r = 1.3, [x, z, u, w] = [Math.cos(a) * r, Math.sin(a) * r, Math.cos(n) * r, Math.sin(n) * r]; b.cylinder(g, x, 0.36, z, 0.035, 0.72, "#fff3dc"); b.sphere(g, x, 0.74, z, 0.06, "#e0452f"); const tape = b.box(g, (x + u) / 2, 0.6, (z + w) / 2, r, 0.07, 0.014, k % 2 ? "#e0452f" : "#fff3dc", false); tape.rotation.y = -Math.atan2(w - z, u - x); } },
   oil: (b, g) => { for (const [x, z, r, c] of [[0, 0, 0.7, "#2f2a3a"], [0.35, 0.2, 0.42, "#6d5a94"], [-0.3, -0.12, 0.34, "#4f93b0"]] as const) b.cylinder(g, x, 0.12 + (0.7 - r) * 0.06, z, r, 0.012, c, false); },
   boom: (b, g) => { for (let i = 0; i < 9; i++) b.soft(g, -1 + i * 0.25, 0.17, Math.sin(i * 0.8) * 0.12, 0.23, 0.16, 0.18, i % 2 ? "#f2742e" : "#fff3dc", 0.06); for (const s of [-1, 1]) { b.cylinder(g, s * 1.2, 0.3, 0, 0.04, 0.6, "#7a5638"); b.sphere(g, s * 1.2, 0.62, 0, 0.06, "#f7cf5b"); } },
   trash: (b, g, i) => {
@@ -161,7 +168,7 @@ export class CareLife {
     const { point } = work;
     work.time += dt;
     host.player.facing = Math.atan2(point.x - host.player.x, point.z - host.player.z);
-    const wet = ["oil", "drip"].includes(point.set.before);
+    const wet = ["oil", "drip", "sludge", "blanket"].includes(point.set.before);
     if ((work.beat -= dt) <= 0) { work.beat = 0.32; host.puff(point.x, 0.3, point.z, wet); host.sound(wet ? "splash" : "thud", 0.25); }
     if (!point.set.after) point.mesh.scale.setScalar(Math.max(0.01, 1 - work.time / point.set.work));
     if (work.time < point.set.work) return;

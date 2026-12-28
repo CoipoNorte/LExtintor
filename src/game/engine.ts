@@ -70,9 +70,14 @@ import { markZone, zoneSeen } from "./storage";
 import { SiteLife, type LoungePose } from "./sites/siteLife";
 import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
-import { Incidents, INCIDENTS } from "./sites/incidents";
+import { Incidents, INCIDENTS, ROOM_INCIDENTS } from "./sites/incidents";
 import { GAGS, GagShow } from "./gags";
 import { AFTER_LOSS, Blaze, Brigade, GATE_Z, WHILE_CLOSED } from "./sites/reserveBlaze";
+import { BEACH_CREW, HEALED_LINES, Patients, SPILL_ARRIVAL, SPILL_CARE, SPILL_CARE_KEY, SPILL_LINES, SPILL_NEWS, SPILL_OVER, SpillClock, stainOf } from "./sites/spill";
+import { WIND_QUIZ, WIND_STOPS, WindBook } from "./sites/windFarm";
+import { ErrandBook } from "./sites/errands";
+import { Delivery } from "./sites/delivery";
+import { Companion, THINGS } from "./companion";
 import { loseReserve, reserveSeason, type Season } from "./sites/reserveState";
 import { MOMENT_EVERY, MOMENTS, WRONG_AGAIN, WRONG_JOKES } from "./sites/moments";
 import { TALES } from "./sites/corners";
@@ -1314,9 +1319,10 @@ export class GameEngine {
     if (this.site?.beacon()) return "Hay una avería: arréglala antes de que crezca.";
     if (this.blaze) return this.blaze.tracker;
     if (this.incidents?.tracker) return this.incidents.tracker;
+    if (this.delivery?.phase === "stay" && !this.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.scenarioWaveActive && this.care?.task;
     if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
-    return this.scenarioId ? this.field.tracker ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
+    return this.scenarioId ? this.field.tracker ?? this.errands.tracker ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
   }
   /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
   private keyFolk(): KeyFolk[] {
@@ -1326,7 +1332,7 @@ export class GameEngine {
     const add = (n: GameNpc, role: KeyFolk["role"], note: string) => list.push({ name: n.name.replace(/^Conejo /, ""), role, note, x: n.x, z: n.z, fur: n.rig.look.fur, mark: n.rig.look.mark, species: n.rig.look.species ?? "rabbit" });
     for (const n of this.npcs) {
       if (n === this.buddy || n.role === "zorro" && this.helpers.find((h) => h.npc === n)?.ally.mode === "follow") { add(n, "mate", "Va contigo"); continue; }
-      const sets = out?.care.filter((set) => set.giver === n.name) ?? [];
+      const sets = this.care?.setsOf(n.name) ?? [];
       const open = sets.find((set) => !this.careBook.full(set));
       if (open) add(n, this.care?.task === open ? "active" : "mission", open.title);
       else if (out && n.name === out.finale.who && this.care?.complete && !sets.length) add(n, "mission", "Tiene algo que decirte");
@@ -1387,6 +1393,7 @@ export class GameEngine {
     this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null; this.winding = null; this.actor?.rest();
     this.care?.dispose();
     this.incidents?.dispose(); this.incidents = null;
+    this.delivery?.dispose(); this.delivery = null; this.patients?.dispose(); this.patients = null; this.outing = null;
     this.blaze?.dispose(); this.blaze = null; this.brigade?.dispose(); this.brigade = null; this.season = null;
     this.gag?.dispose(); this.gag = null;
     this.care = this.buddy = null;
@@ -1752,7 +1759,10 @@ export class GameEngine {
       this.spawnTutorialScientists();
       this.lab = this.createSecretLab();
     }
-    if (place === "site") this.site = this.createSiteLife();
+    this.spillTold = false;
+    this.spilled = !!level.outside && this.spillZone && this.spill.phase() === "spill";
+    if (this.spilled) this.spillBook = CareBook.load(SPILL_CARE_KEY);
+    if (place === "site" && !this.shut) this.site = this.createSiteLife();
     if (level.outside) {
       this.buildRiver();
       const { sea } = level.outside;
@@ -3994,14 +4004,15 @@ export class GameEngine {
     const site = this.siteDef;
     if (def && site) {
       this.spawnCrew(def);
-      for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? [])]) {
+      for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? [])].filter((f) => !this.shut || BEACH_CREW.includes(f.name))) {
         const npc = this.makeNpc({ id: `site-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0.4 }, look);
         npc.job = job;
-        npc.lines = lines;
-        npc.roams = roams;
+        npc.lines = this.spilled && SPILL_LINES[name] ? [...SPILL_LINES[name]] : lines;
+        npc.roams = this.shut ? false : roams;
         npc.facing = Math.PI * 0.25;
         this.npcs.push(npc);
       }
+      if (this.shut) return;
       const spots = this.level.npcSpots;
       const count = Math.min(def.maxRabbits, site.visitors.length);
       for (let i = 0; i < count; i++) this.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));
@@ -4052,6 +4063,8 @@ export class GameEngine {
   private spawnCrew(def: ScenarioDef) {
     const crew = this.siteDef?.crew;
     for (const [i, fixed] of def.center.rabbits.entries()) {
+      // Playa cerrada: ni oleadas ni quien las organiza.
+      if (this.shut && fixed.role === "instructor") continue;
       const rabbit = crew ? { ...fixed, x: crew[i][0], z: crew[i][1] } : fixed;
       const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
       this.npcs.push(this.makeNpc(spot, rabbit.costume, {
@@ -4076,7 +4089,10 @@ export class GameEngine {
   }
 
   /** Lo que se cuida alrededor de cada mapa, y lo que se sabe de cada fuego. */
-  private readonly careBook = CareBook.load();
+  private readonly careStore = CareBook.load();
+  private spillBook = CareBook.load(SPILL_CARE_KEY);
+  /** Mientras dura un derrame, la faena es otra y se anota aparte. */
+  private get careBook() { return this.spilled ? this.spillBook : this.careStore; }
   private readonly mastery = Mastery.load();
   private care: CareLife | null = null;
   /** La oleada en marcha ocurre fuera del recinto. */
@@ -4101,8 +4117,8 @@ export class GameEngine {
       reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); this.saveScenarioProgress(); },
       toast: (text) => this.callbacks.onToast(text, "good"),
       puff: (x, y, z, wet) => { for (let i = 0; i < 6; i++) this.puffs.spawn(x + rand(-0.3, 0.3), y, z + rand(-0.3, 0.3), rand(-0.6, 0.6), rand(0.5, 1.4), rand(-0.6, 0.6), rand(0.4, 0.8), wet ? 0x9fd8ea : 0xc9ad7f, 0.1, 0.4, 0.6); },
-      changed: () => { this.tintWater(); this.emitHud(); },
-    }, out.care);
+      changed: () => { this.tintWater(); if (this.spilled && stainOf(this.spillBook) <= 0) this.spill.heal(); this.emitHud(); },
+    }, this.spilled ? SPILL_CARE[this.scenarioId!] ?? [] : out.care);
   }
   /** Charla entre dos que comparten plazuela: se oye al pasar y sigue donde quedó. */
   private tale: { a: GameNpc; b: GameNpc; lines: readonly string[]; at: number; left: number } | null = null;
@@ -4140,7 +4156,7 @@ export class GameEngine {
   private momentWait = 50;
   private updateMoment(dt: number) {
     const day = MOMENTS[this.scenarioId!];
-    if (!day || this.demo || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.tale || this.fires.length || (this.momentWait -= dt) > 0) return;
+    if (!day || this.spilled || this.demo || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.tale || this.fires.length || (this.momentWait -= dt) > 0) return;
     this.momentWait = rand(MOMENT_EVERY[0], MOMENT_EVERY[1]);
     const now = day[this.momentAt++ % day.length];
     this.callbacks.onToast(now.call, "info");
@@ -4250,7 +4266,7 @@ export class GameEngine {
       if (this.scenarioWaveActive || !this.gag.update(dt, this.simTime)) { this.gag.dispose(); this.gag = null; this.gagWait = 70 + Math.random() * 60; }
       return;
     }
-    if (this.demo || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.fires.length || (this.gagWait -= dt) > 0) return;
+    if (this.demo || this.shut || this.level.wing || this.scenarioWaveActive || this.drill || this.duel || this.inDialogue || this.flight || this.fires.length || (this.gagWait -= dt) > 0) return;
     this.gagWait = 6;
     this.startGag();
   }
@@ -4288,8 +4304,8 @@ export class GameEngine {
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   private incidents: Incidents | null = null;
   private updateIncidents(dt: number) {
-    if (this.demo || this.level.wing || this.home !== this.place) return;
-    const list = INCIDENTS[this.scenarioId!];
+    if (this.demo || this.shut || this.home !== this.place) return;
+    const list = this.level.wing ? ROOM_INCIDENTS[this.level.wing] : INCIDENTS[this.scenarioId!];
     if (!list) return;
     if (this.scenarioWaveActive || this.drill || this.duel || this.scenarioTimedOut) { if (this.incidents?.live) this.incidents.clear(); return; }
     this.incidents ??= new Incidents({
@@ -4312,6 +4328,13 @@ export class GameEngine {
   }
   /** Cuanto más se cuida, más claro baja el arroyo. */
   private tintWater() {
+    if (this.spillZone && this.spill.phase() !== "clear") {
+      const stain = this.spill.phase() === "healing" ? this.spill.healing() * 0.45 : 0.35 + 0.65 * stainOf(this.spillBook), mud = new THREE.Color("#a8683a");
+      for (const { mat, clear } of this.riverPaint) mat.color.copy(clear).lerp(mud, stain * 0.85);
+      this.coast?.stain(stain);
+      return;
+    }
+    this.coast?.stain(0);
     const k = this.care?.clean ?? 1;
     for (const { mat, clear } of this.riverPaint) mat.color.set(this.coast ? "#6fae9c" : "#5d6f5c").lerp(clear, k);
   }
@@ -4320,6 +4343,7 @@ export class GameEngine {
   private buddy: GameNpc | null = null;
   private buddyWay: { path: Array<{ x: number; z: number }>; cursor: number; next: number } = { path: [], cursor: 0, next: 0 };
   private walkBuddy(npc: GameNpc, dt: number) {
+    if (this.strollBuddy(npc, dt)) return;
     const dx = this.player.x - npc.x;
     const dz = this.player.z - npc.z;
     const far = Math.hypot(dx, dz);
@@ -4338,12 +4362,175 @@ export class GameEngine {
     npc.x += npc.vx * dt;
     npc.z += npc.vz * dt;
   }
+  private companion = new Companion();
+  /** Escapada de quien acompaña: algo le llamó la atención. */
+  private outing: { x: number; z: number; look: { x: number; z: number }; kind: FurnitureDef["kind"] | null; path: Array<{ x: number; z: number }>; at: number; left: number; there: boolean } | null = null;
+  private stillness = 0;
+  private lastFires = 0;
+  /** Comenta lo que ve y, si hay pausa, se aparta a curiosear. Devuelve true mientras anda en lo suyo. */
+  private strollBuddy(npc: GameNpc, dt: number): boolean {
+    const { player, companion } = this, moving = Math.hypot(player.vx, player.vz) > 0.5;
+    this.stillness = moving ? 0 : this.stillness + dt;
+    if (this.fires.length < this.lastFires && !this.fires.length) companion.relief();
+    const relieved = this.lastFires > 0 && !this.fires.length;
+    this.lastFires = this.fires.length;
+    if (this.fires.length || this.inDialogue) { this.outing = null; return false; }
+    const { outing } = this;
+    const near = this.level.furniture.filter((f) => THINGS[f.kind]).map((f) => ({ f, d: Math.hypot(f.x - npc.x, f.z - npc.z) })).filter(({ d }) => d < 6.5);
+    if (!outing) {
+      const line = companion.chat(dt, relieved ? "after" : this.spilled ? "spill" : Math.hypot(player.vx, player.vz) > 4.6 ? "run" : "calm", this.scenarioId, near.sort((a, b) => a.d - b.d)[0]?.f.kind ?? null);
+      if (line) this.murmur(npc, line, false, 2.2 + line.length * 0.05);
+      if (this.stillness < 6 || !near.length) return false;
+      const { f } = near[Math.floor(Math.random() * near.length)], reach = Math.max(f.w, f.d) / 2 + 0.75, a = Math.atan2(npc.x - f.x, npc.z - f.z);
+      const spot = this.nav?.nearestFree(f.x + Math.sin(a) * reach, f.z + Math.cos(a) * reach);
+      const path = spot && Math.hypot(spot.x - f.x, spot.z - f.z) < reach + 1.4 ? this.nav?.path(npc, spot) : null;
+      this.stillness = -8;
+      if (!spot || !path?.length) return false;
+      if (Math.random() < 0.4) this.murmur(npc, companion.resting());
+      this.outing = { ...spot, look: { x: f.x, z: f.z }, kind: f.kind, path, at: 0, left: 5 + Math.random() * 4, there: false };
+      return true;
+    }
+    // Si quien juega se aleja, se acaba el paseo propio.
+    if (Math.hypot(player.x - npc.x, player.z - npc.z) > 9) { this.outing = null; return false; }
+    if (outing.there) {
+      npc.vx = npc.vz = 0;
+      npc.facing = this.angleLerp(npc.facing, Math.atan2(outing.look.x - npc.x, outing.look.z - npc.z), dt * 5);
+      if ((outing.left -= dt) <= 0) this.outing = null;
+      return true;
+    }
+    const to = outing.path[outing.at];
+    if (!to) {
+      outing.there = true;
+      npc.habit?.play(companion.gesture());
+      if (outing.kind) { const line = companion.about(outing.kind); this.murmur(npc, line, true, 2.2 + line.length * 0.05); }
+      return true;
+    }
+    const dx = to.x - npc.x, dz = to.z - npc.z, d = Math.hypot(dx, dz), pace = 2;
+    if (d <= pace * dt) { npc.x = to.x; npc.z = to.z; outing.at++; return true; }
+    npc.vx = dx / d * pace; npc.vz = dz / d * pace;
+    npc.x += npc.vx * dt; npc.z += npc.vz * dt;
+    return true;
+  }
+
+  /** El derrame minero: su reloj, la gente que falta y los animales por ayudar. */
+  readonly spill = new SpillClock();
+  /** Este mapa se montó con el derrame en marcha. */
+  private spilled = false;
+  private patients: Patients | null = null;
+  private spillTold = false;
+  private get spillZone() { return this.scenarioId === "playa" || this.scenarioId === "represa"; }
+  /** Playa cerrada: se mira y se ayuda, nada más. */
+  private get shut() { return this.spilled && this.scenarioId === "playa"; }
+  private updateSpill(dt: number) {
+    if (this.demo) return;
+    const calm = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.fires.length && !this.inDialogue && !this.flight && !this.drill && !this.duel && !this.blaze;
+    if (this.spill.tick(dt, calm)) {
+      try { localStorage.removeItem(SPILL_CARE_KEY); } catch { /* Sin almacenamiento. */ }
+      this.spillBook = new CareBook(SPILL_CARE_KEY);
+      audio.sfx("thud", 0.8);
+      this.callbacks.onToast(SPILL_NEWS, "fire");
+    }
+    if (!this.spillZone || !this.level.outside) return;
+    const phase = this.spill.phase();
+    if (phase === "spill" !== this.spilled) {
+      if (!calm || this.care?.busy) return;
+      const def = getScenario(this.scenarioId!)!, back = this.scenarioId!;
+      if (this.spilled) this.callbacks.onToast(SPILL_OVER, "good");
+      this.spilled = phase === "spill";
+      this.veil.cover(def.name, () => { this.saveScenarioProgress(); this.callbacks.onTravel?.(back, this.visitInfo(def)); });
+      return;
+    }
+    if (phase === "healing") {
+      this.tintWater();
+      if (!this.spillTold) { this.spillTold = true; this.npcs.filter((n) => n.lines && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 14).slice(0, HEALED_LINES.length).forEach((n, i) => { n.habit?.play("hop"); this.murmur(n, HEALED_LINES[i], true); }); }
+    }
+    if (!this.spilled) return;
+    if (!this.spillTold && !this.flight) { this.spillTold = true; this.callbacks.onToast(SPILL_ARRIVAL[this.scenarioId as "playa" | "represa"], "info"); }
+    if (this.shut) {
+      this.patients ??= new Patients({ group: this.levelGroup, builder: this.builder, mobile: this.mobile, player: this.player, book: this.spillBook, bubble: (x, y, z) => this.puffs.spawn(x + rand(-0.4, 0.4), y, z + rand(-0.4, 0.4), 0, rand(0.3, 0.7), 0, 1.4, 0xffffff, 0.06, 0.12, 0.7) });
+      this.patients.update(this.simTime);
+    }
+  }
+
+  /** El camión del Restaurante y sus tres cajas. */
+  private delivery: Delivery | null = null;
+  private updateDelivery(dt: number) {
+    if (this.scenarioId !== "cocina" || this.level.wing || this.demo) return;
+    this.delivery ??= new Delivery({
+      group: this.levelGroup, builder: this.builder, player: this.player,
+      ask: ({ what, clue }) => { this.resetInput(); this.openScenarioDialogue(null, what, clue, [{ id: "cargo:yes", label: "Que entre a la cocina" }, { id: "cargo:no", label: "De vuelta al camión" }]); this.scenarioDialogue!.role = "Caja por revisar"; },
+      murmur: (x, z, text) => { const near = this.npcs.map((n) => ({ n, d: Math.hypot(n.x - x, n.z - z) })).sort((a, b) => a.d - b.d)[0]; if (near && near.d < 24) this.murmur(near.n, text, true, 3); },
+      toast: (text, kind) => this.callbacks.onToast(text, kind),
+      reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); this.saveScenarioProgress(); this.pay("gorro", 1); },
+      sound: (name, volume) => audio.sfx(name, volume),
+      smoke: (x, z) => this.puffs.spawn(x, 0.6, z, rand(-0.1, 0.1), 0.6, rand(-0.1, 0.1), 1.4, 0x8f8880, 0.1, 0.4, 0.45),
+    });
+    this.delivery.update(dt, !this.scenarioWaveActive && !this.scenarioTimedOut && !this.fires.length && !this.inDialogue && !this.flight && !this.duel);
+  }
+
+  /** Encargos que van de una zona a otra. */
+  private errands = new ErrandBook();
+  private errandOptions(name: string): ScenarioDialogueOption[] {
+    const due = this.errands.delivery(name), offer = this.errands.offer(name);
+    return [...due ? [{ id: "errand:give", label: `Entregar ${due.item}` }] : [], ...offer ? [{ id: "errand:ask", label: `¿Algo que llevar a ${offer.to.place}?` }] : []];
+  }
+  private chooseErrand(id: string, npc: GameNpc): boolean {
+    if (id.startsWith("wind:")) { this.windExam(id, npc); return true; }
+    if (!id.startsWith("errand:")) return false;
+    const due = this.errands.delivery(npc.name), offer = this.errands.offer(npc.name);
+    if (id === "errand:give" && due) {
+      const last = this.errands.deliver();
+      this.openScenarioDialogue(npc, npc.name, due.thanks);
+      npc.habit?.play("dance");
+      audio.sfx("clear");
+      this.pay(due.token, due.pay);
+      if (last) { this.coins.add(40); this.burstConfetti(this.player.x, 1, this.player.z, 60); this.callbacks.onToast("Diez encargos y diez zonas que ahora se conocen. +40 monedas.", "good"); }
+    } else if (id === "errand:ask" && offer) this.openScenarioDialogue(npc, npc.name, offer.ask, [{ id: "errand:take", label: `Llevar ${offer.item}` }, { id: "close", label: "Ahora no puedo" }]);
+    else if (id === "errand:take" && offer) { this.errands.take(offer); this.closeScenarioDialogue(); audio.sfx("pickup"); this.callbacks.onToast(this.errands.tracker!, "info"); }
+    else this.closeScenarioDialogue();
+    return true;
+  }
+
+  /** La ruta del viento: seis paradas y un examen con Aspa. */
+  private wind = new WindBook();
+  private windStops() {
+    if (this.scenarioId !== "represa" || this.scenarioWaveActive || this.fires.length) return [];
+    return WIND_STOPS.filter((s) => Math.hypot(s.x - this.player.x, s.z - this.player.z) < 1.9).map((s) => ({ id: `wind-${s.id}`, label: this.wind.seen.has(s.id) ? `Releer: ${s.title}` : `Ruta del viento: ${s.title}`, name: "Aprender", x: s.x, z: s.z, run: () => {
+      const fresh = this.wind.add(s.id), { left } = this.wind;
+      this.resetInput(); this.actionCooldown = 0.4;
+      this.openScenarioDialogue(null, s.title, s.text, null);
+      this.scenarioDialogue!.role = "Ruta del viento";
+      if (!fresh) return;
+      audio.sfx("pickup");
+      this.pay("gota", 1);
+      this.callbacks.onToast(left ? `Ruta del viento: ${WIND_STOPS.length - left} de ${WIND_STOPS.length}.` : "¡Ruta completa! Aspa te espera junto a los molinos con cuatro preguntas.", "good");
+    } }));
+  }
+  private windOptions(name: string): ScenarioDialogueOption[] {
+    if (name !== "Aspa" || this.scenarioId !== "represa") return [];
+    return [{ id: this.wind.left ? "wind:route" : "wind:0", label: this.wind.left ? "¿Qué es la ruta del viento?" : this.wind.passed ? "Repetir el examen del viento" : "Dar el examen del viento" }];
+  }
+  private windExam(id: string, npc: GameNpc) {
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.openScenarioDialogue(npc, npc.name, text, options);
+    if (id === "wind:route") { say(`Seis paradas al pie de los molinos, y te quedan ${this.wind.left}. Se leen, se piensan y después te tomo examen. El parque está abierto siempre: el viento no cierra los lunes.`); return; }
+    const [, step, answer] = id.split(":"), at = Number(step), last = WIND_QUIZ[at - 1];
+    if (answer === "no" && last) { say(`Mmm, no. ${last.why} Piénsala y vuelve a intentarlo.`, [{ id: `wind:${at - 1}`, label: "Otra vez" }, { id: "close", label: "Después sigo" }]); return; }
+    const next = WIND_QUIZ[at], praise = last ? `¡Eso! ${last.why} ` : "";
+    if (!next) {
+      const first = this.wind.add("examen");
+      say(`${praise}Cuatro de cuatro. Ya sabes más que el folleto de la central. ${first ? "Toma, te lo ganaste." : "Otra vez."} Y apaga la luz del baño.`);
+      if (first) { this.pay("gota", 10); this.burstConfetti(npc.x, 1.4, npc.z, 40); audio.sfx("clear"); }
+      return;
+    }
+    const turn = at % 3, all = [{ id: `wind:${at + 1}`, label: next.good }, { id: `wind:${at + 1}:no:1`, label: next.bad[0] }, { id: `wind:${at + 1}:no:2`, label: next.bad[1] }];
+    say(praise + next.ask, [...all.slice(turn), ...all.slice(0, turn)]);
+  }
   private careOptions(name: string): ScenarioDialogueOption[] {
     const { care, careBook: book } = this;
     if (!care) return [];
     const { finale } = this.siteDef!.out!;
     const list = care.setsOf(name).filter((set) => !book.thanked.has(set.id)).map((set) => ({ id: `care:${set.id}`, label: book.full(set) ? `¡Hecho! ${set.title}` : book.count(set) ? `${set.title} (${book.count(set)} de ${set.spots.length})` : set.title }));
-    if (name === finale.who && care.sets.every((set) => book.thanked.has(set.id))) list.unshift({ id: "care-finale", label: "Todo está cuidado" });
+    if (!this.spilled && name === finale.who && care.sets.every((set) => book.thanked.has(set.id))) list.unshift({ id: "care-finale", label: "Todo está cuidado" });
     if (this.npcs.find((n) => n.name === name)?.roams) list.push(this.buddy?.name === name ? { id: "buddy-bye", label: "Seguir por mi cuenta" } : { id: "buddy-go", label: "¿Damos un paseo?" });
     return list;
   }
@@ -4425,7 +4612,7 @@ export class GameEngine {
       this.burstConfetti(npc.x, 1.3, npc.z, 28);
       npc.habit?.play("dance");
       const left = care.sets.filter((s) => !book.thanked.has(s.id));
-      say(`${set.done} ${left.length ? `Quedan ${left.length === 1 ? "un cuidado" : `${left.length} cuidados`} por aquí: pregunta a ${left[0].giver}.` : `Ya está todo cuidado. ${out.finale.who} quiere hablar contigo.`}`);
+      say(`${set.done} ${left.length ? `Quedan ${left.length === 1 ? "un cuidado" : `${left.length} cuidados`} por aquí: pregunta a ${left[0].giver}.` : this.spilled ? this.shut ? "En la Represa siguen limpiando el río: ahí también faltan patas." : "" : `Ya está todo cuidado. ${out.finale.who} quiere hablar contigo.`}`);
       if (set.suit) this.callbacks.onUnlock(set.suit as HeroId);
     } else if (set) { care.task = set; say(set.ask, [{ id: "close", label: "¡Voy!" }]); }
     else if (id === "care-finale") {
@@ -5019,7 +5206,7 @@ export class GameEngine {
     if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) { this.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
     const line = this.scenarioId === "playa" || this.scenarioId === "represa" || this.scenarioId === "reserva";
     this.openScenarioDialogue(null, "Parada de bus", line ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche: prado, molinos y lago. Y el azul llega a la Reserva, donde viven las araucarias. ¿Subes?", [
-      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name })) : [{ id: "bus:playa", label: "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }, { id: "bus:reserva", label: "Bus azul: la Reserva" }]),
+      ...(line ? BUS_STOPS.filter((id) => id !== this.scenarioId).map((id) => ({ id: `bus:${id}`, label: getScenario(id)!.name + (id === "playa" && this.spill.phase() === "spill" ? " (cerrada por derrame)" : "") })) : [{ id: "bus:playa", label: this.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa" }, { id: "bus:represa", label: "Al cerro: la Represa" }, { id: "bus:reserva", label: "Bus azul: la Reserva" }]),
       { id: "close", label: "Ahora no" },
     ]);
     this.scenarioDialogue!.role = "Línea Costanera";
@@ -5625,6 +5812,8 @@ export class GameEngine {
       this.emitHud();
       return;
     }
+    if (optionId.startsWith("cargo:")) { const said = this.delivery?.decide(optionId === "cargo:yes"); if (said) { this.openScenarioDialogue(null, "Pallet", said, null); this.scenarioDialogue!.role = "Camionero de la ruta larga"; } else this.closeScenarioDialogue(); this.emitHud(); return; }
+    if (npc && this.chooseErrand(optionId, npc)) { this.emitHud(); return; }
     if (npc && this.chooseCareDialogue(optionId, npc)) { this.emitHud(); return; }
     if (npc && this.chooseShopDialogue(optionId, npc)) { this.emitHud(); return; }
     if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.emitHud(); return; }
@@ -6395,6 +6584,7 @@ export class GameEngine {
       travel: (station) => this.metroOut(station),
       shot: (scene, camera, half, species) => this.callbacks.onPhoto({ shot: this.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       zone: this.scenarioId ?? undefined,
+      flora: this.who !== "flora" && this.npcs.some((n) => n.id === "flora" && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 9),
       crowd: id === "piano" ? this.npcs.filter((n) => n.name && n.rig.look && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 16).sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)).slice(0, 4).map((n) => ({ name: n.name, look: n.rig.look })) : undefined,
       music: { key: (midi, seconds, loud, pan) => audio.pianoNote(midi, seconds, loud, pan), sing: (midi, seconds, who, loud) => audio.singNote(midi, seconds, who, loud), hush: (on) => audio.hush(on) },
       reward: (game, count) => {
@@ -6540,6 +6730,12 @@ export class GameEngine {
     return this.inMeadow ? "meadow" : "forest";
   }
 
+  /** El minijuego, con flechas en pantalla si se mueve algo y una línea de cómo se juega al empezar. */
+  private arcadeHud(game: Arcade) {
+    const hud = game.hud(), { group, tall, how } = GAME_CONTROLS[game.id];
+    const free = !hud.stick && !hud.twin && !hud.dual && !hud.split && !game.over;
+    return { ...hud, hint: hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
+  }
   /** Suma a las teclas y la palanca el control que se eligió para este minijuego. */
   private steerGame({ id, input }: Arcade, dt: number) {
     if (GAME_CONTROLS[id].group !== "move") return;
@@ -6992,7 +7188,7 @@ export class GameEngine {
       if (card) this.talkCounts.set(`carta-${npc.name}`, asked ? 1 : 0);
       this.openScenarioDialogue(npc, npc.name, asked ? this.nextLine(`carta-${npc.name}`, [...card.ask]) : this.nextLine(npc.name, npc.lines ?? []), [
         ...this.menuOptions(npc.name),
-        ...this.careOptions(npc.name),
+        ...this.careOptions(npc.name), ...this.errandOptions(npc.name), ...this.windOptions(npc.name),
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
         ...this.shopOptions(npc.name), ...this.lessonOption(npc.name), { id: "wild-more", label: "Cuéntame más" },
@@ -7241,6 +7437,8 @@ export class GameEngine {
     if (this.place !== this.home) return;
     this.traffic?.update(dt);
     this.updateIncidents(dt);
+    this.updateSpill(dt);
+    this.updateDelivery(dt);
     if (this.scenarioId === "reserva") this.updateReserve(dt);
     if (this.blaze) return;
     this.updateGag(dt);
@@ -7256,7 +7454,7 @@ export class GameEngine {
     // Conejos campistas: se reponen hasta el máximo también entre oleadas.
     const wildCount = this.npcs.filter((npc) => !npc.role).length;
     this.scenarioRabbitTimer -= dt;
-    if (this.scenarioRabbitTimer <= 0 && wildCount < def.maxRabbits) {
+    if (this.scenarioRabbitTimer <= 0 && wildCount < def.maxRabbits && !this.shut) {
       this.spawnScenarioRabbit(def);
       this.scenarioRabbitTimer = 8 + Math.random() * 8;
     }
@@ -7741,6 +7939,8 @@ export class GameEngine {
     if (this.arcade) {
       this.pressedKeys.add(key);
       if (event.repeat) return;
+      // Quien pasa del ratón a las teclas manda con las teclas.
+      if (/^Arrow|^Key[WASD]$/.test(key) || Object.values(bindings).includes(key)) this.arcade.input.at = null;
       const own = this.arcade.over ? undefined : this.arcade.keys[key];
       if (own) this.activityChoose(own);
       else if (key === bindings.switchExtinguisher || key === "Backspace") this.activityLeave();
@@ -9490,9 +9690,12 @@ export class GameEngine {
     return this.chasing && this.gyroOn;
   }
 
-  activityAction() {
-    if (this.arcade) { if (!this.paused) this.arcade.tap(); return; }
-    if (!this.paused) this.camp?.tapAction();
+  /** Botón principal en pantalla: se puede tocar o mantener. */
+  activityAction(down = true) {
+    if (this.arcade) { if (!this.paused || !down) this.arcade.mainButton(down); return; }
+    if (this.paused && down) return;
+    this.camp?.press(down);
+    if (down) this.camp?.tapAction();
   }
 
   activityChoose(id: string) { if (this.arcade && !this.paused) { this.arcade.choose(id); this.emitHud(); } }
@@ -11512,7 +11715,7 @@ export class GameEngine {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? []), ...(this.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
-    for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.blaze ? this.blaze.options() : [...this.incidents?.options() ?? [], ...this.reserveOptions()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
+    for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.blaze ? this.blaze.options() : [...this.incidents?.options() ?? [], ...this.reserveOptions(), ...this.delivery?.options() ?? [], ...this.windStops()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
@@ -11648,7 +11851,7 @@ export class GameEngine {
       this.interactQueued = false;
       return;
     }
-    this.promptOptions = gatherThings(this.promptChoices());
+    this.promptOptions = gatherThings(this.shut ? this.promptChoices().filter((o) => o.kind === "talk" || o.kind === "exit" || /^(care-|bus|flora-|fauna)/.test(o.id)) : this.promptChoices());
     const current = this.showPrompt();
     this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };
@@ -11878,7 +12081,7 @@ export class GameEngine {
       nearExtinguisher: this.isNearExtinguisher(),
       targetType: this.targetFire && this.targetInRange ? this.targetFire.fireType : null,
       tutorial,
-      activity: this.arcade?.hud() ?? this.camp?.hud() ?? (this.office?.caption
+      activity: (this.arcade && this.arcadeHud(this.arcade)) ?? this.camp?.hud() ?? (this.office?.caption
         ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: this.office.caption, arrows: null, aim: null }
         : this.guide?.caption
           ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: { ...this.guide.caption }, arrows: null, aim: null }

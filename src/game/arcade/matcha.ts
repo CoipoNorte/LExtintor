@@ -3,10 +3,11 @@ import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { FLORA_LOOK } from "../rabbitCast";
 import { BrewBar, backdrop, burner, cup, jar, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
+import { pour } from "./pouring";
 import { clamp, pick, type ArcadeHost } from "./stage";
 
 export { WHISK, whiskPace } from "./brewBar";
-/** Matcha con Flora, como en la sala de té: dedicar, tamizar, templar, batir, servir, adornar y ofrecer girando el cuenco. */
+/** Matcha, como en la sala de té; con Flora si está presente, con quien acompañe, o a solas: dedicar, tamizar, templar, batir, servir, adornar y ofrecer girando el cuenco. */
 export const MATCHA_STEPS: readonly BrewStep[] = [
   { id: "vow", kind: "pick", name: "Dedicar", hint: "Antes de empezar: ¿para quién es este cuenco?", action: "Elegir", done: "Qué bonito. Ahora el té ya tiene destino.",
     picks: [{ id: "bosque", label: "Para el bosque", flavor: "hoja nueva", color: "#7fa04e" }, { id: "alguien", label: "Para alguien querido", flavor: "abrazo", color: "#f0b3bf" }, { id: "mi", label: "Para mí, hoy", flavor: "calma", color: "#9a83bb" }] },
@@ -24,6 +25,8 @@ const TOOLS: readonly ArtTool[] = [
   { id: "aguja", label: "Aguja", brush: "needle", colors: [], size: 11, told: "los trazos finos" },
 ];
 
+/** Pico de la jarra de servir. */
+const LIP = new THREE.Vector3(0.68, 0.22, 0);
 const AT = { sieve: -4.4, fire: -1.8, bowl: 1.2, serve: 3.9 };
 const SAYS: Record<string, string[]> = {
   vow: ["Bienvenida la calma. Aquí nadie lleva la cuenta de nada."],
@@ -35,11 +38,22 @@ const SAYS: Record<string, string[]> = {
   turn: ["Un giro… y otro. Así decimos «esto lo hice pensando en ti»."],
 };
 
+/** Lo que dice cualquier otra compañía. */
+const CALM: Record<string, string[]> = {
+  vow: ["¿Para quién es? Tranquilidad, no hay respuesta mala.", "Yo se lo dedicaría a la siesta."],
+  sift: ["Me gusta ese sonido. Toc, toc.", "¿Puedo soplar? No, ¿cierto? No."],
+  warm: ["Ojo: si hierve, amarga. Me lo contaron. Varias veces."],
+  whisk: ["¿Se te cansa la muñeca? A mí se me cansa de mirarte.", "¡Ya hace espuma!"],
+  fill: ["Despacio… así…"], art: ["No digo nada. Pero me encanta."], turn: ["Qué gesto más bonito. Yo habría empujado la taza con un dedo."],
+};
+const PRAISE = ["Te quedó precioso. ¿Me convidas un sorbo? Chiquito.", "Eso no es un té, es un paisaje."];
+
 export class MatchaBar extends BrewBar {
   readonly id = "matcha" as const;
   protected readonly steps = MATCHA_STEPS;
   protected readonly dish = "matcha" as const;
-  private flora: RabbitRig;
+  /** Quien está de verdad al otro lado de la barra; a solas, nadie. */
+  private guest: { name: string; rig: RabbitRig } | null = null;
   private joy = 0;
   private energy = 0;
   private told = -1;
@@ -76,6 +90,8 @@ export class MatchaBar extends BrewBar {
       // Cuenco de batir, sobre su bandeja.
       b.lathe(g, AT.bowl, 0, 0.1, [[1.08, 0], [1.14, 0.03], [1.14, 0.08], [1.08, 0.06], [0, 0.05]], "#a9713f");
       cup(b, g, AT.bowl, 0.05, 0.1, 0.36, 0.8, 0.62, "#5f7f74", "#dfe6d2"); b.hoop(g, AT.bowl, 0.5, 0.1, 0.775, 0.02, "#e9d8a8").rotation.x = Math.PI / 2;
+      // Soporte de loza donde descansa el batidor.
+      b.lathe(g, AT.bowl + 1.45, 0, -0.35, [[0.17, 0], [0.19, 0.03], [0.1, 0.12], [0.075, 0.24], [0.06, 0.27], [0, 0.28]], cream);
       // Donde se sirve: cuenco rosa, platito y mochis.
       b.soft(g, AT.serve, 0.012, 0.1, 1.8, 0.024, 1.6, "#c9dcb4", 0.01);
       cup(b, g, AT.serve, 0.02, 0.1, 0.34, 0.72, 0.62, "#f0b3bf", cream);
@@ -90,17 +106,21 @@ export class MatchaBar extends BrewBar {
       b.tube(g, [[0.5, -0.08, 0], [0.74, 0, 0], [0.86, 0.2, 0]], 0.075, "#3f4a4a"); b.tube(g, [[-0.42, 0.18, 0], [-0.4, 0.62, 0], [0, 0.82, 0], [0.4, 0.62, 0], [0.42, 0.18, 0]], 0.045, "#a9713f");
     });
     this.whisk = this.bake((g) => { b.lathe(g, 0, 0.5, 0, [[0.09, 0], [0.12, 0.08], [0.11, 0.5], [0, 0.52]], "#e0c07a"); b.hoop(g, 0, 0.53, 0, 0.11, 0.018, "#4a3729").rotation.x = Math.PI / 2; for (let i = 0; i < 26; i++) { const a = i * 0.2417; const r = i % 2 ? 0.21 : 0.15; b.tube(g, [[Math.cos(a) * 0.09, 0.5, Math.sin(a) * 0.09], [Math.cos(a) * r, 0.24, Math.sin(a) * r], [Math.cos(a) * r * 0.86, 0, Math.sin(a) * r * 0.86]], 0.011, "#ecd9a4"); } });
-    this.pitcher = this.bake((g) => { cup(b, g, 0, -0.3, 0, 0.36, 0.56, 0.5, "#5f7f74", "#a9c266"); b.cylinder(g, 0, 0.1, 0, 0.46, 0.03, "#a9c266"); });
+    this.pitcher = this.bake((g) => { cup(b, g, 0, -0.3, 0, 0.36, 0.56, 0.5, "#5f7f74", "#a9c266"); b.cylinder(g, 0, 0.1, 0, 0.46, 0.03, "#a9c266"); const beak = b.taper(g, 0.58, 0.14, 0, 0.12, 0.03, 0.2, "#5f7f74", 14); beak.rotation.z = -0.75; b.tube(g, [[-0.5, 0.12, 0], [-0.86, 0.14, 0], [-0.88, -0.12, 0], [-0.44, -0.16, 0]], 0.05, "#5f7f74"); });
     const mat = (color: string) => new THREE.MeshLambertMaterial({ color });
     this.tea = this.part(new THREE.CylinderGeometry(0.66, 0.6, 0.03, 44), mat("#8fae45")); this.tea.position.set(AT.bowl, 0.43, 0.1);
     this.foam = this.part(new THREE.CylinderGeometry(0.66, 0.66, 0.035, 44), mat("#cfe09a")); this.foam.position.set(AT.bowl, 0.45, 0.1);
     this.served = this.part(new THREE.CylinderGeometry(0.62, 0.6, 0.03, 44), mat("#bcd383")); this.served.position.set(AT.serve, 0.2, 0.1);
-    this.stream = this.part(new THREE.CylinderGeometry(0.05, 0.035, 1, 14), mat("#a9c266")); this.stream.visible = false;
+    this.stream = this.part(new THREE.CylinderGeometry(1, 0.7, 1, 14), mat("#a9c266")); this.stream.visible = false;
     this.flame = this.part(new THREE.ConeGeometry(0.34, 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5fb4ee", transparent: true, opacity: 0.75 })); this.flame.position.set(AT.fire, 0.35, 0);
-    this.flora = createRabbit(host.mobile, { look: FLORA_LOOK });
-    this.keep(this.flora);
-    this.flora.root.scale.setScalar(2.5);
-    this.scene.add(this.flora.root);
+    const guest = host.flora ? { name: "Flora", look: FLORA_LOOK, costume: undefined } : host.pal;
+    if (guest) {
+      const rig = createRabbit(host.mobile, { look: guest.look, costume: guest.costume });
+      this.guest = { name: guest.name, rig };
+      this.keep(rig);
+      rig.root.scale.setScalar(2.5);
+      this.scene.add(rig.root);
+    }
     this.hint = MATCHA_STEPS[0].hint;
   }
   private petals(g: THREE.Object3D, x: number, y: number, z: number, r: number, color: string) {
@@ -133,10 +153,10 @@ export class MatchaBar extends BrewBar {
     else if (id === "turn") this.host.sfx("click", 0.3);
   }
   protected settled(id: string) { this.joy = id === "turn" ? 4 : 1.2; }
-  protected finishCup() { super.finishCup(); this.joy = 9; this.tell("Flora", "¡Ay! ¡Pero qué bonito! Da pena beberlo. …Una pena chiquitita."); }
+  protected finishCup() { super.finishCup(); this.joy = 9; if (this.guest) this.tell(this.guest.name, this.guest.name === "Flora" ? "¡Ay! ¡Pero qué bonito! Da pena beberlo. …Una pena chiquitita." : pick(PRAISE)); }
 
   protected dress(id: string, dt: number) {
-    if (this.told !== this.step && !this.over) { this.told = this.step; this.tell("Flora", pick(SAYS[id])); }
+    if (this.told !== this.step && !this.over) { this.told = this.step; if (this.guest) this.tell(this.guest.name, pick(this.guest.name === "Flora" ? SAYS[id] : CALM[id])); }
     const ease = this.time < 0.1 ? 1 : Math.min(1, dt * 5);
     const tapped = id === "sift" ? this.pace : 0;
     this.sieve.position.set(AT.sieve + Math.sin(tapped * 9) * 0.05, 0.9, 0.1);
@@ -147,30 +167,31 @@ export class MatchaBar extends BrewBar {
     // El batidor va y viene de verdad con la mano.
     const whisking = id === "whisk" && this.rest <= 0;
     const reach = whisking ? this.side * 0.34 : 0;
-    this.whisk.position.lerp(whisking ? new THREE.Vector3(AT.bowl + reach, 0.42, 0.1 + Math.sin(this.time * 9) * 0.05 * this.pace) : new THREE.Vector3(AT.bowl + 1.45, 0.02, -0.35), whisking ? Math.min(1, dt * 22) : ease);
+    this.whisk.position.lerp(whisking ? new THREE.Vector3(AT.bowl + reach, 0.42, 0.1 + Math.sin(this.time * 9) * 0.05 * this.pace) : new THREE.Vector3(AT.bowl + 1.45, 0.06, -0.35), whisking ? Math.min(1, dt * 22) : ease);
     this.whisk.rotation.z += ((whisking ? -reach * 0.6 : 0) - this.whisk.rotation.z) * Math.min(1, dt * 14);
     this.tea.visible = this.past("warm") && !this.past("fill");
     const froth = this.how("whisk");
     this.foam.visible = this.tea.visible && froth > 0.03; this.foam.scale.set(froth, 1, froth);
     const filling = id === "fill" && !this.over;
     this.pitcher.visible = filling;
-    const pour = filling && this.busy;
-    this.pitcher.position.set(AT.serve - 1, 1.75, 0.1); this.pitcher.rotation.z += ((pour ? -0.95 : -0.35) - this.pitcher.rotation.z) * Math.min(1, dt * 9);
     const level = this.how("fill") * 0.74;
     this.served.visible = level > 0.02 && !this.art.mesh.visible; this.served.scale.set(0.62 + level * 0.36, 1, 0.62 + level * 0.36); this.served.position.y = 0.16 + level * 0.42;
-    this.stream.visible = pour; this.stream.position.set(AT.serve - 0.42, 1.0 + level * 0.2, 0.1); this.stream.scale.y = 1.35 - level * 0.4;
+    const pouring = filling && this.busy && this.rest <= 0;
+    this.stream.visible = false;
+    if (filling) pour({ vessel: this.pitcher, lip: LIP, stream: this.stream, to: { x: AT.serve, z: 0.1 }, surface: 0.1 + level * 0.48, high: 1.25, tilt: pouring ? -0.95 : -0.3, flow: pouring ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt, this.clock <= dt * 1.5);
     // El cuenco gira media vuelta en dos gestos antes de ofrecerse.
     const turned = this.how("turn") * Math.PI;
     this.art.mesh.rotation.z += (turned - this.art.mesh.rotation.z) * Math.min(1, dt * 3);
-    // Flora acompaña detrás de la barra.
+    this.joy = Math.max(0, this.joy - dt);
+    this.energy *= Math.exp(-13 * dt);
+    if (!this.guest) return;
+    // Quien acompaña, detrás de la barra.
     const spot = this.focus(this.over ? "end" : id).x + (this.over ? -1.3 : id === "fill" || id === "art" || id === "turn" ? -1.7 : 1.75);
-    const { root } = this.flora;
+    const { rig } = this.guest, { root } = rig;
     const gap = spot - root.position.x;
     if (this.time < 0.1) root.position.x = spot; else root.position.x += clamp(gap, -dt * 3.4, dt * 3.4);
     root.position.set(root.position.x, -0.72, -1.55);
     root.rotation.y = Math.abs(gap) > 0.2 ? Math.sign(gap) * 1.2 : -Math.sign(root.position.x - this.focus(id).x) * 0.35;
-    this.joy = Math.max(0, this.joy - dt);
-    this.energy *= Math.exp(-13 * dt);
-    animateRabbit(this.flora, "walk", false, Math.abs(gap) > 0.2 ? 1.6 : 0, this.time, dt, this.joy > 0 ? "cheer" : this.energy > 0.05 ? "talk" : undefined, this.energy);
+    animateRabbit(rig, "walk", false, Math.abs(gap) > 0.2 ? 1.6 : 0, this.time, dt, this.joy > 0 ? "cheer" : this.energy > 0.05 ? "talk" : undefined, this.energy);
   }
 }

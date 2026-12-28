@@ -264,5 +264,6 @@ export class CarrotHarvest extends Arcade {
     this.say(full ? "Las canastas te esperan junto a la cerca. En un mantel quedan de foto." : "Diez hacen una canasta. La tierra sigue llena: ¿otra?", true);
   }
   protected meter() { return { value: this.fever > 0 ? this.fever / HARVEST.fever : this.chain / HARVEST.chain, from: 0, to: 0, label: this.fever > 0 ? "¡Tierra revuelta!" : "Buena mano" }; }
+  protected action() { return "Arrancar"; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Zanahorias", value: String(this.picked) }, { label: "Mejor", value: String(Math.max(this.host.best.carrots ?? 0, this.picked)) }]; }
 }

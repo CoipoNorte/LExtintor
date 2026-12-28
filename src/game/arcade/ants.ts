@@ -223,5 +223,6 @@ export class AntWatch extends Arcade {
     this.finish(`${this.caught} hormigas, ${this.points} puntos.${record ? " ¡Tu mejor marca!" : ""}`, record || this.points >= 20);
     this.say(this.caught ? "Y ahora, todas de vuelta a casa. Que las esperan para cenar." : "Hoy han ganado ellas. Son muchas y muy listas.", true);
   }
+  protected action() { return "Bajar el tarro"; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Hormigas", value: String(this.caught) }, { label: "Puntos", value: String(this.points) }]; }
 }

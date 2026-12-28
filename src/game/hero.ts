@@ -298,6 +298,7 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
 
   const hand = new THREE.Object3D();
   hand.position.set(0, -0.26, 0);
+  hand.userData.held = true;
   rig.armL.add(hand);
   const lips = new THREE.Object3D();
   lips.position.copy(rig.mouth.position);

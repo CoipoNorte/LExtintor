@@ -52,7 +52,7 @@ export class RetroDesk extends Arcade {
     this.hint = this.game.help;
     this.paint();
   }
-  protected action() { return this.game.name === "Llamas del espacio" ? "Disparar" : null; }
+  protected action() { return this.game.name === "Llamas del espacio" ? "Disparar" : "Acción"; }
 
   protected play(dt: number) {
     const { input } = this;

@@ -37,22 +37,46 @@ export const cupHold = (radius: number, top: number): Hold => ({ half: radius, d
 /** Bocado: por los lados, y a la boca el borde de atrás. */
 export const biteHold = (half: number, deep = 0.06, high = 0.03): Hold => ({ half: Math.min(half, 0.15), drop: -0.01, tip: [0, high, -deep], rest: -0.2, bite: -0.12, deep });
 
+/**
+ * Una manga que se alarga: el hombro no se mueve de su sitio, la tela da de sí
+ * y la pata conserva su tamaño. Se llama una vez, antes de crear la malla.
+ */
+export function stretchy<T extends THREE.BufferGeometry>(geometry: T, paw: THREE.Vector3): T {
+  const at = geometry.getAttribute("position"), more = new Float32Array(at.count * 3), long = paw.length();
+  for (let i = 0; i < at.count; i++) {
+    const k = Math.min(1, Math.max(0, (at.getX(i) * paw.x + at.getY(i) * paw.y + at.getZ(i) * paw.z) / long / (long * 0.58)));
+    more.set([paw.x * k, paw.y * k, paw.z * k], i * 3);
+  }
+  geometry.morphAttributes.position = [new THREE.BufferAttribute(more, 3)];
+  geometry.morphTargetsRelative = true;
+  return geometry;
+}
+const long = (arm: THREE.Object3D): number => (arm.userData.long as number | undefined) ?? 1;
+/** Deja el brazo `k` veces lo que mide, con lo que lleve colgado de la pata. */
+export function lengthen(arm: THREE.Object3D, k: number, paw?: THREE.Vector3) {
+  if (long(arm) === k) return;
+  arm.userData.long = k;
+  arm.traverse((o) => { if (o instanceof THREE.Mesh && o.morphTargetInfluences?.length) o.morphTargetInfluences[0] = k - 1; });
+  for (const o of arm.children) if (o.userData.held) { const home = (o.userData.home ??= o.position.clone()) as THREE.Vector3; o.position.copy(home); if (paw) o.position.addScaledVector(paw, k - 1); }
+}
+/** Dónde queda la pata, en el brazo, con lo que esté estirado. */
+export const pawOf = (arm: THREE.Object3D, paw: THREE.Vector3, out: THREE.Vector3) => out.copy(paw).multiplyScalar(long(arm));
 /** Hombros en su sitio y brazos sin estirar. */
 export function loosen(right: THREE.Object3D, left: THREE.Object3D, wide = SHOULDER.x) {
   right.position.x = wide; left.position.x = -wide;
   right.position.z = left.position.z = SHOULDER.z;
-  right.scale.setScalar(1); left.scale.setScalar(1);
+  lengthen(right, 1); lengthen(left, 1);
 }
-/** Gira y estira un poco el brazo hasta que la pata llega a `to` (en el cuerpo). */
+/** Gira y alarga el brazo hasta que la pata llega a `to` (en el cuerpo). El hombro no sale de la chaqueta. */
 export function reach(arm: THREE.Object3D, paw: THREE.Vector3, side: number, to: THREE.Vector3, on = 1) {
-  // El hombro acompaña hacia delante: con brazos tan cortos, es lo natural.
-  arm.position.set(side * (SHOULDER.x - 0.03 * on), arm.position.y, SHOULDER.z + 0.035 * on);
+  // El hombro acompaña apenas hacia delante, siempre dentro de la ropa.
+  arm.position.set(side * (SHOULDER.x - 0.025 * on), arm.position.y, SHOULDER.z + 0.03 * on);
   a.copy(to).sub(arm.position);
-  const far = a.length(), long = paw.length();
+  const far = a.length(), own = paw.length();
   if (far < 1e-3) return;
   q.setFromUnitVectors(b.copy(paw).normalize(), a.divideScalar(far));
   arm.quaternion.slerp(q, on);
-  arm.scale.setScalar(1 + (Math.min(1.5, Math.max(0.85, far / long)) - 1) * on);
+  lengthen(arm, 1 + (Math.min(2.4, Math.max(0.8, far / own)) - 1) * on, paw);
 }
 const size = (rig: Holder, thing: THREE.Object3D) => {
   const own = thing.getWorldScale(scale).x;

@@ -59,6 +59,8 @@ export interface ActivityHud {
   hover?: boolean;
   /** De 0 a 1: gotas en los bordes de la pantalla. */
   wet?: number;
+  /** Flechas en pantalla: solo de lado o en cruz. */
+  dirs?: "x" | "xy" | null;
   /** Botones de acción con icono, bajo el pulgar derecho. */
   pad?: PadButtonHud[] | null;
   /** Pedidos en espera: lo que llevan y cuánto les queda, de 0 a 1. */

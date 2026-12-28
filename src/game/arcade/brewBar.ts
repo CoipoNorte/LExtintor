@@ -53,7 +53,7 @@ export abstract class BrewBar extends Arcade {
   private brush = { x: 0, y: 0 };
   private tip: THREE.Mesh;
   protected pulse: THREE.Mesh;
-  private steam: THREE.Mesh[] = [];
+  private steam: THREE.Sprite[] = [];
   private view: Focus | null = null; private lift = 0;
   readonly keys = { KeyQ: "tool", KeyR: "fold", KeyF: "done", Digit1: "tool:0", Digit2: "tool:1", Digit3: "tool:2", Digit4: "tool:3" };
   readonly padKeys = { y: "done", lb: "tool" } as const;
@@ -82,7 +82,13 @@ export abstract class BrewBar extends Arcade {
     this.pulse = this.part(new THREE.RingGeometry(0.95, 1, 56), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.7, depthTest: false }));
     this.pulse.visible = false;
     this.pulse.renderOrder = 5;
-    for (let i = 0; i < 7; i++) this.steam.push(this.part(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false })));
+    // Vapor de bordes difusos: nada de discos.
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64;
+    const pen = canvas.getContext("2d")!, soft = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+    soft.addColorStop(0, "rgba(255,255,255,1)"); soft.addColorStop(0.45, "rgba(255,255,255,.5)"); soft.addColorStop(1, "rgba(255,255,255,0)");
+    pen.fillStyle = soft; pen.fillRect(0, 0, 64, 64);
+    const map = this.keep(new THREE.CanvasTexture(canvas));
+    for (let i = 0; i < 7; i++) { const puff = new THREE.Sprite(this.keep(new THREE.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false }))); this.scene.add(puff); this.steam.push(puff); }
   }
   protected part(geometry: THREE.BufferGeometry, material: THREE.Material) {
     const mesh = new THREE.Mesh(this.keep(geometry), this.keep(material));
@@ -258,11 +264,11 @@ export abstract class BrewBar extends Arcade {
   private puff(from: { x: number; y: number; z: number; much: number } | null) {
     this.steam.forEach((m, i) => {
       const t = (this.time * 0.3 + i / this.steam.length) % 1;
-      const material = m.material as THREE.MeshBasicMaterial;
-      material.opacity = from ? from.much * 0.34 * (1 - t) * Math.min(1, t * 6) : 0;
+      const { material } = m;
+      material.opacity = from ? from.much * 0.6 * (1 - t) * Math.min(1, t * 6) : 0;
       m.visible = !!from;
       if (from) m.position.set(from.x + Math.sin(t * 5 + i) * 0.13, from.y + t * 1.25, from.z);
-      m.scale.setScalar(0.45 + t * 1.5);
+      m.scale.setScalar((0.45 + t * 1.5) * 0.42);
     });
   }
   protected stats() { return [{ label: "Paso", value: `${Math.min(this.step + 1, this.steps.length)} de ${this.steps.length}` }, { label: "Ahora", value: this.over ? "Disfrutar" : this.current.name }]; }

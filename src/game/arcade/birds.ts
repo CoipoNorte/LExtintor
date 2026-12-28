@@ -170,5 +170,6 @@ export class BirdFlight extends Arcade {
     this.say(this.score >= 10 ? "¡Precioso! Y ha caído de pie, como los buenos." : "Tranquilo, está bien: cayó en un nido de hierba. ¿Probamos otra vez?");
   }
   protected meter() { return { value: this.shield ? 1 : (this.berries % BIRD.bubble) / BIRD.bubble, from: 0, to: 0, label: "Burbuja" }; }
+  protected action() { return "Aletear"; }
   protected stats() { return [{ label: "Troncos", value: String(this.score) }, { label: "Racimos", value: String(this.berries) }, { label: "Mejor", value: String(this.host.best.birds ?? 0) }]; }
 }

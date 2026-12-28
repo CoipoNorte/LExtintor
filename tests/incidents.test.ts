@@ -72,7 +72,7 @@ describe("vecinos con historia", () => {
       expect(Math.hypot(c.who.x - c.pal!.x, c.who.z - c.pal!.z)).toBeGreaterThan(1.1);
       for (const tale of c.tales!) { expect(tale.length).toBeGreaterThan(3); expect(said.has(tale[0])).toBe(false); said.add(tale[0]); }
     }
-    expect(names.size).toBe(20);
+    expect(names.size).toBe(24);
   });
   it("la jornada de cada zona tiene varios momentos con frases distintas", () => {
     const all = Object.values(MOMENTS).flatMap((day) => day!.flatMap((m) => m.lines));

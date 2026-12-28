@@ -30,6 +30,7 @@ function strip(from: Edge, to: Edge, half: number, y: number, grain = 4.5): THRE
 }
 
 const SAND = "#f0d9a4", DRY = "#e6ca8c", WET = "#d3b176", FOAM = "#ffffff";
+const MUD = new THREE.Color("#a8683a");
 /** Del agua clara de la orilla al azul de más allá. */
 const DEPTHS: ReadonlyArray<readonly [out: number, color: string]> = [[0, "#8fdcd6"], [2.4, "#5fc6cd"], [6.5, "#3fa9c4"], [13, "#3190b6"]];
 
@@ -37,6 +38,9 @@ const DEPTHS: ReadonlyArray<readonly [out: number, color: string]> = [[0, "#8fdc
 export class Coast {
   readonly group = new THREE.Group();
   private junk: Array<{ dispose(): void }> = [];
+  private depths: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
+  /** De 0 a 1: cuánto tiñe el mar lo que baja por el río. Junto a la orilla se nota más. */
+  stain(k: number) { this.depths.forEach(({ mat, clear }, i) => mat.color.copy(clear).lerp(MUD, k * (0.8 - i * 0.16))); }
   private waves: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phase: number }> = [];
 
   constructor(sea: SeaDef, half: number, far: number) {
@@ -55,7 +59,7 @@ export class Coast {
     }
     lay(strip((x) => shore(x) - 3, (x) => shore(x) + 1.5 + Math.sin(x * 0.6) * 0.18, half, 0.0185), flat(WET));
     DEPTHS.forEach(([out, color], i) => {
-      const mat = flat(color); mat.defines = { MIRROR: "" };
+      const mat = flat(color); mat.defines = { MIRROR: "" }; this.depths.push({ mat, clear: new THREE.Color(color) });
       lay(strip(() => far, (x) => shore(x) - out - (i ? Math.sin(x * 0.17 + i) * 0.5 : 0), half, 0.05 + i * 0.006), mat);
     });
     // Tres olas: una franja de espuma que sube, se queda un momento y se va.

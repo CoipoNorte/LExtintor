@@ -200,5 +200,6 @@ export class ChopShop extends Arcade {
     this.taste("soup", tasteOf(this.score, [15, 25, 35]));
     this.tell(this.host.cook ?? "Cazuela", this.score >= 35 ? "Tú has nacido con delantal. No me lo discutas." : "Bien, bien. Mañana, sopa de trozos grandes.");
   }
+  protected action() { return "Cortar"; }
   protected stats() { return [{ label: "Tiempo", value: `${Math.ceil(this.left)} s` }, { label: "Puntos", value: String(this.score) }, { label: "Pedido", value: `${this.order.left} ${this.order.left === 1 ? VEGS[this.order.kind].name : VEGS[this.order.kind].many}` }]; }
 }

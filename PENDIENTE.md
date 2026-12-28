@@ -333,31 +333,31 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] 0.88 (contado en charlas y plazuelas) El lobo y los dragones de Komodo mantienen a flote el oficio.
 - [x] 0.88 (contado en charlas y plazuelas) Mandan material a la joyería del Centro, donde un orfebre hace las joyas.
 - [x] 0.88 (contado en charlas y plazuelas) Chatarreros que recogen lo desechado, hacen baratijas y las venden en puestos ambulantes.
-- [ ] Partes de autos para el chatarrero y para el mecánico.
+- [x] Partes de autos para el chatarrero y para el mecánico.
 - [x] 0.88 (contado en charlas y plazuelas) Los trabajadores comen helado de día en la heladería y comida rápida en el turno de noche.
 **Restaurante**
-- [ ] Camiones que llegan desde la Gasolinera, con productos quemados, ahumados o contaminados.
+- [x] Camiones que llegan desde la Gasolinera, con productos quemados, ahumados o contaminados.
 - [ ] Cocineros muy buenos que hacen lo que pueden; platos excelentes de sabor.
-- [ ] Nube Oscura compró una parte: abarata la seguridad; focos en cocina, mesas y alrededores.
+- [x] Nube Oscura compró una parte: abarata la seguridad; focos en cocina, mesas y alrededores.
 - [x] 0.88 (contado en charlas y plazuelas) Los comensales lo toman como espectáculo («perfectamente normal»); la carga cae en Bomberos.
 - [ ] Alrededor: tiendas de muebles y parques con máquinas de ejercicio.
 **Centro de datos**
 - [x] 0.88 (contado en charlas y plazuelas) Empleados agotados a base de café y energéticas; turnos 24/7; siguen trabajando aunque arda todo.
-- [ ] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.
+- [x] Racks mal instalados que se prenden cada tanto; hablan de enfriar con agua en vez de arreglar lo eléctrico.
 - [x] 0.88 (contado en charlas y plazuelas) La hidroeléctrica se hizo para alimentarlo: contarlo en ambos mapas.
 - [ ] Ratos libres en cafetería y gelatería; matcha, café, computación y dulces.
-- [ ] Residencias de empleados, universidad y colegio de Nube Oscura: estudios caros, sueldos bajos.
+- [x] Residencias de empleados, universidad y colegio de Nube Oscura: estudios caros, sueldos bajos.
 **Gasolinera**
-- [ ] Multinacional con convenio con Nube Oscura: gasolina en el piso, mala inyección, mecánicos que no saben.
+- [x] Multinacional con convenio con Nube Oscura: gasolina en el piso, mala inyección, mecánicos que no saben.
 - [x] 0.88 (contado en charlas y plazuelas) Gimnasio que cree en la bebida «Octano» por la propaganda (bebida de fantasía, nunca combustible real).
 - [x] 0.88 (contado en charlas y plazuelas) «Soyas Hermanas»: pollo de soya asada, con gente del gimnasio y de la gasolinera.
-- [ ] Minimarket con empleados que no duermen y viven de energéticas.
+- [x] Minimarket con empleados que no duermen y viven de energéticas.
 **Playa y Represa**
-- [ ] Cada tanto, derrame minero desde los Andes: playa desierta y cerrada; solo se observa y se rescatan animales.
-- [ ] El mismo derrame afecta a la hidroeléctrica y se puede limpiar.
-- [ ] Parque eólico siempre visitable, para aprender de energías renovables; se habla de los paneles del norte, nunca se ven.
+- [x] Cada tanto, derrame minero desde los Andes: playa desierta y cerrada; solo se observa y se rescatan animales.
+- [x] El mismo derrame afecta a la hidroeléctrica y se puede limpiar.
+- [x] Parque eólico siempre visitable, para aprender de energías renovables; se habla de los paneles del norte, nunca se ven.
 **Compañía**
-- [ ] Acompañantes con muchísimos diálogos, sin repetirse, y vida propia mientras acompañan.
+- [x] Acompañantes con muchísimos diálogos, sin repetirse, y vida propia mientras acompañan.
 
 ### 0.89 Reserva de Araucarias
 - [x] 0.89 Bus azul a la Reserva: como el bosque del Halo, senderos delgados, más amplia.
@@ -373,6 +373,34 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] 0.85 Música de ambiente andina y folclórica mezclada con pop en ciertos rincones de cada mapa, con entrada y salida suaves (5 temas, 17 rincones).
 
 - [ ] Jugar a mano el desafío y ajustar: ritmo de focos (9 s a 3,4 s), duración (200 s) y paciencia de los empleados (26 s). Solo probado con robots y capturas.
+
+### Corrección (pedido del 27-12-2026, durante la 0.91)
+- [x] Al hacer matcha en la casa de Anya aparece Flora en la animación: solo debe salir si se está con ella.
+
+### Revisión general de animación y modelado (pedido del 27-12-2026, durante la 0.91; prioritario)
+- [x] Al verter el líquido en el cuenco de matcha, el chorro está desalineado.
+- [x] Revisar todos los vertidos (café, chocolate, infusión, bistró, copas): el chorro sale del pico y cae dentro.
+- [x] Prueba automática que mida los vertidos, para que el error no vuelva.
+- [ ] Repasar en imágenes cada paso de cada minijuego y corregir lo flotante, atravesado o descolocado.
+- [ ] Repasar en imágenes los gestos y objetos en la mano de personajes y vecinos.
+- [x] Comer y beber: los brazos quedan sobre los hombros y se ve el hombro desacoplado (la corrección de la 0.89 no bastó).
+- [x] Prueba automática del hombro: el brazo nace siempre en el cuerpo, en todos los gestos y personajes.
+- [x] Muchos minijuegos tienen controles que no funcionan: revisarlos uno a uno con teclado, ratón, táctil y mando.
+- [x] Botones en pantalla para cada acción de cada minijuego, y cambiar el control donde haya una forma mejor de jugar.
+- [x] Prueba automática: con cada tipo de control, cada minijuego responde y puede terminarse.
+- [ ] Guerra de agua: quedarse quieto no termina la partida (los rivales mojan poco); la prueba ya fallaba en la 0.90.
+- [ ] Vapor de la cocina en discos de borde duro (Sartenes, Hora punta) y charco a cuadros en «Contén el derrame».
+- [ ] Interacciones vacías: listar las que solo muestran texto y darles gesto, objeto y resultado.
+
+### Metro y piano (pedido del 27-12-2026, durante la 0.91)
+**Metro**
+- [ ] Quitar la selección de lugar: el altavoz guía y una regla con las estaciones va dentro del vagón.
+- [ ] Sentarse es una interacción, con el mismo ángulo de cámara de ahora.
+- [ ] Moverse e interactuar con normalidad en el vagón, como en cualquier otra vista: nada bloquea la jugabilidad.
+**Piano**
+- [ ] A las canciones propias les falta corazón: rehacerlas (mejor melodía, armonía, bajo y expresión).
+- [ ] Faltan clásicas: Wagner y otras de dominio público.
+- [ ] El sonido es muy sintético: buscar uno más natural.
 
 ### 0.90 Ambiente de Chile central
 - [x] (0.90) Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.

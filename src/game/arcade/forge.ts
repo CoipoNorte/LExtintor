@@ -38,7 +38,7 @@ export function heatColor(heat: number, out = new THREE.Color()): THREE.Color {
 
 export class ForgeWork extends Arcade {
   readonly id = "forge" as const;
-  readonly keys = { q: "fire", e: "tub", f: "give", " ": "hammer" };
+  readonly keys = { KeyQ: "fire", KeyE: "tub", KeyF: "give", Space: "hammer" };
   readonly padKeys = { y: "give", lb: "fire" } as const;
   design: Design = DESIGNS[0];
   bumps: number[] = [];

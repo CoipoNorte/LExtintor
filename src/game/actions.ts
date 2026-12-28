@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { reach } from "./grip";
+import { pawOf, reach } from "./grip";
 import type { Builder } from "./builder";
 
 /**
@@ -173,11 +173,11 @@ export class ActionPlayer {
         // Delante del pecho y centrado: la izquierda manda y la derecha llega a su sitio.
         const [left, right] = grips;
         rig.armL.updateWorldMatrix(true, false);
-        rig.body.worldToLocal(rig.armL.localToWorld(at.copy(rig.paws[1])));
+        rig.body.worldToLocal(rig.armL.localToWorld(pawOf(rig.armL, rig.paws[1], at)));
         at.set(-Math.max(0.03, (right[0] - left[0]) / 2 * SIZE), at.y, Math.max(0.27, at.z));
         reach(rig.armL, rig.paws[1], -1, at, on);
         rig.armL.updateWorldMatrix(true, false);
-        rig.root.worldToLocal(rig.armL.localToWorld(at.copy(rig.paws[1])));
+        rig.root.worldToLocal(rig.armL.localToWorld(pawOf(rig.armL, rig.paws[1], at)));
         model.position.copy(at).sub(to.set(...left).multiplyScalar(on * SIZE).applyQuaternion(model.quaternion));
         model.updateWorldMatrix(true, false);
         reach(rig.arm, rig.paws[0], 1, rig.body.worldToLocal(model.localToWorld(at.set(...right))), on);

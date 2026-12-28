@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { pour } from "./pouring";
 import { BrewBar, backdrop, burner, cup, jar, saucer, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
 import type { ArcadeHost } from "./stage";
@@ -24,6 +25,8 @@ const TOOLS: readonly ArtTool[] = [
 ];
 
 /** Dónde está cada cosa en la barra. */
+/** Punta del cuello de cisne. */
+const SPOUT = new THREE.Vector3(1.08, 0.4, 0);
 const AT = { mill: -5, fire: -2.3, drip: 0.6, jug: 3.1, cup: 5.4 };
 
 export class CoffeeBar extends BrewBar {
@@ -126,13 +129,11 @@ export class CoffeeBar extends BrewBar {
     this.flow += ((wet && this.busy ? 0.55 : 0) - this.flow) * Math.min(1, dt * 4);
     // El hilo dibuja una espiral: del centro hacia fuera y vuelta.
     const wide = 0.06 + (1 - Math.cos(this.clock * 0.7)) * 0.06;
-    this.kettle.position.lerp(pouring ? new THREE.Vector3(AT.drip - 1.12 + Math.cos(this.clock * 2.4) * wide, id === "bloom" ? 2.15 : 1.92, Math.sin(this.clock * 2.4) * wide * 1.3) : new THREE.Vector3(AT.fire, 0.68, 0), ease);
-    this.kettle.rotation.z += ((pouring ? -0.12 - this.flow * 0.6 : hot && this.value > 0.94 ? Math.sin(this.time * 40) * 0.03 : 0) - this.kettle.rotation.z) * Math.min(1, dt * 6);
-    this.stream.visible = pouring && this.flow > 0.1;
-    if (this.stream.visible) {
-      const tip = this.kettle.localToWorld(new THREE.Vector3(1.08, 0.4, 0));
-      const fall = tip.y - 1.18;
-      this.stream.scale.set(0.02 + this.flow * 0.03, fall, 0.02 + this.flow * 0.03); this.stream.position.set(tip.x, 1.18 + fall / 2, tip.z);
+    this.stream.visible = false;
+    if (pouring) pour({ vessel: this.kettle, lip: SPOUT, stream: this.stream, to: { x: AT.drip + Math.cos(this.clock * 2.4) * wide, z: Math.sin(this.clock * 2.4) * wide * 1.3 }, surface: 1.16, high: id === "bloom" ? 2.3 : 1.85, tilt: -0.12 - this.flow * 0.6, flow: this.flow, wide: 0.02 + this.flow * 0.03, mouth: 0.4 }, dt);
+    else {
+      this.kettle.position.lerp(new THREE.Vector3(AT.fire, 0.68, 0), ease);
+      this.kettle.rotation.z += ((hot && this.value > 0.94 ? Math.sin(this.time * 40) * 0.03 : 0) - this.kettle.rotation.z) * Math.min(1, dt * 6);
     }
     // La jarra se llena mientras se vierte.
     const full = this.how("pour");

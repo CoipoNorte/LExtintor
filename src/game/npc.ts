@@ -4,7 +4,7 @@ import {
   DARK, NOSE, PINK, arc, band, belly, bib, box, capsule, colorize, cone, dome, dot, drum, merge, openTorso, piece, piping, ring, round, smile, sphere, spike, toe, torso, transform, ear3,
   type Add, type V3,
 } from "./critterShapes";
-import { loosen, reach } from "./grip";
+import { loosen, reach, stretchy } from "./grip";
 import { carvedDepth, carvedHead, type Carved } from "./look/sculpt";
 import { CREW_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
 
@@ -755,7 +755,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     fine = new THREE.Mesh(fineGeo, toon);
     head.add(fine);
   }
-  const armGeo = [-1, 1].map((side) => merge(armParts.get(side)!));
+  const armGeo = [-1, 1].map((side) => stretchy(merge(armParts.get(side)!), PAW));
   const [armL, armR] = [-1, 1].map((side, i) => {
     const arm = new THREE.Mesh(armGeo[i], toon);
     arm.castShadow = !mobile;

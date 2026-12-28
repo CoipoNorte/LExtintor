@@ -12,7 +12,7 @@ import { PROPS, type PropKind } from "./siteFurniture";
  * después un segundo foco; y si aun así nadie va, acuden los vecinos. Lo que
  * no arde (agua sucia, basura, peces varados) deja su huella hasta arreglarlo.
  */
-type OwnProp = "fish" | "stakes" | "litter" | "leak" | "crate" | "engine" | "grill";
+type OwnProp = "fish" | "stakes" | "litter" | "leak" | "crate" | "engine" | "grill" | "rack";
 export interface Incident {
   id: string; prop: PropKind | OwnProp;
   /** Qué arde si se deja pasar; sin clase, no arde: ensucia. */
@@ -85,6 +85,26 @@ export const INCIDENTS: Partial<Record<ScenarioId, readonly Incident[]>> = {
   ],
 };
 
+/** Dentro de las salas también pasan cosas, y casi siempre por ahorrar en lo que no se ve. */
+export const ROOM_INCIDENTS: Readonly<Record<string, readonly Incident[]>> = {
+  sala: [
+    { id: "sala-rack", prop: "rack", fire: "C", label: "Bajar el interruptor del rack", notice: "El rack siete huele a plástico tibio.", worse: "¡Chispas en el rack! Y alguien fue a buscar un balde.", cause: "Lo colgaron con dos tornillos de ocho, y el cable roza la puerta.", lesson: "Con equipos encendidos, agua jamás: se corta la corriente y se usa CO₂." },
+    { id: "sala-regleta", prop: "strip", fire: "C", label: "Desarmar la cadena de regletas", notice: "Una regleta enchufada a otra, y esa, a otra más.", worse: "La tercera regleta cambió de color.", cause: "Pidieron un electricista. Mandaron más regletas.", lesson: "Una regleta va directa a la pared. En cadena, la primera carga con todas." },
+    { id: "sala-goteo", prop: "leak", label: "Cerrar la manguera de enfriado", notice: "Gotea la manguera nueva. Justo encima de los racks.", worse: "La posa ya llegó al pasillo cinco. Ahí hay enchufes en el piso.", cause: "Quieren enfriar con más agua en vez de arreglar los cables que calientan.", lesson: "Primero se arregla lo que calienta. Enfriar una falla solo la esconde." },
+  ],
+  cocina: [
+    { id: "sala-campana", prop: "grill", fire: "K", label: "Tapar la bandeja y cortar el gas", notice: "La campana ya no traga: escupe.", worse: "¡Bajó la llama por la grasa!", cause: "Nube Oscura compró una parte del local y canceló la limpieza de ductos.", lesson: "Campana y ductos se limpian con fecha. La grasa vieja es leña líquida." },
+    { id: "sala-mesa", prop: "bottle", fire: "A", label: "Retirar la vela de alcohol", notice: "Velas de alcohol en la mesa, al lado de las servilletas.", worse: "Una servilleta ya se está poniendo café. El público aplaude.", cause: "«Experiencia flameada», dice el nuevo dueño del cuarenta por ciento.", lesson: "Una llama en la mesa necesita espacio, alguien mirando y una tapa a mano." },
+  ],
+  taller: [
+    { id: "sala-inyeccion", prop: "engine", fire: "B", label: "Cortar el paso de combustible", notice: "Ese motor tose y huele a crudo.", worse: "¡La inyección está regando el múltiple caliente!", cause: "Lo ajustó alguien con un curso de dos horas. En video. Sin sonido.", lesson: "Olor a combustible en el motor: se apaga, se ventila y no se arranca «a ver si anda»." },
+    { id: "sala-charco", prop: "oil", fire: "B", label: "Cubrir el charco con arena", notice: "Hay gasolina en el piso, y brilla bonito.", worse: "Alguien va a pasar con una soldadora. No es chiste.", cause: "La multinacional cambió las bandejas por un afiche de seguridad.", lesson: "Derrame: nadie enciende nada, arena encima y a un tambor cerrado. Nunca al desagüe." },
+  ],
+  tienda: [
+    { id: "sala-nevera", prop: "strip", fire: "C", label: "Desenchufar la nevera de energéticas", notice: "La nevera grande comparte enchufe con el horno, la caja y un ventilador.", worse: "El enchufe suena como fritura.", cause: "La marca Octano regaló la nevera. El enchufe, no.", lesson: "Cada equipo grande, con su propio enchufe. Si está tibio al tacto, se desconecta." },
+    { id: "sala-colillas", prop: "boxes", fire: "A", label: "Llevar los cartones afuera", notice: "Los cartones tapan la salida de atrás.", worse: "Ya no se ve la puerta. Tampoco el extintor.", cause: "Un solo turno para todo, y ese turno no duerme desde el martes.", lesson: "La salida y el extintor no se tapan nunca. Ni un ratito." },
+  ],
+};
 /** Los tiempos, en segundos: cuánto descansa, cuánto avisa, cuándo se extiende y cuándo acuden los vecinos. */
 export const PACE = { first: 40, rest: [70, 120] as const, brew: 55, spread: 26, help: 24, gone: 80 } as const;
 export type Stage = "brewing" | "burning" | "spreading" | "helped" | "spoiled";
@@ -94,6 +114,7 @@ const OWN: Record<OwnProp, (b: Builder, g: THREE.Object3D) => void> = {
   stakes: (b, g) => { for (const [x, z] of [[-0.5, -0.3], [0.5, -0.3], [0, 0.45]]) { b.cylinder(g, x, 0.3, z, 0.025, 0.6, "#e8c069"); b.box(g, x + 0.08, 0.54, z, 0.16, 0.1, 0.01, "#e8584a", false); } b.box(g, 0, 0.42, -0.3, 1, 0.012, 0.012, "#fff6e4", false); },
   litter: (b, g) => { for (const [x, z, r, c] of [[-0.3, 0, 1.3, "#fff6e4"], [0.2, 0.2, -1.2, "#e8584a"], [0.3, -0.2, 0.4, "#fff6e4"]] as const) { b.taper(g, x, 0.07, z, 0.07, 0.05, 0.16, c).rotation.z = r; } b.soft(g, -0.05, 0.03, -0.25, 0.3, 0.03, 0.22, "#cfd8dc", 0.01).rotation.y = 0.5; b.soft(g, 0, 0.09, 0.32, 0.22, 0.16, 0.16, "#8d6ab0", 0.05).rotation.y = 0.8; },
   leak: (b, g) => { b.cylinder(g, 0, 0.014, 0.2, 0.72, 0.02, "#6fb4c8"); b.cylinder(g, 0, 0.32, -0.2, 0.09, 0.64, "#8d959b"); b.cylinder(g, 0, 0.6, -0.02, 0.07, 0.4, "#8d959b").rotation.x = Math.PI / 2; b.cylinder(g, 0, 0.74, -0.2, 0.15, 0.04, "#d2442f"); b.cylinder(g, 0, 0.3, 0.19, 0.045, 0.56, "#a9dcea"); },
+  rack: (b, g) => { const tall = b.soft(g, 0, 0.8, 0, 0.7, 1.56, 0.6, "#2b2f3a", 0.03); tall.rotation.z = 0.05; for (let i = 0; i < 6; i++) { b.box(g, 0, 0.26 + i * 0.22, 0.31, 0.58, 0.14, 0.02, "#414858", false); b.box(g, 0.2, 0.26 + i * 0.22, 0.325, 0.07, 0.04, 0.01, i % 3 ? "#e8584a" : "#7fe0a0", false); } b.taper(g, -0.46, 0.5, 0.3, 0.025, 0.025, 1, "#e0a23a", 6).rotation.z = 0.24; b.box(g, 0.1, 1.62, 0.1, 0.5, 0.05, 0.3, "#d8d2c4", false).rotation.z = 0.12; },
   crate: (b, g) => { b.soft(g, 0, 0.2, 0, 0.8, 0.34, 0.54, "#b98650", 0.03); b.box(g, 0, 0.36, 0, 0.7, 0.04, 0.44, "#dfeef2", false); for (let i = 0; i < 6; i++) b.sphere(g, -0.25 + (i % 3) * 0.25, 0.42, i < 3 ? -0.1 : 0.12, 0.1, i % 2 ? "#7fa8b0" : "#8fae7a", 0.55); },
   engine: (b, g) => { b.soft(g, 0, 0.38, 0, 1.7, 0.36, 0.86, "#d9812e", 0.12); b.soft(g, -0.3, 0.72, 0, 0.86, 0.36, 0.74, "#26343d", 0.12); b.soft(g, -0.32, 0.9, 0, 0.74, 0.08, 0.7, "#d9812e", 0.03); b.soft(g, 0.52, 0.55, 0, 0.5, 0.1, 0.6, "#3a3d45", 0.03); const hood = b.soft(g, 0.34, 0.82, 0, 0.56, 0.05, 0.74, "#d9812e", 0.02); hood.rotation.z = 1.05; for (const x of [-0.52, 0.52]) for (const z of [-0.4, 0.4]) { b.cylinder(g, x, 0.2, z, 0.2, 0.14, "#2b2d33").rotation.x = Math.PI / 2; b.cylinder(g, x, 0.2, z, 0.1, 0.16, "#aeb6bb").rotation.x = Math.PI / 2; } for (const z of [-0.28, 0.28]) b.soft(g, 0.85, 0.42, z, 0.06, 0.12, 0.18, "#fff4c4", 0.02); },
   grill: (b, g) => { b.soft(g, 0, 0.52, 0, 0.8, 0.18, 0.46, "#33343a", 0.04); for (const x of [-0.32, 0.32]) b.cylinder(g, x, 0.22, 0, 0.03, 0.44, "#8d959b"); for (let i = 0; i < 5; i++) b.box(g, -0.28 + i * 0.14, 0.62, 0, 0.03, 0.02, 0.4, "#aeb6bb", false); b.soft(g, 0, 0.13, 0, 0.6, 0.06, 0.34, "#c08a3c", 0.02); },

@@ -327,5 +327,6 @@ export class CanoeRace extends Arcade {
     this.say(this.rank === 1 ? "¡Primeros! Y sin despeinar a ningún pato. Bueno, casi." : "Qué gusto de arroyo. La próxima ganamos… o vamos más despacio, que era precioso.");
   }
   protected meter() { return { value: this.breath, from: 0, to: 0, label: "Aliento" }; }
+  protected action() { return "Remar"; }
   protected stats() { return [{ label: "Puesto", value: `${this.place}.º` }, { label: "Fruta", value: String(this.treats) }, { label: "Roces", value: String(this.grazes) }, { label: "Meta", value: `${Math.max(0, Math.ceil(CANOE.length - this.mine.at))} m` }]; }
 }
