@@ -27,6 +27,11 @@ Ejemplo a seguir: el Forestal, donde todo grita campamento y naturaleza. En TODO
 - [x] (0.111) Hidroeléctrica: lagos y agua.
 - [x] (0.111) Los demás (Centro, Laboratorio, Reserva…): cada uno con su propia vibra.
 
+## Retoques de Centro y Reserva (0.111.1)
+- [x] (0.111.1) Bicicletas más grandes y coloridas.
+- [x] (0.111.1) Piezas en el sur y el extremo oriente del Centro.
+- [x] (0.111.1) Reserva: menos mojones, más pumas, y tallas de pudú y cóndor.
+
 ## Hacia lo sublime (pedido del 28-12-2026)
 Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [x] (0.103) El cine como minijuego: escenas famosas recreadas como parodias propias (personajes del juego, nombres nuevos):

@@ -24,8 +24,12 @@ const beds = (list: Array<[number, number, number, number]>): OutPiece[] => list
 const lamps = (list: Array<[number, number]>): OutPiece[] => list.map(([x, z], i) => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3, rot: i % 2 ? Math.PI : 0 }]);
 
 const CITY_LIFE = [
-  ["Quiosco de diarios", -38, -10], ["Cabina telefónica", 38, -10], ["Bicicletas compartidas", 54, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 75, -3],
+  ["Quiosco de diarios", -38, -10], ["Cabina telefónica", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 75, -3],
   ["Cabina telefónica", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Reloj de la esquina", -10, 7],
+  // El extremo oriente, que quedaba vacío.
+  ["Bicicletas compartidas", 61.5, -3], ["Reloj de la esquina", 64, -7.5], ["Quiosco de diarios", 60, -11], ["Cabina telefónica", 55, 8.5],
+  // Al sur de la avenida, entre los locales y el parque.
+  ["Quiosco de diarios", -66.5, 28], ["Reloj de la esquina", -52.5, 29], ["Quiosco de diarios", -42, 28.5], ["Cabina telefónica", -31, 28.5], ["Bicicletas compartidas", -11.5, 20.5], ["Quiosco de diarios", 28, 28.5], ["Reloj de la esquina", 41.5, 29], ["Estatua del bombero", 55.5, 28.5], ["Cabina telefónica", 66.5, 28.5],
 ] as const;
 const PIECES: OutPiece[] = [
   ["streetpiano", 5, 9.4, 1.8, 1.5, 1.5, { variant: 5 }],

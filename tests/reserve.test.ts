@@ -49,7 +49,7 @@ describe("un lugar sagrado", () => {
     const small = new Set(["lookout", "seat", "blanket", "telescope", "fishing", "birdhouse", "compost", "busstop", "menuboard", "bin", "signpost", "flowerbed", "paddle", "wayfinder", "extinguisher", "fence", "lamp", "post"]);
     expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k) && k !== "vibe")).toEqual([]);
     // Lo propio de la zona, aquí, es solo piedra y madera.
-    expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^(Puma de madera|Mojón de piedras|Tronco milenario)$/.test(l))).toEqual([]);
+    expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^((Puma|Pudú|Cóndor) de madera|Mojón de piedras|Tronco milenario)$/.test(l))).toEqual([]);
   });
   it("el bosque es cerrado: desde cualquier sendero hay árboles grandes por todos lados", () => {
     const trees = level.furniture.filter((f) => f.kind === "araucaria" || f.kind === "bigpine" || f.kind === "oak" || f.kind === "tree" || f.kind === "pine");
