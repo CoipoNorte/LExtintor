@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 /**
- * Hora del cielo: la del reloj de quien juega, más lo que se haya dormido.
+ * Hora del cielo: la del calendario del juego (o la del reloj de quien juega, si
+ * así lo prefiere), más lo que se haya dormido.
  * Todo sale de una tabla de momentos y entre uno y otro se mezcla.
  */
 interface Moment { at: number; sky: number; soil: number; hemi: number; amb: number; ambient: number; sun: number; beam: number; top: number; low: number; dark: number }
@@ -16,10 +17,10 @@ const MOMENTS: readonly Moment[] = [
   { at: 20.8, sky: 0xb0a0e4, soil: 0x2e2a44, hemi: 1.25, amb: 0xa494d0, ambient: 0.66, sun: 0xc0aef0, beam: 1.05, top: 0x283566, low: 0xa87aa6, dark: 0.85 },
   { at: 22, sky: 0xa9b4e2, soil: 0x34374c, hemi: 1.2, amb: 0xa3a6cc, ambient: 0.72, sun: 0xccd2f2, beam: 0.85, top: 0x101a3a, low: 0x33477c, dark: 1 },
 ];
-export type SkyClock = "real" | "day" | "night";
-export const SKY_CLOCKS: ReadonlyArray<{ id: SkyClock; label: string }> = [{ id: "real", label: "Hora real" }, { id: "day", label: "Siempre de día" }, { id: "night", label: "Siempre de noche" }];
+export type SkyClock = "game" | "real" | "day" | "night";
+export const SKY_CLOCKS: ReadonlyArray<{ id: SkyClock; label: string }> = [{ id: "game", label: "Hora del juego" }, { id: "real", label: "Hora real" }, { id: "day", label: "Siempre de día" }, { id: "night", label: "Siempre de noche" }];
 const KEY = "raton-bombero:cielo:v1";
-export function loadClock(): SkyClock { try { const v = localStorage.getItem(KEY); return SKY_CLOCKS.some((c) => c.id === v) ? v as SkyClock : "real"; } catch { return "real"; } }
+export function loadClock(): SkyClock { try { const v = localStorage.getItem(KEY); return SKY_CLOCKS.some((c) => c.id === v) ? v as SkyClock : "game"; } catch { return "game"; } }
 export function saveClock(mode: SkyClock) { try { localStorage.setItem(KEY, mode); } catch { /* sin almacenamiento */ } }
 
 export interface Daylight { sky: THREE.Color; soil: THREE.Color; amb: THREE.Color; sun: THREE.Color; top: THREE.Color; low: THREE.Color; hemi: number; ambient: number; beam: number; dark: number }
@@ -35,11 +36,13 @@ export class DayClock {
   /** Horas dormidas en la carpa: no se guardan. */
   private slept = 0;
   now: () => number = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-  get hour() { return ((this.mode === "real" ? this.now() : this.mode === "day" ? 11 : 23.5) + this.slept) % 24; }
+  /** Hora del calendario del juego, y cómo se adelanta al dormir. */
+  game: { hour: () => number; skip: (hours: number) => void } | null = null;
+  get hour() { if (this.mode === "game" && this.game) return this.game.hour(); return ((this.mode === "real" || this.mode === "game" ? this.now() : this.mode === "day" ? 11 : 23.5) + this.slept) % 24; }
   get light() { return daylightAt(this.hour); }
   get night() { return this.light.dark > 0.6; }
   /** Duerme hasta que cambie la luz: al alba si es de noche; hasta las diez de la noche si es de día. */
-  sleep() { const h = this.hour; this.slept = (this.slept + ((this.night ? 7.5 : 22) - h + 24) % 24) % 24; }
+  sleep() { const h = this.hour; if (this.mode === "game" && this.game) { this.game.skip(((this.night ? 7.5 : 22) - h + 24) % 24); return; } this.slept = (this.slept + ((this.night ? 7.5 : 22) - h + 24) % 24) % 24; }
   set(mode: SkyClock) { this.mode = mode; this.slept = 0; saveClock(mode); }
   reset() { this.slept = 0; }
 }

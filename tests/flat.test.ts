@@ -9,7 +9,7 @@ import { seeded } from "../src/game/wildPlaces";
 import { GOALS, medal, TOKENS } from "../src/game/tokens";
 
 beforeEach(() => { const data = new Map<string, string>(); vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }); });
-const pen = new Proxy({}, { get: (_, k) => (k === "measureText" ? (t: string) => ({ width: t.length * 9 }) : () => {}), set: () => true }) as unknown as Pen;
+const pen = new Proxy({}, { get: (_, k) => (k === "measureText" ? (t: string) => ({ width: t.length * 9 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) as unknown as Pen;
 const idle: FlatInput = { x: 0, y: 0, held: false, tap: false, px: 0, py: 0 };
 /** Juega hasta el final y devuelve los puntos. */
 const run = (game: Flat, hand: (t: number) => Partial<FlatInput>, seconds = 260) => { let t = 0; while (!game.over && t < seconds) { game.step(1 / 60, { ...idle, ...hand(t) }); if (Math.round(t * 60) % 90 === 0) game.draw(pen); t += 1 / 60; } game.draw(pen); return game.score; };

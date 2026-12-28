@@ -1,3 +1,4 @@
+import { SkyIcon } from "./SkyIcon";
 import { usePeel } from "./peel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
@@ -250,6 +251,7 @@ export default function GameHud({
               <>
                 {!scenario?.indoors && <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>}
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
+                {scenario && !scenario.indoors && <span title={`${scenario.sky.name}. ${scenario.sky.tip}`} aria-label={`${scenario.sky.clock}, ${scenario.sky.part}, ${scenario.sky.name}`}><SkyIcon id={scenario.sky.id} dark={scenario.sky.part === "noche" || scenario.sky.part === "madrugada"} className="h-4 w-4" />{scenario.sky.clock}</span>}
                 {hud.coins !== null && <span className="hud-coins" title="Monedas" aria-label={`Monedas: ${hud.coins}`}><i aria-hidden="true" />{hud.coins}</span>}
                 {!hud.shovel && !scenario?.indoors && <span className="hud-ext" style={{ background: visual.body, color: visual.bandText, borderColor: visual.band }} title={`Extintor: ${EXTINGUISHER_NAMES[hud.extinguisher]}`}>
                   {hud.extinguisher}

@@ -105,7 +105,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS) },
   },
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
-  represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: {} },
+  represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: shops("represa", DAM_VISITORS) },
   reserva: { generate: generateReserve, get ground() { return reserveGround(reserveSeason()); }, plan: RESERVE_YARD, folk: [RESERVE_HOST], visitors: RESERVE_VISITORS, music: "road", out: RESERVE_OUT, wings: {}, season: reserveSeason },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,

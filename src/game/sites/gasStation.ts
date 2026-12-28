@@ -64,10 +64,10 @@ const CROSSINGS = [{ x: 0, z: 17.3, w: 3, d: 5.2 }, { x: -20, z: 17.3, w: 2.6, d
 export const GAS_TRAFFIC: TrafficPlan = {
   count: 8, zebras: CROSSINGS, road: { z0: 14.7, z1: 19.9 },
   routes: [
-    { id: "oeste", share: 4, kinds: ["city", "sedan", "suv", "pickup", "colectivo", "van", "micro", "truck"], points: [[57, 16], [30, 16], [0, 16], [-30, 16], [-57, 16]], stops: [{ x: -6.4, z: 16, time: [4, 7], kind: "micro" }] },
-    { id: "este", share: 4, kinds: ["city", "sedan", "suv", "pickup", "colectivo", "van", "micro", "truck"], points: [[-57, 18.6], [-30, 18.6], [0, 18.6], [30, 18.6], [57, 18.6]] },
-    { id: "bahia", share: 1.4, kinds: ["sedan", "suv", "pickup", "van"], points: [[-57, 18.6], [-20, 18.6], [6, 18.6], [12, 18.7], [16, 20.6], [20, 20.8], [24, 20.6], [28, 18.8], [34, 18.6], [57, 18.6]], stops: [{ x: 20, z: 20.8, time: [8, 18] }], merge: { x: 24, z: 20.6 } },
-    { id: "carga", share: 3, calm: true, kinds: ["city", "sedan", "suv", "colectivo"], points: [[57, 16], [30, 16], [17, 16], [13, 15.6], [11.3, 13.4], [11, 9], [11.1, 4], [10.4, 0.4], [8, -1.6], [4, -1.8], [0, -1.8], [-5, -1.8], [-8.4, -1.6], [-10.2, 0.4], [-10.4, 5], [-10.4, 11], [-11, 13.8], [-13.4, 15.8], [-18, 16], [-32, 16], [-57, 16]], stops: [{ x: 0.6, z: -1.8, time: [6, 11] }], merge: { x: -10.5, z: 12.6 } },
+    { id: "oeste", share: 4, kinds: ["city", "sedan", "suv", "pickup", "colectivo", "van", "micro", "truck"], points: [[71, 16], [30, 16], [0, 16], [-30, 16], [-71, 16]], stops: [{ x: -6.4, z: 16, time: [4, 7], kind: "micro" }] },
+    { id: "este", share: 4, kinds: ["city", "sedan", "suv", "pickup", "colectivo", "van", "micro", "truck"], points: [[-71, 18.6], [-30, 18.6], [0, 18.6], [30, 18.6], [71, 18.6]] },
+    { id: "bahia", share: 1.4, kinds: ["sedan", "suv", "pickup", "van"], points: [[-71, 18.6], [-20, 18.6], [6, 18.6], [12, 18.7], [16, 20.6], [20, 20.8], [24, 20.6], [28, 18.8], [34, 18.6], [71, 18.6]], stops: [{ x: 20, z: 20.8, time: [8, 18] }], merge: { x: 24, z: 20.6 } },
+    { id: "carga", share: 3, calm: true, kinds: ["city", "sedan", "suv", "colectivo"], points: [[71, 16], [30, 16], [17, 16], [13, 15.6], [11.3, 13.4], [11, 9], [11.1, 4], [10.4, 0.4], [8, -1.6], [4, -1.8], [0, -1.8], [-5, -1.8], [-8.4, -1.6], [-10.2, 0.4], [-10.4, 5], [-10.4, 11], [-11, 13.8], [-13.4, 15.8], [-18, 16], [-32, 16], [-71, 16]], stops: [{ x: 0.6, z: -1.8, time: [6, 11] }], merge: { x: -10.5, z: 12.6 } },
   ],
 };
 const STRIPES = CROSSINGS.flatMap(({ x, z, w }): Patch[] => [

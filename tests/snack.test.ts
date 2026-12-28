@@ -22,10 +22,10 @@ it("cada carrito tiene quien lo atienda, con carta, y está en su mapa", () => {
     for (const { who, cart } of stands!) {
       expect(MENUS[who.name]?.dishes.length, who.name).toBeGreaterThan(1);
       expect(folk.filter((f) => f.name === who.name), who.name).toHaveLength(1);
-      expect(level.furniture.some((f) => f.kind === "snackcart" && f.x === cart[1] && f.z === cart[2]), `carrito de ${who.name}`).toBe(true);
+      expect(level.furniture.some((f) => (f.kind === "snackcart" || f.kind === "foodtruck") && f.x === cart[1] && f.z === cart[2]), `carrito de ${who.name}`).toBe(true);
     }
     // Los carritos de las plazuelas los llevan sus propios vecinos.
     const tales = (STORY_CORNERS[zone as SectorId] ?? []).flatMap((c) => c.pieces ?? []).filter(([kind]) => kind === "snackcart").length;
-    expect(standFolk(zone).length + tales).toBe(level.furniture.filter((f) => f.kind === "snackcart").length);
+    expect(standFolk(zone).length + tales).toBe(level.furniture.filter((f) => f.kind === "snackcart" || f.kind === "foodtruck").length);
   }
 });

@@ -1,3 +1,4 @@
+import { readAloud } from "@/game/readAloud";
 import { chapter, reach } from "@/game/story";
 import { saveClock } from "@/game/dayLight";
 import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
@@ -437,7 +438,8 @@ export default function App() {
     audio.setStepVolume(audioSettings.stepVolume);
     audio.setFireVolume(audioSettings.fireVolume);
     audio.setVoiceVolume(audioSettings.voiceVolume);
-  }, [audioSettings]);
+    readAloud.set(!audioSettings.humVoices, muted ? 0 : audioSettings.voiceVolume);
+  }, [audioSettings, muted]);
 
   useEffect(() => {
     audio.setScene(

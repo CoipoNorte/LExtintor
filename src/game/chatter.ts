@@ -1,3 +1,4 @@
+import { chileanLines } from "./chilean";
 import { LORE_TALK } from "./nubeLore";
 import { VOICES_MORE } from "./voices";
 
@@ -88,7 +89,7 @@ const mixed = new Map<string, readonly string[]>();
 export function moreOf(name: string): readonly string[] {
   let out = mixed.get(name);
   if (!out) {
-    const own = [...(MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? []), ...(VOICES_MORE[name] ?? VOICES_MORE[plain(name)] ?? [])];
+    const own = [...(MORE_TALK[name] ?? MORE_TALK[plain(name)] ?? []), ...(VOICES_MORE[name] ?? VOICES_MORE[plain(name)] ?? []), ...(/^[A-ZÁÉÍÓÚÑ]/.test(name) ? chileanLines(name) : [])];
     const lore = LORE_TALK[name] ?? LORE_TALK[plain(name)] ?? [];
     out = Array.from({ length: Math.max(own.length, lore.length) }, (_, i) => [own[i], lore[i]]).flat().filter((line) => !!line);
     mixed.set(name, out);

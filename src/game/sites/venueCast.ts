@@ -2,12 +2,14 @@ import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
 import { DOWNTOWN_FOLK } from "./downtownCast";
 import type { SiteFolk } from "./gasCast";
 import { NEBULA_LOOK } from "./labCast";
+import { QUARTER_FOLK } from "./quarterRooms";
 
 /** Quien atiende cada local. Quien trabaja fuera deja a alguien dentro. */
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
 const who = (name: string, job: string, part: Partial<RabbitLook>, ...lines: string[]): SiteFolk => ({ name, job, x: 0, z: 0, look: look(part), lines });
 const old = (name: string) => DOWNTOWN_FOLK.find((f) => f.name === name)!;
 export const VENUE_FOLK: Record<string, SiteFolk[]> = {
+  ...QUARTER_FOLK,
   gimnasio: [old("Trueno")], cafeteria: [old("Canelita")], burger: [old("Quesillo")], joyeria: [old("Quilate")], tecno: [old("Chicharra")], ciber: [old("Lag")], bomberos19: [old("Capitana Raulí")],
   pizzeria: [who("Orégano", "Aprendiz de pizza", { species: "mouse", fur: "#c9b190", light: "#fbf1de", mark: "#8a735c", ears: "mouse", eyes: "wide", height: 0.92, outfit: "chef", cloth: "#fff6e4", trim: "#6fae5c", head: "beret", headColor: "#6fae5c" }, "Merkén salió a mirar volantines. Digo… a comprar albahaca.", "Mi primera pizza salió cuadrada. La segunda, también. Ahora es especialidad de la casa.", "El horno se abre despacio y con guantes. La cara, lejos.")],
   lavanderia: [who("Espumita", "Planchado fino", { species: "sheep", fur: "#fbf5ea", light: "#fffdf8", mark: "#d9cbb8", eyes: "lashes", outfit: "apron", cloth: "#5fb0c9", trim: "#ffffff", head: "bow", headColor: "#f4a6b8" }, "Soy de lana. Entrar a la secadora me da respeto.", "Una plancha no se deja boca abajo «un segundito». Los segunditos queman casas.", "Doce pares de calcetines sin pareja. ¿Me ayudas a presentarlos?")],

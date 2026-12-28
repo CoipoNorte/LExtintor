@@ -3,10 +3,11 @@ import type { SiteFolk } from "./gasCast";
 import { standFolk, standPieces } from "./vendors";
 import type { Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
+import { grown, quarterGround } from "./quarters";
 /** Cómo se ve por fuera cada local del centro. El orden es la variante de `storefront`. */
 export type Facade = "shop" | "civic" | "tall";
 export interface VenueLook { id: string; name: string; sign: string; wall: string; board: string; floor: readonly [string, string]; style: Facade; /** Centro de su solar. */ at: readonly [x: number, z: number]; /** Barrio, si no es del centro. */ zone?: SectorId }
-export type SectorId = "gasolinera" | "servidores" | "cocina" | "fundidora" | "laboratorio" | "playa";
+export type SectorId = "gasolinera" | "servidores" | "cocina" | "fundidora" | "laboratorio" | "playa" | "represa";
 const [A, B, C] = [-17, 3.2, 23.4];
 const v = (id: string, name: string, sign: string, wall: string, board: string, floor: readonly [string, string], at: readonly [number, number], style: Facade = "shop"): VenueLook => ({ id, name, sign, wall, board, floor, at, style });
 export const VENUES: readonly VenueLook[] = [
@@ -34,6 +35,15 @@ export const VENUES: readonly VenueLook[] = [
   v("muebleria", "Mueblería", "MUEBLES", "#f4e2c4", "#a8743c", ["#dcae78", "#e4ba86"], [-39.4, C]),
   v("propiedades", "Llaves y Propiedades", "PROPIEDADES", "#dff0e6", "#3f8f78", ["#e8dcc0", "#f0e6cc"], [39.4, C]),
   v("bomberos33", "Compañía 33", "BOMBEROS 33", "#d8f0de", "#2f9460", ["#cfd8cc", "#dbe3d8"], [50.2, C], "civic"),
+  // La ciudad crece: dos columnas más a cada lado.
+  v("panaderia", "Panadería La Marraqueta", "PANADERIA", "#fbe6c0", "#c9803a", ["#e6bd86", "#eec894"], [-61, A]),
+  v("veterinaria", "Veterinaria", "VETERINARIA", "#e2f2d8", "#6aa04c", ["#e4f0da", "#d2e4c4"], [-71.8, A]),
+  v("jugueteria", "Juguetería", "JUGUETES", "#fdebb8", "#e0702f", ["#fbf0d0", "#f6d99a"], [61, A]),
+  v("teatro", "Teatro Municipal", "TEATRO", "#f2dcd6", "#8a2f3f", ["#a86a4a", "#b57654"], [71.8, A], "civic"),
+  v("farmacia", "Farmacia", "FARMACIA", "#e2f6ee", "#3fae94", ["#eef8f4", "#d4ece4"], [-61, B]),
+  v("peluqueria", "Peluquería", "PELUQUERIA", "#fbe0ec", "#d0508a", ["#fdf0f5", "#f3cfe0"], [61, B]),
+  v("correo", "Correo", "CORREO", "#f8e4cc", "#c9483a", ["#d3a273", "#dcae80"], [-61, C]),
+  v("mercado", "Mercado Central", "MERCADO", "#eaf2d0", "#4f8a3f", ["#f4eed8", "#dfe6c0"], [61, C], "civic"),
 ];
 export const PLOT = { w: 9, d: 6.4 };
 
@@ -59,6 +69,16 @@ export const SECTORS: readonly VenueLook[] = [
   far("playa", v("museo", "Museo de la Marea", "MUSEO", "#fbe6c8", "#c98a4a", ["#ecd6ac", "#f4e4c4"], [-17, 16.4], "civic")),
   far("playa", v("rescate", "Rescate Marino", "RESCATE", "#dff2f6", "#2f8fb0", ["#d3ecf0", "#e8f7f8"], [17, 17.6], "civic")),
   far("gasolinera", v("corchea", "Casa de Música La Corchea", "MUSICA", "#fbe6ee", "#7a4ac0", ["#e6c092", "#eecda4"], [50, 10.6], "civic")),
+  // Los barrios nuevos: ver quarters.ts.
+  far("fundidora", v("reciclaje", "Planta de Reciclaje", "RECICLAJE", "#dcecc8", "#4f9a56", ["#cfd6c4", "#dbe1d0"], [-62, -4], "civic")),
+  far("represa", v("potable", "Planta de Agua", "AGUA LIMPIA", "#d8eef6", "#3f8fb8", ["#d3e6ee", "#e2f0f5"], [-4, 5], "civic")),
+  far("playa", v("caleta", "Caleta El Congrio", "LA CALETA", "#dff0ee", "#2f8fb0", ["#e2ecec", "#cfe0e2"], [-64, 16], "civic")),
+  far("playa", v("puerto", "Terminal del Puerto", "PUERTO", "#f6e2c0", "#d08a2f", ["#cfcabc", "#dbd6c8"], [64, 16], "civic")),
+  far("gasolinera", v("bajitos", "Garaje Los Bajitos", "BAJITOS", "#e4d6f2", "#8a3fc0", ["#5a5568", "#666076"], [62, -27], "civic")),
+  far("servidores", v("dragon", "Ciber Dragón de Jade", "DRAGON", "#f6dcc8", "#c0302f", ["#8a4a3a", "#965644"], [62, -14], "civic")),
+  far("servidores", v("monono", "Monono", "MONONO", "#fdeef0", "#e8647f", ["#ffffff", "#fbe3e8"], [62, 6.2], "civic")),
+  far("cocina", v("semilla", "La Semilla", "LA SEMILLA", "#eaf2d0", "#7a9c3f", ["#d9b483", "#e2bf90"], [60, -22], "civic")),
+  far("cocina", v("fideos", "Fideos Volcán", "FIDEOS", "#fbe0c4", "#b8402e", ["#b87a4c", "#c4875a"], [60, -6.4], "civic")),
 ];
 /** Dentro del propio laboratorio: su fachada es el edificio entero. */
 export const ATRIO: VenueLook = far("laboratorio", v("atrio", "Laboratorio Nube Oscura", "LABORATORIO", "#eae4f8", "#6a55b8", ["#f2effa", "#ddd6f0"], [0, -11.4], "tall"));
@@ -71,10 +91,10 @@ const shopsOf = (zone: SectorId) => SECTORS.filter((s) => s.zone === zone);
 /** Puertas de las tiendas de un barrio. */
 export const sectorDoors = (zone: SectorId) => shopsOf(zone).map(({ id, name, at: [x, z] }) => ({ x, z: z + PLOT.d / 2 + 0.65, label: `Entrar: ${name}`, to: id }));
 /** Vereda clara y felpudo delante de cada una. */
-export const sectorGround = (zone: SectorId) => shopsOf(zone).flatMap(({ at: [x, z], board }): Patch[] => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]]).concat(cornerGround(zone));
+export const sectorGround = (zone: SectorId) => quarterGround(zone).concat(shopsOf(zone).flatMap(({ at: [x, z], board }): Patch[] => [[x, z + 1, 10.6, 9.4, "#e9dcc0", true], [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]])).concat(cornerGround(zone));
 
 type Spot = readonly [number, number];
-interface Land { folk: SiteFolk[]; w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
+interface Land { grow: Outskirts["grow"]; folk: SiteFolk[]; w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
 /** El punto de los senderos más cercano a una puerta. */
 function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number): [number, number] {
   let best: [number, number] = [x, z], far2 = Infinity;
@@ -88,7 +108,8 @@ function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number
   return best;
 }
 /** Suma a un mapa las tiendas de su barrio: solar limpio, fachada, nombre en el mapa y sendero hasta la puerta. */
-export function withShops<T extends Land>(out: T, zone: SectorId): T {
+export function withShops<T extends Land>(land: T, zone: SectorId): T {
+  const out = grown(land, zone);
   const shops = shopsOf(zone);
   const spurs = shops.map(({ at: [x, z] }): Array<[number, number]> => { const front = z + PLOT.d / 2 + 2; return [[x, front], nearest(out.map.paths, x, front)]; }).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.8);
   return withCorners({

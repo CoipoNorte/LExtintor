@@ -4,6 +4,7 @@ import { DAM_FOLK } from "./damCast";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 import type { SitePlan } from "./siteLife";
+import { sectorDoors, sectorGround, withShops } from "./venueLooks";
 
 /**
  * El cajón del Puelche, entre la Playa y la Cocina. Se sube río arriba: abajo la
@@ -18,7 +19,7 @@ export const DAM_RELIEF: Relief = {
 type Piece = OutPiece;
 const lamp = (x: number, z: number, i: number): Piece => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3 }];
 const LAKE = { x: 8, z: -45.5, r: 17 };
-export const DAM_OUT: Outskirts = {
+export const DAM_OUT: Outskirts = withShops<Outskirts>({
   w: 104, d: 132, centerZ: 0, seed: 0xa9da,
   bare: [{ x: -14, z: 50, w: 22, d: 13 }, { x: -9, z: -15, w: 16, d: 9 }, { x: 14, z: -24.5, w: 78, d: 6 }, { x: 24, z: -13.6, w: 12, d: 7 }],
   map: {
@@ -98,7 +99,7 @@ export const DAM_OUT: Outskirts = {
     { id: "rp-abejas", who: "Retoño", x: -45, z: 15, game: "bees", label: "Volar con las abejas y Retoño", found: "¡Juego secreto! Las abejas también reforestan.", hint: "las colmenas del prado" },
   ],
   finale: { who: "Don Canelo", hero: "nevada", scene: "El río es de quien lo cuida. Hoy, eso somos todos.", text: "Mira para arriba. Prado verde, canal sin fugas, nidos ocupados. Nube Oscura sigue ahí, pero ahora la miramos muchos. Nevada quiere bajar contigo a la brigada: dice que la nieve, el agua y el fuego son la misma historia." },
-};
+}, "represa");
 const PIECES: OutPiece[] = [
   ["fountain", -14, 53, 2.4, 2.4, 2, { variant: 1 }], ["busstop", -20.6, 52.6, 2.2, 1, 2.1], ["seat", -17.6, 46.4, 1.6, 0.6, 0.8, { rot: Math.PI }], ["menuboard", -8, 55, 1.4, 0.4, 1.45], ["bin", -10.4, 46, 0.7, 0.6, 1],
   ["snackcart", -6.6, 49, 2, 1.2, 2.2, { variant: 2, fire: "K", name: "carrito de mote con huesillo" }], ["flowerbed", -22.4, 47.4, 1.5, 1.4, 0.7, { variant: 2 }], ["parasol", -21.6, 56, 1.7, 1.7, 2.6, { variant: 3, fire: "A", name: "mesa con servilletas" }],
@@ -109,12 +110,13 @@ export function generateDam(def: ScenarioDef) {
   const level = openWorld(def, {
     seed: 0xa9d, pieces: PIECES, spots: SPOTS, start: { x: -14, z: 47.6 }, keep: DAM_YARD.hazards,
     stations: [["ABC", -17.4, 49.4], ["K", -4.6, 51], ["A", -28.4, 36], ["K", -17, 38.6], ["BC", -5, -12.4], ["BC", 24.8, -11.4], ["B", 38, -33.4], ["ABC", 34, 7], ["A", 25, -55.6], ["ABC", -31.4, -8], ["A", -22.4, 20.6], ["B", -19.6, -10.6]],
-    doors: [],
+    doors: [...sectorDoors("represa")],
   }, DAM_OUT);
   level.relief = DAM_RELIEF;
   return level;
 }
 export const DAM_GROUND: Patch[] = [
+  ...sectorGround("represa"),
   // Vega: cemento claro con dibujo. Central y coronación: cemento gris.
   [-14, 51, 21, 13, "#b9c4b0", true], [-14, 51, 19.8, 11.8, "#e6dfcb", true], [-14, 53, 6, 5.6, "#8fb8c4", true], [-14, 53, 5, 4.6, "#f3ecd8", true],
   [-9, -14.4, 17, 9, "#a9a69c"], [-9, -11.4, 15.6, 0.3, "#d9c25a"], [25.4, -13.6, 13, 6.6, "#a9a69c"],

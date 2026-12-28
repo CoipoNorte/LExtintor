@@ -1,24 +1,34 @@
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import type { LevelDef } from "./level";
+import type { ScenarioId } from "./scenarios";
 
 /**
- * Escenas del fondo de la portada: la oficina trabajando o en apuros, y el
- * campamento en calma o con focos. Cambia en cada visita, nunca dos iguales
- * seguidas. El laboratorio del tutorial no sale: destriparía la sorpresa.
+ * Escenas del fondo de la portada: la oficina, los diez mapas y sus edificios
+ * más vistosos, en calma o con focos. Cambia en cada visita y no repite hasta
+ * haberlas mostrado casi todas. El laboratorio del tutorial no sale: destriparía la sorpresa.
  */
-export interface MenuScene { place: "office" | "forest"; fire: boolean; floor: number }
+export interface MenuScene { place: "office" | ScenarioId; fire: boolean; floor: number; /** Sala de un edificio de la zona. */ wing?: string }
+const ZONES: readonly ScenarioId[] = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"];
+/** Edificios que merecen salir en la portada. */
+export const MENU_ROOMS: ReadonlyArray<readonly [ScenarioId, string]> = [["centro", "hospital"], ["centro", "panaderia"], ["centro", "teatro"], ["centro", "mercado"], ["centro", "biblioteca"], ["servidores", "dragon"], ["servidores", "monono"], ["cocina", "fideos"], ["gasolinera", "bajitos"], ["fundidora", "reciclaje"], ["represa", "potable"], ["playa", "caleta"], ["playa", "puerto"]];
+/** `lugar`, `lugar/sala` y, si arde, `-fire`. En la Reserva y bajo techo, siempre en calma. */
+export const MENU_SCENES: readonly string[] = ["office", "office-fire", ...ZONES.flatMap((z) => z === "reserva" ? [z] : [z, `${z}-fire`]), ...MENU_ROOMS.map(([z, w]) => `${z}/${w}`)];
 export type MenuAct = "work" | "talk" | "walk" | "rest";
 export interface MenuActor { act: MenuAct; x: number; z: number; facing: number; path?: [{ x: number; z: number }, { x: number; z: number }] }
 
 const LAST_KEY = "raton-bombero:portada:v1";
+/** Cuántas escenas se recuerdan para no repetir. */
+const MEMORY = 20;
 export function pickMenuScene(random = Math.random): MenuScene {
-  const scenes = ["office", "office-fire", "forest", "forest-fire"];
-  let last: string | null = null;
-  try { last = localStorage.getItem(LAST_KEY); } catch { /* sin almacenamiento */ }
-  const options = scenes.filter((scene) => scene !== last);
-  const id = options[Math.floor(random() * options.length)];
-  try { localStorage.setItem(LAST_KEY, id); } catch { /* sin almacenamiento */ }
-  return { place: id.startsWith("office") ? "office" : "forest", fire: id.endsWith("fire"), floor: 1 + Math.floor(random() * 40) };
+  let last: string[] = [];
+  try { last = (localStorage.getItem(LAST_KEY) ?? "").split(",").filter((s) => MENU_SCENES.includes(s)); } catch { /* sin almacenamiento */ }
+  const options = MENU_SCENES.filter((scene) => !last.includes(scene)), id = options[Math.floor(random() * options.length)];
+  try { localStorage.setItem(LAST_KEY, [id, ...last].slice(0, MEMORY).join(",")); } catch { /* sin almacenamiento */ }
+  return sceneOf(id, random);
+}
+export function sceneOf(id: string, random = Math.random): MenuScene {
+  const fire = id.endsWith("-fire"), [place, wing] = id.replace(/-fire$/, "").split("/");
+  return { place: place as MenuScene["place"], fire, floor: 1 + Math.floor(random() * 40), ...(wing && { wing }) };
 }
 
 const WORKPLACES: Record<string, MenuAct> = { desk: "work", printer: "work", rack: "work", counter: "work", cabinet: "work", shelf: "work", cooler: "rest", table: "rest", plant: "rest" };

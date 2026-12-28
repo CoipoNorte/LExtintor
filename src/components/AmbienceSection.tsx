@@ -15,8 +15,8 @@ export default function AmbienceSection({ value, onChange, onSky }: { value: Amb
         <p className="set-note px-1.5">{value.auto ? "Si el juego va lento, bajará solo a una más ligera." : "Si notas tirones, elige una más ligera."}</p>
       </MenuSection>
       <MenuSection title="Hora del cielo">
-        <Choices label="Hora del cielo" columns={3} value={sky} options={SKY_CLOCKS} onChange={(mode) => { setSky(mode); onSky(mode); }} />
-        <p className="set-note px-1.5">Con «Hora real», en los mapas amanece y anochece cuando en tu casa.</p>
+        <Choices label="Hora del cielo" columns={2} value={sky} options={SKY_CLOCKS} onChange={(mode) => { setSky(mode); onSky(mode); }} />
+        <p className="set-note px-1.5">Con «Hora del juego», diez minutos son dos horas y el clima cambia con el día. Con «Hora real», amanece cuando en tu casa.</p>
       </MenuSection>
       {GROUPS.map(([group, title]) => (
         <MenuSection key={group} title={title}>

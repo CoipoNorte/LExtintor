@@ -197,7 +197,7 @@ export class AudioEngine {
   // Cama del lugar: brisa grave de día, grillos de noche y, a veces, un móvil de viento.
   private bed: { gain: GainNode; tone: BiquadFilterNode } | null = null;
   private lull = { chime: 12, cricket: 2, time: 0 };
-  cozy(dt: number, place: { outdoors: boolean; night: boolean; calm: boolean }) {
+  cozy(dt: number, place: { rain?: number; wind?: number; outdoors: boolean; night: boolean; calm: boolean }) {
     const { ctx, noise, lull } = this;
     if (!ctx || !this.master || !noise) return;
     if (!this.bed) {
@@ -209,10 +209,10 @@ export class AudioEngine {
     lull.time += dt;
     // Dos ondas lentas que nunca coinciden: el viento no se repite.
     const puff = 0.5 + 0.3 * Math.sin(lull.time * 0.21) + 0.2 * Math.sin(lull.time * 0.083 + 1);
-    this.bed.gain.gain.setTargetAtTime(place.outdoors ? (place.night ? 0.016 : 0.024) * (0.4 + puff) : 0.005, ctx.currentTime, 0.8);
-    this.bed.tone.frequency.setTargetAtTime(240 + puff * 260, ctx.currentTime, 0.8);
+    this.bed.gain.gain.setTargetAtTime(place.outdoors ? (place.night ? 0.016 : 0.024) * (0.4 + puff) * (1 + (place.wind ?? 0) * 1.6) + (place.rain ?? 0) * 0.05 : 0.005, ctx.currentTime, 0.8);
+    this.bed.tone.frequency.setTargetAtTime(240 + puff * 260 + (place.rain ?? 0) * 2600 + (place.wind ?? 0) * 240, ctx.currentTime, 0.8);
     if (!place.outdoors || !place.calm) return;
-    if (place.night && (lull.cricket -= dt) < 0) { lull.cricket = 1.6 + Math.random() * 4; this.nature("cricket", 0.5 + Math.random() * 0.4); }
+    if (place.night && !place.rain && (lull.cricket -= dt) < 0) { lull.cricket = 1.6 + Math.random() * 4; this.nature("cricket", 0.5 + Math.random() * 0.4); }
     if ((lull.chime -= dt) < 0) {
       lull.chime = 26 + Math.random() * 40;
       let step = Math.floor(Math.random() * 5);

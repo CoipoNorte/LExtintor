@@ -4,6 +4,8 @@ import { Dig, Tides, Volley } from "./beach";
 import { Blocks, english, Pairs, Pet, Quiz, sums, Sweets, Words } from "./puzzle";
 import { Braid, Brawl, Chase, Dune, Saber } from "./movies";
 import { Dash, Lanes, Side } from "./run";
+import { Belt, Drops, Nets } from "./green";
+import { Cup, Quarter, Royale, Squad } from "./versus";
 import { type Talk, talkOfWeek } from "./talks";
 
 const talk = (t: Talk) => new Quiz({ title: `${t.title} · ${t.by}`, color: t.color, help: "Mira las diapositivas y responde.", time: 75, slides: t.slides, next: (n) => t.asks[n] ?? null });
@@ -45,6 +47,15 @@ export const FLAT = {
   saber: { name: "Guerra de linternas", make: () => new Saber(), token: "entrada", marks: [15, 40, 85] },
   chase: { name: "Pudúpolis: persecución", make: () => new Chase(), token: "entrada", marks: [20, 60, 100] },
   braid: { name: "La trenza infinita", make: () => new Braid(), token: "entrada", marks: [35, 70, 110] },
+  // Cuidar lo que se usa.
+  belt: { name: "Cinta verde", make: () => new Belt(), token: "lingote", marks: [40, 90, 150] },
+  drops: { name: "Gota a gota", make: () => new Drops(), token: "gota", marks: [12, 24, 38] },
+  nets: { name: "Redes fantasma", make: () => new Nets(), token: "perla", marks: [28, 50, 80] },
+  // Los géneros de siempre, con agua en vez de balas.
+  royale: { name: "La última madriguera", make: () => new Royale(), token: "pixel", marks: [30, 60, 92] },
+  cup: { name: "La copa de los faroles", make: () => new Cup(), token: "pixel", marks: [40, 75, 112] },
+  squad: { name: "Operación Espuma", make: () => new Squad(), token: "pixel", marks: [30, 70, 115] },
+  quarter: { name: "Cuarto de milla", make: () => new Quarter(), token: "volante", marks: [16, 34, 52] },
 } as const satisfies Record<string, { name: string; make: () => Flat; token: string; marks: readonly [number, number, number] }>;
 export type FlatId = keyof typeof FLAT;
 /** Las películas y el traje que da cada una con plata. */

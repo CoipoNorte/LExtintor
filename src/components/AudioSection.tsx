@@ -1,3 +1,4 @@
+import { readAloud } from "@/game/readAloud";
 import type { AudioSettings, MusicSettings } from "@/game/storage";
 import { cn } from "@/utils/cn";
 import { MenuSection, SliderRow, ToggleRow } from "./Menu";
@@ -76,6 +77,14 @@ export default function AudioSection({
             disabled={muted}
           />
         </MenuSection>
+        <div className="set-group">
+          <ToggleRow
+            title="Voces por tarareo"
+            subtitle={audioSettings.humVoices ? "Cada personaje habla con su tarareo. Apágalo para que se lean los diálogos en voz alta." : readAloud.ready ? "Los diálogos se leen con las voces en español de tu equipo." : "Este equipo no ofrece voces en español: por ahora siguen tarareando."}
+            checked={audioSettings.humVoices}
+            onChange={() => { const humVoices = !audioSettings.humVoices; onAudioSettingsChange({ ...audioSettings, humVoices }); readAloud.set(!humVoices, muted ? 0 : audioSettings.voiceVolume); if (!humVoices) readAloud.say("¡Oe! Ahora te hablo así. ¿Cachai?", "Anya"); }}
+          />
+        </div>
     </div>
   );
 }

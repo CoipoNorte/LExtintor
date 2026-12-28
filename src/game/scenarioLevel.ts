@@ -253,7 +253,7 @@ function addSideDoor(level: LevelDef, busy: ReadonlyArray<{ x: number; z: number
   const solids = levelColliders(level), taken = [...busy, ...level.npcSpots, ...level.extinguisherStations, ...level.doors!, level.playerStart];
   for (let z = -level.depth / 2 + 2; z < level.depth / 2 - 1; z += 0.5) for (const s of [1, -1]) {
     const x = s * (level.width / 2 - 1);
-    if (blocksPoint(solids, x, z, 0.5) || blocksPoint(solids, x - s, z, 0.4) || taken.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6) || level.furniture.some((f) => f.h > 0.1 && Math.hypot(f.x - x, f.z - z) < 1.7)) continue;
+    if (blocksPoint(solids, x, z, 0.5) || blocksPoint(solids, x - s, z, 0.4) || taken.some((p) => Math.hypot(p.x - x, p.z - z) < 1.85) || level.furniture.some((f) => f.h > 0.1 && Math.hypot(f.x - x, f.z - z) < 1.85)) continue;
     level.doors!.push({ x, z, label: "Pasar a la Casa de Juegos", to: GAMES_WING });
     level.furniture.push({ id: "felpudo-juegos", kind: "homerug", x, z, w: 1.4, d: 1, h: 0.03, rot: 0, room: 0, burnable: false, variant: 3 });
     return;

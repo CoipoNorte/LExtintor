@@ -20,6 +20,7 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
   | "bodega" | "homedoor" | "labfront" | "burrow" | "flasks" | "cloudtank" | "hutch"
   | "clothesrack" | "mannequin" | "extrack" | "bookwall" | "schooldesk" | "blackboard" | "medbed" | "medshelf" | "arcadebox" | "bigscreen" | "cineseats" | "popcorn" | "sushibar" | "frontdesk" | "mailboxes" | "propboard" | "pool" | "playground" | "dreamhoop"
   | "storefront" | "xtower" | "cityblock" | "laundry" | "jewels" | "gadgets" | "flowerstand" | "tirerack" | "pcdesk" | "burgerbar" | "firetruck" | "drillpad" | "drillboard"
+  | "recyclebins" | "bale" | "conveyor" | "baler" | "settler" | "fishstall" | "container" | "portcrane" | "trawler" | "cargoship" | "pier" | "tunedcar" | "lantern" | "paifang" | "plushwall" | "clawmachine" | "foodtruck"
   | "metro" | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
@@ -319,6 +320,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   streetpiano: "piano del barrio", instruments: "muro de instrumentos", palm: "palma chilena", lighthouse: "faro", guardtower: "torre de salvavidas", volleynet: "red de vóley", digsite: "excavación", sandcastle: "castillo de arena", surfrack: "tablas", beachspot: "quitasol", rowboat: "bote de pesca", driftwood: "tronco de mar", flagpost: "banderas del mar", rescuetank: "estanque de rescate",
   bodega: "bodega numerada", homedoor: "puerta de casa", labfront: "laboratorio", burrow: "madriguera", flasks: "mesón de química", cloudtank: "máquina de nubes", hutch: "litera de conejos",
   clothesrack: "perchero de ropa", mannequin: "maniquí", extrack: "extintores de colores", bookwall: "estante de libros", schooldesk: "pupitre", blackboard: "pizarra", medbed: "camilla", medshelf: "estante de remedios", arcadebox: "máquina de juegos", bigscreen: "pantalla grande", cineseats: "butacas", popcorn: "máquina de cabritas", sushibar: "barra de sushi", frontdesk: "mostrador", mailboxes: "buzones", propboard: "maquetas de casas", pool: "piscina", playground: "juegos infantiles", dreamhoop: "atrapasueños",
+  recyclebins: "punto limpio", bale: "fardo", conveyor: "cinta de reciclaje", baler: "prensa", settler: "decantador", fishstall: "puesto de pescado", container: "contenedor del puerto", portcrane: "grúa del puerto", trawler: "lancha", cargoship: "barco carguero", pier: "muelle", tunedcar: "auto bajito", lantern: "farol rojo", paifang: "pórtico", plushwall: "muro de peluches", clawmachine: "máquina de peluches", foodtruck: "food truck",
   metro: "boca de Metro", storefront: "local", xtower: "Edificio X", cityblock: "edificio", laundry: "lavadoras", jewels: "vitrina de joyas", gadgets: "estante de aparatos", flowerstand: "puesto de flores", tirerack: "estante de repuestos", pcdesk: "computador", burgerbar: "barra de hamburguesas", firetruck: "carro bomba", drillpad: "bandeja de práctica", drillboard: "pizarra de desafíos",
   treadmill: "cinta de correr", weights: "pesas", shower: "ducha", sink: "lavabo", toilet: "inodoro", bath: "bañera", vending: "máquina de aperitivos", espresso: "cafetera", ashtray: "cenicero", boardtable: "mesa de juntas", execchair: "sillón", projector: "proyector", notebook: "portátil", glass: "mampara", execdesk: "escritorio noble", stove: "cocina gourmet", guestbed: "cama de invitados", gold: "lingotes de oro", safe: "caja fuerte", chesterfield: "sofá de cuero", screen: "pantalla",
   cigarbox: "caja de puros", pipes: "pipas", humidor: "humidor de puros", bench: "banco del pasillo", console: "consola dorada", column: "columna dorada", ropes: "cordón de terciopelo", sportscar: "deportivo de lujo", motorbike: "moto de lujo", aicore: "supercomputadora con IA", bullion: "metales preciosos con inflamables", cash: "montaña de billetes", teller: "ventanilla del banco", roulette: "mesa de ruleta", slots: "tragaperras", banquet: "mesa de manjares", champagne: "torre de copas", piano: "piano de cola",
@@ -1005,7 +1007,7 @@ export function furnitureBounds(item: FurnitureDef): Rect {
 const PASSABLE_KINDS: ReadonlySet<FurnitureKind> = new Set([
   "chair", "execchair", "mug", "papers",
   "undergrowth", "flower", "bridge", "fishing", "paddle", "ball",
-  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds", "doorway", "homerug",
+  "log", "stump", "crossing", "hop", "ring", "stones", "blanket", "quilt", "mess", "canopy", "crane", "reeds", "doorway", "homerug", "paifang",
 ]);
 
 /**

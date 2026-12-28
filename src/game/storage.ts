@@ -297,6 +297,8 @@ export interface AudioSettings {
   stepVolume: number;
   fireVolume: number;
   voiceVolume: number;
+  /** Verdadero: las voces tararean. Falso: el lector de texto lee los diálogos. */
+  humVoices: boolean;
 }
 
 export const DEFAULT_AUDIO: AudioSettings = {
@@ -304,6 +306,7 @@ export const DEFAULT_AUDIO: AudioSettings = {
   stepVolume: 0.75,
   fireVolume: 1,
   voiceVolume: 0.5,
+  humVoices: true,
 };
 
 /** Valores de fábrica hasta la 0.13: quien no los tocó pasa a los nuevos. */
@@ -320,9 +323,10 @@ export function loadAudioSettings(): AudioSettings {
         stepVolume: Math.max(0, Math.min(1, raw.stepVolume)),
         fireVolume: Math.max(0, Math.min(1, raw.fireVolume)),
         voiceVolume,
+        humVoices: raw.humVoices !== false,
       };
       return isOldDefault(saved)
-        ? { ...DEFAULT_AUDIO, music: { ...DEFAULT_AUDIO.music, enabled: saved.music.enabled } }
+        ? { ...DEFAULT_AUDIO, music: { ...DEFAULT_AUDIO.music, enabled: saved.music.enabled }, humVoices: saved.humVoices }
         : saved;
     }
   } catch { /* unavailable or invalid preferences */ }

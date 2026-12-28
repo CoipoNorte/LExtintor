@@ -110,6 +110,13 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   saber: { group: "move", modes: FLY, tall: true, how: "La palanca pone tu luz arriba, al medio o abajo. Para y golpea." },
   chase: { group: "move", modes: FLY, tall: true, how: "La palanca acelera y esquiva. Botón: sirena." },
   braid: { group: "move", modes: FLY, tall: true, how: "Mantén el botón para trepar y muévete con la palanca. Con viento, suelta." },
+  belt: { group: "move", modes: FLY, tall: true, how: "La palanca lleva cada cosa a su contenedor; hacia abajo cae antes. Botón: enjuagar." },
+  drops: { group: "move", modes: FLY, tall: true, how: "La palanca cambia de etapa. Botón: accionarla cuando pasa la gota." },
+  nets: { group: "tap", modes: TAP, how: "Toca para soltar el gancho cuando apunte a la basura." },
+  royale: { group: "move", modes: FLY, tall: true, how: "La palanca mueve. Mantén el botón: moja solo a quien tengas a tiro." },
+  cup: { group: "move", modes: FLY, tall: true, how: "La palanca avanza y tu chorro apunta solo. Botón: la gran ola." },
+  squad: { group: "tap", modes: TAP, how: "Toca los focos que asoman y las chispas que vuelan. A los vecinos, no." },
+  quarter: { group: "tap", modes: TAP, how: "Toca al ver el verde para salir, y en la zona verde para cambiar de marcha." },
   tour: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
 };
 /**
@@ -130,6 +137,7 @@ export const GRIPS: Readonly<Partial<Record<PlayId, Grip>>> = {
   castle: { hands: "stick", icon: "spray", jump: true }, slug: { hands: "stick", icon: "foam", jump: true },
   bridge: { hands: "stick", icon: "tub" }, flag: { hands: "stick", icon: "boost" },
   brawl: { hands: "stick", icon: "fist", jump: true }, dune: { hands: "stick", icon: "cry" }, saber: { hands: "stick", icon: "saber" }, chase: { hands: "stick", icon: "siren" }, braid: { hands: "stick", icon: "up" },
+  belt: { hands: "stick", icon: "tub" }, drops: { hands: "stick", icon: "hand" }, royale: { hands: "stick", icon: "spray" }, cup: { hands: "stick", icon: "foam" },
   blocks: { hands: "swipe", icon: "roll" }, lanes: { hands: "swipe", icon: "jump" },
   crane: { hands: "slide", icon: "down" },
   falcon: { hands: "drag" }, pingpong: { hands: "drag" },

@@ -9,6 +9,7 @@ import type { Patch } from "./patch";
 import type { PropKind } from "./siteFurniture";
 import type { Hazard, SitePlan } from "./siteLife";
 import { VENUE_FOLK } from "./venueCast";
+import { QUARTER_MOOD, QUARTER_PAPER, QUARTER_ROOMS } from "./quarterRooms";
 import { withHomeDoor } from "./estateFurniture";
 import { LOOKS, type VenueLook } from "./venueLooks";
 import { LAYOUTS, layoutFloor, layoutWalls, layoutZones, withChairs } from "./venueRooms";
@@ -19,9 +20,9 @@ import type { Mood } from "./wallDecor";
  * dónde; de ella salen la sala, el suelo, los riesgos y los extintores.
  */
 const Q = Math.PI / 2;
-interface Room { /** Puerta de una propiedad en la pared del fondo: cuál, cómo se llama, dónde, de qué color y, si es bodega, su número. */ flat?: readonly [id: string, name: string, x: number, variant: number, unit?: number];
+export interface Room { /** Puerta de una propiedad en la pared del fondo: cuál, cómo se llama, dónde, de qué color y, si es bodega, su número. */ flat?: readonly [id: string, name: string, x: number, variant: number, unit?: number];
   /** Más sitio para gente de paso. */ crowd?: ReadonlyArray<readonly [number, number]>; w?: number; d?: number; pieces: OutPiece[]; risks: readonly Risk[]; stations: readonly ExtinguisherType[]; floor?: "check" | "plank" | "tile"; rug?: string; open: string; uses?: SitePlan["uses"]; keeper?: readonly [number, number]; /** Dónde se queda quien curiosea al fondo. */ browse?: readonly [number, number] }
-type Risk = "cajas" | "regleta" | "enchufe" | "cable" | "bateria" | "pelusa" | "trapos" | "aceite" | "bidon" | "cafe" | "cargador" | "colilla" | "gas";
+export type Risk = "cajas" | "regleta" | "enchufe" | "cable" | "bateria" | "pelusa" | "trapos" | "aceite" | "bidon" | "cafe" | "cargador" | "colilla" | "gas";
 const RISKS: Record<Risk, [PropKind, string, string, string]> = {
   cajas: ["boxes", "Despejar la salida", "¡Salida libre!", "La salida no es una bodega. Libre siempre, también cinco minutos."],
   regleta: ["strip", "Separar las regletas", "¡Una sola regleta!", "Regleta sobre regleta, calor sobre calor. Una sola y directa a la pared."],
@@ -49,6 +50,7 @@ const books = (x: number, z: number, w: number, variant: number, rot = 0, fire?:
 /** Bodega numerada: en la pared del fondo o, con `z`, en un costado. */
 const unit = (n: number, x: number, fire?: FireType, name = "", play?: ArcadeId, z?: number) => p("bodega", x, z ?? -6.6, 2.2, 0.6, 2, { variant: n, ...(z !== undefined && { rot: x < 0 ? Q : -Q }), ...(play && { play }), ...(fire && { fire, name }) });
 const ROOMS: Record<string, Room> = {
+  ...QUARTER_ROOMS,
   gimnasio: { w: 20, d: 14, floor: "tile", rug: "#f2c14e", stations: ["ABC", "BC", "A", "ABC"], risks: ["cable", "cajas", "enchufe"], open: "Mucha toalla, mucho enchufe y agua cerca. Los tres, separados.", keeper: [-1, -2], pieces: [
     p("pool", 5, -3.8, 8.4, 4.4, 0.5, { play: "swim" }), p("treadmill", -8.6, -5.6, 0.9, 1.7, 1.2, { fire: "C", name: "cinta recalentada" }), p("treadmill", -6.6, -5.6, 0.9, 1.7, 1.2), p("weights", -3.4, -6, 1.7, 0.7, 1.1, { play: "gym" }),
     p("pingpong", -5.4, 0.2, 2.7, 1.5, 0.95), p("stretchbar", 5.6, 1.6, 2.4, 1.4, 1.6), seat(8.8, 4, -Q), p("vending", -9.3, -2, 0.8, 0.75, 1.75, { rot: Q, fire: "C", name: "máquina de jugos" }), p("bin", 9.2, 6, 0.7, 0.7, 0.95, { fire: "A", name: "canasto de toallas" }), plant(-9.2, 6)] },
@@ -75,7 +77,7 @@ const ROOMS: Record<string, Room> = {
   ciber: { w: 20, d: 13, floor: "check", rug: "#5f48b0", stations: ["BC", "BC", "ABC", "BC"], risks: ["regleta", "cafe", "pelusa"], open: "Muchas pantallas y una regla: una regleta por mesa. Y ventilar.", keeper: [0, -3], browse: [-1.4, -1], pieces: [
     box(-8.4, -5.6, "sonic", 3, true), box(-6.2, -5.6, "castle", 4), box(-4, -5.6, "slug", 1), box(-1.8, -5.6, "jumper", 2), box(1.8, -5.6, "dash", 0), box(4, -5.6, "lanes", 5), box(6.2, -5.6, "blocks", 1), box(8.4, -5.6, "maze", 3, true),
     p("pcdesk", -6.6, -1.4, 1.8, 0.9, 1.3, { play: "bridge", fire: "C", name: "computador recalentado" }), p("pcdesk", -3.6, -1.4, 1.8, 0.9, 1.3, { variant: 1 }), p("pcdesk", 3.6, -1.4, 1.8, 0.9, 1.3, { variant: 2, play: "kart" }), p("pcdesk", 6.6, -1.4, 1.8, 0.9, 1.3, { variant: 1, play: "sweets", fire: "C", name: "regleta del cibercafé" }), p("sofa", -5, 2, 2.2, 0.9, 0.8, { fire: "A", name: "sofá de la espera" }), p("vending", 5, 2, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de bebidas" }), plant(-9.2, 5.6)] },
-  bomberos19: { w: 20, d: 13, floor: "tile", rug: "#cf3a2e", stations: ["ABC", "BC", "A", "B"], risks: ["bidon", "cargador", "cajas"], open: "Aquí también se previene. Una compañía con la salida tapada no sale.", keeper: [0, -2.6], pieces: [
+  bomberos19: { w: 20, d: 13, floor: "tile", rug: "#cf3a2e", stations: ["ABC", "BC", "A", "B"], risks: ["bidon", "cargador", "cajas"], open: "Aquí también se previene. Una compañía con la salida tapada no sale.", keeper: [0.5, -2.6], pieces: [
     p("firetruck", -6, -0.8, 4.4, 1.9, 2, { fire: "B", name: "motor del carro" }), p("suitrack", -6.6, -5.6, 2.6, 0.9, 1.9), p("trophies", -3.4, -5.7, 1.15, 0.45, 1.05), p("bigscreen", 1.2, -5.9, 3.8, 0.3, 2, { variant: 1, play: "talk19" }), p("cineseats", 5, -2.6, 2.9, 0.8, 0.9, { rot: Math.PI }), p("cineseats", 5, -0.6, 2.9, 0.8, 0.9, { rot: Math.PI }), p("coffeebar", 6.6, -5.6, 2.4, 0.8, 1, { fire: "C", name: "cafetera de guardia" }),
     p("bunk", 9, 3.8, 1.15, 2.3, 1.7, { fire: "A", name: "litera de guardia" }), p("sofa", 5, 2.2, 2.2, 0.9, 0.8, { fire: "A", name: "sofá de la guardia" }), plant(-9.2, 5.6)] },
   fuego: { w: 18, d: 13, floor: "tile", stations: ["ABC", "BC", "A", "B"], risks: ["cajas", "bidon", "cable"], open: "Fuego de verdad, pero con permiso, puertas libres y seis extintores.", keeper: [-6.4, 1.6], pieces: [
@@ -173,6 +175,9 @@ const ROOMS: Record<string, Room> = {
 const line = (label: string, name: string, lines: string[], pose?: "sit" | "eat" | "stretch" | "watch") => ({ label, name, lines, ...(pose && { pose }) });
 /** Lo que se puede hacer con cada mueble bajo techo; una sala puede decir lo suyo. */
 export const USES: NonNullable<SitePlan["uses"]> = {
+  recyclebins: line("Botar en su color", "Reciclar", ["Azul, papel. Amarillo, plástico. Verde, vidrio. Gris, metal. Café, lo que fue comida.", "Limpio y seco. Así sí sirve."]), bale: line("Mirar el fardo", "Mirar", ["Trescientas cajas en un cubo. Ninguna llegó al vertedero."]), conveyor: line("Mirar la cinta", "Mirar", ["Pasa una botella. Pasa otra. Pasa un pato de goma. Nadie reclama el pato."], "watch"), baler: line("Mirar la prensa", "Mirar", ["Hace «pfff» y sale un cubo. Muy satisfactorio."], "watch"),
+  settler: line("Mirar el decantador", "Mirar", ["El barro se cansa y se sienta en el fondo. Lo entiendo.", "El brazo da una vuelta entera. Aplaudo por dentro."], "watch"), fishstall: line("Mirar el pescado", "Mirar", ["Ojo brillante y agalla roja: fresquísimo.", "Merluza en veda: hoy no. Hoy, jurel."]), container: line("Golpear el contenedor", "Golpear", ["¡Tong! Suena a vacío. O a un pato muy asustado."]), portcrane: line("Mirar la grúa", "Mirar", ["Levanta treinta toneladas con cara de aburrida."], "watch"),
+  tunedcar: line("Mirar el auto bajito", "Mirar", ["Entre el auto y el suelo cabe un naipe. De canto, no.", "Luces moradas, escape cromado y extintor atornillado. Respeto."], "watch"), lantern: line("Mirar el farol", "Mirar", ["Se mece solito. Ampolla fría: ni entibia."], "watch"), plushwall: line("Abrazar un peluche", "Abrazar", ["Blando. Otro. Más blando. Me los llevo todos. No, no puedo.", "Una palta con ojos me mira. Le devuelvo la mirada."]), clawmachine: line("Mirar la garra", "Mirar", ["Casi. Casi. Casi. Así funciona el casi."], "watch"), foodtruck: line("Leer la carta del camión", "Carta", ["Escrita con tiza, tachada con ganas."]), pier: line("Mirar el muelle", "Mirar", ["Tablas nuevas, soga vieja y un pelícano con opinión."], "watch"),
   table: line("Comer algo", "Mesa", ["Está calentito. Sopla.", "Servilletas lejos de la vela. Costumbre de bombero."], "eat"), diner: line("Sentarse a comer", "Mesa", ["Una porción más y ruedo hasta el Metro.", "Se come mejor sabiendo dónde está la salida."], "eat"), longtable: line("Mirar la mesa", "Mesa", ["Todo en orden. Casi todo."]),
   seat: line("Sentarse un rato", "Sentarse", ["Un minuto sin apagar nada. Qué lujo."], "sit"), sofa: line("Sentarse", "Sofá", ["Blando. Peligrosamente blando.", "Entre los cojines: una moneda y media galleta."], "sit"), chesterfield: line("Sentarse", "Sillón", ["Cruje con elegancia."], "sit"),
   treadmill: line("Trotar en la cinta", "Trotar", ["Tres kilómetros sin salir del local.", "La cinta no lleva a ninguna parte, pero llegas con hambre."], "stretch"), stretchbar: line("Estirar", "Estirar", ["Brazos arriba. La torre también se estira."], "stretch"), weights: line("Levantar pesas", "Pesas", ["Con las rodillas, no con la espalda. Como una camilla."], "stretch"),
@@ -207,11 +212,13 @@ function floorOf(v: VenueLook, { w = 16, d = 12, floor = "tile", rug }: Room): P
 /** Muros de cada local: piedra o tabla en los rústicos, papel tapiz en los acogedores; el resto, pintura lisa. */
 const RUSTIC: Record<string, "stone" | "wood"> = { bodegas: "stone", cobres: "stone", museo: "stone", pension: "wood", posada: "wood", conejario: "wood", muebleria: "wood", biblioteca: "wood" };
 const TAPESTRY: Record<string, readonly [motif: string, ink: string]> = {
+  ...QUARTER_PAPER,
   cafeteria: ["zocalo", "#c98f5c"], floreria: ["hojas", "#b9d48f"], grulla: ["ondas", "#f0b8c0"], cine: ["rayas", "#d2b4dc"], galeria: ["lunares", "#f5b8a8"], residencial: ["ondas", "#eebc98"],
   helados: ["lunares", "#f5b6cb"], especias: ["ondas", "#f0c070"], segunda: ["hojas", "#a5d8bd"], corchea: ["rayas", "#eccadb"], pizzeria: ["rayas", "#f3c9a4"], arcadia: ["lunares", "#b3a8ec"],
 };
 const finishOf = ({ id }: VenueLook): Partial<Pick<LevelDef, "dress" | "paper">> => RUSTIC[id] ? { dress: { style: RUSTIC[id] } } : TAPESTRY[id] ? { dress: { style: "paper" }, paper: { motif: TAPESTRY[id][0], ink: TAPESTRY[id][1] } } : {};
 export const MOOD: Record<string, Mood> = {
+  ...QUARTER_MOOD,
   cafeteria: "food", pizzeria: "food", burger: "food", grulla: "food", helados: "food", especias: "food", ciber: "tech", tecno: "tech", segunda: "tech", arcadia: "tech", atrio: "lab", quimica: "lab", errores: "lab", hospital: "lab", colegio: "lab",
   repuestos: "works", fuego: "works", bomberos19: "works", bomberos33: "works", bodegas: "works", karts: "works", cobres: "works", escudo: "works", rescate: "works", pension: "home", posada: "home", residencial: "home", conejario: "home",
 };

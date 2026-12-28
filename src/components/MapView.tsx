@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import type { HudState, LevelInfo } from "@/game/engine";
 import { cn } from "@/utils/cn";
 import { CloseIcon, LocateIcon } from "./Icons";
+import { SkyIcon } from "./SkyIcon";
 import { heading } from "@/game/mapPlan";
 import { FolkFace, GROUP_COLOR, KeyFace, MapGlyph } from "./MapGlyph";
 import { mapItems, nameless, type MapItem, type MapLayer } from "./mapItems";
@@ -171,6 +172,7 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
 
   return (
     <div className="map-screen overlay-in" role="dialog" aria-modal="true" aria-label={title}>
+      {hud.scenario && !city && <p className="map-sky"><SkyIcon id={hud.scenario.sky.id} dark={hud.scenario.sky.part === "noche" || hud.scenario.sky.part === "madrugada"} className="h-5 w-5" /><span><b>{hud.scenario.sky.clock} · {hud.scenario.sky.name}</b><br />{hud.scenario.sky.date}. Agua {hud.scenario.sky.waterWord}. {hud.scenario.sky.litter >= 70 ? "Mucha basura: puede arder." : hud.scenario.sky.litter >= 40 ? "Se junta basura." : "Zona limpia."}{hud.scenario.sky.fire > 1.3 ? " Riesgo de fuego alto." : hud.scenario.sky.fire < 0.6 ? " Riesgo de fuego bajo." : ""}</span></p>}
       {city && <CityMap here={hud.scenario?.id ?? null} onClose={() => setCity(false)} />}
       <div ref={box} className="map-window" data-map tabIndex={0} role="group" aria-label="Mapa: arrastra para moverlo, pellizca o usa la rueda para acercar, toca un sitio para saber qué es"
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>

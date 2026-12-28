@@ -5,6 +5,8 @@ import type { FireType } from "../extinguishers";
 import type { SpawnPoint } from "../level";
 import { mergeSolid } from "../mergeSolid";
 import type { ScenarioId } from "../scenarios";
+import { originOdds, pickOrigin, type DayPart, type Origin, type Weather } from "../climate";
+import { CAUSES, causesOf, type Cause } from "./causes";
 import { PROPS, type PropKind } from "./siteFurniture";
 
 /**
@@ -25,6 +27,8 @@ export interface Incident {
   cause: string;
   /** Lo que se aprende al arreglarlo. */
   lesson: string;
+  /** De dónde viene; sin nada, un descuido. */
+  origin?: Origin;
 }
 export const INCIDENTS: Partial<Record<ScenarioId, readonly Incident[]>> = {
   forest: [
@@ -122,6 +126,12 @@ const OWN: Record<OwnProp, (b: Builder, g: THREE.Object3D) => void> = {
 };
 
 export interface IncidentHost {
+  /** El cielo de ahora y la basura que hay: deciden qué se enciende y a qué ritmo. */
+  sky?: () => { weather: Weather; part: DayPart; litter: number } | null;
+  /** Se ve pasar a quien lo provocó. */
+  culprit?: (kind: "descuido" | "maldad", x: number, z: number) => void;
+  /** Cómo queda la zona después: arreglado o echado a perder. */
+  toll?: (def: Incident, fixed: boolean) => void;
   /** Una escena breve en el sitio. */
   scene?: (scene: Scene, at: SceneSpot) => void;
   group: THREE.Group; builder: Builder;
@@ -165,7 +175,7 @@ export class Incidents {
     if (!live) return;
     const early = live.stage === "brewing" && live.age < PACE.brew * 0.6;
     const points = early ? 30 : 15;
-    this.solved++;
+    this.solved++; host.toll?.(live.def, true);
     host.scene?.({ thing: "star", move: "orbit", fx: "sparks" }, { x: live.x, z: live.z, w: 0.6, d: 0.6, h: 0.4, rot: 0 });
     host.sound("clear", 0.6);
     host.reward(`+${points}`, early ? "¡Justo a tiempo!" : "¡Arreglado!", live.x, live.z, points);
@@ -174,13 +184,23 @@ export class Incidents {
     this.end();
   }
 
+  private get pace() { return this.host.sky?.()?.weather.fire ?? 1; }
+  /** Lo que puede pasar ahora: a veces lo propio de la zona; otras, lo que trae el momento. */
+  private pool(): readonly Incident[] {
+    const now = this.host.sky?.();
+    if (!now) return this.defs;
+    const origin = pickOrigin(originOdds(now.weather, now.part, now.litter), this.random()), wild = causesOf(origin, now.weather);
+    return origin === "descuido" && this.defs.length && this.random() < 0.65 ? this.defs : wild;
+  }
+
   /** Mueve la historia. Con `calm` en falso (oleada, desafío, charla) el tiempo se detiene. */
   update(dt: number, calm: boolean) {
     const { live, host } = this;
-    if (!live) { if (calm && this.defs.length && (this.wait -= dt) <= 0) this.start(); return; }
+    if (!live) { if (calm && (this.defs.length || this.host.sky) && (this.wait -= dt * (0.5 + this.pace * 0.5)) <= 0) this.start(); return; }
     // Lo que ya arde no espera a nadie; lo que está por arder, sí.
     if (!calm && live.stage === "brewing") return;
-    live.age += dt;
+    // Con aire seco o viento todo corre más; con lluvia, casi nada.
+    live.age += live.def.fire ? dt * this.pace : dt;
     const { def, x, z } = live;
     if (live.stage === "brewing") {
       const k = live.age / PACE.brew;
@@ -188,8 +208,9 @@ export class Incidents {
       if (live.told === 0 && live.age > 4) { live.told = 1; host.murmur(x, z, def.notice); }
       if (live.told === 1 && k > 0.62) { live.told = 2; host.murmur(x, z, def.worse); }
       if (k < 1) return;
-      if (!def.fire || !live.spawn) { live.stage = "spoiled"; live.age = 0; return; }
+      if (!def.fire || !live.spawn) { live.stage = "spoiled"; live.age = 0; host.toll?.(def, false); return; }
       this.light(live, live.spawn, "burning");
+      host.toll?.(def, false);
       host.toast(`Nadie llegó a tiempo: ${def.label.toLowerCase()} habría bastado.`, "fire");
       live.group.visible = false;
       return;
@@ -223,7 +244,7 @@ export class Incidents {
   start(id?: string) {
     const { host, random } = this;
     this.end();
-    const pool = this.defs.filter((d) => id ? d.id === id : d.id !== this.last);
+    const pool = id ? [...this.defs, ...CAUSES].filter((d) => d.id === id) : this.pool().filter((d) => d.id !== this.last);
     const { x: px, z: pz } = host.player;
     const far = (p: { x: number; z: number }) => Math.hypot(p.x - px, p.z - pz);
     for (const def of [...pool].sort(() => random() - 0.5)) {
@@ -236,6 +257,7 @@ export class Incidents {
       if (!at) continue;
       this.last = def.id;
       this.live = { def, ...at, spawn: def.fire ? spawn : null, stage: "brewing", age: 0, told: 0, puff: 0, lit: [], group: this.build(def, at) };
+      if (def.origin === "maldad" || (def as Partial<Cause>).id === "x-colilla") host.culprit?.(def.origin === "maldad" ? "maldad" : "descuido", at.x, at.z);
       return;
     }
   }

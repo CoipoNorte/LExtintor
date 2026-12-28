@@ -39,17 +39,28 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [ ] Seguir aligerando y medir de nuevo por imagen (0.104 en modo celular: Forestal 1,58 millones, Laboratorio 1,0, Centro 0,59, Playa 0,19), y probar en un celular de verdad.
 - [ ] (28-12-2026) Cuidar los detalles de cada animación: los líquidos se veían sólidos (hecho en la 0.106 en té, café, chocolate, matcha y colada, y en los ríos del arroyo y la canoa). Repasar paso a paso el resto de los minijuegos buscando fallos parecidos.
 - [ ] (28-12-2026; 0.106: el Forestal carga en 8,6 s donde tardaba 19,5 y dibuja la mitad de triángulos) Mejorar todos los aspectos del juego y la optimización: medir por mapa en modo celular (carga, dibujos, triángulos), atacar lo más caro y volver a medir.
-- [ ] (28-12-2026) Más minijuegos originales y versiones propias de otros juegos (tiradores, arenas por equipos, supervivencia…): revisar cuáles hay y sumar los que falten.
-- [ ] (28-12-2026) Minijuegos de cuidado del medioambiente y de reciclaje.
-- [ ] (28-12-2026) Fundidora: planta de reciclaje, como edificio aparte.
-- [ ] (28-12-2026) Hidroeléctrica (represa): planta de procesamiento de agua.
-- [ ] (28-12-2026) Playa: caleta de pescadores y puerto.
-- [ ] (28-12-2026) Gasolinera: estacionamiento donde se junta gente con autos modificados.
-- [ ] (28-12-2026) Centro de datos: cibercafé de estilo chino y una tienda de regalitos estilo Miniso, con marca propia.
-- [ ] (28-12-2026) Restaurante: más locales de comida alternativa, food trucks y otros elementos.
-- [ ] (28-12-2026) Centro: hacerlo más grande, con más edificios y locales.
-- [ ] (28-12-2026) Al terminar todo lo anterior: actualizar el mapa en imagen (PNG).
+- [x] (0.107) Más minijuegos originales y versiones propias de otros juegos (tiradores, arenas por equipos, supervivencia…): revisar cuáles hay y sumar los que falten.
+- [x] (0.107) Minijuegos de cuidado del medioambiente y de reciclaje.
+- [x] (0.107) Fundidora: planta de reciclaje, como edificio aparte.
+- [x] (0.107) Hidroeléctrica (represa): planta de procesamiento de agua.
+- [x] (0.107) Playa: caleta de pescadores y puerto.
+- [x] (0.107) Gasolinera: estacionamiento donde se junta gente con autos modificados.
+- [x] (0.107) Centro de datos: cibercafé de estilo chino y una tienda de regalitos estilo Miniso, con marca propia.
+- [x] (0.107) Restaurante: más locales de comida alternativa, food trucks y otros elementos.
+- [x] (0.107) Centro: hacerlo más grande, con más edificios y locales.
+- [x] (0.108) Mapa en imagen actualizado; se rehace con `node scripts/mapa-ciudad.mjs`.
 - [ ] Más variedad de actividades.
+
+## 0.108: portada, tiempo, clima y focos espontáneos (pedido del 28-12-2026)
+- [ ] (0.108) Probar a mano, en celular e iPad: ritmo de los días, frecuencia de los focos espontáneos, lluvia y niebla, voces leídas (dependen del equipo) y los siete minijuegos nuevos.
+- [x] (0.108) Portada (menú principal): hoy solo muestra escenas del Edificio X y del Forestal. Sumar Gasolinera, Restaurante, Centro de Datos, Fundidora, Centro, Playa, Represa (hidroeléctrica), Reserva y otros edificios importantes.
+- [x] (0.108) Reloj del juego: 10 minutos reales = 2 horas del juego (un día completo = 2 horas reales). Franjas: mañana, mediodía, tarde, noche y madrugada.
+- [x] (0.108) Calendario propio, apresurado pero dinámico: los días pasan rápido y se guardan con la partida.
+- [x] (0.108) Tabla de clima por mapa y por franja (humedad, llovizna, seco, viento, etc.): varía durante el día y puede cambiar al día siguiente.
+- [x] (0.108) El clima afecta la propagación de los focos y la calidad del agua y del medioambiente.
+- [x] (0.108) Chilenidad en los diálogos: «hueón» (este tipo…), «oe» (¡oye!), «sipo» (obviamente sí), «¡Somos el mejor país de Chile!» (muy alegre), «pololos» (novios), «tonto» (poco listo).
+- [x] (0.108) Audio: opción «Voces por tarareo», activada por defecto (las voces actuales). Desactivada, los diálogos los lee en voz alta el lector de texto del navegador, con voz latina.
+- [x] (0.108) Focos espontáneos, siempre presentes en el diseño, con causa visible: vecinos imprudentes, malintencionados, basura acumulada que nadie retira en muchísimo tiempo y causas naturales.
 - [x] (0.101: 28 personajes) Buena cantidad de personajes nuevos en todos los niveles.
 - [x] (0.101: 22 trajes) Buena cantidad de trajes por desbloquear, en todos los niveles.
 - [x] (0.101: 10 vendedores, 20 muebles y 10 recuerdos) Vendedores, recompensas y más cosas para las diversas viviendas.

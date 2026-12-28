@@ -92,7 +92,12 @@ import { SecretLab } from "./secretLab";
 import { generateTutorialLevel, tutorialScientistSpots, tutorialStationSpots, LAB_DEPTH, TUTORIAL_STAGES, TUTORIAL_COMPLETE_MESSAGE } from "./tutorial";
 import { FramePacer, MAX_STEP } from "./framePacer";
 import { FUTURE_CAST } from "./futureCast";
-import { officeActors, pickMenuScene, type MenuActor, type MenuScene } from "./menuScene";
+import { chilean } from "./chilean";
+import { readAloud } from "./readAloud";
+import { Climate, WEATHER, waterWord, type Weather, type WeatherId } from "./climate";
+import { Culprit } from "./sites/causes";
+import { SkyFx } from "./skyFx";
+import { officeActors, pickMenuScene, sceneOf, type MenuActor, type MenuScene } from "./menuScene";
 import { getScenario, type ScenarioDef, type ScenarioId, type ScenarioRabbitRole } from "./scenarios";
 import { loadModeProgress, saveModeProgress, loadAllModeProgress } from "./modeProgress";
 import { brookStreams, CORE, CROSSING, inMeadow, MEADOW, MEADOW_MARKS, MEADOW_Z, LAND_PATHS, LAND_SPOTS, LANDMARKS, type LandFolk } from "./campLands";
@@ -267,6 +272,8 @@ export interface ScenarioHelper {
 }
 
 export interface ScenarioHud {
+  /** Hora, clima y cómo está la zona. */
+  sky: { clock: string; part: string; date: string; id: WeatherId; name: string; tip: string; fire: number; water: number; waterWord: string; litter: number };
   id: ScenarioId;
   name: string;
   time: number;
@@ -589,7 +596,10 @@ const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], S
   "Doña Pista": ["kart", "tires", "lanes"], "Doña Frazada": ["hide", "pairs"], "Ocho Bits": ["sonic", "castle", "slug", "jumper"], Soldadura: ["wires", "sort", "pet"], Vainilla: ["cafe", "sweets"], "Don Ají": ["bento", "pantry", "burger"], Remache: ["dress", "bridge"], Filigrana: ["blocks", "pairs", "sweets"],
   "Doctora Nébula": ["slug", "maze"], Mechero: ["blocks", "sums", "sweets"], Probeta: ["pairs", "stars"], "Don Traspié": ["tour", "bridge"], "Mamá Pelusa": ["pet", "hide"], Brinco: ["dash", "lanes"], "Pompón": ["pantry"], Zarza: ["stream"],
   Trueno: ["gym", "swim", "pingpong"], Canelita: ["cafe", "coffee", "cocoa"], "Orégano": ["pizza", "chop"], Quesillo: ["burger", "dogs", "stack"], Espumita: ["pairs", "sort"], "Pétalo": ["bees", "jumper"], Quilate: ["sweets"], Chicharra: ["pet", "tour", "thermal"], Tuerca: ["tires", "kart"], Lag: ["sonic", "castle", "slug", "bridge", "dash"], "Capitana Raulí": ["talk19", "dress"],
-  "Doña Clave": ["piano"], "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["brawl", "dune", "saber", "chase", "braid", "jumper"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"] };
+  "Doña Clave": ["piano"], "Doctora Matico": ["lanes"], "Don Cerrojo": ["hide"], "Profe Tiza": ["sums", "english"], "Señorita Tomo": ["words"], "Doña Etiqueta": ["pantry"], Umi: ["sushi", "bento", "matcha"], Palomita: ["brawl", "dune", "saber", "chase", "braid", "jumper"], Dedal: ["dress"], Cromo: ["wash", "kart"], "Maestro Roble": ["blocks"], "Capitán Arrayán": ["flag", "talk33"],
+  "Doña Latita": ["belt", "sort"], "Tito Cartón": ["belt", "sort"], "Don Cristal": ["drops", "stream"], "Doña Cochayuyo": ["nets", "chop"], "Tío Boya": ["nets", "tides"], Contramaestre: ["blocks", "nets"], Guinche: ["crane"],
+  "Neón": ["quarter", "wash"], Turbina: ["quarter", "kart"], "Don Bujía": ["quarter", "tires"], "Maestro Long": ["royale", "cup", "squad"], "Abuela Mei": ["pairs", "sweets"], Pompa: ["crane", "sweets"], "Quínoa": ["bento", "chop", "pantry"], "Señor Caldo": ["sushi", "chop"],
+  Marraqueta: ["stack", "cocoa"], Boldina: ["lanes"], Perinola: ["blocks", "dash"], Rulo: ["dress"], Estampilla: ["words", "pairs"], Caserita: ["pantry", "chop"], Bambalina: ["hide", "dress"], "Doctor Patita": ["pet"] };
 /** `site`: un mapa de trabajo, sin nada de lo que solo hay en el campamento. */
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
@@ -885,7 +895,48 @@ export class GameEngine {
   private readonly gaze = new Gaze();
   /** Los finales y la torre llevan su propia luz. */
   private get skyFree() { return !!this.scenarioId && !this.cast && !this.demo; }
+  /** Calendario y clima: corren mientras se juega en la ciudad. */
+  readonly climate = new Climate();
+  /** Clima fijado a mano desde el menú de pruebas. */
+  private skyForced: Weather | null = null;
+  private skyFx: SkyFx | null = null;
+  private culprit: Culprit | null = null;
+  private skyTick = 0;
+  /** Al aire libre y con el cielo del calendario. */
+  private get underSky() { return this.skyFree && !this.indoors && !this.lit && !this.level.wing && this.place !== "ancient"; }
+  get weather(): Weather { return this.skyForced ?? this.climate.weather(this.scenarioId ?? "centro"); }
+  /** Cuánto corre el fuego ahora: bajo techo el clima no cuenta. */
+  private get fireWeather() { return this.scenarioId && this.underSky ? this.weather.fire : 1; }
+  debugWeather(id: WeatherId | null) { this.skyForced = id ? WEATHER[id] : null; this.skyFx?.aim(this.underSky ? this.weather : null, 0, true); this.applyLight(); this.emitHud(); }
+  debugHours(hours: number) { this.climate.skip(hours); this.lastWeather = null; this.followClock(true); this.emitHud(); }
+  private lastWeather: WeatherId | null = null;
+  private updateSky(dt: number, running: boolean) {
+    if (this.demo || !this.scenarioId) { if (this.skyFx) this.skyFx.group.visible = false; return; }
+    if (running) {
+      const turned = this.climate.tick(dt), sky = this.weather;
+      if (sky.id !== this.lastWeather) {
+        // Solo se avisa cuando de verdad cambia, y nunca encima de una charla.
+        if (this.lastWeather && this.underSky && !this.inDialogue) this.callbacks.onToast(`${turned ? `${turned[0].toUpperCase()}${turned.slice(1)}: ` : ""}${sky.name.toLowerCase()}. ${sky.tip}`, sky.fire > 1.3 ? "fire" : "info");
+        this.lastWeather = sky.id;
+      }
+      if ((this.skyTick -= dt) < 0) { this.skyTick = 5; this.climate.zone(this.scenarioId); this.tintWater(); }
+      if (this.culprit && !this.culprit.update(dt, this.simTime)) { this.culprit.dispose(); this.culprit = null; }
+    }
+    const open = this.underSky;
+    if (!open && !this.skyFx) return;
+    if (!this.skyFx) { this.skyFx = new SkyFx(this.mobile); this.skyFx.aim(this.weather, 0, true); this.applyLight(); }
+    const fx = this.skyFx; if (fx.group.parent !== this.scene) this.scene.add(fx.group);
+    if (!open) { fx.group.visible = false; return; }
+    if (fx.aim(this.weather, dt)) this.applyLight();
+    fx.update(running ? dt : 0, this.player, this.weather.id === "tormenta" && running, () => audio.sfx("boom", 0.35));
+  }
   setSkyClock(mode: SkyClock) { this.day.set(mode); this.followClock(true); }
+  private skyHud() {
+    const { now } = this.climate, zone = this.climate.zone(this.scenarioId!), real = this.day.mode === "game" ? now.hour : this.day.hour;
+    return { clock: `${String(Math.floor(real)).padStart(2, "0")}:${String(Math.floor(real % 1 * 6) * 10).padStart(2, "0")}`, part: now.part, date: `${now.weekday}, día ${now.day} · ${now.season}`, id: this.weather.id, name: this.weather.name, tip: this.weather.tip, fire: this.weather.fire, water: Math.round(zone.water), waterWord: waterWord(zone.water), litter: Math.round(zone.litter * 100) };
+  }
+  /** Recoger y arreglar limpia la zona; dejarlo pasar la ensucia. */
+  private tollZone(litter: number, water: number) { if (this.scenarioId) { this.climate.touch(this.scenarioId, litter, water); this.tintWater(); } }
   private followClock(now = false) {
     if (!now && performance.now() - this.dayTick < 4000) return;
     this.dayTick = performance.now();
@@ -1477,7 +1528,7 @@ export class GameEngine {
     this.service?.dispose(); this.service = null;
     this.meal?.dispose(); this.meal = null; this.server = null; this.gesture = null; this.winding = null; this.actor?.rest();
     this.care?.dispose();
-    this.incidents?.dispose(); this.incidents = null;
+    this.incidents?.dispose(); this.incidents = null; this.culprit?.dispose(); this.culprit = null;
     this.delivery?.dispose(); this.delivery = null; this.patients?.dispose(); this.patients = null; this.outing = null;
     this.blaze?.dispose(); this.blaze = null; this.brigade?.dispose(); this.brigade = null; this.season = null;
     this.gag?.dispose(); this.gag = null;
@@ -2921,6 +2972,7 @@ export class GameEngine {
     this.tutorialReveal = 0;
     this.tutorialRevealAcc = 0;
     this.tutorialRevealActive = text.length > 0;
+    this.aloud = readAloud.on && readAloud.say(text, "Conejo Instructor", 0.95);
   }
 
   /** Revela letras del diálogo al ritmo de la voz. Devuelve true si cambió. */
@@ -4290,7 +4342,7 @@ export class GameEngine {
       reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.emitPopup(text, x, 1.5, z, note, "score"); this.saveScenarioProgress(); },
       toast: (text) => this.callbacks.onToast(text, "good"),
       puff: (x, y, z, wet) => { for (let i = 0; i < 6; i++) this.puffs.spawn(x + rand(-0.3, 0.3), y, z + rand(-0.3, 0.3), rand(-0.6, 0.6), rand(0.5, 1.4), rand(-0.6, 0.6), rand(0.4, 0.8), wet ? 0x9fd8ea : 0xc9ad7f, 0.1, 0.4, 0.6); },
-      changed: () => { this.tintWater(); if (this.spilled && stainOf(this.spillBook) <= 0) this.spill.heal(); this.emitHud(); },
+      changed: () => { this.tollZone(-0.05, 2); if (this.spilled && stainOf(this.spillBook) <= 0) this.spill.heal(); this.emitHud(); },
     }, this.spilled ? SPILL_CARE[this.scenarioId!] ?? [] : out.care);
   }
   /** Charla entre dos que comparten plazuela: se oye al pasar y sigue donde quedó. */
@@ -4483,10 +4535,19 @@ export class GameEngine {
   private incidents: Incidents | null = null;
   private updateIncidents(dt: number) {
     if (this.demo || this.shut || this.home !== this.place) return;
-    const list = this.level.wing ? ROOM_INCIDENTS[this.level.wing] : INCIDENTS[this.scenarioId!];
+    const list = this.level.wing ? ROOM_INCIDENTS[this.level.wing] : INCIDENTS[this.scenarioId!] ?? [];
     if (!list) return;
     if (this.scenarioWaveActive || this.drill || this.duel || this.scenarioTimedOut) { if (this.incidents?.live) this.incidents.clear(); return; }
     this.incidents ??= new Incidents({
+      sky: this.level.wing || this.scenarioId === "reserva" ? undefined : () => ({ weather: this.weather, part: this.climate.now.part, litter: this.climate.zone(this.scenarioId!).litter }),
+      culprit: (kind, x, z) => {
+        // Huye alejándose de quien juega, por donde haya paso.
+        const away = Math.atan2(x - this.player.x, z - this.player.z), run = kind === "maldad" ? 11 : 8;
+        const angle = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].map((a) => away + a).find((a) => { for (let s = 0.8; s < run; s += 0.8) if (this.blocked(x + Math.sin(a) * s, z + Math.cos(a) * s, 0.35)) return false; return true; });
+        if (angle === undefined) return;
+        this.culprit?.dispose(); this.culprit = new Culprit(this.actorsGroup, this.mobile, kind, { x, z }, angle, (sx, sz) => this.puffs.spawn(sx, 0.12, sz, rand(-0.3, 0.3), 0.4, rand(-0.3, 0.3), 0.5, 0xd8c8a8, 0.1, 0.3, 0.5));
+      },
+      toll: (def, fixed) => { const trash = def.origin === "basura" || def.prop === "litter"; this.tollZone(fixed ? trash ? -0.55 : -0.08 : 0.08, fixed ? def.fire ? 1 : 6 : -6); },
       scene: (scene, at) => this.scenes.play(scene, at),
       group: this.levelGroup, builder: this.builder, player: this.player,
       spawns: () => this.level.spawns,
@@ -4514,7 +4575,8 @@ export class GameEngine {
       return;
     }
     this.coast?.stain(0);
-    const k = this.care?.clean ?? 1;
+    // Lo cuidado cuenta, y también lo que trajo el clima y la basura sin retirar.
+    const k = (this.care?.clean ?? 1) * (this.scenarioId ? clamp(this.climate.zone(this.scenarioId).water / 80, 0.15, 1) : 1);
     for (const { mat, clear } of this.riverPaint) mat.color.set(this.coast ? "#6fae9c" : "#5d6f5c").lerp(clear, k);
   }
 
@@ -5986,7 +6048,7 @@ export class GameEngine {
     this.asking = null;
     if (npc?.name && this.dialogueNpc !== npc) { this.jot({ kind: "talk", id: npc.name }); if (npc.id !== "brigada") this.enlist("talk", npc.name); }
     this.dialogueNpc = npc;
-    this.dialoguePages = this.paginate(text);
+    this.dialoguePages = this.paginate(npc ? chilean(text) : text);
     this.dialogueOptions = options && dressOptions(options);
     this.scenarioDialogue = {
       speaker,
@@ -6035,6 +6097,7 @@ export class GameEngine {
     this.dialogueRevealed = 0;
     this.dialogueRevealAcc = 0;
     this.dialogueRevealActive = this.dialogueFullText.length > 0;
+    this.aloud = readAloud.on && readAloud.say(this.dialogueFullText, dialogue.speaker, this.pitchOf(this.dialogueNpc));
     this.scenarioDialogue = { ...dialogue, text: this.dialogueFullText, revealed: 0, page, options: null, cursor: 0 };
     this.emitHud();
   }
@@ -6042,6 +6105,7 @@ export class GameEngine {
   private closeScenarioDialogue() {
     const wasTalking = this.scenarioDialogue !== null;
     this.endIntro();
+    if (this.aloud) { readAloud.stop(); this.aloud = false; }
     this.scenarioDialogue = null;
     this.asking = null;
     this.dialogueNpc = null;
@@ -6068,12 +6132,15 @@ export class GameEngine {
 
   private voicePitch = 1;
 
+  /** La página se está leyendo en voz alta: sobra el tarareo. */
+  private aloud = false;
+  /** Cada cual con su voz: las orejas altas, más aguda; los grandes, más grave. */
+  private pitchOf(who: GameNpc | null) { return who ? clamp(1.9 - who.rig.root.scale.y * who.rig.look.height * 0.85 + ((who.name.length * 7) % 10) * 0.025 - 0.1, 0.72, 1.5) : this.voicePitch; }
   private speak(ch: string) {
     const who = this.scenarioDialogue ? this.dialogueNpc : null;
-    // Cada cual con su voz: las orejas altas, más aguda; los grandes, más grave.
-    const pitch = who ? clamp(1.9 - who.rig.root.scale.y * who.rig.look.height * 0.85 + ((who.name.length * 7) % 10) * 0.025 - 0.1, 0.72, 1.5) : this.voicePitch;
+    const pitch = this.pitchOf(who);
     const text = this.dialogueFullText, from = this.dialogueRevealed, stop = text.slice(from).search(/[.!?…]/), left = stop < 0 ? text.length - from : stop;
-    audio.voiceBlip(ch, pitch, tuneOf(left, stop >= 0 && text[from + stop] === "?"));
+    if (!this.aloud) audio.voiceBlip(ch, pitch, tuneOf(left, stop >= 0 && text[from + stop] === "?"));
     this.voiceEnergy = /[aeiouáéíóú]/i.test(ch) ? 1 : Math.max(this.voiceEnergy, 0.45);
   }
 
@@ -8079,7 +8146,7 @@ export class GameEngine {
       if (this.scenarioSpawnTimer <= 0) {
         this.spawnScenarioFire();
         this.scenarioRemaining -= 1;
-        this.scenarioSpawnTimer = Math.max(0.38, 0.85 - this.scenarioWave * 0.07);
+        this.scenarioSpawnTimer = Math.max(0.3, (0.85 - this.scenarioWave * 0.07) / this.fireWeather);
       }
     } else {
       this.scenarioSpawnTimer = Math.max(this.scenarioSpawnTimer, 0.35);
@@ -9079,7 +9146,7 @@ export class GameEngine {
     this.larder = new Larder();
     this.field.detach();
     this.field = new FieldWork(loadField());
-    this.day.reset();
+    this.day.reset(); this.day.game = { hour: () => this.climate.now.hour, skip: (hours) => this.climate.skip(hours) }; this.lastWeather = null;
     this.night = this.day.night;
     this.xUsed = false;
     this.talkCounts.clear();
@@ -9304,13 +9371,15 @@ export class GameEngine {
   }
 
   /** Fondo de la portada: un rincón vivo, distinto en cada visita. */
-  private buildMenu() {
-    this.menu = pickMenuScene();
+  /** Enseña una portada concreta: para revisarlas. */
+  debugMenu(id: string) { this.phase = "menu"; this.buildMenu(sceneOf(id)); }
+  private buildMenu(scene = pickMenuScene()) {
+    this.menu = scene;
     this.night = false;
-    if (this.menu.place === "forest") this.buildLevel(0, true, undefined, false, "forest");
-    else this.buildLevel(this.menu.floor, true);
-    const { fire, place } = this.menu;
-    if (place === "forest") {
+    const { fire, place, wing } = this.menu;
+    if (place === "office") this.buildLevel(this.menu.floor, true);
+    else this.buildLevel(0, true, wing ? generateScenarioLevel(place, wing) : undefined, false, place, siteOf(place) ? "site" : "camp");
+    if (place !== "office") {
       this.fires = [];
       this.scenarioWaveActive = fire;
       // Los focos, juntos y con campistas cerca: se ve la acción de un vistazo.
@@ -9324,7 +9393,9 @@ export class GameEngine {
     // Puntos de interés que la cámara recorre despacio.
     const points = fire ? this.fires.map((f) => ({ x: f.spawn.x, z: f.spawn.z })) : this.npcs.map((n) => ({ x: n.x, z: n.z }));
     // Mejor donde hay gente junta y lejos del borde del edificio, que da al vacío.
+    const props = place === "office" ? [] : this.level.furniture.filter((f) => f.h > 0.35 && f.w < 5 && f.d < 5);
     const crowd = (p: { x: number; z: number }) => points.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2).length
+      + Math.min(5, props.filter((f) => Math.hypot(f.x - p.x, f.z - p.z) < 4).length) * 0.5
       + Math.min(0, p.x + this.level.width / 2 - 6) * 0.6 + Math.min(0, p.z - northEdge(this.level) - 6) * 0.6;
     this.menuStops = points.sort((a, b) => crowd(b) - crowd(a)).filter((p, i, all) => all.slice(0, i).every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 3)).slice(0, 5);
     if (!this.menuStops.length) this.menuStops = [{ x: 0, z: 0 }];
@@ -10479,14 +10550,17 @@ export class GameEngine {
     tint(light.sky, 0xffe2c4, 0xdcebff, 0.8); tint(light.sun, 0xffc48a, 0xe2eeff, 0.7); if (mood === "cold") tint(light.amb, 0xd6e6ff, 0xd6e6ff, 0.8);
     this.hemiLight.color.copy(light.sky);
     this.hemiLight.groundColor.copy(light.soil);
-    this.hemiLight.intensity = light.hemi * (1 - this.gloom * 0.28);
+    const feel = this.underSky && this.skyFx ? this.skyFx.feel : null, cloud = Math.max(this.gloom, feel?.cloud ?? 0), flash = this.skyFx && feel ? this.skyFx.flash : 0;
+    if (feel) { const grey = this.moodTint.set(0xb9c4cc); light.sun.lerp(grey, cloud * 0.55); for (const c of [light.top, light.low]) c.lerp(grey, Math.min(0.8, cloud * 0.55 + feel.mist * 0.35) * (0.25 + lit * 0.75)); }
+    if (this.scene.fog instanceof THREE.Fog && this.skyFree) { const m = feel?.mist ?? 0; this.scene.fog.near = 30 - m * 16; this.scene.fog.far = (this.night ? 85 : 110) - m * 58; }
+    this.hemiLight.intensity = light.hemi * (1 - cloud * 0.28) + flash * 1.6;
     this.ambientLight.color.copy(light.amb);
     if (indoors && night) this.ambientLight.color.set(0xffc98a);
     // Por la ventana ya es de noche: dentro, luz de lámpara.
     if (this.lit && this.night) { this.ambientLight.color.set(0xffdcae); this.dirLight.color.lerp(this.moodTint.set(0xffd9a0), 0.6); }
     this.ambientLight.intensity = light.ambient;
     this.dirLight.color.copy(light.sun);
-    this.dirLight.intensity = light.beam * (1 - this.gloom * 0.6);
+    this.dirLight.intensity = light.beam * (1 - cloud * 0.6);
     if (this.skyPaint && this.scene.background === this.skyPaint.texture) { this.skyPaint.paint(light.top, light.low); this.scene.fog?.color.copy(light.low); }
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors && !this.lit);
   }
@@ -11337,8 +11411,8 @@ export class GameEngine {
     });
     const { eye } = this.viewCam;
     this.holograms?.update(t, (x, z) => (this.chasing ? Math.atan2(eye.position.x - x, eye.position.z - z) : Math.PI / 4), (id) => this.fires.some((f) => f.id === id));
-    this.followClock();
-    audio.cozy(dt, { outdoors: !this.indoors && !!this.scenarioId, night: this.night, calm: running && this.fires.length === 0 && !this.inDialogue });
+    this.followClock(); this.updateSky(dt, running);
+    audio.cozy(dt, { rain: this.skyFx?.group.visible ? this.skyFx.feel.rain : 0, wind: this.underSky ? this.skyFx?.feel.wind ?? 0 : 0, outdoors: !this.indoors && !!this.scenarioId, night: this.night, calm: running && this.fires.length === 0 && !this.inDialogue });
     if (this.night && !this.sky) this.animateNight(t);
 
     // --- water stream
@@ -12055,7 +12129,7 @@ export class GameEngine {
     if (old >= 0) this.murmurs.splice(old, 1)[0].el.remove();
     const el = document.createElement("div");
     el.className = "npc-say";
-    el.textContent = text;
+    el.textContent = chilean(text);
     this.overlay.appendChild(el);
     this.murmurs.push({ npc, el, left: time });
   }
@@ -12818,6 +12892,7 @@ export class GameEngine {
         ? {
             id: this.scenarioId,
             name: scenarioDef.name,
+            sky: this.skyHud(),
             time: this.scenarioTime,
             intensity: this.scenarioIntensity,
             calmed: this.scenarioCalmed,
