@@ -26,6 +26,10 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   tower: { group: "look", modes: LOOK, how: "Mira alrededor con los binoculares." },
   clouds: { group: "look", modes: LOOK, how: "Recorre el cielo y di qué ves." },
   bees: { group: "move", modes: MOVE, how: "Lleva la abeja de lado a lado." },
+  dive: { group: "move", modes: FLY, tall: true, how: "La palanca nada en todas direcciones. Botón: foto con el marco puesto." },
+  kayak: { group: "move", modes: FLY, how: "La palanca gira la proa. Mantén el botón para remar; suéltalo para respirar." },
+  crossing: { group: "move", modes: FLY, how: "Palanca: a los lados. Botón: una brazada cuando la marca esté en la zona." },
+  olympic: { group: "tap", modes: TAP, how: "Toca al «¡Ya!», una brazada en cada zona y otra vez al llegar a la pared para virar." },
   canoe: { group: "move", modes: FLY, how: "La palanca esquiva. Botón: remar; suéltalo para tomar aire." },
   stream: { group: "move", modes: MOVE, how: "Lleva la red de lado: basura sí, animales no." },
   sort: { group: "tap", modes: TAP, how: "Elige el cubo de cada cosa antes de que caiga." },
@@ -120,6 +124,7 @@ export type Hands = "stick" | "swipe" | "slide" | "finger" | "drag";
 interface Grip { hands: Hands; icon?: PadButtonHud["icon"]; /** Salta con botón propio, aparte del principal. */ jump?: true }
 const FINGER: Grip = { hands: "finger" };
 export const GRIPS: Readonly<Partial<Record<PlayId, Grip>>> = {
+  dive: { hands: "stick", icon: "scope" }, kayak: { hands: "stick", icon: "oar" }, crossing: { hands: "stick", icon: "hand" },
   canoe: { hands: "stick", icon: "oar" }, kite: { hands: "stick", icon: "spool" }, retro: { hands: "stick", icon: "spray" },
   jumper: { hands: "stick", icon: "jump" }, sonic: { hands: "stick", icon: "jump" }, volley: { hands: "stick", icon: "jump" },
   castle: { hands: "stick", icon: "spray", jump: true }, slug: { hands: "stick", icon: "foam", jump: true },

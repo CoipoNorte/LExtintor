@@ -1,3 +1,4 @@
+import { TREK_SUITS } from "../src/game/expeditions";
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
@@ -27,7 +28,7 @@ it.each(ZONES)("%s: la brigada tiene sitio y sus misiones se pueden cumplir", (i
   }
 });
 it("todo traje de la brigada se gana en algún lado, una sola vez", () => {
-  const won = [...ZONES.flatMap((z) => BRIGADE[z].missions.map((o) => o.suit)), ...PASSPORT.map((p) => p.suit)].filter(Boolean).sort();
+  const won = [...Object.values(TREK_SUITS), ...ZONES.flatMap((z) => BRIGADE[z].missions.map((o) => o.suit)), ...PASSPORT.map((p) => p.suit)].filter(Boolean).sort();
   expect(won).toEqual(SUITS.filter((s) => s.rack === "brigada").map((s) => s.id).sort());
 });
 it("misión: se acepta, se cuenta, se entrega y se recuerda", () => {

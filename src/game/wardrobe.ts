@@ -6,13 +6,14 @@ import type { Gear, Headgear, Outfit } from "./rabbitCast";
  * hacer, y el color de la botella sigue diciendo qué fuego apaga.
  */
 export const WARDROBE_KEY = "raton-bombero:wardrobe:v1";
-export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo" | "brigada" | "cine";
+export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo" | "brigada" | "cine" | "mar";
 export const RACKS: Record<Rack, { label: string; note: string }> = {
   verano: { label: "Verano", note: "Tela clara, sombrero y agua a mano. El sol de mediodía también quema." },
   invierno: { label: "Invierno", note: "Abriga por capas y seca la ropa lejos de la estufa: a un metro, como mínimo." },
   elegante: { label: "Elegante", note: "Para el cine, para una cena o para regar las plantas con estilo." },
   calle: { label: "De la calle", note: "Cómoda para correr, cocinar y subir a los juegos. Bolsillos de verdad." },
   brigada: { label: "Trajes de la brigada", note: "No se venden: se ganan con las misiones de cada zona y en la Casa de Juegos." },
+  mar: { label: "Percha del mar", note: "No se vende: se gana en el agua, con medalla de plata." },
   cine: { label: "Vestuario del Cine Halo", note: "No se vende: cada película regala el suyo con medalla de plata." },
   mundo: { label: "Bomberos del mundo", note: "Cada país tiene su uniforme. Lo de dentro es igual: gente que va cuando los demás salen." },
 };
@@ -68,6 +69,12 @@ export const SUITS: readonly Suit[] = [
   suit("brigada", "ancestral", "Guardia de los mil años", 0, "sweater", ["#7a4a2f", "#55311d", "#f2c14e", "#4f7a4a"], "paja", ["#c9a05a", "#4f7a4a"], "No es viejo: es de los que duran."),
   suit("brigada", "arlequin", "Arlequín de la Casa", 0, "stripes", ["#7a4ac0", "#5a3494", "#f2c14e", "#e85f8a"], "copa", ["#e85f8a", "#f2c14e"], "Rombos por fuera, trampas por ningún lado."),
   suit("brigada", "campeon", "Gran campeonato", 0, "shirt", ["#f7f4ea", "#c9c0ae", "#e0a82f", "#7a4ac0"], "jockey", ["#e0a82f", "#b8841a"], "El número de la espalda es el tuyo. Aunque no lo diga."),
+  suit("mar", "buzo", "Buzo de los huiros", 0, "jumpsuit", ["#26343f", "#17222b", "#f2b53a", "#2fb0a0"], "gorro", ["#26343f", "#f2b53a"], "Abriga mojado. Seco, suena a globo al caminar."),
+  suit("mar", "remero", "Remo mayor", 0, "vest", ["#f0803c", "#b8561a", "#fff3da", "#2f8fb0"], "jockey", ["#fff3da", "#f0803c"], "Chaleco con bolsillo para el silbato y para una galleta seca."),
+  suit("mar", "nadador", "Aguas abiertas", 0, "stripes", ["#2f8fb0", "#1f6480", "#fff8ea", "#ffd24a"], "gorro", ["#ffd24a", "#f0803c"], "El gorro chillón es para que te vean. Y te ven."),
+  suit("mar", "olimpico", "Equipo olímpico", 0, "jumpsuit", ["#d9382f", "#f7f4ea", "#2f5fa8", "#ffd24a"], "gorro", ["#d9382f", "#f7f4ea"], "Una estrella en el gorro y cloro en el corazón."),
+  suit("brigada", "arqueologo", "Pala y pincel", 0, "vest", ["#c9a26b", "#8a6a48", "#f2e4c4", "#6f8a4a"], "paja", ["#e3c078", "#8a6a48"], "Bolsillos para todo lo que no se debe romper."),
+  suit("brigada", "jardinero", "Manos verdes", 0, "overalls", ["#5f8a4a", "#44663a", "#f7d9e4", "#e2435a"], "paja", ["#e8d08a", "#e2435a"], "Trae tierra bajo las uñas de fábrica."),
   suit("cine", "reunido", "Los Reunidos", 0, "jumpsuit", ["#2f5fa8", "#1f4178", "#f7f4ea", "#d9382f"], "casco", ["#2f5fa8", "#f7f4ea"], "Incluye pose de equipo. Practícala frente al espejo."),
   suit("cine", "dunas", "Jinete de las dunas", 0, "coat", ["#8a7458", "#645238", "#3f9fd0", "#c9a878"], "gorro", ["#c9a878", "#645238"], "Guarda cada gota de agua. Y mucha arena, sin querer."),
   suit("cine", "linterna", "Orden de la Linterna", 0, "coat", ["#d9c8a4", "#a8906a", "#7a5638", "#6fd0ff"], "gorro", ["#7a5638", "#d9c8a4"], "Que las pilas te acompañen."),

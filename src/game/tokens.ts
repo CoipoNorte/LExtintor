@@ -53,7 +53,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   escudo: { id: "escudo", one: "escudito", many: "escuditos", from: "Equipo y Escudo", holders: ["Remache"], color: "#2f6fa8", how: "Vestirse a tiempo y cruzar con arnés." },
   campanita: { id: "campanita", one: "campanita", many: "campanitas", from: "el Taller del Cobre", holders: ["Filigrana"], color: "#b8662f", how: "Las piezas, las parejas y las gemas del taller." },
   probeta: { id: "probeta", one: "probeta", many: "probetas", from: "el Laboratorio Nube Oscura", holders: ["Doctora Nébula", "Mechero", "Probeta", "Don Traspié", "Mamá Pelusa", "Nana Trébola"], color: "#2fa58a", how: "Los juegos y los cuidados del Laboratorio." },
-  perla: { id: "perla", one: "perla", many: "perlas", from: "la Playa", holders: ["Marejada", "Don Conchal", "Doctora Marea", "Don Cochayuyo"], color: "#e9b7c6", how: "Excavar, rescatar en la marea, el vóley y los encargos de la playa." },
+  perla: { id: "perla", one: "perla", many: "perlas", from: "la Playa", holders: ["Marejada", "Don Conchal", "Doctora Marea", "Don Cochayuyo"], color: "#e9b7c6", how: "Bucear, remar, el cruce a nado, excavar, rescatar en la marea, el vóley y los encargos de la playa." },
   pinon: { id: "pinon", one: "piñón", many: "piñones", from: "la Reserva", holders: ["Pehuén", "Abuela Piñón", "Humedal", "Chucao"], color: "#a5703a", how: "Los cuatro encargos de la Reserva de Araucarias." },
   gota: { id: "gota", one: "gota", many: "gotas", from: "la Represa", holders: ["Don Canelo", "Nevada", "Aspa", "Retoño"], color: "#4fa8d0", how: "Los cuatro encargos del cajón del Puelche." },
   corchea: { id: "corchea", one: "corchea", many: "corcheas", from: "la Casa de Música", holders: ["Doña Clave"], color: "#7a4ac0", how: "Tocar cualquier piano, en cualquier mapa." },
@@ -66,6 +66,7 @@ export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? 
 export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
 export const GOALS: Record<string, Goal> = {
   ...Object.fromEntries(Object.entries(FLAT).map(([id, game]): [string, Goal] => [id, { token: game.token, marks: game.marks }])),
+  dive: { token: "perla", marks: [30, 70, 125] }, kayak: { token: "perla", marks: [30, 70, 115] }, crossing: { token: "perla", marks: [100, 80, 68], low: true }, olympic: { token: "pesa", marks: [62, 46, 39], low: true },
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
   water: { token: "araucaria", marks: [40, 120, 240] },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },

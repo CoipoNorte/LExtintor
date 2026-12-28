@@ -159,7 +159,9 @@ import { answersOf, buildRiser, faultOf, RISER_NAMES, risersOf, Visit, visitSeed
 import { ROOF } from "./arcade/vista";
 import { gateFront } from "./sites/metroGate";
 import { Coast, shoreAt } from "./coast";
-import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
+import { openWater, WaterPlay } from "./waterPlay";
+import { Expedition, ExpeditionBook, TREK_SUITS, TREK_ZONES, TREKS, trekHow, trekLabel, type TrekKind } from "./expeditions";
+import { ARCADE_NAMES, SEA_GAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
 import { altarSlot, blossom } from "./trailFurniture";
 import { SeeThrough } from "./seeThrough";
@@ -1397,7 +1399,7 @@ export class GameEngine {
     if (this.delivery?.phase === "stay" && !this.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.scenarioWaveActive && this.care?.task;
     if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
-    return this.scenarioId ? this.field.tracker ?? this.errands.tracker ?? this.squad.tracker(this.scenarioId) ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
+    return this.scenarioId ? this.bathing?.tracker ?? (this.scenarioWaveActive ? null : this.trek?.tracker) ?? this.field.tracker ?? this.errands.tracker ?? this.squad.tracker(this.scenarioId) ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
   }
   /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
   private keyFolk(): KeyFolk[] {
@@ -1476,6 +1478,9 @@ export class GameEngine {
     this.delivery?.dispose(); this.delivery = null; this.patients?.dispose(); this.patients = null; this.outing = null;
     this.blaze?.dispose(); this.blaze = null; this.brigade?.dispose(); this.brigade = null; this.season = null;
     this.gag?.dispose(); this.gag = null;
+    if (this.bathing?.active) { this.rig.gear(true); this.rig.root.rotation.x = 0; }
+    this.bathing?.dispose(); this.bathing = null;
+    this.trek?.dispose(); this.trek = null;
     this.care = this.buddy = null;
     this.cast = null;
     this.spinners = [];
@@ -1850,6 +1855,7 @@ export class GameEngine {
       this.wild = this.createWildlife();
       this.bloom = new Bloom(this.levelGroup, () => audio.sfx("pickup"));
       this.care = this.createCareLife();
+      this.bathing = this.createBathing();
       this.tintWater();
       this.levelGroup.traverse((o) => { if (o.userData.spin || o.userData.sway) this.spinners.push(o); });
       this.traffic = this.createTraffic();
@@ -4234,6 +4240,39 @@ export class GameEngine {
   /** Aspas y ruedas que giran solas. */
   private spinners: THREE.Object3D[] = [];
   private riverPaint: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
+  /** Nadar, remar y todo lo que pasa en el agua del mapa. */
+  private bathing: WaterPlay | null = null;
+  private createBathing(): WaterPlay | null {
+    const { sea, pools } = openWater(this.level);
+    if (!sea && !pools.length || this.shut) return null;
+    return new WaterPlay({
+      level: this.level, world: this.levelGroup, builder: this.builder, mobile: this.mobile, player: this.player,
+      colliders: () => this.colliders,
+      land: (x, z) => this.nav?.nearestFree(x, z) ?? null,
+      reach: (x, z) => { const at = this.nav?.nearestFree(x, z); return !!at && Math.hypot(at.x - x, at.z - z) < 0.9 && !!this.nav!.path(this.level.playerStart, at); },
+      ducks: (got, medal) => {
+        const coins = medal * 3;
+        if (medal) { this.coins.add(coins); this.scenarioPoints += medal * 5; this.saveScenarioProgress(); this.cheer = Math.max(this.cheer, 1); }
+        this.callbacks.onToast(medal ? `${MEDALS[medal]} · ${got} patitos a salvo · +${coinsText(coins)}` : `Solo ${got}. Los demás se fueron de vacaciones.`, medal ? "good" : "info");
+      },
+      splash: (x, z, count, speed) => { for (let i = 0; i < count; i++) { const a = rand(0, Math.PI * 2), v = rand(0.3, 1) * speed; this.puffs.spawn(x + Math.cos(a) * 0.3, 0.12, z + Math.sin(a) * 0.3, Math.cos(a) * v, rand(0.6, 1.4) * speed, Math.sin(a) * v, rand(0.35, 0.7), 0xe3f7fa, 0.13, 0.3, 0.8); } },
+      sfx: (name, volume) => audio.sfx(name, volume),
+      toast: (text, tone) => this.callbacks.onToast(text, tone),
+      play: (id) => this.playArcade(id),
+      lap: (medal, seconds, mode) => {
+        const token = ({ playa: "perla", represa: "gota", reserva: "pinon" } as Partial<Record<ScenarioId, TokenId>>)[this.scenarioId!], coins = medal * 3;
+        if (token) this.purse.earn(token, medal);
+        this.coins.add(coins); this.scenarioPoints += medal * 5; this.saveScenarioProgress();
+        this.burstConfetti(this.player.x, 1, this.player.z, 14 + medal * 10); this.cheer = Math.max(this.cheer, 1);
+        this.callbacks.onToast(`${MEDALS[medal]} · Vuelta ${mode === "kayak" ? "en kayak" : "a nado"} en ${seconds.toLocaleString("es")} s · ${token ? `+${amount(token, medal)} · ` : ""}+${coinsText(coins)}`, "good");
+      },
+      litter: (left) => {
+        const coins = left ? 1 : 6;
+        this.coins.add(coins); this.scenarioPoints += left ? 2 : 10; this.saveScenarioProgress();
+        this.callbacks.onToast(left ? `Basura fuera del agua. ${left === 1 ? "Queda una" : `Quedan ${left}`}. +${coinsText(coins)}` : `¡Agua limpia! +${coinsText(coins)}`, "good");
+      },
+    });
+  }
   private createCareLife(): CareLife | null {
     const out = this.siteDef?.out;
     if (!out) return null;
@@ -4620,12 +4659,56 @@ export class GameEngine {
     npc.lines = [...lines];
     npc.facing = Math.PI * 0.25;
     this.npcs.push(npc);
+    this.trek = new Expedition({
+      zone, level: this.level, nav: this.nav, world: this.levelGroup, builder: this.builder, mobile: this.mobile, player: this.player, book: this.trekBook,
+      busy: [...this.npcs, ...(site?.plan.hazards ?? [])], roads: site?.traffic?.routes.map((r) => r.points),
+      spraying: () => this.spraying,
+      puff: (x, y, z, color, count) => { for (let i = 0; i < count; i++) this.puffs.spawn(x + rand(-0.2, 0.2), y, z + rand(-0.2, 0.2), rand(-0.8, 0.8), rand(0.5, 1.5), rand(-0.8, 0.8), rand(0.4, 0.8), color, 0.13, 0.4, 0.6); },
+      sfx: (name, volume) => audio.sfx(name, volume),
+      toast: (text, tone) => this.callbacks.onToast(text, tone),
+      end: (kind, medal, text) => this.endTrek(kind, medal, text),
+    });
+  }
+  // ------------------------------------------------------------ expediciones
+  private readonly trekBook = new ExpeditionBook();
+  private trek: Expedition | null = null;
+  private endTrek(kind: TrekKind, medal: 0 | 1 | 2 | 3, text: string) {
+    const coins = medal * 4;
+    if (!medal) { this.callbacks.onToast(`${text} Otra vez será: ${BRIGADE[this.scenarioId!].name} te la repite.`, "info"); return; }
+    this.coins.add(coins); this.scenarioPoints += medal * 10; this.saveScenarioProgress();
+    audio.sfx("clear", 0.6); this.cheer = Math.max(this.cheer, 1.2); this.burstConfetti(this.player.x, 1, this.player.z, 16 + medal * 10);
+    this.enlist("play", `trek-${kind}`);
+    this.callbacks.onToast(`${MEDALS[medal]} · ${text} +${coinsText(coins)}`, "good");
+    for (const [key, id] of Object.entries(TREK_SUITS) as Array<[keyof typeof TREK_SUITS, string]>) {
+      const suit = findSuit(id);
+      if (suit && this.trekBook[key] >= TREK_ZONES && !wardrobe.owned.has(id)) { wardrobe.gain(id); this.redress(); this.callbacks.onToast(`Traje nuevo: «${suit.label}», ya puesto.`, "good"); }
+    }
+  }
+  private openTreks(npc: GameNpc, text?: string) {
+    const zone = this.scenarioId!, { trek } = this;
+    if (!trek) return;
+    this.openScenarioDialogue(npc, npc.name, text ?? "¿Salimos? Todo cerca, todo a pie y nadie se queda atrás.", [
+      ...(trek.kind ? [{ id: "brigada:trek:stop", label: "Dejar la salida de ahora" }] : trek.kinds.map((kind) => ({ id: `brigada:trek:${kind}`, label: trekLabel(zone, kind, trek.full) }))),
+      ...(zone === "forest" ? [] : [{ id: "brigada:trek:museo", label: `Mis hallazgos: ${this.trekBook.found(zone).length} de 4` }]), { id: "close", label: "Ahora no" },
+    ]);
+  }
+  private chooseTrek(kind: string, npc: GameNpc) {
+    const zone = this.scenarioId!, { trek } = this;
+    if (!trek) return;
+    if (kind === "stop") { trek.stop(); this.openTreks(npc, "Volvemos cuando quieras. ¿Otra cosa?"); return; }
+    if (kind === "museo") {
+      const list = this.trekBook.found(zone).map((i) => TREKS[zone].relics[i].name);
+      this.openTreks(npc, `${list.length ? `Piezas de esta zona: ${list.join(", ")}.` : "Aún nada. La tierra es paciente."} Colecciones completas: ${this.trekBook.museums}. Jardines llenos: ${this.trekBook.gardens}. Con ${TREK_ZONES} de cada uno hay traje.`); return;
+    }
+    if (this.scenarioWaveActive || this.fires.length) { this.openTreks(npc, "Ahora no: primero hay que terminar con los focos."); return; }
+    if (trek.start(kind as TrekKind)) this.closeScenarioDialogue(); else this.openTreks(npc, `Hoy no encuentro buen sitio para eso. ${trekHow(kind as TrekKind)} Elige otra.`);
   }
   private openBrigade(npc: GameNpc, text?: string) {
     const zone = this.scenarioId!, { squad: brigade } = this, now = brigade.mission(zone), card = BRIGADE[zone];
     const first = !brigade.finished(zone) && !brigade.active(zone);
     this.openScenarioDialogue(npc, npc.name, text ?? (first ? this.nextLine(`brigada-${zone}`, [card.hello]) : this.nextLine(npc.name, [...card.lines])), [
       ...(now ? [brigade.ready(zone) ? { id: "brigada:claim", label: `Entregar: ${now.title}` } : brigade.active(zone) ? { id: "brigada:how", label: `${now.title}: ${brigade.got(zone)} de ${now.goal}` } : { id: "brigada:ask", label: `Misión ${brigade.finished(zone) + 1} de 3` }] : []),
+      ...(this.trek ? [{ id: "brigada:trek", label: "Salir de expedición" }] : []),
       { id: "brigada:gear", label: "Mejorar mi equipo" },
       ...(card.missions.some((o) => o.suit && wardrobe.owned.has(o.suit)) ? [{ id: "brigada:suits", label: "Mis trajes de esta zona" }] : []),
       { id: "brigada:more", label: "Cuéntame más" }, { id: "close", label: "¡A trabajar!" },
@@ -4635,6 +4718,7 @@ export class GameEngine {
     const zone = this.scenarioId, { squad: brigade } = this;
     if (!zone) return;
     const [action, arg] = id.split(":"), now = brigade.mission(zone);
+    if (action === "trek") { if (arg) this.chooseTrek(arg, npc); else this.openTreks(npc); return; }
     const gear = (text: string) => this.openScenarioDialogue(npc, npc.name, text, [
       ...(Object.keys(GEAR) as GearId[]).map((g) => { const price = brigade.price(g); return { id: `brigada:up:${g}`, label: `${GEAR[g].label}, nivel ${brigade.level(g)}${price === null ? " (máximo)" : ` · ${coinsText(price)}`}` }; }), { id: "brigada:menu", label: "Volver" },
     ]);
@@ -5738,7 +5822,7 @@ export class GameEngine {
   private tapMode = false;
   private tapDown: { id: number; x: number; y: number; at: number } | null = null;
   private tapAgain = 0;
-  private readonly tap = new TapWalk<"act">((from, to) => { const end = this.nav?.nearestFree(to.x, to.z); return end ? this.nav!.path(from, end) : null; });
+  private readonly tap = new TapWalk<"act">((from, to) => { const wet = this.bathing?.route(from, to, (a, b) => { const stop = this.nav?.nearestFree(b.x, b.z); return stop ? this.nav!.path(a, stop) : null; }); if (wet) return wet; const end = this.nav?.nearestFree(to.x, to.z); return end ? this.nav!.path(from, end) : null; });
   setTapMode(on: boolean) { this.tapMode = on; if (!on) this.tap.stop(); }
   private get tapReady() { return this.tapMode && !this.paused && this.phase === "playing" && !this.inDialogue && !this.arcade && !this.flight && !this.snap && !this.reading && this.pinchPointers.size < 2; }
   private readonly tapRay = new THREE.Raycaster();
@@ -6458,15 +6542,17 @@ export class GameEngine {
     const coins = medal * 3;
     this.coins.add(coins);
     if (this.scenarioId) { this.scenarioPoints += points; this.saveScenarioProgress(); } else this.score += points * 10;
-    const prize = medal > 1 && game in MOVIES ? findSuit(MOVIES[game as keyof typeof MOVIES]) : undefined;
-    if (prize && !wardrobe.owned.has(prize.id)) { wardrobe.gain(prize.id); this.redress(); this.callbacks.onToast(`Traje de película: «${prize.label}», ya puesto.`, "good"); }
+    const suits: Partial<Record<string, string>> = { ...MOVIES, ...SEA_GAMES };
+    const prize = medal > 1 && suits[game] ? findSuit(suits[game]!) : undefined;
+    if (prize && !wardrobe.owned.has(prize.id)) { wardrobe.gain(prize.id); this.redress(); this.callbacks.onToast(`Traje ${prize.rack === "mar" ? "del mar" : "de película"}: «${prize.label}», ya puesto.`, "good"); }
     this.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.purse.of(token)}) · ` : ""}+${this.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
   }
   private shopOptions(name: string): ScenarioDialogueOption[] {
-    return [...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
+    return [...(name === "Marejada" ? (Object.keys(SEA_GAMES) as Array<keyof typeof SEA_GAMES>).map((id) => ({ id: `mar:${id}`, label: ARCADE_NAMES[id] })) : []), ...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.purse.of(token.id)})` }))];
   }
   private chooseShopDialogue(id: string, npc: GameNpc): boolean {
     if (id.startsWith("juegos:")) { this.browseGames(id.slice(7), npc); return true; }
+    if (id.startsWith("mar:")) { this.closeScenarioDialogue(); this.playArcade(id.slice(4) as ArcadeId); return true; }
     if (id.startsWith("brigada:")) { this.chooseBrigade(id.slice(8), npc); return true; }
     const { purse } = this;
     const open = (token: TokenId, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
@@ -6660,6 +6746,7 @@ export class GameEngine {
     const rack = suit?.rack ?? null;
     if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
     else if (rack === "cine") { show(rack, `${item.note} Lo regala su película en el Cine Halo, con medalla de plata.`); return; }
+    else if (rack === "mar") { show(rack, `${item.note} Se gana en la Playa: buceo, travesía en kayak o cruce a nado, con medalla de plata.`); return; }
     else if (rack === "brigada") { show(rack, `${item.note} Este se gana: pregunta por la brigada en cada zona, o por la Tía Rayuela en la Casa de Juegos.`); return; }
     else if (!this.coins.spend(item.price)) { show(rack, `Te faltan ${coinsText(item.price - this.coins.left)}. ${COIN_HOW}`); return; }
     else { wardrobe.gain(item.id); audio.sfx("clear", 0.5); this.burstConfetti(this.player.x, 1, this.player.z, 24); }
@@ -9730,7 +9817,7 @@ export class GameEngine {
       this.updateOfficePlay(dt);
       return;
     }
-    if (this.quests.busy || this.larder.busy || this.care?.busy) {
+    if (this.quests.busy || this.larder.busy || this.care?.busy || this.trek?.busy) {
       this.guide?.end();
       this.player.vx = this.player.vz = 0;
       this.interactQueued = false;
@@ -10492,13 +10579,13 @@ export class GameEngine {
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
-    const speed = 3.9 * (this.snap ? 0.62 : 1) * this.field.pace * (this.scenarioId && this.purse.has("volantin") ? 1.08 : 1);
+    const speed = 3.9 * (this.bathing?.pace ?? 1) * (this.snap ? 0.62 : 1) * this.field.pace * (this.scenarioId && this.purse.has("volantin") ? 1.08 : 1);
     this.sowSteps(dt);
     if (this.snap) this.syncAxes();
     else if (this.chasing) { this.viewCam.steer(this.input.x, dt); this.syncAxes(); }
     const dx = (this.cameraRight.x * this.input.x + this.cameraUp.x * this.input.y) * speed;
     const dz = (this.cameraRight.z * this.input.x + this.cameraUp.z * this.input.y) * speed;
-    const kv = 1 - Math.exp(-20 * dt);
+    const kv = 1 - Math.exp(-(this.bathing?.mode === "kayak" ? 1.9 : this.bathing?.active ? 5 : 20) * dt);
     this.player.vx += (dx - this.player.vx) * kv;
     this.player.vz += (dz - this.player.vz) * kv;
     this.stepTime = dt;
@@ -10512,7 +10599,7 @@ export class GameEngine {
     if (moving > 0.25) {
       if (!locked && !turned) this.player.facing = Math.atan2(this.player.vx, this.player.vz);
       this.stepAccum += dt * moving;
-      if (this.stepAccum > 1.15 && this.grounded) {
+      if (this.stepAccum > 1.15 && this.grounded && !this.bathing?.active) {
         this.stepAccum = 0;
         // Volume based on moving speed: louder when faster
         const stepVol = 0.55 + 0.45 * Math.min(1, moving / 3.9);
@@ -10589,7 +10676,7 @@ export class GameEngine {
   private stepTime = 0;
   private tryMove(dx: number, dz: number) {
     const r = 0.3;
-    const free = (x: number, z: number) => !this.blocked(x, z, r) || this.inPassage(x, z);
+    const free = (x: number, z: number) => this.bathing?.free(x, z, r) ?? (!this.blocked(x, z, r) || this.inPassage(x, z));
     [dx, dz] = this.bump(dx, dz);
     const nx = this.player.x + dx;
     if (free(nx, this.player.z)) this.player.x = nx;
@@ -10868,7 +10955,7 @@ export class GameEngine {
     /** Sin fuego cerca se pueden llevar cosas en las patas. */
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
-    const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose;
+    const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose ?? this.trek?.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
     if (this.snap) this.rig.marker.visible = false;
@@ -10881,7 +10968,7 @@ export class GameEngine {
     this.rig.animate(
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : this.snap ? speed : 0,
-        sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch",
+        sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch" || this.bathing?.mode === "kayak",
         asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach && !this.office?.doing || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
@@ -10905,6 +10992,7 @@ export class GameEngine {
     this.poseBlooper(0, this.rig, this.player.facing);
     this.updateMeal(dt);
     this.office?.grip(this.rig); this.camp?.grip(this.rig);
+    this.bathing?.pose(this.rig, dt, t);
     if (this.lounge?.pose === "stretch") {
       // Brazos arriba, a un lado, al otro y toque de puntas.
       const p = this.lounge.time, up = Math.min(1, p * 2), fold = Math.max(0, Math.sin((p - 4.2) * 1.2)) * (p > 4.2 ? 1 : 0);
@@ -11173,6 +11261,10 @@ export class GameEngine {
     this.dressHero();
     turnOutside(this.spinners, this.simTime, dt);
     if (running) this.care?.update(dt);
+    if (running) this.bathing?.update(dt);
+    if (running && !this.scenarioWaveActive) this.trek?.update(dt);
+    this.trek?.draw(t);
+    this.bathing?.draw(dt, t);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
     if (running && this.mate === "lola" && this.lolaMap.walk(dt)) {
@@ -12291,6 +12383,8 @@ export class GameEngine {
       list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
       return list;
     }
+    if (!this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0 || this.bathing?.mode === "kayak") for (const { id, label, name, x, z, run } of this.bathing?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
+    if (!this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0) for (const { id, label, name, x, z, run } of this.trek?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     const hop = this.leapSpot();
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.startLeap(hop.to) });
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
@@ -12360,6 +12454,7 @@ export class GameEngine {
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
         if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => (item.kind === "bigscreen" && item.play === "jumper" ? this.showBill() : play.game === "coffee" || play.game === "matcha" ? this.brewMenu() : this.playArcade(play.game)) });
+        if (far < PLAY_REACH && play.game === "swim") list.push({ id: `play-olympic-${item.id}`, kind: "office", label: "Cien metros olímpicos", name: "Olímpica", owner: item, target: { x: item.x, z: item.z }, run: () => this.playArcade("olympic") });
       }
     }
     if (this.office && (this.cleared || this.place !== "camp") && this.fires.length === 0 && this.climbY === 0) {

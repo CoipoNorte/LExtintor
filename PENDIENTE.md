@@ -27,6 +27,10 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [ ] (avanzado en 0.101: las casas tienen cuatro repartos distintos; faltan los locales) Interiores con especial cuidado: que se sientan reales y bien distribuidos.
 - [x] (0.101: 8 edificios, la Casa de Juegos y todas las casas) Edificios con escaleras para acceder a los pisos superiores.
 - [ ] (0.101: cada piso se monta solo al subir; falta medir en el celular) Optimizar recursos: no cargar de más ni saturar el celular.
+- [x] (0.104) Nadar, andar en kayak y bucear: en el mar y en las lagunas grandes se entra nadando; kayaks, boyas, patitos, basura flotante y punto de buceo; minijuegos «Bosque de huiros», «Travesía en kayak» y «Cruce a nado».
+- [x] (0.104) Piscina olímpica en el Gimnasio: «Cien metros olímpicos», con salida, viraje y cinco rivales.
+- [x] (0.104) Expediciones en las diez zonas, con quien dirige la brigada: excavación, jardín, búsqueda, recolección y ronda de brasas (en el Forestal, las tres últimas: excavar y plantar ya son de Flora).
+- [ ] (0.104) Jugar a mano lo del agua y las expediciones, en celular y iPad: solo probado con robots y láminas. Ajustar tiempos, dificultad y sonidos.
 - [ ] Más variedad de actividades.
 - [x] (0.101: 28 personajes) Buena cantidad de personajes nuevos en todos los niveles.
 - [x] (0.101: 22 trajes) Buena cantidad de trajes por desbloquear, en todos los niveles.

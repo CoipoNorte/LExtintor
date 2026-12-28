@@ -51,7 +51,7 @@ export const BEACH_YARD: SitePlan = {
     rowboat: { label: "Mirar el bote", name: "Mirar", lines: ["Se llama «Espérame». Chaleco salvavidas para cada asiento. Bien.", "Remos, chalecos, bengala y extintor de polvo. Este bote sale tranquilo."] },
     driftwood: { label: "Mirar el tronco", name: "Mirar", lines: ["Vino flotando desde un río muy al sur. Ahora es casa de pulgas de mar.", "Los caracoles vacíos se quedan: un cangrejo anda buscando departamento."] },
     lighthouse: { label: "Saludar al faro", name: "Saludar", pose: "watch", lines: ["Un destello, pausa, dos destellos. Significa: «por aquí hay rocas»."] },
-    surfrack: { label: "Elegir una tabla", name: "Tabla", lines: ["La amarilla. No, la azul. Hoy no: bandera amarilla."] },
+    surfrack: { label: "Elegir una tabla", name: "Tabla", lines: ["La amarilla. No, la azul. Para entrar al agua ya: nadando desde la orilla, o en los kayaks de la arena."] },
     lookout: { label: "Mirar el horizonte", name: "Mirar", pose: "watch", lines: ["¿Eso es una ballena o una ola con carácter? …Era una ballena."] },
     palm: { label: "Mirar la palma", name: "Mirar", lines: ["Palma chilena. Tarda cincuenta años en dar cocos. Sin apuro."] },
     seat: { label: "Sentarse un rato", name: "Sentarse", pose: "sit", lines: ["Ola. Ola. Ola. Se me pasó la prisa."] },
