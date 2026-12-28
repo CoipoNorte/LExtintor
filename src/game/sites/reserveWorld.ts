@@ -9,6 +9,8 @@ import type { SitePlan } from "./siteLife";
 /**
  * La Reserva de Araucarias, al pie de la cordillera. Senderos delgados entre
  * árboles de mil años, un arroyo y una laguna. Se llega solo en el bus azul.
+ * Lugar protegido: ni casas, ni puestos, ni torres. Solo bosque cerrado y quien
+ * viene a mirarlo; se entra por un aro de piedra, como al bosque antiguo.
  */
 type Spot = [number, number];
 const PATHS: Spot[][] = [
@@ -40,9 +42,9 @@ const trailGap = (x: number, z: number) => {
   return best;
 };
 const fixed: OutPiece[] = [
-  ["guardtower", 38, -13.6, 2.6, 2.6, 5], ["lookout", -52, -24, 1.8, 0.7, 0.9], ["birdhouse", -30, -12.6, 0.5, 0.5, 2.2], ["birdhouse", 8, 23, 0.5, 0.5, 2.2, { variant: 1 }],
-  ["home", -22, 21, 5, 4, 3.4, { variant: 0 }], ["compost", 11, 19.6, 2.1, 1.1, 1.1], ["well", -13.6, 26.6, 1.4, 1.4, 2], ["streetpiano", -9, 44, 1.8, 1.5, 1.5, { variant: 3 }],
-  ["picnic", 29, 20, 2.1, 1.5, 0.74], ["blanket", 27.6, -4, 2.2, 1.9, 0.1, { variant: 1 }], ["telescope", -41, -24, 1.2, 1.2, 1.7], ["fishing", 9.4, -9.4, 0.5, 1.2, 1.1, { rot: Math.PI / 2 }],
+  ["ring", 0, 45.6, 4.6, 0.7, 4.2, { variant: 1 }], ["lookout", 38, -13.6, 1.8, 0.7, 0.9], ["lookout", -52, -24, 1.8, 0.7, 0.9], ["birdhouse", -30, -12.6, 0.5, 0.5, 2.2], ["birdhouse", 8, 23, 0.5, 0.5, 2.2, { variant: 1 }],
+  ["log", -22, 21, 2.4, 0.66, 0.5], ["log", -13.6, 26.6, 2.2, 0.66, 0.5, { variant: 1 }], ["compost", 11, 19.6, 2.1, 1.1, 1.1],
+  ["blanket", 29, 20, 2.2, 1.9, 0.1], ["blanket", 27.6, -4, 2.2, 1.9, 0.1, { variant: 1 }], ["telescope", -41, -24, 1.2, 1.2, 1.7], ["fishing", 9.4, -9.4, 0.5, 1.2, 1.1, { rot: Math.PI / 2 }],
   ["bigpine", -56, 30, 1.6, 1.6, 12], ["oak", 54, 40, 1.8, 1.8, 7],
 ];
 const water: Spot[] = [[LAKE.x, LAKE.z], ...STREAMS.flatMap((s) => new Stream(s).samples(1.5).map((p): Spot => [p.x, p.z]))];
@@ -67,15 +69,17 @@ export const TINDER: Spot[] = (() => {
 /** Los gigantes: siempre los mismos, lejos del sendero y del agua. */
 export const GIANTS: Spot[] = (() => {
   const out: Spot[] = [];
-  for (let row = 0; row < 14; row++) for (let col = 0; col < 14; col++) {
+  for (let row = 0; row < 20; row++) for (let col = 0; col < 20; col++) {
     const jitter = (n: number) => { const v = Math.sin((row * 31 + col * 17 + n) * 12.9898) * 43758.5453; return v - Math.floor(v) - 0.5; };
-    const x = Math.round((-55 + col * 8.4 + jitter(1) * 5) * 10) / 10, z = Math.round((-57 + row * 7.6 + jitter(2) * 4) * 10) / 10;
-    if (z > 43 || Math.abs(x) > 57 || trailGap(x, z) < 3 || Math.hypot(x + 22, z - 24.8) < 3 || near(busy, x, z) < 3.4 || near(TINDER, x, z) < 3 || near(water, x, z) < 3 || Math.hypot(LAKE.x - x, LAKE.z - z) < LAKE.r + 2.4) continue;
+    const x = Math.round((-57 + col * 6 + jitter(1) * 3.4) * 10) / 10, z = Math.round((-59 + row * 5.4 + jitter(2) * 3) * 10) / 10;
+    if (z > 43 || Math.abs(x) > 57 || trailGap(x, z) < 2.5 || near(busy, x, z) < 3 || near(TINDER, x, z) < 2.6 || near(water, x, z) < 2.4 || near(out, x, z) < 4 || Math.hypot(LAKE.x - x, LAKE.z - z) < LAKE.r + 2.4) continue;
     out.push([x, z]);
   }
   return out;
 })();
 
+/** Sobre todo araucarias, con coigües y pinos viejos entre medio. */
+const SPECIES = ["araucaria", "araucaria", "oak", "araucaria", "bigpine", "araucaria", "oak"] as const;
 export const RESERVE_OUT: Outskirts = {
   w: 122, d: 126, centerZ: 0, seed: 0xa7a0,
   bare: [{ x: 0, z: 54, w: 28, d: 14 }],
@@ -84,13 +88,13 @@ export const RESERVE_OUT: Outskirts = {
   pieces: [
     ...fixed,
     ...TINDER.map(([x, z], i): OutPiece => i % 3 === 1 ? ["log", x, z, 2.2, 0.62, 0.5, { variant: i % 3, fire: "A", name: "tronco seco" }] : ["driftwood", x, z, 2.2, 0.8, 0.5, { fire: "A", name: "ramas secas" }]),
-    ...GIANTS.map(([x, z], i): OutPiece => ["araucaria", x, z, 1.5, 1.5, 7.4 + (i % 5) * 0.7, { variant: i % 3 }]),
+    ...GIANTS.map(([x, z], i): OutPiece => [SPECIES[i % 7], x, z, 1.3 + (i % 4) * 0.12, 1.3 + (i % 4) * 0.12, 8.6 + (i % 5) * 0.8, { variant: i % 3 }]),
   ],
   fires: [],
   marks: [
-    { name: "Paradero Azul", x: 0, z: 54 }, { name: "Los Mil Años", x: -40, z: 7 }, { name: "Laguna Espejo", x: 17, z: -15 }, { name: "Torre de Humos", x: 38, z: -13 }, { name: "Casa de Piñones", x: -22, z: 21 }, { name: "Vuelta del Chucao", x: -38, z: -24 }, { name: "Alto del Silencio", x: -4, z: -52 },
+    { name: "Paradero Azul", x: 0, z: 54 }, { name: "Los Mil Años", x: -40, z: 7 }, { name: "Laguna Espejo", x: 17, z: -15 }, { name: "Peña del Vigía", x: 38, z: -13 }, { name: "Claro de los Piñones", x: -22, z: 21 }, { name: "Vuelta del Chucao", x: -38, z: -24 }, { name: "Alto del Silencio", x: -4, z: -52 },
   ],
-  grow: { tree: 70, rock: 60, undergrowth: 760, flower: 560 },
+  grow: { tree: 230, rock: 70, undergrowth: 1150, flower: 600 },
   folk: RESERVE_FOLK,
   care: [
     { id: "ra-basura", title: "Nada se queda", scene: "El sendero, como antes de la gente.", giver: "Pehuén", label: "Recoger la basura", name: "Recoger", work: 0.8, before: "trash", clears: true, token: "pinon", pay: 5,
@@ -119,7 +123,6 @@ export const RESERVE_OUT: Outskirts = {
 };
 const PIECES: OutPiece[] = [
   ["busstop", 9, 57.4, 2.2, 1, 2.1, { variant: 1 }], ["menuboard", 3.8, 51, 1.4, 0.4, 1.45], ["bin", -6.4, 52, 0.7, 0.6, 1], ["seat", -9, 56.4, 1.6, 0.6, 0.8], ["flowerbed", 10.6, 51.4, 1.5, 1.4, 0.7, { variant: 2 }], ["signpost", -11.4, 51.4, 0.8, 0.6, 2],
-  ["snackcart", -5.6, 58, 2, 1.2, 2.2, { variant: 2, fire: "K", name: "carrito de sopaipillas" }],
 ];
 const VISITS: Spot[] = [[3, 45], [-8, 36.4], [-20, 31.6], [-35, 12.4], [-44, -9], [-24, -28.4], [0.6, -28], [-9, 10.4], [12, 29.8], [36, 19.6], [35.4, -6], [47.4, -24], [26, -29.4], [47, 25]];
 export function generateReserve(def: ScenarioDef) {
@@ -127,10 +130,10 @@ export function generateReserve(def: ScenarioDef) {
   const burnt = season !== "green";
   // Los gigantes más viejos aguantan: tres de cada cuatro quedan negros, no caídos.
   const out: Outskirts = !burnt ? RESERVE_OUT : { ...RESERVE_OUT, grow: { tree: season === "closed" ? 0 : 6, rock: 60, undergrowth: season === "closed" ? 20 : 240, flower: season === "closed" ? 0 : 120 },
-    pieces: RESERVE_OUT.pieces.map((p, i): OutPiece => p[0] === "araucaria" && i % 4 ? [p[0], p[1], p[2], p[3], p[4], p[5], { variant: 9 }] : p) };
+    pieces: RESERVE_OUT.pieces.filter(([kind], i) => kind !== "oak" && kind !== "bigpine" || i % 3 === 0 && season !== "closed").map((p, i): OutPiece => p[0] === "araucaria" && i % 4 ? [p[0], p[1], p[2], p[3], p[4], p[5], { variant: 9 }] : p) };
   return openWorld(def, {
     seed: 0xa7a, pieces: PIECES, spots: season === "closed" ? [[-8.4, 53.6], [2.4, 57.6], [12, 54]] : VISITS, start: { x: 0, z: 53 }, keep: RESERVE_YARD.hazards,
-    stations: [["A", -3, 53.6], ["K", -8.4, 58.4], ["ABC", 6.4, 51.6], ["A", 9.4, 36.4], ["A", -18.6, 24.4], ["A", -36.4, 1], ["A", -30.6, -32.6], ["A", 1, -18], ["A", 40.6, 10], ["A", 41, -20], ["A", 10.8, -36.6]],
+    stations: [["A", -3, 53.6], ["A", -8.4, 58.4], ["ABC", 6.4, 51.6], ["A", 9.4, 36.4], ["A", -18.6, 24.4], ["A", -36.4, 1], ["A", -30.6, -32.6], ["A", 1, -18], ["A", 40.6, 10], ["A", 41, -20], ["A", 10.8, -36.6]],
     doors: [],
   }, out);
 }
@@ -146,18 +149,16 @@ export const RESERVE_YARD: SitePlan = {
     { id: "telefono", x: -7, z: 2.4, prop: "phone", label: "Poner el teléfono a la sombra", done: "¡Batería a la sombra!", lesson: "En el cerro, el teléfono es para pedir ayuda. Cuídale la batería." },
     { id: "lata", x: 5, z: -20, prop: "can", label: "Tapar la lata de combustible", done: "¡Tapada y lejos!", lesson: "La cocinilla se recarga fría, en tierra limpia y sin viento." },
   ],
-  spills: [], cut: { kinds: ["snackcart"], label: "Cerrar el gas", done: "¡Gas cerrado!", lesson: "Primero el gas, después la tapa." },
+  spills: [], cut: { kinds: [], label: "", done: "", lesson: "" },
   lessons: ["El fuego sube los cerros más rápido de lo que se corre. Se escapa hacia abajo o hacia los lados.", "Regla del treinta: más de 30 grados, menos de 30 % de humedad y más de 30 km/h de viento, cero fuego.", "Humo en el cerro: CONAF, 130. Bomberos, 132."],
   uses: {
     araucaria: { label: "Tocar la corteza", name: "Tocar", pose: "watch", lines: ["Placas gruesas, como un puzle. Es su armadura contra el fuego.", "Mil años. Tú, diez segundos. Se saludan igual."] },
-    guardtower: { label: "Mirar desde la torre", name: "Mirar", pose: "watch", lines: ["Verde, verde, laguna, verde. Ni un hilo de humo. Así se ve un buen día."] },
     telescope: { label: "Mirar por el telescopio", name: "Mirar", pose: "watch", lines: ["Un cóndor. Dos. El segundo te está mirando a ti."] },
     signpost: { label: "Leer el letrero", name: "Leer", lines: ["«Sendero delgado, a propósito. Todo lo que no es sendero es alguien».", "«Prohibido encender fuego. Sí, también ese. Sí, también usted»."] },
     menuboard: { label: "Leer el tablero", name: "Leer", lines: ["«Focos hoy: 0». Alguien dibujó una carita feliz al lado."] },
     log: { label: "Mirar el tronco", name: "Mirar", lines: ["Musgo, hongos y un escarabajo con mucha prisa. Un tronco caído es un barrio."] },
-    well: { label: "Mirar el pozo", name: "Mirar", lines: ["Agua clara. Te devuelve la cara, con hojas en el pelo."] },
-    snackcart: { label: "Pedir sopaipillas", name: "Pedir", pose: "eat", lines: ["Con harina de piñón. Saben a bosque con pebre."] },
     seat: { label: "Sentarse un rato", name: "Sentarse", pose: "sit", lines: ["Si te quedas quieto, el bosque se olvida de ti y sigue con lo suyo."] },
+    ring: { label: "Tocar el aro de piedra", name: "Tocar", lines: ["Tibio. Quien pasa por aquí baja la voz sin que se lo pidan.", "Alguien talló: «Entras tú. La prisa, no»."] },
     lookout: { label: "Mirar el valle", name: "Mirar", pose: "watch", lines: ["Al oriente, la nieve. Al poniente, lejísimos, una raya brillante: el mar."] },
   },
 };

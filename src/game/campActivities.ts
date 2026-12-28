@@ -1388,14 +1388,14 @@ export class CampLife {
       for (let i = 0; i < count; i++) {
         const along = (i - (count - 1) / 2) * gap;
         const at = (out: number) => ({ x: item.x + ax * along + Math.sin(facing) * out, z: item.z + az * along + Math.cos(facing) * out });
-        seats.push({ ...at(0.04), y: item.d * 0.96 - 0.05, facing, foot: at(item.d / 2 + 0.42) });
+        seats.push({ ...at(0.04), y: item.d * 0.985 + 0.02, facing, foot: at(item.d / 2 + 0.42) });
       }
     } else {
       const nx = Math.sin(item.rot);
       const nz = Math.cos(item.rot);
       for (const bench of [1, -1]) for (const along of [-0.62, 0, 0.62]) {
         const at = (out: number) => ({ x: item.x + ax * along + nx * bench * out, z: item.z + az * along + nz * bench * out });
-        seats.push({ ...at(item.d * 0.39), y: 0.4, facing: Math.atan2(-nx * bench, -nz * bench), foot: at(item.d / 2 + 0.42) });
+        seats.push({ ...at(item.d * 0.39), y: 0.48, facing: Math.atan2(-nx * bench, -nz * bench), foot: at(item.d / 2 + 0.42) });
       }
     }
     for (const seat of seats) if (host.blocked(seat.foot.x, seat.foot.z, 0.28)) seat.foot = this.beside(seat.x, seat.z, 0.95, seat.facing);

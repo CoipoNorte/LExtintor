@@ -59,6 +59,16 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [x] (0.108.2) Minijuegos antiguos mirados en tiras de fotos (24): arco, té, café y chocolate con sus manos; el lienzo de la canoa se enrolla; el pájaro cae delante del tronco y se endereza; las hormigas siguen bajo el vidrio.
 - [x] (0.108.2) Minijuegos de gasolinera, cocina, fundidora, centro de datos, mar, karts, halcón, Metro y fotografía mirados en fotos: manos para esponja, manguera, tapas, pizza, pala, bandeja, rueda y tuercas; manguera y ayudante en el surtidor; la cuchara cuelga de la grúa; la boquilla de polvo tiene lanza; sin pantalla blanca tras la foto.
 - [x] (0.108.2) Café, matcha, chocolate e infusión mirados paso por paso, y un viaje entero en Metro: cuchillo, batidor, espumador y palmas con sus manos.
+- [x] (0.109: alturas medidas del propio mueble en todos los mapas; `tests/perch.test.ts`) (28-12-2026, pedido) Sentarse está roto: el personaje no se sienta bien y atraviesa estructuras.
+- [x] (0.109: sin casa, torre, pozo, piano ni carrito; bosque cerrado con bruma y aro de piedra; `tests/reserve.test.ts`) (28-12-2026, pedido) La Reserva es un lugar sagrado, apartado y protegido: sin edificios, bosque mucho más denso, como la zona oculta dentro del halo del Forestal (bosque antiguo). La gente va a apreciar la naturaleza; solo los descuidados y maliciosos la dañan.
+- [x] (0.109: mascota virtual completa, ocho iconos, once formas) (28-12-2026, pedido) Pudú de bolsillo: rehacerlo como mascota virtual completa, al estilo clásico de los noventa (hambre, sueño, aseo, juego, enfermedad, disciplina, edades y formas, reloj que sigue corriendo).
+- [ ] (28-12-2026, pedido) Escondidas: actividad completa en 3D dentro del mapa, buscando infantes que juegan de verdad.
+- [ ] (28-12-2026, pedido) Repasar qué otros minijuegos son planos o aburridos y darles el mismo giro: épicos, completos y con detalle.
+- [x] (0.109) (28-12-2026, pedido) Vista «A la cordillera» en Ajustes.
+- [ ] (28-12-2026, pedido) Pruebas de calidad que jueguen de verdad: lógica, historia, contexto, animación, jugabilidad. Medir qué minijuegos son insufribles y corregirlos según el resultado.
+  - [x] (0.109) `tests/quality.test.ts`: tres jugadores a ciegas y uno quieto por cada juego plano; mide respuesta, silencio, pantalla congelada, detalle y oro regalado.
+  - [ ] Faltan por arreglar (lista `DEBTS` de esa prueba): Gemas de soda y Escondidas (pantalla congelada), Cálculo e Inglés (dibujo pobre), Los Reunidos (oro a ciegas), las dos charlas y la excursión (congeladas y pobres).
+  - [ ] Falta la misma auditoría para los minijuegos 3D, la historia, el contexto de cada mapa y las animaciones.
 - [ ] Animaciones: jugar a mano los minijuegos corregidos en un celular y anotar lo que se vea raro.
 - [ ] (0.108) Probar a mano, en celular e iPad: ritmo de los días, frecuencia de los focos espontáneos, lluvia y niebla, voces leídas (dependen del equipo) y los siete minijuegos nuevos.
 - [x] (0.108) Portada (menú principal): hoy solo muestra escenas del Edificio X y del Forestal. Sumar Gasolinera, Restaurante, Centro de Datos, Fundidora, Centro, Playa, Represa (hidroeléctrica), Reserva y otros edificios importantes.

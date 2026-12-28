@@ -121,7 +121,7 @@ export function officeSeats(item: FurnitureDef, x: number, z: number): Spot[] {
     const along = places === 1 ? 0 : -inner / 2 + (inner / places) * (i + 0.5);
     return {
       x: item.x + Math.cos(item.rot) * along + Math.sin(item.rot) * out, z: item.z - Math.sin(item.rot) * along + Math.cos(item.rot) * out,
-      lift: SOFAS.has(item.kind) ? 0.46 : 0.43, facing: item.rot,
+      lift: SOFAS.has(item.kind) ? 0.53 : 0.5, facing: item.rot,
     };
   }).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
 }

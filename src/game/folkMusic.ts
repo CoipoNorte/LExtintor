@@ -131,7 +131,7 @@ export const NOOKS: Record<string, ReadonlyArray<readonly [place: string, radius
   servidores: [["Colonia Antena", 12, "carnaval"], ["Observatorio", 11, "quebrada"]],
   fundidora: [["Barrio Yunque", 12, "cueca"], ["Lomas de Cobre", 12, "quebrada"]],
   represa: [["Prado Nuevo", 14, "carnaval"], ["Orilla de las Taguas", 12, "tonada"], ["Refugio", 12, "quebrada"], ["Parque Eólico", 11, "quebrada"]],
-  reserva: [["Los Mil Años", 13, "quebrada"], ["Casa de Piñones", 11, "tonada"], ["Laguna Espejo", 11, "carnaval"]],
+  reserva: [["Los Mil Años", 13, "quebrada"], ["Claro de los Piñones", 11, "tonada"], ["Laguna Espejo", 11, "carnaval"]],
   playa: [["Caleta", 11, "vals"], ["Dunas", 11, "tonada"]],
 };
 type Place = { name: string; x: number; z: number };

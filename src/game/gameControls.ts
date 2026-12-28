@@ -82,7 +82,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   sums: { group: "tap", modes: TAP, how: "Toca el resultado correcto." },
   english: { group: "tap", modes: TAP, how: "Toca la palabra en inglés." },
   words: { group: "tap", modes: TAP, how: "Toca la primera letra y después la última." },
-  pet: { group: "tap", modes: TAP, how: "Toca lo que necesita tu pudú." },
+  pet: { group: "tap", modes: TAP, how: "Atiende sus llamadas: toca los iconos del huevo o usa A, B y C." },
   dash: { group: "tap", modes: TAP, how: "Toca para saltar; mantén para saltar más." },
   lanes: { group: "move", modes: FLY, how: "Desliza a los lados para cambiar de carril y hacia arriba para saltar." },
   jumper: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar; mantén para llegar más alto." },

@@ -176,6 +176,7 @@ import { cameraTop, Ceiling } from "./ceiling";
 import { SnapCam } from "./snapCam";
 import { PhotoCall } from "./posing";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
+import { findPerches, perchAt } from "./perch";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
 import { Gyro, Lean } from "./gyro";
@@ -821,6 +822,11 @@ const easeOutBack = (x: number) => {
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
+
+/** Miradores con banca y telas del suelo: ahí sí se mira sentado. */
+/** El cuerpo sentado baja unos centímetros respecto a los pies: se compensa para que descanse sobre la tabla y no dentro. */
+const SEAT_RISE = 0.03;
+const RESTS: ReadonlySet<string> = new Set(["lookout", "quilt", "beachspot", "blanket", "seat"]);
 
 export class GameEngine {
   private container: HTMLElement;
@@ -3866,6 +3872,7 @@ export class GameEngine {
       if (shade) copies.customDepthMaterial = shade;
       copies.castShadow = copies.receiveShadow = !this.mobile;
       this.levelGroup.add(copies);
+      this.distant.push({ mesh: copies, reach: 40 });
       this.levelDisposables.push(copies);
     }
     solid.length = 0;
@@ -3873,7 +3880,24 @@ export class GameEngine {
   }
 
   /** Bake every static office mesh into one vertex-coloured batch. */
+  /** Bosque cerrado y con bruma: a sesenta metros ya no se ve nada. */
+  private get deepWoods() { return this.scenarioId === "reserva"; }
+  /** Parcelas y matas del mapa, con la distancia a la que dejan de verse: lo que la bruma tapa no se dibuja. */
+  private distant: Array<{ mesh: THREE.Mesh; reach: number }> = [];
+  private distantAt = 0;
+  private cullDistant(eye: THREE.Camera) {
+    const now = performance.now(), wide = this.chasing;
+    if (now - this.distantAt < 160) return;
+    this.distantAt = now;
+    const fog = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity;
+    for (const { mesh, reach } of this.distant) {
+      const ball = (mesh as THREE.InstancedMesh).boundingSphere ?? mesh.geometry.boundingSphere;
+      // Desde arriba ya decide el encuadre; los cortes son solo para las vistas a ras de suelo.
+      mesh.visible = !wide || !ball || Math.hypot(ball.center.x - eye.position.x, ball.center.z - eye.position.z) - ball.radius < Math.min(reach, fog);
+    }
+  }
   private mergeStaticLevel() {
+    this.distant = [];
     this.levelGroup.updateMatrixWorld(true);
     const solid: THREE.Mesh[] = [];
     const originals: THREE.Mesh[] = [];
@@ -3945,6 +3969,7 @@ export class GameEngine {
       mesh.receiveShadow = !this.mobile;
       this.levelGroup.add(mesh);
       this.levelDisposables.push(merged);
+      if (tile && key !== "") this.distant.push({ mesh, reach: Infinity });
       let at = 0;
       for (let i = 0; i < list.length;) {
         const { element, tree } = list[i].userData;
@@ -5317,7 +5342,7 @@ export class GameEngine {
     else this.confetti.spawn(ax + rand(-0.12, 0.12), y + 0.7, az + rand(-0.12, 0.12), rand(-0.2, 0.2), rand(0.3, 0.7), rand(-0.2, 0.2), 0.5, 0xffe9a8, 0.05, 0.02, 0.4);
   }
 
-  private lounge: { /** Lo sostiene una escena: no se levanta al moverse. */ held?: boolean; pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
+  private lounge: { /** Lo sostiene una escena: no se levanta al moverse. */ held?: boolean; pose: LoungePose; time: number; /** Altura del asiento, si de verdad se sentó. */ seat: number | null; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
   private updateLounge(dt: number) {
     const { lounge, player } = this;
     if (!lounge) return;
@@ -5335,21 +5360,35 @@ export class GameEngine {
       this.emitPopup(`${lounge.seen.size}`, o.x, 2.4, o.z, `Pasa ${VEHICLES[o.kind].name}`, "score");
     }
   }
+  /** Saltito entre el suelo y el asiento: el sitio cambia ya y el cuerpo llega en un instante. */
+  private hopping: { x: number; y: number; z: number; t: number } | null = null;
+  private hopTo(x: number, z: number, rise: number) {
+    const { player } = this, far = Math.hypot(player.x - x, player.z - z);
+    this.hopping = far + Math.abs(rise) > 0.02 && far < 3 ? { x: player.x - x, y: -rise, z: player.z - z, t: 0 } : null;
+    player.x = x; player.z = z;
+  }
   private siteLounge(pose: LoungePose, f: { kind: string; x: number; z: number; w: number; d: number; rot: number }) {
     const { player } = this;
-    const front = pose === "stretch" ? 0.35 : f.d / 2 + 0.24;
-    const seat = pose === "sit" || pose === "watch";
-    // En el banco, encima del asiento; en lo demás, donde se esté.
-    const at = seat ? { x: f.x + Math.sin(f.rot) * 0.06, z: f.z + Math.cos(f.rot) * 0.06 } : pose === "stretch" ? { x: f.x + Math.sin(f.rot) * front, z: f.z + Math.cos(f.rot) * front } : null;
-    this.lounge = { pose, time: 0, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)) , x: f.x };
-    if (at && Math.max(f.w, f.d) < 3) { player.x = at.x; player.z = at.z; player.facing = f.rot; } else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
+    // Sentarse es donde el mueble tenga una tabla para ello, a su altura y mirando hacia su lado. Lo demás se mira de pie.
+    const rests = pose === "sit" || pose === "watch" && RESTS.has(f.kind);
+    let spot: { x: number; y: number; z: number; facing: number } | null = null;
+    if (rests) {
+      const model = new THREE.Group();
+      buildFurniture(this.builder, model, { ...(f as FurnitureDef), x: 0, z: 0, rot: 0, elevation: 0 }, this.level.seed);
+      spot = findPerches(model, f.kind, f.w, f.d).map((p) => perchAt(p, f)).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0] ?? null;
+    }
+    this.lounge = { pose, time: 0, seat: spot && spot.y + SEAT_RISE, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)), x: f.x };
+    const front = f.d / 2 + 0.35;
+    if (spot) { this.hopTo(spot.x, spot.z, spot.y + SEAT_RISE); player.facing = spot.facing; }
+    else if (pose === "stretch" && Math.max(f.w, f.d) < 3) { this.hopTo(f.x + Math.sin(f.rot) * front, f.z + Math.cos(f.rot) * front, 0); player.facing = f.rot; }
+    else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
     player.vx = player.vz = 0;
   }
   private endLounge() {
-    const { lounge, player } = this;
+    const { lounge } = this;
     if (!lounge) return;
     this.lounge = null;
-    player.x = lounge.back.x; player.z = lounge.back.z;
+    this.hopTo(lounge.back.x, lounge.back.z, -(lounge.seat ?? 0));
     const total = [...lounge.tally.values()].reduce((a, b) => a + b, 0);
     if (total) this.callbacks.onToast(`Viste pasar ${total} ${total === 1 ? "vehículo" : "vehículos"}. Más visto: ${VEHICLES[[...lounge.tally].sort((a, b) => b[1] - a[1])[0][0] as VehicleKind].name}.`, "good");
   }
@@ -9194,10 +9233,11 @@ export class GameEngine {
   private updateView(dt: number) {
     if (this.chasing) {
       // En una charla, la vista se vuelve hacia quien habla.
-      if (this.inDialogue && this.speakingActor) this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
+      if (this.inDialogue && this.speakingActor && this.viewCam.mode !== "andes") this.viewCam.yaw = this.angleLerp(this.viewCam.yaw, this.player.facing, Math.min(1, dt * 5));
       this.viewCam.place(this.player, this.playerFallY + this.playerHeight, this.pinchScale, dt);
     }
     this.snap?.place(this.player, this.playerFallY + this.playerHeight, this.viewCam.solid);
+    this.cullDistant(this.viewCam.eye);
     if (this.ceiling) this.ceiling.group.visible = this.chasing || !!this.snap;
     this.turnSigns();
     this.syncAxes();
@@ -9686,7 +9726,7 @@ export class GameEngine {
   private campFocus = 0;
   /** Altura del jugador: peldaños, bancos, canoa o torre. */
   private get playerHeight(): number {
-    const lift = this.climbY + (this.camp?.lift ?? 0) + (this.office?.lift ?? 0);
+    const lift = this.climbY + (this.camp?.lift ?? 0) + (this.office?.lift ?? 0) + (this.lounge?.seat ?? 0);
     return lift > 0 || this.camp?.firstPerson ? lift : this.stepY;
   }
 
@@ -10625,7 +10665,7 @@ export class GameEngine {
     this.hemiLight.groundColor.copy(light.soil);
     const feel = this.underSky && this.skyFx ? this.skyFx.feel : null, cloud = Math.max(this.gloom, feel?.cloud ?? 0), flash = this.skyFx && feel ? this.skyFx.flash : 0;
     if (feel) { const grey = this.moodTint.set(0xb9c4cc); light.sun.lerp(grey, cloud * 0.55); for (const c of [light.top, light.low]) c.lerp(grey, Math.min(0.8, cloud * 0.55 + feel.mist * 0.35) * (0.25 + lit * 0.75)); }
-    if (this.scene.fog instanceof THREE.Fog && this.skyFree) { const m = feel?.mist ?? 0; this.scene.fog.near = 30 - m * 16; this.scene.fog.far = (this.night ? 85 : 110) - m * 58; }
+    if (this.scene.fog instanceof THREE.Fog && this.skyFree) { const m = feel?.mist ?? 0; const deep = this.deepWoods; this.scene.fog.near = (deep ? 18 : 30) - m * (deep ? 8 : 16); this.scene.fog.far = deep ? 66 - m * 22 : (this.night ? 85 : 110) - m * 58; }
     this.hemiLight.intensity = light.hemi * (1 - cloud * 0.28) + flash * 1.6;
     this.ambientLight.color.copy(light.amb);
     if (indoors && night) this.ambientLight.color.set(0xffc98a);
@@ -10727,7 +10767,7 @@ export class GameEngine {
     const lab = this.tutorial;
     const sky = new THREE.Color(lab ? 0x17202a : this.sky ? (this.sky.night ? 0x18233c : 0x9db892) : this.night ? 0x1c2747 : 0xaedcec);
     this.scene.background = sky;
-    this.scene.fog = new THREE.Fog(sky, 30, this.night ? 85 : 110);
+    this.scene.fog = new THREE.Fog(sky, this.deepWoods ? 18 : 30, this.deepWoods ? 66 : this.night ? 85 : 110);
     if (!lab && !this.sky) {
       const { top, low } = this.skyFree ? this.day.light : daylightAt(this.night ? 23 : 13);
       this.skyPaint ??= new SkyGradient();
@@ -11142,6 +11182,11 @@ export class GameEngine {
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
+    if (this.hopping) {
+      const hop = this.hopping, k = Math.min(1, (hop.t += dt) / 0.34), left = 1 - k * k * (3 - 2 * k);
+      this.rig.root.position.x += hop.x * left; this.rig.root.position.z += hop.z * left; this.rig.root.position.y += hop.y * left + Math.sin(k * Math.PI) * 0.2;
+      if (k >= 1) { this.hopping = null; if (this.lounge) audio.sfx("thud", 0.25); }
+    }
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
     if (this.snap) this.rig.marker.visible = false;
     else if (this.ringOff) this.rig.marker.visible = true;
@@ -11153,7 +11198,7 @@ export class GameEngine {
     this.rig.animate(
       {
         speed: running ? Math.max(speed, free?.walk ?? 0) : this.snap ? speed : 0,
-        sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch" || this.bathing?.mode === "kayak",
+        sit: free?.sit || deed?.sit || (this.lounge?.seat ?? null) !== null || this.bathing?.mode === "kayak",
         asleep: deed?.lie,
         spraying: running && (this.spraying || !!deed?.reach && !this.office?.doing || !!free?.hold || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
@@ -11167,7 +11212,7 @@ export class GameEngine {
     );
     // Cada pie, a la altura de lo que pisa: puentes, rampas y peldaños.
     if (this.climbY > 0) { const s = this.level.stairs; plantFeet(this.rig, { height: (x, z) => Math.abs(z - s.z) < 0.75 ? treadHeight(x - s.x) : this.climbY, steps: true }); }
-    else if (this.grounded && !this.leap && (this.stepY > 0.01 || this.level.relief) && !free && !this.office?.lift) this.plant(this.rig);
+    else if (this.grounded && !this.leap && !this.lounge && !this.hopping && (this.stepY > 0.01 || this.level.relief) && !free && !this.office?.lift) this.plant(this.rig);
     if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
     // Quien juega mira a quien le habla, o a lo que tiene a mano.

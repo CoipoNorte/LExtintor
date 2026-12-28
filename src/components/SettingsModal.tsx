@@ -129,7 +129,7 @@ export default function SettingsModal(props: SettingsProps) {
               <button key={id} type="button" role="radio" aria-checked={props.view === id} onClick={() => props.onView(id)}>{label}</button>
             ))}
           </div>
-          <p className="set-note px-1.5">{props.view === "iso" ? "La cámara de siempre, desde arriba." : "Arrastra la pantalla para mirar alrededor."}</p>
+          <p className="set-note px-1.5">{props.view === "iso" ? "La cámara de siempre, desde arriba." : props.view === "andes" ? "Más baja y mirando siempre al oriente, con la cordillera al fondo. Arrastra para asomarte a los lados." : "Arrastra la pantalla para mirar alrededor."}</p>
           {props.view === "iso" && <SliderRow label="Cercanía" min={HUD_LIMITS.zoom[0]} max={HUD_LIMITS.zoom[1]} value={props.hudPrefs.zoom} onChange={(zoom) => props.onHudPrefs({ ...props.hudPrefs, zoom })} />}
           {props.view === "iso" && <p className="set-note px-1.5">Al 100 % se ve una habitación completa.</p>}
         </div>

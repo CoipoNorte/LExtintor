@@ -1,4 +1,4 @@
-import { andes, cloud, pine, bar, box, CREAM, critter, type Cue, dot, Flat, type FlatInput, H, INK, lines, near, type Pen, text, W, within } from "./base";
+import { bar, box, CREAM, critter, type Cue, dot, Flat, type FlatInput, H, INK, lines, near, type Pen, text, W, within } from "./base";
 
 const SHAPES: ReadonlyArray<readonly [color: string, cells: ReadonlyArray<readonly [number, number]>]> = [
   ["#e8745a", [[-1, 0], [0, 0], [1, 0], [2, 0]]], ["#f2c14e", [[0, 0], [1, 0], [0, 1], [1, 1]]], ["#9b7fc9", [[-1, 0], [0, 0], [1, 0], [0, 1]]], ["#6fae5c", [[0, 0], [1, 0], [-1, 1], [0, 1]]],
@@ -275,45 +275,4 @@ export class Words extends Flat {
   }
 }
 
-const PET_KEY = "raton-bombero:pet:v1";
-interface PetSave { food: number; fun: number; clean: number; rest: number; age: number; seen: number }
-/** «Pudú de bolsillo»: una mascota que sigue viva aunque no mires. */
-export class Pet extends Flat {
-  readonly help = "Dale lo que pide. Vuelve mañana: te recuerda.";
-  points = true;
-  pet: PetSave = { food: 0.7, fun: 0.7, clean: 0.7, rest: 0.7, age: 0, seen: Date.now() };
-  left = 60; private t = 0; private glow = 0; private happy = 0;
-  constructor(random?: () => number) {
-    super(random);
-    try {
-      const raw = JSON.parse(localStorage.getItem(PET_KEY) ?? "null") as Partial<PetSave> | null;
-      if (raw) for (const k of ["food", "fun", "clean", "rest", "age", "seen"] as const) if (Number.isFinite(raw[k])) this.pet[k] = raw[k]!;
-      const hours = Math.max(0, Math.min(72, (Date.now() - this.pet.seen) / 3.6e6));
-      for (const k of ["food", "fun", "clean", "rest"] as const) this.pet[k] = Math.max(0.15, Math.min(1, this.pet[k] - hours * 0.02));
-    } catch { /* sin almacenamiento: empieza de nuevo */ }
-  }
-  step(dt: number, i: FlatInput): Cue {
-    this.t += dt; this.glow -= dt; this.left -= dt;
-    const { pet } = this; const needs = ["food", "fun", "clean", "rest"] as const;
-    needs.forEach((k, n) => { pet[k] = Math.max(0, pet[k] - dt * (0.016 + n * 0.003)); });
-    this.happy += dt * (Math.min(...needs.map((k) => pet[k])) > 0.4 ? 1 : 0); this.score = Math.round(this.happy);
-    if (this.left <= 0) { pet.age++; pet.seen = Date.now(); try { localStorage.setItem(PET_KEY, JSON.stringify(pet)); } catch { /* sin almacenamiento */ } this.over = true; this.ending = `Tu pudú cumplió ${pet.age} ${pet.age === 1 ? "día" : "días"} contigo.`; return "good"; }
-    const k = i.tap ? needs.findIndex((_, n) => within(i.px, i.py, 40 + n * 102, 238, 94, 50)) : -1;
-    if (k < 0) return null;
-    if (pet[needs[k]] > 0.92) return "bad";
-    pet[needs[k]] = Math.min(1, pet[needs[k]] + 0.3); this.glow = 0.6; return "good";
-  }
-  draw(c: Pen) {
-    const { pet, t } = this; box(c, 0, 0, W, H, "#bfe3ea", 0); dot(c, 404, 74, 22, "#ffe39a"); for (let k = 0; k < 3; k++) cloud(c, ((k * 200 + t * 4) % 600) - 60, 74 + (k % 2) * 26, 20);
-    andes(c, 180, 84, 20, "#a9c9cf", "#ffffff"); for (const [x, r] of [[60, 90], [230, 120], [420, 100]]) dot(c, x, 214, r, "#86b873", 0.55); for (const [x, s] of [[52, 58], [92, 44], [392, 48], [436, 62]]) pine(c, x, 188, s, "#5f8f4a"); box(c, 0, 178, W, 122, "#9cc77f", 0);
-    for (let k = 0; k < 14; k++) { const [x, y] = [(k * 71 + 24) % W, 192 + (k * 29) % 38]; if (k % 3) dot(c, x, y, 7, "#86b56a", 0.35); else { for (let j = 0; j < 5; j++) dot(c, x + Math.cos(j * 1.26) * 4, y + Math.sin(j * 1.26) * 4, 2.6, k % 2 ? "#f6c1cf" : "#fff8e8"); dot(c, x, y, 2.2, "#f2c14e"); } }
-    dot(c, 246, 188, 44, "rgba(60,80,40,.18)", 0.22);
-    const s = 30 + Math.min(16, pet.age * 2); const y = 150 - Math.abs(Math.sin(t * (this.glow > 0 ? 9 : 2.4))) * (this.glow > 0 ? 16 : 5);
-    for (const k of [-1, 1]) for (const z of [0.5, 0.2]) box(c, 240 + k * s * z - 4, y + s * 0.6, 8, s * 0.6, "#8a5a38", 4);
-    dot(c, 240 - s * 0.9, y + s * 0.12, s * 0.17, "#8a5a38"); dot(c, 240, y + s * 0.35, s * 0.95, "#a86f45", 0.62); dot(c, 240, y + s * 0.55, s * 0.62, "#c99468", 0.42); for (const k of [-1, 1]) box(c, 240 + s * (0.6 + k * 0.16) - 2, y - s * 1.12, 4, s * 0.4, "#6b4530", 2); dot(c, 240 + s * 0.6, y - s * 0.35, s * 0.52, "#b57c50"); for (const k of [-1, 1]) { dot(c, 240 + s * (0.6 + k * 0.42), y - s * 0.78, s * 0.17, "#8a5a38", 1.6); dot(c, 240 + s * (0.6 + k * 0.2), y - s * 0.4, s * 0.09, "#2b211a", 1.2); }
-    dot(c, 240 + s * 0.6, y - s * 0.12, s * 0.22, "#dcb48c", 0.7); dot(c, 240 + s * 0.6, y - s * 0.17, s * 0.1, "#3a2a22", 0.8); for (const k of [-1, 1]) { dot(c, 240 + s * (0.63 + k * 0.2), y - s * 0.45, s * 0.03, "#fff"); dot(c, 240 + s * (0.6 + k * 0.36), y - s * 0.2, s * 0.08, "#f0a596", 0.6); } if (this.glow > 0) text(c, "♥", 240 + s * 1.3, y - s, 26, "#e8536a");
-    [["Comer", pet.food, "#e8745a"], ["Jugar", pet.fun, "#f2c14e"], ["Bañar", pet.clean, "#5fa3cf"], ["Dormir", pet.rest, "#9b7fc9"]].forEach(([label, k, color], n) => { const x = 40 + n * 102; box(c, x, 238, 94, 50, CREAM, 14); text(c, label as string, x + 47, 254, 15); bar(c, x + 12, 268, 70, 9, k as number, color as string); });
-    text(c, `Día ${pet.age + 1}`, 240, 22, 17); bar(c, 140, 38, 200, 8, this.left / 60, "#6fae5c");
-  }
-}
 export { near, H };

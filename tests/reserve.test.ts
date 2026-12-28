@@ -5,7 +5,8 @@ import { Builder } from "../src/game/builder";
 import type { SpawnPoint } from "../src/game/level";
 import { Blaze, BLAZE, Brigade, pace, type BlazeHost } from "../src/game/sites/reserveBlaze";
 import { CLOSED, REGROW, seasonAt } from "../src/game/sites/reserveState";
-import { GIANTS, TINDER } from "../src/game/sites/reserveWorld";
+import { generateReserve, GIANTS, TINDER } from "../src/game/sites/reserveWorld";
+import { getScenario } from "../src/game/scenarios";
 
 const spawns = TINDER.map(([x, z], i): SpawnPoint => ({ x, y: 0.5, z, room: 0, roomName: "", objectName: "", furnitureId: `s${i}`, fireType: "A" }));
 function world() {
@@ -37,5 +38,21 @@ describe("Reserva de Araucarias", () => {
   });
   it("las brigadas y los voluntarios se montan, trabajan y se recogen", () => {
     for (const mode of ["arrive", "hold", "plant"] as const) { const { host } = world(); const b = new Brigade(host, mode); expect(host.group.children.length).toBeGreaterThan(4); for (let i = 0; i < 300; i++) b.update(0.05, i * 0.05); b.dispose(); expect(host.group.children.length).toBe(0); }
+  });
+});
+
+describe("un lugar sagrado", () => {
+  const level = generateReserve(getScenario("reserva")!);
+  it("no hay ni un edificio, puesto ni máquina: solo bosque y dónde sentarse a mirarlo", () => {
+    const wild = new Set(["araucaria", "bigpine", "oak", "tree", "pine", "rock", "undergrowth", "flower", "log", "stump", "driftwood", "barrier", "ring", "bridge", "crossing", "stones", "reeds", "fallen", "bush", "mushroom", "water"]);
+    const small = new Set(["lookout", "seat", "blanket", "telescope", "fishing", "birdhouse", "compost", "busstop", "menuboard", "bin", "signpost", "flowerbed", "paddle", "wayfinder", "extinguisher", "fence", "lamp", "post"]);
+    expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k))).toEqual([]);
+  });
+  it("el bosque es cerrado: desde cualquier sendero hay árboles grandes por todos lados", () => {
+    const trees = level.furniture.filter((f) => f.kind === "araucaria" || f.kind === "bigpine" || f.kind === "oak" || f.kind === "tree" || f.kind === "pine");
+    expect(GIANTS.length).toBeGreaterThan(110);
+    const walk = TINDER.map(([x, z]) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 9).length);
+    expect(Math.min(...walk)).toBeGreaterThanOrEqual(3);
+    expect(walk.reduce((a, n) => a + n, 0) / walk.length).toBeGreaterThan(5);
   });
 });

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FLAT, FLAT_IDS } from "../src/game/arcade/flat";
 import type { Flat, FlatInput, Pen } from "../src/game/arcade/flat/base";
 import { Beat, Hide, Pantry, Serve } from "../src/game/arcade/flat/busy";
-import { Blocks, Pairs, Pet, Quiz, Sweets, Words } from "../src/game/arcade/flat/puzzle";
+import { Blocks, Pairs, Quiz, Sweets, Words } from "../src/game/arcade/flat/puzzle";
+import { ALBUM, DAY, FORMS, HEARTS, Life, LIFE, Pet, PET_KEY, readPet, type PetSave } from "../src/game/arcade/flat/pet";
 import { Side } from "../src/game/arcade/flat/run";
 import { TALKS, talkOfWeek } from "../src/game/arcade/flat/talks";
 import { seeded } from "../src/game/wildPlaces";
@@ -22,7 +23,7 @@ describe("juegos de pantalla plana", () => {
     expect(TOKENS[GOALS[id].token!]).toBeTruthy();
     const [bronze, silver, gold] = FLAT[id].marks; expect(bronze < silver && silver < gold).toBe(true);
   });
-  it("sin tocar nada no hay medalla de oro en ninguno", () => { for (const id of FLAT_IDS) expect(medal(id, run(FLAT[id].make(), () => ({}), 130)), id).toBeLessThan(id === "pet" ? 3 : 1); });
+  it("sin tocar nada no hay medalla de oro en ninguno", () => { for (const id of FLAT_IDS) expect(medal(id, run(FLAT[id].make(), () => ({}), 130)), id).toBeLessThan(1); });
   it("con buena mano, los de puntería y memoria llegan al oro", () => {
     const beat = new Beat("gym", seeded(1)); expect(medal("gym", run(beat, () => ({ tap: Math.abs(beat.mark - beat.zone) < 0.03 })))).toBe(3);
     const serve = new Serve("cafe", seeded(2)); expect(medal("cafe", run(serve, (t) => ({ tap: Math.round(t * 60) % 40 === 0, px: 50 + serve.order[serve.made.length] * 76, py: 260 })))).toBe(3);
@@ -55,8 +56,33 @@ describe("juegos de pantalla plana", () => {
     expect(talkOfWeek("33", 20000).id).not.toBe(talkOfWeek("33", 20007).id); expect(talkOfWeek("nube").id).toBe("malas");
     const quiz = FLAT.talk19.make() as Quiz; const top = run(quiz, (t) => { const n = quiz.options.indexOf(quiz.ask.right); return { tap: Math.round(t * 60) % 20 === 0, px: 100 + (n % 2) * 205, py: 190 + Math.floor(n / 2) * 56 }; }); expect(medal("talk19", top)).toBe(3);
   });
-  it("el pudú recuerda la última visita y nunca se muere", () => {
-    localStorage.setItem("raton-bombero:pet:v1", JSON.stringify({ food: 0.9, fun: 0.9, clean: 0.9, rest: 0.9, age: 4, seen: Date.now() - 9e9 })); const pet = new Pet(); expect(pet.pet.age).toBe(4); expect(pet.pet.food).toBe(0.15);
-    localStorage.setItem("raton-bombero:pet:v1", "{"); expect(new Pet().pet.age).toBe(0);
+  it("el pudú antiguo sigue siendo el mismo, y lo ilegible empieza de nuevo", () => {
+    localStorage.setItem(PET_KEY, JSON.stringify({ food: 0.9, fun: 0.9, clean: 0.9, rest: 0.9, age: 4, seen: Date.now() })); const pet = new Pet();
+    expect([pet.pet.age, pet.pet.form]).toEqual([4, "astita"]); expect(pet.pet.food).toBeCloseTo(0.9, 3); expect(pet.pet.album).toContain("motita");
+    localStorage.setItem(PET_KEY, "{"); expect(new Pet().pet.form).toBe("egg");
+    localStorage.setItem(PET_KEY, JSON.stringify({ ...pet.pet, seen: Date.now() - 9e9 })); const back = readPet(seeded(2)); expect(back.save.lived).toBeGreaterThan(5 * DAY); expect(FORMS[back.save.form].stage).not.toBe("egg");
+  });
+  /** Una vida entera con quien atiende todo, o con quien no mira nunca. */
+  const raise = (care: boolean, days: number, seed = 3) => {
+    const life = new Life(null, seeded(seed)), seen = new Set<string>(), news = new Set<string>();
+    for (let m = 0; m < days * DAY; m += 2) {
+      for (const n of life.pass(2)) news.add(n); seen.add(life.save.form); if (news.has("leave")) break; if (!care) continue;
+      const s = life.save; if (s.asleep) { life.light(true); continue; } if (s.tantrum) life.scold(); if (s.sick) life.cure(); life.wash(); if (s.food <= 0.75) life.meal(); if (s.fun <= 0.75) life.played(true);
+    }
+    return { life, seen, news };
+  };
+  it("nace, crece por edades y quien la cuida bien llega a Guardabosques y al secreto", () => {
+    const { life, seen, news } = raise(true, 11);
+    expect([...seen]).toEqual(["egg", "pelusa", "motita", "astita", "guarda", "huemul"]); expect(life.save.slips).toBe(0); expect(news).not.toContain("leave"); expect(ALBUM).toContain(life.save.form);
+  });
+  it("sin cuidados enferma y vuelve al bosque dejando un huevo; a solas nunca se marcha", () => {
+    const { life, news } = raise(false, 9); expect(news).toContain("leave"); life.heir(); expect([life.save.form, life.save.generation]).toEqual(["egg", 2]); expect(life.save.album.length).toBeGreaterThan(0);
+    const alone = new Life(null, seeded(4)); expect(alone.pass(30 * DAY, true)).not.toContain("leave");
+  });
+  it("cada cuidado sirve para lo suyo", () => {
+    const life = new Life(null, () => 0.9); life.pass(LIFE.hatch + 1); const s: PetSave = life.save;
+    s.food = 0; expect(life.need).toBe("food"); for (let k = 0; k < HEARTS; k++) expect(life.meal()).toBe(true); expect(life.meal()).toBe(false); expect(life.need).toBeNull();
+    s.sick = 1; expect(life.need).toBe("sick"); expect(life.sweet()).toBe(false); expect(life.cure()).toBe(true); s.poops = 2; expect(life.need).toBe("clean"); expect(life.wash()).toBe(true);
+    s.tantrum = 20; expect(life.calling).toBe(true); expect(life.meal()).toBe(false); expect(life.scold()).toBe(true); expect(s.discipline).toBe(0.25); expect(life.scold()).toBe(false);
   });
 });

@@ -68,5 +68,5 @@ export const RESERVE_HABITS = {
   "Brizna": [["dust", "Tierra bajo las uñas: buen día."], ["hop", "¡Brotó una!"], ["stretch"]],
   "Señor Tasación": [["write", "Árbol: viejo. Vista: cara."], ["scratch", "¡Otra hormiga!"], ["lookout"]],
 } as const;
-export const RESERVE_HAUNTS = { "Humedal": ["guardtower", "lookout"], "Chucao": ["birdhouse", "log"], "Brizna": ["compost", "well"] };
+export const RESERVE_HAUNTS = { "Humedal": ["lookout"], "Chucao": ["birdhouse", "log"], "Brizna": ["compost", "log"] };
 export const RESERVE_FRIENDS: Array<[string, string, string, string]> = [["Brizna", "Abuela Piñón", "¿Cuántos piñones planto hoy?", "Los que alcances a regar mañana."], ["Chucao", "Humedal", "Bajito, por favor.", "¡PERDÓN! Perdón."], ["Humedal", "Chucao", "¿Qué canta ahora?", "Que te calles. Con mucho cariño."]];

@@ -78,3 +78,10 @@ it("con binoculares solo desaparecen los árboles cercanos que tapan la vista", 
   expect(spied(tree(0, 8), spy)).toBe(false);
   expect(spied(tree(9, -8), spy)).toBe(false);
 });
+
+it("la vista a la cordillera mira siempre al oriente, por mucho que se arrastre o se ande de lado", () => {
+  const cam = new ViewCam(); cam.mode = "andes"; cam.reset(2.8);
+  expect(cam.yaw).toBe(0);
+  cam.steer(1, 5); expect(cam.yaw).toBe(0);
+  for (const pull of [9, -18]) { cam.look(pull, pull); cam.place({ x: 0, z: 0 }, 0, 1, 0); expect(cam.eye.getWorldDirection(new THREE.Vector3()).z).toBeGreaterThan(0.6); }
+});
