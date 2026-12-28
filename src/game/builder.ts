@@ -39,6 +39,20 @@ export class Builder {
     this.unitGable.translate(0, 0, -0.5);
   }
 
+  private slim: Builder | null = null;
+  /** El mismo constructor con piezas de pocas caras: para flores y hojas, que son miles y se ven chicas. */
+  lean(): Builder {
+    if (this.slim) return this.slim;
+    const slim: Builder = Object.create(this), leaf = new THREE.SphereGeometry(0.5, 7, 4), bud = new THREE.SphereGeometry(0.5, 5, 3), stem = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
+    Object.assign(slim, { unitSphere: leaf, tinySphere: bud, unitCylinder: stem, tinyCylinder: stem });
+    slim.taper = (parent, x, y, z, bottom, top, height, color, sides = 6) => {
+      // Un tallo fino no enseña las tapas.
+      const thin = Math.max(bottom, top) < 0.03, n = Math.min(sides, thin ? 4 : 7);
+      return this.place(parent, this.shape(`lean|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${n}`, () => new THREE.CylinderGeometry(top, bottom, height, n, 1, thin)), x, y, z, color);
+    };
+    return this.slim = slim;
+  }
+
   mat(color: string, opts: { basic?: boolean; transparent?: boolean; opacity?: number } = {}) {
     const key = `${color}|${opts.basic ? 1 : 0}|${opts.transparent ? 1 : 0}|${opts.opacity ?? 1}`;
     const cached = this.cache.get(key);

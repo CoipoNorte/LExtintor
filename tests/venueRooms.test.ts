@@ -1,0 +1,30 @@
+import { expect, it } from "vitest";
+import { blocksPoint } from "../src/game/geometry";
+import { levelColliders } from "../src/game/level";
+import { NavGrid } from "../src/game/navgrid";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
+import type { ScenarioId } from "../src/game/scenarios";
+import { groundLayers, siteOf } from "../src/game/sites";
+import { LOOKS, SECTORS } from "../src/game/sites/venueLooks";
+import { LAYOUTS } from "../src/game/sites/venueRooms";
+
+const ZONE = new Map<string, ScenarioId>([...SECTORS.map((v) => [v.id, v.zone as ScenarioId] as const), ["atrio", "laboratorio"]]);
+it("todos los locales tienen su reparto", () => expect(LOOKS.map((v) => v.id).filter((id) => id !== "juegos" && !LAYOUTS[id])).toEqual([]));
+it.each(Object.keys(LAYOUTS))("%s: nada choca y se llega a todo", (wing) => {
+  const zone = ZONE.get(wing) ?? "centro", level = generateScenarioLevel(zone, wing), room = siteOf(zone, wing)!, solids = levelColliders(level), nav = new NavGrid(level.width, level.depth, solids), bad: string[] = [];
+  const size = (f: { rot: number; w: number; d: number }) => Math.abs(Math.sin(f.rot)) > 0.7 ? [f.d, f.w] : [f.w, f.d];
+  const flat = level.furniture.filter((f) => f.h > 0.12 && f.kind !== "doorway").map((f) => { const [w, d] = size(f); return { n: `${f.kind}(${f.x.toFixed(1)}, ${f.z.toFixed(1)})`, x: f.x, z: f.z, w, d }; });
+  const all = [...flat, ...level.walls.filter((w) => (w.h ?? 1) > 0.2).map((w) => ({ n: `muro(${w.x}, ${w.z.toFixed(1)})`, ...w }))];
+  all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (!(a.n.startsWith("muro") && b.n.startsWith("muro")) && Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.12 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - 0.12) bad.push(`${a.n} choca con ${b.n}`); }));
+  const reach = (n: string, x: number, z: number, max: number) => { const at = nav.nearestFree(x, z); if (!at || Math.hypot(at.x - x, at.z - z) > max || !nav.path(level.playerStart, at)) bad.push(`no se llega: ${n} (${x}, ${z})`); };
+  for (const s of level.npcSpots) reach("visita", s.x, s.z, 0.5);
+  for (const s of level.extinguisherStations) reach("extintor", s.x, s.z, 0.9);
+  for (const s of room.folk) reach("persona", s.x, s.z, 0.9);
+  for (const s of room.plan.hazards) reach("riesgo", s.x, s.z, 0.5);
+  for (const s of level.doors ?? []) reach("puerta", s.x, s.z, 0.8);
+  for (const f of level.furniture.filter((f) => f.play)) reach(`juego ${f.kind}`, f.x, f.z, Math.max(...size(f)) / 2 + 0.8);
+  if (blocksPoint(solids, level.playerStart.x, level.playerStart.z, 0.34)) bad.push("inicio tapado");
+  bad.push(...checkScenarioNavigation(level).unreachableSpawns.map((s) => `foco sin acceso: ${JSON.stringify(s).slice(0, 80)}`));
+  const layers = Math.max(...groundLayers(room.ground)); if (layers > 6) bad.push(`capas de piso: ${layers}`);
+  expect(bad).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { aisleOf } from "./sites/venueRooms";
 import { LAND_PATHS } from "./campLands";
 import { addWayfinding } from "./sites/wayfinding";
 import { addFlatDoors, addHomeDoors, isHome } from "./sites/homes";
@@ -267,7 +268,7 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
     const busy = [...site.folk, ...site.plan.hazards];
     if (wing && UPPERS[wing]) addStairs(level, `${wing}-alto`, busy);
     if (wing && wing === GAMES_VIA[id]) addSideDoor(level, busy);
-    return !wing ? addHomeDoors(level, site) : mood ? adorn(enliven(addFlatDoors(level, id, siteOf(id)!, [...site.folk, ...site.plan.hazards]), mood, wing.length, [...site.folk, ...site.plan.hazards, ...site.plan.spills, ...[...(site.plan.pour?.lamps ?? []), ...(site.crew ?? def.center.rabbits.map((r) => [r.x, r.z] as const))].map(([x, z]) => ({ x, z }))]), mood, wing.length) : level; }
+    return !wing ? addHomeDoors(level, site) : mood ? adorn(enliven(addFlatDoors(level, id, siteOf(id)!, [...site.folk, ...site.plan.hazards]), mood, wing.length, [...site.folk, ...site.plan.hazards, ...site.plan.spills, ...[...(site.plan.pour?.lamps ?? []), ...(site.crew ?? def.center.rabbits.map((r) => [r.x, r.z] as const)), ...aisleOf(wing, level.depth)].map(([x, z]) => ({ x, z }))]), mood, wing.length) : level; }
 
   const rng = random(0x51f0a2 + 7);
   const rooms: RoomDef[] = [{

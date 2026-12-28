@@ -214,7 +214,7 @@ const TREES: Record<number, Grow> = {
     const r = f.w * 1.14, h = f.h;
     b.taper(g, -0.1, h * 0.3, 0, 0.17, 0.11, h * 0.62, "#6f6156", 8).rotation.z = 0.1; b.taper(g, 0.18, h * 0.3, 0.08, 0.11, 0.08, h * 0.6, "#7d6e62", 7).rotation.z = -0.22;
     b.sphere(g, 0, h * 0.76, 0, r, "#3f7050", 0.72); b.sphere(g, r * 0.6, h * 0.7, r * 0.25, r * 0.55, "#4f8560", 0.8); b.sphere(g, -r * 0.5, h * 0.88, r * 0.2, r * 0.56, "#5a916a", 0.75);
-    for (let i = 0; i < 10; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.52 + roll(i + 20) * 0.2; b.taper(g, Math.sin(a) * r * 0.98, h * y, Math.cos(a) * r * 0.98, 0.06, 0.02, 0.11, "#fffaf0", 7); }
+    for (let i = 0; i < 10; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.6 + roll(i + 20) * 0.2, d = r * Math.sqrt(Math.max(0.1, 1 - ((y - 0.76) * h / (r * 0.72)) ** 2)); b.taper(g, Math.sin(a) * d, h * y - 0.03, Math.cos(a) * d, 0.06, 0.02, 0.11, "#fffaf0", 7); }
   },
   // Litre: compacto, azulado, de hojas tiesas.
   17: (b, g, f, roll) => {
@@ -254,6 +254,45 @@ const TREES: Record<number, Grow> = {
     for (let i = 0; i < 10; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.62 + roll(i + 20) * 0.26, d = r * 0.8 * Math.sqrt(Math.max(0.2, 1 - ((y - 0.76) * h / (r * 0.66)) ** 2)), x = Math.sin(a) * d, z = Math.cos(a) * d; for (const [dx, dy] of [[0, 0], [0.06, -0.035], [-0.05, -0.045], [0.01, -0.085]]) b.sphere(g, x + dx, h * y + dy, z, 0.038, i % 3 ? "#3d2350" : "#5b3473"); }
   },
 };
+/** Hojas de cada especie: cuántos penachos, su tamaño, qué tan planos y sus dos tonos. */
+const LEAVES: Record<number, readonly [count: number, size: number, flat: number, light: string, dark: string]> = {
+  10: [44, 0.095, 0.34, "#6f9f5c", "#416c3c"], 11: [46, 0.095, 0.4, "#457a48", "#2c5433"], 12: [44, 0.105, 0.32, "#88aa84", "#567a5d"], 13: [34, 0.085, 0.3, "#a0b86c", "#6f8a4b"],
+  14: [38, 0.09, 0.34, "#a3ca72", "#75a24f"], 16: [44, 0.1, 0.34, "#5f966d", "#376647"], 17: [42, 0.09, 0.3, "#648b76", "#3f6050"],
+};
+const UP = new THREE.Vector3(0, 1, 0);
+/** Hojas, frutos y flores del árbol, con pocas caras; copa y tronco, enteros. */
+function smallLean(b: Builder): Builder {
+  const out: Builder = Object.create(b);
+  out.sphere = (parent, x, y, z, radius, color, scaleY = 1) => (radius > 0.16 ? b : b.lean()).sphere(parent, x, y, z, radius, color, scaleY);
+  return out;
+}
+/** Hace crecer el árbol y le suma lo que se mira de cerca: penachos sobre la copa, raíces y vetas en la corteza. */
+function detailed(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll, grow: Grow) {
+  const crowns: Array<{ x: number; y: number; z: number; r: number; flat: number }> = [];
+  let trunk: { r: number; color: string } | null = null;
+  const watch: Builder = Object.create(b);
+  watch.sphere = (parent, x, y, z, radius, color, scaleY = 1) => { if (radius > 0.3) crowns.push({ x, y, z, r: radius, flat: scaleY }); return (radius > 0.12 ? b : b.lean()).sphere(parent, x, y, z, radius, color, scaleY); };
+  watch.taper = (...args) => { trunk ??= { r: args[4], color: args[7] }; return b.taper(...args); };
+  grow(watch, g, f, roll);
+  const leaves = LEAVES[f.variant], bole = trunk as { r: number; color: string } | null;
+  if (leaves && crowns.length) {
+    const [full, size, flat, light, dark] = leaves, count = b.mobile ? Math.round(full * 0.4) : full, n = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+      const c = crowns[i % crowns.length], a = i * 2.4 + roll(100 + i) * 0.9, up = -0.45 + roll(140 + i) * 1.35, side = Math.sqrt(Math.max(0, 1 - up * up));
+      const x = c.x + Math.cos(a) * side * c.r, y = c.y + up * c.r * c.flat, z = c.z + Math.sin(a) * side * c.r;
+      // Lo que quedaría dentro de otra parte de la copa no se ve: no se pone.
+      if (crowns.some((o) => o !== c && Math.hypot(x - o.x, (y - o.y) / o.flat, z - o.z) < o.r * 0.98)) continue;
+      n.set(Math.cos(a) * side, up / c.flat, Math.sin(a) * side).normalize();
+      // De siete lados y no una esfera: son muchos y se ven chicos.
+      const s = Math.round(size * (0.95 + roll(180 + i) * 0.45) * 50) / 50;
+      b.lean().taper(g, x, y, z, s, s * 0.45, s * flat * 1.3, up > 0.15 ? light : dark, 7).quaternion.setFromUnitVectors(UP, n);
+    }
+  }
+  if (!bole) return;
+  const dark = `#${new THREE.Color(bole.color).multiplyScalar(0.72).getHexString()}`, single = f.variant !== 12 && f.variant !== 16;
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + roll(220) * 1.5; b.taper(g, Math.cos(a) * bole.r * 0.95, 0.07, Math.sin(a) * bole.r * 0.95, bole.r * 0.42, bole.r * 0.16, 0.24, bole.color, 5).rotation.set(-Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75); }
+  if (single && f.variant !== 15) for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.2, y = 0.3 + i * f.h * 0.06; b.taper(g, Math.cos(a) * bole.r * 0.86, y, Math.sin(a) * bole.r * 0.86, 0.022, 0.012, 0.26, dark, 4); }
+}
 const LOW: Record<number, Grow> = {
   // Chagual: roseta de espadas y la vara florida.
   10: (b, g, f, roll) => {
@@ -336,7 +375,7 @@ const quisco: Grow = (b, g, f, roll) => {
 export function buildNative(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll): boolean {
   if (f.variant < NATIVE) return false;
   const grow = f.kind === "tree" ? TREES[f.variant] : f.kind === "undergrowth" ? LOW[f.variant] : f.kind === "flower" ? PETALS[f.variant] : f.kind === "rock" ? quisco : undefined;
-  grow?.(b, g, f, roll);
+  if (grow && f.kind === "tree" && f.variant <= 17) detailed(b, g, f, roll, grow); else grow?.(f.kind === "tree" ? smallLean(b) : f.kind === "rock" ? b : b.lean(), g, f, roll);
   // Alcorque: el cemento le deja sitio a la raíz y el agua entra.
   if (grow && f.id.startsWith("street-")) {
     b.box(g, 0, 0.085, 0, 1.2, 0.05, 1.2, "#6a5843", false);

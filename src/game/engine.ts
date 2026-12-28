@@ -2563,12 +2563,15 @@ export class GameEngine {
   }
 
   private floraBook = new FloraBook();
+  /** El letrero que se está leyendo: la cámara se acerca a él. */
+  private signLook: { x: number; z: number } | null = null;
   /** Leer un letrero: la planta, su dato y, si es nueva, al herbario. */
-  private readFlora(id: FloraId) {
+  private readFlora(id: FloraId, at: { x: number; z: number }) {
     const { floraBook: book } = this, kind = floraKind(id), fresh = book.add(id);
     this.resetInput();
     this.actionCooldown = 0.4;
     this.openScenarioDialogue(null, `${kind.name} · ${kind.latin}`, kind.fact, null);
+    this.signLook = { x: at.x, z: at.z };
     if (!fresh) return;
     audio.sfx("pickup");
     this.pay("rosa", 1);
@@ -9651,7 +9654,8 @@ export class GameEngine {
         this.talkPoint.z = this.player.z + (actor.z - this.player.z) * near;
       }
       const awe = this.guide?.awe;
-      const scene = this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (this.meal && !this.meal.quick ? { x: this.player.x, z: this.player.z } : null) ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
+      if (this.signLook && !this.scenarioDialogue) this.signLook = null;
+      const scene = this.signLook ?? this.camp?.focus ?? this.quests.focus ?? this.larder.focus ?? this.care?.focus ?? (this.meal && !this.meal.quick ? { x: this.player.x, z: this.player.z } : null) ?? (awe ? this.sighting ? { x: this.sighting.at.x * 0.72 + this.player.x * 0.28, z: this.sighting.at.z * 0.72 + this.player.z * 0.28 } : { x: (this.player.x + awe.subject.x) / 2, z: (this.player.z + awe.subject.z) / 2 } : null);
       const goalX = actor ? this.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.talkPoint.z : scene?.z ?? tz;
       this.cameraTarget.x += (goalX - this.cameraTarget.x) * k;
@@ -9662,7 +9666,7 @@ export class GameEngine {
       this.climbView += (this.playerHeight * 0.8 - this.climbView) * k;
       this.cameraTarget.y = 0.5 * f + this.climbView;
       // Un rato libre se mira de cerca.
-      this.campFocus += ((awe ? this.sighting ? 0.5 : 0.36 : this.meal && !this.meal.quick ? 0.52 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.campFocus += ((this.signLook ? 0.55 : awe ? this.sighting ? 0.5 : 0.36 : this.meal && !this.meal.quick ? 0.52 : this.quests.cleaning ? 0.5 : this.quests.busy || this.larder.busy || this.care?.busy ? 0.3 : this.camp?.closeness ?? 0) - this.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
@@ -12368,6 +12372,7 @@ export class GameEngine {
       if (post) list.push({ id: post.id, kind: "office", label: "Leer la señal", name: "Señal", target: post, run: () => {
         this.openScenarioDialogue(null, "Señal de caminos", readWays(post.ways!), [...post.ways!.map(({ to }) => ({ id: `go:${to}`, label: `Ir: ${wayName(to)}` })), { id: "close", label: "Seguir paseando" }]);
         this.scenarioDialogue!.role = "Rojo, Metro. Azul, bus";
+        this.signLook = { x: post.x, z: post.z };
       } });
       list.push({ id: "bus", kind: "office", label: "Tomar el bus a otra zona", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.takeBus() });
     }
@@ -12444,7 +12449,7 @@ export class GameEngine {
       if (Math.hypot(player.x - win.x, player.z - win.z) < 1.25) list.push({ id: `window-${win.side}`, kind: "office", label: "Ver la ciudad", name: "Ventana", target: { x: win.x, z: win.z }, run: () => this.playArcade("vista", this.floor * 4 + win.side, true) });
     }
     if (this.level.flora && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) for (const sign of this.level.flora) {
-      if (Math.hypot(player.x - sign.x, player.z - sign.z) < 1.15) list.push({ id: `flora-${sign.id}`, kind: "office", label: this.floraBook.seen.has(sign.id) ? `Releer: ${floraKind(sign.id).name}` : "Leer el letrero", name: floraKind(sign.id).name, target: { x: sign.x, z: sign.z }, run: () => this.readFlora(sign.id) });
+      if (Math.hypot(player.x - sign.x, player.z - sign.z) < 1.15) list.push({ id: `flora-${sign.id}`, kind: "office", label: this.floraBook.seen.has(sign.id) ? `Releer: ${floraKind(sign.id).name}` : "Leer el letrero", name: floraKind(sign.id).name, target: { x: sign.x, z: sign.z }, run: () => this.readFlora(sign.id, sign) });
     }
     // Muebles con juego dentro, en el mapa que sea.
     if ((this.cleared || this.scenarioId) && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) {

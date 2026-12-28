@@ -24,13 +24,19 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
   - [x] Restaurante y Laboratorio: prado de pasto, sin árboles interiores.
   - [x] Fundidora: casi desértica.
   - [x] El caudal de esteros y charcas cambia en cada una.
-- [ ] (avanzado en 0.101: las casas tienen cuatro repartos distintos; faltan los locales) Interiores con especial cuidado: que se sientan reales y bien distribuidos.
+- [x] (0.105) Los 43 locales, repartidos en ambientes: pasillo desde la puerta, dos zonas con piso y medio muro propios, y muebles agrupados.
+- [ ] (0.101 y 0.105: casas y locales ya repartidos; falta recorrerlos jugando) Interiores con especial cuidado: que se sientan reales y bien distribuidos.
 - [x] (0.101: 8 edificios, la Casa de Juegos y todas las casas) Edificios con escaleras para acceder a los pisos superiores.
 - [ ] (0.101: cada piso se monta solo al subir; falta medir en el celular) Optimizar recursos: no cargar de más ni saturar el celular.
 - [x] (0.104) Nadar, andar en kayak y bucear: en el mar y en las lagunas grandes se entra nadando; kayaks, boyas, patitos, basura flotante y punto de buceo; minijuegos «Bosque de huiros», «Travesía en kayak» y «Cruce a nado».
 - [x] (0.104) Piscina olímpica en el Gimnasio: «Cien metros olímpicos», con salida, viraje y cinco rivales.
 - [x] (0.104) Expediciones en las diez zonas, con quien dirige la brigada: excavación, jardín, búsqueda, recolección y ronda de brasas (en el Forestal, las tres últimas: excavar y plantar ya son de Flora).
 - [ ] (0.104) Jugar a mano lo del agua y las expediciones, en celular y iPad: solo probado con robots y láminas. Ajustar tiempos, dificultad y sonidos.
+- [ ] (28-12-2026) Juego guiado con sutileza hacia el cuidado del medioambiente, la prevención y las acciones: señales propias por tipo de actividad, vecinos que invitan y una sola sugerencia a la vez.
+- [ ] (28-12-2026) Que se reconozcan los minijuegos a simple vista.
+- [ ] (28-12-2026) Que todas las interacciones tengan buenas animaciones: revisar una por una y completar las que falten.
+- [x] (0.105) Flora nativa liviana: el Forestal pasa de 7,1 a 3,1 millones de triángulos en el mapa y el Laboratorio, de 4,0 a 1,8.
+- [ ] Seguir aligerando y medir de nuevo por imagen (0.104 en modo celular: Forestal 1,58 millones, Laboratorio 1,0, Centro 0,59, Playa 0,19), y probar en un celular de verdad.
 - [ ] Más variedad de actividades.
 - [x] (0.101: 28 personajes) Buena cantidad de personajes nuevos en todos los niveles.
 - [x] (0.101: 22 trajes) Buena cantidad de trajes por desbloquear, en todos los niveles.
@@ -42,7 +48,7 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 ## 1.ª tanda tras la 0.99: naturaleza de Chile (pedido del 28-12-2026)
 - [x] (0.100) Más fauna chilena: 13 especies nuevas (42 en total) en Centro, Laboratorio, Playa y Represa, que no tenían ninguna.
 - [x] (0.100) Más flora chilena: canelo, arrayán, maqui, nalca, chilco, copihue y capachito, con ficha y letrero.
-- [ ] Rehacer con el mismo detalle los árboles nativos anteriores, y acercar la cámara al leer un letrero.
+- [x] (0.105) Árboles nativos anteriores con raíces, corteza y follaje; la cámara se acerca al leer un letrero.
 - [x] (0.100) La cordillera, al este: modelada de nuevo, más alta que los árboles, con la luz de la hora; también en el bosque antiguo, y dibujada en el borde este de todos los planos.
 - [ ] En la vista normal, desde arriba, la cámara mira al oeste y hacia el suelo: la cordillera solo se ve en primera o tercera persona, con la cámara de fotos y en los planos. Decidir si esa vista debe cambiar.
 - [ ] Ver a mano en el iPad la fauna, la flora y la cordillera dentro de los mapas (miradas en láminas, no jugando).

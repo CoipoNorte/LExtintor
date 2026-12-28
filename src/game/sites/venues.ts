@@ -11,6 +11,7 @@ import type { Hazard, SitePlan } from "./siteLife";
 import { VENUE_FOLK } from "./venueCast";
 import { withHomeDoor } from "./estateFurniture";
 import { LOOKS, type VenueLook } from "./venueLooks";
+import { LAYOUTS, layoutFloor, layoutWalls, layoutZones, withChairs } from "./venueRooms";
 import type { Mood } from "./wallDecor";
 
 /**
@@ -197,7 +198,9 @@ function floorOf(v: VenueLook, { w = 16, d = 12, floor = "tile", rug }: Room): P
   const out: Patch[] = [[0, 0, w, d, a]];
   if (floor === "plank") for (let i = 0; i < d; i += 2) out.push([0, -d / 2 + i + 0.5, w, 1, b]);
   else { const s = floor === "check" ? 2 : 4; for (let r = 0; r * s < d; r++) for (let c = r % 2; c * s < w; c += 2) { const [x0, z0] = [-w / 2 + c * s, -d / 2 + r * s]; const [ww, dd] = [Math.min(s, w / 2 - x0), Math.min(s, d / 2 - z0)]; out.push([x0 + ww / 2, z0 + dd / 2, ww, dd, b]); } }
-  if (rug) out.push([0, 0.6, 3.8, 3.8, rug, true], [0, 0.6, 3.3, 3.3, "#fff6e4", true], [0, 0.6, 2.9, 2.9, rug, true]);
+  const layout = LAYOUTS[v.id];
+  if (layout) out.push(...layoutFloor(layout, { w, d }, v.board));
+  else if (rug) out.push([0, 0.6, 3.8, 3.8, rug, true], [0, 0.6, 3.3, 3.3, "#fff6e4", true], [0, 0.6, 2.9, 2.9, rug, true]);
   out.push([0, d / 2 - 1, 3.2, 1.8, v.board], [0, d / 2 - 1, 2.8, 1.4, "#fff6e4"]);
   return out;
 }
@@ -215,7 +218,7 @@ export const MOOD: Record<string, Mood> = {
 export function venueWing(v: VenueLook, visitors: SiteVisitor[]): Wing {
   const room = ROOMS[v.id];
   const { w = 16, d = 12, keeper = [0, -d / 2 + 2.8] } = room;
-  const edge = w / 2 - 0.8;
+  const edge = w / 2 - 0.8, layout = LAYOUTS[v.id];
   const slots: Array<[number, number]> = v.id === "fuego" ? [[-5.6, 5], [5.6, 4.6], [0, 0.4]] : [[-(w / 2 - 2.4), d / 2 - 1.7], [w / 2 - 2.6, d / 2 - 1.7], [0, 0.2]];
   const hazards = room.risks.map((id, i): Hazard => { const [prop, label, done, lesson] = RISKS[id]; return { id, x: slots[i][0], z: slots[i][1], prop, label, done, lesson }; });
   const stations = v.id === "fuego" ? DRILL_STATIONS : room.stations.map((type, i): [ExtinguisherType, number, number] => [type, [-edge, edge, -3.2, 3.2][i], i < 2 ? 1 : d / 2 - 1]);
@@ -223,8 +226,8 @@ export function venueWing(v: VenueLook, visitors: SiteVisitor[]): Wing {
   return {
     name: v.name, visitors, folk, roof: "hall", ground: floorOf(v, room), crew: [[-1.7, d / 2 - 2.6], [1.7, d / 2 - 2.6]],
     generate: (def: ScenarioDef) => { const level = hallLevel({ ...def, palette: { ...def.palette, wall: v.wall, wallTrim: v.board } }, {
-      wing: v.id, name: v.name, seed: 0x7100 + LOOKS.indexOf(v), w, d, walls: [], pieces: room.pieces, start: { x: 0, z: d / 2 - 2 },
-      zones: [[v.name, -w / 2, w / 2, -d / 2, d / 2 - 3, v.floor[1]], ["Entrada", -3, 3, d / 2 - 3, d / 2, "#fff6e4"]],
+      wing: v.id, name: v.name, seed: 0x7100 + LOOKS.indexOf(v), w, d, walls: layout ? layoutWalls(layout) : [], pieces: layout ? withChairs([...room.pieces, ...(layout.extra ?? [])]) : room.pieces, start: { x: 0, z: d / 2 - 2 },
+      zones: [...(layout ? layoutZones(layout, { w, d }) : []), [layout?.back ?? v.name, -w / 2, w / 2, -d / 2, d / 2 - 3, v.floor[1]], ["Entrada", -3, 3, d / 2 - 3, d / 2, "#fff6e4"]],
       spots: [[-2.2, 1.6], [2.2, 1.6], room.browse ?? [-2.4, -1.4], ...(room.crowd ?? [])], stations,
     }); Object.assign(level, finishOf(v)); if (room.flat) withHomeDoor(level, ...room.flat); return level; },
     plan: { open: room.open, perRound: 2, hazards, spills: [], cut: { kinds: ["panel", "coffeebar", "vending", "serverbank", "pcdesk", "arcadebox", "projector", "freezer"], label: "Cortar la corriente", done: "¡Sin corriente!", lesson: "Primero se corta. Después se apaga." }, lessons: LESSONS, uses: { ...USES, ...room.uses } },
