@@ -1,3 +1,4 @@
+import type { Scene, SceneSpot } from "./scenes";
 import type { Owner } from "./interact";
 import * as THREE from "three";
 import type { AudioEngine } from "./audio";
@@ -23,6 +24,8 @@ export interface QuestHost {
   player: { x: number; z: number; facing: number };
   say: (name: string, text: string) => void;
   hero: () => string;
+  /** Una escena breve en el sitio. */
+  scene?: (scene: Scene, at: SceneSpot) => void;
   ripple: (x: number, z: number, size: number) => void;
   toast: (text: string) => void;
   /** Suelo libre para andar. */
@@ -183,7 +186,10 @@ export class TrailQuests {
       const bed = this.beds[i];
       // Con la flor a la espalda, los huecos son para la pala.
       if (this.garden?.phase === "carry") return;
-      list.push({ id: `plot-${i}`, label: bed !== null ? "Oler la flor" : "Mirar la tierra", ...p, run: () => host.say(host.hero(), bed !== null ? `${SHOWY[bed].name}. ${SHOWY[bed].smell}` : PLOT_EMPTY) });
+      list.push({ id: `plot-${i}`, label: bed !== null ? "Oler la flor" : "Mirar la tierra", ...p, run: () => {
+        host.say(host.hero(), bed !== null ? `${SHOWY[bed].name}. ${SHOWY[bed].smell}` : PLOT_EMPTY);
+        host.scene?.(bed !== null ? { thing: "butterfly", move: "orbit", fx: "petals", sound: "chime" } : { thing: "snail", move: "stroll", fx: "dust", sound: "thud" }, { x: p.x, z: p.z, w: 0.9, d: 0.9, h: 0.35, rot: 0 });
+      } });
     });
     if (this.relic?.phase === "tools") for (const [i, p] of TOOL_STANDS.slice(1).entries()) if (near(p, 1.15)) list.push({ id: `tool-${i}`, label: "Tomar pala y caja", ...p, run: () => this.takeTools() });
     if (this.garden?.phase === "tools") for (const [i, p] of TOOL_STANDS.slice(0, 2).entries()) if (near(p, 1.15)) list.push({ id: `tool-${i}`, label: "Tomar pala y maceta", ...p, run: () => this.takeTools() });

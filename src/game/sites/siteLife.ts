@@ -1,3 +1,5 @@
+import { sceneOf, type Scene, type SceneSpot } from "../scenes";
+import type { Verb } from "../actions";
 import { COUNTERS } from "./vendors";
 import { BODEGAS, estates } from "../estate";
 import * as THREE from "three";
@@ -51,6 +53,8 @@ export interface SiteHost {
   toast: (text: string, kind: "good" | "fire" | "info") => void;
   /** Si alguien atiende ese mueble, qué se ofrece: se habla con esa persona. */
   attend?: (f: { kind: string; x: number; z: number; w: number; d: number }) => { label: string; name: string; run: () => void } | null;
+  /** Lo que responde el mueble: algo asoma, cae o echa a volar. */
+  scene?: (scene: Scene, at: SceneSpot) => void;
   lounge?: (pose: LoungePose, at: { kind: string; x: number; z: number; w: number; d: number; rot: number }) => void;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
@@ -58,7 +62,7 @@ export interface SiteHost {
   /** Pruebas contra Nube Oscura: las que ya se tienen y cómo guardar otra. */
   proofs?: { has: (id: ProofId) => boolean; add: (id: ProofId) => void };
 }
-export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
+export interface SiteOption { id: string; label: string; name: string; x: number; z: number; run: () => void; /** Gesto propio, si el texto del botón no lo dice todo. */ verb?: Verb }
 
 export const SPILL = { start: 0.5, max: 2.8, grow: 0.11, first: 9, pause: 24, heat: 1.1, reach: 6.5 } as const;
 /** Segundos que humea una sartén antes de prender, primera y descanso. */
@@ -161,6 +165,8 @@ export class SiteLife {
   private fix(live: Live) {
     const { hazard } = live;
     this.remove(live);
+    // Donde había un peligro queda un brillo: se nota que ya está bien.
+    this.host.scene?.({ thing: "star", move: "orbit", fx: "sparks" }, { x: hazard.x, z: hazard.z, w: 0.5, d: 0.5, h: 0.3, rot: 0 });
     this.fixed += 1;
     this.host.sound("pickup");
     this.host.reward("+15", hazard.done, hazard.x, hazard.z, 15, 0);
@@ -234,10 +240,12 @@ export class SiteLife {
       const served = COUNTERS.has(f.kind) ? this.host.attend?.(f) : null;
       if (served) { out.push({ id: `use-${f.id}`, ...served, x: f.x, z: f.z }); continue; }
       if (!use) continue;
-      out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, run: () => {
-        const n = this.used.get(f.kind) ?? 0;
+      const n = this.used.get(f.kind) ?? 0, scene = sceneOf(f.kind, n);
+      out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, verb: scene?.verb, run: () => {
         this.used.set(f.kind, n + 1);
-        this.host.sound("pickup");
+        // Lo que se come ya sale en las patas: aquí solo se paga.
+        if (scene && this.host.scene) this.host.scene(use.pose === "eat" && scene.move === "take" ? { thing: "coin", move: "toss", sound: "coin" } : scene, f);
+        else this.host.sound("pickup");
         if (unit && estates.find(unit.n)) this.host.reward("+15", unit.title, f.x, f.z, 15, 0);
         this.host.toast(use.lines[n % use.lines.length], "info");
         if (use.pose) this.host.lounge?.(use.pose, f);

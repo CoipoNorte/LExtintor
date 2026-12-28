@@ -10,6 +10,10 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## 0.94: interacciones con vida y cancionero propio (pedido del 27-12-2026)
+- [x] Interacciones vacías: cada una con gesto, objeto en la mano y resultado que se ve
+- [x] Rehacer las melodías de «Raíces» y «Aventuras» (los homenajes siguen siendo propios; El cóndor pasa se respeta)
+
 ## Grandioso: el tacto del juego (pedido del 27-12-2026)
 Conceptos pedidos, con su nombre correcto. Primero se audita qué existe; después se mejora en todo el juego.
 - [x] 0.93 Luz: toon / cel shading suave, falsa dispersión bajo la piel (subsurface scattering), luz hemisférica, rim lighting, sombras de contacto (blob shadows)
@@ -403,7 +407,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] Prueba automática: con cada tipo de control, cada minijuego responde y puede terminarse.
 - [ ] Guerra de agua: quedarse quieto no termina la partida (los rivales mojan poco); la prueba ya fallaba en la 0.90.
 - [ ] Vapor de la cocina en discos de borde duro (Sartenes, Hora punta) y charco a cuadros en «Contén el derrame».
-- [ ] Interacciones vacías: listar las que solo muestran texto y darles gesto, objeto y resultado.
+- [x] Interacciones vacías: listar las que solo muestran texto y darles gesto, objeto y resultado.
 
 ### Metro y piano (pedido del 27-12-2026, durante la 0.91)
 **Metro**

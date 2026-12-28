@@ -1,3 +1,4 @@
+import { INDOOR_SCENES, type Scene, type SceneSpot } from "./scenes";
 import * as THREE from "three";import { carry, cupHold, grasp, type Hold, type Holder } from "./grip";
 
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -60,6 +61,8 @@ export interface OfficeHost {
   hearing: (x: number, z: number, range: number) => number;
   /** Salas donde hace falta un compañero: se va allí antes que a otra. */
   needy?: () => number[];
+  /** Una escena breve en el mueble. */
+  scene?: (scene: Scene, at: SceneSpot) => void;
   /** Echarse en una cama de campaña: pasa el rato hasta que cambia la luz. */
   rest?: () => void;
 }
@@ -141,6 +144,7 @@ export class OfficeLife {
   private sheets: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; age: number; spin: number }> = [];
   private sheetGeo = new THREE.PlaneGeometry(0.2, 0.27);
   private lastBook = -1;
+  private seen = new Map<string, number>();
   readonly bubbles: Bubbles;
   /** Mueble en el que se está sentado, si lo hay. */
   private seat: FurnitureDef | null = null;
@@ -207,6 +211,8 @@ export class OfficeLife {
     this.spot = spot;
     this.time = this.cue = 0;
     player.facing = Math.atan2(spot.x - player.x, spot.z - player.z);
+    const scenes = INDOOR_SCENES[spot.kind];
+    if (scenes) { const n = this.seen.get(spot.kind) ?? 0; this.seen.set(spot.kind, n + 1); host.scene?.(scenes[n % scenes.length], spot.item); }
     switch (spot.kind) {
       case "chair":
         this.sitOn(spot.item, officeSeats(spot.item, player.x, player.z)[0]);

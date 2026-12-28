@@ -1,3 +1,4 @@
+import type { Scene, SceneSpot } from "../scenes";
 import * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FireType } from "../extinguishers";
@@ -121,6 +122,8 @@ const OWN: Record<OwnProp, (b: Builder, g: THREE.Object3D) => void> = {
 };
 
 export interface IncidentHost {
+  /** Una escena breve en el sitio. */
+  scene?: (scene: Scene, at: SceneSpot) => void;
   group: THREE.Group; builder: Builder;
   player: { x: number; z: number };
   spawns: () => readonly SpawnPoint[];
@@ -163,6 +166,7 @@ export class Incidents {
     const early = live.stage === "brewing" && live.age < PACE.brew * 0.6;
     const points = early ? 30 : 15;
     this.solved++;
+    host.scene?.({ thing: "star", move: "orbit", fx: "sparks" }, { x: live.x, z: live.z, w: 0.6, d: 0.6, h: 0.4, rot: 0 });
     host.sound("clear", 0.6);
     host.reward(`+${points}`, early ? "¡Justo a tiempo!" : "¡Arreglado!", live.x, live.z, points);
     host.toast(`${live.def.cause} ${live.def.lesson}`, "good");

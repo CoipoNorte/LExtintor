@@ -46,6 +46,8 @@ let shared: THREE.MeshToonMaterial | null = null;
 const blank = new THREE.MeshBasicMaterial({ visible: false });
 function material(): THREE.MeshToonMaterial {
   if (shared) return shared;
+  // Sin navegador (las pruebas) no hay dónde pintar.
+  if (typeof document === "undefined") return shared = new THREE.MeshToonMaterial({ visible: false });
   const canvas = document.createElement("canvas");
   canvas.width = CELL * COLS; canvas.height = CELL * 2;
   const g = canvas.getContext("2d");

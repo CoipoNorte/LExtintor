@@ -24,6 +24,7 @@ import { Acting, EMOTES, meetEyes } from "./expression";
 import { tuneOf } from "./babble";
 import { DayClock, SkyGradient, daylightAt, type SkyClock } from "./dayLight";
 import { Gaze } from "./juice";
+import { ScenePlayer } from "./scenes";
 import { flatName, isFlat } from "./arcade/flat";
 import { playOf, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
@@ -582,6 +583,7 @@ interface PromptOption extends Prompt {
   /** Null: cambiar de extintor, que la interfaz ya sabe pintar. */
   kind: PromptKind | null;
   target: { x: number; z: number };
+  verb?: Verb;
   npc?: GameNpc;
   debris?: DebrisEntity;
   cheese?: CheeseEntity;
@@ -888,6 +890,8 @@ export class GameEngine {
   private fx = new FxLayer(48, 150);
   private water: ParticlePool;
   private puffs: ParticlePool;
+  /** Lo que responde el mundo al tocar algo. */
+  private scenes: ScenePlayer;
   private embers: ParticlePool;
   private confetti: ParticlePool;
 
@@ -1259,6 +1263,18 @@ export class GameEngine {
     this.embers = new ParticlePool({ max: 220, gravity: 1.1, drag: 0.6, soft: 0.35, additive: true, renderOrder: 8 });
     this.confetti = new ParticlePool({ max: 160, gravity: -6, drag: 1.1, soft: 0, renderOrder: 9 });
     this.scene.add(this.water.points, this.puffs.points, this.embers.points, this.confetti.points);
+    // Al cargar una partida el personaje es otro objeto: se pregunta cada vez.
+    const hero = () => this.player;
+    this.scenes = new ScenePlayer({
+      group: this.scene, builder: this.builder, get player() { return hero(); }, water: this.water, puffs: this.puffs, confetti: this.confetti, embers: this.embers,
+      glow: (x, y, z, size, alpha, flat) => this.fx.glow(x, y, z, size, alpha, flat),
+      sound: (name) => {
+        if (name === "chime") { audio.chime(2, 0.8); audio.chime(4, 0.6, 0.09); }
+        else if (name === "coin") audio.sfx("pickup", 0.5);
+        else if (name === "page" || name === "bubbles" || name === "bowl" || name === "pop") audio.office(name);
+        else audio.sfx(name, 0.45);
+      },
+    });
 
     this.rig = createHero(this.mobile, this.heroId);
     this.actorsGroup.add(this.rig.root);
@@ -1379,6 +1395,7 @@ export class GameEngine {
 
   // ===================================================================== level
   private clearLevel() {
+    this.scenes.clear();
     this.veil.cancel();
     this.waypoint = null;
     this.closeCamera();
@@ -1822,6 +1839,7 @@ export class GameEngine {
     if (scenario && place === "camp" && level.meadow) this.quests.attach({
       level, builder: b, group: this.levelGroup, audio, fx: this.fx, puffs: this.puffs, water: this.water, embers: this.embers, confetti: this.confetti, player: this.player,
       say: (name, text) => this.camp?.comment(name, text),
+      scene: (scene, at) => this.scenes.play(scene, at),
       hero: () => heroInfo(this.heroId).name,
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.07, age: 0, size }); },
       toast: (text) => this.callbacks.onToast(text, "good"),
@@ -4335,6 +4353,7 @@ export class GameEngine {
     if (!list) return;
     if (this.scenarioWaveActive || this.drill || this.duel || this.scenarioTimedOut) { if (this.incidents?.live) this.incidents.clear(); return; }
     this.incidents ??= new Incidents({
+      scene: (scene, at) => this.scenes.play(scene, at),
       group: this.levelGroup, builder: this.builder, player: this.player,
       spawns: () => this.level.spawns,
       free: (x, z) => (this.blocked(x, z, 0.5) ? this.nav?.nearestFree(x, z) ?? null : { x, z }),
@@ -4761,8 +4780,8 @@ export class GameEngine {
   private winding: { left: number; run: () => void; target: { x: number; z: number } } | null = null;
   private makeGesture(verb: Verb) { this.gesture = { verb, time: 0, span: MOVES[verb].span }; }
   /** Hace el gesto y, a mitad de camino, lo que tocaba. */
-  private actThen(label: string, target: { x: number; z: number }, run: () => void) {
-    const verb = verbOf(label);
+  private actThen(label: string, target: { x: number; z: number }, run: () => void, own?: Verb) {
+    const verb = own ?? verbOf(label);
     this.makeGesture(verb);
     const { player } = this;
     if (Math.hypot(target.x - player.x, target.z - player.z) > 0.15) player.facing = Math.atan2(target.x - player.x, target.z - player.z);
@@ -4882,6 +4901,7 @@ export class GameEngine {
         const npc = this.attendantOf(f);
         return npc && { label: MENUS[npc.name] ? `Pedir a ${npc.name}` : `Hablar con ${npc.name}`, name: "Pedir", run: () => this.talkToScenarioRabbit(npc) };
       },
+      scene: (scene, at) => this.scenes.play(scene, at),
       lounge: (pose, f) => {
         if (this.lounge) { this.endLounge(); return; }
         this.siteLounge(pose, f);
@@ -9440,6 +9460,7 @@ export class GameEngine {
     return new OfficeLife({
       level: this.level, world: this.levelGroup, audio, fx: this.fx, water: this.water, puffs: this.puffs, confetti: this.confetti, player: this.player,
       heroKind: () => heroInfo(this.heroId).kind,
+      scene: (scene, at) => this.scenes.play(scene, at),
       colliders: () => this.getActiveColliders(),
       hearing: (x, z, range) => this.hearing(x, z, range),
       needy: () => this.crowd?.needy() ?? [],
@@ -10707,7 +10728,7 @@ export class GameEngine {
       this.reader.head.rotation.x += Math.sin(t * 0.37) > 0.82 ? -0.12 : 0.22;
     }
     audio.fire(running ? Math.max(this.fires.length ? this.crackle : 0, this.camp?.crackle ?? 0) : 0);
-    if (running) this.office?.ambient(dt);
+    if (running) { this.office?.ambient(dt); this.scenes.update(dt); }
     if (running && this.mood) this.mood.update(dt, {
       puffs: this.puffs, embers: this.embers, player: this.player,
       spark: (far) => audio.sfx("click", Math.max(0.05, 0.4 - far * 0.04)),
@@ -11783,7 +11804,7 @@ export class GameEngine {
     const calmLand = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.lab?.options(this.tutorialDone) ?? []), ...this.quests.options(), ...(calmLand && this.field.pace === 1 ? [...this.field.options(), ...this.larder.options(), ...this.secretOptions(), ...(this.care?.options() ?? []), ...(this.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; } });
     for (const { id, label, name, x, z, run } of this.scenarioWaveActive || this.place !== this.home ? [] : this.blaze ? this.blaze.options() : [...this.incidents?.options() ?? [], ...this.reserveOptions(), ...this.delivery?.options() ?? [], ...this.windStops()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
-    for (const { id, label, name, x, z, run } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
+    for (const { id, label, name, x, z, run, verb } of this.scenarioTimedOut ? [] : this.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, verb, target: { x, z }, run: () => { run(); this.actionCooldown = 0.35; this.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.camp && !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const spots = calm ? this.camp!.near(player.x, player.z).map(({ spot, label }): PromptOption => ({
@@ -11940,7 +11961,7 @@ export class GameEngine {
         // Puede haberse montado otro nivel: no seguir con datos viejos.
         current.run();
         this.emitHud();
-      } else { this.actionCooldown = 0.5; this.actThen(current.label ?? current.name, current.target, current.run); }
+      } else { this.actionCooldown = 0.5; this.actThen(current.label ?? current.name, current.target, current.run, current.verb); }
       return;
     }
 
