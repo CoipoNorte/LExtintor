@@ -10,6 +10,13 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## 0.94.1: defectos visuales de los minijuegos (pedido del 27-12-2026)
+- [x] Bistró: el vapor son discos duros
+- [x] «Contén el derrame»: el charco se ve a cuadros
+- [x] Careta de soldar: parece un televisor negro
+- [x] Guerra de agua: quien se queda quieto debe acabar empapado
+- [x] Repasar en imagen el resto de minijuegos y corregir lo que se vea mal
+
 ## 0.94: interacciones con vida y cancionero propio (pedido del 27-12-2026)
 - [x] Interacciones vacías: cada una con gesto, objeto en la mano y resultado que se ve
 - [x] Rehacer las melodías de «Raíces» y «Aventuras» (los homenajes siguen siendo propios; El cóndor pasa se respeta)

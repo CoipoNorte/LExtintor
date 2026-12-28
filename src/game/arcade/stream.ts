@@ -38,7 +38,7 @@ export class StreamClean extends Arcade {
   private raft = new THREE.Group();
   private foam: THREE.Mesh[] = [];
   private water: THREE.MeshLambertMaterial;
-  private readonly murk = new THREE.Color("#7d8a5f");
+  private readonly murk = new THREE.Color("#6f8a83");
   private readonly clear = new THREE.Color("#4fb3d6");
 
   constructor(host: ArcadeHost) {

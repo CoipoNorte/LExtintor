@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { ActivityHud } from "../campActivities";
 import { KITCHEN_FURNITURE } from "../sites/kitchenFurniture";
 import type { FurnitureDef, FurnitureKind } from "../level";
+import { dripShape, flameShape, Wisps } from "./looks";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
 
 /** Los cinco minijuegos de la Cocina: tapar sartenes, hora punta, campana, pizza y bandeja. */
@@ -25,15 +26,7 @@ export abstract class BistroGame extends Arcade {
       for (let i = 0; i < 7; i++) { const c = ["#4f8fc0", "#d98a2e", "#6fa04a", "#c1452f"][i % 4]; b.cylinder(g, -3.6 + i * 1.2, 2.72, back + 0.3, 0.16 + (i % 3) * 0.04, 0.34, c); }
     });
   }
-  protected puffs(count: number): THREE.Mesh[] {
-    const ball = this.keep(new THREE.SphereGeometry(1, 10, 7));
-    return Array.from({ length: count }, () => {
-      const mesh = new THREE.Mesh(ball, this.keep(new THREE.MeshBasicMaterial({ color: "#d8d2ca", transparent: true, opacity: 0.55, depthWrite: false })));
-      mesh.visible = false;
-      this.scene.add(mesh);
-      return mesh;
-    });
-  }
+  protected puffs(count: number) { return new Wisps(this.scene, (thing) => this.keep(thing), count); }
   private steer = 0;
   /** Teclado y mando: un paso por pulsación. */
   protected stepped(): number {
@@ -55,7 +48,7 @@ interface Hob { size: number; heat: number; calm: number; pan: THREE.Group; lid:
 export class LidDash extends BistroGame {
   readonly id = "pans" as const;
   private hobs: Hob[] = [];
-  private smoke: THREE.Mesh[];
+  private smoke: Wisps;
   private flames: THREE.Mesh[] = [];
   private cursor = 1;
   private left = LIDS.seconds;
@@ -73,9 +66,9 @@ export class LidDash extends BistroGame {
       b.soft(g, 0, 0.44, 0, 5, 0.88, 1.6, STEEL, 0.05); b.box(g, 0, 0.9, 0, 4.9, 0.05, 1.5, DARK);
       for (const x of [-1.6, 0, 1.6]) { b.hoop(g, x, 0.94, 0, 0.42, 0.025, "#5fa8e8").rotation.x = Q; b.cylinder(g, x, 0.7, 0.82, 0.08, 0.08, "#c1452f").rotation.x = Q; }
     });
-    this.smoke = this.puffs(12);
-    const flame = this.keep(new THREE.ConeGeometry(0.3, 0.9, 10));
-    for (let i = 0; i < 3; i++) { const mesh = new THREE.Mesh(flame, this.keep(new THREE.MeshBasicMaterial({ color: "#ff8a2a", transparent: true, opacity: 0.9 }))); mesh.visible = false; this.scene.add(mesh); this.flames.push(mesh); }
+    this.smoke = this.puffs(18);
+    const flame = this.keep(flameShape(0.3, 1));
+    for (let i = 0; i < 3; i++) { const mesh = new THREE.Mesh(flame, this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.94 }))); mesh.visible = false; this.scene.add(mesh); this.flames.push(mesh); }
     [0, 1, 2].sort(() => Math.random() - 0.5).forEach((size, i) => this.hobs.push(this.nextHob(i, size, rand(0.4, 1.2) + i * 1.6)));
     this.camera.position.set(0, 3.9, 5.2);
     this.camera.lookAt(0, 0.95, 0);
@@ -116,7 +109,7 @@ export class LidDash extends BistroGame {
     if (tapped && !this.input.at) this.choose(SIZES[this.cursor].id);
     if ((this.left -= dt) <= 0) { this.left = 0; this.end(); return; }
     const rush = 1 + (LIDS.seconds - this.left) / 45;
-    this.smoke.forEach((m) => { m.visible = false; });
+    this.smoke.hide();
     this.hobs.forEach((hob, i) => {
       const x = (i - 1) * 1.6;
       if (hob.covered) {
@@ -127,13 +120,9 @@ export class LidDash extends BistroGame {
       }
       if ((hob.calm -= dt * rush) > 0) return;
       hob.heat += dt * rush / LIDS.burn;
-      for (let k = 0; k < 4; k++) {
-        const t = (this.time * 0.8 + k / 4) % 1;
-        const puff = this.smoke[i * 4 + k];
-        puff.visible = true;
-        puff.position.set(x + Math.sin(t * 5 + k) * 0.14, 1.15 + t * 1.3, 0);
-        puff.scale.setScalar((0.1 + t * 0.22) * (0.7 + hob.heat));
-        (puff.material as THREE.MeshBasicMaterial).color.set(hob.heat > 0.7 ? "#5f5852" : hob.heat > 0.4 ? "#a39c94" : "#e4dfd7");
+      for (let k = 0; k < 6; k++) {
+        const t = (this.time * 0.6 + k / 6) % 1;
+        this.smoke.put(i * 6 + k, x + Math.sin(t * 5 + k) * 0.14, 1.1 + t * 1.25, 0.05, t, (0.16 + t * 0.2) * (0.7 + hob.heat), hob.heat > 0.7 ? "#4a443f" : hob.heat > 0.4 ? "#8f8880" : "#fffaf2", 0.5 + hob.heat * 0.4);
       }
       if (hob.heat >= 1) {
         this.lives--; this.host.sfx("boom", 0.5); this.host.buzz(70);
@@ -182,7 +171,7 @@ export class RushHour extends BistroGame {
   private lives = RUSH.lives;
   private points = 0;
   private served = 0;
-  private smoke: THREE.Mesh[];
+  private smoke: Wisps;
 
   constructor(host: ArcadeHost) {
     super(host, "#f0d9ae", [16, 40]);
@@ -204,7 +193,7 @@ export class RushHour extends BistroGame {
       this.scene.add(food, ring);
       return { done: 0, speed: rand(0.09, 0.13), rest: i * 1.1 + 0.3, food, ring };
     });
-    this.smoke = this.puffs(4);
+    this.smoke = this.puffs(16);
     this.camera.position.set(0, 4.2, 5.2);
     this.camera.lookAt(0, 0.95, 0);
     this.hint = "Sirve cada plato con el aro en verde.";
@@ -244,11 +233,11 @@ export class RushHour extends BistroGame {
     }
     if ((this.left -= dt) <= 0) { this.left = 0; this.end(); return; }
     const color = new THREE.Color();
+    this.smoke.hide();
     this.slots.forEach((slot, i) => {
       const cooking = (slot.rest -= dt) <= 0;
       slot.food.visible = cooking;
       const ring = slot.ring.material as THREE.MeshBasicMaterial;
-      this.smoke[i].visible = cooking && slot.done > RUSH.to;
       slot.ring.scale.setScalar(i === this.cursor ? 1.1 : 1);
       if (!cooking) { ring.color.set("#7d858a"); return; }
       slot.done += slot.speed * dt;
@@ -257,8 +246,8 @@ export class RushHour extends BistroGame {
       if (slot.done > RUSH.to) color.lerp(new THREE.Color("#241d1a"), (slot.done - RUSH.to) / (1 - RUSH.to));
       (slot.food.material as THREE.MeshLambertMaterial).color.copy(color);
       ring.color.set(slot.done < RUSH.from ? "#f4ead2" : slot.done <= RUSH.to ? "#5fce6a" : "#e8432e");
-      const t = (this.time * 0.9) % 1;
-      this.smoke[i].position.set(slot.food.position.x, 1.3 + t, 0); this.smoke[i].scale.setScalar(0.12 + t * 0.2);
+      // Vapor claro cuando está a punto; humo oscuro cuando se pasa.
+      if (slot.done > RUSH.from) for (let k = 0; k < 4; k++) { const t = (this.time * 0.6 + k / 4 + i * 0.13) % 1, burnt = slot.done > RUSH.to; this.smoke.put(i * 4 + k, slot.food.position.x + Math.sin(t * 5 + k * 2) * 0.1, 1.05 + t, 0.05, t, 0.13 + t * 0.14, burnt ? "#4a443f" : "#fffaf2", burnt ? 0.8 : 0.5); }
       if (slot.done >= 1) { this.lives--; this.host.sfx("thud", 0.7); this.host.buzz(50); this.note("¡Quemado!", false, 0.9); this.refill(slot); }
     });
     if (this.lives <= 0) this.end();
@@ -296,7 +285,7 @@ export class HoodScrub extends BistroGame {
       const face = b.box(g, 0, 2.75, 0, 5.4, 2.1, 0.12, "#cfd5d8"); face.rotation.x = -0.35;
       b.soft(g, 0, 1.7, 0.4, 5.7, 0.2, 0.3, STEEL, 0.05); b.box(g, 0, 4.1, -0.6, 2, 1.2, 0.8, STEEL);
     });
-    this.blobs = new THREE.InstancedMesh(this.keep(new THREE.SphereGeometry(1, 10, 7)), this.keep(new THREE.MeshLambertMaterial({ color: "#a8772c" })), HOOD.w * HOOD.h);
+    this.blobs = new THREE.InstancedMesh(this.keep(dripShape()), this.keep(new THREE.MeshLambertMaterial({ color: "#c4893a" })), HOOD.w * HOOD.h);
     this.blobs.frustumCulled = false; this.keep(this.blobs); this.scene.add(this.blobs);
     this.sponge = this.bake((g) => { b.soft(g, 0, 0, 0, 0.5, 0.34, 0.2, "#f5c542", 0.08); b.soft(g, 0, 0, 0.1, 0.5, 0.34, 0.07, "#5fae6a", 0.03); });
     this.grease.forEach((_, i) => { this.grease[i] = Math.random() < 0.55 ? rand(0.1, 0.5) : 0; });
@@ -344,8 +333,9 @@ export class HoodScrub extends BistroGame {
         }
         this.grease[i] = value;
       }
-      const size = value > 0 ? 0.07 + value * 0.15 : 0;
-      this.blobs.setMatrixAt(i, m.makeScale(size, size * (1 + value * 0.6), size * 0.45).setPosition(at));
+      // Plana y pegada a la chapa: ancha al principio, y más colgante cuanto más cargada.
+      const size = value > 0 ? 0.13 + value * 0.11 : 0;
+      this.blobs.setMatrixAt(i, m.makeRotationX(-0.35).scale(p.set(size * (1.15 - value * 0.2), size * (0.7 + value * 0.65), 0.012)).setPosition(at.x + Math.sin(i * 12.9) * 0.09, at.y + Math.sin(i * 7.3) * 0.05, at.z));
     });
     this.blobs.instanceMatrix.needsUpdate = true;
     if (this.drips >= HOOD.drips) this.end();

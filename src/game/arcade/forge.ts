@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { flameShape } from "./looks";
 import type { ActivityHud } from "../campActivities";
 import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
 import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
@@ -95,9 +96,9 @@ export class ForgeWork extends Arcade {
       b.soft(g, -5.2, 0.4, -1.6, 1.3, 0.8, 0.9, "#c9483a", 0.05); b.soft(g, -5.2, 0.84, -1.6, 1.1, 0.12, 0.7, "#e6cf9a", 0.05);
       for (const [x, z, s] of [[5.4, -0.4, 1], [6.1, 0.4, 0.8], [-5.8, 0.4, 0.9]]) { b.box(g, x, 0.4 * s, z, 0.9 * s, 0.8 * s, 0.9 * s, "#a0713f"); b.box(g, x, 0.4 * s, z + 0.46 * s, 0.94 * s, 0.1, 0.02, "#6d4a2a", false); }
     });
-    const fire = this.keep(new THREE.ConeGeometry(0.24, 0.8, 7));
-    for (const [i, color] of ["#ff6a1f", "#ff9a2e", "#ffd35a", "#ff8a2a", "#ffe58a"].entries()) {
-      const mesh = new THREE.Mesh(fire, this.keep(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })));
+    const fire = this.keep(flameShape(0.26, 0.95));
+    for (const [i, color] of ["#ffb0a0", "#ffffff", "#fff0c8", "#ffd8c0", "#ffffff"].entries()) {
+      const mesh = new THREE.Mesh(fire, this.keep(new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.92 })));
       mesh.position.set(-2.7 + (i - 2) * 0.27, 1.3, -0.4 + (i % 2) * 0.12);
       this.flames.push(mesh); this.scene.add(mesh);
     }

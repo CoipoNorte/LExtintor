@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Ooze } from "./looks";
 import type { ActivityHud } from "../campActivities";
 import type { FurnitureDef, FurnitureKind } from "../level";
 import { SITE_FURNITURE } from "../sites/siteFurniture";
@@ -8,7 +9,6 @@ import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 const Q = Math.PI / 2;
 const DARK = "#2b2d33";
 const STEEL = "#aeb6bb";
-const SAND = "#ecc985";
 
 abstract class StationGame extends Arcade {
   protected prop(kind: FurnitureKind, w: number, d: number, h: number, variant = 0): THREE.Group {
@@ -144,7 +144,7 @@ export class SpillGuard extends StationGame {
   readonly id = "spill" as const;
   readonly hover = true;
   private puddle = new Puddle();
-  private tiles: THREE.InstancedMesh;
+  private ooze: Ooze;
   private cursor: THREE.Mesh;
   private x = 7;
   private y = 7;
@@ -170,13 +170,11 @@ export class SpillGuard extends StationGame {
       SITE_FURNITURE.drums!(b, g, { variant: 1 } as FurnitureDef);
       for (const child of [...g.children].slice(-12)) child.position.z -= 5.4;
     });
-    const tile = this.keep(new THREE.BoxGeometry(0.5, 0.08, 0.5));
-    this.tiles = new THREE.InstancedMesh(tile, this.keep(new THREE.MeshLambertMaterial()), Puddle.W * Puddle.H);
-    this.tiles.frustumCulled = false;
-    this.keep(this.tiles);
+    this.ooze = new Ooze((thing) => this.keep(thing), Puddle.W, Puddle.H, 0.5);
+    this.ooze.mesh.position.y = 0.045;
     this.cursor = new THREE.Mesh(this.keep(new THREE.RingGeometry(0.3, 0.4, 28)), this.keep(new THREE.MeshBasicMaterial({ color: "#fff6dc", depthTest: false, transparent: true })));
     this.cursor.rotation.x = -Q; this.cursor.renderOrder = 9;
-    this.scene.add(this.tiles, this.cursor);
+    this.scene.add(this.ooze.mesh, this.cursor);
     this.camera.position.set(0, 12.6, 8.4);
     this.camera.lookAt(0, 0, 0.5);
     this.hint = "Mantén y dibuja un cerco de arena alrededor del charco.";
@@ -218,6 +216,7 @@ export class SpillGuard extends StationGame {
       else if (this.puddle.drained) this.close(false);
     }
     if (changed) this.paint();
+    this.ooze.tick(this.time);
     this.cursor.position.set((this.x - 7) / 2, 0.12, (this.y - 10) / 2);
     this.cursor.scale.setScalar(input.held ? 0.8 : 1);
   }
@@ -228,20 +227,7 @@ export class SpillGuard extends StationGame {
     if (held) { this.saved++; this.host.sfx("clear", 0.6); this.note(`¡Contenido! +${won}`, true, 1.6); }
     else { this.host.sfx("splash", 0.8); this.host.buzz(60); this.note("Llegó al desagüe…", false, 1.6); }
   }
-  private paint() {
-    const m = new THREE.Matrix4();
-    const color = new THREE.Color();
-    let n = 0;
-    this.puddle.cells.forEach((v, i) => {
-      if (!v) return;
-      const x = i % Puddle.W, y = Math.floor(i / Puddle.W);
-      this.tiles.setMatrixAt(n, m.makeScale(1, v === 2 ? 2 : 0.6, 1).setPosition((x - 7) / 2, v === 2 ? 0.08 : 0.04, (y - 10) / 2));
-      this.tiles.setColorAt(n++, color.set(v === 2 ? ((x + y) % 2 ? SAND : "#e2bb72") : ["#4a4152", "#5b4c74", "#456f86"][(x * 3 + y * 5) % 3]));
-    });
-    this.tiles.count = n;
-    this.tiles.instanceMatrix.needsUpdate = true;
-    if (this.tiles.instanceColor) this.tiles.instanceColor.needsUpdate = true;
-  }
+  private paint() { this.ooze.paint(this.puddle.cells); }
   private end() {
     const record = this.host.keep("spill", this.points);
     this.finish(`${this.saved} de ${GUARD.rounds} derrames contenidos, ${this.points} puntos.${record && this.points ? " ¡Récord!" : ""}`, this.saved >= 2);

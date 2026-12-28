@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { flameShape } from "./looks";
 import type { FurnitureDef, FurnitureKind } from "../level";
 import { ROW_COLORS, SERVER_FURNITURE } from "../sites/serverFurniture";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
@@ -240,7 +241,7 @@ export class RowCut extends PanelGame {
     super(host, 3.9, 3.3);
     this.left = CUT.seconds;
     this.lines = new Pen(this.cubes(90, new THREE.BoxGeometry(1, 1, 1)));
-    this.flame = new THREE.Mesh(this.keep(new THREE.ConeGeometry(0.16, 0.44, 8)), this.keep(new THREE.MeshBasicMaterial({ color: "#ff8a2a" })));
+    this.flame = new THREE.Mesh(this.keep(flameShape(0.17, 0.5)), this.keep(new THREE.MeshBasicMaterial({ vertexColors: true })));
     this.scene.add(this.flame);
     this.hint = "Sigue el cable de la fila que arde y toca su interruptor.";
     this.tell("Clavija", "Los cables se cruzan y nadie puso etiquetas. Baja con el dedo desde la fila que arde: ese interruptor, y ningún otro.");

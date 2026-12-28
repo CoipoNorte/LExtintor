@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { starShape } from "./looks";
 import { createHero, type HeroRig } from "../hero";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
@@ -70,12 +71,12 @@ export class StarDraw extends Arcade {
       b.cylinder(g, 0.95, -0.22, -0.7, 0.1, 0.9, "#3f7fb0").rotation.x = -0.9; b.cylinder(g, 0.95, 0.05, -1.04, 0.13, 0.12, "#d8b25a").rotation.x = -0.9;
     });
     // Cielo de fondo: cientos de puntitos que no se tocan.
-    const dot = this.keep(new THREE.IcosahedronGeometry(1, 0));
+    const dot = this.keep(new THREE.CircleGeometry(1, 10));
     const far = new THREE.InstancedMesh(dot, this.keep(new THREE.MeshBasicMaterial({ color: "#8f9ad8", fog: false })), 170);
     const m = new THREE.Matrix4();
     for (let i = 0; i < 170; i++) { const s = rand(0.012, 0.04); far.setMatrixAt(i, m.makeScale(s, s, s).setPosition(rand(-13, 13), rand(-1, 11), -9)); }
     this.scene.add(this.keep(far));
-    this.stars = new THREE.InstancedMesh(dot, this.keep(new THREE.MeshBasicMaterial({ fog: false })), 24);
+    this.stars = new THREE.InstancedMesh(this.keep(starShape()), this.keep(new THREE.MeshBasicMaterial({ fog: false })), 24);
     this.stars.frustumCulled = false; this.scene.add(this.keep(this.stars));
     const bar = this.keep(new THREE.BoxGeometry(1, 1, 0.01));
     const bright = this.keep(new THREE.MeshBasicMaterial({ color: "#ffe9a8", fog: false }));

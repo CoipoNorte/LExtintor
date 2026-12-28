@@ -51,9 +51,11 @@ export const KITCHEN_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     b.soft(g, 0, 0.4, 0, f.w, 0.8, f.d, "#b98a62", 0.06);
     for (let i = 0; i < 4; i++) b.cylinder(g, (i - 1.5) * 0.24, 0.24, f.d * 0.43, 0.09, 0.3, WOOD).rotation.x = Q;
     b.sphere(g, 0, 0.8, 0, f.w * 0.48, "#d9b48a", 0.95);
-    b.hoop(g, 0, 0.86, f.d * 0.44, 0.36, 0.08, RED, Math.PI);
-    b.soft(g, 0, 0.98, f.d * 0.4, 0.62, 0.34, 0.12, "#3a201a", 0.1);
-    b.sphere(g, 0, 0.92, f.d * 0.46, 0.12, "#ff9a3a", 0.8);
+    // Boca: hueco oscuro por delante de la cúpula, brasas al fondo y repisa.
+    b.cylinder(g, 0, 0.86, f.d * 0.45, 0.35, 0.12, "#2c1712").rotation.x = Q;
+    b.hoop(g, 0, 0.86, f.d * 0.485, 0.36, 0.07, RED, Math.PI);
+    for (const [x, y, r, c] of [[-0.14, 0.9, 0.075, "#e2571f"], [0.13, 0.9, 0.08, "#ff8a2a"], [0, 0.92, 0.09, "#ff9a3a"], [0.03, 1.0, 0.055, "#ffd35a"], [-0.08, 0.98, 0.045, "#ffb84a"]] as const) b.sphere(g, x, y, f.d * 0.48, r, c, 1.2).scale.z *= 0.4;
+    b.soft(g, 0, 0.8, f.d * 0.49, 0.96, 0.1, 0.24, "#a47a55", 0.03);
     b.cylinder(g, 0, 1.9, -f.d * 0.1, 0.16, 0.8, "#8f979b");
   },
   prep: (b, g, f) => {

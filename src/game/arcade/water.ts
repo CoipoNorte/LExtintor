@@ -17,7 +17,7 @@ export const WATER = {
   burst: { every: 0.12, soak: 4.5, range: 11, speed: 19 },
   /** Con mira: medio segundo sobre el blanco, un buen chapuzón y retroceso. */
   scope: { wait: 0.5, soak: 48, head: 75, range: 30, speed: 44, rest: 0.7, kick: 0.055 },
-  kid: { every: 0.3, soak: 4, range: 12, speed: 9.5 },
+  kid: { every: 0.3, soak: 2.4, range: 12, speed: 9.5 },
   dry: { after: 3.5, rate: 5 },
   /** Agachado: más bajo, más lento y más quieto. */
   crouch: { tall: 0.56, speed: 0.5 },
@@ -243,8 +243,10 @@ export class WaterWar extends Arcade {
   private move(kid: Kid) {
     const taken = new Set(this.kids.filter((k) => k !== kid && !k.out).map((k) => k.cover));
     const near = (c: Cover) => Math.hypot(c.x - this.pos.x, c.z - this.pos.z);
-    const free = COVERS.filter((c) => c !== kid.cover && !taken.has(c) && near(c) > 3.4 && near(c) < 12);
-    const cover = free.length ? pick([...free].sort((p, q) => Math.hypot(p.x - kid.x, p.z - kid.z) - Math.hypot(q.x - kid.x, q.z - kid.z)).slice(0, 3)) : kid.cover ?? COVERS[8];
+    const free = COVERS.filter((c) => c !== kid.cover && !taken.has(c) && near(c) > 2.4 && near(c) < 12), { bold } = this;
+    // Normalmente, la mesa de al lado; si nadie se mueve, cada vez más cerca y desde donde haya tiro limpio.
+    const cost = (c: Cover) => Math.hypot(c.x - kid.x, c.z - kid.z) * (1 - bold) + bold * (near(c) + (blockedAt({ x: c.x, y: 0.72, z: c.z }, { x: this.pos.x, y: this.pos.y + 0.5, z: this.pos.z }, COVERS.filter((o) => o !== c)) === null ? 0 : 6));
+    const cover = free.length ? pick([...free].sort((p, q) => cost(p) - cost(q)).slice(0, bold > 0.5 ? 2 : 3)) : kid.cover ?? COVERS[8];
     kid.cover = cover;
     const [dx, dz] = [cover.x - this.pos.x, cover.z - this.pos.z];
     const long = Math.hypot(dx, dz) || 1;
@@ -290,11 +292,12 @@ export class WaterWar extends Arcade {
   protected play(dt: number) {
     if (!this.over) {
       this.steer(dt);
+      if (Math.hypot(this.pos.x - this.camp.x, this.pos.z - this.camp.z) > 1.6) { this.camp = { x: this.pos.x, z: this.pos.z }; this.camped = 0; } else if (this.rest <= 0) this.camped += dt;
       if (this.balloons < WATER.balloon.max && (this.refill -= dt) <= 0) { this.balloons++; this.refill = WATER.balloon.back; }
       if (this.rest > 0) { if ((this.rest -= dt) <= 0) this.nextLevel(); }
       else this.shoot(dt);
       this.dryIn = Math.max(0, this.dryIn - dt);
-      if (this.dryIn === 0) this.wet = Math.max(0, this.wet - WATER.dry.rate * dt);
+      if (this.dryIn === 0) this.wet = Math.max(0, this.wet - WATER.dry.rate * (1 - this.bold) * dt);
     }
     this.shout = Math.max(0, this.shout - dt);
     for (const kid of this.kids) this.think(kid, dt);
@@ -487,6 +490,10 @@ export class WaterWar extends Arcade {
     }
     return best;
   }
+  /** Segundos sin apenas moverse del sitio: quien acampa acaba rodeado. */
+  private camped = 0;
+  private camp = { x: 0, z: 7.4 };
+  private get bold() { return clamp((this.camped - 7) / 14, 0, 1); }
   private stand = 1;
   private muzzle(): P3 { return { x: this.pos.x + this.ahead.x * 0.5, y: this.pos.y + 0.52 - this.duck * 0.2 + this.ahead.y * 0.5 + (this.scoped ? 0.2 : 0), z: this.pos.z + this.ahead.z * 0.5 }; }
 
@@ -592,7 +599,7 @@ export class WaterWar extends Arcade {
     const lead = rand(0, 0.35);
     const [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
     const { x: mx, y: my } = this.input.move;
-    this.throw({ x: kid.x + Math.sin(kid.facing) * 0.4, y: 0.5, z: kid.z + Math.cos(kid.facing) * 0.4 }, { x: this.pos.x + (mx * cos - my * sin) * lead * 2.4, y: this.pos.y + 0.5, z: this.pos.z + (-mx * sin - my * cos) * lead * 2.4 }, WATER.kid.speed, WATER.kid.soak, 0.045, 0.06, false);
+    this.throw({ x: kid.x + Math.sin(kid.facing) * 0.4, y: 0.78, z: kid.z + Math.cos(kid.facing) * 0.4 }, { x: this.pos.x + (mx * cos - my * sin) * lead * 2.4, y: this.pos.y + 0.5, z: this.pos.z + (-mx * sin - my * cos) * lead * 2.4 }, WATER.kid.speed, WATER.kid.soak, 0.045, 0.06, false);
   }
 
   private fly(dt: number) {

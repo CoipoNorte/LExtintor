@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { flameShape } from "./looks";
 import { pour } from "./pouring";
 import type { ActivityHud } from "../campActivities";
 import { createHero, type HeroRig } from "../hero";
@@ -361,7 +362,7 @@ export class PowderBlanket extends SmelterGame {
     this.bake((g) => { b.soft(g, 0, 0.3, 0, 5.2, 0.5, 5.2, "#4a505b", 0.06); b.box(g, 0, 0.56, 0, 4.8, 0.04, 4.8, "#6f737b"); for (const s of [-1, 1]) { b.soft(g, s * 2.55, 0.66, 0, 0.16, 0.26, 5.2, "#8f98a2", 0.03); b.soft(g, 0, 0.66, s * 2.55, 5.2, 0.26, 0.16, "#8f98a2", 0.03); } });
     const count = POWDER.n * POWDER.n;
     this.tiles = new THREE.InstancedMesh(this.keep(new THREE.IcosahedronGeometry(0.5, 0)), this.keep(new THREE.MeshLambertMaterial()), count);
-    this.flames = new THREE.InstancedMesh(this.keep(new THREE.ConeGeometry(0.2, 0.75, 6)), this.keep(new THREE.MeshBasicMaterial({ color: "#fff3d0", transparent: true, opacity: 0.9 })), count);
+    this.flames = new THREE.InstancedMesh(this.keep(flameShape(0.21, 0.85, ["#ffffff", "#ffe9a0", "#ff9a2e"])), this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.94 })), count);
     for (const m of [this.tiles, this.flames]) { m.frustumCulled = false; this.scene.add(this.keep(m)); }
     this.nozzle = this.bake((g) => { b.taper(g, 0, 1.5, 0, 0.26, 0.1, 0.5, "#2b2d33", 14); b.cylinder(g, 0, 1.95, 0, 0.07, 0.6, "#2b2d33"); b.hoop(g, 0, 1.24, 0, 0.27, 0.03, "#f0c419").rotation.x = Q; });
     this.hero = this.actor(-3.4, 1.6, 1.9);
