@@ -1,3 +1,4 @@
+import { easeOutBack } from "./juice";
 import type { RabbitRig } from "./npc";
 import { KITCHEN_FRIENDS, KITCHEN_HABITS, KITCHEN_HAUNTS } from "./sites/kitchenOutskirts";
 import { RESERVE_FRIENDS, RESERVE_HABITS, RESERVE_HAUNTS } from "./sites/reserveCast";
@@ -155,7 +156,9 @@ export class Habit {
   }
 
   /** Quieto porque el gesto lo pide. */
-  get still() { return this.gesture !== null && !MOBILE.has(this.gesture); }
+  get still() { return this.working || this.gesture !== null && !MOBILE.has(this.gesture); }
+  /** Está con su faena: saluda si llegas, pero no empieza otra cosa. */
+  working = false;
 
   play(gesture: Gesture) {
     this.gesture = gesture;
@@ -182,7 +185,7 @@ export class Habit {
       this.play(this.shy ? "shy" : "wave");
       return pick(this.shy ? QUIET_HELLO : this.meets === 1 ? HELLO : AGAIN);
     }
-    if (this.gesture || (this.wait -= dt) > 0) return null;
+    if (this.working || this.gesture || (this.wait -= dt) > 0) return null;
     let i = Math.floor(Math.random() * this.customs.length);
     if (i === this.last) i = (i + 1) % this.customs.length;
     this.last = i;
@@ -196,7 +199,9 @@ export class Habit {
     const { gesture } = this;
     if (!gesture) return;
     const span = SPAN[gesture];
-    const k = Math.min(1, this.time / 0.28, Math.max(0, span - this.time) / 0.32) * (1 - Math.min(1, rig.gait * (MOBILE.has(gesture) ? 0 : 1.6)));
+    // Llega pasándose un poco y se va sin prisa.
+    const out = Math.min(1, Math.max(0, span - this.time) / 0.42);
+    const k = Math.min(easeOutBack(this.time / 0.4, 1.2), out * out * (3 - 2 * out)) * (1 - Math.min(1, rig.gait * (MOBILE.has(gesture) ? 0 : 1.6)));
     if (k <= 0) return;
     const p = this.time / span;
     const s = Math.sin;

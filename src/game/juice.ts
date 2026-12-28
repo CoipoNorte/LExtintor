@@ -59,3 +59,45 @@ export class Gaze {
     head.rotation.x += this.pitch * much;
   }
 }
+
+interface Stander extends Limbs { root: { rotation: { y: number } }; body: Limbs["body"] & { position: { x: number }; rotation: { x: number; y: number; z: number } }; head: { rotation: { x: number; y: number; z: number } }; footL: Foot; footR: Foot }
+interface Foot { position: { x: number; y: number; z: number }; rotation: { x: number; y: number; z: number } }
+/**
+ * Porte: al girar corriendo el cuerpo se echa hacia dentro de la curva y la
+ * cabeza llega antes; al girar parado da pasitos; y quieto descansa el peso en
+ * una pierna y luego en la otra, sin mecerse como un péndulo.
+ */
+export class Poise {
+  private yaw: number | null = null; private rate = 0; private steps = 0; private shuffle = 0; private rest = 0; private side = 1; private wait = 2 + Math.random() * 4;
+  private hip = new Spring(38, 9);
+  /** `calm`: de pie y sin nada entre manos. */
+  update(rig: Stander, pace: number, calm: boolean, dt: number) {
+    if (dt <= 0) return;
+    const { y } = rig.root.rotation, turn = this.yaw === null ? 0 : Math.atan2(Math.sin(y - this.yaw), Math.cos(y - this.yaw));
+    this.yaw = y;
+    // Un cambio de escena no es un giro.
+    const rate = Math.abs(turn) > 1.2 ? 0 : Math.max(-9, Math.min(9, turn / Math.max(dt, 1 / 120)));
+    this.rate += (rate - this.rate) * Math.min(1, dt * 10);
+    const lean = Math.max(-0.17, Math.min(0.17, this.rate * 0.034)) * pace;
+    rig.body.rotation.z -= lean;
+    rig.head.rotation.z += lean * 0.5;
+    rig.head.rotation.y += Math.max(-0.3, Math.min(0.3, this.rate * 0.05));
+    // Pasitos: cuanto más rápido gira, más seguidos.
+    const spin = Math.abs(this.rate);
+    this.shuffle += ((calm && pace < 0.15 && spin > 0.9 ? 1 : 0) - this.shuffle) * Math.min(1, dt * 12);
+    if (this.shuffle > 0.02) {
+      this.steps += dt * (9 + Math.min(6, spin));
+      const s = Math.sin(this.steps);
+      rig.footL.position.y += Math.max(0, s) * 0.05 * this.shuffle; rig.footR.position.y += Math.max(0, -s) * 0.05 * this.shuffle;
+      rig.body.rotation.z += s * 0.035 * this.shuffle;
+    }
+    if ((this.wait -= dt) <= 0) { this.wait = 3.5 + Math.random() * 5; this.side = -this.side; }
+    this.rest += ((calm && pace < 0.05 && this.shuffle < 0.2 ? 1 : 0) - this.rest) * Math.min(1, dt * 5);
+    const hip = this.hip.step(this.side, dt) * this.rest;
+    if (Math.abs(hip) < 1e-3) return;
+    rig.body.position.x += hip * 0.02; rig.body.rotation.z += hip * 0.03; rig.head.rotation.z -= hip * 0.045;
+    // La pierna libre se abre un poco y apoya solo la punta.
+    const free = hip > 0 ? rig.footL : rig.footR, k = Math.abs(hip);
+    free.position.x -= hip * 0.014; free.position.z += 0.018 * k; free.rotation.y -= Math.sign(hip) * 0.22 * k; free.rotation.x += 0.1 * k;
+  }
+}

@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 import type { Builder } from "./builder";
 import { treeFruit } from "./landFurniture";
 import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
@@ -10,7 +10,7 @@ import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
  * `variant` a partir de `NATIVE` dice qué especie es.
  */
 export const NATIVE = 10;
-export type FloraId = "quillay" | "peumo" | "boldo" | "espino" | "maiten" | "palma" | "patagua" | "litre" | "chagual" | "coiron" | "doca" | "quisco" | "ananuca" | "huilli" | "alstroemeria" | "azulillo" | "araucaria" | "lluvia";
+export type FloraId = "quillay" | "peumo" | "boldo" | "espino" | "maiten" | "palma" | "patagua" | "litre" | "chagual" | "coiron" | "doca" | "quisco" | "ananuca" | "huilli" | "alstroemeria" | "azulillo" | "araucaria" | "lluvia" | "canelo" | "arrayan" | "maqui" | "nalca" | "chilco" | "copihue" | "capachito";
 export interface FloraKind { id: FloraId; name: string; latin: string; kind: FurnitureKind; variant: number; fact: string }
 export const FLORA: readonly FloraKind[] = [
   { id: "quillay", name: "Quillay", latin: "Quillaja saponaria", kind: "tree", variant: 10, fact: "Su corteza hace espuma: fue jabón mucho antes que el jabón. Aguanta la sequía y le da flores a las abejas." },
@@ -30,6 +30,13 @@ export const FLORA: readonly FloraKind[] = [
   { id: "alstroemeria", name: "Alstroemeria", latin: "Alstroemeria ligtu", kind: "flower", variant: 12, fact: "Las rayitas de sus pétalos son señales de tránsito para los abejorros: por aquí, al néctar." },
   { id: "azulillo", name: "Azulillo", latin: "Pasithea caerulea", kind: "flower", variant: 13, fact: "Un puñado de estrellas azules. Aparece en los cerros en primavera y a mediodía está en su mejor momento." },
   { id: "araucaria", name: "Araucaria", latin: "Araucaria araucana", kind: "araucaria", variant: 0, fact: "Es Monumento Natural y puede pasar los mil años. Si recoges piñones, deja: los necesitan el choroy y el próximo bosque." },
+  { id: "canelo", name: "Canelo", latin: "Drimys winteri", kind: "tree", variant: 18, fact: "Árbol sagrado del pueblo mapuche: el foye. Su corteza, llena de vitamina C, salvó del escorbuto a muchos marineros." },
+  { id: "arrayan", name: "Arrayán", latin: "Luma apiculata", kind: "tree", variant: 19, fact: "Tronco color canela, liso y frío al tacto. Crece a la orilla del agua y tarda siglos en hacerse grande: no se le raya el nombre de nadie." },
+  { id: "maqui", name: "Maqui", latin: "Aristotelia chilensis", kind: "tree", variant: 20, fact: "Es de los primeros en volver después de un incendio. Da sombra a los que vienen detrás, y sus frutos te dejan la lengua morada." },
+  { id: "nalca", name: "Nalca", latin: "Gunnera tinctoria", kind: "undergrowth", variant: 13, fact: "Hojas del tamaño de un paraguas. El tallo se come con sal. Si se cortan todas, la planta no rebrota: se saca una y se deja el resto." },
+  { id: "chilco", name: "Chilco", latin: "Fuchsia magellanica", kind: "undergrowth", variant: 14, fact: "Sus aros rojos y morados cuelgan sobre los arroyos. El picaflor los visita uno por uno, todos los días." },
+  { id: "copihue", name: "Copihue", latin: "Lapageria rosea", kind: "undergrowth", variant: 15, fact: "La flor nacional de Chile. Trepa por los árboles en la sombra húmeda. No se corta ni se vende: está protegida." },
+  { id: "capachito", name: "Capachito", latin: "Calceolaria", kind: "flower", variant: 14, fact: "Cada flor es una bolsita amarilla. No regala néctar sino aceite, y hay abejas nativas que viven de juntarlo." },
   { id: "lluvia", name: "Jardín de lluvia", latin: "Hecho entre vecinos", kind: "undergrowth", variant: -1, fact: "El cemento no bebe. Este hoyo con plantas recibe el agua de la vereda, la limpia y la guarda bajo tierra. Cero charcos." },
 ];
 export const floraKind = (id: FloraId) => FLORA.find((f) => f.id === id)!;
@@ -43,18 +50,18 @@ type Mix = Partial<Record<FloraId, number>>;
 interface Habitat { trees: Mix; low: Mix; cactus: number; flowers: Mix; signs: FloraId[] }
 const VALLEY: Omit<Habitat, "signs"> = { trees: { espino: 3, quillay: 3, maiten: 2, litre: 1, peumo: 1, boldo: 1 }, low: { coiron: 2, chagual: 1 }, cactus: 0.16, flowers: { ananuca: 2, huilli: 2, alstroemeria: 2, azulillo: 1 } };
 const HILLS: Omit<Habitat, "signs"> = { trees: { quillay: 3, peumo: 3, litre: 2, espino: 1, boldo: 1 }, low: { coiron: 3, chagual: 2 }, cactus: 0.32, flowers: { alstroemeria: 3, huilli: 1, ananuca: 2, azulillo: 1 } };
-/** Qué crece en cada mapa y qué letreros tiene. Entre todos están las dieciocho fichas. */
+/** Qué crece en cada mapa y qué letreros tiene. Entre todos están las veinticinco fichas. */
 export const FLORA_HABITATS: Record<string, Habitat> = {
-  forest: { trees: { peumo: 3, quillay: 2, boldo: 2, maiten: 1 }, low: { coiron: 1 }, cactus: 0, flowers: { alstroemeria: 2, huilli: 2, azulillo: 1 }, signs: ["peumo", "boldo", "huilli"] },
-  centro: { trees: { maiten: 3, quillay: 3, palma: 1, peumo: 1 }, low: { coiron: 1 }, cactus: 0, flowers: { alstroemeria: 3, azulillo: 2, ananuca: 1 }, signs: ["maiten", "quillay", "lluvia"] },
+  forest: { trees: { peumo: 3, quillay: 2, boldo: 2, maiten: 1, maqui: 2, canelo: 1 }, low: { coiron: 1, copihue: 2, chilco: 2, nalca: 1 }, cactus: 0, flowers: { alstroemeria: 2, huilli: 2, azulillo: 1, capachito: 1 }, signs: ["peumo", "boldo", "huilli", "copihue", "maqui"] },
+  centro: { trees: { maiten: 3, quillay: 3, palma: 1, peumo: 1 }, low: { coiron: 1 }, cactus: 0, flowers: { alstroemeria: 3, azulillo: 2, ananuca: 1, capachito: 2 }, signs: ["maiten", "quillay", "lluvia"] },
   gasolinera: { ...VALLEY, signs: ["espino", "ananuca", "lluvia"] },
   cocina: { ...VALLEY, trees: { boldo: 3, peumo: 2, quillay: 2, maiten: 2, palma: 1 }, signs: ["boldo", "palma", "alstroemeria"] },
-  laboratorio: { ...VALLEY, trees: { litre: 2, maiten: 2, quillay: 2, espino: 2, boldo: 1 }, signs: ["litre", "azulillo", "lluvia"] },
-  servidores: { ...HILLS, signs: ["quisco", "coiron", "quillay"] },
+  laboratorio: { ...VALLEY, trees: { litre: 2, maiten: 2, quillay: 2, espino: 1, boldo: 1, canelo: 2, maqui: 1 }, low: { coiron: 1, chilco: 2, nalca: 1 }, signs: ["litre", "azulillo", "lluvia", "canelo", "chilco"] },
+  servidores: { ...HILLS, flowers: { ...HILLS.flowers, capachito: 3 }, signs: ["quisco", "coiron", "quillay", "capachito"] },
   fundidora: { ...HILLS, signs: ["litre", "chagual", "espino"] },
   playa: { trees: { palma: 3, boldo: 3, litre: 1, maiten: 1 }, low: { doca: 4, chagual: 1 }, cactus: 0.2, flowers: { azulillo: 3, huilli: 2, ananuca: 1 }, signs: ["doca", "palma", "azulillo"] },
-  represa: { ...HILLS, trees: { peumo: 3, quillay: 2, patagua: 2, litre: 1 }, signs: ["patagua", "quisco", "chagual"] },
-  reserva: { trees: {}, low: { coiron: 2 }, cactus: 0, flowers: { alstroemeria: 3, huilli: 1 }, signs: ["araucaria", "coiron", "alstroemeria"] },
+  represa: { ...HILLS, trees: { peumo: 3, quillay: 2, patagua: 2, litre: 1, arrayan: 3 }, low: { coiron: 3, chagual: 1, nalca: 2, chilco: 1 }, signs: ["patagua", "quisco", "chagual", "arrayan", "nalca"] },
+  reserva: { trees: {}, low: { coiron: 2, copihue: 1, chilco: 1 }, cactus: 0, flowers: { alstroemeria: 3, huilli: 1, capachito: 2 }, signs: ["araucaria", "coiron", "alstroemeria"] },
 };
 
 function draw(mix: Mix, k: number): FloraId | null {
@@ -85,7 +92,7 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
     if (!LOOSE.has(f.kind) || f.burnable) continue;
     const k = rng(), k2 = rng();
     let id: FloraId | null = null;
-    if (f.kind === "tree" && treeFruit(f, level.seed) === null) id = zone !== "reserva" && g.water(f.x, f.z) < 3.2 && k2 < 0.75 ? "patagua" : draw(home.trees, k);
+    if (f.kind === "tree" && treeFruit(f, level.seed) === null) id = zone !== "reserva" && g.water(f.x, f.z) < 3.2 && k2 < 0.75 ? (home.trees.arrayan && k < 0.45 ? "arrayan" : "patagua") : draw(home.trees, k);
     else if (f.kind === "undergrowth" && k2 < 0.45) id = draw(home.low, k);
     else if (f.kind === "flower" && k2 < 0.85) id = draw(home.flowers, k);
     else if (f.kind === "rock" && k2 < home.cactus && g.path(f.x, f.z) > 1.7) id = "quisco";
@@ -214,6 +221,36 @@ const TREES: Record<number, Grow> = {
     b.sphere(g, 0, h * 0.7, 0, r, "#4a6d5c", 0.94); b.sphere(g, r * 0.4, h * 0.88, r * 0.2, r * 0.6, "#5c8270", 0.9);
     for (let i = 0; i < 7; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.55 + roll(i + 20) * 0.36; b.sphere(g, Math.sin(a) * r * 0.95, h * y, Math.cos(a) * r * 0.95, 0.1, i % 2 ? "#c98a4a" : "#6f9680", 0.7); }
   },
+  // Canelo: porte de cono, hojas grandes en pisos y ramilletes blancos.
+  18: (b, g, f, roll) => {
+    const r = f.w * 0.98, h = f.h * 1.08;
+    b.taper(g, 0, h * 0.3, 0, 0.15, 0.09, h * 0.6, "#9a8d80", 9);
+    for (const [y, s, c] of [[0.42, 1, "#3f7a48"], [0.6, 0.84, "#4b8a52"], [0.78, 0.62, "#5a9a5c"], [0.94, 0.36, "#6cab68"]] as const) {
+      b.sphere(g, 0, h * y, 0, r * s, c, 0.5);
+      const n = Math.round(9 * s) + 2;
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + y * 9; const leaf = b.sphere(g, Math.cos(a) * r * s * 0.95, h * y - 0.05, Math.sin(a) * r * s * 0.95, 0.15, i % 2 ? "#6fae66" : c, 0.28); leaf.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
+    }
+    for (let i = 0; i < 9; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.45 + roll(i + 20) * 0.38, d = r * (1.32 - y) * 1.12; for (const k of [0, 1, 2]) b.sphere(g, Math.sin(a) * d + (k - 1) * 0.055, h * y + (k % 2) * 0.05, Math.cos(a) * d + 0.03, 0.045, "#fffdf2", 0.7); b.sphere(g, Math.sin(a) * d, h * y + 0.03, Math.cos(a) * d + 0.06, 0.024, "#f0d060"); }
+  },
+  // Arrayán: varios troncos canela con manchas claras, retorcidos, y florcitas blancas.
+  19: (b, g, f, roll) => {
+    const r = f.w * 1.05, h = f.h;
+    for (const [a, t, w] of [[0.5, 0.2, 0.12], [2.2, 0.26, 0.1], [3.9, 0.18, 0.11], [5.3, 0.24, 0.085]] as const) {
+      const c = Math.cos(a), s = Math.sin(a);
+      b.taper(g, c * 0.14, h * 0.2, s * 0.14, w, w * 0.85, h * 0.42, "#c9703a", 8).rotation.set(s * t, 0, -c * t);
+      b.sphere(g, c * (0.14 + t * h * 0.2), h * 0.4, s * (0.14 + t * h * 0.2), w * 0.87, "#d07a42"); b.taper(g, c * (0.14 + t * h * 0.2), h * 0.57, s * (0.14 + t * h * 0.2), w * 0.85, w * 0.55, h * 0.36, "#d8844a", 8);
+      for (const y of [0.14, 0.27, 0.42]) b.sphere(g, c * (0.12 + y * 0.3) + 0.05, h * y, s * (0.12 + y * 0.3) + w * 0.75, 0.045, "#f3dcc0", 1.4);
+    }
+    b.sphere(g, 0, h * 0.8, 0, r * 0.92, "#3a6b45", 0.66); b.sphere(g, r * 0.55, h * 0.74, r * 0.25, r * 0.52, "#4a7f52", 0.72); b.sphere(g, -r * 0.5, h * 0.86, r * 0.22, r * 0.55, "#558c5a", 0.7); b.sphere(g, r * 0.05, h * 0.97, -r * 0.1, r * 0.48, "#679c66", 0.7);
+    for (let i = 0; i < 12; i++) { const a = roll(i) * 2.9 - 0.65, y = 0.7 + roll(i + 20) * 0.2, d = r * 0.93 * Math.sqrt(Math.max(0.2, 1 - ((y - 0.8) * h / (r * 0.61)) ** 2)), x = Math.sin(a) * d, z = Math.cos(a) * d; b.sphere(g, x, h * y, z, 0.05, "#fffaf0", 0.7); b.sphere(g, x, h * y + 0.012, z + 0.035, 0.02, "#f0cf6a"); }
+  },
+  // Maqui: arbolito de varas rojizas, hojas claras y racimos morados.
+  20: (b, g, f, roll) => {
+    const r = f.w * 0.95, h = f.h * 0.84;
+    for (const [a, t] of [[0.3, 0.22], [1.9, 0.3], [3.3, 0.2], [4.9, 0.28]]) b.taper(g, Math.cos(a) * 0.15, h * 0.3, Math.sin(a) * 0.15, 0.06, 0.04, h * 0.62, "#9a5a48", 6).rotation.set(Math.sin(a) * t, 0, -Math.cos(a) * t);
+    for (const [x, y, z, s, c] of [[0, 0.76, 0, 0.8, "#5c9a4c"], [0.55, 0.64, 0.2, 0.5, "#6fae58"], [-0.52, 0.68, 0.25, 0.52, "#67a552"], [0.05, 0.96, 0, 0.46, "#85bd66"]] as const) b.sphere(g, x * r, h * y, z * r, s * r, c, 0.82);
+    for (let i = 0; i < 10; i++) { const a = roll(i) * 2.8 - 0.6, y = 0.62 + roll(i + 20) * 0.26, d = r * 0.8 * Math.sqrt(Math.max(0.2, 1 - ((y - 0.76) * h / (r * 0.66)) ** 2)), x = Math.sin(a) * d, z = Math.cos(a) * d; for (const [dx, dy] of [[0, 0], [0.06, -0.035], [-0.05, -0.045], [0.01, -0.085]]) b.sphere(g, x + dx, h * y + dy, z, 0.038, i % 3 ? "#3d2350" : "#5b3473"); }
+  },
 };
 const LOW: Record<number, Grow> = {
   // Chagual: roseta de espadas y la vara florida.
@@ -231,8 +268,45 @@ const LOW: Record<number, Grow> = {
     for (let i = 0; i < 11; i++) { const a = i * 2.4, d = f.w * 0.13 * Math.sqrt(i); b.taper(g, Math.cos(a) * d, 0.07, Math.sin(a) * d, 0.045, 0.02, 0.17, i % 3 ? "#6f9a5a" : "#a97a55", 5).rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); }
     for (let i = 0; i < 3; i++) { const a = roll(i) * 6.28, d = f.w * 0.26; b.taper(g, Math.cos(a) * d, 0.17, Math.sin(a) * d, 0.02, 0.085, 0.05, "#e0559a", 10); b.sphere(g, Math.cos(a) * d, 0.2, Math.sin(a) * d, 0.03, "#ffe08a", 0.6); }
   },
+  // Nalca: hojas como paraguas, con nervios, y la espiga rojiza en el centro.
+  13: (b, g, f) => {
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + f.rot, c = Math.cos(a), s = Math.sin(a), d = f.w * 0.42, y = 0.42 + (i % 2) * 0.16, r = f.w * (0.34 - (i % 2) * 0.05);
+      b.taper(g, c * d * 0.5, y * 0.5, s * d * 0.5, 0.045, 0.035, y * 1.15, "#a8604a", 6).rotation.set(s * 0.62, 0, -c * 0.62);
+      const leaf = new THREE.Group(); leaf.position.set(c * d, y, s * d); leaf.rotation.set(s * 0.32, -a, -c * 0.32, "YXZ"); g.add(leaf);
+      b.taper(leaf, 0, 0, 0, r * 0.35, r, 0.09, i % 2 ? "#5c9150" : "#4a7f45", 11);
+      for (let k = 0; k < 7; k++) { const q = k * 0.898; b.taper(leaf, Math.cos(q) * r * 0.5, 0.05, Math.sin(q) * r * 0.5, 0.012, 0.006, r * 0.92, "#a5c27a", 4).rotation.set(0, -q, -Math.PI / 2 + 0.06, "YXZ"); b.sphere(leaf, Math.cos(q + 0.4) * r, 0.04, Math.sin(q + 0.4) * r, r * 0.17, i % 2 ? "#6a9f5a" : "#578c50", 0.4); }
+    }
+    b.taper(g, 0, 0.24, 0, 0.075, 0.03, 0.46, "#b5563f", 8);
+    for (let i = 0; i < 8; i++) b.sphere(g, Math.cos(i * 2.4) * 0.06, 0.12 + i * 0.045, Math.sin(i * 2.4) * 0.06, 0.03, "#d0714f");
+  },
+  // Chilco: varas arqueadas con aros rojos y morados colgando.
+  14: (b, g, f, roll) => {
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.898 + f.rot, c = Math.cos(a), s = Math.sin(a), h = 0.62 + roll(i) * 0.24, d = f.w * 0.36;
+      b.taper(g, c * d * 0.36, h * 0.46, s * d * 0.36, 0.02, 0.014, h, "#9a5a4a", 5).rotation.set(s * 0.34, 0, -c * 0.34);
+      for (let k = 0; k < 4; k++) { const u = 0.4 + k * 0.17; b.sphere(g, c * d * u * 1.15 + (k % 2 ? 0.05 : -0.05), h * u + 0.05, s * d * u * 1.15, 0.075, (i + k) % 2 ? "#4f8a4a" : "#659f56", 0.4); }
+      const [x, y, z] = [c * d * 1.12, h * 0.8, s * d * 1.12];
+      b.taper(g, x, y + 0.045, z, 0.004, 0.004, 0.08, "#b5304a", 4); b.sphere(g, x, y, z, 0.022, "#d8304a", 1.4);
+      for (let k = 0; k < 4; k++) b.taper(g, x + Math.cos(k * 1.57) * 0.026, y - 0.045, z + Math.sin(k * 1.57) * 0.026, 0.005, 0.014, 0.07, "#e2384f", 4).rotation.set(-Math.sin(k * 1.57) * 0.5, 0, Math.cos(k * 1.57) * 0.5);
+      b.sphere(g, x, y - 0.055, z, 0.021, "#6f3a9a", 1.2); b.taper(g, x, y - 0.1, z, 0.003, 0.003, 0.06, "#f0899a", 4);
+    }
+  },
+  // Copihue: enredado en un tocón, con sus campanas rojas y una blanca.
+  15: (b, g, _f, roll) => {
+    const h = 0.95;
+    b.taper(g, 0, h / 2, 0, 0.17, 0.12, h, "#6f5a48", 9); b.cylinder(g, 0, h, 0, 0.115, 0.03, "#b59670"); b.sphere(g, 0.12, 0.08, 0.1, 0.11, "#6f8f4c", 0.6); b.sphere(g, -0.13, 0.07, 0.06, 0.09, "#7d9c58", 0.6);
+    for (let i = 0; i < 26; i++) { const a = i * 0.62, y = 0.06 + i * 0.035, r = 0.175 - y * 0.05; b.sphere(g, Math.cos(a) * r, y, Math.sin(a) * r, 0.02, "#5d7a3f"); if (i % 2) { const leaf = b.sphere(g, Math.cos(a) * (r + 0.05), y + 0.02, Math.sin(a) * (r + 0.05), 0.066, i % 4 === 1 ? "#3f7a42" : "#54914e", 0.3); leaf.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); } }
+    for (let i = 0; i < 6; i++) {
+      const a = roll(1) + i * 1.05, y = 0.38 + (i * 0.37 % 1) * 0.52, x = Math.cos(a) * 0.235, z = Math.sin(a) * 0.235, c = i === 4 ? "#fbeef0" : "#d3203f", d = i === 4 ? "#f0d4da" : "#b81834";
+      b.sphere(g, x, y + 0.075, z, 0.02, "#4f7f42"); b.taper(g, x, y, z, 0.062, 0.022, 0.14, c, 6);
+      for (let k = 0; k < 3; k++) b.sphere(g, x + Math.cos(k * 2.09 + a) * 0.05, y - 0.075, z + Math.sin(k * 2.09 + a) * 0.05, 0.026, d, 1.1);
+      b.taper(g, x, y - 0.09, z, 0.006, 0.006, 0.07, "#ffe27a", 4);
+    }
+  },
 };
 const PETALS: Record<number, Grow> = {
+  14: (b, g, f) => stems(b, g, f, 5, (x, y, z, i) => { for (const [dx, dy, dz] of [[0, 0, 0.03], [0.055, -0.035, 0], [-0.05, -0.045, 0.01]]) { b.sphere(g, x + dx, y + dy, z + dz, 0.038, i % 2 ? "#f7c52e" : "#ffd84a", 0.82); b.sphere(g, x + dx, y + dy + 0.03, z + dz - 0.012, 0.021, "#e8a91f", 0.8); b.sphere(g, x + dx, y + dy + 0.008, z + dz + 0.033, 0.009, "#b5532f"); } }),
   10: (b, g, f) => stems(b, g, f, 4, (x, y, z, i) => { const m = b.taper(g, x, y, z, 0.018, 0.07, 0.15, i % 2 ? "#e2452f" : "#f0633c", 6); m.rotation.z = i % 2 ? 0.7 : -0.7; }),
   11: (b, g, f) => stems(b, g, f, 5, (x, y, z) => { for (let k = 0; k < 6; k++) b.sphere(g, x + Math.cos(k * 1.047) * 0.042, y, z + Math.sin(k * 1.047) * 0.042, 0.028, k % 2 ? "#f6f2ff" : "#d9ccf2", 0.45); b.sphere(g, x, y + 0.012, z, 0.018, "#f2d85c"); }),
   12: (b, g, f) => stems(b, g, f, 4, (x, y, z, i) => { for (let k = 0; k < 5; k++) b.sphere(g, x + Math.cos(k * 1.257) * 0.048, y, z + Math.sin(k * 1.257) * 0.048, 0.036, k === 2 ? "#ffe08a" : i % 2 ? "#f0899a" : "#f7a9a2", 0.6); b.sphere(g, x, y - 0.01, z, 0.025, "#b8405a"); }),

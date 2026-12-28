@@ -10,6 +10,14 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## 1.ª tanda tras la 0.99: naturaleza de Chile (pedido del 28-12-2026)
+- [x] (0.100) Más fauna chilena: 13 especies nuevas (42 en total) en Centro, Laboratorio, Playa y Represa, que no tenían ninguna.
+- [x] (0.100) Más flora chilena: canelo, arrayán, maqui, nalca, chilco, copihue y capachito, con ficha y letrero.
+- [ ] Rehacer con el mismo detalle los árboles nativos anteriores, y acercar la cámara al leer un letrero.
+- [x] (0.100) La cordillera, al este: modelada de nuevo, más alta que los árboles, con la luz de la hora; también en el bosque antiguo, y dibujada en el borde este de todos los planos.
+- [ ] En la vista normal, desde arriba, la cámara mira al oeste y hacia el suelo: la cordillera solo se ve en primera o tercera persona, con la cámara de fotos y en los planos. Decidir si esa vista debe cambiar.
+- [ ] Ver a mano en el iPad la fauna, la flora y la cordillera dentro de los mapas (miradas en láminas, no jugando).
+
 ## 0.96: pies en cuestas y Restaurante (pedido del 27-12-2026)
 - [x] Los pies se apoyan en cuestas y escalones (jugador y vecinos)
 - [x] Restaurante: cocineros con oficio, platos excelentes, comedor vivo
@@ -25,7 +33,8 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 - [x] Opción de moverse solo tocando la pantalla, sin joystick.
 - [x] Más señalización hacia el Metro y hacia las paradas de buses, como una ciudad real interconectada.
 - [x] (0.98) Hacer más geniales todos los minijuegos.
-- [ ] Animaciones: más cuidadas y mejores.
+- [x] (0.99) Animaciones: inclinarse al girar, pasitos al rotar, descansar el peso, gestos con rebote y faena propia por oficio con su herramienta.
+- [ ] (0.99) Ver a mano, que solo se han probado con pruebas unitarias: las faenas de los vecinos, las tomas falsas de las escenas finales y el gag que cruza la foto de grupo.
 
 ## 0.95: juegos planos y decorar la casa (pedido del 27-12-2026)
 - [x] Repasar en imagen los juegos de pantalla plana y corregir lo que se vea mal
@@ -364,7 +373,7 @@ Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situ
 - [x] 0.87 Gags que ocurren solos entre vecinos, al fondo, sin parar el juego.
 - [x] 0.87 Gag en la entrada al Edificio X: a veces la puerta tarda y hay choque.
 - [x] (0.98) Gags al llegar a cada zona en Metro o bus.
-- [ ] Gags dentro de las escenas finales.
+- [x] (0.99) Gags dentro de las escenas finales: cuatro tomas falsas y alguien que cruza la foto de grupo (`sites/bloopers.ts`).
 - [x] 0.87 Al esperar, el personaje se entretiene con ocurrencias.
 - [x] 0.88 Chistes ocasionales al fallar y al insistir con lo mismo.
 
@@ -469,7 +478,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] (0.84) Alguien atiende cada puesto: se interactúa hablando con esa persona.
 - [x] (0.84) Movimiento suave de cámara al hablar, para ver bien a quien habla y lo que se come o se hace.
 - [x] (0.84) Comer: la comida no se ve. Encontrar la causa y arreglarlo.
-- [ ] (0.84: comer, servir y gestos de agacharse, abrir, mirar, saludar y usar; faltan las faenas propias) Animaciones mejores y más claras en todas las acciones.
+- [x] (0.84: comer, servir y gestos de agacharse, abrir, mirar, saludar y usar; 0.99: faenas propias) Animaciones mejores y más claras en todas las acciones.
 - [x] (0.84) Listas de opciones en vertical, a la derecha, cuando son muchas (canciones del piano y demás).
 - [x] (0.84) Canciones propias inspiradas en el periodo clásico de Final Fantasy, Pokémon, Sonic y Mega Man (originales, sin copiar melodías).
 - [ ] Seguir poblando de elementos.
@@ -485,7 +494,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] (0.83) Cámara inicial más cerca: que se vea una habitación completa a la vez.
 - [x] (0.83) HUD translúcido por defecto, con opacidad ajustable.
 - [x] (0.83) Más opciones para mover y dimensionar elementos del HUD (sobre todo en iPad).
-- [ ] (0.83: pausa, mochila, ajustes y pruebas; falta la lista vertical de opciones) Menús más completos, intuitivos y fáciles de navegar.
+- [x] (0.83: pausa, mochila, ajustes y pruebas; 0.87: lista vertical de opciones) Menús más completos, intuitivos y fáciles de navegar.
 - [x] (0.83) Mochila con tarjetas, bonita y ordenada.
 - [x] (0.83) Menú de depuración ordenado por secciones.
 
@@ -494,7 +503,7 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [x] (0.83) Mármol y paredes elegantes con decorados (molduras, zócalos, veta).
 - [x] (0.83) Lo que no es rústico ni elegante, plano.
 - [x] (0.83) Papel tapiz como opción en las paredes.
-- [ ] (0.83: separación automática por elemento; medido Forestal 22→0 y Laboratorio 3→0; faltan Centro, Gasolinera y un camión de la Fundidora) Elementos gráficos que se solapan y parpadean: encontrarlos en todos los mapas y separarlos.
+- [x] (0.99: medidos nueve mapas, 0 entre muebles; parpadeaban citycar, sedán, colectivo y camión, ya separados; `tests/vehicles.test.ts`) Elementos gráficos que se solapan y parpadean: encontrarlos en todos los mapas y separarlos.
 - [x] (ya estaba: boca en [12,8; 13,4], comprobada con captura) Metro en el Laboratorio, para llegar desde el Centro y los demás mapas.
 - [x] Interconectar las zonas entre sí (Metro, bus y caminos).
 - [ ] (0.83: arranque de 39 a 20 s en desarrollo) Juego optimizado y profesional: medir y aligerar.

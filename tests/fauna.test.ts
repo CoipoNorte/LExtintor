@@ -15,7 +15,7 @@ import { generateAncientLevel, wildReach } from "../src/game/wildPlaces";
 
 const PLACES: Array<[ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>]> = [
   ["forest", ["camp", "meadow"], () => generateScenarioLevel("forest")], ["forest", ["ancient"], generateAncientLevel],
-  ...(["gasolinera", "cocina", "servidores", "fundidora"] as const).map((id): [ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>] => [id, [id], () => generateScenarioLevel(id)]),
+  ...(["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"] as const).map((id): [ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>] => [id, [id], () => generateScenarioLevel(id)]),
 ];
 describe.each(PLACES)("fauna de %s %s", (scenario, places, make) => {
   const level = make();

@@ -1,6 +1,6 @@
 import type { Bottle, Dress, Hat } from "./wardrobe";
 import { Face, LOOKS } from "./faces";
-import { Weight } from "./juice";
+import { Poise, Weight } from "./juice";
 import * as THREE from "three";
 import { loosen, reach, stretchy } from "./grip";
 import { RELIEF_GLSL } from "./look/relief";
@@ -35,7 +35,7 @@ export interface RatRig {
   /** Intensidad del paso suavizada (0 quieto, 1 corriendo). */
   gait: number;
   /** Cara pintada (atlas de expresiones) y peso. */
-  face: Face; weight: Weight;
+  face: Face; weight: Weight; poise: Poise;
   /** Postura actual de los brazos, que persigue a la que pide cada estado. */
   armPose: { x: number; y: number; z: number; lift: number; left: number; leftOut: number };
   nozzleTip: THREE.Object3D;
@@ -809,7 +809,7 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
     gear: (on) => { gear.visible = nozzle.visible = on; },
     marker,
     gait: 0,
-    face: painted, weight: new Weight(),
+    face: painted, weight: new Weight(), poise: new Poise(),
     armPose: { x: 0.14, y: 0, z: 0, lift: 0.42, left: -0.1, leftOut: 0 },
     walkPhase: 0,
     blinkTimer: 2,
@@ -988,6 +988,7 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
     for (const side of [1, -1]) reach(side > 0 ? rig.arm : rig.armL, rig.paws[side > 0 ? 0 : 1], side, at.set(side * 0.07, y - 0.045 + nib * side, z + 0.03));
   }
   if (!pose.sit && !pose.eating) rig.weight.update(rig, w, dt);
+  rig.poise.update(rig, w, !pose.sit && !pose.eating && !pose.dancing && !pose.cheer && !pose.asleep && !pose.spraying && !pose.heat, dt);
   const markerMat = rig.marker.material as THREE.MeshBasicMaterial;
   markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;
   rig.marker.scale.setScalar(1 + Math.sin(t * 3) * 0.04);

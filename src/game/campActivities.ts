@@ -204,7 +204,7 @@ export class CampLife {
   /** Altura del personaje sobre el suelo (torres, bancos y canoa). */
   lift = 0;
   /** Cámara propia de las vistas en primera persona. */
-  readonly eye = new THREE.PerspectiveCamera(38, 1, 0.12, 170);
+  readonly eye = new THREE.PerspectiveCamera(38, 1, 0.12, 240);
   /** Fogatas encendidas y lo que les queda si nadie las atiende. */
   private lit = new Map<string, number>();
   /** A quién le toca andar o saltar al asiento, y qué viene después. */

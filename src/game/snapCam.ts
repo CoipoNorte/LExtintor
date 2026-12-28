@@ -7,7 +7,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** La Polaroid de la mochila: mira desde los ojos de quien juega o, dada la vuelta, le hace un retrato. */
 export class SnapCam {
-  readonly eye = new THREE.PerspectiveCamera(50, 1, 0.08, 190);
+  readonly eye = new THREE.PerspectiveCamera(50, 1, 0.08, 240);
   yaw: number;
   pitch = 0.04;
   zoom = 1;

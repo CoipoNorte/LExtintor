@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../builder";
-import { mergeSolid } from "../mergeSolid";
+import { mergeSolid, settleFaces } from "../mergeSolid";
 
 /** Vehículos que circulan. Todos miran a +x y pisan el suelo en y = 0. */
 export type VehicleKind = "city" | "sedan" | "suv" | "pickup" | "colectivo" | "van" | "micro" | "truck";
@@ -106,6 +106,8 @@ export function vehicleGeometry(b: Builder, kind: VehicleKind, paint: string): T
   g.updateMatrixWorld(true);
   const parts: THREE.Mesh[] = [];
   g.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+  // Llantas, manillas y zócalos a ras de la chapa: cada cual en su plano.
+  settleFaces(parts);
   const made = mergeSolid(parts)!;
   known.set(key, made);
   return made;

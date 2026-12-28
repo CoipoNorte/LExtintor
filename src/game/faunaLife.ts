@@ -21,14 +21,14 @@ export const HABITATS: Record<FaunaPlace, FaunaId[]> = {
   cocina: ["culpeo", "zorrillo", "lechuza"],
   servidores: ["condor", "andino", "chinchilla", "puma"],
   fundidora: ["lobo", "elefante", "pinguino", "chungungo"],
-  centro: [], laboratorio: [], playa: [], represa: [], reserva: ["pudu", "monito", "condor", "puma"],
+  centro: ["queltehue", "loica", "tiuque"], laboratorio: ["choroy", "picaflor", "lagartija"], playa: ["pelicano", "pilpilen", "jaiba"], represa: ["guanaco", "vizcacha", "flamenco", "garza"], reserva: ["pudu", "monito", "condor", "puma"],
 };
 const PLACE_NAMES: Record<FaunaPlace, string> = {
   camp: "el Forestal", meadow: "la Pradera del Forestal", ancient: "el bosque antiguo", gasolinera: "los alrededores de la Gasolinera",
   cocina: "los alrededores de la Cocina", servidores: "los alrededores del Centro de datos", fundidora: "los alrededores de la Fundidora", centro: "el centro", laboratorio: "los alrededores del Laboratorio", playa: "la playa", represa: "el cajón del Puelche", reserva: "la Reserva de Araucarias",
 };
 /** A estos les gusta tener el agua a un paso. */
-const SHORE = new Set<FaunaId>(["martin", "coipo", "lobo", "elefante", "pinguino", "rana"]);
+const SHORE = new Set<FaunaId>(["martin", "coipo", "lobo", "elefante", "pinguino", "rana", "flamenco", "garza"]);
 
 export interface FaunaSpot { id: FaunaId; x: number; z: number; /** Los que nadan: radio de su vuelta. */ swim?: number }
 export interface FaunaGround {

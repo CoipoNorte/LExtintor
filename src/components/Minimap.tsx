@@ -52,6 +52,17 @@ const Ground = memo(function Ground({ level, k, H }: { level: LevelInfo; k: numb
   );
 });
 
+/** La cordillera, dibujada siempre en el borde del este: así se sabe hacia dónde queda. */
+function AndesEdge({ y, up }: { y: number; up: boolean }) {
+  const peaks = [0, 17, 31, 48, 62, 81, 97, 113, 131, 146, 165, 181, 200], tall = [5, 9, 6, 11, 7, 12, 8, 11, 6, 10, 7, 9, 5], s = up ? 1 : -1;
+  return (
+    <g aria-hidden="true">
+      <path d={`M0 ${y}${peaks.map((x, i) => `${i ? `L${(peaks[i - 1] + x) / 2} ${y + s * 2.6}` : ""}L${x} ${y + s * tall[i]}`).join("")}L200 ${y}Z`} fill="#8b93a3" stroke={INK} strokeWidth="0.5" strokeLinejoin="round" />
+      {peaks.slice(1, -1).map((x, i) => { const h = tall[i + 1], tip = y + s * h; return <path key={x} d={`M${x} ${tip}l${-h * 0.32} ${-s * h * 0.34}l${h * 0.2} ${s * h * 0.09}l${h * 0.13} ${-s * h * 0.12}l${h * 0.13} ${s * h * 0.12}l${h * 0.18} ${-s * h * 0.09}Z`} fill="#fffdf8" />; })}
+    </g>
+  );
+}
+
 /**
  * Plano del piso. En pequeño solo enseña lo urgente (fuego, conejos, escalera, tú y
  * los extintores); ampliado añade nombres de sala y muebles.
@@ -116,6 +127,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
     <svg viewBox={view ? `${view.x - view.w / 2} ${view.y - view.h / 2} ${view.w} ${view.h}` : slide === null ? `-4 -4 ${W + 8} ${H + 8}` : `-4 ${slide - 4} ${W + 8} ${tall + 8}`} className={view ? "block h-full w-full" : "block h-auto w-full"} role="img" aria-label="Plano de la planta">
       <rect x="-3" y="-3" width={W + 6} height={H + 6} rx="8" fill="#fbf3e0" className="map-paper" />
       {outdoors && level && <Ground level={level} k={k} H={H} />}
+      {outdoors && level?.plan && (() => { const top = level.plan.edges[0] !== "Mar", from = view || slide === null ? 0 : slide, to = view || slide === null ? H : slide + tall; return <AndesEdge y={top ? from : to} up={top} />; })()}
       {outdoors && view && level?.plan && level.plan.edges.map((name, i) => <text key={name} x={W / 2} y={i ? H + 5 + 16 * dot : -5 - 7 * dot} textAnchor="middle" fontSize={15 * dot} fontWeight="800" letterSpacing={1.5 * dot} fill="#fffaf0" stroke={name === "Mar" ? "#3f8fae" : "#6a6656"} strokeWidth={4 * dot} strokeLinejoin="round" paintOrder="stroke">{i ? "↓" : "↑"} {name}</text>)}
       {!outdoors && level?.rooms.filter((room) => !room.hall).map((room) => (
         <rect key={room.id} x={X(room.x0) + 0.8} y={Y(room.z0) + 0.8} width={(room.x1 - room.x0) * k - 1.6} height={(room.z1 - room.z0) * k - 1.6} rx="3"

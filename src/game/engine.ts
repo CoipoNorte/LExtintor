@@ -75,7 +75,9 @@ import { SiteLife, type LoungePose } from "./sites/siteLife";
 import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
 import { Incidents, INCIDENTS, ROOM_INCIDENTS } from "./sites/incidents";
-import { GAGS, GagShow } from "./gags";
+import { type Gag, GAGS, GagShow } from "./gags";
+import { blooperAt } from "./sites/bloopers";
+import { Trade, tradeOf } from "./trades";
 import { AFTER_LOSS, Blaze, Brigade, GATE_Z, WHILE_CLOSED } from "./sites/reserveBlaze";
 import { BEACH_CREW, HEALED_LINES, Patients, SPILL_ARRIVAL, SPILL_CARE, SPILL_CARE_KEY, SPILL_LINES, SPILL_NEWS, SPILL_OVER, SpillClock, stainOf } from "./sites/spill";
 import { WIND_QUIZ, WIND_STOPS, WindBook } from "./sites/windFarm";
@@ -530,6 +532,8 @@ interface GameNpc {
   lantern?: THREE.Group;
   /** Gestos y manías, y el recado que tenga entre manos. */
   habit?: Habit;
+  /** Faena de su oficio, si la tiene. */
+  trade?: Trade | null;
   /** Vecino que va y viene, y que acompaña si se le pide. */
   roams?: boolean;
   errand?: Errand | null;
@@ -883,7 +887,7 @@ export class GameEngine {
     const turned = this.night !== this.day.night;
     this.night = this.day.night;
     this.applyLight();
-    if (turned && this.andes) dimAndes(this.andes.group, this.night);
+    if (this.andes && (turned || this.andes.group.visible)) dimAndes(this.andes.group, this.night, this.day.light.low);
   }
   private hemiLight!: THREE.HemisphereLight;
   private ambientLight!: THREE.AmbientLight;
@@ -4366,6 +4370,15 @@ export class GameEngine {
   private gagWait = 45;
   private gagDeck: number[] = [];
   private gagSigns: Array<HTMLElement | null> = [];
+  /** Signo mudo sobre la cabeza de alguien. */
+  private gagSign(i: number, text: string | null, sx: number, sy: number, sz: number) {
+    let el = this.gagSigns[i];
+    if (!text) { el?.remove(); this.gagSigns[i] = null; return; }
+    if (!el) { el = document.createElement("div"); el.className = "npc-emote is-surprise"; el.setAttribute("aria-hidden", "true"); el.append(document.createElement("b")); this.overlay.appendChild(el); this.gagSigns[i] = el; }
+    if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
+    const p = this.project(sx, sy, sz);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+  }
   private updateGag(dt: number) {
     if (this.gag) {
       if (this.scenarioWaveActive || !this.gag.update(dt, this.simTime)) { this.gag.dispose(); this.gag = null; this.gagWait = 70 + Math.random() * 60; }
@@ -4388,23 +4401,19 @@ export class GameEngine {
       if (!clear) continue;
       if (!this.gagDeck.length) this.gagDeck = GAGS.map((_, i) => i).sort(() => Math.random() - 0.5);
       const gag = GAGS.find((g) => g.id === id) ?? GAGS[this.gagDeck.pop()!];
-      this.gag?.dispose();
-      this.gag = new GagShow({
-        group: this.actorsGroup, builder: this.builder, mobile: this.mobile,
-        sign: (i, text, sx, sy, sz) => {
-          let el = this.gagSigns[i];
-          if (!text) { el?.remove(); this.gagSigns[i] = null; return; }
-          if (!el) { el = document.createElement("div"); el.className = "npc-emote is-surprise"; el.setAttribute("aria-hidden", "true"); el.append(document.createElement("b")); this.overlay.appendChild(el); this.gagSigns[i] = el; }
-          if (el.firstElementChild!.textContent !== text) el.firstElementChild!.textContent = text;
-          const p = this.project(sx, sy, sz);
-          el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-        },
-        sound: (name, sx, sz) => { const heard = this.hearing(sx, sz, 12); if (heard > 0) audio.sfx(name, 0.55 * heard); },
-        puff: (sx, sz) => { for (let i = 0; i < 8; i++) this.puffs.spawn(sx, 0.2, sz, rand(-1.4, 1.4), rand(0.4, 1.2), rand(-1.4, 1.4), 0.6, 0xe8dcc6, 0.12, 0.4, 0.55); },
-      }, gag, { x, z, angle }, back);
+      this.playGag(gag, { x, z, angle }, back);
       return true;
     }
     return false;
+  }
+  private playGag(gag: Gag, at: { x: number; z: number; angle: number }, back: number) {
+    this.gag?.dispose();
+    this.gag = new GagShow({
+      group: this.actorsGroup, builder: this.builder, mobile: this.mobile,
+      sign: (i, text, sx, sy, sz) => this.gagSign(i, text, sx, sy, sz),
+      sound: (name, sx, sz) => { const heard = this.hearing(sx, sz, 12); if (heard > 0) audio.sfx(name, 0.55 * heard); },
+      puff: (sx, sz) => { for (let i = 0; i < 8; i++) this.puffs.spawn(sx, 0.2, sz, rand(-1.4, 1.4), rand(0.4, 1.2), rand(-1.4, 1.4), 0.6, 0xe8dcc6, 0.12, 0.4, 0.55); },
+    }, gag, at, back);
   }
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   private incidents: Incidents | null = null;
@@ -4656,6 +4665,7 @@ export class GameEngine {
     const { cast, flight } = this;
     if (!cast || !(flight instanceof Ending)) return;
     const { chapter } = flight;
+    this.endBloopers();
     for (const npc of cast.marks.keys()) Object.assign(npc, cast.was.get(npc));
     cast.marks.clear();
     const lead = this.npcs.find((n) => n.name === chapter.who);
@@ -4674,6 +4684,30 @@ export class GameEngine {
     // El cielo de fondo se rehace con la luz nueva.
     this.setHorizon(false);
   }
+  /** Todo el mundo de pie y sin signos: la toma falsa se acabó. */
+  private endBloopers() {
+    this.gag?.dispose(); this.gag = null;
+    this.gagSign(0, null, 0, 0, 0); this.gagSign(1, null, 0, 0, 0);
+    this.rig.root.rotation.x = 0;
+    for (const npc of this.cast?.marks.keys() ?? []) npc.rig.root.rotation.x = 0;
+  }
+  /** Lo que sale mal mientras se celebra: a quien juega (0) o a quien lo pidió (1). */
+  private bloop(who: 0 | 1) {
+    const { flight } = this;
+    if (!(flight instanceof Ending) || !this.cast || flight.chapter.crowd) return null;
+    return blooperAt(flight.step)[who ? "giver" : "hero"](flight.time);
+  }
+  private poseBlooper(who: 0 | 1, rig: { root: THREE.Object3D; body: THREE.Object3D }, facing: number) {
+    const act = this.bloop(who), { root } = rig;
+    if (!act) return;
+    root.rotation.order = "YXZ";
+    root.rotation.x = -act.flat * 1.45;
+    // Valores absolutos: el giro y la altura de siempre van con retraso y los arrastrarían.
+    root.rotation.y = facing + act.spin;
+    root.position.y = this.floorAt(root.position.x, root.position.z) + act.hop + act.flat * 0.16;
+    rig.body.rotation.x += act.lean;
+    this.gagSign(who, act.sign, root.position.x, root.position.y + 1.55 - act.flat * 0.9, root.position.z);
+  }
   /** Un toque pasa al capítulo siguiente. */
   nextScene() {
     if (!(this.flight instanceof Ending) || this.flight.time < 0.5) return;
@@ -4688,7 +4722,14 @@ export class GameEngine {
     const { chapter } = ending;
     // Primero se mira; luego se celebra.
     const at = (s: number) => time < s && ending.time >= s;
-    if (ending.time > 1.3) this.cheer = Math.max(this.cheer, 0.2);
+    // En plena foto de grupo, alguien cruza por delante con lo suyo.
+    if (chapter.crowd && at(0.6)) {
+      const { x, z } = chapter.at, lane = [2.3, 1.9, 2.8].map((d) => z + d).find((lz) => [-4, -2, 0, 2, 4].every((s) => !this.blocked(x + s, lz, 0.4)));
+      const brief = GAGS.filter((g) => g.span <= 10);
+      if (lane !== undefined) this.playGag(brief[Math.floor(Math.random() * brief.length)], { x, z: lane, angle: Math.PI / 2 }, 0);
+    }
+    if (this.gag && !this.gag.update(dt, this.simTime)) { this.gag.dispose(); this.gag = null; }
+    if (ending.time > 1.3 && !this.bloop(0)?.still) this.cheer = Math.max(this.cheer, 0.2);
     if (at(1.3)) this.burstConfetti(chapter.at.x, 0.6, chapter.at.z, chapter.crowd ? 40 : 14);
     if (chapter.crowd) for (const [s, side] of [[3, -3], [4.6, 3], [6.4, 0]] as const) if (at(s)) this.burstConfetti(chapter.at.x + side, 1.6, chapter.at.z - 1.5, 34);
   }
@@ -4696,6 +4737,7 @@ export class GameEngine {
   private closeEnding() {
     const { cast } = this;
     if (!cast) return;
+    this.endBloopers();
     this.cast = null;
     for (const [npc, was] of cast.was) { Object.assign(npc, was); npc.vx = npc.vz = 0; }
     Object.assign(this.player, cast.hero);
@@ -4889,8 +4931,11 @@ export class GameEngine {
     if (!now) { this.actor?.rest(); return; }
     this.actor ??= new ActionPlayer(this.builder);
     const effect = this.actor.pose(rig, now.verb, now.time, now.span, t, dt);
-    if (!effect) return;
-    const { x, z, facing } = this.player, [ax, az] = [x + Math.sin(facing) * 0.45, z + Math.cos(facing) * 0.45], y = this.floorAt(x, z);
+    if (effect) this.workFx(effect, this.player.x, this.player.z, this.player.facing);
+  }
+  /** Lo que suelta una faena: gotas, vapor, polvo o un destello. */
+  private workFx(effect: "dust" | "drops" | "spark" | "steam" | "leaf", x: number, z: number, facing: number) {
+    const [ax, az] = [x + Math.sin(facing) * 0.45, z + Math.cos(facing) * 0.45], y = this.floorAt(x, z);
     if (effect === "drops") this.water.spawn(ax + rand(-0.06, 0.06), y + 0.6, az + rand(-0.06, 0.06), Math.sin(facing) * 0.3, -0.4, Math.cos(facing) * 0.3, 0.6, 0xaee4f5, 0.06, 0.05, 1);
     else if (effect === "steam") this.puffs.spawn(ax, y + 0.75, az, rand(-0.06, 0.06), 0.4, rand(-0.06, 0.06), 0.9, 0xffffff, 0.06, 0.18, 0.4);
     else if (effect === "dust") for (let i = 0; i < 3; i++) this.puffs.spawn(ax + rand(-0.14, 0.14), y + 0.08, az + rand(-0.14, 0.14), rand(-0.4, 0.4), rand(0.2, 0.6), rand(-0.4, 0.4), 0.55, 0xcbb89e, 0.07, 0.22, 0.45);
@@ -8212,8 +8257,8 @@ export class GameEngine {
   }
   private project(x: number, y: number, z: number) {
     y += liftAt(x, z);
-    if (this.chasing) {
-      const { eye } = this.viewCam;
+    if (this.chasing || this.flight instanceof Ending) {
+      const { eye } = this.flight instanceof Ending ? this.flight : this.viewCam;
       this.tmpV.set(x, y, z).applyMatrix4(eye.matrixWorldInverse);
       // Lo que queda a la espalda se señala por abajo, a su lado.
       if (this.tmpV.z > -0.2) return { x: this.viewW * (this.tmpV.x < 0 ? -1 : 2), y: this.viewH * 2 };
@@ -10272,8 +10317,8 @@ export class GameEngine {
     this.scene.add(this.horizon);
     // La cordillera, siempre al oriente. En el cajón del Puelche ya está encima.
     if (!this.andes) this.scene.add((this.andes = buildAndes(true, 1)).group);
-    this.andes.group.visible = !lab && !this.sky && !this.level.relief && !!this.scenarioId;
-    dimAndes(this.andes.group, this.night);
+    this.andes.group.visible = !lab && !this.level.relief && !!this.scenarioId;
+    dimAndes(this.andes.group, this.sky ? this.sky.night : this.night, this.skyFree ? this.day.light.low : undefined);
   }
 
   private updateMovement(dt: number) {
@@ -10707,6 +10752,7 @@ export class GameEngine {
     const seen = this.dialogueNpc && this.scenarioDialogue ? this.dialogueNpc : this.promptOptions.find((o) => o.id === this.promptChoice) ?? this.promptOptions[0], view = seen && "target" in seen ? { ...seen.target, y: -0.25 } : seen ? { x: seen.x, z: seen.z } : null;
     if (!this.gesture && !this.spraying && !this.meal) this.gaze.update(this.rig.head, this.rig.root.rotation.y, this.player, free || deed || speed > 0.5 || this.cheer > 0 ? null : view, dt, 0.8);
     this.poseGesture(dt, t);
+    this.poseBlooper(0, this.rig, this.player.facing);
     this.updateMeal(dt);
     this.office?.grip(this.rig); this.camp?.grip(this.rig);
     if (this.lounge?.pose === "stretch") {
@@ -10942,13 +10988,15 @@ export class GameEngine {
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
       const duty = this.service?.owns(npc.name) && (!talking || npc.y) ? this.service.act(npc.name) : npc.seat !== undefined ? "sit" as const : undefined;
-      const action = duty ? duty : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const action = duty ? duty : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 && !this.bloop(1)?.still ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 3.4 ? this.player : null, dt);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
       if (this.service?.owns(npc.name) && !(talking && !npc.y)) this.service.pose(npc.name, npc);
       else if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
+      this.workTrade(npc, running && calmHands && speed < 0.1 && !scared && !action && !mark && !isPal && posing === null && !npc.y, t, dt);
+      if (mark && !this.flightCrowd) this.poseBlooper(1, npc.rig, npc.facing);
       if (posing !== null) this.photoCall!.apply(npc, npc.rig, t);
       if (this.surfaces && !npc.y && (ground > 0.01 || this.level.relief)) this.plant(npc.rig);
       // Pasos: suenan al pisar, flojitos y solo si el conejo está al lado.
@@ -11519,6 +11567,21 @@ export class GameEngine {
     });
   }
 
+  private get flightCrowd() { return this.flight instanceof Ending && this.flight.chapter.crowd; }
+  /** Cada quien a su faena mientras no le hablen: solo cerca, que lejos no se ve. */
+  private workTrade(npc: GameNpc, free: boolean, t: number, dt: number) {
+    if (npc.trade === undefined) {
+      const verbs = npc.rig.holding === "none" && npc.seat === undefined && !this.service?.owns(npc.name) ? tradeOf(npc.job) : null;
+      npc.trade = verbs && new Trade(verbs, this.builder);
+    }
+    const { trade, habit } = npc;
+    if (!trade) return;
+    const far = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
+    trade.step(dt, free && far < 14 && !habit?.gesture && !npc.errand && !this.attends(npc));
+    if (habit) habit.working = !!trade.verb;
+    const effect = trade.pose(npc.rig, t + npc.seed * 20, dt);
+    if (effect && far < 9) this.workFx(effect, npc.x, npc.z, npc.facing);
+  }
   private updateHabits(dt: number) {
     this.hush -= dt;
     const alarm = this.scenarioWaveActive || this.scenarioTimedOut || !!this.duel || this.fires.length > 0;

@@ -6,7 +6,7 @@ import {
 } from "./critterShapes";
 import { loosen, reach, stretchy } from "./grip";
 import { Face, LOOKS } from "./faces";
-import { Gaze, Weight } from "./juice";
+import { Gaze, Poise, Weight } from "./juice";
 import { carvedDepth, carvedHead, type Carved } from "./look/sculpt";
 import { CREW_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
 
@@ -31,7 +31,7 @@ export interface RabbitRig {
   footR: THREE.Object3D;
   /** Qué ocupa las patas: nada, un objeto en la derecha, algo entre las dos o binoculares. */
   /** Cara pintada (atlas de expresiones), peso y mirada. */
-  face: Face; weight: Weight; gaze: Gaze;
+  face: Face; weight: Weight; poise: Poise; gaze: Gaze;
   /** Boca: solo se ve al hablar. */
   mouth: THREE.Mesh;
   /** Cola articulada (zorros), del nacimiento a la punta. */
@@ -805,7 +805,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     toon.dispose();
     shadowMat.dispose();
   };
-  return { root, body, head: headTurn, tongue, ears, earL, earR, eyes, armL, armR, footL, footR, holding, mouth, face, weight: new Weight(), gaze: new Gaze(), tail, fine,
+  return { root, body, head: headTurn, tongue, ears, earL, earR, eyes, armL, armR, footL, footR, holding, mouth, face, weight: new Weight(), poise: new Poise(), gaze: new Gaze(), tail, fine,
     gait: 0, phase: 0, pose: [...restArm(holding, -1), ...restArm(holding, 1)], look: l, dispose };
 }
 
@@ -944,4 +944,5 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   rig.earR.rotation.z = -dropR * (spread + Math.sin(t * 3.1 + 1) * 0.06 + (panicked ? Math.sin(t * 15 + 1.3) * 0.12 : 0));
   rig.ears.rotation.x = drop * (panicked ? -0.18 : -0.06 - 0.32 * g - 0.12 * dance + flop * 0.6);
   if (action !== "sit") rig.weight.update(rig, g, dt);
+  rig.poise.update(rig, g, (!action || action === "talk") && !panicked && dance < 0.1, dt);
 }

@@ -7,7 +7,8 @@ import { DARK, PINK, type V3, box, capsule, dot, ear3, merge, muzzle, piece, rin
  * alas) se mueven en `poseFauna`.
  */
 export type FaunaId = "choique" | "coipo" | "chinchilla" | "llama" | "lobo" | "andino" | "chilla" | "condor" | "pinguino" | "chungungo" | "degu" | "culpeo" | "aguila"
-  | "puma" | "lechuza" | "quique" | "carpintero" | "colocolo" | "rana" | "zorrillo" | "guina" | "huillin" | "martin" | "monito" | "pudu" | "darwin" | "cisne" | "huemul" | "elefante";
+  | "puma" | "lechuza" | "quique" | "carpintero" | "colocolo" | "rana" | "zorrillo" | "guina" | "huillin" | "martin" | "monito" | "pudu" | "darwin" | "cisne" | "huemul" | "elefante"
+  | "queltehue" | "loica" | "tiuque" | "choroy" | "picaflor" | "lagartija" | "pelicano" | "pilpilen" | "jaiba" | "guanaco" | "vizcacha" | "flamenco" | "garza";
 /** Pasea, se queda en su sitio, está posado en alto, nada o descansa tumbado. */
 export type FaunaMode = "walk" | "perch" | "swim" | "rest";
 type Bone = "body" | "head" | "tail" | "l0" | "l1" | "l2" | "l3" | "w0" | "w1";
@@ -327,6 +328,62 @@ export const FAUNA: readonly FaunaKind[] = [
     sculpt: (k) => { const r = seal(k, { fur: "#7a5236", belly: "#a87a50", flipper: "#4a3428", size: 0.95, fat: 1, head: 0.2 }); k.add("body", sphere, "#94663f", [0, 0.6, 0.55], [0.25, 0.25, 0.21]); k.add("head", sphere, "#94663f", [0, r * 0.2, -r * 0.35], [r * 1.25, r * 1.2, r * 0.95]); for (const s of [-1, 1]) k.add("head", spike, "#4a3428", [s * r * 0.95, r * 0.55, r * 0.15], [0.02, 0.07, 0.018], [0, 0, -s * 2.2]); k.add("head", dot, "#241b1a", [0, r * 0.22, r * 1.46], [r * 0.24, r * 0.17, r * 0.14]); } },
   { id: "elefante", name: "Elefante marino", latin: "Mirounga leonina", mode: "rest", room: 1, pace: 0, fact: "La foca más grande del mundo: un macho pesa como dos camionetas. Bucea a más de mil metros y luego duerme. Mucho.",
     sculpt: (k) => { const r = seal(k, { fur: "#8d7b6c", belly: "#b5a08c", flipper: "#5f5148", size: 1.35, fat: 1.2, head: 0.23 }); k.add("head", capsule, "#9c8876", [0, r * 0.38, r * 1.25], [r * 0.4, r * 0.34, r * 0.38], [1.05, 0, 0]); k.add("head", sphere, "#a8937f", [0, -r * 0.02, r * 1.75], [r * 0.4, r * 0.46, r * 0.34]); for (const s of [-1, 1]) k.add("head", dot, "#3a2f2a", [s * r * 0.17, -r * 0.18, r * 2.05], [r * 0.08, r * 0.07, r * 0.05]); for (const z of [0.55, 0.68]) k.add("body", ring, "#7d6c5e", [0, 0.72, z], [0.29, 0.28, 0.12], [-0.5, 0, 0]); } },
+  { id: "queltehue", name: "Queltehue", latin: "Vanellus chilensis", mode: "walk", room: 0.3, pace: 0.9, herd: 2, fact: "El guardia de la plaza: si alguien se acerca a su nido, en pleno pasto, avisa a gritos a todo el barrio. De noche también.",
+    sculpt: (k) => { const { r, y } = bird(k, { coat: "#8b8177", chest: "#fbf7ee", wing: "#7f776d", legs: "#c9524a", beak: "#d9605a", head: "#8f8d90", leg: 0.24, body: [0.105, 0.11, 0.17], pitch: 0.15, neck: [0.1, 0.25, 0.05, "#77757a"], headSize: 0.072, bill: [0.02, 0.08], tail: [0.12, 0.055, "#26232a"], eye: "#c9382f" }); k.add("body", sphere, "#1f1c22", [0, y + 0.02, 0.105], [0.084, 0.085, 0.075]); k.add("head", sphere, "#1f1c22", [0, r * 0.2, r * 0.82], [r * 0.52, r * 0.6, r * 0.42]); k.add("head", capsule, "#1f1c22", [0, r * 0.98, -r * 1.3], [0.008, 0.026, 0.008], [-1.4, 0, 0]); for (const s of [-1, 1]) k.add("body", sphere, "#6f8f7c", [s * 0.09, y + 0.06, 0.02], [0.03, 0.03, 0.06]); } },
+  { id: "loica", name: "Loica", latin: "Leistes loyca", mode: "perch", room: 0.28, pace: 0, fact: "Lleva el pecho rojo como un corazón a la vista. Canta desde lo más alto del cerco para que se sepa que el campo es suyo.",
+    sculpt: (k) => { post(k, 0.95, 0.085, "#8a7058"); raise(k, 0.94, 0, () => { const { r, y } = bird(k, { coat: "#6a5546", chest: "#d8352b", wing: "#5b483b", legs: "#8a7864", beak: "#8d8a84", head: "#5b483b", leg: 0.06, body: [0.095, 0.11, 0.145], pitch: 0.6, neck: [0.05, 0.3, 0.06, "#d8352b"], headSize: 0.075, bill: [0.018, 0.1], tail: [0.12, 0.05, "#4b3a30"] }); for (const s of [-1, 1]) { k.add("head", capsule, "#fbf3e4", [s * r * 0.6, r * 0.88, r * 0.5], [0.009, 0.026, 0.009], [Math.PI / 2 - 0.3, 0, s * 0.3]); k.add("head", dot, "#d8352b", [s * r * 0.4, r * 0.62, r * 0.98], [0.014, 0.011, 0.01]); } k.add("body", sphere, "#4b3a30", [0, y + 0.03, -0.045], [0.07, 0.075, 0.09], [-0.6, 0, 0]); }); } },
+  { id: "tiuque", name: "Tiuque", latin: "Daptrius chimango", mode: "perch", room: 0.32, pace: 0, fact: "Come de todo y aprende rápido: sigue al arado, revisa la basura y vigila el almuerzo. Por eso la basura se deja bien cerrada.",
+    sculpt: (k) => { post(k, 1.05, 0.095); raise(k, 1.04, 0, () => { const { r, y } = bird(k, { coat: "#8a6748", chest: "#c09a70", wing: "#73543a", legs: "#a9b0a6", beak: "#e8dcc0", head: "#a07c58", leg: 0.08, body: [0.125, 0.155, 0.165], pitch: 0.85, neck: [0.05, 0.3, 0.08, "#a07c58"], headSize: 0.09, bill: [0.028, 0.075, 0.6], tail: [0.18, 0.07, "#d8bf98"] }); k.add("head", dot, "#e59a8c", [0, r * 0.34, r * 1.12], [0.024, 0.02, 0.02]); for (let i = 0; i < 9; i++) k.add("body", dot, "#8a6748", [(i % 3 - 1) * 0.05, y - 0.05 + Math.floor(i / 3) * 0.045, 0.15 - Math.abs(i % 3 - 1) * 0.018], [0.02, 0.006, 0.008]); }); } },
+  { id: "choroy", name: "Choroy", latin: "Enicognathus leptorhynchus", mode: "perch", room: 0.32, pace: 0, fact: "Este loro solo vive en Chile. Con su pico largo y fino saca piñones y semillas, y las que se le caen se vuelven bosque.",
+    sculpt: (k) => { post(k, 1.1, 0.1, "#7a6550"); raise(k, 1.09, 0, () => { const { r, y } = bird(k, { coat: "#4f9a44", chest: "#7cb552", wing: "#3f8748", legs: "#7a7470", beak: "#4a4644", head: "#57a34a", leg: 0.04, body: [0.11, 0.155, 0.135], pitch: 0.95, neck: [0.04, 0.2, 0.085], headSize: 0.095, bill: [0.026, 0.115, 0.75], tail: [0.27, 0.05, "#a8433a"] }); k.add("head", sphere, "#c9382f", [0, r * 0.62, r * 0.98], [r * 0.4, r * 0.3, r * 0.24]); k.add("body", sphere, "#b5523f", [0, y - 0.09, 0.1], [0.05, 0.045, 0.04]); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.add(`w${s > 0 ? 1 : 0}` as Bone, sphere, i === 2 ? "#3f78a8" : "#357a40", [s * 0.034, -0.05 - i * 0.045, -0.03 - i * 0.03], [0.012, 0.04, 0.05], [-0.8, 0, 0]); }); } },
+  { id: "picaflor", name: "Picaflor chico", latin: "Sephanoides sephaniodes", mode: "perch", room: 0.24, pace: 0, fact: "Se queda quieto en el aire mientras bebe. Sin él, muchas flores del bosque del sur no darían semilla.",
+    sculpt: (k) => { // Una rama de chilco y él, suspendido delante.
+      k.add("body", capsule, "#7d5d45", [0, 0.42, -0.1], [0.022, 0.21, 0.022], [0.1, 0, 0]); k.add("body", capsule, "#7d5d45", [0, 0.86, 0.02], [0.013, 0.09, 0.013], [1.1, 0, 0]);
+      for (let i = 0; i < 9; i++) k.add("body", sphere, i % 2 ? "#4f8a4a" : "#67a257", [Math.cos(i * 2.4) * 0.11, 0.3 + i * 0.07, -0.08 + Math.sin(i * 2.4) * 0.09], [0.065, 0.014, 0.034], [0.3, i * 2.4, 0.3]);
+      for (const [x, y] of [[0, 0.76], [0.09, 0.66], [-0.1, 0.7]] as const) { k.add("body", spike, "#d8324a", [x, y, 0.1], [0.03, 0.085, 0.03]); k.add("body", sphere, "#7a3f9a", [x, y - 0.045, 0.1], [0.022, 0.026, 0.022]); }
+      raise(k, 0.5, 0.36, () => { const { r } = bird(k, { coat: "#4f8f5a", chest: "#d5d8cc", wing: "#5f6a66", legs: "#3a3634", beak: "#26231f", head: "#5a9a60", leg: 0, body: [0.042, 0.062, 0.05], pitch: 0.95, neck: [0.02, 0.2, 0.03], headSize: 0.042, bill: [0.006, 0.085, -0.05], tail: [0.07, 0.022, "#47654f"] }); k.add("head", sphere, "#e8642c", [0, r * 0.95, r * 0.25], [r * 0.72, r * 0.42, r * 0.75]); });
+      const flip = (parts: THREE.BufferGeometry[]) => parts.forEach((p) => p.rotateY(Math.PI));
+      // De cara a la flor.
+      const at = 0.36; for (const [name, bone] of k.bones) if (name !== "body") { flip(bone.parts); bone.at = [-bone.at[0], bone.at[1], 2 * at - bone.at[2]]; } } },
+  { id: "lagartija", name: "Lagartija esbelta", latin: "Liolaemus tenuis", mode: "rest", room: 0.26, pace: 0, fact: "Azul y amarilla, y solo vive en Chile. Toma sol para entrar en calor. Si la asustan suelta la cola, y luego le crece otra.",
+    sculpt: (k) => {
+      for (const [x, y, z, r] of [[0, 0.1, 0, 0.27], [0.16, 0.06, 0.12, 0.16], [-0.17, 0.07, -0.1, 0.17]] as const) k.add("body", sphere, r > 0.2 ? "#a39c90" : "#8f887d", [x, y, z], [r, r * 0.62, r * 0.85], [0.1, x * 4, 0.05]);
+      const y = 0.29;
+      for (const [z, w, c] of [[0.07, 0.046, "#c9c23f"], [0, 0.05, "#8fb84a"], [-0.075, 0.046, "#3fa39a"], [-0.14, 0.036, "#2f8fb0"]] as const) k.add("body", round, c, [0, y, z], [w, 0.032, 0.062]);
+      for (let i = 0; i < 8; i++) k.add("body", dot, "#2a3330", [(i % 2 ? 1 : -1) * 0.022, y + 0.027, 0.08 - i * 0.032], [0.013, 0.006, 0.007]);
+      k.bone("tail", [0, y - 0.004, -0.18]); for (let i = 0; i < 7; i++) k.add("tail", sphere, i % 2 ? "#2f8fb0" : "#3f7f96", [Math.sin(i * 0.55) * 0.035, -i * 0.007, -i * 0.036], [0.026 - i * 0.0032, 0.022 - i * 0.0026, 0.028]);
+      k.bone("head", [0, y + 0.006, 0.125]); k.add("head", round, "#c2b84a", [0, 0.008, 0.02], [0.036, 0.028, 0.044]); k.add("head", spike, "#c2b84a", [0, 0.002, 0.066], [0.026, 0.05, 0.018], [Math.PI / 2, 0, 0]); eyes(k, 0.028, 0.02, 0.036, 0.011, 0.9);
+      for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, front = i < 2, z = front ? 0.07 : -0.09, c = front ? "#a5b044" : "#3f9a94"; k.add("body", capsule, c, [s * 0.066, y - 0.012, z + (front ? 0.014 : -0.012)], [0.011, 0.02, 0.011], [0, front ? 0.5 * s : -0.5 * s, s * 1.15]); for (const a of [-0.5, 0, 0.5]) k.add("body", capsule, c, [s * 0.098, y - 0.03, z + (front ? 0.03 : -0.02) + a * 0.028], [0.0045, 0.01, 0.0045], [0, 0, s * 1.4]); }
+    } },
+  { id: "pelicano", name: "Pelícano", latin: "Pelecanus thagus", mode: "perch", room: 0.5, pace: 0, fact: "En la bolsa del pico le caben litros de agua con peces. La escurre antes de tragar. Una red botada en el mar puede atraparlo a él.",
+    sculpt: (k) => { post(k, 0.72, 0.17, "#7a6a58"); raise(k, 0.71, 0, () => { const { r, y } = bird(k, { coat: "#6f6a68", chest: "#8b8480", wing: "#a39c94", legs: "#4a4a50", beak: "#e2b45a", head: "#f7edd0", leg: 0.09, body: [0.22, 0.23, 0.31], pitch: 0.5, neck: [0.46, 0.05, 0.062, "#f4ead2"], headSize: 0.095, bill: [0.036, 0.42, 0.62], tail: [0.13, 0.12, "#5a5654"] }); k.add("body", capsule, "#6b4a36", [0, y + 0.3, 0.14], [0.045, 0.1, 0.045], [0.05, 0, 0]);
+      // La bolsa, colgando bajo el pico, y la uña roja de la punta.
+      k.add("head", sphere, "#7f8f9c", [0, -r * 0.95, r * 2.0], [0.027, 0.06, 0.17], [0.66, 0, 0]); k.add("head", dot, "#d9503a", [0, -r * 1.75, r * 4.3], [0.018, 0.02, 0.024]); for (const p of [-0.4, 0, 0.4]) k.add("head", spike, "#f0d98a", [p * 0.05, r * 1.35, -r * 0.6], [0.012, 0.07, 0.012], [-0.9, 0, 0]); }); } },
+  { id: "pilpilen", name: "Pilpilén", latin: "Haematopus palliatus", mode: "walk", room: 0.28, pace: 1, herd: 2, fact: "Pone sus huevos en la arena, sin nido: son iguales a las piedras. Por eso en la playa no entran autos ni perros sueltos.",
+    sculpt: (k) => { const { r } = bird(k, { coat: "#6b5748", chest: "#fbf7ee", wing: "#5c4a3d", legs: "#e6b9a8", beak: "#ee5a2c", head: "#1f1c20", leg: 0.17, body: [0.1, 0.105, 0.165], pitch: 0.1, neck: [0.09, 0.4, 0.058, "#1f1c20"], headSize: 0.075, bill: [0.016, 0.17], tail: [0.09, 0.055, "#1f1c20"], eye: "#f2c23a" }); for (const s of [-1, 1]) k.add("head", ring, "#ee5a2c", [s * r * 0.66, r * 0.56, r * 0.8], [r * 0.25, r * 0.29, r * 0.12], [0, s * 0.9, 0]); } },
+  { id: "jaiba", name: "Jaiba mora", latin: "Homalaspis plana", mode: "walk", room: 0.24, pace: 0.5, herd: 2, fact: "Anda de lado, con el escudo por delante. Se la deja donde está: si es chica o lleva huevos, además, está prohibido sacarla.",
+    sculpt: (k) => {
+      k.add("body", round, "#6a3a6e", [0, 0.115, 0], [0.155, 0.06, 0.105]); k.add("body", sphere, "#d9b9a6", [0, 0.09, 0.005], [0.14, 0.045, 0.094]);
+      for (let i = 0; i < 9; i++) k.add("body", dot, "#8a5590", [Math.cos(i * 2.4) * 0.03 * Math.sqrt(i), 0.166 - i * 0.0022, Math.sin(i * 2.4) * 0.022 * Math.sqrt(i)], [0.013, 0.006, 0.013]);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 3; i++) { const z = -0.06 + i * 0.045; k.add("body", capsule, "#7d4a80", [s * 0.17, 0.115, z - 0.01], [0.013, 0.026, 0.013], [0, 0, s * 1.05]); k.add("body", spike, "#4f2a54", [s * 0.225, 0.05, z - 0.02], [0.012, 0.1, 0.012], [0, 0, Math.PI + s * 0.35]); }
+        const bone = `w${s > 0 ? 1 : 0}` as Bone; k.bone(bone, [s * 0.098, 0.115, 0.07]);
+        k.add(bone, capsule, "#7d4a80", [s * 0.025, 0.012, 0.03], [0.02, 0.024, 0.02], [0.9, 0, -s * 0.5]); k.add(bone, sphere, "#8f5a94", [s * 0.03, 0.05, 0.075], [0.04, 0.05, 0.036]); for (const a of [-1, 1]) k.add(bone, spike, "#2a1a2c", [s * 0.03 + a * 0.017, 0.108, 0.082], [0.013, 0.055, 0.015], [0, 0, a * 0.22]);
+        k.add("body", capsule, "#6a3a6e", [s * 0.035, 0.17, 0.085], [0.008, 0.014, 0.008]); k.add("body", dot, DARK, [s * 0.035, 0.195, 0.087], [0.016, 0.017, 0.015]); k.add("body", dot, "#ffffff", [s * 0.035 + 0.005, 0.202, 0.099], [0.005, 0.005, 0.004]);
+      }
+    } },
+  { id: "guanaco", name: "Guanaco", latin: "Lama guanicoe", mode: "walk", room: 0.6, pace: 0.9, herd: 3, fact: "El abuelo silvestre de la llama. Uno del grupo vigila desde lo alto y relincha si hay peligro. Pisa blando: no rompe el suelo.",
+    sculpt: (k) => { const { r, y } = quad(k, { fur: "#c08a56", belly: "#fbf1de", feet: "#e9d3b0", leg: 0.52, body: [0.22, 0.24, 0.41], thick: 0.052, neck: [0.6, 0.2], neckWidth: 0.09, head: 0.128, snout: [0.066, 0.1, "#7c7470"], ear: ["point", 0.04, 0.17, "#e2c3a4"], tail: [0.15, 0.055, -0.3, "#8a6040"], eye: 1.2 }); k.add("head", round, "#8b827c", [0, r * 0.38, r * 0.36], [r * 0.97, r * 0.86, r * 0.92]); k.add("body", sphere, "#a87444", [0, y + 0.08, -0.04], [0.185, 0.18, 0.37]); k.add("body", sphere, "#fbf1de", [0, y + 0.08, 0.36], [0.085, 0.15, 0.09], [0.2, 0, 0]); eyes(k, r * 0.62, r * 0.55, r * 0.98, r * 0.2); } },
+  { id: "vizcacha", name: "Vizcacha", latin: "Lagidium viscacia", mode: "walk", room: 0.28, pace: 0.8, herd: 2, fact: "Pariente de la chinchilla, con orejas de conejo y cola de resorte. A mediodía se sienta en las rocas con los ojos cerrados, a tomar sol.",
+    sculpt: (k) => { const { r, y } = quad(k, { leg: 0.07, body: [0.13, 0.15, 0.19], thick: 0.036, neck: [0.08, 0.5], neckWidth: 0.09, fur: "#a79d8e", belly: "#efe2c2", feet: "#cbbfa8", head: 0.112, snout: [0.062, 0.035], nose: "#5a4a48", eye: 1.35, ear: ["point", 0.046, 0.23, "#e0beb0", "#4b4440"], tail: [0.36, 0.036, 0.75, "#33291f"] }); k.add("body", capsule, "#4f463e", [0, y + 0.145, -0.03], [0.014, 0.08, 0.01], [Math.PI / 2, 0, 0]); k.add("tail", sphere, "#33291f", [0, 0.31, -0.2], [0.05, 0.055, 0.05]); whiskers(k, r * 0.1, r * 1.15, 0.13, "#3a332e"); } },
+  { id: "flamenco", name: "Flamenco chileno", latin: "Phoenicopterus chilensis", mode: "walk", room: 0.36, pace: 0.45, herd: 3, fact: "Es rosado por lo que come: los bichitos del agua. Filtra con el pico cabeza abajo. Si la minería seca la laguna, se queda sin mesa.",
+    sculpt: (k) => { const { r, y } = bird(k, { coat: "#f3b3ac", chest: "#f7c9c0", wing: "#ee8f8a", legs: "#a9aeb0", beak: "#f4e3d6", head: "#f5bdb4", leg: 0.68, body: [0.14, 0.15, 0.23], pitch: 0.1, neck: [0.2, 0.7, 0.036, "#f3b3ac"], headSize: 0.062, bill: [0.026, 0.075, 0.55], tail: [0.12, 0.07, "#e56a6a"] });
+      for (const i of [0, 1]) k.add(`l${i}` as Bone, sphere, "#e2596a", [0, -0.36, 0], [0.026, 0.032, 0.026]);
+      // Cuello en S: sube de la base y vuelve hacia delante.
+      const head = k.bones.get("head")!, [, hy, hz] = head.at; for (let i = 0; i < 9; i++) { const u = i / 8; k.add("body", sphere, "#f3b3ac", [0, hy + u * 0.4, hz + Math.sin(u * Math.PI) * -0.075 + u * 0.02], [0.034 - u * 0.006, 0.04, 0.034 - u * 0.006]); } head.at = [0, hy + 0.4, hz + 0.02];
+      k.add("head", spike, "#26211f", [0, -r * 0.55, r * 2.0], [0.022, 0.085, 0.02], [Math.PI / 2 + 1.15, 0, 0]); for (const s of [-1, 1]) k.add("body", sphere, "#26211f", [s * 0.05, y - 0.02, -0.24], [0.03, 0.025, 0.07]); } },
+  { id: "garza", name: "Garza cuca", latin: "Ardea cocoi", mode: "walk", room: 0.36, pace: 0.4, fact: "La garza más grande de Chile. Puede pasar media hora quieta en la orilla: paciencia, y de pronto, un solo movimiento.",
+    sculpt: (k) => { const { r } = bird(k, { coat: "#a7b3bd", chest: "#fbfaf4", wing: "#94a3b0", legs: "#5a5650", beak: "#e0b548", head: "#fbfaf4", leg: 0.52, body: [0.13, 0.145, 0.25], pitch: 0.3, neck: [0.5, 0.16, 0.036, "#fbfaf4"], headSize: 0.07, bill: [0.02, 0.2], tail: [0.12, 0.06, "#7f8f9c"], eye: "#f0c23a" }); k.add("head", sphere, "#1f1f26", [0, r * 0.95, r * 0.05], [r * 0.82, r * 0.5, r * 1.05]); for (const s of [-1, 1]) k.add("head", capsule, "#1f1f26", [s * 0.014, r * 0.62, -r * 1.55], [0.007, 0.034, 0.007], [-1.75, 0, s * 0.08]); for (let i = 0; i < 6; i++) k.add("body", capsule, "#3a3c44", [(i % 2 ? 1 : -1) * 0.012, 0.72 + i * 0.055, 0.21 + i * 0.012], [0.006, 0.012, 0.006]); for (let i = 0; i < 5; i++) k.add("body", capsule, "#e6ebee", [(i - 2) * 0.026, 0.55, 0.2], [0.008, 0.045, 0.008], [0.3, 0, (i - 2) * 0.12]); } },
 ];
 
 function foxFace(k: Sculpt, r: number, warm: string, dusk: string) {
@@ -402,5 +459,20 @@ export function poseFauna(rig: FaunaRig, t: number, move: number, alert = 0, yaw
   for (const [wing, s] of [[w0, -1], [w1, 1]] as const) if (wing) {
     wing.rotation.z = s * (open + (id === "pinguino" ? 0.22 + move * 0.3 : 0) + (open > 0.05 ? Math.sin(t * 9) * 0.12 * open : 0));
     wing.scale.y = 1 + open * (id === "condor" ? 1.5 : 0.7);
+  }
+  if (id === "jaiba") {
+    // Anda de lado; si la miran, levanta las pinzas.
+    body.rotation.y = Math.PI / 2 * move;
+    for (const [claw, s] of [[w0, -1], [w1, 1]] as const) if (claw) { claw.rotation.set(-0.35 * alert + Math.sin(t * 2.2 + s) * 0.08, 0, s * -0.12 * alert); claw.scale.y = 1; }
+  } else if (id === "picaflor") {
+    // Alas que casi no se ven, y él suspendido: se acerca a la flor y se aparta.
+    const sip = Math.sin(t * 1.4) * 0.03, bob = Math.sin(t * 3.1) * 0.016;
+    for (const bone of [head, tail, w0, w1]) if (bone) { const home = (bone.userData.home ??= bone.position.clone()) as THREE.Vector3; bone.position.set(home.x, home.y + bob, home.z + sip); }
+    for (const [wing, s] of [[w0, -1], [w1, 1]] as const) if (wing) { wing.rotation.set(0, 0, s * (1.5 + Math.sin(t * 47) * 0.75)); wing.scale.y = 1.7; }
+    if (head) head.rotation.set(0, 0, 0);
+  } else if (id === "flamenco" && legs.l0) {
+    // Descansa en una pata, con la otra recogida bajo el plumaje; al andar la baja.
+    const tuck = Math.max(0, 1 - move * 5) * Math.min(1, Math.max(0, Math.sin(t * 0.21) * 4 + 1));
+    legs.l0.scale.y = 1 - tuck * 0.62; legs.l0.rotation.x += tuck * 0.35;
   }
 }
