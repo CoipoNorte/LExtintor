@@ -10,6 +10,10 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## 0.95: juegos planos y decorar la casa (pedido del 27-12-2026)
+- [x] Repasar en imagen los juegos de pantalla plana y corregir lo que se vea mal
+- [x] Modo decorar: mover muebles a mano, con imán y rejilla
+
 ## 0.94.1: defectos visuales de los minijuegos (pedido del 27-12-2026)
 - [x] Bistró: el vapor son discos duros
 - [x] «Contén el derrame»: el charco se ve a cuadros
@@ -29,7 +33,7 @@ Conceptos pedidos, con su nombre correcto. Primero se audita qué existe; despu�
 - [x] 0.93 Expresiones: caras por atlas de texturas (UV sprite swap)
 - [x] 0.93 Audio procedural (Web Audio API): voces tipo animalese, foley por capas, pasos dinámicos según el suelo, campanillas pentatónicas, cama ambiental acústica y acogedora
 - [x] 0.93 Jugabilidad: acción según el contexto, imán al interactuar, burbuja de interacción
-- [ ] Modo decorar la casa: mover muebles a mano, con imán y rejilla (hoy tienen sitio fijo)
+- [x] Modo decorar la casa: mover muebles a mano, con imán y rejilla (0.95.0)
 - [ ] IK de pies en cuestas y escalones
 - [x] 0.93 Interfaz: UI diegética, curvas con rebote (easeOutBack), texto de máquina de escribir
 - [x] 0.93 Mundo: día y noche en tiempo real, cielo en degradado, luciérnagas, faroles, bucle acogedor (cozy loop)

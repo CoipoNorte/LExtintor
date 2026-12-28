@@ -111,7 +111,7 @@ export function placedDef(p: Placed, i: number): FurnitureDef {
   const d = findDecor(p.piece)!;
   return { id: `home-${p.floor}-${i}-${p.piece}`, kind: d.kind, x: p.x, z: p.z, w: d.w, d: d.d, h: d.h, rot: p.r * Math.PI / 2, room: 0, burnable: false, variant: d.variant ?? 0 };
 }
-const turned = (p: Placed) => { const d = findDecor(p.piece)!; return p.r % 2 ? { w: d.d, d: d.w } : { w: d.w, d: d.d }; };
+export const turned = (p: Placed) => { const d = findDecor(p.piece)!; return p.r % 2 ? { w: d.d, d: d.w } : { w: d.w, d: d.d }; };
 /** ¿Cabe aquí? No pisa paredes, pasos ni otros muebles; las alfombras solo se miden con las paredes. */
 export function fits(p: Placed, others: readonly Placed[], player?: { x: number; z: number }): boolean {
   const plan = HOME_PLANS[p.floor];

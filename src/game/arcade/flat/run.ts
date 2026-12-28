@@ -1,4 +1,4 @@
-import { box, bar, CREAM, critter, type Cue, dot, flame, Flat, type FlatInput, H, near, type Pen, pine, text, W } from "./base";
+import { andes, cloud, box, bar, CREAM, critter, type Cue, dot, flame, Flat, type FlatInput, H, near, type Pen, pine, text, W } from "./base";
 
 /** «Coipo saltarín»: correr sin parar y saltar lo que venga. */
 export class Dash extends Flat {
@@ -20,7 +20,8 @@ export class Dash extends Flat {
   }
   draw(c: Pen) {
     box(c, 0, 0, W, H, "#f7e2bd", 0); dot(c, 390, 62, 30, "#f6b85a");
-    for (let k = 0; k < 4; k++) { const x = ((k * 170 - this.far * 0.15) % 680 + 680) % 680 - 90; c.fillStyle = "#e3bd8e"; c.beginPath(); c.moveTo(x - 90, 240); c.lineTo(x, 130); c.lineTo(x + 90, 240); c.fill(); }
+    for (let k = 0; k < 3; k++) cloud(c, ((k * 230 - this.far * 0.05) % 690 + 690) % 690 - 80, 60 + (k % 2) * 34, 26, "rgba(255,250,236,.75)");
+    andes(c, 240, 128, this.far * 0.1, "#dcb68c", "#fff6e6"); for (let k = 0; k < 7; k++) dot(c, ((k * 110 - this.far * 0.3) % 770 + 770) % 770 - 100, 252, 62 + (k % 3) * 12, "#cda06c", 0.62);
     box(c, 0, 238, W, 62, "#cf9f68", 0); for (let k = 0; k < 9; k++) box(c, ((k * 61 - this.far) % 549 + 549) % 549 - 30, 256 + (k % 3) * 12, 22, 4, "#b98852", 2);
     for (const o of this.things) if (o.fly) { dot(c, o.x + o.w / 2, 238 - 70, 9, "#4a4a58", 0.7); for (const s of [-1, 1]) dot(c, o.x + o.w / 2 + s * 11, 166 + Math.sin(this.far * 0.05) * 4, 9, "#6a6a7c", 0.35); } else { box(c, o.x, 238 - o.h, o.w * 0.45, o.h, "#6f9a4c", 7); box(c, o.x + o.w * 0.5, 238 - o.h * 0.65, o.w * 0.4, o.h * 0.65, "#8bb060", 6); }
     critter(c, 80, 238 - this.y - 25 - (this.y ? 0 : Math.abs(Math.sin(this.far * 0.06)) * 4), 27, "#9a7350", "#d9574a", "round", true); text(c, `${this.score} m`, 440, 24, 18);
@@ -56,7 +57,7 @@ export class Lanes extends Flat {
     return cue;
   }
   draw(c: Pen) {
-    box(c, 0, 0, W, H, "#bfe0ee", 0); box(c, 0, 90, W, 210, "#9cc77f", 0);
+    box(c, 0, 0, W, H, "#bfe0ee", 0); for (let k = 0; k < 3; k++) cloud(c, 70 + k * 170, 32 + (k % 2) * 16, 20); andes(c, 92, 56, 40, "#9fb7c6", "#ffffff"); box(c, 0, 90, W, 210, "#9cc77f", 0);
     const at = (lane: number, z: number): [number, number, number] => { const k = z * z * 0.9 + z * 0.1; return [240 + (lane - 1) * (20 + k * 116), 92 + k * 190, 0.12 + k * 0.95]; };
     c.fillStyle = "#77727c"; c.beginPath(); c.moveTo(206, 90); c.lineTo(274, 90); c.lineTo(450, 300); c.lineTo(30, 300); c.fill();
     for (const s of [-0.5, 0.5]) for (let k = 0; k < 8; k++) { const z = (k / 8 + this.far * 0.055) % 1; const [x, y, r] = at(1 + s, z); box(c, x - 2 * r, y, 5 * r, 16 * r, CREAM, 2); }
@@ -125,7 +126,9 @@ export class Side extends Flat {
   draw(c: Pen) {
     const w = WORLDS[this.world]; const cam = Math.max(0, this.x - 170); const Y = (y: number) => 236 - y;
     box(c, 0, 0, W, H, w.sky, 0);
-    for (let k = 0; k < 6; k++) { const x = ((k * 130 - cam * 0.3) % 780 + 780) % 780 - 120; if (this.world === "castle") { box(c, x, 110, 60, 200, w.far, 4); for (const j of [0, 24, 48]) box(c, x + j, 98, 14, 16, w.far, 2); box(c, x + 24, 140, 12, 24, "#f2c14e", 6); } else dot(c, x + 40, 250, 80 + (k % 3) * 18, w.far); }
+    if (this.world === "castle") { dot(c, 390, 66, 26, "#f3e6c4"); dot(c, 400, 58, 24, w.sky); for (let k = 0; k < 22; k++) dot(c, (k * 97) % W, 40 + (k * k * 37) % 88, k % 4 ? 1.2 : 2, "#d9cdf0"); }
+    else { for (let k = 0; k < 4; k++) cloud(c, ((k * 170 - cam * 0.08) % 680 + 680) % 680 - 80, 62 + (k % 3) * 26, 22 + (k % 2) * 8, this.world === "slug" ? "rgba(255,244,222,.6)" : undefined); andes(c, 236, 122, cam * 0.14, this.world === "slug" ? "#e2b380" : "#a3cbd6", this.world === "slug" ? "#fbe6c6" : "#f4fbfd"); }
+    for (let k = 0; k < 6; k++) { const x = ((k * 130 - cam * 0.3) % 780 + 780) % 780 - 120; if (this.world === "castle") { box(c, x, 110, 60, 200, w.far, 4); for (const j of [0, 24, 48]) box(c, x + j, 98, 14, 16, w.far, 2); box(c, x + 24, 140, 12, 24, "#f2c14e", 6); } else { dot(c, x + 40, 262, 80 + (k % 3) * 18, w.far); if (this.world !== "slug") for (const j of [0, 1]) pine(c, x + 26 + j * 34, 186 - (k % 3) * 16 + j * 6, 26, "rgba(70,120,90,.45)"); } }
     for (const g of this.ground) { if (g.x1 < cam - 20 || g.x0 > cam + W + 20) continue; const thin = g.x1 - g.x0 < 110; box(c, g.x0 - cam, Y(g.y), g.x1 - g.x0, thin ? 16 : 200, w.soil, 8); box(c, g.x0 - cam, Y(g.y), g.x1 - g.x0, 10, w.top, 5); }
     for (const o of this.coins) { dot(c, o.x - cam, Y(o.y), 7, w.coin, 1.1); dot(c, o.x - cam - 2, Y(o.y) - 2, 2, "#fff"); }
     for (const o of this.foes) flame(c, o.x - cam, Y(o.y) - 15, 17 + o.hp * 2, this.t);

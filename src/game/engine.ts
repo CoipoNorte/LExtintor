@@ -103,7 +103,8 @@ import { ANT_HILLS, FieldWork } from "./fieldwork";
 import { LolaMap, mapMarks, type MapMark } from "./worldMap";
 import { DECOR, findDecor, findPaper, home, PAPERS, soldBy, HOME_FLOORS, HOME_LUX, HOME_LUX_UP, HOME_MAIN, isEntry, PARTS, REP_GOAL, WINDOW_STYLES, type HomeFloor, type Placed } from "./home";
 import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
-import { fits, HOME_GUEST_SPOT, HOME_PLANS, homeGuest } from "./homeLevel";
+import { DecorGrid, magnet } from "./homeDecorator";
+import { HOME_GUEST_SPOT, HOME_PLANS, homeGuest, turned } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
 import { groundPatches, groundRandom, SurfaceMap } from "./surfaces";
@@ -1408,6 +1409,9 @@ export class GameEngine {
     this.lab?.dispose();
     this.house?.dispose();
     this.house = null;
+    // Salir con un mueble en las manos no lo pierde: vuelve a donde estaba.
+    if (this.ghost?.was) home.placed.push(this.ghost.was);
+    this.ghost?.grid.dispose();
     this.ghost = null;
     this.lab = null;
     this.kids = null;
@@ -6149,7 +6153,8 @@ export class GameEngine {
   // ------------------------------------------------------------- la cabaña
   private house: HomeHouse | null = null;
   /** Mueble en las manos: se mueve con quien juega hasta que se coloca. */
-  private ghost: { p: Placed; was: Placed | null; mesh: THREE.Group; pad: THREE.Mesh; ok: boolean } | null = null;
+  /** El mueble que se lleva en las manos. `free`: el imán aún puede girarlo; quien lo gira a mano manda. */
+  private ghost: { p: Placed; was: Placed | null; mesh: THREE.Group; pad: THREE.Mesh; ok: boolean; free: boolean; grid: DecorGrid; snapped: string; turnedAt?: { x: number; z: number } } | null = null;
   /** Con esto puesto, cada mueble ofrece moverse. */
   private arranging = false;
   /** Lo que un vecino vende para la cabaña: primero materiales, luego muebles. */
@@ -6263,10 +6268,8 @@ export class GameEngine {
     }
     else if (action === "take") this.liftPiece(arg);
     else if (action === "more") this.openHomeBox(Number(arg) || 0);
-    else if (action === "arrange") { this.arranging = !this.arranging; this.closeScenarioDialogue(); this.callbacks.onToast(this.arranging ? "Acércate a un mueble para moverlo o guardarlo." : "Muebles en su sitio.", "good"); }
-    else if (action === "put") this.dropPiece();
-    else if (action === "turn") { if (this.ghost) { this.ghost.p.r = (this.ghost.p.r + 1) % 4; this.ghost.mesh.rotation.y = this.ghost.p.r * Math.PI / 2; } this.closeScenarioDialogue(); audio.sfx("thud"); }
-    else if (action === "stow") { this.closeScenarioDialogue(); this.clearGhost(); home.store(); audio.sfx("pickup"); }
+    else if (action === "arrange") { this.closeScenarioDialogue(); this.decorate(!this.arranging); }
+
     this.actionCooldown = Math.max(this.actionCooldown, 0.25);
   }
   /** Muebles y papel mural: con el emblema de quien vende o, si no tiene, con monedas. */
@@ -6347,20 +6350,38 @@ export class GameEngine {
     if (floor === null) return [];
     const { player } = this;
     const plan = HOME_PLANS[floor];
-    if (this.ghost) return [{ id: "home-ghost", kind: "quest", label: "Colocar o girar", name: "Mueble", target: this.ghost.p, run: () => this.askGhost() }];
+    if (this.ghost) {
+      const { p, ok, was } = this.ghost;
+      const act = (id: string, label: string, name: string, run: () => void): PromptOption => ({ id: `home-ghost-${id}`, kind: "quest", label, name, target: p, run });
+      return [
+        act("put", ok ? "Dejar aquí" : "Aquí no cabe", "Dejar", () => this.dropPiece()), act("turn", "Girar", "Girar", () => this.turnGhost()),
+        ...(was ? [act("back", "Devolver a su sitio", "Devolver", () => this.returnPiece())] : []), act("stow", "Guardar en la caja", "Guardar", () => this.stowPiece()),
+      ];
+    }
     const near = (p: { x: number; z: number }, r: number) => Math.hypot(p.x - player.x, p.z - player.z) < r;
     const list: PromptOption[] = [];
     for (const s of plan.stairs) if (near(s.stand, 0.75)) list.push({ id: `home-stairs-${s.to}`, kind: "door", label: s.to === HOME_LUX || s.to === HOME_LUX_UP ? s.up ? "Subir a la terraza" : "Bajar al ático" : s.to === HOME_MAIN ? "Planta principal" : s.up ? "Subir al segundo piso" : "Bajar al subterráneo", name: s.up ? "Subir" : "Bajar", target: s, run: () => this.changeFloor(s.to) });
     if (near(plan.box, 1)) list.push({ id: "home-box", kind: "quest", label: "Caja de mudanza", name: "Caja", target: plan.box, run: () => this.openHomeBox() });
+    if (!this.arranging && home.placed.some((p) => p.floor === floor) && near(plan.box, 1)) list.push({ id: "home-arrange", kind: "quest", label: "Decorar", name: "Decorar", target: plan.box, run: () => this.decorate(true) });
     for (const win of plan.windows) if (near(win, 1.15)) list.push({ id: `home-window-${win.id}`, kind: "quest", label: "Cambiar la ventana", name: "Ventana", target: win, run: () => this.askWindow(win.id) });
     if (this.arranging) {
       const gap = (f: FurnitureDef) => { const t = Math.abs(Math.sin(f.rot)) > 0.7; return Math.hypot(Math.max(0, Math.abs(player.x - f.x) - (t ? f.d : f.w) / 2), Math.max(0, Math.abs(player.z - f.z) - (t ? f.w : f.d) / 2)); };
-      const item = this.level.furniture.filter((f) => f.kind !== "homefit" && gap(f) < 0.7).sort((a, b) => gap(a) - gap(b))[0];
-      const at = item ? Number(item.id.split("-")[2]) : -1;
-      const placed = home.placed[at];
-      if (item && placed) list.push({ id: `home-move-${at}`, kind: "quest", label: `Mover: ${findDecor(placed.piece)!.label}`, name: "Mover", owner: item, target: item, run: () => this.liftPiece(placed.piece, placed) });
+      // Sobre una alfombra, lo de encima va primero.
+      const far = (f: FurnitureDef) => gap(f) + (f.kind === "homerug" ? 1 : 0);
+      for (const item of this.level.furniture.filter((f) => f.kind !== "homefit" && gap(f) < 0.7).sort((a, b) => far(a) - far(b)).slice(0, 2)) {
+        const at = Number(item.id.split("-")[2]), placed = home.placed[at];
+        if (placed) list.push({ id: `home-move-${at}`, kind: "quest", label: `Mover: ${findDecor(placed.piece)!.label}`, name: "Mover", target: item, run: () => this.liftPiece(placed.piece, placed) });
+      }
+      if (home.boxed.length && !near(plan.box, 1)) list.push({ id: "home-more", kind: "quest", label: "Sacar otro mueble", name: "Sacar otro", target: player, run: () => this.openHomeBox() });
+      list.push({ id: "home-arrange-end", kind: "quest", label: "Terminar de decorar", name: "Terminar", target: player, run: () => this.decorate(false) });
     }
     return list;
+  }
+  private decorate(on: boolean) {
+    this.arranging = on;
+    this.callbacks.onToast(on ? "Modo decorar: acércate a un mueble para levantarlo. El imán lo arrima a paredes y vecinos." : "¡Qué bien quedó!", "good");
+    audio.sfx("click");
+    this.emitHud();
   }
   private changeFloor(to: HomeFloor) {
     if (!this.tent) return;
@@ -6389,11 +6410,11 @@ export class GameEngine {
     const { boxed } = home;
     const size = 6;
     const slice = boxed.slice(page * size, page * size + size);
-    this.askHome("Caja de mudanza", boxed.length ? "¿Qué sacamos? Se coloca donde quieras y se puede girar." : home.placed.length ? "Vacía: todo está puesto. Los vecinos venden más muebles por sus emblemas." : "Vacía, como la casa. Los vecinos venden muebles por sus emblemas: pregúntales.", [
+    this.askHome("Caja de mudanza", boxed.length ? "¿Qué sacamos? Lo llevas en las manos: el imán lo arrima a la pared y a los demás muebles." : home.placed.length ? "Vacía: todo está puesto. Los vecinos venden más muebles por sus emblemas." : "Vacía, como la casa. Los vecinos venden muebles por sus emblemas: pregúntales.", [
       ...slice.map((d) => ({ id: `cabin:take:${d.id}`, label: home.spare(d.id) > 1 ? `${d.label} ×${home.spare(d.id)}` : d.label })),
       ...(boxed.length > size ? [{ id: `cabin:more:${(page + 1) * size < boxed.length ? page + 1 : 0}`, label: "Ver más" }] : []),
       ...(home.rolls.size ? [{ id: "cabin:papers", label: "Papel mural" }] : []),
-      ...(home.placed.length ? [{ id: "cabin:arrange", label: this.arranging ? "Terminar de mover" : "Mover muebles" }] : []),
+      ...(home.placed.length ? [{ id: "cabin:arrange", label: this.arranging ? "Terminar de decorar" : "Decorar: mover muebles" }] : []),
       { id: "close", label: "Cerrar la caja" },
     ]);
   }
@@ -6413,38 +6434,71 @@ export class GameEngine {
     pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05;
     mesh.add(pad);
     this.levelGroup.add(mesh);
-    this.ghost = { p, was, mesh, pad, ok: false };
-    this.moveGhost();
+    const grid = new DecorGrid(floor);
+    this.levelGroup.add(grid.group);
+    this.arranging = true;
+    // Lo que ya estaba girado se respeta hasta que se acerque a otra pared.
+    this.ghost = { p, was, mesh, pad, ok: false, free: true, grid, snapped: "" };
+    this.moveGhost(1);
+    this.promptChoice = null;
+    audio.sfx("pickup");
     this.actionCooldown = 0.35;
     this.emitHud();
   }
-  private moveGhost() {
+  private moveGhost(dt: number) {
     const { ghost, player } = this;
     if (!ghost) return;
-    const def = findDecor(ghost.p.piece)!;
-    const [w, d] = ghost.p.r % 2 ? [def.d, def.w] : [def.w, def.d];
+    const { p, mesh } = ghost;
+    const { w, d } = turned(p);
     const [sx, sz] = [Math.sin(player.facing), Math.cos(player.facing)];
     // Delante de quien lo lleva, con el borde a un paso.
     const reach = 0.5 + Math.min(w / 2 / Math.max(0.01, Math.abs(sx)), d / 2 / Math.max(0.01, Math.abs(sz)));
-    const snap = (n: number) => Math.round(n * 5) / 5;
-    const clampTo = (n: number, half: number) => Math.max(-half, Math.min(half, n));
-    ghost.p.x = clampTo(snap(player.x + sx * reach), this.level.width / 2 - w / 2 - 0.18);
-    ghost.p.z = clampTo(snap(player.z + sz * reach), this.level.depth / 2 - d / 2 - 0.18);
-    ghost.ok = fits(ghost.p, home.placed, player);
-    ghost.mesh.position.set(ghost.p.x, 0.1 + Math.sin(performance.now() / 200) * 0.03, ghost.p.z);
-    (ghost.pad.material as THREE.MeshBasicMaterial).color.setHex(ghost.ok ? 0x6fce6a : 0xe0503f);
+    const snap = magnet({ ...p, x: player.x + sx * reach, z: player.z + sz * reach }, home.placed, ghost.free, player);
+    p.x = snap.x; p.z = snap.z; p.r = snap.r;
+    ghost.ok = snap.ok;
+    // Al echar a andar, el botón vuelve a ser «Dejar aquí».
+    if (ghost.turnedAt && Math.hypot(player.x - ghost.turnedAt.x, player.z - ghost.turnedAt.z) > 0.35) { ghost.turnedAt = undefined; if (this.promptChoice === "home-ghost-turn") this.promptChoice = null; }
+    // Un clic al engancharse a algo nuevo, no en cada paso.
+    const hook = snap.guides.map((g) => `${g.axis}${g.at.toFixed(2)}`).join();
+    if (hook !== ghost.snapped) { if (hook && dt < 1) { audio.sfx("click", 0.35); buzz(6); } ghost.snapped = hook; }
+    const ease = 1 - Math.exp(-dt * 16), lift = 0.16 + Math.sin(performance.now() / 260) * 0.025;
+    if (dt >= 1) { mesh.position.set(p.x, lift, p.z); mesh.rotation.y = p.r * Math.PI / 2; }
+    mesh.position.x += (p.x - mesh.position.x) * ease; mesh.position.z += (p.z - mesh.position.z) * ease; mesh.position.y += (lift - mesh.position.y) * ease;
+    mesh.rotation.y = this.angleLerp(mesh.rotation.y, p.r * Math.PI / 2, ease);
+    ghost.pad.position.y = 0.055 - mesh.position.y;
+    ghost.grid.update(snap, Math.max(w, d) / 2);
+    (ghost.pad.material as THREE.MeshBasicMaterial).color.setHex(snap.ok ? 0x6fce6a : 0xe0503f);
   }
-  private askGhost() {
+  private turnGhost() {
     const { ghost } = this;
     if (!ghost) return;
-    this.askHome(findDecor(ghost.p.piece)!.label, ghost.ok ? "Aquí cabe." : "Aquí no cabe: tapa un paso o choca con algo.", [
-      ...(ghost.ok ? [{ id: "cabin:put", label: "Colocar aquí" }] : []), { id: "cabin:turn", label: "Girar" }, { id: "cabin:stow", label: "Guardar en la caja" }, { id: "close", label: "Seguir buscando sitio" },
-    ]);
+    ghost.p.r = (ghost.p.r + 1) % 4;
+    ghost.free = false;
+    ghost.turnedAt = { x: this.player.x, z: this.player.z };
+    audio.sfx("thud", 0.5);
+    // Girar varias veces seguidas no obliga a volver a elegirlo.
+    this.promptChoice = "home-ghost-turn";
+    this.actionCooldown = 0.12;
+  }
+  private returnPiece() {
+    const was = this.ghost?.was;
+    if (!was) return;
+    this.clearGhost();
+    home.placed.push(was);
+    this.rebuildHome();
+    audio.sfx("thud");
+  }
+  private stowPiece() {
+    this.clearGhost();
+    home.store();
+    audio.sfx("pickup");
+    this.callbacks.onToast("Guardado en la caja de mudanza.", "good");
+    this.emitHud();
   }
   private dropPiece() {
     const { ghost } = this;
-    this.closeScenarioDialogue();
-    if (!ghost?.ok) return;
+    if (!ghost) return;
+    if (!ghost.ok) { audio.sfx("thud", 0.6); this.callbacks.onToast("No cabe: choca con algo o tapa un paso (zonas naranjas).", "info"); return; }
     home.placed.push({ ...ghost.p });
     home.store();
     this.clearGhost();
@@ -6456,6 +6510,7 @@ export class GameEngine {
     const { ghost } = this;
     if (!ghost) return;
     this.ghost = null;
+    ghost.grid.dispose();
     ghost.pad.geometry.dispose(); (ghost.pad.material as THREE.Material).dispose();
     ghost.mesh.removeFromParent();
   }
@@ -8298,6 +8353,7 @@ export class GameEngine {
   }
   /** Junto a otro extintor empieza a contar; lejos, solo se le echa un vistazo al que se lleva. */
   private pressSwap() {
+    if (this.ghost) { if (!this.inDialogue && !this.paused) this.turnGhost(); return; }
     if (this.isNearExtinguisher()) this.swapHeld = this.swapQueued = true;
     else this.cycleExtinguisher();
   }
@@ -9220,7 +9276,7 @@ export class GameEngine {
     } else if (running) {
       if (!this.inDialogue) this.elapsed += dt;
       if (this.scenarioId === "forest" && this.modeEntry.ready && home.track(this.scenarioPoints)) { audio.sfx("rescue"); this.callbacks.onToast("El bosque habla de ti. Anya quiere verte en su casona.", "good"); }
-      if (this.ghost && !this.inDialogue) this.moveGhost();
+      if (this.ghost && !this.inDialogue) this.moveGhost(Math.min(dt, 0.1));
       const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
       for (let i = 0; i < steps && this.phase === "playing" && !this.paused; i++) this.simulate(dt / steps);
       if (now - this.lastCheckpoint > 2000) this.checkpoint();
@@ -9435,7 +9491,7 @@ export class GameEngine {
       if (grip && !gripped) this.camp.tapAction();
       return;
     }
-    if ((hit("y") || hit("lb")) && !this.isNearExtinguisher()) this.cycleExtinguisher();
+    if ((hit("y") || hit("lb")) && this.ghost) this.turnGhost(); else if ((hit("y") || hit("lb")) && !this.isNearExtinguisher()) this.cycleExtinguisher();
     if (hit("rb")) this.swapPrompt();
     if (hit("a") || (hit("b") && this.office?.playing)) {
       this.interactQueued = true;
@@ -11956,7 +12012,7 @@ export class GameEngine {
         this.showPrompt();
       }
       // Subir escaleras, hablar y los muebles tienen su propia escena; lo demás, su gesto y luego el efecto.
-      if (kind === "stairs" || kind === "talk" || kind === "camp" || current.office) {
+      if (kind === "stairs" || kind === "talk" || kind === "camp" || current.office || current.id.startsWith("home-ghost")) {
         if (kind === "talk") this.makeGesture("wave");
         // Puede haberse montado otro nivel: no seguir con datos viejos.
         current.run();

@@ -59,6 +59,7 @@ export const DECOR: readonly Decor[] = [
   decor("fogones", "stove", "Fogones de chef", "gorro", 5, [2.5, 0.9, 0.92]), decor("tapas", "lids", "Colgador de tapas", "gorro", 4, [1.8, 0.7, 1.75]), decor("cafe", "coffeebar", "Barra de café", "gorro", 5, [2.4, 0.8, 1]),
   decor("escritorio", "desk", "Computadora con juegos", "chip", 6, [2, 0.9, 0.78]), decor("piano", "piano", "Piano", "chip", 8, [1.6, 1.3, 0.95]),
   decor("yunque", "anvil", "Yunque", "lingote", 5, [1.4, 0.9, 1]), decor("armario", "suitrack", "Perchero de bombero", "lingote", 4, [1.8, 0.7, 1.75]),
+  decor("mesa-araucaria", "table", "Mesa de araucaria caída", "pinon", 3, [1.4, 1.4, 0.6], 1), decor("estufa-reserva", "fireplace", "Chimenea de piedra de la Reserva", "pinon", 5, [2.1, 0.9, 1.85], 1),
   // Flora y los vecinos del centro: cada tienda vende cosas de su oficio.
   decor("atrapasuenos", "dreamhoop", "Atrapasueños de Flora", "rosa", 3, [0.7, 0.5, 1.8]), decor("atrapasuenos-mar", "dreamhoop", "Atrapasueños de cobre", "cobre", 3, [0.7, 0.5, 1.8], 2),
   decor("barra-pesas", "weights", "Barra de Trueno", "pesa", 4, [1.7, 0.7, 1.1]), decor("alfombra-gim", "homerug", "Colchoneta", "pesa", 2, [2.2, 1.6, 0.03], 3),

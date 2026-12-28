@@ -1,4 +1,5 @@
-import { bar, box, CREAM, critter, type Cue, dot, flame, Flat, type FlatInput, H, INK, near, type Pen, pine, text, W, within } from "./base";
+import { good } from "./goods";
+import { arm, bar, box, CREAM, critter, type Cue, dot, flame, Flat, type FlatInput, H, INK, near, type Pen, pine, text, W, within } from "./base";
 
 /** Ritmo: levantar, nadar o comer cuando toca. */
 export class Beat extends Flat {
@@ -22,13 +23,18 @@ export class Beat extends Flat {
     const { mode, pose } = this;
     if (mode === "swim") {
       box(c, 0, 0, W, H, "#e8dcc4", 0); box(c, 0, 50, W, 170, "#6fc3d9", 0); for (const y of [106, 163]) for (let k = 0; k < 24; k++) dot(c, k * 20 + 10, y, 5, k % 2 ? "#e0402f" : CREAM);
-      for (const [y, k, fur] of [[80, this.rival / this.goal, "#a9aeb9"], [136, this.reps / this.goal, "#c3ae90"], [192, this.rival / this.goal * 0.92, "#8d7a68"]] as const) { const x = 40 + Math.min(1, k) * 390; dot(c, x - 16, y + 3, 24, "#a6e0ec", 0.45); dot(c, x, y, 14, fur); dot(c, x + 5, y - 3, 2.5, INK); box(c, x - 13, y - 14, 26, 9, y === 136 ? "#e0402f" : "#4f7fae", 5); box(c, x + 8 + (y === 136 ? pose * 10 : 0), y + 4, 16, 6, fur, 3); }
+      for (const [y, k, fur] of [[80, this.rival / this.goal, "#a9aeb9"], [136, this.reps / this.goal, "#c3ae90"], [192, this.rival / this.goal * 0.92, "#8d7a68"]] as const) { const x = 92 + Math.min(1, k) * 356; const mine = y === 136, cap = mine ? "#e0402f" : "#4f7fae", beat = mine ? pose : (this.rival * 1.4) % 1;
+        // Estela, cuerpo tendido, patada y brazada por encima del agua.
+        for (const [dx, r] of [[-74, 9], [-60, 13], [-88, 6]]) dot(c, x + dx, y + 6 + Math.sin(this.t * 7 + dx) * 2, r, "#c4edf5", 0.45);
+        dot(c, x - 28, y + 5, 30, "#a6e0ec", 0.42); for (const s of [-1, 1]) dot(c, x - 52, y + 4 + s * Math.sin(this.t * 14) * 4, 7, fur, 0.55); dot(c, x - 26, y + 2, 25, mine ? "#2f5066" : "#6a5f78", 0.36);
+        const a = 2.6 - beat * 3.4; arm(c, x - 12, y - 1, x - 12 + Math.cos(a) * 25, y - 3 - Math.sin(a) * 21, 8, fur, fur);
+        for (const k of [-1, 1]) dot(c, x + k * 8, y - 12, 5, fur, 1.3); dot(c, x, y - 2, 14, fur, 0.92); c.fillStyle = cap; c.beginPath(); c.arc(x, y - 5, 14, Math.PI, 0); c.fill(); dot(c, x + 7, y + 3, 7, CREAM, 0.7); dot(c, x + 11, y + 1, 2.4, "#7a4a3a"); box(c, x - 4, y - 5, 17, 6, "#33404e", 3); dot(c, x + 8, y - 2, 2, "#a6e0ec"); dot(c, x - 6, y + 12, 26, "rgba(111,195,217,.75)", 0.28); }
     } else {
       box(c, 0, 0, W, H, mode === "gym" ? "#cfdfe6" : "#f6e2b0", 0); box(c, 0, 176, W, 124, mode === "gym" ? "#8fa3ad" : "#d9a066", 0);
       critter(c, 170, 146, 50, "#c3ae90", "#2f5066"); critter(c, 340, 146, 50, "#a98d6c", "#b83a30", "round");
-      if (mode === "gym") for (const [x, up] of [[170, pose], [340, (this.rival % 1)]] as const) { const y = 148 - up * 78; box(c, x - 62, y, 124, 7, "#6a6f78", 3); for (const s of [-1, 1]) box(c, x + s * 56 - 9, y - 18, 18, 42, "#e0402f", 5); }
-      else for (const [x, eaten] of [[170, this.reps], [340, this.rival]] as const) { const part = 1 - eaten % 1; for (let k = 0; k < Math.min(7, Math.floor(eaten / 3)); k++) box(c, x - 34, 226 - k * 5, 68, 4, CREAM, 2); box(c, x - 36, 174, 72, 18, "#e0a455", 9); box(c, x - 40, 168, 80, 9, "#c25a3c", 4); box(c, x - 36, 160, 72 * Math.max(0.4, part), 7, "#d9402f", 3); box(c, x - 34, 154, 68 * Math.max(0.4, part), 7, "#8bb060", 3); box(c, x - 32, 148, 60 * Math.max(0.4, part), 6, CREAM, 3); }
-      text(c, "Tú", 170, 236, 15); text(c, "Rival", 340, 236, 15);
+      if (mode === "gym") for (const [x, up] of [[170, pose], [340, (this.rival % 1)]] as const) { const y = 158 - up * 88, [cloth, fur] = x === 170 ? ["#2f5066", "#c3ae90"] : ["#b83a30", "#a98d6c"]; box(c, x - 62, y, 124, 7, "#6a6f78", 3); for (const s of [-1, 1]) { box(c, x + s * 56 - 9, y - 18, 18, 42, "#e0402f", 5); box(c, x + s * 68 - 5, y - 11, 10, 28, "#b52f22", 4); arm(c, x + s * 20, 158, x + s * 33, y + 4, 11, cloth, fur); } }
+      else for (const [x, eaten] of [[170, this.reps], [340, this.rival]] as const) { const part = 1 - eaten % 1; for (let k = 0; k < Math.min(7, Math.floor(eaten / 3)); k++) { dot(c, x + 78, 208 - k * 6, 24, "#d8c8a8", 0.24); dot(c, x + 78, 206 - k * 6, 24, CREAM, 0.24); } box(c, x - 36, 174, 72, 18, "#e0a455", 9); box(c, x - 40, 168, 80, 9, "#c25a3c", 4); box(c, x - 36, 160, 72 * Math.max(0.4, part), 7, "#d9402f", 3); box(c, x - 34, 154, 68 * Math.max(0.4, part), 7, "#8bb060", 3); box(c, x - 32, 148, 60 * Math.max(0.4, part), 6, CREAM, 3); for (const s of [-1, 1]) arm(c, x + s * 22, 164, x + s * 38, 182, 11, x === 170 ? "#2f5066" : "#b83a30", x === 170 ? "#c3ae90" : "#a98d6c"); }
+      text(c, "Tú", 170, 232, 15); text(c, "Rival", 340, 232, 15);
     }
     box(c, 60, 252, 360, 26, CREAM, 13); box(c, 60 + (this.zone - 0.11) * 360, 252, 79, 26, { gym: "#8fc46a", swim: "#5fa3cf", dogs: "#f2c14e" }[mode], 10); box(c, 57 + this.mark * 360, 246, 7, 38, INK, 3);
     text(c, `${this.reps} de ${this.goal}`, 240, 24, 20); if (this.combo > 2) text(c, `¡${this.combo} seguidas!`, 430, 24, 13, "#d9574a"); bar(c, 20, 18, 90, 10, this.left / 60, "#e8745a");
@@ -42,7 +48,7 @@ const COUNTERS: Record<Counter, { back: string; desk: string; help: string; base
   cafe: { back: "#ead2b4", desk: "#9a6b45", help: "Mira el pedido y sirve en el mismo orden.", base: food("Taza", CREAM), serve: "Servir", foods: [food("Café", "#5a3a28"), food("Leche", "#fbf3e2"), food("Cacao", "#8a5a3c", 7), food("Crema", "#ffe9d0", 15), food("Canela", "#c98a4e", 6), food("Miel", "#efb440", 8)] },
   burger: { back: "#f7e3b0", desk: "#d9574a", help: "Arma cada hamburguesa como la pide el cliente.", base: food("Pan", "#d99a4e"), serve: "Entregar", foods: [food("Carne", "#7a4a30", 14), food("Queso", "#f7cf5b", 7), food("Lechuga", "#7fb84c", 9), food("Tomate", "#dc4430", 9), food("Palta", "#a9c46a", 9), food("Cebolla", "#e9d6ea", 7)] },
   sushi: { back: "#e4d9ce", desk: "#7a5638", help: "Pon los rellenos del rollo en su orden.", base: food("Alga", "#2f4a3a"), serve: "Enrollar", foods: [food("Arroz", "#fffaf0", 14), food("Salmón", "#f0906a", 11), food("Palta", "#a9c46a", 11), food("Pepino", "#6fae5c", 9), food("Camarón", "#f4b49a", 11), food("Sésamo", "#d9c49a", 6)] },
-  bento: { back: "#f3d9df", desk: "#5f6f9a", help: "Llena la cajita: color, fruta y verdura.", base: food("Caja", "#b83a30"), serve: "Cerrar", foods: [food("Arroz", "#fffaf0", 14), food("Huevo", "#f7cf5b", 12), food("Brócoli", "#5f9a4c", 13), food("Pollo", "#c98a4e", 13), food("Fresa", "#e8536a", 11), food("Zanahoria", "#ef8a33", 10)] },
+  bento: { back: "#f3d9df", desk: "#5f6f9a", help: "Llena la cajita: color, fruta y verdura.", base: food("Caja", "#b83a30"), serve: "Cerrar", foods: [food("Arroz", "#fffaf0", 14), food("Huevo", "#f7cf5b", 12), food("Brócoli", "#5f9a4c", 13), food("Pollo", "#c98a4e", 13), food("Frutilla", "#e8536a", 11), food("Zanahoria", "#ef8a33", 10)] },
 };
 /** Atender un mostrador: cada pedido se arma pieza a pieza. */
 export class Serve extends Flat {
@@ -62,19 +68,19 @@ export class Serve extends Flat {
     const k = COUNTERS[this.kind]; box(c, 0, 0, W, H, k.back, 0); box(c, 0, 176, W, 124, k.desk, 0); box(c, 0, 172, W, 10, CREAM, 0);
     critter(c, 92, 128, 48, ["#c3ae90", "#a9aeb9", "#c2703a", "#8d7a68", "#fbf7ef", "#b98a55"][this.who], ["#3fae8c", "#8a5f9a", "#e8973a", "#5f7f9c", "#d9574a", "#5fb0c9"][this.who], (["long", "round", "point"] as const)[this.who % 3]);
     if (this.glad > 0) text(c, "¡Rico!", 92, 52, 19, "#d9574a");
-    box(c, 158, 24, 124, 140, CREAM, 14); this.order.forEach((f, n) => { const y = 146 - n * 25; box(c, 170, y - 9, 34, 18, k.foods[f].color, 6); text(c, k.foods[f].name, 212, y, 13, n < this.made.length ? "#a08a70" : INK, "left"); if (n < this.made.length) text(c, "✓", 272, y, 15, "#6fae5c"); }); bar(c, 158, 10, 124, 9, this.patience, this.patience < 0.3 ? "#e0402f" : "#8fc46a");
+    const top = 146 - this.order.length * 25; c.fillStyle = CREAM; c.beginPath(); c.moveTo(140, 118); c.lineTo(162, 106); c.lineTo(162, 128); c.fill(); box(c, 158, top, 132, 166 - top, CREAM, 14); this.order.forEach((f, n) => { const y = 146 - n * 25; if (n === this.made.length) box(c, 163, y - 12, 122, 24, "#f8e3ae", 9); good(c, k.foods[f].name, 180, y, 11); text(c, k.foods[f].name, 198, y, 13, n < this.made.length ? "#a08a70" : INK, "left"); if (n < this.made.length) text(c, "✓", 277, y, 15, "#6fae5c"); }); bar(c, 158, top - 14, 132, 9, this.patience, this.patience < 0.3 ? "#e0402f" : "#8fc46a");
     // Lo que se va armando.
-    const X = 384; if (this.kind === "cafe") { box(c, X - 34, 84, 68, 88, CREAM, 14); c.lineWidth = 8; c.strokeStyle = CREAM; c.beginPath(); c.arc(X + 40, 126, 16, -1.4, 1.4); c.stroke(); } else if (this.kind === "bento") box(c, X - 62, 96, 124, 76, k.base.color, 12); else box(c, X - 48, 158, 96, 14, k.base.color, 7);
+    const X = 384; if (this.kind === "cafe") { box(c, X - 34, 84, 68, 88, CREAM, 14); c.lineWidth = 8; c.strokeStyle = CREAM; c.beginPath(); c.arc(X + 40, 126, 16, -1.4, 1.4); c.stroke(); } else if (this.kind === "bento") { box(c, X - 62, 94, 124, 78, k.base.color, 12); box(c, X - 56, 100, 112, 66, "#5a1f1c", 9); for (const n of [1, 2]) box(c, X - 57 + n * 38, 100, 3, 66, k.base.color, 0); box(c, X - 56, 132, 112, 3, k.base.color, 0); } else box(c, X - 48, 158, 96, 14, k.base.color, 7);
     let y = this.kind === "cafe" ? 166 : 158;
-    this.made.forEach((f, n) => { const o = k.foods[f]; if (this.kind === "bento") { dot(c, X - 38 + (n % 3) * 38, 116 + Math.floor(n / 3) * 34, 16, o.color); return; } y -= o.tall; box(c, X - (this.kind === "cafe" ? 28 : 44), y, this.kind === "cafe" ? 56 : 88, o.tall, o.color, 5); });
+    this.made.forEach((f, n) => { const o = k.foods[f]; if (this.kind === "bento") { good(c, o.name, X - 38 + (n % 3) * 38, 117 + Math.floor(n / 3) * 34, 15); return; } y -= o.tall; box(c, X - (this.kind === "cafe" ? 28 : 44), y, this.kind === "cafe" ? 56 : 88, o.tall, o.color, 5); });
     if (this.kind === "burger") { c.fillStyle = "#e0a455"; c.beginPath(); c.ellipse(X, y, 46, 22, 0, Math.PI, 0); c.fill(); }
-    k.foods.forEach((o, n) => { box(c, 14 + n * 76, 240, 72, 54, "rgba(74,59,50,.25)", 12); box(c, 14 + n * 76, 236, 72, 54, CREAM, 12); box(c, 30 + n * 76, 244, 40, 20, o.color, 8); text(c, o.name, 50 + n * 76, 279, 12); });
+    k.foods.forEach((o, n) => { box(c, 14 + n * 76, 240, 72, 54, "rgba(74,59,50,.25)", 12); box(c, 14 + n * 76, 236, 72, 54, CREAM, 12); good(c, o.name, 50 + n * 76, 256, 14); text(c, o.name, 50 + n * 76, 280, 12); });
     text(c, `${Math.ceil(this.left)} s`, 456, 22, 17, INK, "right");
   }
 }
 
 const SHELVES = [["Fríos", "#9fd0ea"], ["Despensa", "#e9c98a"], ["Verdulería", "#a9d48a"], ["Limpieza", "#d9b9e4"]] as const;
-const GOODS: ReadonlyArray<readonly [name: string, shelf: number, color: string]> = [["Leche", 0, "#fffaf0"], ["Yogur", 0, "#f4a6b8"], ["Queso", 0, "#f7cf5b"], ["Pescado", 0, "#8fb4c9"], ["Arroz", 1, "#efe0b8"], ["Fideos", 1, "#e8973a"], ["Porotos", 1, "#a5683c"], ["Harina", 1, "#f6efe0"], ["Manzana", 2, "#d9483b"], ["Lechuga", 2, "#7fb84c"], ["Zanahoria", 2, "#ef8a33"], ["Palta", 2, "#5f8a45"], ["Cloro", 3, "#4f8fc9"], ["Jabón", 3, "#e58fb0"], ["Desengrasante", 3, "#e0402f"], ["Esponja", 3, "#f2c14e"]];
+const GOODS: ReadonlyArray<readonly [name: string, shelf: number]> = [["Leche", 0], ["Yogur", 0], ["Queso", 0], ["Pescado", 0], ["Arroz", 1], ["Fideos", 1], ["Porotos", 1], ["Harina", 1], ["Manzana", 2], ["Lechuga", 2], ["Zanahoria", 2], ["Palta", 2], ["Cloro", 3], ["Jabón", 3], ["Desengrasante", 3], ["Esponja", 3]];
 /** Despensa del supermercado: cada cosa en su pasillo, y lo químico lejos de la comida. */
 export class Pantry extends Flat {
   points = true; readonly help = "Toca el pasillo de cada producto. Lo químico, aparte.";
@@ -89,9 +95,9 @@ export class Pantry extends Flat {
   }
   draw(c: Pen) {
     box(c, 0, 0, W, H, "#eef0dc", 0);
-    SHELVES.forEach(([name, color], n) => { const x = 12 + n * 116; box(c, x, 30, 108, 130, color, 12); for (const y of [92, 142]) box(c, x + 8, y, 92, 6, "#8a5f3d", 2); GOODS.filter((g) => g[1] === n).forEach(([, , tint], j) => box(c, x + 14 + (j % 4) * 21, 70, 16, 21, tint, 4)); GOODS.filter((g) => g[1] === n).forEach(([, , tint], j) => box(c, x + 14 + (j % 4) * 21, 122, 16, 19, tint, 7)); box(c, x + 8, 36, 92, 22, CREAM, 8); text(c, name, x + 54, 48, 14); });
+    SHELVES.forEach(([name, color], n) => { const x = 12 + n * 116; box(c, x, 30, 108, 130, color, 12); for (const y of [92, 142]) box(c, x + 8, y, 92, 6, "#8a5f3d", 2); GOODS.filter((g) => g[1] === n).forEach(([item], j) => good(c, item, x + 33 + (j % 2) * 42, 77 + Math.floor(j / 2) * 50, 14)); box(c, x + 8, 36, 92, 22, CREAM, 8); text(c, name, x + 54, 48, 14); });
     box(c, 0, 226, W, 26, "#5a5f68", 0); for (let k = 0; k < 14; k++) dot(c, k * 36 + 10, 252, 9, "#8a9098");
-    this.belt.forEach((o, n) => { const [name, , color] = GOODS[o.good]; if (!n) box(c, o.x - 28, 176, 56, 54, "#f6d98a", 10); box(c, o.x - 18, 190, 36, 36, color, 8); box(c, o.x - 18, 203, 36, 8, "rgba(255,255,255,.6)", 0); if (!n) text(c, name, o.x, 270, 15); });
+    this.belt.forEach((o, n) => { const [name] = GOODS[o.good]; if (!n) box(c, o.x - 28, 176, 56, 54, "#f6d98a", 10); good(c, name, o.x, 206, 19); if (!n) text(c, name, o.x, 270, 15); });
     text(c, "♥".repeat(Math.max(0, this.lives)), 14, 16, 16, "#e0402f", "left"); bar(c, 330, 10, 136, 10, this.left / 60, "#6fae5c");
   }
 }

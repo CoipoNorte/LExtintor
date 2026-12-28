@@ -70,3 +70,15 @@ export function flame(c: Pen, x: number, y: number, s: number, t = 0) {
   }
 }
 export function pine(c: Pen, x: number, y: number, s: number, color = "#6a9a52") { box(c, x - s * 0.1, y - s * 0.3, s * 0.2, s * 0.35, "#8a5f3d", 2); for (const k of [0, 1, 2]) { c.fillStyle = color; c.beginPath(); c.moveTo(x - s * (0.5 - k * 0.1), y - s * (0.25 + k * 0.32)); c.lineTo(x + s * (0.5 - k * 0.1), y - s * (0.25 + k * 0.32)); c.lineTo(x, y - s * (0.85 + k * 0.32)); c.fill(); } }
+/** Brazo redondo del hombro a la mano, con su guante. */
+export function arm(c: Pen, x0: number, y0: number, x1: number, y1: number, wide: number, cloth: string, hand: string) { c.strokeStyle = cloth; c.lineWidth = wide; c.lineCap = "round"; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2 + (x1 - x0) * 0.25, Math.max(y0, y1) + wide * 0.4, x1, y1); c.stroke(); dot(c, x1, y1, wide * 0.62, hand); }
+export function cloud(c: Pen, x: number, y: number, s: number, color = "rgba(255,255,255,.8)") { c.fillStyle = color; c.beginPath(); for (const [dx, dy, r] of [[-0.8, 0.1, 0.42], [-0.25, -0.12, 0.6], [0.4, -0.02, 0.5], [0.9, 0.14, 0.34]]) { c.moveTo(x + (dx + r) * s, y + dy * s); c.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); } c.fill(); }
+/** Cordillera con nieve que se repite cada `W + 220`. `at` es lo que se ha avanzado. */
+export function andes(c: Pen, base: number, high: number, at: number, rock: string, snow: string) {
+  const span = W + 220;
+  for (let k = 0; k < 5; k++) {
+    const x = ((k * 140 - at) % span + span) % span - 110, h = high * (0.72 + ((k * 7) % 5) * 0.08), w = 104 + (k % 3) * 16;
+    c.fillStyle = rock; c.beginPath(); c.moveTo(x - w, base); c.lineTo(x - w * 0.34, base - h * 0.62); c.lineTo(x - w * 0.2, base - h * 0.58); c.lineTo(x, base - h); c.lineTo(x + w * 0.3, base - h * 0.6); c.lineTo(x + w * 0.46, base - h * 0.64); c.lineTo(x + w, base); c.fill();
+    c.fillStyle = snow; c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w * 0.2, base - h * 0.73); c.lineTo(x + w * 0.1, base - h * 0.66); c.lineTo(x + w * 0.03, base - h * 0.74); c.lineTo(x - w * 0.06, base - h * 0.64); c.lineTo(x - w * 0.13, base - h * 0.73); c.closePath(); c.fill();
+  }
+}
