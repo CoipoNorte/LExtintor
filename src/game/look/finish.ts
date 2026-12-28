@@ -102,7 +102,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export interface ShotInfo { /** El mapa, con sus ríos y su aire libre. */ world: boolean; outdoors: boolean; /** Naturaleza sin pintar: lleva grano y relieve. */ earth?: boolean; water: boolean; focus: { x: number; y: number; z: number }; fog: THREE.Color; time: number; /** El edificio: dentro no entra la bruma. */ hull?: { x: number; z: number; w: number; d: number } }
+export interface ShotInfo { /** El mapa, con sus ríos y su aire libre. */ smooth?: boolean; world: boolean; outdoors: boolean; /** Naturaleza sin pintar: lleva grano y relieve. */ earth?: boolean; water: boolean; focus: { x: number; y: number; z: number }; fog: THREE.Color; time: number; /** El edificio: dentro no entra la bruma. */ hull?: { x: number; z: number; w: number; d: number } }
 export class Finish {
   private prefs: Ambience | null = null;
   private stage: THREE.WebGLRenderTarget | null = null;
@@ -145,7 +145,7 @@ export class Finish {
     const view = camera as THREE.OrthographicCamera | THREE.PerspectiveCamera;
     surface.uTime.value = info.time % 1000;
     surface.uEarth.value = info.world && info.earth ? 1 : 0;
-    surface.uGround.value = info.world ? 1 : 0;
+    surface.uGround.value = info.world && !info.smooth ? 1 : 0;
     if (this.worn.get(scene) !== surfaceRecipe()) {
       // Cambió la receta: los materiales de esta escena se vuelven a preparar.
       if (this.worn.has(scene)) scene.traverse((o) => { const worn = (o as THREE.Mesh).material; if (worn) for (const m of [worn].flat()) m.needsUpdate = true; });

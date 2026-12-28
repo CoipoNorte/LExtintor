@@ -106,6 +106,11 @@ import { HomeHouse, HOUSE_WINDOWS, PIECE_COUNT, popAt } from "./homeHouse";
 import { DecorGrid, magnet } from "./homeDecorator";
 import { plantFeet, treadHeight } from "./footing";
 import { KitchenService, SEATS, TABLES } from "./sites/kitchenService";
+import { isHome } from "./sites/homes";
+import { readWays, wayGoals, wayName, type WayTo } from "./sites/wayfinding";
+import { ARRIVAL, type Beat, BRIEFING, CAPTAIN, DEBRIEF, reach, STATION } from "./story";
+import { TapWalk } from "./tapWalk";
+import { type Sitter, sittersOf } from "./sites/sitters";
 import { HOME_GUEST_SPOT, HOME_PLANS, homeGuest, turned } from "./homeLevel";
 import { generateLodgeLevel, LODGE_FOLK, lodgeName } from "./lodgeLevel";
 import { generateScenarioLevel } from "./scenarioLevel";
@@ -471,6 +476,8 @@ export interface EngineCallbacks {
 
 type NpcState = "panic" | "walk" | "safe";
 interface GameNpc {
+  /** Sentado: hacia dónde mira su asiento. */
+  seat?: number;
   /** Con las patas en la faena, de vuelta en su puesto. */
   busy?: boolean;
   /** Cabra despreocupada: ni teme al fuego ni hay que calmarla. */
@@ -1027,6 +1034,8 @@ export class GameEngine {
   private get home(): Place { return siteOf(this.scenarioId) ? "site" : "camp"; }
   /** Ficha del mapa de trabajo; dentro de una sala, la de esa sala. */
   private get siteDef() { return siteOf(this.scenarioId, this.level?.wing); }
+  /** Una sala con las lámparas encendidas: se ve bien a cualquier hora. */
+  private get lit() { return this.place === "site" && !!this.level.wing; }
   private get indoors() { return this.place === "cabin" || this.place === "tent"; }
   private duel: { level: DuelLevel; me: { fires: number; rabbits: number }; them: { fires: number; rabbits: number }; countdown: number; time: number; spawn: number } | null = null;
   private helperName: string | null = null;
@@ -1212,6 +1221,19 @@ export class GameEngine {
         else if (zoomOut) this.pinchScale = Math.min(2.2, this.pinchScale * 1.06);
         this.pinchDistance = d;
       }
+    }, { signal: this.pinchAbort.signal });
+    // Tocar el suelo camina hasta ahí; con el dedo apoyado, se va detrás.
+    canvas.addEventListener("pointerdown", (e) => { this.tapDown = e.isPrimary && e.button === 0 && this.tapReady ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() } : null; }, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointermove", (e) => {
+      const from = this.tapDown, at = performance.now();
+      if (!from || from.id !== e.pointerId || this.chasing || !this.tapReady || at - from.at < 260 || at - this.tapAgain < 220) return;
+      this.tapAgain = at;
+      this.tapTo(e.clientX, e.clientY, true);
+    }, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointerup", (e) => {
+      const from = this.tapDown;
+      this.tapDown = null;
+      if (from?.id === e.pointerId && this.tapReady && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 14 && performance.now() - from.at < 500) this.tapTo(e.clientX, e.clientY, false);
     }, { signal: this.pinchAbort.signal });
     // Arrastrar gira la vista cuando no es la isométrica.
     canvas.addEventListener("pointerdown", (e) => { if (this.chasing) this.dragAt = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, { signal: this.pinchAbort.signal });
@@ -4092,8 +4114,9 @@ export class GameEngine {
       }
       if (this.shut) return;
       if (this.level.wing === "cocina") this.openKitchen();
+      else if (this.level.wing && !isHome(this.level.wing)) for (const who of sittersOf(this.level, this.level.seed & 63)) this.seatNpc(who);
       const spots = this.level.npcSpots;
-      const count = Math.min(def.maxRabbits, site.visitors.length);
+      const count = Math.min(this.level.wing ? 9 : def.maxRabbits, site.visitors.length);
       for (let i = 0; i < count; i++) this.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));
       return;
     }
@@ -4144,6 +4167,8 @@ export class GameEngine {
     for (const [i, fixed] of def.center.rabbits.entries()) {
       // Playa cerrada: ni oleadas ni quien las organiza.
       if (this.shut && fixed.role === "instructor") continue;
+      // En las casas de los vecinos no hay cuadrilla: solo la familia.
+      if (crew && !crew[i]) continue;
       const rabbit = crew ? { ...fixed, x: crew[i][0], z: crew[i][1] } : fixed;
       const spot = { id: rabbit.id, roomId: 0, x: rabbit.x, z: rabbit.z };
       this.npcs.push(this.makeNpc(spot, rabbit.costume, {
@@ -4741,15 +4766,16 @@ export class GameEngine {
   /** Descanso en marcha: se corta al moverse o si hay trabajo. */
   // ------------------------------------------------ comer y ser atendido
   /** Lo que se está comiendo: se ve en las patas y pierde un trozo por bocado. */
+  /** Quien está en su asiento: ni pasea ni se da la vuelta. */
+  private seatNpc({ name, job, look, lines, x, z, y, facing }: Sitter) {
+    const npc = this.makeNpc({ id: `seat-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0 }, look);
+    Object.assign(npc, { job, lines, y, facing, seat: facing });
+    this.npcs.push(npc);
+  }
   /** El servicio del restaurante: cocina, pase, sala y mesas. */
   private service: KitchenService | null = null;
   private openKitchen() {
-    TABLES.forEach(({ name, job, look, lines }, i) => {
-      const { x, z, y, facing } = SEATS[i];
-      const npc = this.makeNpc({ id: `diner-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0 }, look);
-      Object.assign(npc, { job, lines, y, facing });
-      this.npcs.push(npc);
-    });
+    TABLES.forEach(({ name, job, look, lines }, i) => this.seatNpc({ name, job, look, lines, ...SEATS[i] }));
     this.service = new KitchenService({
       group: this.levelGroup, builder: this.builder, find: (name) => this.npcs.find((n) => n.name === name),
       path: (from, to) => this.nav?.path(from, to) ?? null,
@@ -4870,11 +4896,12 @@ export class GameEngine {
     else this.confetti.spawn(ax + rand(-0.12, 0.12), y + 0.7, az + rand(-0.12, 0.12), rand(-0.2, 0.2), rand(0.3, 0.7), rand(-0.2, 0.2), 0.5, 0xffe9a8, 0.05, 0.02, 0.4);
   }
 
-  private lounge: { pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
+  private lounge: { /** Lo sostiene una escena: no se levanta al moverse. */ held?: boolean; pose: LoungePose; time: number; x: number; back: { x: number; z: number }; tally: Map<string, number>; seen: Set<object> } | null = null;
   private updateLounge(dt: number) {
     const { lounge, player } = this;
     if (!lounge) return;
     lounge.time += dt;
+    if (lounge.held) { player.vx = player.vz = 0; if (this.scenarioDialogue) return; lounge.held = false; }
     const { x, y } = this.readInput();
     if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.scenarioWaveActive || this.scenarioDialogue || this.duel || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180 })[lounge.pose]) { this.endLounge(); return; }
     player.vx = player.vz = 0;
@@ -5419,6 +5446,8 @@ export class GameEngine {
   private chooseTower(id: string) {
     const [what, arg, answer] = id.split(":");
     this.closeScenarioDialogue();
+    if (what === "story") { this.chooseStory(arg); return; }
+    if (what === "go") { this.guideTo(arg as WayTo); return; }
     if (what === "drill") {
       const def = DRILLS.find((d) => d.id === arg);
       if (!def || this.scenarioWaveActive || this.fires.length) return;
@@ -5473,6 +5502,105 @@ export class GameEngine {
     this.updateCamera(0, true);
     if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
     this.emitHud();
+  }
+
+  // --------------------------------------------------------------- historia
+  /** Primera mañana: sentados en la sala de conferencias de la Estación 19. */
+  startBriefing() {
+    if (this.scenarioId !== "centro") return;
+    this.flight = null;
+    this.changePlace("site", null, STATION);
+    const seat = this.level.furniture.find((f) => f.kind === "cineseats");
+    if (seat) this.siteLounge("sit", seat);
+    if (this.lounge) this.lounge.held = true;
+    const captain = this.npcs.find((n) => n.name === CAPTAIN), spot = seat && this.nav?.nearestFree(seat.x - 0.4, seat.z - 1.5);
+    if (captain && spot) Object.assign(captain, { x: spot.x, z: spot.z, vx: 0, vz: 0 });
+    reach("edificio");
+    this.tellStory(BRIEFING, captain ?? null);
+    this.updateCamera(0, true);
+  }
+  /** De vuelta en la plaza tras el Edificio X: la capitana espera junto a la puerta. */
+  startDebrief() {
+    if (this.scenarioId !== "centro") return;
+    this.flight = null;
+    Object.assign(this.player, { x: 0, z: -9.6, facing: 0, vx: 0, vz: 0 });
+    const spot = this.nav?.nearestFree(1.2, -8.8) ?? { x: 1.2, z: -8.8 }, who = siteOf("centro", STATION)?.folk.find((f) => f.name === CAPTAIN);
+    const captain = who ? this.makeNpc({ id: "capitana-plaza", roomId: 0, ...spot }, undefined, { role: "paseante", name: who.name, homeX: spot.x, homeZ: spot.z, homeRadius: 0.6 }, who.look) : null;
+    if (captain && who) { Object.assign(captain, { job: who.job, lines: who.lines }); this.npcs.push(captain); }
+    reach("forestal");
+    this.tellStory(DEBRIEF, captain);
+    this.updateCamera(0, true);
+  }
+  /** Primera vez en el Forestal con el encargo hecho. */
+  startTraining() {
+    if (this.scenarioId !== "forest") return;
+    this.flight = null;
+    this.tellStory(ARRIVAL, null);
+  }
+  private tellStory(beat: Beat, npc: GameNpc | null) {
+    this.openScenarioDialogue(npc, CAPTAIN, beat.text, beat.options.map((o) => ({ ...o })));
+    this.talkSpot = null;
+    if (!npc) this.scenarioDialogue!.role = "Por la radio";
+    this.emitHud();
+  }
+  private chooseStory(what: string) {
+    const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
+    if (what === "again") { this.tellStory(BRIEFING, this.dialogueNpc); return; }
+    this.closeScenarioDialogue();
+    if (this.lounge?.held) this.endLounge();
+    if (!def) return;
+    if (what === "tower") this.veil.cover("Edificio X", () => { this.saveScenarioProgress(); this.callbacks.onTravel?.("edificio", this.visitInfo(def)); });
+    else if (what === "forest") this.metroOut("forest");
+    else if (what === "look") this.callbacks.onToast("Cuando quieras: sal a la plaza y entra al Edificio X.", "info");
+    else if (what === "stay") { this.guideTo("metro"); this.callbacks.onToast("El Metro te lleva al Forestal. Sigue la flecha.", "info"); }
+    else if (what === "train") {
+      reach("libre");
+      const coach = this.npcs.find((n) => n.role === "instructor");
+      if (coach) this.setWaypoint({ name: `Práctica con ${coach.name}`, x: coach.x, z: coach.z });
+    }
+  }
+  /** Flecha hasta el Metro o la parada; si se camina tocando, además lleva. */
+  private guideTo(to: WayTo) {
+    const goal = this.scenarioId && wayGoals(this.scenarioId).find((g) => g.to === to);
+    if (!goal) return;
+    this.setWaypoint({ name: wayName(to), x: goal.x, z: goal.z });
+    if (this.tapMode) this.tap.go(this.player, goal);
+  }
+
+  // --------------------------------------------------- caminar tocando el suelo
+  private tapMode = false;
+  private tapDown: { id: number; x: number; y: number; at: number } | null = null;
+  private tapAgain = 0;
+  private readonly tap = new TapWalk<"act">((from, to) => { const end = this.nav?.nearestFree(to.x, to.z); return end ? this.nav!.path(from, end) : null; });
+  setTapMode(on: boolean) { this.tapMode = on; if (!on) this.tap.stop(); }
+  private get tapReady() { return this.tapMode && !this.paused && this.phase === "playing" && !this.inDialogue && !this.arcade && !this.flight && !this.snap && !this.reading && this.pinchPointers.size < 2; }
+  private readonly tapRay = new THREE.Raycaster();
+  /** El punto del suelo bajo el dedo, también en las laderas. */
+  private groundAt(clientX: number, clientY: number) {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    this.tapRay.setFromCamera(new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2), this.camera);
+    const { origin, direction } = this.tapRay.ray;
+    if (direction.y > -0.05) return null;
+    let y = 0, x = 0, z = 0;
+    for (let i = 0; i < 8; i++) {
+      const t = (y - origin.y) / direction.y;
+      x = origin.x + direction.x * t; z = origin.z + direction.z * t;
+      const next = this.floorAt(x, z) + (this.level.relief ? liftAt(x, z) : 0);
+      if (Math.abs(next - y) < 0.02) break;
+      y += (next - y) * 0.7;
+    }
+    return { x, z };
+  }
+  private tapTo(clientX: number, clientY: number, held: boolean) {
+    const at = this.groundAt(clientX, clientY);
+    if (!at) return;
+    // Tocar a alguien, o una puerta, es ir hasta allí y hablar o entrar.
+    const things = held ? [] : [...this.npcs, ...(this.level.doors ?? []), ...this.level.extinguisherStations];
+    const near = things.map((o) => ({ x: o.x, z: o.z, d: Math.hypot(o.x - at.x, o.z - at.z) })).filter((o) => o.d < 1.1).sort((a, b) => a.d - b.d)[0];
+    if (!near) { if (this.tap.go(this.player, at) && !held) this.puffs.spawn(at.x, 0.08, at.z, 0, 0.4, 0, 0.5, 0xfff0c0, 0.22, 0.5, 0.45); return; }
+    const d = Math.hypot(this.player.x - near.x, this.player.z - near.z) || 1, reachOut = Math.min(d, 0.95);
+    if (d < 1.2) { this.interactQueued = true; return; }
+    this.tap.go(this.player, { x: near.x + ((this.player.x - near.x) / d) * reachOut, z: near.z + ((this.player.z - near.z) / d) * reachOut }, "act");
   }
 
   /** La puerta de la plaza: con la alarma sonando o con la carpeta de mantenimiento. */
@@ -5533,7 +5661,7 @@ export class GameEngine {
     return def.fireControlBaseCost + def.fireControlCostStep * this.scenarioUpgrade;
   }
 
-  private gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro").map(({ x, z }) => ({ name: "Metro", x, z })); }
+  private gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro" || f.kind === "busstop").map(({ kind, x, z }) => ({ name: kind === "metro" ? "Metro" : "Parada de bus", x, z })); }
 
   /** Hay una conversación abierta: el mundo espera. */
   private get inDialogue(): boolean {
@@ -5908,7 +6036,7 @@ export class GameEngine {
     if (optionId.startsWith("eat:")) { if (npc) this.serve(npc, Number(optionId.slice(4))); return; }
     if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.emitHud(); return; }
     if (optionId.startsWith("reserve:")) { const next = this.reserveNext; this.reserveNext = null; this.closeScenarioDialogue(); next?.(); this.emitHud(); return; }
-    if (/^(tower|visit|drill|bus|brew):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
+    if (/^(tower|visit|drill|bus|brew|story|go):/.test(optionId)) { this.chooseTower(optionId); this.emitHud(); return; }
     if (optionId.startsWith("nimbo:")) { this.talkToNimbo(optionId); return; }
     if (optionId !== "close" && !npc) return;
     if (npc && (this.choosePhotoDialogue(optionId, npc) || this.chooseRescueDialogue(optionId, npc))) {
@@ -7072,8 +7200,8 @@ export class GameEngine {
     if (place === "site") {
       // De una sala se sale justo delante de su puerta; al entrar, el umbral queda a la espalda.
       const own = left && ESTATES.find((e) => `estate-${e.id}` === left.id);
-      const door = this.level.doors?.find((d) => d.to === (own ? `home:${own.id}` : wing ? null : oldWing));
-      if (door) step(door.x, door.z + (own ? 0.5 : wing ? -1.3 : 1.1), wing && !own ? Math.PI : 0);
+      const door = this.level.doors?.find((d) => d.to === (own ? `home:${own.id}` : wing && !isHome(oldWing) ? null : oldWing));
+      if (door) step(door.x, door.z + (own || isHome(oldWing) && wing ? 0.5 : wing ? -1.3 : 1.1), wing && !own && !isHome(oldWing) ? Math.PI : 0);
     } else if (place === "camp" && from === "ancient") step(TRAIL_RING.x, TRAIL_RING.z - 1.7, Math.PI);
     else if (place === "ancient") {
       step(this.level.playerStart.x, this.level.playerStart.z, 0);
@@ -7096,7 +7224,7 @@ export class GameEngine {
     else audio.sfx("thud");
     this.runFade(ring);
     this.updateCamera(0, true);
-    if (place === "site" && wing) this.jot({ kind: "venue", id: wing });
+    if (place === "site" && wing && !isHome(wing)) this.jot({ kind: "venue", id: wing });
     this.emitHud();
   }
 
@@ -8170,6 +8298,7 @@ export class GameEngine {
   };
 
   private resetInput() {
+    this.tap.stop();
     this.padStale = true;
     this.camp?.drop();
     this.arcade?.drop();
@@ -9078,7 +9207,7 @@ export class GameEngine {
     const world = scene === this.scene;
     const open = this.place !== "tent" && this.place !== "cabin";
     this.haze.set(0xf4f1e8).multiply(this.dirLight.color).multiplyScalar(0.2 + Math.min(1, this.dirLight.intensity / 2.3) * 0.62);
-    this.finish.render(scene, camera, { world, earth: open && this.scenarioId === "forest" || this.elegant, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
+    this.finish.render(scene, camera, { world, smooth: this.lit && !this.elegant, earth: open && this.scenarioId === "forest" || this.elegant, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
   }
 
 
@@ -10013,7 +10142,7 @@ export class GameEngine {
   private applyLight() {
     if (this.sky) { this.sky.light(); return; }
     const night = this.night && !!this.scenarioId, { indoors } = this;
-    const light = this.skyFree ? this.day.light : daylightAt(night ? 23 : 13), lit = 1 - light.dark;
+    const light = this.lit ? daylightAt(12.5) : this.skyFree ? this.day.light : daylightAt(night ? 23 : 13), lit = 1 - light.dark;
     // En los mapas de trabajo la luz tira siempre a su color: atardecer o neón frío.
     const mood = this.place === "site" ? this.siteDef?.light : undefined, tint = (color: THREE.Color, dusk: number, cold: number, much: number) => { if (mood) color.lerp(this.moodTint.set(mood === "dusk" ? dusk : cold), much * lit); };
     tint(light.sky, 0xffe2c4, 0xdcebff, 0.8); tint(light.sun, 0xffc48a, 0xe2eeff, 0.7); if (mood === "cold") tint(light.amb, 0xd6e6ff, 0xd6e6ff, 0.8);
@@ -10022,11 +10151,13 @@ export class GameEngine {
     this.hemiLight.intensity = light.hemi * (1 - this.gloom * 0.28);
     this.ambientLight.color.copy(light.amb);
     if (indoors && night) this.ambientLight.color.set(0xffc98a);
+    // Por la ventana ya es de noche: dentro, luz de lámpara.
+    if (this.lit && this.night) { this.ambientLight.color.set(0xffdcae); this.dirLight.color.lerp(this.moodTint.set(0xffd9a0), 0.6); }
     this.ambientLight.intensity = light.ambient;
     this.dirLight.color.copy(light.sun);
     this.dirLight.intensity = light.beam * (1 - this.gloom * 0.6);
     if (this.skyPaint && this.scene.background === this.skyPaint.texture) { this.skyPaint.paint(light.top, light.low); this.scene.fog?.color.copy(light.low); }
-    for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors);
+    for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors && !this.lit);
   }
 
   /** Tarrito de luciérnagas en la pata izquierda. */
@@ -10060,7 +10191,7 @@ export class GameEngine {
     const near = (x: number, z: number) => !!this.lens || Math.hypot(x - this.player.x, z - this.player.z) < 9;
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) {
       if (!npc.lantern) {
-        this.setLantern(npc, !this.indoors);
+        this.setLantern(npc, !this.indoors && !this.lit);
         continue;
       }
       if (!near(npc.x, npc.z)) continue;
@@ -10145,7 +10276,14 @@ export class GameEngine {
     }
     if (this.leap) { this.updateLeap(dt); return; }
     if (this.lounge) { this.updateLounge(dt); return; }
-    const { x, y } = this.readInput();
+    let { x, y } = this.readInput();
+    if (x || y || this.inDialogue) this.tap.stop();
+    else if (this.tap.active) {
+      const way = this.tap.steer(this.player, dt);
+      if (way.arrived === "act") this.interactQueued = true;
+      x = way.x * this.cameraRight.x + way.z * this.cameraRight.z;
+      y = way.x * this.cameraUp.x + way.z * this.cameraUp.z;
+    }
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
     this.input.y += (y - this.input.y) * ki;
@@ -10774,8 +10912,8 @@ export class GameEngine {
         // Su cabeza ya decide hacia dónde mira.
       } else if (this.service?.owns(npc.name) && !talking) {
         // El trabajo decide hacia dónde mira; a la mesa, siempre al plato.
-      } else if (TABLES.some((o) => o.name === npc.name)) {
-        npc.facing = SEATS[TABLES.findIndex((o) => o.name === npc.name)].facing;
+      } else if (npc.seat !== undefined) {
+        npc.facing = npc.seat;
       } else if (talking || greet || npc === this.safeTalk || npc === this.waking?.npc || this.attends(npc)) {
         npc.facing = this.angleLerp(npc.facing, talking ? this.talkAngle(npc, this.player) : Math.atan2(this.player.x - npc.x, this.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
@@ -10793,7 +10931,7 @@ export class GameEngine {
       }
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
-      const duty = this.service?.owns(npc.name) && (!talking || npc.y) ? this.service.act(npc.name) : undefined;
+      const duty = this.service?.owns(npc.name) && (!talking || npc.y) ? this.service.act(npc.name) : npc.seat !== undefined ? "sit" as const : undefined;
       const action = duty ? duty : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 3.4 ? this.player : null, dt);
@@ -11693,7 +11831,7 @@ export class GameEngine {
         // Conejo del centro seguro: pasea tranquilo, pero se queda quieto al hablar.
         if (npc.role === "zorro") {
           // Se mueve por su cuenta (foxAlly.ts).
-        } else if (this.service?.owns(npc.name) && npc !== this.buddy) {
+        } else if ((npc.seat !== undefined || this.service?.owns(npc.name)) && npc !== this.buddy) {
           // Está de servicio, o a la mesa (kitchenService.ts).
         } else if (this.field.leads(npc)) {
           // Lleva la otra punta de la camilla (fieldwork.ts).
@@ -11911,6 +12049,11 @@ export class GameEngine {
     }
     // Al lado de la salida, en la misma parada: el bus a otro mapa.
     if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.duel) {
+      const post = this.level.furniture.find((f) => f.ways && Math.hypot(f.x - this.player.x, f.z - this.player.z) < 1.35);
+      if (post) list.push({ id: post.id, kind: "office", label: "Leer la señal", name: "Señal", target: post, run: () => {
+        this.openScenarioDialogue(null, "Señal de caminos", readWays(post.ways!), [...post.ways!.map(({ to }) => ({ id: `go:${to}`, label: `Ir: ${wayName(to)}` })), { id: "close", label: "Seguir paseando" }]);
+        this.scenarioDialogue!.role = "Rojo, Metro. Azul, bus";
+      } });
       list.push({ id: "bus", kind: "office", label: "Tomar el bus a otra zona", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.takeBus() });
     }
     const gate = scenarioDef && this.scenarioId && !this.duel ? gateFront(this.scenarioId) : null;

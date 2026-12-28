@@ -6,7 +6,7 @@ type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const WOOD = "#9a6b42";
 const DARK = "#6b4630";
 
-function window(b: Builder, g: THREE.Object3D, style: number) {
+export function drawWindow(b: Builder, g: THREE.Object3D, style: number) {
   const flower = (x: number, y: number, z: number, i: number) => b.sphere(g, x, y, z, 0.065, ["#e0503f", "#f7c64f", "#f4a6b8"][i % 3]);
   if (style === 3) {
     const pane = b.taper(g, 0, 0.36, 0, 0.36, 0.36, 0.05, "#bfe6f2", 24); pane.rotation.x = Math.PI / 2;
@@ -33,7 +33,7 @@ function window(b: Builder, g: THREE.Object3D, style: number) {
 }
 
 const homefit: Build = (b, g, f) => {
-  if (f.variant >= 10) { window(b, g, f.variant - 10); return; }
+  if (f.variant >= 10) { drawWindow(b, g, f.variant - 10); return; }
   if (f.variant === 0) {
     // Escalera de subida: peldaños macizos y pasamanos.
     for (let i = 0; i < 6; i++) b.soft(g, 0, 0.1 + i * 0.1, f.d / 2 - 0.11 - i * 0.215, f.w - 0.1, 0.2 + i * 0.2, 0.22, i % 2 ? "#b98350" : "#c99a66", 0.02);

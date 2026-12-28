@@ -2,7 +2,7 @@
 import { readModes, type GameModes } from "./gameControls";
 
 export type Orientation = "portrait" | "landscape";
-export type JoystickMode = "fixed" | "free";
+export type JoystickMode = "fixed" | "free" | "tap";
 
 /** Posición normalizada (0..1) dentro del área de juego. */
 export interface LayoutPoint {
@@ -138,7 +138,7 @@ export function loadControls(): ControlBindings {
             : DEFAULT_CONTROLS.switchExtinguisher,
         joystick: true,
         joystickSide: raw.joystickSide === "right" ? "right" : "left",
-        joystickMode: raw.joystickMode === "fixed" ? "fixed" : "free",
+        joystickMode: raw.joystickMode === "fixed" || raw.joystickMode === "tap" ? raw.joystickMode : "free",
         games: readModes(raw.games, raw.beeSteer),
         layout: {
           portrait: sanitizeLayout(storedLayout.portrait, DEFAULT_PORTRAIT_LAYOUT),

@@ -1,3 +1,4 @@
+import { chapter } from "@/game/story";
 import { agenda } from "@/game/agenda";
 import { useState } from "react";
 import { cn } from "@/utils/cn";
@@ -431,7 +432,7 @@ export function GameOverOverlay({
         />
         <div className="grid grid-cols-2 gap-1.5">
           <MenuAction icon={TrophyIcon} title="Récords" onClick={onRecords} />
-          <MenuAction icon={HomeIcon} title={result.scenario ? "Menú de niveles" : "Menú principal"} onClick={onMenu} />
+          <MenuAction icon={HomeIcon} title={result.scenario ? "Menú de niveles" : chapter() === "vuelta" ? "Volver a la plaza" : "Menú principal"} onClick={onMenu} />
         </div>
       </div>
 

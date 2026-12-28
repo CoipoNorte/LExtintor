@@ -21,7 +21,7 @@ const PIECES: OutPiece[] = [
   ["solar", -15.4, -11, 2.8, 1.3, 1], ["solar", -19.4, -11, 2.8, 1.3, 1], ["solar", -15.4, -7.6, 2.8, 1.3, 1], ["panel", -19.4, -7.6, 1, 0.5, 1.6, { fire: "C", name: "inversor de la plaza" }], ["dish", -17.6, 0, 1, 1, 3.6, { variant: 0 }], ["quilt", -15.6, 8.6, 2.2, 2, 0.1], ["crate", -21, -3.6, 1, 0.9, 0.8, { fire: "A", name: "cajas de embalaje" }], ["fibertree", -20, 5, 1.2, 1.2, 3.4, { variant: 1 }],
   // --- paseo y Colonia
   ...[-26, -14, 14, 26, 38, 50].map((x, i): OutPiece => ["streetlamp", x, i % 2 ? 19.2 : 24, 0.4, 0.4, 3, { variant: 2 }]),
-  ["fibertree", 8.6, 32.6, 1.2, 1.2, 3.4, { variant: 2 }], ["fibertree", -8.4, 38, 1.2, 1.2, 3.8, { variant: 3 }], ["bunting", 2, 37, 6.4, 0.3, 2.8, { variant: 0 }], ["flowerbed", 5, 27, 1.8, 1.3, 0.7, { variant: 2 }], ["flowerbed", -6, 28.6, 2, 1.3, 0.7, { variant: 4 }], ["flowerbed", 21, 35.6, 1.8, 1.3, 0.7, { variant: 0 }], ["flowerbed", -20, 40, 1.8, 1.3, 0.7, { variant: 1 }],
+  ["fibertree", 5.8, 33.4, 1.2, 1.2, 3.4, { variant: 2 }], ["fibertree", -8.4, 38, 1.2, 1.2, 3.8, { variant: 3 }], ["bunting", 2, 37, 6.4, 0.3, 2.8, { variant: 0 }], ["flowerbed", 5, 27, 1.8, 1.3, 0.7, { variant: 2 }], ["flowerbed", -6, 28.6, 2, 1.3, 0.7, { variant: 4 }], ["flowerbed", 21, 35.6, 1.8, 1.3, 0.7, { variant: 0 }], ["flowerbed", -20, 40, 1.8, 1.3, 0.7, { variant: 1 }],
 ];
 const SPOTS: Array<[number, number]> = [[-3.6, -3.6], [4.6, -2.4], [-4.4, 1], [4.4, 5.6], [-8.8, 5.4], [9.4, 5.4], [0, 13.8], [13.4, 1], [-13.6, 3.4], [13.4, -7.6], [-12.6, 21.6], [8, 21.4], [24, 21.8], [36, 21.6], [-3.6, 33.4], [0, -4.6]];
 export function generateServerWorld(def: ScenarioDef) {

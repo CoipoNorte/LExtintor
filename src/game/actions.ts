@@ -37,7 +37,7 @@ const WORDS: ReadonlyArray<readonly [Verb, RegExp]> = [
   ["lever", /^(cortar|parar) |detener|bajar el interruptor|apagar el motor|emergencia/], ["wave", /pedir que/], ["pour", /con agua/], ["sweep", /aspirar|destapar la ventilación/], ["pull", /acordonar|^atar |^conectar/], ["pick", /despejar (la salida|el paso)|colgar|alejar/],
   ["plant", /plantar/], ["water", /regar/], ["listen", /escuchar|oreja/], ["photo", /foto|cámara térmica/], ["piano", /piano|notas/], ["knock", /timbre|llamar a|campanilla|tocar la puerta/],
   ["wave", /saludar|hablar|charlar|fantasma/], ["cover", /tapar|proteger|nido|barrera/], ["dress", /ponerte|vestir|protección/], ["dig", /arena|cavar|escoria|polvo d/],
-  ["wrench", /ajustar|arreglar|válvula|llave|^cerrar|bomba|cambiar ruedas|armar|montar|levantar la casita/], ["pull", /desenchuf|desconect|cable|aislar|sacar la red|interruptor/],
+  ["wrench", /ajustar|decorar|arreglar|válvula|llave|^cerrar|bomba|cambiar ruedas|armar|montar|levantar la casita/], ["pull", /desenchuf|desconect|cable|aislar|sacar la red|interruptor/],
   ["wipe", /limpiar|secar|lavar coches|despejar vaho/], ["wash", /lavarse|ducha/], ["sweep", /barrer|maleza|pasto seco|hojas/], ["sort", /separar|ordenar|repartir|entre los papeles|caja de mudanza|archivador|fardo/],
   ["pay", /comprar|pedir|tarjeta|bus a|jugo|bebida/], ["type", /computador|correo|monitor|pantalla|mando/], ["check", /revisar|repasar|contar|probar la|prueba|desafío/], ["read", /leer|hojear|manual|libro|ficha|menú/],
   ["stir", /cocinar|preparar|pizza|cortar|olla|merendar/], ["lift", /pesas/], ["lever", /palanca|encender|surtidor|descargar|cadena/], ["spin", /girar|rueda|ruleta/], ["warm", /calentar|abrigar|brasas/],

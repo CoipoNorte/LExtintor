@@ -23,7 +23,7 @@ export type FurnitureKind = TowerKind | "desk" | "chair" | "table" | "sofa" | "s
   | "metro" | "crossing" | "hop" | "ring" | "stones" | "barrier" | "araucaria" | "bigpine" | "oak"
   | "lodge" | "vine" | "cask" | "longtable" | "carrots" | "fruittree" | "well" | "scarecrow" | "stall" | "signpost" | "pot"
   | "blanket" | "court" | "quilt" | "gallery" | "snailtrack" | "birdhouse" | "hive" | "plot" | "tools" | "altar"
-  | "perch" | "pingpong" | "teaset" | "mess" | "homefit" | "homerug" | SiteKind;
+  | "perch" | "pingpong" | "teaset" | "mess" | "homefit" | "homerug" | "walldecor" | "wayfinder" | SiteKind;
 /** Muebles de los mapas de trabajo: gasolinera y siguientes. */
 export type SiteKind = "pump" | "canopy" | "post" | "car" | "lift" | "bin" | "sandbin" | "estop" | "freezer" | "gondola" | "till" | "gascage" | "dumpster" | "panel" | "drums" | "workbench" | "tires" | "washer" | "vacuum" | "charger" | "tanker" | "truck" | "busstop" | "totem" | "seat"
   | "range" | "fryer" | "woodoven" | "prep" | "diner" | "lids" | "menuboard" | "coffeebar"
@@ -55,6 +55,8 @@ export interface FurnitureDef {
   elevation?: number;
   /** Actividad propia de este mueble; sin ella, la de su tipo. */
   play?: ArcadeId;
+  /** Destinos de una señal de caminos. */
+  ways?: Array<{ to: "metro" | "bus"; dir: number; far: number }>;
 }
 
 /** `h`: alto propio del muro; sin él, el del resto del nivel. */
@@ -331,7 +333,7 @@ const OBJECT_NAMES: Record<FurnitureKind, string> = {
   crossing: "puente de troncos", hop: "losas de salto", ring: "aro de piedra", stones: "piedras de paso", barrier: "matorral cerrado", araucaria: "araucaria", bigpine: "pino gigante", oak: "roble",
   lodge: "cabaña", vine: "hilera de vides", cask: "barrica", longtable: "mesa larga", carrots: "bancal de zanahorias", fruittree: "árbol frutal", well: "pozo", scarecrow: "espantapájaros", stall: "puesto de la huerta", signpost: "cartel", pot: "olla gigante",
   blanket: "manta de pícnic", court: "cancha de tenis", quilt: "colcha", gallery: "puesto de tiro con arco", snailtrack: "pista de caracoles", birdhouse: "casita de pájaros", hive: "colmena", plot: "bancal", tools: "herramienta de jardín", altar: "mesa de las tallas",
-  perch: "percha de Felipito", pingpong: "mesa de ping-pong", teaset: "mesita de té", mess: "desorden", homefit: "parte de la cabaña", homerug: "alfombra",
+  perch: "percha de Felipito", pingpong: "mesa de ping-pong", teaset: "mesita de té", mess: "desorden", homefit: "parte de la cabaña", walldecor: "adorno de pared", wayfinder: "señal de caminos", homerug: "alfombra",
   pump: "surtidor", canopy: "marquesina", post: "poste", car: "coche", lift: "elevador", bin: "papelera", sandbin: "cajón de arena", estop: "parada de emergencia", freezer: "nevera", gondola: "góndola", till: "caja",
   gascage: "jaula de bombonas", dumpster: "contenedor", panel: "tablero eléctrico", drums: "bidones", workbench: "banco de trabajo", tires: "neumáticos", washer: "rodillo de lavado", vacuum: "aspiradora",
   charger: "cargador eléctrico", tanker: "camión cisterna", truck: "camión", busstop: "parada de bus", totem: "cartel de precios", seat: "banco",

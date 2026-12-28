@@ -1,3 +1,4 @@
+import { chapter, reach } from "@/game/story";
 import { saveClock } from "@/game/dayLight";
 import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
 import { askMotion, resumeMotion } from "@/utils/motion";
@@ -193,6 +194,7 @@ export default function App() {
   const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
   const [snap, setSnap] = useState<SnapCam | null>(null);
   const travelRef = useRef<(station: string) => void>(() => {});
+  const storyRef = useRef<(scene: "sala") => void>(() => {});
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(() => loadDebugMode());
@@ -268,6 +270,7 @@ export default function App() {
         })().catch(() => addToast("La foto no se pudo guardar en el álbum.", "info"));
       },
       onFloorClear: (info) => {
+        if (chapter() === "edificio") reach("vuelta");
         setClearInfo(info);
         setResult(null);
         setScreen("floorclear");
@@ -277,9 +280,10 @@ export default function App() {
         setToasts([]);
         setRecordsOpen(false);
         setMapOpen(false);
+        unlockHero("scientist");
+        if (chapter() === "nuevo") { storyRef.current("sala"); return; }
         setLevelsOpen(true);
         setScreen("menu");
-        unlockHero("scientist");
       },
       onDuelEnd: (result) => {
         setDuel({ ...result, record: result.won && !engineRef.current?.usedX && saveDuelTime(result.levelId, result.time) });
@@ -358,6 +362,7 @@ export default function App() {
           setScreen("gameover");
           return;
         }
+        if (chapter() === "edificio") reach("vuelta");
         setIsRecord(recordScore(info));
         setResult(info);
         setScreen("gameover");
@@ -366,6 +371,7 @@ export default function App() {
     });
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
+    engine.setTapMode(controls.joystickMode === "tap" && controls.joystick);
     engine.setView(loadView());
     engine.setCloseness(loadHudPrefs().zoom);
     engine.setAmbience(loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
@@ -413,6 +419,7 @@ export default function App() {
     applyControls(controls);
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
+    engineRef.current?.setTapMode(controls.joystickMode === "tap" && controls.joystick);
     engineRef.current?.syncMotion();
   }, [controls]);
 
@@ -554,6 +561,9 @@ export default function App() {
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
     engineRef.current?.startScenario(id);
     setScreen("playing");
+    // La historia sigue sola al llegar a donde toca.
+    if (id === "centro" && chapter() === "vuelta") { engineRef.current?.startDebrief(); return; }
+    if (id === "forest" && chapter() === "forestal") { engineRef.current?.startTraining(); return; }
     addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
   }, [ready, muted, addToast]);
 
@@ -642,11 +652,20 @@ export default function App() {
     launchIntro("restart");
   }, [activeScenario, startScenario, inTutorial, startTutorial, hud.visit, startVisit, launchIntro]);
 
+  storyRef.current = () => { startScenario("centro"); setToasts([]); engineRef.current?.startBriefing(); };
+  /** Se sale del Edificio X: la primera vez espera la capitana en la plaza. */
+  const leaveTower = async () => {
+    if (chapter() !== "vuelta") { void goMenu(); return; }
+    const snapshot = engineRef.current?.getSnapshot();
+    if (snapshot) await persist(snapshot, true);
+    startScenario("centro");
+  };
+
   /** Se baja del Metro en otro mapa; en el Edificio X, se entra a trabajar. */
   travelRef.current = (station) => {
     if (station === "visita") { startVisit(); return; }
-    if (station === "plaza") { startScenario("centro"); engineRef.current?.arriveAtTower(); return; }
-    if (station !== "edificio") { startScenario(station as ScenarioId); engineRef.current?.arriveByMetro(); return; }
+    if (station === "plaza") { const back = chapter() === "vuelta"; startScenario("centro"); if (!back) engineRef.current?.arriveAtTower(); return; }
+    if (station !== "edificio") { const training = station === "forest" && chapter() === "forestal"; startScenario(station as ScenarioId); engineRef.current?.arriveByMetro(); if (training) engineRef.current?.startTraining(); return; }
     engineRef.current?.toMenu();
     setActiveScenario(null);
     setScreen("menu");
@@ -993,6 +1012,8 @@ export default function App() {
     helpOpen,
   ]);
 
+  /** Nunca ha jugado: se empieza por el tutorial. */
+  const newcomer = !welcomed && !savedRun && !scores.length && scenarioBest === null && !unlocked.has("scientist");
   return (
     <div className="scene-bg relative h-[100dvh] w-full overflow-clip text-cream">
       <div className="pointer-events-none absolute -left-24 top-1/4 h-[340px] w-[340px] rounded-full bg-fire/8 blur-[110px]" />
@@ -1061,7 +1082,7 @@ export default function App() {
           {screen === "menu" && (
             <StartScreen
               best={scores[0]?.score ?? null}
-              onOpenLevels={() => setLevelsOpen(true)}
+              onOpenLevels={() => { if (newcomer) { welcome(); startTutorial(); } else setLevelsOpen(true); }}
               onRecords={openRecords}
               onHero={() => setHeroOpen(true)}
               onSettings={() => setSettingsOpen(true)}
@@ -1073,7 +1094,7 @@ export default function App() {
               hero={heroInfo(hero)}
               portrait={portraits?.[hero]}
               onExit={exitGame}
-              firstTime={!welcomed && !savedRun && !scores.length && scenarioBest === null && !unlocked.has("scientist")}
+              firstTime={newcomer}
               onTutorial={() => { welcome(); startTutorial(); }}
               onDismiss={welcome}
             />
@@ -1087,7 +1108,7 @@ export default function App() {
           )}
 
           {screen === "victory" && (
-            <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={returnToMenu} />
+            <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={leaveTower} />
           )}
 
           {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && (
@@ -1110,7 +1131,7 @@ export default function App() {
           )}
 
           {screen === "floorclear" && clearInfo && !recordsOpen && (
-            <FloorClearOverlay info={clearInfo} onContinue={continueFloor} onMenu={goMenu}
+            <FloorClearOverlay info={clearInfo} onContinue={continueFloor} onMenu={leaveTower}
               saveStatus={saveStatus} saveError={saveError} leaving={leaving}
               onExitWithoutSaving={returnToMenu} />
           )}
@@ -1122,7 +1143,7 @@ export default function App() {
               isRecord={isRecord}
               usedX={hud.xUsed}
               onRestart={restartGame}
-              onMenu={activeScenario ? returnToLevels : goMenu}
+              onMenu={activeScenario ? returnToLevels : leaveTower}
               onRecords={openRecords}
             />
           )}
@@ -1236,7 +1257,7 @@ export default function App() {
           onScenario={startScenario}
         />
       )}
-      {reward && (
+      {reward && screen !== "playing" && screen !== "intro" && (
         <RewardModal
           id={reward}
           portrait={portraits?.[reward]}

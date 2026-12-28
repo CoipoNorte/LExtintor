@@ -65,7 +65,7 @@ export default function StartScreen({
 
         <button type="button" onClick={onOpenLevels} disabled={!ready} className="home-play" data-pad-first>
           <span>
-            <b>{!ready ? "Cargando…" : savedRun ? "Continuar turno" : "Iniciar turno"}</b>
+            <b>{!ready ? "Cargando…" : savedRun ? "Continuar turno" : firstTime ? "Empezar por el tutorial" : "Iniciar turno"}</b>
             {ready && savedRun && <small>Piso {String(savedRun.floor).padStart(2, "0")} · {formatScore(savedRun.score)} pts</small>}
           </span>
           <ArrowRightIcon className="h-6 w-6" />

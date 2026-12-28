@@ -166,7 +166,7 @@ function TouchControls({
   const [spraying, setSpraying] = useState(false);
   const [calming, setCalming] = useState(false);
 
-  const isFree = joystickMode === "free";
+  const isFree = joystickMode === "free", noStick = joystickMode === "tap";
 
   const pushVector = (px: number, py: number) => {
     // Agrandado, el dedo recorre más; la bola va en medidas de la base.
@@ -410,7 +410,7 @@ function TouchControls({
         </>
       )}
 
-      {!isFree && joystickEnabled && (
+      {!isFree && !noStick && joystickEnabled && (
         <>
           {joystickNode}
           <span

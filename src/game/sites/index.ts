@@ -32,7 +32,8 @@ import { BEACH_OUT } from "./beachOutskirts";
 import { BEACH_GROUND, BEACH_YARD, generateBeach } from "./beachWorld";
 import { DAM_HOST, DAM_VISITORS } from "./damCast";
 import { DAM_GROUND, DAM_OUT, DAM_YARD, generateDam } from "./damWorld";
-import { venueWing } from "./venues";
+import { USES, venueWing } from "./venues";
+import { homeWing } from "./homes";
 import type { Outskirts } from "./outskirts";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
@@ -95,7 +96,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   },
   centro: {
     generate: generateDowntown, ground: DOWNTOWN_GROUND, plan: DOWNTOWN_PLAN, traffic: DOWNTOWN_TRAFFIC, folk: [DOWNTOWN_HOST, ...standFolk("centro")], visitors: DOWNTOWN_VISITORS, music: "diner", out: DOWNTOWN_OUT,
-    wings: Object.fromEntries(VENUES.map((v, i) => [v.id, venueWing(v, [0, 2, 4].map((k) => DOWNTOWN_VISITORS[(i + k) % DOWNTOWN_VISITORS.length]))])),
+    wings: Object.fromEntries(VENUES.map((v, i) => [v.id, venueWing(v, [0, 2, 4, 1, 3].map((k) => DOWNTOWN_VISITORS[(i + k) % DOWNTOWN_VISITORS.length]))])),
   },
   laboratorio: {
     generate: generateLabWorld, ground: LAB_YARD_GROUND, plan: LAB_YARD, folk: [LAB_HOST], visitors: LAB_VISITORS, music: "servers", out: LAB_OUT,
@@ -109,13 +110,20 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     wings: { ...shops("fundidora", FOUNDRY_VISITORS), nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },
   },
 };
+const houses = new Map<string, Wing | undefined>();
+/** Las casas del vecindario se montan solo cuando alguien las visita. */
+function houseOf(id: ScenarioId, wing: string, site: SiteDef): Wing | undefined {
+  const key = `${id}/${wing}`;
+  if (!houses.has(key)) houses.set(key, homeWing(id, wing, site));
+  return houses.get(key);
+}
 const rooms = new Map<Wing, SiteDef & { name?: string }>();
 /** El Forestal no tiene ficha: es un mundo aparte. Con `wing`, la ficha de esa sala. */
 export function siteOf(id: ScenarioId | null | undefined, wing?: string | null): (SiteDef & { name?: string }) | undefined {
   const site = id ? SITES[id] : undefined;
-  const room = wing ? site?.wings?.[wing] : undefined;
+  const room = wing && site ? site.wings?.[wing] ?? houseOf(id!, wing, site) : undefined;
   if (!site || !room) return site;
   let made = rooms.get(room);
-  if (!made) rooms.set(room, made = { ...room, music: site.music });
+  if (!made) rooms.set(room, made = { ...room, plan: { ...room.plan, uses: { ...USES, ...room.plan.uses } }, music: site.music });
   return made;
 }

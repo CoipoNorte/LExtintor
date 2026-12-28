@@ -1,3 +1,9 @@
+import { LAND_PATHS } from "./campLands";
+import { addWayfinding } from "./sites/wayfinding";
+import { addFlatDoors, addHomeDoors, isHome } from "./sites/homes";
+import { MOOD } from "./sites/venues";
+import { enliven } from "./sites/vignettes";
+import { adorn, type Mood } from "./sites/wallDecor";
 import { addMetroGate } from "./sites/metroGate";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "./balance";
@@ -210,9 +216,12 @@ const made = new Map<string, LevelDef>();
 export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const key = (wing ? `${id}/${wing}` : id) + (siteOf(id)?.season?.() ?? "");
   let level = made.get(key);
-  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : withNatives(addMetroGate(growScenarioLevel(id), id), id));
+  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : withNatives(signed(addMetroGate(growScenarioLevel(id), id), id), id));
   return structuredClone(level);
 }
+
+/** Flechas al Metro y al bus en los cruces. */
+const signed = (level: LevelDef, id: ScenarioId) => addWayfinding(level, id, level.outside?.paths ?? [[[-31, 0], [31, 0]], [[0, -22], [0, 22]], [[0, -8], [-15, -10.4]], [[0, -8], [15, -10.4]], [[-29.2, 0], [-29.2, -22]], [[29.2, 0], [29.2, -22]], ...LAND_PATHS, ...(level.meadow?.paths ?? [])], siteOf(id)?.traffic?.routes.map((r) => r.points));
 
 /** La flora de la zona, con su propio azar: solo cambia qué crece, no dónde. */
 function withNatives(level: LevelDef, id: ScenarioId): LevelDef {
@@ -235,11 +244,13 @@ function withNatives(level: LevelDef, id: ScenarioId): LevelDef {
   return level;
 }
 
+/** Las grandes salas de cada zona, que no salen de una ficha de local. */
+const HALLS: Readonly<Record<string, Mood>> = { tienda: "shop", taller: "works", cocina: "food", sala: "tech", nave: "works" };
 function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
   const site = siteOf(id, wing);
-  if (site) return site.generate(def);
+  if (site) { const level = site.generate(def); const mood = wing && !isHome(wing) && (HALLS[wing] ?? MOOD[wing] ?? "shop"); return !wing ? addHomeDoors(level, site) : mood ? adorn(enliven(addFlatDoors(level, id, siteOf(id)!, [...site.folk, ...site.plan.hazards]), mood, wing.length, [...site.folk, ...site.plan.hazards, ...site.plan.spills, ...[...(site.plan.pour?.lamps ?? []), ...(site.crew ?? def.center.rabbits.map((r) => [r.x, r.z] as const))].map(([x, z]) => ({ x, z }))]), mood, wing.length) : level; }
 
   const rng = random(0x51f0a2 + 7);
   const rooms: RoomDef[] = [{
@@ -721,6 +732,7 @@ export function checkScenarioNavigation(level: LevelDef) {
  * transitable entre ellos (el jugador mide 0.6 de ancho). El agua, los puentes
  * y los pinos decorativos del borde quedan fuera por ser terreno o fondo.
  */
+const corner = (id: string) => /^.*-rincon-\d+/.exec(id)?.[0];
 export function checkScenarioClearance(level: LevelDef, minGap = 1.5) {
   const items = level.furniture
     .filter((f) => f.kind !== "water" && f.kind !== "bridge" && f.kind !== "pine")
@@ -734,6 +746,8 @@ export function checkScenarioClearance(level: LevelDef, minGap = 1.5) {
       const dx = Math.max(Math.abs(a.x - b.x) - (a.w + b.w) / 2, 0);
       const dz = Math.max(Math.abs(a.z - b.z) - (a.d + b.d) / 2, 0);
       const gap = Math.hypot(dx, dz);
+      // Lo de un mismo rincón se compuso junto: una mesa va con su silla.
+      if (corner(items[i].f.id) && corner(items[i].f.id) === corner(items[j].f.id)) continue;
       if (gap < minGap) violations.push({ a: items[i].f.id, b: items[j].f.id, gap });
     }
   }

@@ -70,7 +70,7 @@ export const GIANTS: Spot[] = (() => {
   for (let row = 0; row < 14; row++) for (let col = 0; col < 14; col++) {
     const jitter = (n: number) => { const v = Math.sin((row * 31 + col * 17 + n) * 12.9898) * 43758.5453; return v - Math.floor(v) - 0.5; };
     const x = Math.round((-55 + col * 8.4 + jitter(1) * 5) * 10) / 10, z = Math.round((-57 + row * 7.6 + jitter(2) * 4) * 10) / 10;
-    if (z > 43 || Math.abs(x) > 57 || trailGap(x, z) < 3 || near(busy, x, z) < 3.4 || near(TINDER, x, z) < 3 || near(water, x, z) < 3 || Math.hypot(LAKE.x - x, LAKE.z - z) < LAKE.r + 2.4) continue;
+    if (z > 43 || Math.abs(x) > 57 || trailGap(x, z) < 3 || Math.hypot(x + 22, z - 24.8) < 3 || near(busy, x, z) < 3.4 || near(TINDER, x, z) < 3 || near(water, x, z) < 3 || Math.hypot(LAKE.x - x, LAKE.z - z) < LAKE.r + 2.4) continue;
     out.push([x, z]);
   }
   return out;

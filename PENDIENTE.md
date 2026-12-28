@@ -17,8 +17,13 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 ## 0.97 en adelante: Represa, tocar para moverse, ciudad señalizada (pedido del 27-12-2026)
 
 - [x] Represa: algunas secciones de subida deforman al personaje y al ambiente; revisar el mapa entero, que está raro.
-- [ ] Opción de moverse solo tocando la pantalla, sin joystick.
-- [ ] Más señalización hacia el Metro y hacia las paradas de buses, como una ciudad real interconectada.
+- [ ] **Primero (entrega en horas):** interiores más hermosos, decorados y poblados en Centro de Datos, Gasolinera, Restaurante y los demás niveles.
+- [x] **Primero:** las casas de los vecinos de los alrededores se pueden visitar por dentro: varios cuartos y pisos, en casas y edificios.
+- [x] **Segundo:** guías a modo de tutorial. Si nunca se ha jugado, primero el Tutorial. Al terminarlo empieza la historia: sentados en la sala de conferencias de la Estación 19; somos novatos contratados por la empresa emergente de bomberos a petición del ayuntamiento, por la demanda creciente de focos en ciudad y bosques desde que llegó Nube Oscura, que no sigue ninguna regulación. Nos nombran las zonas asignadas (niveles). Estamos en el Centro, y la primera tarea es el Edificio X, instalación logística de Nube Oscura donde quieren vender un extintor multipropósito y cada día hay focos en la oficina: recorrerlo y solucionarlo, y luego:
+  - Al acabar la primera vuelta del Edificio X nos liberan en el Centro: podemos ir a ayudar a donde queramos, pero de momento nos encomiendan familiarizarnos con el Forestal.
+  - Nos recuerdan que hay que atender todos los sectores (niveles) constantemente y capacitarnos para incendios forestales grandes.
+- [x] Opción de moverse solo tocando la pantalla, sin joystick.
+- [x] Más señalización hacia el Metro y hacia las paradas de buses, como una ciudad real interconectada.
 - [ ] Hacer más geniales todos los minijuegos.
 - [ ] Animaciones: más cuidadas y mejores.
 

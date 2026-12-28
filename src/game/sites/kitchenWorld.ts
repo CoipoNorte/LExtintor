@@ -27,7 +27,7 @@ const SPOTS: Array<[number, number]> = [[-3.4, -3], [4.6, 0.8], [-4.4, 1], [-4.6
 export function generateKitchenWorld(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0xc0d, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 10 }, keep: KITCHEN_YARD.hazards,
-    stations: [["A", -3.4, 4.6], ["ABC", 3.2, 4.8], ["K", 11.4, -9.6], ["B", 11, -5.6], ["A", -3.2, 32], ["BC", -36, 39.6], ["A", 11, -30], ["K", 46, 5.4], ["A", 42.6, 19], ["B", 18.4, 33.4]],
+    stations: [["A", -3.4, 4.6], ["ABC", 3.2, 4.8], ["K", 11.4, -9.6], ["B", 11, -5.6], ["A", -3.2, 32], ["BC", -32.8, 35.6], ["A", 11, -30], ["K", 46, 5.4], ["A", 42.6, 19], ["B", 18.4, 33.4]],
     doors: [{ x: 0, z: -4.4, label: "Entrar al restaurante", to: "cocina" }, ...sectorDoors("cocina")],
   }, KITCHEN_OUT);
 }

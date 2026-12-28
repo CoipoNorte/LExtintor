@@ -1,3 +1,4 @@
+import { buildStopFlag } from "./wayfinding";
 import type * as THREE from "three";
 import type { Builder } from "../builder";
 import type { FurnitureDef, FurnitureKind } from "../level";
@@ -212,6 +213,7 @@ export const SITE_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     b.soft(g, 0, 2.02, -0.05, f.w, 0.1, f.d, "#4fa88a", 0.04); b.box(g, 0, 1.2, -f.d * 0.34, f.w * 0.88, 1.2, 0.04, "#cfe8ee"); b.soft(g, 0, 0.44, -0.12, f.w * 0.74, 0.08, 0.36, "#c99a5e", 0.03);
     for (const s of [-1, 1]) b.box(g, s * 0.6, 0.22, -0.12, 0.08, 0.42, 0.28, DARK);
     b.soft(g, 0, 1.76, -f.d * 0.3, 0.8, 0.24, 0.05, "#2f9e5b", 0.03);
+    buildStopFlag(b, g, f.w / 2 + 0.25, 0);
   },
   totem: (b, g, f) => {
     b.soft(g, 0, f.h / 2, 0, f.w, f.h, f.d * 0.7, CREAM, 0.08); b.soft(g, 0, f.h - 0.42, 0, f.w * 1.12, 0.7, f.d * 0.86, RED, 0.1);

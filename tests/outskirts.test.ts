@@ -34,7 +34,7 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
     const site = siteOf(id)!;
     const spots = [...getScenario(id)!.center.rabbits, ...site.folk, ...level.npcSpots, ...level.extinguisherStations, level.playerStart];
     for (const p of spots) { expect(blocksPoint(solids, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(reach(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
-    for (const d of level.doors!) { expect(reach(d.x, d.z), d.label).toBe(true); expect(blocksPoint(solids, d.x, d.z + 1.1, 0.34), d.label).toBe(false); if (d.to !== "edificio") expect(site.wings![d.to!], d.label).toBeTruthy(); }
+    for (const d of level.doors!) { expect(reach(d.x, d.z), d.label).toBe(true); expect(blocksPoint(solids, d.x, d.z + 1.1, 0.34), d.label).toBe(false); if (d.to !== "edificio") expect(siteOf(id, d.to), d.label).not.toBe(site); }
     for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(solids, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
     for (const s of level.spawns) expect(level.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
     expect(checkScenarioNavigation(level).unreachableSpawns).toEqual([]);
@@ -56,7 +56,7 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
       for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(walls, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
       expect(level.doors!.some((d) => d.to === wing)).toBe(true);
       // La puerta de una propiedad: existe, se alcanza y se sale sin chocar.
-      for (const d of hall.doors!.slice(1)) { expect(ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
+      for (const d of hall.doors!.slice(1)) { expect(d.to!.startsWith("casa-") || ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
     }
   });
   it("cada encargo y cada secreto tienen dueño, y todo se dibuja", () => {

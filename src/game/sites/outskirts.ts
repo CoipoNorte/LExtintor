@@ -1,5 +1,6 @@
 import type { Rect } from "../geometry";
 import type { ExtinguisherType, FireType } from "../extinguishers";
+import { BACK_WALL } from "./wallDecor";
 import type { ScenarioDef } from "../scenarios";
 import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
 import type { ArcadeId } from "../arcade";
@@ -153,7 +154,7 @@ export interface Hall extends Kit {
   zones: ReadonlyArray<readonly [name: string, x0: number, x1: number, z0: number, z1: number, tint: string]>;
   spots: Heart["spots"]; stations: Heart["stations"]; start: { x: number; z: number };
 }
-export const shell = (w: number, d: number): WallDef[] => [{ x: 0, z: -d / 2, w, d: 0.3 }, { x: 0, z: d / 2, w, d: 0.3, h: 0.45 }, { x: -w / 2, z: 0, w: 0.3, d }, { x: w / 2, z: 0, w: 0.3, d }];
+export const shell = (w: number, d: number): WallDef[] => [{ x: 0, z: -d / 2, w, d: 0.3, h: BACK_WALL }, { x: 0, z: d / 2, w, d: 0.3, h: 0.45 }, { x: -w / 2, z: 0, w: 0.3, d, h: BACK_WALL }, { x: w / 2, z: 0, w: 0.3, d }];
 export function hallLevel(def: ScenarioDef, hall: Hall): LevelDef {
   const { wing, w, d } = hall;
   const tag = `${def.id}-${wing}`;

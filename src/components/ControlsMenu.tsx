@@ -129,14 +129,14 @@ export default function ControlsMenu({
         <MenuSection title="Pantalla táctil" icon={JoystickIcon}>
           <div className="space-y-1.5">
             <div className="set-card">
-              <p className="set-name">Joystick táctil</p>
+              <p className="set-name">Moverse</p>
               <p className="set-note">
                 {controls.joystickMode === "fixed"
                   ? "Fijo: siempre visible en el mismo lugar."
-                  : "Libre: aparece donde tocas y sigue tu dedo."}
+                  : controls.joystickMode === "tap" ? "Tocar: caminas hasta donde toques. Toca a alguien para ir a hablarle." : "Libre: aparece donde tocas y sigue tu dedo."}
               </p>
-              <Choices label="Joystick táctil" columns={2} value={controls.joystickMode} onChange={(joystickMode) => onChange({ ...controls, joystick: true, joystickMode })}
-                options={[{ id: "fixed", label: "Fijo", hint: "Siempre visible" }, { id: "free", label: "Libre", hint: "Aparece al tocar" }]} />
+              <Choices label="Joystick táctil" columns={3} value={controls.joystickMode} onChange={(joystickMode) => onChange({ ...controls, joystick: true, joystickMode })}
+                options={[{ id: "fixed", label: "Fijo", hint: "Siempre visible" }, { id: "free", label: "Libre", hint: "Aparece al tocar" }, { id: "tap", label: "Tocar", hint: "Sin joystick" }]} />
             </div>
             <MenuAction
               icon={JoystickIcon}
