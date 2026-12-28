@@ -53,9 +53,13 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 
 ## 0.108: portada, tiempo, clima y focos espontáneos (pedido del 28-12-2026)
 - [x] (0.108.1) Carga de los mapas, medida en modo celular en este PC, antes y ahora alternados: Forestal de 11,1 a 8 s, Gasolinera de 6,2 a 4,4 y Represa de 5,8 a 4,7, con cerca de un tercio menos de puntos. Los sombreadores se compilan con el telón cerrado y se guardan de un mapa a otro.
-- [ ] Carga: el Forestal sigue siendo el más pesado (2,3 millones de puntos, la mayoría de matas y flores). Siguiente paso: dibujar las matas repetidas como copias de una sola, y medir en un celular de verdad.
+- [x] (0.108.2) Matas y flores repetidas dibujadas como copias de un molde, por parcelas; las altas siguen fundidas para poder transparentarse.
+- [ ] Carga: medir en un celular de verdad y seguir con lo que más pese.
 - [x] (0.108.1) Despensa y encargos de Flora con su gesto: regadera en la pata y agua desde el pico, pala, tirón y plantar. Papelitos al ganar en todos los minijuegos.
-- [ ] Animaciones: seguir mirando paso a paso los minijuegos antiguos.
+- [x] (0.108.2) Minijuegos antiguos mirados en tiras de fotos (24): arco, té, café y chocolate con sus manos; el lienzo de la canoa se enrolla; el pájaro cae delante del tronco y se endereza; las hormigas siguen bajo el vidrio.
+- [x] (0.108.2) Minijuegos de gasolinera, cocina, fundidora, centro de datos, mar, karts, halcón, Metro y fotografía mirados en fotos: manos para esponja, manguera, tapas, pizza, pala, bandeja, rueda y tuercas; manguera y ayudante en el surtidor; la cuchara cuelga de la grúa; la boquilla de polvo tiene lanza; sin pantalla blanca tras la foto.
+- [x] (0.108.2) Café, matcha, chocolate e infusión mirados paso por paso, y un viaje entero en Metro: cuchillo, batidor, espumador y palmas con sus manos.
+- [ ] Animaciones: jugar a mano los minijuegos corregidos en un celular y anotar lo que se vea raro.
 - [ ] (0.108) Probar a mano, en celular e iPad: ritmo de los días, frecuencia de los focos espontáneos, lluvia y niebla, voces leídas (dependen del equipo) y los siete minijuegos nuevos.
 - [x] (0.108) Portada (menú principal): hoy solo muestra escenas del Edificio X y del Forestal. Sumar Gasolinera, Restaurante, Centro de Datos, Fundidora, Centro, Playa, Represa (hidroeléctrica), Reserva y otros edificios importantes.
 - [x] (0.108) Reloj del juego: 10 minutos reales = 2 horas del juego (un día completo = 2 horas reales). Franjas: mañana, mediodía, tarde, noche y madrugada.

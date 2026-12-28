@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildGlove, gripAt, type GloveKind } from "./glove";
 import type { ScenarioId } from "../scenarios";
 import type { ActivityHud } from "../campActivities";
 import type { ActionSfx } from "../audio";
@@ -281,6 +282,12 @@ export abstract class Arcade {
   protected keep<T extends { dispose: () => void }>(item: T): T { this.trash.push(item); return item; }
 
   /** Une un grupo quieto en una sola malla con sus colores. */
+  /** Un guante que sujeta algo de `parent`: nada se mueve solo. */
+  protected glove(parent: THREE.Object3D, kind: GloveKind, at: readonly [number, number, number], arm: readonly [number, number, number], size: number, side: 1 | -1 = 1): THREE.Group {
+    const glove = this.bake((g) => buildGlove(this.host.builder, g, kind, side), parent);
+    gripAt(glove, at, arm, size);
+    return glove;
+  }
   protected bake(build: (g: THREE.Group) => void, parent: THREE.Object3D = this.scene): THREE.Group {
     const holder = new THREE.Group();
     const group = new THREE.Group();

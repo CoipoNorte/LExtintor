@@ -110,7 +110,10 @@ const RAISE = /* glsl */ `#include <project_vertex>
   float reliefUp = 0.;
   if ( uRelief.y > .5 ) {
     vec4 reliefPos = vec4( transformed, 1. );
-    #ifdef USE_INSTANCING
+    #if defined( USE_INSTANCING ) && defined( ROOTED )
+      // Una mata sube entera, según donde tiene el pie.
+      reliefPos = instanceMatrix[ 3 ];
+    #elif defined( USE_INSTANCING )
       reliefPos = instanceMatrix * reliefPos;
     #endif
     reliefUp = reliefRise( ( modelMatrix * reliefPos ).xyz );

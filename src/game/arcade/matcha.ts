@@ -61,6 +61,7 @@ export class MatchaBar extends BrewBar {
   protected readonly tools = TOOLS;
   protected readonly table = { x: AT.serve, y: 0.5, z: 0.1 };
   private sieve: THREE.Group;
+  private hands: Record<"sift" | "whisk" | "fill", THREE.Group>;
   private kettle: THREE.Group;
   private whisk: THREE.Group;
   private pitcher: THREE.Group;
@@ -109,6 +110,7 @@ export class MatchaBar extends BrewBar {
     this.whisk = this.bake((g) => { b.lathe(g, 0, 0.5, 0, [[0.09, 0], [0.12, 0.08], [0.11, 0.5], [0, 0.52]], "#e0c07a"); b.hoop(g, 0, 0.53, 0, 0.11, 0.018, "#4a3729").rotation.x = Math.PI / 2; for (let i = 0; i < 26; i++) { const a = i * 0.2417; const r = i % 2 ? 0.21 : 0.15; b.tube(g, [[Math.cos(a) * 0.09, 0.5, Math.sin(a) * 0.09], [Math.cos(a) * r, 0.24, Math.sin(a) * r], [Math.cos(a) * r * 0.86, 0, Math.sin(a) * r * 0.86]], 0.011, "#ecd9a4"); } });
     this.pitcher = this.bake((g) => { cup(b, g, 0, -0.3, 0, 0.36, 0.56, 0.5, "#5f7f74", "#a9c266"); b.cylinder(g, 0, 0.1, 0, 0.46, 0.03, "#a9c266"); const beak = b.taper(g, 0.58, 0.14, 0, 0.12, 0.03, 0.2, "#5f7f74", 14); beak.rotation.z = -0.75; b.tube(g, [[-0.5, 0.12, 0], [-0.86, 0.14, 0], [-0.88, -0.12, 0], [-0.44, -0.16, 0]], 0.05, "#5f7f74"); });
     const mat = (color: string) => new THREE.MeshLambertMaterial({ color });
+    this.hands = { sift: this.glove(this.sieve, "kitchen", [0.98, 0.15, 0], [0.35, -0.55, 1], 1.15), whisk: this.glove(this.whisk, "kitchen", [0, 0.82, 0.02], [0.55, -0.35, 1], 1.15), fill: this.glove(this.pitcher, "kitchen", [-0.88, 0, 0], [-0.4, -0.5, 1], 1.1, -1) };
     this.tea = this.part(new THREE.CylinderGeometry(0.66, 0.6, 0.03, 44), wet({ color: "#8fae45" })); this.tea.position.set(AT.bowl, 0.43, 0.1);
     this.foam = this.part(new THREE.CylinderGeometry(0.66, 0.66, 0.035, 44), mat("#cfe09a")); this.foam.position.set(AT.bowl, 0.45, 0.1);
     this.served = this.part(new THREE.CylinderGeometry(0.62, 0.6, 0.03, 44), wet({ color: "#bcd383" })); this.served.position.set(AT.serve, 0.2, 0.1);
@@ -160,7 +162,11 @@ export class MatchaBar extends BrewBar {
     if (this.told !== this.step && !this.over) { this.told = this.step; if (this.guest) this.tell(this.guest.name, pick(this.guest.name === "Flora" ? SAYS[id] : CALM[id])); }
     const ease = this.time < 0.1 ? 1 : Math.min(1, dt * 5);
     const tapped = id === "sift" ? this.pace : 0;
-    this.sieve.position.set(AT.sieve + Math.sin(tapped * 9) * 0.05, 0.9, 0.1);
+    // En la mano mientras se tamiza; antes y después, apoyado en el borde del tazón.
+    const held = id === "sift" && !this.over;
+    this.hands.sift.visible = held; this.hands.whisk.visible = id === "whisk" && this.rest <= 0;
+    this.sieve.position.x = AT.sieve + (held ? Math.sin(tapped * 9) * 0.05 : 0); this.sieve.position.z = 0.1;
+    this.sieve.position.y = this.time < 0.1 ? 0.4 : this.sieve.position.y + ((held ? 0.9 : 0.4) - this.sieve.position.y) * Math.min(1, dt * 6);
     const sifted = this.how("sift");
     this.powder.visible = sifted > 0; this.powder.scale.setScalar(Math.max(0.01, sifted)); this.powder.position.set(AT.sieve, 0.2 + sifted * 0.09, 0.1);
     this.flame.visible = id === "warm" && !this.past("warm"); this.flame.scale.y = 0.85 + Math.sin(this.time * 18) * 0.15;

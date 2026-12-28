@@ -49,6 +49,7 @@ export class LidDash extends BistroGame {
   readonly id = "pans" as const;
   private hobs: Hob[] = [];
   private smoke: Wisps;
+  private hand: THREE.Group;
   private flames: THREE.Mesh[] = [];
   private cursor = 1;
   private left = LIDS.seconds;
@@ -67,6 +68,8 @@ export class LidDash extends BistroGame {
       for (const x of [-1.6, 0, 1.6]) { b.hoop(g, x, 0.94, 0, 0.42, 0.025, "#5fa8e8").rotation.x = Q; b.cylinder(g, x, 0.7, 0.82, 0.08, 0.08, "#c1452f").rotation.x = Q; }
     });
     this.smoke = this.puffs(18);
+    this.hand = this.glove(this.scene, "kitchen", [0, 0, 0], [0.25, 0.1, 1], 1.1);
+    this.hand.visible = false;
     const flame = this.keep(flameShape(0.3, 1));
     for (let i = 0; i < 3; i++) { const mesh = new THREE.Mesh(flame, this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.94 }))); mesh.visible = false; this.scene.add(mesh); this.flames.push(mesh); }
     [0, 1, 2].sort(() => Math.random() - 0.5).forEach((size, i) => this.hobs.push(this.nextHob(i, size, rand(0.4, 1.2) + i * 1.6)));
@@ -110,11 +113,15 @@ export class LidDash extends BistroGame {
     if ((this.left -= dt) <= 0) { this.left = 0; this.end(); return; }
     const rush = 1 + (LIDS.seconds - this.left) / 45;
     this.smoke.hide();
+    this.hand.visible = false;
     this.hobs.forEach((hob, i) => {
       const x = (i - 1) * 1.6;
       if (hob.covered) {
         hob.covered -= dt;
-        hob.lid.position.set(x + Math.max(0, hob.covered - 0.7) * 5, 1.09, 0);
+        const near = Math.max(0, hob.covered - 0.7), away = Math.max(0, 0.6 - hob.covered);
+        hob.lid.position.set(x + near * 5, 1.09 + near * 0.8, 0);
+        // La mano trae la tapa, la deja y se retira.
+        if (away < 0.45) { this.hand.visible = true; this.hand.position.set(hob.lid.position.x, hob.lid.position.y + 0.14 + SIZES[hob.size].r * 0.24 + away, 0.02 + away * 5); }
         if (hob.covered <= 0) this.swap(i);
         return;
       }
@@ -288,6 +295,7 @@ export class HoodScrub extends BistroGame {
     this.blobs = new THREE.InstancedMesh(this.keep(dripShape()), this.keep(new THREE.MeshLambertMaterial({ color: "#c4893a" })), HOOD.w * HOOD.h);
     this.blobs.frustumCulled = false; this.keep(this.blobs); this.scene.add(this.blobs);
     this.sponge = this.bake((g) => { b.soft(g, 0, 0, 0, 0.5, 0.34, 0.2, "#f5c542", 0.08); b.soft(g, 0, 0, 0.1, 0.5, 0.34, 0.07, "#5fae6a", 0.03); });
+    this.glove(this.sponge, "kitchen", [0, -0.02, 0.17], [0.6, -0.8, 0.7], 1.3);
     this.grease.forEach((_, i) => { this.grease[i] = Math.random() < 0.55 ? rand(0.1, 0.5) : 0; });
     this.camera.position.set(0, 2.9, 6.4);
     this.camera.lookAt(0, 2.4, 0);
@@ -357,6 +365,9 @@ export class PizzaFly extends BistroGame {
   private dough: THREE.Mesh;
   private topping: THREE.Group;
   private shade: THREE.Mesh;
+  private hands: THREE.Group[];
+  /** Pala de madera para sacarla del horno. */
+  private peel: THREE.Group;
   private phase: "toss" | "bake" | "serve" = "toss";
   private pie = 0;
   private toss = 0;
@@ -382,6 +393,9 @@ export class PizzaFly extends BistroGame {
     this.shade = new THREE.Mesh(this.keep(new THREE.RingGeometry(0.8, 0.95, 36)), this.keep(new THREE.MeshBasicMaterial({ color: "#ffd84d", transparent: true, depthTest: false })));
     this.shade.rotation.x = -Q; this.shade.renderOrder = 9;
     this.scene.add(this.dough, this.shade);
+    this.hands = ([-1, 1] as const).map((s) => this.glove(this.scene, "kitchen", [0, 0, 0], [s * 0.3, -0.7, 1], 1.15, s));
+    this.peel = this.bake((g) => { b.soft(g, 0, -0.06, 0, 1.36, 0.05, 1.3, "#c99a5f", 0.02); b.cylinder(g, 0, -0.06, 1.35, 0.045, 1.5, "#a8703f").rotation.x = Q; });
+    this.glove(this.peel, "kitchen", [0, -0.06, 1.55], [0.25, -0.6, 1], 1.15);
     this.camera.position.set(0, 2.9, 6.2);
     this.camera.lookAt(0.2, 1.7, 0);
     this.hint = "Toca justo cuando la masa vuelva a las manos.";
@@ -395,6 +409,13 @@ export class PizzaFly extends BistroGame {
     const hand = new THREE.Vector3(-0.9, 1.35, 1.1);
     this.topping.visible = this.phase !== "toss";
     this.shade.visible = this.phase === "toss";
+    this.peel.visible = this.phase === "serve";
+    this.hands.forEach((glove, i) => {
+      glove.visible = this.phase === "toss";
+      // Empujan al lanzar y suben un poco a recibirla.
+      const push = Math.exp(-this.air * 7) * 0.2;
+      glove.position.set(hand.x + (i ? 1 : -1) * Math.max(0.2, this.wide * 0.6), hand.y - 0.16 + push, hand.z + 0.06);
+    });
     if (this.phase === "toss") {
       this.air += dt;
       const off = this.air - this.span;
@@ -423,7 +444,7 @@ export class PizzaFly extends BistroGame {
     } else {
       this.wait -= dt;
       const x = 2.1 - (1.3 - this.wait) * 2.6;
-      this.dough.position.set(x, 1.25 + Math.sin((1.3 - this.wait) * 2.4) * 0.5, 1.2); this.topping.position.copy(this.dough.position); this.topping.position.y += 0.05;
+      this.dough.position.set(x, 1.25 + Math.sin((1.3 - this.wait) * 2.4) * 0.5, 1.2); this.topping.position.copy(this.dough.position); this.topping.position.y += 0.05; this.peel.position.copy(this.dough.position);
       if (this.wait <= 0) {
         this.pie++;
         if (this.pie >= PIZZA.pies) { this.end(); return; }
@@ -476,7 +497,8 @@ export class TrayWalk extends BistroGame {
     this.floor = this.bake((g) => { for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const seat = new THREE.Group(); KITCHEN_FURNITURE.diner!(b, seat, { w: 2.2, d: 1.2, h: 0.8, variant: i + (s > 0 ? 1 : 0) } as FurnitureDef); seat.position.set(s * 3.5, 0, -i * 6); g.add(seat); } });
     this.tray = new THREE.Group(); this.tray.position.set(0, 1.25, 2.4);
     this.scene.add(this.tray);
-    this.bake((g) => { b.cylinder(g, 0, 0, 0, 0.78, 0.05, STEEL); b.hoop(g, 0, 0.03, 0, 0.77, 0.03, "#e6ebee").rotation.x = Q; b.cylinder(g, 0, -0.28, 0, 0.09, 0.5, "#f0dcc0"); b.sphere(g, 0, -0.06, 0, 0.16, "#fff6e4", 0.6); }, this.tray);
+    this.bake((g) => { b.cylinder(g, 0, 0, 0, 0.78, 0.05, STEEL); b.hoop(g, 0, 0.03, 0, 0.77, 0.03, "#e6ebee").rotation.x = Q; b.sphere(g, 0, -0.06, 0, 0.16, "#fff6e4", 0.6); }, this.tray);
+    this.glove(this.tray, "kitchen", [0, -0.14, 0.05], [0.3, -0.9, 0.5], 1.3);
     for (let i = 0; i < TRAY.plates; i++) {
       const plate = this.bake((g) => { b.cylinder(g, 0, 0.03, 0, 0.23, 0.04, "#ffffff"); b.sphere(g, 0, 0.09, 0, 0.13, ["#c9713a", "#6fa04a", "#f0b93a", "#d9483b"][i], 0.7); }, this.tray);
       plate.position.set((i % 2 ? 1 : -1) * 0.33, 0.03, i < 2 ? -0.28 : 0.28);

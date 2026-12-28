@@ -91,11 +91,16 @@ export class CanoeRace extends Arcade {
     this.foam.frustumCulled = false;
     this.scene.add(this.foam);
     this.bake((g) => {
-      for (const [z, text] of [[-6, "#7ba352"], [-CANOE.length, "#e8743b"]] as const) {
+      for (const z of [-6, -CANOE.length]) {
         for (const s of [-1, 1]) { b.taper(g, s * 4.7, 1.9, z, 0.16, 0.12, 4, "#8a6242", 9); b.sphere(g, s * 4.7, 3.95, z, 0.22, "#f7cf6b"); }
-        b.soft(g, 0, 3.5, z, 9.4, 0.8, 0.12, "#fff3da", 0.05);
-        for (let i = 0; i < 12; i++) b.box(g, -4.2 + i * 0.76, 3.5 + (i % 2 ? 0.17 : -0.17), z + 0.07, 0.38, 0.34, 0.02, text, false);
+        b.cylinder(g, 0, 3.9, z, 0.05, 9.4, "#8a6242").rotation.z = Math.PI / 2;
       }
+    });
+    // Los lienzos cuelgan de su palo: el de salida se enrolla al pasar, para no taparle la vista a la cámara.
+    [this.start] = ([[-6, "#7ba352"], [-CANOE.length, "#e8743b"]] as const).map(([z, text]) => {
+      const cloth = this.bake((g) => { b.soft(g, 0, -0.4, 0, 9.3, 0.8, 0.12, "#fff3da", 0.05); for (let i = 0; i < 12; i++) b.box(g, -4.2 + i * 0.76, -0.4 + (i % 2 ? 0.17 : -0.17), 0.07, 0.38, 0.34, 0.02, text, false); });
+      cloth.position.set(0, 3.9, z);
+      return cloth;
     });
     for (const snag of this.course) this.things.push(Object.assign(snag, { mesh: this.makeThing(snag) }));
     this.boats.push(this.makeBoat("Tú", "#c9574a", 0, null));
@@ -180,6 +185,7 @@ export class CanoeRace extends Arcade {
     for (const boat of this.boats) this.sail(boat, dt);
     this.scenery(dt);
     const z = -mine.at;
+    if (z < -5 && this.start.scale.y > 0.13) this.start.scale.y = Math.max(0.13, this.start.scale.y - dt * 2.6);
     // A más velocidad, más bajo y más abierto; los golpes sacuden.
     this.river.run(dt, -1.6);
     const fast = clamp((mine.speed - CANOE.cruise) / (CANOE.rapid - CANOE.cruise), 0, 1);
@@ -195,6 +201,7 @@ export class CanoeRace extends Arcade {
   }
 
   private pace = 0;
+  private start: THREE.Group;
   /** De vuelta al agua, con todo el chapoteo. */
   private land() {
     const { mine, host } = this;

@@ -111,6 +111,7 @@ export class AntWatch extends Arcade {
       this.queued = false;
     }
     this.moveJar(dt);
+    this.carry(dt);
     for (const ant of this.ants) this.walk(ant, dt);
     if (!this.over && this.left === 0) this.end();
   }
@@ -135,6 +136,24 @@ export class AntWatch extends Arcade {
   }
 
   /** Cada tanto cruza una fila entera por el mismo hilo de olor: un buen tarro coge varias. */
+  private kept: Array<{ ant: Ant; dx: number; dz: number; gone: number }> = [];
+  /** Dan vueltas pegadas al vidrio y suben con el tarro. */
+  private carry(dt: number) {
+    const { position: jar } = this.jar;
+    this.kept = this.kept.filter((k) => {
+      const { mesh, legs } = k.ant;
+      if (this.shut) {
+        const a = Math.atan2(k.dx, k.dz) + dt * 3.2, r = Math.min(0.24, Math.hypot(k.dx, k.dz) + dt * 0.2);
+        k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; mesh.rotation.y = a + Math.PI / 2;
+      } else k.gone += dt / 0.32;
+      mesh.position.set(jar.x + k.dx, jar.y + (k.gone > 0 ? 0.06 : 0), jar.z + k.dz);
+      mesh.scale.setScalar(Math.max(0.01, KINDS[k.ant.kind].size * 1.15 * (1 - k.gone)));
+      legs.forEach((leg, i) => { leg.rotation.y = Math.sin(this.time * 30 + i * Math.PI) * 0.32; });
+      if (k.gone < 1) return true;
+      mesh.removeFromParent();
+      return false;
+    });
+  }
   private parade(dt: number) {
     if (!this.column) {
       if ((this.march -= dt) > 0 || this.left < 9) return;
@@ -168,7 +187,9 @@ export class AntWatch extends Arcade {
     this.streak++;
     this.caught += inside.length;
     this.points += gain;
-    for (const ant of inside) this.remove(ant);
+    // Siguen a la vista bajo el vidrio; se van cuando el tarro sube con ellas.
+    this.ants = this.ants.filter((ant) => !inside.includes(ant));
+    for (const ant of inside) this.kept.push({ ant, dx: ant.x - this.jar.position.x, dz: ant.z - this.jar.position.z, gone: 0 });
     this.host.sfx(inside.some((a) => a.kind === "queen") ? "cheese" : "pickup", 0.6);
     this.host.buzz(18);
     this.note(inside.some((a) => a.kind === "queen") ? `¡La reina! +${gain}` : inside.length > 1 ? `¡${inside.length} a la vez! +${gain}` : this.streak % 4 === 0 && this.streak <= 8 ? `¡${this.streak} tarros seguidos! +${gain}` : `+${gain}`);

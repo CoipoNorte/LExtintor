@@ -51,6 +51,11 @@ abstract class HomeBar extends BrewBar {
   protected readonly tools: readonly ArtTool[];
   protected readonly dish: HomeId;
   protected readonly table = { x: AT.cup, y: 0.76, z: 0.1 };
+  private hold: THREE.Group;
+  /** La mano del batidor, el cuchillo de picar y las palmas que despiertan las hierbas. */
+  private grip: THREE.Group;
+  private knife: THREE.Group;
+  private palms: THREE.Group[];
   private pot: THREE.Group; private stick: THREE.Group;
   private heap: THREE.Mesh[] = [];
   private flame: THREE.Mesh; private inside: THREE.Mesh; private filled: THREE.Mesh; private stream: Liquid;
@@ -77,8 +82,13 @@ abstract class HomeBar extends BrewBar {
       b.tube(g, [[-0.56, 0.5, 0], [-0.95, 0.56, 0], [-1.35, 0.54, 0]], 0.06, dark);
       const beak = b.taper(g, 0.62, 0.6, 0, 0.12, 0.03, 0.18, "#c2694f", 14); beak.rotation.z = -0.75;
     });
+    this.hold = this.glove(this.pot, "kitchen", [-1.2, 0.55, 0], [-0.4, -0.55, 1], 1.15, -1);
     this.inside = this.part(new THREE.CylinderGeometry(1, 1, 0.02, 36), wet({ color: kind === "cocoa" ? "#fbf1df" : "#cfe6ea" }));
     this.stick = this.bake((g) => { b.cylinder(g, 0, 0.85, 0, 0.035, 1.3, "#d9b56e"); b.lathe(g, 0, 0, 0, [[0, 0], [0.15, 0.03], [0.19, 0.12], [0.15, 0.24], [0.05, 0.3]], "#c99a63"); b.hoop(g, 0, 0.36, 0, 0.09, 0.02, dark).rotation.x = Math.PI / 2; });
+    this.grip = this.glove(this.scene, "kitchen", [0, 0, 0], [0.45, -0.4, 1], 1.1);
+    this.knife = this.bake((g) => { b.soft(g, -0.42, 0.09, 0, 0.86, 0.2, 0.025, "#d5dadc", 0.01); b.soft(g, 0.2, 0.13, 0, 0.42, 0.1, 0.07, dark, 0.03); });
+    this.glove(this.knife, "kitchen", [0.24, 0.14, 0], [0.5, -0.05, 1], 1.1);
+    this.palms = ([-1, 1] as const).map((s) => this.glove(this.scene, "kitchen", [0, 0, 0], [s * 0.6, -0.15, 1], 1.15, s));
     for (let i = 0; i < 14; i++) {
       const m = this.part(kind === "cocoa" ? new THREE.BoxGeometry(0.3, 0.12, 0.24) : new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshLambertMaterial());
       if (kind === "herbal") m.scale.set(1.6, 0.28, 0.75);
@@ -136,9 +146,19 @@ abstract class HomeBar extends BrewBar {
     this.stick.position.lerp(working ? new THREE.Vector3(AT.fire + (id === "stir" ? Math.cos(a) * 0.24 : this.side * 0.05), 0.72, id === "stir" ? Math.sin(a) * 0.24 : 0) : new THREE.Vector3(AT.fire + 1.45, 0.19, 1.05), Math.min(1, dt * 10));
     this.stick.rotation.z += ((working ? 0 : 1.45) - this.stick.rotation.z) * ease; if (id === "froth") this.stick.rotation.y += (this.side * 2.4 - this.stick.rotation.y) * Math.min(1, dt * 14);
     this.stick.visible = cocoa;
+    this.grip.visible = working && !this.over;
+    this.grip.position.set(this.stick.position.x, this.stick.position.y + 1.22, this.stick.position.z + 0.03);
+    // El cuchillo baja con cada toque y avanza por la tabla.
+    const ready = this.rest <= 0 && !this.over;
+    this.knife.visible = id === "chop" && ready;
+    this.knife.position.set(AT.board + 0.25 + cut * 0.5, 0.2 + (1 - this.pace) * 0.42, 0.12);
+    this.knife.rotation.z = -(1 - this.pace) * 0.22;
+    // Una palmada por toque: las hojas quedan entre las dos manos.
+    this.palms.forEach((palm, i) => { palm.visible = id === "wake" && ready; palm.position.set(AT.board + (i ? 1 : -1) * (0.17 + (1 - this.pace) * 0.4), 0.5, 0.28); });
     const level = this.how("pour");
     this.filled.visible = level > 0.02 && !this.art.mesh.visible; this.filled.position.set(AT.cup, 0.15 + level * 0.59, 0.1); this.filled.scale.set(0.72 + level * 0.25, 1, 0.72 + level * 0.25);
     if (!cocoa) (this.filled.material as THREE.MeshLambertMaterial).color.set("#cfe6ea").lerp(new THREE.Color("#d9a24a"), this.how("steep"));
+    this.hold.visible = pouring;
     if (pouring) pour({ vessel: this.pot, lip: BEAK, stream: this.stream, to: { x: AT.cup, z: 0.1 }, surface: 0.15 + level * 0.59, high: 1.5, tilt: tilt ? -0.8 : -0.25, flow: tilt ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt); else this.stream.update(dt);
     // La olla se vacía a la vista, y lo de dentro queda a nivel aunque ella se incline.
     this.inside.visible = level < 1; if (this.inside.visible) levelIn(this.inside, this.pot, 0.53, 0.09, 0.64, 0.51 - level * 0.38);

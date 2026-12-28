@@ -383,7 +383,8 @@ const rung = (v: number, step: number) => Math.exp(Math.round(Math.log(Math.max(
  * modelan tres ejemplares por especie y talla, y se estampan girados y a medida.
  */
 function stamped(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll, grow: Grow) {
-  const take = Math.floor(roll(31) * 3) % 3, w = rung(f.w, 0.4), h = rung(f.h, 0.5);
+  // Un solo tamaño por ejemplar y proporción: cuantos menos moldes, menos dibujos.
+  const take = Math.floor(roll(31) * 3) % 3, w = f.kind === "flower" ? 0.65 : 1.1, h = w * rung(f.h / f.w, 0.5);
   const mesh = b.stamp(g, `${f.kind}|${f.variant}|${take}|${w.toFixed(2)}|${h.toFixed(2)}`, (into) => grow(b.lean(), into, { ...f, w, d: w, h, x: 0, z: 0, rot: 0 }, (n) => { const s = Math.sin((n + 1) * 127.1 + take * 311.7) * 43758.5453; return s - Math.floor(s); }));
   mesh.scale.set(f.w / w, f.h / h, f.w / w);
   mesh.rotation.y = roll(32) * Math.PI * 2;

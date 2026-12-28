@@ -56,6 +56,7 @@ export class Builder {
     }
     const mesh = new THREE.Mesh(geometry, this.inked ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.castShadow = mesh.receiveShadow = !this.mobile;
+    mesh.userData.stamp = true;
     parent.add(mesh);
     return mesh;
   }

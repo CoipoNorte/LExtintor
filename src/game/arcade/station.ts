@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Ooze } from "./looks";
 import type { ActivityHud } from "../campActivities";
+import { createHero, type HeroRig } from "../hero";
 import type { FurnitureDef, FurnitureKind } from "../level";
 import { SITE_FURNITURE } from "../sites/siteFurniture";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
@@ -32,6 +33,9 @@ export const pourScore = (off: number) => (off > FUEL.spill ? 0 : Math.abs(off) 
 export class FuelStop extends StationGame {
   readonly id = "fuel" as const;
   private car: THREE.Group;
+  /** Quien carga, con la manguera en la mano. */
+  private hero: HeroRig;
+  private hose: THREE.Group;
   private phase: "in" | "pour" | "out" = "in";
   private served = 0;
   private points = 0;
@@ -47,6 +51,17 @@ export class FuelStop extends StationGame {
     this.shadeAt(0, 0, 8);
     this.ground();
     this.prop("pump", 1.3, 0.7, 1.6, 0).position.set(0, 0, -1.5);
+    this.hero = createHero(host.mobile, host.heroId);
+    this.keep(this.hero); this.hero.marker.visible = false; this.hero.gear(false);
+    this.hero.root.position.set(-1.9, 0, 1.3); this.hero.root.rotation.y = 2; this.scene.add(this.hero.root);
+    const { builder: b } = host;
+    // Del surtidor, por detrás del coche, hasta la boca del depósito.
+    this.hose = this.bake((g) => {
+      b.tube(g, [[-0.55, 1, -1.4], [-1.5, 0.5, -1.1], [-2.05, 0.12, -0.2], [-1.6, 0.07, 0.75], [-1.15, 0.12, 1.35], [-1.02, 0.42, 1.42], [-1.1, 0.68, 1.12]], 0.04, DARK);
+      b.soft(g, -1.1, 0.68, 1.02, 0.11, 0.15, 0.26, "#e0a23a", 0.03);
+      b.cylinder(g, -1.1, 0.68, 0.82, 0.03, 0.26, STEEL).rotation.x = Q;
+    });
+    this.hose.visible = false;
     this.car = this.nextCar();
     this.camera.position.set(2.6, 3.3, 7.6);
     this.camera.lookAt(0, 0.85, -0.3);
@@ -68,6 +83,8 @@ export class FuelStop extends StationGame {
   }
   protected play(dt: number) {
     const { car, input } = this;
+    this.hose.visible = !this.over && this.phase === "pour";
+    this.hero.animate({ speed: 0, spraying: this.hose.visible, heat: false, cheer: this.over, blocked: false, dancing: false }, this.time, dt);
     if (this.over) return;
     if (this.phase === "in") {
       car.position.x = Math.min(0, car.position.x + dt * Math.max(1.2, -car.position.x * 3));
@@ -386,6 +403,8 @@ export class CarWash extends StationGame {
     this.foam = this.keep(new THREE.MeshLambertMaterial({ color: "#ffffff" }));
     this.brush = this.bake((g) => { b.soft(g, 0, 0, 0, 0.36, 0.2, 0.24, "#f5c542", 0.07); b.soft(g, 0, 0.12, 0, 0.36, 0.07, 0.24, "#5fae6a", 0.03); });
     this.jet = this.bake((g) => { b.cylinder(g, 0, -0.1, 0.1, 0.06, 0.42, DARK).rotation.x = 0.6; b.taper(g, 0, 0.13, -0.05, 0.07, 0.1, 0.14, "#4f8fc0").rotation.x = 0.6; });
+    this.glove(this.brush, "kitchen", [0, 0.06, 0.16], [0.5, -0.7, 0.8], 1.25);
+    this.glove(this.jet, "kitchen", [0, -0.16, 0.14], [0.5, -0.7, 0.8], 1.25);
     this.car = this.nextCar();
     this.camera.position.set(0.7, 3.1, 6.2);
     this.camera.lookAt(0, 0.6, 0);
@@ -464,6 +483,10 @@ export class TireSwap extends StationGame {
   readonly id = "tires" as const;
   private car: THREE.Group;
   private wheel: THREE.Group;
+  /** Pistola de tuercas, y la mano que sostiene la rueda al cambiarla. */
+  private gun: THREE.Group;
+  private carry: THREE.Group;
+  private kick = 0;
   private phase: "loose" | "swap" | "tight" | "roll" = "loose";
   private count = 0;
   private taps = 0;
@@ -490,6 +513,14 @@ export class TireSwap extends StationGame {
       for (let i = 0; i < 5; i++) b.cylinder(g, Math.cos(i * 1.2566) * 0.09, Math.sin(i * 1.2566) * 0.09, 0.12, 0.022, 0.06, DARK).rotation.x = Q;
     });
     this.scene.add(this.wheel);
+    this.gun = this.bake((g) => {
+      b.cylinder(g, 0, 0, -0.2, 0.045, 0.22, STEEL).rotation.x = Q;
+      b.cylinder(g, 0, 0, 0.04, 0.1, 0.3, "#d2584a").rotation.x = Q;
+      b.cylinder(g, 0, 0, 0.21, 0.085, 0.06, DARK).rotation.x = Q;
+      b.soft(g, 0, -0.17, 0.08, 0.09, 0.26, 0.11, DARK, 0.03);
+    });
+    this.glove(this.gun, "fire", [0, -0.17, 0.1], [0.4, -0.3, 1], 0.95);
+    this.carry = this.glove(this.scene, "fire", [0, 0, 0], [0.4, -0.3, 1], 1);
     this.camera.position.set(0.8, 1.7, 4.9);
     this.camera.lookAt(0, 0.55, 0.4);
     this.hint = "Toca rápido para aflojar las tuercas.";
@@ -536,6 +567,15 @@ export class TireSwap extends StationGame {
     const side = (this.count % 2 ? -0.87 : 0.87) * (this.count >= 2 ? -1 : 1);
     this.wheel.position.set(side + (this.phase === "swap" ? (this.slide - 0.5) * 1.6 : 0), 0.46, this.phase === "swap" ? 1.05 : 0.66);
     this.wheel.rotation.z = this.spin;
+    if (press) this.kick = 1;
+    this.kick = Math.max(0, this.kick - dt * 6);
+    const near = this.phase === "loose" || this.phase === "tight";
+    this.gun.visible = this.phase !== "swap"; this.carry.visible = !this.gun.visible;
+    // De una tuerca a otra; entre rueda y rueda se aparta.
+    const nut = this.taps * 1.2566;
+    this.gun.position.lerp(new THREE.Vector3(side + Math.cos(nut) * 0.09, 0.46 + Math.sin(nut) * 0.09, near ? 1.08 - this.kick * 0.04 : 1.7), Math.min(1, dt * 14));
+    this.gun.rotation.z = near && this.kick > 0 ? Math.sin(this.time * 70) * 0.05 * this.kick : 0;
+    this.carry.position.set(this.wheel.position.x + 0.27, 0.44, 1.12);
     this.camera.position.x += (side * 0.7 + 0.5 - this.camera.position.x) * Math.min(1, dt * 5);
     this.camera.lookAt(side * 0.8, 0.55, 0.4);
   }

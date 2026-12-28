@@ -209,7 +209,8 @@ export class BirdPhoto extends Arcade {
       this.host.shot?.(this.scene, this.camera, Math.tan(LENS.half) / Math.tan((this.camera.fov * Math.PI) / 360), BIRD_KINDS.indexOf(this.species));
       for (const m of this.marks) m.visible = true;
     }
-    this.glare = 1;
+    // Con la copia en la mano el juego se detiene: el destello no debe quedarse detrás.
+    this.glare = good ? 0.3 : 1;
     if (!inFrame(this.yaw, this.pitch, this.gaze)) { this.note(pick(["Una rama preciosa.", "Un cielo muy bien enfocado.", "Casi: solo salió la cola."]), false, 1.4); return; }
     if (!this.settled) { this.note("Salió movida. Espera a que se pose.", false, 1.5); return; }
     this.hint = null;

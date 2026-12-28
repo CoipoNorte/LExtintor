@@ -3836,6 +3836,42 @@ export class GameEngine {
     };
   }
 
+  /**
+   * Las matas repetidas no se funden: se dibujan como copias de su molde, por
+   * parcelas. Eran cuatro de cada diez puntos del Forestal. Las más altas que
+   * quien juega siguen el camino de siempre, para poder transparentarse.
+   */
+  private plantStamps(solid: THREE.Mesh[]) {
+    const TILE = 26, beds = new Map<string, THREE.Mesh[]>(), rest: THREE.Mesh[] = [], box = new THREE.Box3();
+    for (const mesh of solid) {
+      const { stamp, paint } = mesh.userData;
+      if (stamp && paint === undefined) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        const e = mesh.matrixWorld.elements, key = `${mesh.geometry.id}:${Math.floor(e[12] / TILE)},${Math.floor(e[14] / TILE)}`;
+        if (box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld).max.y < 1.05) { const bed = beds.get(key); if (bed) bed.push(mesh); else beds.set(key, [mesh]); continue; }
+      }
+      rest.push(mesh);
+    }
+    if (!beds.size) return;
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    material.defines = { ROOTED: "" };
+    this.levelDisposables.push(material);
+    // En la ladera, la sombra también sube con la mata entera.
+    const shade = this.level.relief && !this.mobile ? new THREE.MeshDepthMaterial() : null;
+    if (shade) { shade.defines = { ROOTED: "" }; this.levelDisposables.push(shade); }
+    for (const bed of beds.values()) {
+      const copies = new THREE.InstancedMesh(bed[0].geometry, material, bed.length);
+      bed.forEach((mesh, i) => copies.setMatrixAt(i, mesh.matrixWorld));
+      copies.computeBoundingSphere();
+      if (shade) copies.customDepthMaterial = shade;
+      copies.castShadow = copies.receiveShadow = !this.mobile;
+      this.levelGroup.add(copies);
+      this.levelDisposables.push(copies);
+    }
+    solid.length = 0;
+    for (const mesh of rest) solid.push(mesh);
+  }
+
   /** Bake every static office mesh into one vertex-coloured batch. */
   private mergeStaticLevel() {
     this.levelGroup.updateMatrixWorld(true);
@@ -3871,6 +3907,7 @@ export class GameEngine {
       if (list) list.push(mesh); else elements.set(mesh.userData.element, [mesh]);
     }
     for (const list of elements.values()) settleFaces(list);
+    this.plantStamps(solid);
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
     const tile = this.level.brooks || this.level.outside ? 17 : 0;

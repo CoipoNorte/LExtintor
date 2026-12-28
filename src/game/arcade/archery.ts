@@ -49,6 +49,8 @@ export class BowGallery extends Arcade {
   private rest = 0;
   private bow = new THREE.Group();
   private nocked: THREE.Group;
+  /** La pata que tensa la cuerda. */
+  private pinch: THREE.Group;
   private strings: THREE.Mesh[] = [];
   private bees: Array<ReturnType<typeof buildBee>> = [];
   private angry = 0;
@@ -77,6 +79,8 @@ export class BowGallery extends Arcade {
     this.bow.position.set(0.13, -0.1, -0.8);
     this.bow.rotation.z = -0.34;
     this.nocked = this.makeArrow();
+    this.glove(this.bow, "fire", [-0.075, 0, 0.004], [-0.35, -0.75, 0.75], 0.3, -1);
+    this.pinch = this.glove(this.bow, "fire", [0.05, 0, 0], [0.55, -0.6, 0.9], 0.26);
     this.bow.add(this.nocked);
     this.flames = this.part(this.nocked, new THREE.ConeGeometry(0.035, 0.16, 8), "#ffb347");
     this.flames.rotation.x = -Math.PI / 2;
@@ -199,6 +203,10 @@ export class BowGallery extends Arcade {
     }
     this.nocked.visible = this.left > 0 && !this.shot;
     this.nocked.position.set(-0.05, 0, -0.08 + this.draw * 0.16);
+    // Tensa con la cuerda; al soltar, se abre hacia atrás y vuelve por otra flecha.
+    const away = this.nocked.visible ? 0 : 1, { position: hand } = this.pinch, slow = Math.min(1, dt * (away ? 16 : 9));
+    if (this.draw > 0.02) hand.set(0.055, -0.004, this.draw * 0.16 + 0.012);
+    else { hand.x += (0.055 + away * 0.1 - hand.x) * slow; hand.y += (-0.004 - away * 0.16 - hand.y) * slow; hand.z += (0.012 + away * 0.1 - hand.z) * slow; }
     this.flames.visible = this.rocket;
     this.flames.scale.setScalar(1 + Math.sin(t * 30) * 0.2);
     this.strings.forEach((string, i) => {

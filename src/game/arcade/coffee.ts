@@ -40,6 +40,10 @@ export class CoffeeBar extends BrewBar {
   protected readonly table = { x: AT.cup, y: 0.635, z: 0.1 };
   private flow = 0;
   private crank: THREE.Group;
+  private hold: THREE.Group;
+  /** Espumador de mano: la leche no se bate sola. */
+  private frother: THREE.Group;
+  private turner: THREE.Group;
   private kettle: THREE.Group;
   private jug: THREE.Group;
   /** Agua que aún está atravesando el café. */
@@ -86,11 +90,15 @@ export class CoffeeBar extends BrewBar {
       b.tube(g, [[0.46, -0.18, 0], [0.76, -0.12, 0], [0.8, 0.18, 0], [0.86, 0.36, 0], [1.06, 0.4, 0]], 0.05, "#5f8f8a");
       b.tube(g, [[-0.34, 0.24, 0], [-0.62, 0.34, 0], [-0.86, 0.16, 0], [-0.82, -0.14, 0], [-0.7, -0.24, 0]], 0.058, "#8a5a38");
     });
+    this.turner = this.glove(this.scene, "kitchen", [0, 0, 0], [0.45, -0.75, 1], 1.1);
+    this.hold = this.glove(this.kettle, "kitchen", [-0.85, 0.02, 0], [-0.4, -0.55, 1], 1.05, -1);
     this.jug = this.bake((g) => {
       b.lathe(g, 0, -0.36, 0, [[0.36, 0], [0.4, 0.03], [0.41, 0.24], [0.29, 0.52], [0.31, 0.72], [0.29, 0.72], [0.26, 0.52]], "#c3cacf"); b.cylinder(g, 0, 0.3, 0, 0.27, 0.03, "#fffdf6");
       const lip = b.taper(g, -0.33, 0.32, 0, 0.03, 0.11, 0.16, "#c3cacf", 16); lip.rotation.z = 0.65;
       b.tube(g, [[0.29, 0.26, 0], [0.58, 0.28, 0], [0.62, 0, 0], [0.4, -0.18, 0]], 0.042, "#9aa2a8");
     });
+    this.frother = this.bake((g) => { b.cylinder(g, 0, 0.42, 0, 0.014, 0.8, "#c3cacf"); b.hoop(g, 0, 0.03, 0, 0.07, 0.014, "#c3cacf").rotation.x = Math.PI / 2; b.cylinder(g, 0, 1, 0, 0.075, 0.46, "#33363d"); });
+    this.glove(this.frother, "kitchen", [0, 1, 0.02], [0.45, -0.4, 1], 1.1);
     const mat = (color: string, opacity = 1) => new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity });
     this.stream = this.keep(new Liquid({ color: "#a9dbe4", opacity: 0.6 })); this.drip = this.keep(new Liquid({ color: "#6b3a20", opacity: 0.9 })); this.scene.add(this.stream.group, this.drip.group);
     this.pot = this.part(new THREE.CylinderGeometry(0.4, 0.465, 1, 32), wet({ color: "#5a3320", opacity: 0.86 })); this.pot.visible = false;
@@ -127,6 +135,9 @@ export class CoffeeBar extends BrewBar {
   protected dress(id: string, dt: number) {
     const ease = this.time < 0.1 ? 1 : Math.min(1, dt * 4);
     if (id === "grind" && this.busy) this.crank.rotation.y -= dt * 5;
+    // La mano sigue a la manivela sin que el brazo dé la vuelta con ella.
+    this.turner.visible = id === "grind" && !this.over;
+    this.turner.position.set(this.crank.position.x + Math.cos(this.crank.rotation.y) * 0.72, this.crank.position.y + 0.47, -Math.sin(this.crank.rotation.y) * 0.72);
     this.grounds.scale.setScalar(Math.max(0.01, this.how("grind")));
     const hot = id === "heat" && !this.past("heat");
     this.flame.visible = hot; this.flame.scale.set(1, 0.85 + Math.sin(this.time * 18) * 0.15, 1);
@@ -134,6 +145,7 @@ export class CoffeeBar extends BrewBar {
     this.flow += ((wet && this.busy ? 0.55 : 0) - this.flow) * Math.min(1, dt * 4);
     // El hilo dibuja una espiral: del centro hacia fuera y vuelta.
     const wide = 0.06 + (1 - Math.cos(this.clock * 0.7)) * 0.06;
+    this.hold.visible = pouring;
     if (pouring) pour({ vessel: this.kettle, lip: SPOUT, stream: this.stream, to: { x: AT.drip + Math.cos(this.clock * 2.4) * wide, z: Math.sin(this.clock * 2.4) * wide * 1.3 }, surface: 1.16, high: id === "bloom" ? 2.3 : 1.85, tilt: -0.12 - this.flow * 0.6, flow: this.flow, wide: 0.02 + this.flow * 0.03, mouth: 0.4 }, dt);
     else {
       this.stream.update(dt);
@@ -147,6 +159,8 @@ export class CoffeeBar extends BrewBar {
     this.soak += ((id === "pour" && this.stream.landing ? 1 : 0) - this.soak) * Math.min(1, dt * 1.4);
     this.drip.run(dt, DRIP, STILL, 0.06 + full * 0.26, id === "pour" && this.soak > 0.12 ? this.soak * 0.7 : 0, 0.022);
     const drawing = this.past("foam");
+    this.frother.visible = id === "foam" && !drawing && !this.over;
+    this.frother.position.set(AT.jug + (this.busy ? Math.sin(this.time * 3) * 0.05 : 0), this.busy ? 0.5 : 0.72, 0.1);
     this.jug.position.lerp(drawing ? new THREE.Vector3(AT.cup + 1.75, 0.38, -0.5) : new THREE.Vector3(AT.jug, 0.38 + (id === "foam" && this.busy ? Math.sin(this.time * 22) * 0.012 : 0), 0.1), ease);
   }
 }

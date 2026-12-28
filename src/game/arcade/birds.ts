@@ -136,16 +136,27 @@ export class BirdFlight extends Arcade {
     if (this.started && !this.falling && this.y <= -3.6) { if (this.safe > 0) this.vy = BIRD.flap; else this.bump(); }
     if (this.y > 4.2) { this.y = 4.2; this.vy = Math.min(0, this.vy); }
     const { root } = this.bird;
-    root.position.set(0, this.y, 0);
+    // Al chocar rebota hacia quien mira y cae delante de los troncos, no dentro.
+    if (this.falling) this.front = Math.min(1.05, this.front + dt * 2.4);
+    root.position.set(0, this.y, this.front);
     root.visible = this.safe === 0 || Math.sin(this.time * 26) > -0.3;
     this.bubble.visible = this.shield;
     this.bubble.position.set(0, this.y, 0);
     this.bubble.scale.setScalar(1 + Math.sin(this.time * 4) * 0.04);
-    root.rotation.z = clamp(this.vy * 0.11, -1.1, 0.5);
+    if (this.falling && this.y <= -3.65) {
+      // En la hierba: un rebotito, se endereza y sacude la cabeza, algo mareado.
+      this.vy = 0; this.landed += dt;
+      const hop = Math.max(0, Math.sin(Math.min(1, this.landed * 2.6) * Math.PI)) * 0.28;
+      root.position.y += 0.12 + hop;
+      root.rotation.z += (0 - root.rotation.z) * Math.min(1, dt * 7);
+      root.rotation.y = Math.sin(this.landed * 11) * 0.45 * Math.exp(-this.landed * 1.1);
+    } else root.rotation.z = clamp(this.vy * 0.11, -1.1, 0.5);
     if (this.time > 6) this.hint = null;
     if (this.falling && !this.over && this.y <= -3.65) this.end();
   }
   private shift = 0;
+  private front = 0;
+  private landed = 0;
 
   private bump() {
     if (this.shield) {
