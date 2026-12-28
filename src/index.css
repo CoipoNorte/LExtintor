@@ -1442,3 +1442,10 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .debug-grid .pill { min-width: 0; min-height: 44px; padding: 5px 10px; font-size: 14px; line-height: 1.15; text-wrap: balance; }
 .debug-grid .pill[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-fire); }
 @media (max-width: 420px) { .bag-tabs .tabs button svg { display: none; } }
+/* Globo de «aquí se puede»: brota con rebote y se mece. */
+.touch-bubble { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 4; }
+.touch-bubble i { position: absolute; left: -17px; top: -36px; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 15px; background: #fffaf0; color: #4a3527; font: 800 15px/1 var(--font-display); box-shadow: 0 2px 0 #d9c6a4, 0 4px 10px rgb(40 26 14 / 0.25); scale: 0; opacity: 0; transform-origin: 50% 118%; transition: scale 130ms ease-in, opacity 110ms; }
+.touch-bubble i::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; translate: -50% 0; rotate: 45deg; border-radius: 0 0 3px 0; background: inherit; z-index: -1; }
+.touch-bubble.on i { scale: 1; opacity: 1; transition: scale 340ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 90ms; animation: bubbleSway 2.6s ease-in-out 340ms infinite; }
+@keyframes bubbleSway { 50% { transform: translateY(-3px) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .touch-bubble.on i { animation: none; transition-duration: 1ms; } }

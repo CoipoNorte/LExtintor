@@ -1,3 +1,4 @@
+import type { SkyClock } from "@/game/dayLight";
 import { useState } from "react";
 import { DEFAULT_HUD_PREFS, HUD_LIMITS, type AudioSettings, type HudPrefs, type MusicSettings } from "@/game/storage";
 import { VIEWS, type ViewMode } from "@/game/viewCam";
@@ -30,6 +31,7 @@ export interface SettingsProps {
   onHudPrefs: (prefs: HudPrefs) => void;
   ambience: Ambience;
   onAmbience: (prefs: Ambience) => void;
+  onSky: (mode: SkyClock) => void;
   view: ViewMode;
   onView: (view: ViewMode) => void;
   controls: ControlsProps;
@@ -131,7 +133,7 @@ export default function SettingsModal(props: SettingsProps) {
           {props.view === "iso" && <p className="set-note px-1.5">Al 100 % se ve una habitación completa.</p>}
         </div>
       )}
-      {tab === "look" && <AmbienceSection value={props.ambience} onChange={props.onAmbience} />}
+      {tab === "look" && <AmbienceSection value={props.ambience} onChange={props.onAmbience} onSky={props.onSky} />}
       {layoutOpen && <LayoutEditor layout={controls.layout} initialOrientation={props.orientation} onChange={(layout) => onChange({ ...controls, layout })} onClose={() => setLayoutOpen(false)} />}
     </Modal>
   );

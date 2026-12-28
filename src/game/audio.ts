@@ -1,3 +1,4 @@
+import { babble } from "./babble";
 import { PianoVoice } from "./pianoVoice";
 import { FireSound } from "./fireSound";
 import type { Surface } from "./surfaces";
@@ -165,20 +166,58 @@ export class AudioEngine {
     this.voiceVolume = Math.max(0, Math.min(1, volume));
   }
 
-  /** Blip de voz para una letra del diálogo, al ritmo del texto que aparece. */
-  /** `pitch` da a cada personaje su propia voz. */
-  voiceBlip(ch: string, pitch = 1) {
-    if (!this.ctx || !this.master || this.voiceVolume <= 0) return;
+  /** Una letra del diálogo dicha en voz inventada. `pitch`: la voz de cada cual; `tune`: la entonación. */
+  voiceBlip(ch: string, pitch = 1, tune = 1) {
+    if (!this.ctx || !this.master || this.muted || this.voiceVolume <= 0) return;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
-    const base = (520 + Math.random() * 260) * pitch;
-    const vol = 0.12 * this.voiceVolume;
-    if (/[.,!?;:¡¿]/.test(ch)) {
-      this.tone(base * 0.88, 0, 0.06, "sine", vol * 0.6);
-      return;
+    babble(this.ctx, this.hall, this.noise, ch, 285 * pitch * tune * (0.96 + Math.random() * 0.08), 0.2 * this.voiceVolume);
+  }
+
+  // Campanillas: escala pentatónica, así dos notas cualesquiera suenan bien juntas.
+  private rung = { at: -9, step: 0 };
+  chime(step: number, loud = 1, delay = 0) {
+    if (!this.ctx || !this.master || this.muted) return;
+    const { ctx } = this, t = ctx.currentTime + delay, hz = 523.25 * 2 ** (Math.floor(step / 5) + [0, 2, 4, 7, 9][((step % 5) + 5) % 5] / 12);
+    // Tubo de metal: sus parciales no son múltiplos exactos.
+    for (const [ratio, level, ring] of [[1, 1, 1.5], [2.76, 0.32, 0.7], [5.4, 0.12, 0.28]] as const) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = hz * ratio;
+      gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(0.075 * loud * level, t + 0.004); gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+      osc.connect(gain).connect(this.hall); osc.start(t); osc.stop(t + ring + 0.05);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
     }
-    const long = Math.random() < 0.25;
-    this.tone(base, 0, long ? 0.075 : 0.05, Math.random() < 0.35 ? "triangle" : "sine", vol);
-    if (long) this.tone(base * (1.15 + Math.random() * 0.25), 0.042, 0.045, "sine", vol * 0.58);
+  }
+  /** Recoger algo: cada hallazgo seguido suena un peldaño más arriba. */
+  private find() {
+    const now = this.ctx?.currentTime ?? 0;
+    this.rung.step = now - this.rung.at < 2.5 ? Math.min(9, this.rung.step + 1) : 0; this.rung.at = now;
+    this.chime(this.rung.step + 2, 0.9); this.chime(this.rung.step + 4, 0.7, 0.07);
+  }
+
+  // Cama del lugar: brisa grave de día, grillos de noche y, a veces, un móvil de viento.
+  private bed: { gain: GainNode; tone: BiquadFilterNode } | null = null;
+  private lull = { chime: 12, cricket: 2, time: 0 };
+  cozy(dt: number, place: { outdoors: boolean; night: boolean; calm: boolean }) {
+    const { ctx, noise, lull } = this;
+    if (!ctx || !this.master || !noise) return;
+    if (!this.bed) {
+      const src = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), gain = ctx.createGain();
+      src.buffer = noise; src.loop = true; tone.type = "lowpass"; tone.frequency.value = 320; gain.gain.value = 0;
+      src.connect(tone).connect(gain).connect(this.master); src.start();
+      this.bed = { gain, tone };
+    }
+    lull.time += dt;
+    // Dos ondas lentas que nunca coinciden: el viento no se repite.
+    const puff = 0.5 + 0.3 * Math.sin(lull.time * 0.21) + 0.2 * Math.sin(lull.time * 0.083 + 1);
+    this.bed.gain.gain.setTargetAtTime(place.outdoors ? (place.night ? 0.016 : 0.024) * (0.4 + puff) : 0.005, ctx.currentTime, 0.8);
+    this.bed.tone.frequency.setTargetAtTime(240 + puff * 260, ctx.currentTime, 0.8);
+    if (!place.outdoors || !place.calm) return;
+    if (place.night && (lull.cricket -= dt) < 0) { lull.cricket = 1.6 + Math.random() * 4; this.nature("cricket", 0.5 + Math.random() * 0.4); }
+    if ((lull.chime -= dt) < 0) {
+      lull.chime = 26 + Math.random() * 40;
+      let step = Math.floor(Math.random() * 5);
+      for (let i = 0, at = 0; i < 3 + Math.floor(Math.random() * 4); i++) { this.chime(step, 0.16 + Math.random() * 0.14, at); at += 0.12 + Math.random() * 0.4; step = Math.max(0, Math.min(9, step + Math.floor(Math.random() * 5) - 2)); }
+    }
   }
 
   setTheme(theme: MusicTheme) {
@@ -404,11 +443,16 @@ export class AudioEngine {
   }
 
   /** Una pisada. La hierba y toda superficie desconocida suena a tierra: nunca se queda muda. */
+  private foot = false;
   footstep(surface: Surface, volume = 1) {
     if (surface === "interior") { this.sfx("step", volume); return; }
     const v = this.stepVolume * volume;
     if (v < 0.01) return;
-    const vary = 0.9 + Math.random() * 0.2;
+    // Capas: un pie pesa más que el otro, la tela roza y el equipo tintinea de vez en cuando.
+    this.foot = !this.foot;
+    const vary = (this.foot ? 1.04 : 0.95) * (0.93 + Math.random() * 0.14);
+    this.burst(0.05, 3900 * vary, "bandpass", 0.02 * v, -900, 0.03);
+    if (Math.random() < 0.22) this.tone(3100 + Math.random() * 900, 0.02, 0.03, "sine", 0.012 * v);
     switch (surface) {
       case "wood":
         this.tone(168 * vary, 0, 0.09, "triangle", 0.13 * v);
@@ -573,8 +617,7 @@ export class AudioEngine {
         this.tone(1320, 0.16, 0.16, "sine", 0.08);
         break;
       case "pickup":
-        this.tone(740, 0, 0.12, "triangle", 0.12);
-        this.tone(988, 0.08, 0.18, "triangle", 0.1);
+        this.find();
         break;
       case "eat":
         // Mordisco de ratón: chasquido agudo y un pequeño chirrido.

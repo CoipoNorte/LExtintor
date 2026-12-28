@@ -12,14 +12,16 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 
 ## Grandioso: el tacto del juego (pedido del 27-12-2026)
 Conceptos pedidos, con su nombre correcto. Primero se audita qué existe; después se mejora en todo el juego.
-- [ ] Luz: toon / cel shading suave, falsa dispersión bajo la piel (subsurface scattering), luz hemisférica, rim lighting, sombras de contacto (blob shadows)
-- [ ] Animación con jugo (juice): squash & stretch, anticipación, follow-through, movimiento secundario
-- [ ] Animación procedural: respiración en reposo, mirada que sigue (look-at), IK, ciclo de paso procedural
-- [ ] Expresiones: caras por atlas de texturas (UV sprite swap)
-- [ ] Audio procedural (Web Audio API): voces tipo animalese, foley por capas, pasos dinámicos según el suelo, campanillas pentatónicas, cama ambiental acústica y acogedora
-- [ ] Jugabilidad: acción según el contexto, imán y ajuste a la rejilla al colocar objetos, burbuja de interacción
-- [ ] Interfaz: UI diegética, curvas con rebote (easeOutBack), texto de máquina de escribir
-- [ ] Mundo: día y noche en tiempo real, cielo en degradado, luciérnagas, faroles, bucle acogedor (cozy loop)
+- [x] 0.93 Luz: toon / cel shading suave, falsa dispersión bajo la piel (subsurface scattering), luz hemisférica, rim lighting, sombras de contacto (blob shadows)
+- [x] 0.93 Animación con jugo (juice): squash & stretch, anticipación, follow-through, movimiento secundario
+- [x] 0.93 Animación procedural: respiración en reposo, mirada que sigue (look-at), IK, ciclo de paso procedural
+- [x] 0.93 Expresiones: caras por atlas de texturas (UV sprite swap)
+- [x] 0.93 Audio procedural (Web Audio API): voces tipo animalese, foley por capas, pasos dinámicos según el suelo, campanillas pentatónicas, cama ambiental acústica y acogedora
+- [x] 0.93 Jugabilidad: acción según el contexto, imán al interactuar, burbuja de interacción
+- [ ] Modo decorar la casa: mover muebles a mano, con imán y rejilla (hoy tienen sitio fijo)
+- [ ] IK de pies en cuestas y escalones
+- [x] 0.93 Interfaz: UI diegética, curvas con rebote (easeOutBack), texto de máquina de escribir
+- [x] 0.93 Mundo: día y noche en tiempo real, cielo en degradado, luciérnagas, faroles, bucle acogedor (cozy loop)
 
 ## A. Aspecto
 - [ ] El veteado tipo mármol, solo en elementos rústicos o lujosos concretos.

@@ -1,4 +1,4 @@
-import type { RabbitRig } from "./npc";
+import { paintFace, type RabbitRig } from "./npc";
 
 /**
  * Actuación: lee cada frase, adivina con qué ánimo se dice y mueve el cuerpo
@@ -119,6 +119,8 @@ export class Acting {
     rig.earL.rotation.z += now.ears * weight * 0.25; rig.earR.rotation.z -= now.ears * weight * 0.25;
     if (rig.eyes.scale.y > 0.2) rig.eyes.scale.y *= 1 + (now.eyes - 1) * weight;
     const open = Math.max(0, now.mouth) * weight * (energy > 0.05 || this.age < 0.9 ? 1 : 0);
+    // Con fuerza se pone la cara del ánimo; en calma, la suya.
+    if (weight > 0.45 && this.feeling !== "calm") { paintFace(rig, this.feeling, energy); if (rig.face.now.mouth) return; }
     if (open > 0.1) { rig.mouth.visible = true; rig.mouth.scale.y = Math.max(rig.mouth.scale.y, 0.004 + open * 0.02); }
   }
 }

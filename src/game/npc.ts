@@ -5,6 +5,8 @@ import {
   type Add, type V3,
 } from "./critterShapes";
 import { loosen, reach, stretchy } from "./grip";
+import { Face, LOOKS } from "./faces";
+import { Gaze, Weight } from "./juice";
 import { carvedDepth, carvedHead, type Carved } from "./look/sculpt";
 import { CREW_LOOKS, OFFICE_CAST, type RabbitLook } from "./rabbitCast";
 
@@ -28,6 +30,8 @@ export interface RabbitRig {
   footL: THREE.Object3D;
   footR: THREE.Object3D;
   /** Qué ocupa las patas: nada, un objeto en la derecha, algo entre las dos o binoculares. */
+  /** Cara pintada (atlas de expresiones), peso y mirada. */
+  face: Face; weight: Weight; gaze: Gaze;
   /** Boca: solo se ve al hablar. */
   mouth: THREE.Mesh;
   /** Cola articulada (zorros), del nacimiento a la punta. */
@@ -719,6 +723,12 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   mouth.scale.setScalar(0.01);
   mouth.visible = false;
   head.add(mouth);
+  const at = anatomy(l).eye, painted = l.eyes === "happy" || l.eyes === "sleepy" || l.gear.includes("shades") || l.species === "komodo" || l.species === "owl" || l.outfit === "sheet";
+  const face = new Face({
+    eye: painted ? null : { x: at.x, y: at.y, z: skinAt(l, at.x, at.y) + 0.021, turn: 0.42, size: 0.036 * at.size },
+    mouth: l.species === "owl" || l.species === "komodo" || l.species === "beaver" || l.outfit === "sheet" ? null : { y: mouth.position.y, z: mouth.position.z + 0.006, size: 0.036, drawn: !!l.species && l.species !== "rabbit" },
+  });
+  head.add(face.mesh);
   const extra: THREE.BufferGeometry[] = [];
   const tail: THREE.Object3D[] = [];
   // Cola en tramos encadenados: la onda recorre de base a punta.
@@ -782,6 +792,7 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
   body.scale.set(l.girth, l.height, l.girth);
 
   const dispose = () => {
+    face.dispose();
     merged.dispose();
     headGeo.dispose();
     earGeoL.dispose();
@@ -794,13 +805,21 @@ export function createRabbit(mobile: boolean, options?: { scientist?: boolean; c
     toon.dispose();
     shadowMat.dispose();
   };
-  return { root, body, head: headTurn, tongue, ears, earL, earR, eyes, armL, armR, footL, footR, holding, mouth, tail, fine,
+  return { root, body, head: headTurn, tongue, ears, earL, earR, eyes, armL, armR, footL, footR, holding, mouth, face, weight: new Weight(), gaze: new Gaze(), tail, fine,
     gait: 0, phase: 0, pose: [...restArm(holding, -1), ...restArm(holding, 1)], look: l, dispose };
 }
 
 export type RabbitMood = "panic" | "walk" | "safe";
 /** Acciones que mandan sobre el ánimo: las usan los personajes jugables y los bomberos. */
 export type CritterAction = "spray" | "cheer" | "dance" | "eat" | "heat" | "talk" | "sit" | "work";
+
+/** Cambia de cara. La boca pintada sigue la voz: se abre en cada sílaba y vuelve a su gesto. */
+export function paintFace(rig: Pick<RabbitRig, "face" | "eyes" | "mouth">, look: string | null, energy = 0, blink = false) {
+  const now = look ? LOOKS[look] : null;
+  const worn = rig.face.show(now && !(blink && now.eye === "wide") ? now.eye : null, now ? energy > 0.55 && now.mouth !== "tongue" ? "open" : now.mouth : null);
+  rig.eyes.visible = !worn.eyes;
+  if (worn.mouth) rig.mouth.visible = false;
+}
 
 export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolean, walk: number, time: number, dt: number, action?: CritterAction, energy = 0) {
   // El carácter cambia el ritmo, el salto y el balanceo de cada conejo.
@@ -893,6 +912,7 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   rig.mouth.visible = open > 0.04;
   const { mouth, wag: [wagSpeed, wagSize] } = ANATOMY[species];
   rig.mouth.scale.set(0.018, 0.004 + open * 0.016 * mouth.open, 0.008);
+  paintFace(rig, panicked ? "scared" : action === "heat" ? "hot" : cheering || mood === "safe" && dance > 0.5 ? "cheer" : null, action === "talk" ? energy : 0, beat < 0.035);
   // La cabeza llega tarde al paso, asiente al hablar y mira alrededor en reposo.
   rig.head.rotation.set(
     -rig.body.rotation.x * 0.55 + (action === "talk" ? energy * 0.09 : 0) + Math.sin(t * 1.3) * 0.02 * (1 - g),
@@ -923,4 +943,5 @@ export function animateRabbit(rig: RabbitRig, mood: RabbitMood, panicked: boolea
   rig.earL.rotation.z = drop * (spread + Math.sin(t * 2.8) * 0.06 + (panicked ? Math.sin(t * 15) * 0.12 : 0));
   rig.earR.rotation.z = -dropR * (spread + Math.sin(t * 3.1 + 1) * 0.06 + (panicked ? Math.sin(t * 15 + 1.3) * 0.12 : 0));
   rig.ears.rotation.x = drop * (panicked ? -0.18 : -0.06 - 0.32 * g - 0.12 * dance + flop * 0.6);
+  if (action !== "sit") rig.weight.update(rig, g, dt);
 }

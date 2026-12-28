@@ -1,4 +1,6 @@
 import type { Bottle, Dress, Hat } from "./wardrobe";
+import { Face, LOOKS } from "./faces";
+import { Weight } from "./juice";
 import * as THREE from "three";
 import { loosen, reach, stretchy } from "./grip";
 import { RELIEF_GLSL } from "./look/relief";
@@ -32,6 +34,8 @@ export interface RatRig {
   armL: THREE.Group;
   /** Intensidad del paso suavizada (0 quieto, 1 corriendo). */
   gait: number;
+  /** Cara pintada (atlas de expresiones) y peso. */
+  face: Face; weight: Weight;
   /** Postura actual de los brazos, que persigue a la que pide cada estado. */
   armPose: { x: number; y: number; z: number; lift: number; left: number; leftOut: number };
   nozzleTip: THREE.Object3D;
@@ -715,6 +719,8 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
     eyeKit.add(geo.sphere, C.white, [sx * 0.106 - 0.009, -0.018, 0.015], [0.005, 0.0055, 0.004]);
   }
   eyes.add(mesh(eyeKit.bake(), false));
+  const painted = new Face({ eye: { x: 0.108, y: 0.004, z: eyeZ + 0.022, turn: 0.42, size: 0.052 }, mouth: { y: -0.1, z: face(0, -0.1)[2] + 0.016, size: 0.042, tilt: 0.2, drawn: true } });
+  head.add(painted.mesh);
 
   // ears
   const earKit = new Kit();
@@ -803,11 +809,13 @@ function buildRat(mobile: boolean, skin: MouseColorId, hat: Hat, bottle: Bottle 
     gear: (on) => { gear.visible = nozzle.visible = on; },
     marker,
     gait: 0,
+    face: painted, weight: new Weight(),
     armPose: { x: 0.14, y: 0, z: 0, lift: 0.42, left: -0.1, leftOut: 0 },
     walkPhase: 0,
     blinkTimer: 2,
     blinkLeft: 0,
     dispose: () => {
+      painted.dispose();
       for (const d of disposables) d.dispose();
     },
   };
@@ -887,6 +895,9 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
   const targetY = pose.asleep ? 0.08 : rig.blinkLeft > 0 ? 0.12 : shock ? 1.28 : pose.cheer ? 0.55 : 1;
   rig.eyes.scale.y += (targetY - rig.eyes.scale.y) * Math.min(1, dt * 30);
   rig.eyes.scale.x = shock ? 1.15 : 1;
+  // Solo cuando toca: en calma mandan los ojos de siempre.
+  const mien = pose.asleep ? null : pose.heat || pose.blocked ? LOOKS.hot : pose.cheer ? LOOKS.cheer : pose.eating || pose.dancing ? LOOKS.joy : null;
+  rig.eyes.visible = !rig.face.show(mien?.eye ?? null, pose.eating ? null : mien?.mouth ?? null).eyes;
 
   // Ears flop a beat behind the body bounce, as soft secondary motion.
   const earFlop = Math.sin(ph * 2 - 0.7) * 0.12 * w;
@@ -976,6 +987,7 @@ export function animateRat(rig: RatRig, pose: RatPose, t: number, dt: number) {
     const { y, z } = at, nib = Math.sin(t * 19) * 0.01;
     for (const side of [1, -1]) reach(side > 0 ? rig.arm : rig.armL, rig.paws[side > 0 ? 0 : 1], side, at.set(side * 0.07, y - 0.045 + nib * side, z + 0.03));
   }
+  if (!pose.sit && !pose.eating) rig.weight.update(rig, w, dt);
   const markerMat = rig.marker.material as THREE.MeshBasicMaterial;
   markerMat.opacity = 0.35 + Math.sin(t * 3) * 0.12;
   rig.marker.scale.setScalar(1 + Math.sin(t * 3) * 0.04);

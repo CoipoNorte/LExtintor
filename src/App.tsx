@@ -1,3 +1,4 @@
+import { saveClock } from "@/game/dayLight";
 import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
 import { askMotion, resumeMotion } from "@/utils/motion";
 import { needsMotion } from "@/game/gameControls";
@@ -1207,6 +1208,7 @@ export default function App() {
               onHudPrefs={setHudPrefs}
               ambience={ambience}
               onAmbience={setAmbience}
+              onSky={(mode) => { if (engineRef.current) engineRef.current.setSkyClock(mode); else saveClock(mode); }}
               view={view}
               onView={setView}
               controls={{ controls, tiltOn, canTilt, onChange: setControls, onToggleTilt: toggleTiltSafe, gyroOn, onToggleGyro: () => void toggleGyro() }}

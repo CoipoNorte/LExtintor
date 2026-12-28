@@ -189,6 +189,7 @@ export interface HeroRig {
   id: HeroId;
   root: THREE.Group;
   body: THREE.Object3D;
+  head: THREE.Object3D;
   arm: THREE.Object3D;
   nozzleTip: THREE.Object3D;
   armL: THREE.Object3D;
@@ -292,7 +293,7 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
   // Solo el protagonista lleva contorno, igual que Momo.
   const outline = createOutline();
   const solid: THREE.Mesh[] = [];
-  rig.body.traverse((object) => { if (object instanceof THREE.Mesh && object !== rig.mouth && object !== rig.fine && object.parent !== rig.eyes) solid.push(object); });
+  rig.body.traverse((object) => { if (object instanceof THREE.Mesh && object !== rig.mouth && object !== rig.face.mesh && object !== rig.fine && object.parent !== rig.eyes) solid.push(object); });
   solid.push(rig.footL as THREE.Mesh, rig.footR as THREE.Mesh);
   for (const mesh of solid) mesh.add(new THREE.Mesh(mesh.geometry, outline));
 
@@ -319,6 +320,7 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
     id,
     root: rig.root,
     body: rig.body,
+    head: rig.head,
     arm: rig.armR,
     nozzleTip: kit.nozzleTip,
     armL: rig.armL,

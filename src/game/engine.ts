@@ -21,6 +21,9 @@ import { FRIENDS, Habit, HAUNTS, plainName, SMALL_TALK, type Errand } from "./ha
 import { FLORA_ALTAR, FLORA_HOST, generateTentLevel, TENT_D, TENT_DOOR, TENT_W, tentName, tentTheme } from "./tentLevel";
 import { moreOf, weave } from "./chatter";
 import { Acting, EMOTES, meetEyes } from "./expression";
+import { tuneOf } from "./babble";
+import { DayClock, SkyGradient, daylightAt, type SkyClock } from "./dayLight";
+import { Gaze } from "./juice";
 import { flatName, isFlat } from "./arcade/flat";
 import { playOf, PLAY_REACH } from "./playables";
 import { ANYA_LIFE, FOX_LIFE, OLMO_ANYA, PERSONAL } from "./personal";
@@ -569,6 +572,12 @@ const SITE_OFFERS: Record<string, readonly ArcadeId[]> = { Totora: ["stream"], S
 type Place = "camp" | "cabin" | "tent" | "ancient" | "site";
 
 /** Una de las cosas que se pueden hacer donde está el jugador. */
+/** De noche alumbran: alto de la luz, ancho del charco y fuerza. */
+const NIGHT_LAMPS: Partial<Record<FurnitureDef["kind"], readonly [number, number, number]>> = {
+  lamp: [1.15, 3.4, 1], post: [3.1, 4.4, 1], busstop: [1.9, 3.6, 0.9], metro: [2, 4, 1], stall: [1.7, 3, 0.8], coffeebar: [1.6, 3.2, 0.9], canopy: [2.4, 5, 0.8], lighthouse: [3.4, 6, 1], streetpiano: [1.6, 3, 0.8], signpost: [1.4, 2.2, 0.55], birdhouse: [1.2, 1.6, 0.4],
+};
+/** Globo sobre lo que se puede tocar: dibujo según lo que pasará. */
+const BUBBLES: Partial<Record<PromptKind, string>> = { talk: "•••", rescue: "♥", debris: "!", stairs: "↑", exit: "↩", door: "↪", cheese: "♨" };
 interface PromptOption extends Prompt {
   /** Null: cambiar de extintor, que la interfaz ya sabe pintar. */
   kind: PromptKind | null;
@@ -846,6 +855,23 @@ export class GameEngine {
   private buu: { npc: GameNpc; outX: number; outZ: number; age: number; leaving: boolean; talks: number } | null = null;
   private buuSeen = false;
   private night = false;
+  /** Hora del cielo: la del reloj, salvo en el Edificio X y en los finales. */
+  readonly day = new DayClock();
+  private dayTick = 0;
+  private skyPaint: SkyGradient | null = null;
+  private readonly gaze = new Gaze();
+  /** Los finales y la torre llevan su propia luz. */
+  private get skyFree() { return !!this.scenarioId && !this.cast && !this.demo; }
+  setSkyClock(mode: SkyClock) { this.day.set(mode); this.followClock(true); }
+  private followClock(now = false) {
+    if (!now && performance.now() - this.dayTick < 4000) return;
+    this.dayTick = performance.now();
+    if (!this.skyFree) return;
+    const turned = this.night !== this.day.night;
+    this.night = this.day.night;
+    this.applyLight();
+    if (turned && this.andes) dimAndes(this.andes.group, this.night);
+  }
   private hemiLight!: THREE.HemisphereLight;
   private ambientLight!: THREE.AmbientLight;
   /** Prado que llega al horizonte: solo se ve en primera persona. */
@@ -4732,7 +4758,7 @@ export class GameEngine {
   private gesture: { verb: Verb; time: number; span: number } | null = null;
   private actor: ActionPlayer | null = null;
   /** Lo que ocurrirá cuando la pata llegue: la puerta se abre al empujarla, no antes. */
-  private winding: { left: number; run: () => void } | null = null;
+  private winding: { left: number; run: () => void; target: { x: number; z: number } } | null = null;
   private makeGesture(verb: Verb) { this.gesture = { verb, time: 0, span: MOVES[verb].span }; }
   /** Hace el gesto y, a mitad de camino, lo que tocaba. */
   private actThen(label: string, target: { x: number; z: number }, run: () => void) {
@@ -4740,12 +4766,15 @@ export class GameEngine {
     this.makeGesture(verb);
     const { player } = this;
     if (Math.hypot(target.x - player.x, target.z - player.z) > 0.15) player.facing = Math.atan2(target.x - player.x, target.z - player.z);
-    this.winding = { left: MOVES[verb].hit * MOVES[verb].span, run };
+    this.winding = { left: MOVES[verb].hit * MOVES[verb].span, run, target };
   }
   private updateWinding(dt: number) {
     const { winding } = this;
     if (!winding) return;
     this.player.vx = this.player.vz = 0;
+    // Imán: medio paso hasta quedar a la distancia justa de la mano, si hay sitio.
+    const { player } = this, [dx, dz] = [winding.target.x - player.x, winding.target.z - player.z], gap = Math.hypot(dx, dz), pull = Math.min(gap - 0.62, dt * 1.6);
+    if (gap < 1.7 && pull > 0.002) { const x = player.x + dx / gap * pull, z = player.z + dz / gap * pull; if (!blocksPoint(this.getActiveColliders(), x, z, 0.3)) { player.x = x; player.z = z; } }
     if ((winding.left -= dt) > 0) return;
     this.winding = null;
     winding.run();
@@ -5551,7 +5580,8 @@ export class GameEngine {
     const who = this.scenarioDialogue ? this.dialogueNpc : null;
     // Cada cual con su voz: las orejas altas, más aguda; los grandes, más grave.
     const pitch = who ? clamp(1.9 - who.rig.root.scale.y * who.rig.look.height * 0.85 + ((who.name.length * 7) % 10) * 0.025 - 0.1, 0.72, 1.5) : this.voicePitch;
-    audio.voiceBlip(ch, pitch);
+    const text = this.dialogueFullText, from = this.dialogueRevealed, stop = text.slice(from).search(/[.!?…]/), left = stop < 0 ? text.length - from : stop;
+    audio.voiceBlip(ch, pitch, tuneOf(left, stop >= 0 && text[from + stop] === "?"));
     this.voiceEnergy = /[aeiouáéíóú]/i.test(ch) ? 1 : Math.max(this.voiceEnergy, 0.45);
   }
 
@@ -7904,6 +7934,20 @@ export class GameEngine {
     this.overlay.appendChild(el);
   }
 
+  private bubble: { el: HTMLElement; icon: HTMLElement; id: string } | null = null;
+  /** Globo que brota sobre lo que se va a tocar, y salta de una cosa a otra. */
+  private placeBubble(running: boolean) {
+    const option = this.promptOptions.find((o) => o.id === this.promptChoice) ?? this.promptOptions[0];
+    if (!running || !option || !option.kind || this.inDialogue || this.winding || this.arcade) { if (this.bubble?.id) { this.bubble.id = ""; this.bubble.el.classList.remove("on"); } return; }
+    if (!this.bubble) { const el = document.createElement("div"), icon = document.createElement("i"); el.className = "touch-bubble"; el.appendChild(icon); this.overlay.appendChild(el); this.bubble = { el, icon, id: "" }; }
+    const { bubble } = this, { npc, target } = option;
+    if (bubble.id !== option.id) { bubble.id = option.id; bubble.icon.textContent = BUBBLES[option.kind] ?? "✦"; bubble.el.classList.remove("on"); void bubble.el.offsetWidth; bubble.el.classList.add("on"); }
+    const p = this.project(npc?.x ?? target.x, npc ? (npc.y ?? 0) + 1.32 * npc.rig.root.scale.y * Math.max(1, npc.rig.look.height) : 1.15, npc?.z ?? target.z);
+    // Si alguien ya está diciendo algo, el globo cede el sitio.
+    const said = [...this.overlay.querySelectorAll<HTMLElement>(".npc-say")].some((el) => { if (el.style.display === "none") return false; const box = el.getBoundingClientRect(), home = this.overlay.getBoundingClientRect(); return box.width > 0 && Math.abs(box.left + box.width / 2 - home.left - p.x) < box.width / 2 + 20 && Math.abs(box.top + box.height / 2 - home.top - p.y + 20) < 40; });
+    bubble.el.style.visibility = said ? "hidden" : "visible";
+    bubble.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+  }
   private project(x: number, y: number, z: number) {
     y += liftAt(x, z);
     if (this.chasing) {
@@ -8189,7 +8233,7 @@ export class GameEngine {
     if (near) Object.assign(this.pal!.npc, near);
     this.updateCamera(0, true);
   }
-  debugNight() { this.night = !this.night; this.applyLight(); }
+  debugNight() { this.day.sleep(); this.followClock(true); }
   /** Debug: emblemas de todas las clases, para probar las tiendas. */
   debugTokens(count: number) { for (const id of TOKEN_IDS) this.purse.earn(id, count); this.coins.add(count * 5); this.emitHud(); }
 
@@ -8457,7 +8501,8 @@ export class GameEngine {
     this.larder = new Larder();
     this.field.detach();
     this.field = new FieldWork(loadField());
-    this.night = false;
+    this.day.reset();
+    this.night = this.day.night;
     this.xUsed = false;
     this.talkCounts.clear();
     this.resetInput();
@@ -9400,8 +9445,8 @@ export class GameEngine {
       needy: () => this.crowd?.needy() ?? [],
       rest: this.scenarioId ? () => {
         this.runFade();
-        this.night = !this.night;
-        this.applyLight();
+        this.day.sleep();
+        this.followClock(true);
         this.callbacks.onToast(this.night ? "Se ha hecho de noche. Fuera brillan las luciérnagas." : "¡Buenos días! Ya entra el sol.", "good");
       } : undefined,
     });
@@ -9833,23 +9878,25 @@ export class GameEngine {
   /** Día o noche: luz, cielo y farolillos. */
   private applyLight() {
     if (this.sky) { this.sky.light(); return; }
-    const night = this.night && !!this.scenarioId;
-    const { indoors } = this;
-    this.hemiLight.color.set(night ? 0x7f9cf0 : 0xfff4df);
-    this.hemiLight.groundColor.set(night ? 0x1c2338 : 0x4a3527);
-    // En los mapas de trabajo siempre atardece.
-    const mood = !night && this.place === "site" ? this.siteDef?.light : undefined;
-    if (mood) this.hemiLight.color.set(mood === "dusk" ? 0xffe2c4 : 0xdcebff);
-    this.hemiLight.intensity = night ? (indoors ? 1.1 : 1.15) : 1.6;
-    this.ambientLight.color.set(night ? (indoors ? 0xffc98a : 0x7f8fd0) : mood === "cold" ? 0xd6e6ff : 0xffe9cd);
-    this.ambientLight.intensity = night ? 0.75 : 0.45;
-    this.dirLight.color.set(night ? 0xa9bcff : mood === "dusk" ? 0xffc48a : mood === "cold" ? 0xe2eeff : 0xffe4bd);
-    this.dirLight.intensity = (night ? 0.8 : 2.3) * (1 - this.gloom * 0.6);
-    this.hemiLight.intensity *= 1 - this.gloom * 0.28;
+    const night = this.night && !!this.scenarioId, { indoors } = this;
+    const light = this.skyFree ? this.day.light : daylightAt(night ? 23 : 13), lit = 1 - light.dark;
+    // En los mapas de trabajo la luz tira siempre a su color: atardecer o neón frío.
+    const mood = this.place === "site" ? this.siteDef?.light : undefined, tint = (color: THREE.Color, dusk: number, cold: number, much: number) => { if (mood) color.lerp(this.moodTint.set(mood === "dusk" ? dusk : cold), much * lit); };
+    tint(light.sky, 0xffe2c4, 0xdcebff, 0.8); tint(light.sun, 0xffc48a, 0xe2eeff, 0.7); if (mood === "cold") tint(light.amb, 0xd6e6ff, 0xd6e6ff, 0.8);
+    this.hemiLight.color.copy(light.sky);
+    this.hemiLight.groundColor.copy(light.soil);
+    this.hemiLight.intensity = light.hemi * (1 - this.gloom * 0.28);
+    this.ambientLight.color.copy(light.amb);
+    if (indoors && night) this.ambientLight.color.set(0xffc98a);
+    this.ambientLight.intensity = light.ambient;
+    this.dirLight.color.copy(light.sun);
+    this.dirLight.intensity = light.beam * (1 - this.gloom * 0.6);
+    if (this.skyPaint && this.scene.background === this.skyPaint.texture) { this.skyPaint.paint(light.top, light.low); this.scene.fog?.color.copy(light.low); }
     for (const npc of [...this.npcs, ...this.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors);
   }
 
   /** Tarrito de luciérnagas en la pata izquierda. */
+  private readonly moodTint = new THREE.Color();
   private setLantern(npc: GameNpc, on: boolean) {
     if (!on || npc.lantern) {
       if (!on && npc.lantern) {
@@ -9895,6 +9942,13 @@ export class GameEngine {
       this.fx.glow(o.x + c * o.half, 0.6, o.z + s * o.half, 0.9, 0.5);
     }
     if (this.indoors) return;
+    // Faroles, escaparates y paradas: charcos de luz cálida.
+    for (const f of this.level.furniture) {
+      const lamp = NIGHT_LAMPS[f.kind];
+      if (!lamp || Math.abs(f.x - this.player.x) > 14 || Math.abs(f.z - this.player.z) > 14) continue;
+      const [high, wide, strong] = lamp, k = strong * (0.94 + Math.sin(t * 7 + f.x * 3) * 0.03);
+      this.fx.glow(f.x, 0.07, f.z, wide, 0.4 * k, true); this.fx.glow(f.x, high, f.z, 0.9, 0.42 * k);
+    }
     this.fx.glow(this.player.x, 0.06, this.player.z, 3.4, 0.2, true);
     // Luciérnagas sueltas: cada una da vueltas en su propio rincón del bosque.
     for (let i = 0; i < 16; i++) {
@@ -9931,6 +9985,12 @@ export class GameEngine {
     const sky = new THREE.Color(lab ? 0x17202a : this.sky ? (this.sky.night ? 0x18233c : 0x9db892) : this.night ? 0x1c2747 : 0xaedcec);
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(sky, 30, this.night ? 85 : 110);
+    if (!lab && !this.sky) {
+      const { top, low } = this.skyFree ? this.day.light : daylightAt(this.night ? 23 : 13);
+      this.skyPaint ??= new SkyGradient();
+      this.skyPaint.paint(top, low);
+      this.scene.background = this.skyPaint.texture; this.scene.fog.color.copy(low);
+    }
     this.horizon ??= new THREE.Mesh(new THREE.CircleGeometry(160, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#7f9f5c" }));
     this.horizon.position.y = -0.7;
     this.horizon.visible = !lab && !this.level.relief;
@@ -10358,6 +10418,9 @@ export class GameEngine {
     );
     if (this.carved !== this.rig) { this.carved = this.rig; sculptBody(this.rig.root, this.ambience.sculpt); }
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
+    // Quien juega mira a quien le habla, o a lo que tiene a mano.
+    const seen = this.dialogueNpc && this.scenarioDialogue ? this.dialogueNpc : this.promptOptions.find((o) => o.id === this.promptChoice) ?? this.promptOptions[0], view = seen && "target" in seen ? { ...seen.target, y: -0.25 } : seen ? { x: seen.x, z: seen.z } : null;
+    if (!this.gesture && !this.spraying && !this.meal) this.gaze.update(this.rig.head, this.rig.root.rotation.y, this.player, free || deed || speed > 0.5 || this.cheer > 0 ? null : view, dt, 0.8);
     this.poseGesture(dt, t);
     this.updateMeal(dt);
     this.office?.grip(this.rig); this.camp?.grip(this.rig);
@@ -10591,6 +10654,7 @@ export class GameEngine {
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
       const action = npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
+      if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 3.4 ? this.player : null, dt);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
       if (npc === this.waking?.npc) this.poseShaken(npc);
       if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
@@ -10651,7 +10715,9 @@ export class GameEngine {
     });
     const { eye } = this.viewCam;
     this.holograms?.update(t, (x, z) => (this.chasing ? Math.atan2(eye.position.x - x, eye.position.z - z) : Math.PI / 4), (id) => this.fires.some((f) => f.id === id));
-    if (this.night) this.animateNight(t);
+    this.followClock();
+    audio.cozy(dt, { outdoors: !this.indoors && !!this.scenarioId, night: this.night, calm: running && this.fires.length === 0 && !this.inDialogue });
+    if (this.night && !this.sky) this.animateNight(t);
 
     // --- water stream
     if (running && this.spraying) this.emitWater(dt);
@@ -10962,6 +11028,7 @@ export class GameEngine {
       this.stairsIndicator.el.style.display = "none";
     }
 
+    this.placeBubble(running);
     // debris clearing bar
     const clearing = this.promptKind === "debris" && this.promptDebris && this.promptDebris.progress > 0 && !this.promptDebris.cleared;
     if (clearing && this.promptDebris) {

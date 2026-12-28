@@ -252,7 +252,7 @@ export class MetroRide extends Arcade {
     const list: Array<{ id: string; label: string; d: number; run: () => void }> = [];
     const add = (id: string, label: string, x: number, z: number, reach: number, run: () => void) => { const d = Math.hypot(me.x - x, me.z - z); if (d < reach) list.push({ id, label, d, run }); };
     if (this.within) {
-      for (const [i, x] of SEATS.entries()) if (!this.riders.some((r) => !r.going && r.seat === i)) add("sit", "Sentarse", x, CAR.far + 0.75, 1, () => this.sit(x, CAR.far + 0.5, "car"));
+      for (const [i, x] of SEATS.entries()) if (!this.riders.some((r) => !r.going && r.seat === i)) add("sit", "Sentarse", x, CAR.far + 0.75, 1.15, () => this.sit(x, CAR.far + 0.5, "car"));
       add("tank", "Revisar el extintor", -0.72, CAR.far + 0.6, 0.62, () => this.tell(this.host.heroName, "Aguja en verde, seguro puesto y a mano. Así se viaja con gusto."));
     } else {
       for (const x of [-4.8, -3.6]) add("sit", "Sentarse a esperar", x, 2.1, 0.75, () => this.sit(x, 2.55, "bench"));
