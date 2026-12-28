@@ -54,7 +54,7 @@ export interface ArcadeHost {
   flora?: boolean;
   crowd?: ReadonlyArray<{ name: string; look: RabbitLook }>;
   /** Piano y voces. */
-  music?: { key: (midi: number, seconds: number, loud: number, pan?: number) => void; sing: (midi: number, seconds: number, who: number, loud: number) => void; hush: (on: boolean) => void };
+  music?: { key: (midi: number, seconds: number, loud: number, pan?: number) => void; sing: (midi: number, seconds: number, who: number, loud: number) => void; hush: (on: boolean) => void; warm?: (midis: Iterable<number>) => void };
   /** Monedas del casino. */
   coins?: CoinBag;
 }
@@ -164,6 +164,8 @@ export abstract class Arcade {
     if (this.over && this.time > this.overAt + 0.5) this.again = true;
     else if (!this.over) this.input.pressed = true;
   }
+  /** Botón de salir. Con true, el juego se encarga de la salida. */
+  exit(): boolean { return false; }
   /** Botón principal en pantalla: un toque cuenta como toque y mantenerlo, como mantener. */
   mainButton(down: boolean) {
     if (!down) { this.input.held = false; return; }

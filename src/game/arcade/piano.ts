@@ -3,7 +3,7 @@ import type { ActivityHud } from "../campActivities";
 import { createHero, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import type { ScenarioId } from "../scenarios";
-import { arrange, songbook, verseAt, type Sheet, type Song, type Tone } from "../songs";
+import { arrange, pulse, songbook, verseAt, type Sheet, type Song, type Tone } from "../songs";
 import { Arcade, clamp, pick, plantTree, PETALS, type ArcadeHost } from "./stage";
 
 /**
@@ -116,6 +116,7 @@ export class PianoRecital extends Arcade {
   private begin() {
     const song = this.song = this.songs[this.index];
     this.sheet = arrange(song, !!this.pal);
+    this.host.music?.warm?.(new Set(this.sheet.tones.map((t) => t.midi)));
     this.pos = -song.bar; this.next = this.mine = 0; this.alone = 0;
     this.tunes = this.sheet.tones.filter((t) => t.hand === "tune").length;
     this.hint = "Un toque por nota, sin apuro. Si mantienes pulsado, suena sola.";
@@ -147,7 +148,7 @@ export class PianoRecital extends Arcade {
     this.wait = this.input.held ? this.wait + dt : 0;
     const flowing = this.auto || this.wait > 0.45;
     const tune = tones.slice(this.next).find((t) => t.hand === "tune");
-    let goal = this.pos + dt / beat;
+    let goal = this.pos + dt / beat * pulse(this.song!, this.pos);
     if (tune) {
       if (press && tune.at - this.pos <= EARLY) { goal = Math.max(goal, tune.at); this.mine++; this.alone = 0; this.sound(goal, tune); }
       else if (goal >= tune.at && !flowing) {
@@ -235,7 +236,7 @@ export class PianoRecital extends Arcade {
   }
   protected stats() {
     const known = Object.keys(this.host.best).filter((k) => k.startsWith("song-")).length;
-    return [{ label: "Suena", value: this.song?.title ?? "—" }, { label: "Canciones del mundo", value: `${known} de 9` }];
+    return [{ label: "Suena", value: this.song?.title ?? "—" }, { label: "Canciones del mundo", value: `${known} de 10` }];
   }
   dispose() { this.host.music?.hush(false); super.dispose(); }
 }

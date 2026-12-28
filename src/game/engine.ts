@@ -6586,7 +6586,7 @@ export class GameEngine {
       zone: this.scenarioId ?? undefined,
       flora: this.who !== "flora" && this.npcs.some((n) => n.id === "flora" && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 9),
       crowd: id === "piano" ? this.npcs.filter((n) => n.name && n.rig.look && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 16).sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)).slice(0, 4).map((n) => ({ name: n.name, look: n.rig.look })) : undefined,
-      music: { key: (midi, seconds, loud, pan) => audio.pianoNote(midi, seconds, loud, pan), sing: (midi, seconds, who, loud) => audio.singNote(midi, seconds, who, loud), hush: (on) => audio.hush(on) },
+      music: { key: (midi, seconds, loud, pan) => audio.pianoNote(midi, seconds, loud, pan), sing: (midi, seconds, who, loud) => audio.singNote(midi, seconds, who, loud), hush: (on) => audio.hush(on), warm: (midis) => audio.pianoWarm(midis) },
       reward: (game, count) => {
         if (game === "carrots") this.larder.harvest(count);
         else if (game === "grapes") this.larder.vintage(count);
@@ -9701,7 +9701,7 @@ export class GameEngine {
   activityChoose(id: string) { if (this.arcade && !this.paused) { this.arcade.choose(id); this.emitHud(); } }
 
   activityLeave() {
-    if (this.arcade) { if (!this.paused) { audio.sfx("click"); this.closeArcade(); } return; }
+    if (this.arcade) { if (!this.paused) { audio.sfx("click"); if (!this.arcade.exit()) this.closeArcade(); } return; }
     if (this.paused || !this.camp?.active) return;
     audio.sfx("click");
     this.camp.leave();

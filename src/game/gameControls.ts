@@ -15,7 +15,7 @@ const MOVE = ["drag", "touch", "tilt"] as const;
 const FLY = ["drag", "tilt"] as const;
 const TAP = [] as const;
 export const GAME_CONTROLS: Record<PlayId, GameControl> = {
-  metro: { group: "tap", modes: TAP, how: "Elige dónde bajar y toca para subir, sentarte o bajar." },
+  metro: { group: "tap", modes: TAP, how: "Anda por el andén y el vagón. El altavoz avisa: sube y baja por las puertas." },
   vista: { group: "look", modes: ["drag", "gyro"], how: "Arrastra para mirar la ciudad; un toque acerca la vista." },
   bow: { group: "look", modes: LOOK, how: "Izquierda mira; derecha tensa, apunta y suelta." },
   archery: { group: "look", modes: LOOK, how: "Mantén para tensar y suelta en lo verde." },

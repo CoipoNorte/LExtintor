@@ -1,3 +1,4 @@
+import { PianoVoice } from "./pianoVoice";
 import { FireSound } from "./fireSound";
 import type { Surface } from "./surfaces";
 import type { NatureSfx } from "./wildlife";
@@ -117,7 +118,6 @@ export class AudioEngine {
   }
   /** Sala con un eco corto, compartida por el piano y las voces. */
   private room: AudioNode | null = null;
-  private strings: PeriodicWave | null = null;
   private get hall(): AudioNode {
     if (this.room) return this.room;
     const ctx = this.ctx!, seconds = 1.7, size = Math.floor(ctx.sampleRate * seconds);
@@ -128,22 +128,14 @@ export class AudioEngine {
     input.connect(this.master!); input.connect(echo).connect(wet).connect(this.master!);
     return this.room = input;
   }
-  /** Una tecla: cuerda doble que pierde brillo al apagarse y un golpecito de fieltro. */
+  private piano: PianoVoice | null = null;
+  /** Una tecla del piano. */
   pianoNote(midi: number, seconds: number, loud = 1, pan = 0) {
-    const { ctx } = this;
-    if (!ctx || !this.master || this.muted) return;
-    if (!this.strings) { const parts = [0, 1, 0.52, 0.3, 0.2, 0.1, 0.075, 0.03, 0.035, 0.02]; this.strings = ctx.createPeriodicWave(new Float32Array(parts.length), new Float32Array(parts)); }
-    const t = ctx.currentTime, hz = 440 * 2 ** ((midi - 69) / 12), ring = Math.max(0.5, seconds) + 2.6 * 2 ** ((52 - midi) / 24);
-    const gain = ctx.createGain(), tone = ctx.createBiquadFilter(), side = ctx.createStereoPanner();
-    const peak = 0.2 * loud;
-    gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(peak, t + 0.005); gain.gain.exponentialRampToValueAtTime(peak * 0.42, t + 0.22); gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
-    tone.type = "lowpass"; tone.frequency.setValueAtTime(Math.min(9000, hz * (4 + loud * 5) + 500), t); tone.frequency.exponentialRampToValueAtTime(Math.max(300, hz * 1.6), t + ring * 0.7);
-    side.pan.value = Math.max(-0.7, Math.min(0.7, pan + (midi - 66) / 60));
-    tone.connect(gain).connect(side).connect(this.hall);
-    const strings = [-2.2, 2.2].map((cents) => { const osc = ctx.createOscillator(); osc.setPeriodicWave(this.strings!); osc.frequency.value = hz; osc.detune.value = cents; osc.connect(tone); osc.start(t); osc.stop(t + ring + 0.05); return osc; });
-    if (this.noise) { const felt = ctx.createBufferSource(), knock = ctx.createGain(), low = ctx.createBiquadFilter(); felt.buffer = this.noise; low.type = "lowpass"; low.frequency.value = 900; knock.gain.setValueAtTime(0.05 * loud, t); knock.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); felt.connect(low).connect(knock).connect(side); felt.start(t, Math.random()); felt.stop(t + 0.06); }
-    strings[0].onended = () => { for (const node of [...strings, tone, gain, side]) node.disconnect(); };
+    if (!this.ctx || !this.master || this.muted) return;
+    (this.piano ??= new PianoVoice(this.ctx, this.hall)).play(midi, seconds, loud, pan);
   }
+  /** Afina de antemano las notas que va a pedir una canción. */
+  pianoWarm(midis: Iterable<number>) { if (this.ctx && this.master) (this.piano ??= new PianoVoice(this.ctx, this.hall)).warm(midis); }
   /** Alguien canta una vocal: garganta, dos resonancias y un vibrato que llega tarde. */
   singNote(midi: number, seconds: number, who = 0, loud = 1) {
     const { ctx } = this;

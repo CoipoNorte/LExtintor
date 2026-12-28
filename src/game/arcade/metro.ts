@@ -17,42 +17,40 @@ export const STATIONS: readonly Station[] = [
   { id: "gasolinera", name: "Gasolinera", color: "#d0342f", wall: "#f1e6d2", hello: "Río abajo. Prohibido fumar, también en la escalera." },
   { id: "servidores", name: "Centro de datos", color: "#4f7fae", wall: "#d3e2ee", hello: "Hace frío dentro. Lleve chaleco y no pise los cables." },
 ];
-export const METRO = { wait: 8, arrive: 2.6, doors: 9, ride: 10, stop: 6, leave: 2 } as const;
-export type Phase = "wait" | "arrive" | "doors" | "ride" | "stop" | "out";
+export const METRO = { wait: 6, arrive: 2.6, doors: 11, ride: 12 } as const;
+export type Phase = "wait" | "arrive" | "doors" | "ride";
 
-/** Reglas del viaje, sin dibujo. */
+/** El tren, sin dibujo: va solo. Quien esté dentro cuando cierran las puertas, viaja. */
 export class MetroLine {
   phase: Phase = "wait";
   left: number = METRO.wait;
-  /** Estación donde se está o de la que se acaba de salir. */
   at: number;
-  /** Dónde bajar; null, dar la vuelta entera. */
-  goal: number | null;
-  /** Paradas hechas en este viaje. */
+  /** Paradas hechas desde que se subió. */
   hops = 0;
-  constructor(from: StationId) { this.at = Math.max(0, STATIONS.findIndex((s) => s.id === from)); this.goal = this.next; }
+  constructor(from: StationId) { this.at = Math.max(0, STATIONS.findIndex((s) => s.id === from)); }
   get next() { return (this.at + 1) % STATIONS.length; }
-  get aboard() { return this.phase === "ride" || this.phase === "stop"; }
-  /** Paradas que faltan para el destino. */
-  get stopsLeft() { return this.goal === null ? STATIONS.length - this.hops : (this.goal - this.at + STATIONS.length) % STATIONS.length; }
-  aim(id: string) { const i = STATIONS.findIndex((s) => s.id === id); this.goal = i < 0 ? null : i; }
-  board() { if (this.phase !== "doors") return false; this.phase = "ride"; this.left = METRO.ride; this.hops = 0; return true; }
-  leave() { if (this.phase !== "stop") return false; this.phase = "out"; this.left = METRO.leave; return true; }
-  /** Lo que acaba de pasar, si pasó algo. */
-  tick(dt: number): "arrive" | "doors" | "gone" | "stop" | "depart" | null {
-    if (this.phase === "out") return null;
+  /** Avanza el reloj; `aboard` dice si alguien viaja. Devuelve lo que acaba de pasar. */
+  tick(dt: number, aboard: boolean): "arrive" | "doors" | "gone" | "stop" | "depart" | null {
     if ((this.left -= dt) > 0) return null;
     switch (this.phase) {
       case "wait": this.phase = "arrive"; this.left = METRO.arrive; return "arrive";
-      case "arrive": this.phase = "doors"; this.left = METRO.doors; return "doors";
-      // Nadie subió: viene otro enseguida.
-      case "doors": this.phase = "wait"; this.left = METRO.wait; return "gone";
-      case "ride": this.at = this.next; this.hops++; this.phase = "stop"; this.left = METRO.stop; return "stop";
-      default: this.phase = "ride"; this.left = METRO.ride; return "depart";
+      case "arrive": this.phase = "doors"; this.left = METRO.doors; this.hops = 0; return "doors";
+      case "doors":
+        if (aboard) { this.phase = "ride"; this.left = METRO.ride; return "depart"; }
+        this.phase = "wait"; this.left = METRO.wait; return "gone";
+      default: this.at = this.next; this.hops++; this.phase = "doors"; this.left = METRO.doors; return "stop";
     }
   }
-  /** Ya se ha llegado adonde se quería. */
-  get arrived() { return this.phase === "stop" && (this.goal === null ? this.hops >= STATIONS.length : this.goal === this.at); }
+}
+/** Por dónde se puede andar: andén, escalera, hueco de las puertas y pasillo del vagón. */
+export function walkable(x: number, z: number, doors: boolean, car = true): boolean {
+  if (car && z <= -0.72) return z >= -2.02 && Math.abs(x) < 4.35;
+  if (z < 0.24) return car && doors && Math.abs(x) < 0.72;
+  if (z > 4.5 || x < -11.5 || x > 8.4) return false;
+  // La escalera tiene baranda: se entra de frente.
+  if (x > 4.3) return z > 1.78 && z < 3.02 || x < 9 && z < 1.25;
+  for (const [cx, cz, w, d] of [[-9, 1.7, 0.6, 0.6], [-4.2, 2.6, 2.4, 0.6], [-6.3, 2.4, 0.6, 0.6], [-8.2, 1.7, 0.6, 0.4]]) if (Math.abs(x - cx) < w / 2 + 0.24 && Math.abs(z - cz) < d / 2 + 0.24) return false;
+  return true;
 }
 
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });
@@ -76,7 +74,13 @@ export class MetroRide extends Arcade {
   readonly id = "metro" as const;
   readonly line: MetroLine;
   private hero: HeroRig;
-  private me = { x: 6.6, z: 2.4, y: 1.9, face: -Math.PI / 2, path: [[4, 2.4], [0.2, 1.5]] as Array<[number, number]>, seat: false, moving: false };
+  private me = { x: 6.6, z: 2.4, vx: 0, vz: 0, face: -Math.PI / 2, path: [[3.6, 2.4]] as Array<[number, number]>, seat: null as null | "car" | "bench" };
+  private rule: THREE.CanvasTexture;
+  private ruleBoard = document.createElement("canvas");
+  private ruled = "";
+  private queued = false;
+  private told = false;
+  private news = 0;
   private riders: Body[] = [];
   private train = new THREE.Group();
   private shell: THREE.Object3D;
@@ -106,6 +110,8 @@ export class MetroRide extends Arcade {
     this.canvas.width = 1024; this.canvas.height = 160;
     this.sign = this.keep(new THREE.CanvasTexture(this.canvas)); this.sign.colorSpace = THREE.SRGBColorSpace;
     this.tiles = this.keep(new THREE.MeshLambertMaterial()); this.stripe = this.keep(new THREE.MeshLambertMaterial());
+    this.ruleBoard.width = 2048; this.ruleBoard.height = 190;
+    this.rule = this.keep(new THREE.CanvasTexture(this.ruleBoard)); this.rule.colorSpace = THREE.SRGBColorSpace; this.rule.anisotropy = 4;
     const plane = this.keep(new THREE.PlaneGeometry(1, 1));
     const panel = (parent: THREE.Object3D, mat: THREE.Material, x: number, y: number, z: number, w: number, h: number) => { const m = new THREE.Mesh(plane, mat); m.position.set(x, y, z); m.scale.set(w, h, 1); parent.add(m); return m; };
 
@@ -166,12 +172,13 @@ export class MetroRide extends Arcade {
       // Interior: suelo, asientos, barras, asideros, plano y extintor bajo el asiento.
       b.box(g, 0, floor + 0.005, (near + far) / 2, long - 0.3, 0.03, 2.2, "#c9b48c", false);
       for (const x of SEATS) { b.soft(g, x, floor + 0.44, far + 0.42, 0.92, 0.14, 0.66, x % 1 && Math.abs(x) > 2.5 ? "#3f8f8a" : "#e0a23a", 0.06); b.soft(g, x, floor + 0.86, far + 0.13, 0.9, 0.66, 0.12, x % 1 && Math.abs(x) > 2.5 ? "#4fa19b" : "#eab552", 0.06); }
-      for (const s of [-1, 1]) { b.box(g, s * 2.55, floor + 0.2, far + 0.4, 2.8, 0.36, 0.5, "#8a8f96"); b.cylinder(g, s * 0.88, floor + 1.2, -1.55, 0.03, 2.4, "#f0c419"); b.cylinder(g, s * 2.7, floor + 2.02, -1.45, 0.02, 3.2, STEEL).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { b.box(g, s * (1.6 + i * 0.72), floor + 1.88, -1.45, 0.03, 0.26, 0.03, DARK, false); b.hoop(g, s * (1.6 + i * 0.72), floor + 1.7, -1.45, 0.075, 0.016, CREAM); } }
+      for (const s of [-1, 1]) { b.box(g, s * 2.55, floor + 0.2, far + 0.4, 2.8, 0.36, 0.5, "#8a8f96"); b.cylinder(g, s * 0.88, floor + 1.2, -1.55, 0.03, 2.4, "#f0c419"); b.cylinder(g, s * 2.7, floor + 2.3, -1.45, 0.02, 3.2, STEEL).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { b.box(g, s * (1.6 + i * 0.72), floor + 2.02, -1.45, 0.03, 0.54, 0.03, DARK, false); b.hoop(g, s * (1.6 + i * 0.72), floor + 1.7, -1.45, 0.075, 0.016, CREAM); } }
       b.cylinder(g, -0.72, floor + 0.36, far + 0.22, 0.1, 0.5, "#d0342f"); b.cylinder(g, -0.72, floor + 0.65, far + 0.22, 0.04, 0.1, DARK);
-      // La línea, con sus seis colores.
-      b.soft(g, 0, floor + 2.02, far + 0.08, 1.8, 0.28, 0.03, "#fffaf0", 0.03); b.box(g, 0, floor + 2.02, far + 0.1, 1.5, 0.03, 0.01, DARK, false); STATIONS.forEach((s, i) => { b.cylinder(g, -0.75 + i * 0.3, floor + 2.02, far + 0.11, 0.045, 0.02, s.color, false).rotation.x = Math.PI / 2; });
       for (const s of [-1, 1]) b.soft(g, s * 2.2, high - 0.04, -1.7, 2.6, 0.05, 0.3, "#fffbe6", 0.02);
     }, this.train);
+    // La regla de la línea: todas las estaciones, y por dónde vamos.
+    this.bake((g) => b.soft(g, 0, high - 0.2, far + 0.07, 6.5, 0.62, 0.05, "#8a8f96", 0.03), this.train);
+    panel(this.train, this.keep(new THREE.MeshBasicMaterial({ map: this.rule, fog: false })), 0, high - 0.2, far + 0.102, 6.36, 0.54);
     this.shell = this.bake((g) => { for (const x0 of [-long, 0, long]) side(g, near, x0, x0 === 0); }, this.train);
     for (const s of [-1, 1]) {
       const door = this.bake((g) => { b.soft(g, 0, floor + 1.06, 0, 0.94, 2.1, 0.06, "#d9574a", 0.03); b.box(g, 0, floor + 1.45, 0.035, 0.56, 0.96, 0.01, "#a9d0dc", false); b.box(g, -s * 0.44, floor + 1.06, 0.036, 0.04, 2, 0.012, DARK, false); }, this.train);
@@ -186,7 +193,7 @@ export class MetroRide extends Arcade {
     for (const seat of [0, 2, 4]) this.join(seat, true);
     this.dress(this.line.at);
     this.camera.position.set(0.6, 2.5, 8.4);
-    this.hint = "Elige dónde bajar. El tren llega enseguida.";
+    this.hint = "Anda con libertad: el altavoz avisa. Sube y baja por las puertas.";
     this.tell("Altavoz", `Estación ${this.here.name}. El tren llega en unos segundos. Espere detrás de la línea amarilla.`);
     host.bell();
   }
@@ -214,92 +221,100 @@ export class MetroRide extends Arcade {
     this.tiles.color.set(s.wall); this.stripe.color.set(s.color);
   }
 
-  // ------------------------------------------------------------- mandos
-  tap() {
-    const { line } = this;
-    if (this.sent) return;
-    if (line.phase === "doors" && !this.me.path.length) this.climbIn();
-    else if (line.phase === "stop") this.getOff();
-    else if (line.phase === "ride") this.sit(!this.me.seat);
-  }
-  choose(id: string) {
-    if (id === "talk") this.talk();
-    else if (id === "sit") this.sit(!this.me.seat);
-    else { this.line.aim(id); this.host.sfx("click", 0.5); }
-  }
-  private climbIn() {
-    if (!this.line.board()) return;
-    // Las puertas esperan a que se pase.
-    this.line.left += 1.8;
-    this.me.path = [[0, 0.9], [0, -1.5]];
-    this.host.sfx("pickup", 0.4);
-    this.tell("Altavoz", `Próxima estación: ${STATIONS[this.line.next].name}. Sujétese o tome asiento.`);
-  }
-  private sit(on: boolean) {
-    if (!this.line.aboard || this.me.path.length) return;
-    const taken = new Set(this.riders.filter((r) => !r.going).map((r) => r.seat));
-    const seat = SEATS.map((x, i) => ({ x, i })).filter(({ i }) => !taken.has(i)).sort((a, b) => Math.abs(a.x - this.me.x) - Math.abs(b.x - this.me.x))[0];
-    if (on && !seat) { this.note("No queda asiento libre", false); return; }
-    this.me.seat = on;
-    this.me.path = on ? [[seat.x, -1.6], [seat.x, CAR.far + 0.5]] : [[this.me.x, -1.6], [clamp(this.me.x, -1.4, 1.4), -1.5]];
-    this.host.sfx("click", 0.4);
-  }
-  private talk() {
-    const near = this.riders.filter((r) => !r.going && !r.path.length).sort((a, b) => a.chat - b.chat || Math.abs(a.x - this.me.x) - Math.abs(b.x - this.me.x))[0];
-    if (!near) return;
-    this.tell(near.rider.name, near.rider.lines[near.chat % near.rider.lines.length]);
-    near.chat++;
-    this.me.face = Math.atan2(near.x - this.me.x, near.z - this.me.z);
-  }
-  private getOff() {
-    if (!this.line.leave()) return;
-    this.me.seat = false;
-    this.me.path = [[0, -1.5], [0, 1.4], [4.3, 2.4], [8.1, 2.4]];
-    this.tell("Altavoz", `${this.here.name}. ${this.here.hello}`);
-    this.host.sfx("rescue", 0.4);
+  /** La regla del vagón: estaciones hechas, la de ahora y la que viene. */
+  private drawRule() {
+    const { line } = this, moving = line.phase === "ride", key = `${line.at}${moving}`;
+    if (key === this.ruled) return;
+    this.ruled = key;
+    const c = this.ruleBoard.getContext("2d")!, n = STATIONS.length, x = (i: number) => 150 + i * (2048 - 300) / (n - 1);
+    c.fillStyle = "#fffaf0"; c.fillRect(0, 0, 2048, 190);
+    c.fillStyle = "#d8d2c4"; c.fillRect(x(0), 50, x(n - 1) - x(0), 14);
+    c.textAlign = "center"; c.textBaseline = "middle";
+    STATIONS.forEach((s, i) => {
+      const now = !moving && i === line.at, next = moving && i === line.next;
+      c.beginPath(); c.arc(x(i), 57, now || next ? 34 : 22, 0, Math.PI * 2); c.fillStyle = s.color; c.fill();
+      c.beginPath(); c.arc(x(i), 57, now || next ? 17 : 9, 0, Math.PI * 2); c.fillStyle = now || next ? "#ffd24a" : "#fffaf0"; c.fill();
+      c.fillStyle = "#2b2a30"; c.font = `${now || next ? 900 : 700} ${now || next ? 46 : 38}px system-ui, sans-serif`; c.fillText(s.name, x(i), 138);
+    });
+    this.rule.needsUpdate = true;
   }
 
-  protected action() {
-    const { line } = this;
-    if (line.phase === "doors") return "Subir al tren";
-    if (line.phase === "stop") return `Bajar en ${this.here.name}`;
-    if (line.phase === "ride") return this.me.seat ? "Ponerse de pie" : "Sentarse";
-    return null;
+  // ------------------------------------------------------------- mandos
+  tap() { this.queued = true; }
+  /** Lo que hay a mano, de lo más cercano a lo más lejano. */
+  private near(): Array<{ id: string; label: string; d: number; run: () => void }> {
+    const { me, line } = this;
+    if (this.sent || me.path.length) return [];
+    if (me.seat) {
+      const beside = this.riders.filter((r) => !r.going && !r.path.length && me.seat === "car").sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+      return [{ id: "stand", label: "Ponerse de pie", d: 0, run: () => this.stand() }, ...beside && Math.abs(beside.x - me.x) < 3 ? [{ id: "talk", label: `Hablar con ${beside.rider.name}`, d: 1, run: () => this.talk(beside) }] : []];
+    }
+    const list: Array<{ id: string; label: string; d: number; run: () => void }> = [];
+    const add = (id: string, label: string, x: number, z: number, reach: number, run: () => void) => { const d = Math.hypot(me.x - x, me.z - z); if (d < reach) list.push({ id, label, d, run }); };
+    if (this.within) {
+      for (const [i, x] of SEATS.entries()) if (!this.riders.some((r) => !r.going && r.seat === i)) add("sit", "Sentarse", x, CAR.far + 0.75, 1, () => this.sit(x, CAR.far + 0.5, "car"));
+      add("tank", "Revisar el extintor", -0.72, CAR.far + 0.6, 0.62, () => this.tell(this.host.heroName, "Aguja en verde, seguro puesto y a mano. Así se viaja con gusto."));
+    } else {
+      for (const x of [-4.8, -3.6]) add("sit", "Sentarse a esperar", x, 2.1, 0.75, () => this.sit(x, 2.55, "bench"));
+      add("tank", "Revisar el extintor", -8.2, 2.1, 1, () => this.tell(this.host.heroName, `Extintor de ${this.here.name}: cargado y con la fecha al día. El vidrio también, limpiecito.`));
+      if (line.phase !== "doors") add("edge", "Mirar el túnel", me.x, 0.3, 0.5, () => { this.host.nature("gust", 0.3); this.tell(this.host.heroName, pick(["Primero llega el viento. Después, el tren.", "Detrás de la línea amarilla. El tren no saluda, pasa.", "Hay una luz al fondo. Es el tren. Me ilusioné."])); });
+    }
+    for (const r of this.riders) if (!r.going && !r.path.length && this.within) add("talk", `Hablar con ${r.rider.name}`, r.x, r.z, 1.25, () => this.talk(r));
+    // De cada cosa, solo la más cercana.
+    return list.sort((a, b) => a.d - b.d).filter((o, i) => list.findIndex((q) => q.id === o.id) === i);
   }
+  choose(id: string) { this.near().find((o) => o.id === id)?.run(); }
+  /** Dentro del vagón. */
+  private get within() { return this.me.z < -0.6; }
+  private sit(x: number, z: number, seat: "car" | "bench") { this.me.seat = seat; this.me.path = [[x, z]]; this.host.sfx("click", 0.4); }
+  private stand() { const { me } = this; me.path = [[me.x, me.seat === "car" ? -1.7 : 1.9]]; me.seat = null; this.host.sfx("click", 0.4); }
+  private talk(body: Body) {
+    this.tell(body.rider.name, body.rider.lines[body.chat++ % body.rider.lines.length]);
+    if (!this.me.seat) this.me.face = Math.atan2(body.x - this.me.x, body.z - this.me.z);
+  }
+  /** Botón de salir: en el andén, sube andando; en marcha, hay que esperar a la próxima. */
+  exit() {
+    const { me } = this;
+    if (this.sent) return true;
+    if (this.within) { this.note(this.line.phase === "doors" ? "Sal por las puertas: están abiertas" : `Se baja en la próxima: ${STATIONS[this.line.next].name}`, false, 2); return true; }
+    me.seat = null; me.path = [...me.z > 1.7 && me.z < 3.1 && me.x > -2 ? [] : [[me.x, 1.45] as [number, number]], [3.8, 2.4], [8.1, 2.4]];
+    return true;
+  }
+
+  protected action() { return this.near()[0]?.label ?? null; }
   hud() {
-    const { line } = this;
-    const busy = line.phase === "out";
-    return { ...super.hud(), action: busy ? null : this.action(), leave: line.aboard || busy ? null : "Volver a la calle", extras: line.aboard ? [{ id: "talk", label: "Hablar" }] : null,
-      choices: busy ? null : [{ label: "Bajar en", items: [...STATIONS.map((s, i) => ({ id: s.id, label: s.name, on: line.goal === i, off: !line.aboard && i === line.at })), { id: "round", label: "Vuelta entera", on: line.goal === null }] }] };
+    const rest = this.near().slice(1, 3);
+    return { ...super.hud(), stick: true, action: this.action(), leave: this.within || this.sent ? null : "Volver a la calle", extras: rest.length ? rest.map(({ id, label }) => ({ id, label })) : null };
   }
   protected stats() {
-    const { line } = this;
-    const time = `${Math.max(0, Math.ceil(line.left))} s`;
-    if (!line.aboard) return [{ label: "Estación", value: this.here.name }, line.phase === "wait" || line.phase === "arrive" ? { label: "Tren", value: time } : { label: "Puertas", value: time }];
-    return [line.phase === "stop" ? { label: "Parada", value: this.here.name } : { label: "Próxima", value: STATIONS[line.next].name }, { label: line.phase === "stop" ? "Sale en" : "Llega en", value: time }];
+    const { line } = this, time = `${Math.max(0, Math.ceil(line.left))} s`;
+    if (line.phase === "ride") return [{ label: "Próxima", value: STATIONS[line.next].name }, { label: "Llega en", value: time }];
+    return [{ label: "Estación", value: this.here.name }, { label: line.phase === "doors" ? "Puertas" : "Tren", value: time }];
   }
 
   // ------------------------------------------------------------- escena
   protected play(dt: number) {
     const { line, host, me } = this;
-    const event = line.tick(dt);
+    // Las puertas no se cierran con alguien en medio.
+    const between = me.z > -0.8 && me.z < 0.26 && Math.abs(me.x) < 1;
+    if (line.phase === "doors" && between) line.left = Math.max(line.left, 0.6);
+    const event = line.tick(dt, this.within);
     if (event === "arrive") { host.nature("gust", 0.7); this.tell("Altavoz", "El tren entra en la estación. Deje salir antes de entrar."); }
-    else if (event === "doors") { host.bell(); host.sfx("thud", 0.4); this.hint = "¡Puertas abiertas!"; }
-    else if (event === "gone") { host.nature("gust", 0.6); this.hint = "Se fue. Viene otro enseguida."; }
-    else if (event === "stop") {
-      host.bell(); host.sfx("thud", 0.4);
-      this.tell("Altavoz", line.arrived ? `${this.here.name}: aquí se baja usted.` : `Estación ${this.here.name}. ${this.here.hello}`);
-      this.exchange();
-    } else if (event === "depart") { host.nature("gust", 0.5); this.tell("Altavoz", `Próxima estación: ${STATIONS[line.next].name}.`); }
-    if (line.arrived && line.left < METRO.stop - 1.6 && !me.path.length) { if (me.seat) this.sit(false); else this.getOff(); }
-    if (this.time > 9 && line.phase !== "doors") this.hint = null;
+    else if (event === "doors") { host.bell(); host.sfx("thud", 0.4); this.tell("Altavoz", `Puertas abiertas. Tren a ${STATIONS[line.next].name}.`); }
+    else if (event === "gone") { host.nature("gust", 0.6); this.tell("Altavoz", "El tren se retira. El siguiente llega enseguida."); }
+    else if (event === "stop") { host.bell(); host.sfx("thud", 0.4); this.tell("Altavoz", `Estación ${this.here.name}. ${this.here.hello}`); this.exchange(); }
+    else if (event === "depart") { host.nature("gust", 0.5); this.told = false; this.tell("Altavoz", `Cierre de puertas. Próxima estación: ${STATIONS[line.next].name}.`); }
+    if (line.phase === "ride" && !this.told && line.left < 3.2) { this.told = true; this.tell("Altavoz", `Llegamos a ${STATIONS[line.next].name}. Las puertas abren por este lado.`); }
+    if (this.time > 9) this.hint = null;
+    this.drawRule();
+    if ((this.queued || this.input.pressed && !this.input.at) && this.time > 0.4) this.near()[0]?.run();
+    this.queued = false;
 
     // Puertas y vagón.
-    const wants = line.phase === "doors" || line.phase === "stop" && line.left > 0.7 || line.phase === "out" || line.phase === "ride" && me.path.length > 1 && me.z > -0.9 ? 1 : 0;
+    const wants = line.phase === "doors" && line.left > 0.5 ? 1 : 0;
     this.open += clamp(wants - this.open, -dt * 1.8, dt * 1.8);
     for (const d of this.doors) d.position.x = d.userData.side * (0.48 + this.open * 0.92);
-    const aboard = line.aboard && me.z < -0.7;
-    this.inside += clamp((aboard ? 1 : 0) - this.inside, -dt * 1.5, dt * 1.5);
+    this.inside += clamp((this.within ? 1 : 0) - this.inside, -dt * 1.5, dt * 1.5);
     this.shell.visible = this.inside < 0.35; for (const d of this.doors) d.visible = this.shell.visible;
 
     this.move(dt);
@@ -309,18 +324,20 @@ export class MetroRide extends Arcade {
     this.shake += (this.speed / 14 - this.shake) * Math.min(1, dt * 3);
     const jolt = Math.sin(this.time * 17) * 0.006 * this.shake + Math.sin(this.time * 2.3) * 0.012 * this.shake;
     const wide = clamp(1.35 / this.camera.aspect, 0.8, 1.5);
-    const follow = line.phase === "out" ? clamp(me.x, 0, 5) : clamp(me.x, -1.6, 2.4) * 0.45;
+    const goal = this.within ? clamp(me.x, -2.6, 2.6) * 0.6 : clamp(me.x, -7, 5.5) * 0.85;
+    this.news += (goal - this.news) * Math.min(1, dt * 3.5);
+    const follow = this.news;
     this.camera.position.set(follow * (1 - k * 0.4), 2.5 - k * 0.55 + jolt, (8.2 - k * 3.1) * (0.72 + wide * 0.28));
     this.camera.lookAt(follow * (1 - k * 0.4), 1.35 - k * 0.12 + jolt * 0.6, -1.2);
     this.train.rotation.z = Math.sin(this.time * 2.3) * 0.0035 * this.shake;
-    if (line.phase === "out" && !this.sent && me.x > 7.6) { this.sent = true; host.travel?.(this.here.id); }
+    if (!this.sent && me.x > 7.6 && me.z > 1.7) { this.sent = true; host.travel?.(this.here.id); }
   }
 
   /** El tren entra y sale; dentro, es la estación la que se mueve. */
   private move(dt: number) {
     const { line } = this;
     const total = 128;
-    if (line.aboard) {
+    if (this.within || line.phase === "ride") {
       this.train.position.x = 0;
       if (line.phase === "ride") {
         const t = clamp(1 - line.left / METRO.ride, 0, 1);
@@ -336,7 +353,7 @@ export class MetroRide extends Arcade {
       this.hall.position.x = 0; this.speed = 0;
       const { x } = this.train.position;
       if (line.phase === "arrive") { const k = clamp(line.left / METRO.arrive, 0, 1); this.train.position.x = -46 * k * k; }
-      else if (line.phase === "wait") { this.train.position.x = x > -45 && this.time > 3 && x < 46 && line.left < METRO.wait - 0.01 && x >= 0 ? x + dt * (3 + x * 1.6) : -46; }
+      else if (line.phase === "wait") { this.train.position.x = x > -45 && x < 46 && x >= 0 && this.time > 3 ? x + dt * (3 + x * 1.6) : -46; }
       else this.train.position.x = 0;
     }
     this.hall.visible = Math.abs(this.hall.position.x) < 44;
@@ -350,7 +367,7 @@ export class MetroRide extends Arcade {
     const out = this.riders.filter((r) => !r.going);
     if (out.length > 2) { const r = pick(out); r.going = true; r.path = [[r.x, -1.7], [0, -1.4], [0, 1], [pick([-7, -5]), 2.6]]; this.cast.push(r.rider); }
     const mine = SEATS.reduce((best, x, i) => (Math.abs(x - this.me.x) < Math.abs(SEATS[best] - this.me.x) ? i : best), 0);
-    const free = SEATS.map((_, i) => i).filter((i) => !this.riders.some((r) => !r.going && r.seat === i) && !(this.me.seat && i === mine));
+    const free = SEATS.map((_, i) => i).filter((i) => !this.riders.some((r) => !r.going && r.seat === i) && !(this.me.seat === "car" && i === mine));
     if (free.length > 1) this.join(pick(free));
   }
 
@@ -364,15 +381,28 @@ export class MetroRide extends Arcade {
       return true;
     };
     const turn = (root: THREE.Object3D, to: number) => { const d = Math.atan2(Math.sin(to - root.rotation.y), Math.cos(to - root.rotation.y)); root.rotation.y += d * Math.min(1, dt * 10); };
-    const seated = me.seat && !me.path.length;
-    const moving = go(me, 2.4);
-    if (!moving) { if (seated) me.face = 0; else if (!this.line.aboard) me.face = Math.PI * 0.9; else if (this.time % 9 < 0.05) me.face = 0.3; }
+    const seated = !!me.seat && !me.path.length;
+    let moving = go(me, 2.4), pace = 0.6;
+    const { move } = this.input, push = Math.min(1, Math.hypot(move.x, move.y));
+    // Levantarse también es echar a andar.
+    if (seated && push > 0.5) this.stand();
+    if (!moving && !me.seat && !me.path.length && !this.sent) {
+      const k = Math.min(1, dt * 11);
+      me.vx += (move.x * 3 - me.vx) * k; me.vz += (-move.y * 3 - me.vz) * k;
+      const doors = this.line.phase === "doors" && this.open > 0.6, ok = (x: number, z: number) => walkable(x, z, doors || me.z > -0.72 && me.z < 0.24, this.line.phase === "doors" || this.within);
+      // Se resbala por el borde en vez de quedarse pegado.
+      if (ok(me.x + me.vx * dt, me.z)) me.x += me.vx * dt; else me.vx = 0;
+      if (ok(me.x, me.z + me.vz * dt)) me.z += me.vz * dt; else me.vz = 0;
+      const fast = Math.hypot(me.vx, me.vz);
+      if (fast > 0.25) { moving = true; pace = Math.min(1, fast / 3.4); me.face = Math.atan2(me.vx, me.vz); }
+    }
+    if (seated) me.face = 0;
     // Los escalones, al bajar y al subir.
-    const stairs = me.z > 1.2 && me.x > 4.55 ? (me.x - 4.55) * 0.5625 : 0;
+    const stairs = me.z > 1.6 && me.z < 3.2 && me.x > 4.55 ? (me.x - 4.55) * 0.5625 : 0;
     const floor = me.z < -0.4 ? CAR.floor + 0.02 : 0;
-    this.hero.root.position.set(me.x, seated ? CAR.floor + 0.3 : Math.max(stairs, floor), me.z);
+    this.hero.root.position.set(me.x, seated ? me.seat === "car" ? CAR.floor + 0.3 : 0.32 : Math.max(stairs, floor), me.z);
     turn(this.hero.root, me.face);
-    this.hero.animate({ speed: moving ? 0.6 : 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false, sit: seated }, this.time, dt);
+    this.hero.animate({ speed: moving ? pace : 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false, sit: seated }, this.time, dt);
     for (const r of this.riders) {
       const walking = go(r, 1.9);
       const sits = !walking && !r.going;
@@ -381,12 +411,11 @@ export class MetroRide extends Arcade {
       turn(r.rig.root, r.face);
       animateRabbit(r.rig, "walk", false, walking ? 1.9 : 0, this.time + r.x, dt, sits ? "sit" : undefined);
       // Quien bajó se queda en su estación.
-      if (r.going && !r.path.length && this.line.phase === "ride") r.gone = true;
+      if (r.going && !r.path.length && this.line.phase !== "doors") r.gone = true;
       if (r.gone) r.rig.root.visible = false;
       if (sits && r.rig.root.parent !== this.train) this.train.add(r.rig.root);
       if (r.going && r.rig.root.parent !== this.scene) this.scene.add(r.rig.root);
     }
     this.riders = this.riders.filter((r) => !r.gone);
-    if (!this.line.aboard && this.line.phase !== "out") for (const r of this.riders) r.rig.root.visible = true;
   }
 }

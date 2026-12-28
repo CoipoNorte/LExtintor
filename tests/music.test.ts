@@ -4,6 +4,7 @@ import { keyX } from "../src/game/arcade/piano";
 import { Builder } from "../src/game/builder";
 import { OFFICE_CAST } from "../src/game/rabbitCast";
 import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { strike } from "../src/game/pianoVoice";
 import { arrange, midiOf, songbook, SONGS } from "../src/game/songs";
 
 const ZONES = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa"] as const;
@@ -41,4 +42,15 @@ it("el piano espera a quien toca, nunca se atasca y se suman voces", () => {
   const mine = run(true, true), idle = run(false, false);
   expect(mine.over).toBe(true); expect(mine.sung).toBeGreaterThan(5); expect(mine.kept.piano).toBeGreaterThan(80); expect(mine.kept["song-araucaria"]).toBe(1);
   expect(idle.over).toBe(true); expect(idle.sung).toBe(0); expect(idle.kept.piano).toBe(0); expect(idle.played).toBeGreaterThan(80);
+});
+it("cada nota del piano suena afinada, se apaga sola y no satura", () => {
+  const rate = 32000;
+  for (const midi of [36, 60, 84]) {
+    const wave = strike(midi, rate), hz = 440 * 2 ** ((midi - 69) / 12);
+    const power = (f: number) => { let a = 0, b = 0; for (let i = 0; i < rate / 2; i++) { a += wave[i + 800] * Math.cos(2 * Math.PI * f * i / rate); b += wave[i + 800] * Math.sin(2 * Math.PI * f * i / rate); } return Math.hypot(a, b); };
+    expect(power(hz), String(midi)).toBeGreaterThan(power(hz * 2 ** (0.5 / 12)) * 4);
+    expect(wave.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeLessThanOrEqual(1);
+    const loud = (from: number) => Math.sqrt(wave.slice(from, from + 3200).reduce((s, v) => s + v * v, 0) / 3200);
+    expect(loud(wave.length - 3300)).toBeLessThan(loud(300) * 0.25);
+  }
 });

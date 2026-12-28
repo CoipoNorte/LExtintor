@@ -10,6 +10,17 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## Grandioso: el tacto del juego (pedido del 27-12-2026)
+Conceptos pedidos, con su nombre correcto. Primero se audita qué existe; después se mejora en todo el juego.
+- [ ] Luz: toon / cel shading suave, falsa dispersión bajo la piel (subsurface scattering), luz hemisférica, rim lighting, sombras de contacto (blob shadows)
+- [ ] Animación con jugo (juice): squash & stretch, anticipación, follow-through, movimiento secundario
+- [ ] Animación procedural: respiración en reposo, mirada que sigue (look-at), IK, ciclo de paso procedural
+- [ ] Expresiones: caras por atlas de texturas (UV sprite swap)
+- [ ] Audio procedural (Web Audio API): voces tipo animalese, foley por capas, pasos dinámicos según el suelo, campanillas pentatónicas, cama ambiental acústica y acogedora
+- [ ] Jugabilidad: acción según el contexto, imán y ajuste a la rejilla al colocar objetos, burbuja de interacción
+- [ ] Interfaz: UI diegética, curvas con rebote (easeOutBack), texto de máquina de escribir
+- [ ] Mundo: día y noche en tiempo real, cielo en degradado, luciérnagas, faroles, bucle acogedor (cozy loop)
+
 ## A. Aspecto
 - [ ] El veteado tipo mármol, solo en elementos rústicos o lujosos concretos.
 - [ ] Devolver a los elementos decorativos su textura y color clásicos (mejorar sí, cambiar el estilo no).
@@ -394,13 +405,13 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 
 ### Metro y piano (pedido del 27-12-2026, durante la 0.91)
 **Metro**
-- [ ] Quitar la selección de lugar: el altavoz guía y una regla con las estaciones va dentro del vagón.
-- [ ] Sentarse es una interacción, con el mismo ángulo de cámara de ahora.
-- [ ] Moverse e interactuar con normalidad en el vagón, como en cualquier otra vista: nada bloquea la jugabilidad.
+- [x] 0.92 Quitar la selección de lugar: el altavoz guía y una regla con las estaciones va dentro del vagón.
+- [x] 0.92 Sentarse es una interacción, con el mismo ángulo de cámara de ahora.
+- [x] 0.92 Moverse e interactuar con normalidad en el vagón, como en cualquier otra vista: nada bloquea la jugabilidad.
 **Piano**
-- [ ] A las canciones propias les falta corazón: rehacerlas (mejor melodía, armonía, bajo y expresión).
-- [ ] Faltan clásicas: Wagner y otras de dominio público.
-- [ ] El sonido es muy sintético: buscar uno más natural.
+- [x] 0.92 A las canciones propias les falta corazón: rehacerlas (mejor melodía, armonía, bajo y expresión).
+- [x] 0.92 Faltan clásicas: Wagner y otras de dominio público.
+- [x] 0.92 El sonido es muy sintético: buscar uno más natural.
 
 ### 0.90 Ambiente de Chile central
 - [x] (0.90) Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.
