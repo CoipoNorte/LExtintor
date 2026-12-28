@@ -26,13 +26,14 @@ const uniforms = {
 export const reliefUniforms = uniforms;
 let now: Relief | null = null, base = 0, high = 0;
 
-const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const smooth = (a: number, b: number, v: number) => { const k = (v - a) / (b - a); return k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k); };
 /** Medio ancho del escalón en esa x: angosto en la roca, largo en la cuesta. */
 const half = (r: Relief, x: number) => { const c = r.cliff!; return c.slope + (0.7 - c.slope) * smooth(c.ramp[0], c.ramp[1], x); };
 export function heightOf(r: Relief, x: number, z: number): number {
   const at = z + Math.sin(x * 0.07) * r.wave;
   let h = r.knots[0][1];
-  for (let i = 1; i < r.knots.length; i++) h += (r.knots[i][1] - r.knots[i - 1][1]) * smooth(r.knots[i - 1][0], r.knots[i][0], at);
+  // Se llama por cada punto del mapa: los tramos que aún no empiezan no se miran.
+  for (let i = 1, { knots } = r; i < knots.length && at > knots[i - 1][0]; i++) h += (knots[i][1] - knots[i - 1][1]) * smooth(knots[i - 1][0], knots[i][0], at);
   if (r.cliff) { const w = half(r, x); h += r.cliff.rise * (1 - smooth(r.cliff.z - w, r.cliff.z + w, z)); }
   return h;
 }

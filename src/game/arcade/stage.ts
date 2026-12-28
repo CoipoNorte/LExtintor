@@ -144,6 +144,7 @@ export abstract class Arcade {
     if (this.flash === 0 && !this.over) this.result = null;
     this.play(dt);
     this.updateTasting(dt);
+    this.updatePoppers(dt);
     this.updateBits(dt);
     this.updateVoice(dt);
     const { input } = this;
@@ -215,8 +216,18 @@ export abstract class Arcade {
     this.overAt = this.time;
     this.result = { text, tone: good ? "good" : "soft" };
     this.host.sfx(good ? "clear" : "rescue", 0.7);
+    if (good) this.poppers = 5;
   }
 
+  /** Descargas de papelitos que faltan: al ganar salen por turnos, de un lado y del otro de la pantalla. */
+  private poppers = 0;
+  private popperWait = 0;
+  private updatePoppers(dt: number) {
+    if (this.poppers <= 0 || (this.popperWait -= dt) > 0) return;
+    this.popperWait = 0.28;
+    const side = this.poppers-- % 2 ? 1 : -1, tall = Math.tan((this.camera.fov * Math.PI) / 360) * 5, at = new THREE.Vector3(side * Math.min(tall * this.camera.aspect * 0.72, 3), tall * 0.35, -5).applyQuaternion(this.camera.quaternion).add(this.camera.position);
+    this.burst(at.x, at.y, at.z, PETALS, 14, 1.7, 0.05, 2.4);
+  }
   private meal: { dish: Dish; taste: Taste; layers: readonly string[]; wait: number; scene: Tasting | null; told: boolean; cup?: CupNotes & { art?: THREE.Texture }; reply: number } | null = null;
   /** Al acabar una receta, quien juega la prueba en primer plano y opina según cómo quedó. */
   protected taste(dish: Dish, taste: Taste, layers: readonly string[] = [], made?: CupNotes & { art?: THREE.Texture; wait: number }) {

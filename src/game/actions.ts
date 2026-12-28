@@ -144,6 +144,8 @@ const PROPS: Record<PropId, Make> = {
   bag: (b, g) => { b.sphere(g, 0, -0.06, 0.06, 0.085, "#d9b98a", 1.05); b.taper(g, 0, 0.045, 0.06, 0.055, 0.025, 0.05, "#c9a470"); b.box(g, 0, 0.02, 0.06, 0.06, 0.014, 0.06, "#c0553a", false); },
 };
 
+/** Boca de lo que echa agua, en las medidas de su dibujo. */
+const MOUTH: Partial<Record<PropId, readonly [number, number, number]>> = { can: [0, 0.035, 0.35], cup: [0, 0.1, 0.12] };
 /** Lo que se toma con las dos patas: por dónde va la izquierda y por dónde la derecha. */
 const BOTH: Partial<Record<PropId, readonly [left: readonly [number, number, number], right: readonly [number, number, number]]>> = {
   broom: [[0, 0.2, 0.06], [0, -0.04, 0.06]], shovel: [[0, 0.16, 0.05], [0, -0.08, 0.05]], book: [[-0.15, 0, 0.03], [0.15, 0, 0.03]], clipboard: [[-0.1, 0, 0.05], [0.1, 0, 0.05]],
@@ -156,6 +158,9 @@ export class ActionPlayer {
   private models = new Map<PropId, THREE.Group>();
   private shown: THREE.Group | null = null;
   private cue = 0;
+  /** Por dónde sale el agua en este cuadro: el pico de la regadera o el borde del vaso. Null sin agua a la vista. */
+  readonly spout = new THREE.Vector3();
+  pouring = false;
   private at = new THREE.Vector3();
   private to = new THREE.Vector3();
   constructor(private builder: Builder) {}
@@ -190,6 +195,9 @@ export class ActionPlayer {
         reach(rig.arm, rig.paws[0], 1, rig.body.worldToLocal(model.localToWorld(at.set(...right))), on);
       } else model.position.copy(at);
     }
+    const mouth = move.prop && MOUTH[move.prop];
+    this.pouring = !!(model && mouth);
+    if (model && mouth) { model.updateWorldMatrix(true, false); model.localToWorld(this.spout.set(...mouth)); }
     this.cue -= dt;
     if (!move.fx || on < 0.8 || this.cue > 0) return null;
     this.cue = move.fx[1];

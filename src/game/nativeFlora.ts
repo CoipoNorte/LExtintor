@@ -116,9 +116,11 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
   const signs: FloraSign[] = [], rain: RainGarden[] = [];
   const near = (list: ReadonlyArray<{ x: number; z: number }>, x: number, z: number, r: number) => list.some((p) => Math.hypot(p.x - x, p.z - z) < r);
   const half = level.width / 2 - 4, z0 = (level.centerZ ?? 0) - level.depth / 2 + 4;
-  if (zone !== "forest" && zone !== "reserva") for (let i = 0; i < 1400 && rain.length < 5; i++) {
+  if (zone !== "forest" && zone !== "reserva") for (let i = 0; i < (rain.length ? 1400 : 7000) && rain.length < 5; i++) {
+    // Si la zona está muy llena, se conforma con menos holgura: siempre hay al menos un jardín.
+    const tight = i >= 1400;
     const x = (rng() * 2 - 1) * half, z = z0 + rng() * (level.depth - 8), far = g.path(x, z);
-    if (far < 1.9 || far > 3.4 || !g.paved(x, z) || g.water(x, z) < 2.4 || near(g.busy, x, z, 2.6) || near(rain, x, z, 13) || !g.free(x, z, 1.25)) continue;
+    if (far < 1.9 || far > (tight ? 9 : 3.4) || !g.paved(x, z) || g.water(x, z) < 2.4 || near(g.busy, x, z, tight ? 2.2 : 2.6) || near(rain, x, z, 13) || !g.free(x, z, 1.25)) continue;
     rain.push({ x, z, r: 1.2 });
   }
   if (rain.length) {
@@ -146,10 +148,12 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
       const far = g.path(x, z);
       const street = !!f?.id.startsWith("street-");
       if (!street && far > (id === "araucaria" ? 7 : 4.4) || Math.abs(x) > half || z < z0 || z > z0 + level.depth - 8) continue;
+      // Cuánto conviene se sabe antes de buscar el paso, que es lo caro.
+      const score = own(f) * 100 + (street ? 0 : far * 0.6) + turn({ x, z });
+      if (best && score >= best.score) continue;
       const at = street ? { x: x + 0.95, z: z + 0.3, d: 1 } : toPath(x, z, id === "araucaria" ? 1.9 : id === "lluvia" ? 1.45 : 0.95);
       if (at.d < 0.55 || near(g.busy, at.x, at.z, 2) || near(signs, at.x, at.z, 16) || g.water(at.x, at.z) < 0.5 || !g.free(at.x, at.z, 0.12)) continue;
-      const score = own(f) * 100 + (street ? 0 : far * 0.6) + turn({ x, z });
-      if (!best || score < best.score) best = { sign: { id, x: at.x, z: at.z }, f, score };
+      best = { sign: { id, x: at.x, z: at.z }, f, score };
     }
     if (!best) continue;
     if (best.f && id !== "araucaria" && best.f.variant !== kind.variant) { best.f.variant = kind.variant; if (id === "quisco") best.f.h = 1.8; }

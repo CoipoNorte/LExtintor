@@ -58,6 +58,7 @@ import { showContour } from "./rat";
 import { createHero, equipFirefighter, heroInfo, type HeroId, type HeroKind, type HeroRig } from "./hero";
 import { NavGrid } from "./navgrid";
 import { dressPiece, dressWall } from "./look/materials";
+import { measure } from "./thrift";
 import { copyGeometry, mergeSolid, settleFaces } from "./mergeSolid";
 import { FoxAlly, type FoxWorld } from "./foxAlly";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS, OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP, type DuelLevel } from "./campLines";
@@ -1690,7 +1691,29 @@ export class GameEngine {
     this.embers.clear();
   }
 
+  private warmRun = 0;
+  /** Compila lo que pide el mapa nuevo con el telón cerrado: hacerlo al dibujar congelaba la pantalla. */
+  private warmUp(title: string | null) {
+    this.warmRun++;
+    this.warming = this.warmNext = true;
+    this.veil.hold = () => this.warming;
+    this.veil.shut(title);
+  }
+  private warmNext = false;
+  /** En el lugar del primer dibujo, con la luz y la niebla ya puestas: con otro estado se prepararían programas que nadie pide. */
+  private warmShot(camera: THREE.Camera) {
+    this.warmNext = false;
+    const run = this.warmRun, done = () => { if (run === this.warmRun) this.warming = false; };
+    this.finish.warm(this.scene, camera, this.place !== "tent" && this.place !== "cabin" && !!(this.level.outside || this.level.wild)).then(done, done);
+    window.setTimeout(done, 3000);
+  }
+  private kept = new WeakSet<object>();
+  /** Los sombreadores ya compilados se guardan de un mapa a otro: sin esto se tiraban al salir y se compilaban otra vez. */
+  private keepPrograms() {
+    for (const program of this.renderer.info.programs ?? []) if (!this.kept.has(program)) { this.kept.add(program); program.usedTimes++; }
+  }
   private buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef, tutorial = false, scenario: ScenarioId | null = null, place: Place = "camp") {
+    this.keepPrograms();
     this.clearLevel();
     this.place = place;
     this.demo = demo;
@@ -2015,6 +2038,7 @@ export class GameEngine {
     this.emitLevelInfo();
     this.updateCamera(0, true);
     this.emitHud();
+    if (!demo) this.warmUp(scenario && (place === "camp" || place === "site") ? getScenario(scenario)?.name ?? null : null);
   }
 
   /** Envía al mapa el estado actual del escenario (escombros ya retirados, estaciones...). */
@@ -3835,7 +3859,10 @@ export class GameEngine {
       }
       originals.push(object);
     });
-    for (const mesh of originals) mesh.parent?.remove(mesh);
+    // Quitarlas una a una obligaba a buscar cada una entre miles: se vacía cada grupo de un golpe.
+    const gone = new Set<THREE.Object3D>(originals);
+    for (const parent of new Set(originals.map((mesh) => mesh.parent))) if (parent) { parent.children = parent.children.filter((o) => !gone.has(o)); }
+    for (const mesh of originals) mesh.parent = null;
     // Cada elemento resuelve sus roces; los muros, entre todos.
     const elements = new Map<string, THREE.Mesh[]>();
     for (const mesh of solid) {
@@ -3872,7 +3899,7 @@ export class GameEngine {
         let v = 0;
         for (const mesh of list) { const { count } = mesh.geometry.attributes.position, at = seats(mesh); if (at != null) sink(this.level.relief!, merged.attributes.position as THREE.BufferAttribute, at, v, count); v += count; }
       }
-      merged.computeBoundingSphere();
+      measure(merged);
       const paint = /^paint(\d)/.exec(key);
       const mesh = new THREE.Mesh(merged, paint ? painted : material);
       // Después de todo lo macizo, capa a capa; cada parcela con su turno fijo.
@@ -3964,7 +3991,7 @@ export class GameEngine {
     const merged = parts.length ? mergeGeometries(parts, false) : null;
     parts.forEach((part) => part.dispose());
     if (!merged) return null;
-    merged.computeBoundingSphere();
+    measure(merged);
     this.debrisMaterial ??= new THREE.MeshLambertMaterial({ vertexColors: true });
     const mesh = new THREE.Mesh(merged, this.debrisMaterial);
     mesh.castShadow = !this.mobile;
@@ -5226,7 +5253,7 @@ export class GameEngine {
   }
   private poseGesture(dt: number, t: number) {
     const { gesture, rig } = this;
-    const work = this.care?.doing ?? this.trek?.doing ?? null, busy = this.spraying || !!this.meal && !this.meal.quick || !!this.lounge || !!this.leap || !!this.quests.pose || !!work;
+    const work = this.care?.doing ?? this.trek?.doing ?? this.quests.doing ?? this.larder.doing ?? null, busy = this.spraying || !!this.meal && !this.meal.quick || !!this.lounge || !!this.leap || !!work;
     // Con un mueble, la acción dura lo que dure el rato; suelta, lo que pide el gesto.
     const long = this.office?.doing ?? null;
     if (gesture && ((gesture.time += dt) >= gesture.span || busy)) this.gesture = null;
@@ -5234,12 +5261,20 @@ export class GameEngine {
     if (!now) { this.actor?.rest(); return; }
     this.actor ??= new ActionPlayer(this.builder);
     const effect = this.actor.pose(rig, now.verb, now.time, now.span, t, dt);
-    if (effect) this.workFx(effect, this.player.x, this.player.z, this.player.facing);
+    if (effect) this.workFx(effect, this.player.x, this.player.z, this.player.facing, this.actor.pouring ? this.actor.spout : undefined);
   }
   /** Lo que suelta una faena: gotas, vapor, polvo o un destello. */
-  private workFx(effect: "dust" | "drops" | "spark" | "steam" | "leaf", x: number, z: number, facing: number) {
+  private workFx(effect: "dust" | "drops" | "spark" | "steam" | "leaf", x: number, z: number, facing: number, spout?: THREE.Vector3) {
     const [ax, az] = [x + Math.sin(facing) * 0.45, z + Math.cos(facing) * 0.45], y = this.floorAt(x, z);
-    if (effect === "drops") this.water.spawn(ax + rand(-0.06, 0.06), y + 0.6, az + rand(-0.06, 0.06), Math.sin(facing) * 0.3, -0.4, Math.cos(facing) * 0.3, 0.6, 0xaee4f5, 0.06, 0.05, 1);
+    if (effect === "drops" && spout) {
+      // Un hilo que cae desde la boca. Cada gota nace ya avanzada en su caída: así se ve entero aunque el equipo dibuje pocas imágenes.
+      const [fx, fz] = [Math.sin(facing) * 0.6, Math.cos(facing) * 0.6], floor = this.floorAt(x, z) + 0.04;
+      for (let i = 0; i < 8; i++) {
+        const age = i * 0.045 + rand(0, 0.03), y = spout.y - 0.35 * age - 3 * age * age;
+        if (y < floor) break;
+        this.water.spawn(spout.x + fx * age + rand(-0.02, 0.02), y, spout.z + fz * age + rand(-0.02, 0.02), fx, -0.35 - 6 * age, fz, 0.16, 0xc4ecfa, 0.05, 0.035, 6);
+      }
+    } else if (effect === "drops") this.water.spawn(ax + rand(-0.06, 0.06), y + 0.6, az + rand(-0.06, 0.06), Math.sin(facing) * 0.3, -0.4, Math.cos(facing) * 0.3, 0.6, 0xaee4f5, 0.06, 0.05, 1);
     else if (effect === "steam") this.puffs.spawn(ax, y + 0.75, az, rand(-0.06, 0.06), 0.4, rand(-0.06, 0.06), 0.9, 0xffffff, 0.06, 0.18, 0.4);
     else if (effect === "dust") for (let i = 0; i < 3; i++) this.puffs.spawn(ax + rand(-0.14, 0.14), y + 0.08, az + rand(-0.14, 0.14), rand(-0.4, 0.4), rand(0.2, 0.6), rand(-0.4, 0.4), 0.55, 0xcbb89e, 0.07, 0.22, 0.45);
     else this.confetti.spawn(ax + rand(-0.12, 0.12), y + 0.7, az + rand(-0.12, 0.12), rand(-0.2, 0.2), rand(0.3, 0.7), rand(-0.2, 0.2), 0.5, 0xffe9a8, 0.05, 0.02, 0.4);
@@ -9832,7 +9867,7 @@ export class GameEngine {
     this.shake = Math.max(0, this.shake - dt * 2.4);
     this.zoomPunch = Math.max(0, this.zoomPunch - dt * 3);
 
-    const running = this.phase === "playing" && !this.paused && !this.veil.busy;
+    const running = this.phase === "playing" && !this.paused && !this.veil.busy && !this.veil.waiting;
     standAt(this.player.x, this.player.z);
     audio.setTheme(this.zoneTheme());
     this.gyro?.step(dt, running && !this.inDialogue && this.gyroLook);
@@ -9877,6 +9912,7 @@ export class GameEngine {
     if (view) this.prepareView(view);
     this.setHorizon(!!view);
     if (view) this.andes?.group.position.set(this.player.x, 0, this.player.z);
+    if (this.warmNext) this.warmShot(view ?? this.camera);
     if (!this.warming) this.draw(this.scene, view ?? this.camera);
     this.updateOverlay(running && !this.inDialogue && !this.camp?.active && !this.flight);
 
@@ -11068,7 +11104,6 @@ export class GameEngine {
     /** Sin fuego cerca se pueden llevar cosas en las patas. */
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
-    const chore = this.quests.pose ?? this.larder.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
     if (this.snap) this.rig.marker.visible = false;
@@ -11083,7 +11118,7 @@ export class GameEngine {
         speed: running ? Math.max(speed, free?.walk ?? 0) : this.snap ? speed : 0,
         sit: free?.sit || deed?.sit || this.lounge?.pose === "sit" || this.lounge?.pose === "watch" || this.bathing?.mode === "kayak",
         asleep: deed?.lie,
-        spraying: running && (this.spraying || !!deed?.reach && !this.office?.doing || !!free?.hold || !!chore && !this.quests.armed || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
+        spraying: running && (this.spraying || !!deed?.reach && !this.office?.doing || !!free?.hold || this.larder.holding && calmHands || this.field.rescue?.phase === "carry"),
         heat: running && this.nearHeat,
         cheer: !!this.snap?.selfie || this.cheer > 0 || this.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.nearHeat && (this.sprayHeld || this.sprayButton),
@@ -11138,7 +11173,6 @@ export class GameEngine {
     if (this.inDialogue && this.speakingActor && speed < 0.1) { this.rig.body.rotation.x += 0.03 + Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.1; this.rig.body.rotation.z += Math.sin(t * 0.9) * 0.03; }
     const shovel = this.quests.arm;
     if (shovel !== null) this.rig.armL.rotation.set(shovel, 0, -0.12);
-    if (chore) { this.rig.body.rotation.x += chore.dip; this.rig.body.position.y -= chore.dip * 0.08; }
     const awe = this.guide?.awe;
     if (awe) {
       // Se agacha a mirar el suelo, o se estira para ver las copas.

@@ -62,7 +62,7 @@ export class TrailQuests {
   private pop = 1;
   private swing = 0;
   private rest = 0;
-  private work: { time: number; span: number; done: () => void; x: number; z: number; beat: number } | null = null;
+  private work: { verb: "dig" | "plant" | "pull"; time: number; span: number; done: () => void; x: number; z: number; beat: number } | null = null;
   /** Mesa de limpieza: el barro, lo que esconde y el pincel. */
   private bench: { mud: THREE.Group; brush: THREE.Group; prize: THREE.Group | null; relic: Relic | null; time: number } | null = null;
   /** Pieza recién desenterrada, camino de la caja. */
@@ -84,10 +84,13 @@ export class TrailQuests {
   /** Giro del brazo de la pala; null si va a su aire. */
   get arm(): number | null {
     if (!this.armed) return null;
-    const beat = this.work ? this.work.time * 7 : this.swing > 0 ? (0.45 - this.swing) * 7 : 0;
+    // Al trabajar manda el gesto de la faena, con las dos patas en la herramienta.
+    if (this.work) return null;
+    const beat = this.swing > 0 ? (0.45 - this.swing) * 7 : 0;
     return beat ? -1.15 + Math.cos(beat) * 0.75 : -0.55;
   }
-  get pose() { return this.work ? { hold: false, dip: Math.abs(Math.sin(this.work.time * 5)) * 0.3 } : null; }
+  /** Desenterrar es a pala, sacar una mata es de un tirón y plantar se hace con las patas. */
+  get doing() { return this.work ? { verb: this.work.verb, time: this.work.time, span: this.work.span } : null; }
   get focus(): { x: number; z: number } | null {
     if (this.smoke?.phase === "rain" && this.host) return { x: (this.smoke.x + this.host.player.x) / 2, z: (this.smoke.z + this.host.player.z) / 2 };
     if (this.bench && this.host) return { x: (GARDEN_HOST.x + this.host.player.x) / 2, z: (GARDEN_HOST.z + this.host.player.z) / 2 };
@@ -224,7 +227,7 @@ export class TrailQuests {
     const { host, garden, relic } = this;
     if (!host || !this.armed || this.busy || this.swing > 0) return;
     const site = relic?.job(host.player);
-    if (site) { this.begin(site.x, site.z, 1.35, () => this.unearth(site.index)); return; }
+    if (site) { this.begin("dig", site.x, site.z, 1.35, () => this.unearth(site.index)); return; }
     const job = garden?.job(host.player);
     if (!job) {
       this.swing = 0.45;
@@ -233,7 +236,7 @@ export class TrailQuests {
       for (let i = 0; i < 4; i++) host.puffs.spawn(x, 0.1, z, rand(-0.6, 0.6), rand(0.6, 1.3), rand(-0.6, 0.6), 0.4, 0x9b7a56, 0.09, 0.04, 4);
       return;
     }
-    this.begin(job.x, job.z, 1.2, () => (job.verb === "lift" ? this.lift(job.index) : this.plant(job.index)));
+    this.begin(job.verb === "lift" ? "pull" : "plant", job.x, job.z, 1.2, () => (job.verb === "lift" ? this.lift(job.index) : this.plant(job.index)));
   }
   private lift(index: number) {
     const host = this.host!;
@@ -507,7 +510,8 @@ export class TrailQuests {
       back.add(this.kit.pot);
     }
     // Al hombro mientras se anda; al cavar, la hoja baja al suelo.
-    const digging = !!this.work || this.swing > 0;
+    const digging = this.swing > 0;
+    this.kit.shovel.visible = !this.work;
     const { rotation } = this.kit.shovel;
     const k = Math.min(1, dt * 16);
     rotation.x += ((digging ? Math.PI : 0.3) - rotation.x) * k;
@@ -517,10 +521,10 @@ export class TrailQuests {
   }
 
   // ------------------------------------------------------------------ cavar
-  private begin(x: number, z: number, span: number, done: () => void) {
+  private begin(verb: "dig" | "plant" | "pull", x: number, z: number, span: number, done: () => void) {
     const { player } = this.host!;
     player.facing = Math.atan2(x - player.x, z - player.z);
-    this.work = { time: 0, span, done, x, z, beat: 0 };
+    this.work = { verb, time: 0, span, done, x, z, beat: 0 };
   }
 
   // ------------------------------------------------------------------- bucle

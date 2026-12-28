@@ -53,7 +53,17 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
     const { r, g, b } = (mesh.material as THREE.MeshLambertMaterial).color;
     // Leer el bloque de memoria directamente es varias veces más rápido que pedir punto por punto.
     const pa = raw(p), qa = raw(q), own = geometry.attributes.color ? raw(geometry.attributes.color) : null;
-    for (let i = 0, j = 0; i < p.count; i++, j += 3) {
+    // Sin estirar ni aplastar, la normal solo gira: no hay que volver a medirla.
+    const unit = (c: number) => Math.abs(m[c] * m[c] + m[c + 1] * m[c + 1] + m[c + 2] * m[c + 2] - 1) < 1e-6, square = (c: number, e: number) => Math.abs(m[c] * m[e] + m[c + 1] * m[e + 1] + m[c + 2] * m[e + 2]) < 1e-6;
+    if (!own && unit(0) && unit(4) && unit(8) && square(0, 4) && square(0, 8) && square(4, 8)) {
+      const [m0, m1, m2, , m4, m5, m6, , m8, m9, m10, , m12, m13, m14] = m;
+      for (let j = 0, o = v * 3, end = p.count * 3; j < end; j += 3, o += 3) {
+        const x = pa[j], y = pa[j + 1], z = pa[j + 2], nx = qa[j], ny = qa[j + 1], nz = qa[j + 2];
+        position[o] = m0 * x + m4 * y + m8 * z + m12; position[o + 1] = m1 * x + m5 * y + m9 * z + m13; position[o + 2] = m2 * x + m6 * y + m10 * z + m14;
+        normal[o] = m0 * nx + m4 * ny + m8 * nz; normal[o + 1] = m1 * nx + m5 * ny + m9 * nz; normal[o + 2] = m2 * nx + m6 * ny + m10 * nz;
+        color[o] = r; color[o + 1] = g; color[o + 2] = b;
+      }
+    } else for (let i = 0, j = 0; i < p.count; i++, j += 3) {
       const o = (v + i) * 3;
       const x = pa[j];
       const y = pa[j + 1];

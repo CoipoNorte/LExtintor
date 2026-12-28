@@ -140,6 +140,13 @@ export class Finish {
   }
   private heavy(outdoors: boolean) { const p = this.prefs; return !!p && (p.ao || p.bloom || p.ink || p.fog && outdoors); }
 
+  /** Compila aparte lo que pedirá el primer cuadro de esta escena, con el mismo destino que tendrá al dibujarla. */
+  warm(scene: THREE.Scene, camera: THREE.Camera, outdoors: boolean): Promise<unknown> {
+    const { renderer } = this;
+    renderer.getDrawingBufferSize(this.size);
+    renderer.setRenderTarget(this.prefs && this.heavy(outdoors) ? this.fit() : null);
+    try { return renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); }
+  }
   render(scene: THREE.Scene, camera: THREE.Camera, info: ShotInfo) {
     const { renderer, prefs } = this;
     const view = camera as THREE.OrthographicCamera | THREE.PerspectiveCamera;

@@ -19,21 +19,39 @@ export class Veil {
 
   cover(title: string | null, swap: () => void) {
     if (this.busy) return;
+    cancelAnimationFrame(this.frame);
     this.busy = true;
     this.title.textContent = title ?? "";
     this.el.classList.add("on");
     this.timer = window.setTimeout(() => {
-      try { swap(); } finally { this.open(VEIL.settle); }
+      this.swapping = true;
+      try { swap(); } finally { this.swapping = false; this.open(VEIL.settle); }
     }, VEIL.close);
   }
+  /** Se cierra de golpe: lo de detrás ya cambió y todavía no se puede dibujar. */
+  shut(title: string | null) {
+    if (this.busy) return;
+    if (!this.swapping) this.title.textContent = title ?? "";
+    this.el.style.transition = "none";
+    this.el.classList.add("on");
+    this.waiting = true;
+    this.open(VEIL.settle);
+  }
+  /** Tapado a la espera del primer dibujo. No estorba a quien quiera cambiar de escena otra vez. */
+  waiting = false;
+  private swapping = false;
+  /** Mientras diga que sí, el telón no se abre. */
+  hold: () => boolean = () => false;
   private open(frames: number) {
-    this.frame = requestAnimationFrame(() => { if (frames > 0) this.open(frames - 1); else this.cancel(); });
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => { if (this.hold()) this.open(VEIL.settle); else if (frames > 0) this.open(frames - 1); else this.cancel(); });
   }
   /** Se abre ya; si había un cambio a medias, no llega a ocurrir. */
   cancel() {
     window.clearTimeout(this.timer);
     cancelAnimationFrame(this.frame);
-    this.busy = false;
+    this.busy = this.waiting = false;
+    this.el.style.transition = "";
     this.el.classList.remove("on");
   }
   dispose() { this.cancel(); this.el.remove(); }

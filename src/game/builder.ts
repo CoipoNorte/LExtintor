@@ -1,7 +1,8 @@
 import { mergeSolid } from "./mergeSolid";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { roundBox } from "./roundBox";
+import { ball, tube } from "./thrift";
 
 /**
  * Tiny helper for building the office out of primitive shapes.
@@ -29,10 +30,10 @@ export class Builder {
     this.unitBox.userData.flat = true;
     this.mobile = mobile;
     const n = !fine ? 14 : mobile ? 20 : 28;
-    this.unitSphere = new THREE.SphereGeometry(0.5, n, fine ? Math.round(n * 0.7) : 10);
-    this.unitCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, n);
-    this.tinySphere = new THREE.SphereGeometry(0.5, fine ? 10 : 7, fine ? 8 : 5);
-    this.tinyCylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, fine ? 12 : 8);
+    this.unitSphere = ball(0.5, n, fine ? Math.round(n * 0.7) : 10);
+    this.unitCylinder = tube(0.5, 0.5, 1, n);
+    this.tinySphere = ball(0.5, fine ? 10 : 7, fine ? 8 : 5);
+    this.tinyCylinder = tube(0.5, 0.5, 1, fine ? 12 : 8);
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
     shape.lineTo(0.5, 0);
@@ -61,12 +62,12 @@ export class Builder {
 
   lean(): Builder {
     if (this.slim) return this.slim;
-    const slim: Builder = Object.create(this), leaf = new THREE.SphereGeometry(0.5, 7, 4), bud = new THREE.SphereGeometry(0.5, 5, 3), stem = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
+    const slim: Builder = Object.create(this), leaf = ball(0.5, 7, 4), bud = ball(0.5, 5, 3), stem = tube(0.5, 0.5, 1, 5);
     Object.assign(slim, { unitSphere: leaf, tinySphere: bud, unitCylinder: stem, tinyCylinder: stem });
     slim.taper = (parent, x, y, z, bottom, top, height, color, sides = 6) => {
       // Un tallo fino no enseña las tapas.
       const thin = Math.max(bottom, top) < 0.03, n = Math.min(sides, thin ? 4 : 7);
-      return this.place(parent, this.shape(`lean|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${n}`, () => new THREE.CylinderGeometry(top, bottom, height, n, 1, thin)), x, y, z, color);
+      return this.place(parent, this.shape(`lean|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${n}`, () => tube(top, bottom, height, n, thin)), x, y, z, color);
     };
     return this.slim = slim;
   }
@@ -177,12 +178,9 @@ export class Builder {
     const r = Math.min(radius, w / 2.01, h / 2.01, d / 2.01);
     const key = `soft|${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${r.toFixed(3)}`;
     const geometry = this.shape(key, () => {
-      const raw = new RoundedBoxGeometry(w, h, d, this.fine ? 3 : 1, r);
-      raw.deleteAttribute("uv");
-      const indexed = mergeVertices(raw);
-      indexed.userData.flat = true;
-      raw.dispose();
-      return indexed;
+      const box = roundBox(w, h, d, this.fine ? 3 : 1, r);
+      box.userData.flat = true;
+      return box;
     });
     return this.place(parent, geometry, x, y, z, color);
   }
@@ -200,7 +198,7 @@ export class Builder {
     sides = this.fine ? 26 : 14
   ) {
     const key = `taper|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${sides}`;
-    return this.place(parent, this.shape(key, () => new THREE.CylinderGeometry(top, bottom, height, sides)), x, y, z, color);
+    return this.place(parent, this.shape(key, () => tube(top, bottom, height, sides)), x, y, z, color);
   }
 
   /** Aro de grosor fijo, tumbado sobre el plano XY. */

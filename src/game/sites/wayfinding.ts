@@ -29,8 +29,8 @@ type Line = ReadonlyArray<readonly [number, number]>;
 export function addWayfinding(level: LevelDef, id: ScenarioId, paths: readonly Line[], /** Por donde pasan vehículos. */ roads: readonly Line[] = []): LevelDef {
   const goals = wayGoals(id);
   if (!goals.length) return level;
-  const solids = levelColliders(level), waters = [...(level.outside?.streams ?? []), ...(level.brooks ?? []), ...(level.meadow?.streams ?? [])].map((s) => new Stream(s));
-  const wet = (x: number, z: number) => waters.some((s) => s.samples(1).some((p) => Math.hypot(p.x - x, p.z - z) < p.width / 2 + 1));
+  const solids = levelColliders(level), waters = [...(level.outside?.streams ?? []), ...(level.brooks ?? []), ...(level.meadow?.streams ?? [])].map((s) => new Stream(s).samples(1));
+  const wet = (x: number, z: number) => waters.some((s) => s.some((p) => Math.hypot(p.x - x, p.z - z) < p.width / 2 + 1));
   const def = getScenario(id)!;
   const people = [...level.npcSpots, ...level.extinguisherStations, level.playerStart, ...def.center.rabbits, ...level.spawns];
   const tall = level.furniture.filter((f) => f.h > 1.2);

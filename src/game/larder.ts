@@ -151,7 +151,8 @@ export class Larder {
   laidOn(item: { id: string }): readonly Haul[] { return this.laid.get(this.key(item)) ?? []; }
   clear(item: { id: string }) { this.laid.delete(this.key(item)); this.quiet.delete(this.key(item)); }
   get busy() { return !!this.work; }
-  get pose() { return this.work ? { hold: true, dip: 0.12 + Math.sin(this.work.time * 5) * 0.05 } : null; }
+  /** Lo que hace el cuerpo: la regadera va en la pata y se inclina con ella. */
+  get doing() { return this.work ? { verb: "water" as const, time: this.work.time, span: this.work.span } : null; }
   get focus() { return this.work ? { x: this.work.x, z: this.work.z } : null; }
   get tracker(): string | null {
     if (this.bunches !== null) return this.bunches < WINE.bunches ? `Ataja ${WINE.bunches} racimos en una ronda${this.bunches ? ` (mejor: ${this.bunches})` : ""}.` : "Parra te debe una botella.";
@@ -332,7 +333,8 @@ export class Larder {
       if ((work.beat -= dt) <= 0) {
         work.beat = 0.1;
         host.audio.sfx("splash", 0.12);
-        for (let i = 0; i < 5; i++) host.water.spawn(host.player.x + (work.x - host.player.x) * 0.55 + rand(-0.15, 0.15), 0.78, host.player.z + (work.z - host.player.z) * 0.55 + rand(-0.15, 0.15), (work.x - host.player.x) * 0.5, 0.2, (work.z - host.player.z) * 0.5, 0.6, 0xbfe8f5, 0.08, 0.04, 5);
+        // El chorro sale del pico de la regadera (gesto «water»); aquí, solo lo que salpica al caer.
+        for (let i = 0; i < 2; i++) host.water.spawn(work.x + rand(-0.18, 0.18), 0.12, work.z + rand(-0.18, 0.18), rand(-0.5, 0.5), rand(0.6, 1.1), rand(-0.5, 0.5), 0.3, 0xbfe8f5, 0.045, 0.02, 5);
       }
       if (work.time >= work.span) { this.work = null; work.done(); }
     }
@@ -345,7 +347,7 @@ export class Larder {
 
   private showHeld(hide: boolean) {
     const host = this.host!;
-    const key = this.work ? "can" : hide || !this.holding ? "" : this.hands ?? "";
+    const key = this.work || hide || !this.holding ? "" : this.hands ?? "";
     if (key !== this.heldKey) {
       this.heldKey = key;
       this.held?.removeFromParent();
@@ -353,16 +355,14 @@ export class Larder {
       if (key) {
         const g = this.held = new THREE.Group();
         const b = host.builder;
-        if (key === "can") { b.taper(g, 0, 0, 0, 0.12, 0.1, 0.2, "#5f9cb5", 14); b.taper(g, 0, 0.05, 0.2, 0.024, 0.02, 0.24, "#5f9cb5", 8).rotation.x = 0.85; b.hoop(g, 0, 0.08, -0.1, 0.09, 0.016, "#3f7d97").rotation.y = Math.PI / 2; }
-        else buildHaul(b, g, key as Haul);
+        buildHaul(b, g, key as Haul);
         host.group.add(g);
       }
     }
     if (!this.held) return;
     const { player } = host;
-    const can = key === "can";
-    this.held.position.set(player.x + Math.sin(player.facing) * 0.44, can ? 0.72 : 0.52, player.z + Math.cos(player.facing) * 0.44);
-    this.held.rotation.set(can ? 0.5 : 0, player.facing, 0, "YXZ");
+    this.held.position.set(player.x + Math.sin(player.facing) * 0.44, 0.52, player.z + Math.cos(player.facing) * 0.44);
+    this.held.rotation.set(0, player.facing, 0, "YXZ");
   }
 
   private showSpreads() {
