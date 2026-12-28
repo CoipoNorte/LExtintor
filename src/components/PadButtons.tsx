@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { PadButtonHud } from "@/game/campActivities";
 import { cn } from "@/utils/cn";
 
@@ -23,15 +23,38 @@ const ICONS: Record<PadButtonHud["icon"], ReactNode> = {
   oil: <><path d="M3 16c0-3 3-3 5-4s2-4 5-4 3 3 5 4 3 1 3 4-4 4-9 4-9-1-9-4Z" fill="currentColor" fillOpacity="0.35" /><path d="M8 16h4" /></>,
   flame: <path d="M12 3c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.300 2 2.500C10 8.500 10.500 5.500 12 3Z" fill="currentColor" fillOpacity="0.35" />,
   hammer: <><path d="M5 4h9l3 3.500-3 2.500H5Z" fill="currentColor" fillOpacity="0.35" /><path d="M9.500 10v10.500" /></>,
+  oar: <><path d="M20 4 9.500 14.500" /><path d="M9.500 14.500c-3-.5-5.500 1.500-6.500 6.500 5-1 7-3.500 6.500-6.500Z" fill="currentColor" fillOpacity="0.35" /><path d="M13 20.500c1.500-1 3 1 4.500 0s2.500.5 3.500 0" /></>,
+  spool: <><path d="M7 3.500h10M7 20.500h10M8.500 3.500v17M15.500 3.500v17" /><path d="M8.500 8h7M8.500 12h7M8.500 16h7" /></>,
   tub: <><path d="M4 12h16l-2 8.500H6Z" fill="currentColor" fillOpacity="0.35" /><path d="M12 2.500V9M9 6.500l3 3 3-3M7.500 15.500c1.500-1 3 1 4.500 0s3 1 4.500 0" /></>,
   roll: <><path d="M19.500 12a7.500 7.500 0 1 1-2.600-5.700" /><path d="M20 3v4.500h-4.500" /></>,
 };
 
+/** Botón que se mantiene: avisa al apretar y al soltar, y no se queda puesto si desaparece. */
+function HoldKey({ button: { id, icon, label, at, rest = 0, key }, isTouch, onHold }: { button: PadButtonHud; isTouch: boolean; onHold: (id: string, down: boolean) => void }) {
+  const down = useRef(false), hold = useRef(onHold);
+  useEffect(() => { hold.current = onHold; }, [onHold]);
+  const set = (on: boolean) => { if (down.current === on) return; down.current = on; hold.current(id, on); };
+  useEffect(() => () => { if (down.current) hold.current(id, false); }, [id]);
+  return (
+    <button
+      type="button" aria-label={label} data-testid={`pad-${id}`} className={cn("act-pad-btn is-hold", `is-${at}`, rest > 0 && "is-resting")}
+      onPointerDown={(event) => { if (event.button !== 0) return; event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); navigator.vibrate?.(8); set(true); }}
+      onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onContextMenu={(event) => event.preventDefault()}
+      onClick={(event) => { if (event.detail === 0) { set(true); set(false); } }}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[icon]}</svg>
+      <small>{label}</small>
+      {rest > 0 && <i style={{ height: `${Math.min(1, rest) * 100}%` }} />}
+      {!isTouch && key && <kbd>{key}</kbd>}
+    </button>
+  );
+}
+
 /** Botones de acción de un minijuego, en cruz bajo el pulgar derecho. */
-export default function PadButtons({ buttons, isTouch, onChoose }: { buttons: readonly PadButtonHud[]; isTouch: boolean; onChoose: (id: string) => void }) {
+export default function PadButtons({ buttons, isTouch, onChoose, onHold }: { buttons: readonly PadButtonHud[]; isTouch: boolean; onChoose: (id: string) => void; onHold: (id: string, down: boolean) => void }) {
   return (
     <div className="act-cross" role="group" aria-label="Acciones">
-      {buttons.map(({ id, icon, label, at, on, rest = 0, count, key }) => (
+      {buttons.map(({ id, icon, label, at, on, rest = 0, count, key, hold }) => (hold ? <HoldKey key={id} button={{ id, icon, label, at, rest, key }} isTouch={isTouch} onHold={onHold} /> : (
         <button
           key={id} type="button" aria-label={label} aria-pressed={on} data-testid={`pad-${id}`}
           className={cn("act-pad-btn", `is-${at}`, on && "is-on", (rest > 0 || count === 0) && "is-resting")}
@@ -44,7 +67,7 @@ export default function PadButtons({ buttons, isTouch, onChoose }: { buttons: re
           {count !== undefined && <b>{count}</b>}
           {!isTouch && key && <kbd>{key}</kbd>}
         </button>
-      ))}
+      )))}
     </div>
   );
 }

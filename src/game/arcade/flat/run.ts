@@ -30,7 +30,7 @@ export class Dash extends Flat {
 
 /** «Ruta de emergencia»: tres carriles, material que recoger y obstáculos que esquivar. */
 export class Lanes extends Flat {
-  readonly help = "Cambia de carril y recoge botiquines. Botón: saltar.";
+  readonly help = "Desliza de carril y recoge botiquines. Hacia arriba: saltar.";
   action = "Saltar";
   lane = 1; x = 1; jump = 0; far = 0; lives = 3; hurt = 0;
   things: Array<{ lane: number; z: number; kind: "kit" | "cone" | "car" | "fire" }> = [];
@@ -76,8 +76,8 @@ export type World = "jumper" | "sonic" | "castle" | "slug";
 const WORLDS: Record<World, { sky: string; far: string; soil: string; top: string; speed: number; shot: number; coin: string; help: string; action: string }> = {
   jumper: { sky: "#aadcf0", far: "#8cc9a0", soil: "#c98a55", top: "#7fb84c", speed: 165, shot: 0, coin: "#f2c14e", help: "Salta, junta semillas y pisa las brasas.", action: "Saltar" },
   sonic: { sky: "#9fd6e8", far: "#6fbf9a", soil: "#a5683c", top: "#5fae4c", speed: 270, shot: 0, coin: "#ffd24a", help: "¡Corre! Cuanto más tiempo sin frenar, más rápido.", action: "Saltar" },
-  castle: { sky: "#574a72", far: "#6d5e8c", soil: "#6a5f78", top: "#8f82a8", speed: 140, shot: 62, coin: "#f0a8c0", help: "Arriba: saltar. Botón: manguerazo.", action: "Manguera" },
-  slug: { sky: "#f0c890", far: "#d9a068", soil: "#9a6f48", top: "#b98f5c", speed: 150, shot: 300, coin: "#bfe08a", help: "Arriba: saltar. Mantén el botón: espuma.", action: "Espuma" },
+  castle: { sky: "#574a72", far: "#6d5e8c", soil: "#6a5f78", top: "#8f82a8", speed: 140, shot: 62, coin: "#f0a8c0", help: "Un botón salta; el otro lanza agua.", action: "Manguera" },
+  slug: { sky: "#f0c890", far: "#d9a068", soil: "#9a6f48", top: "#b98f5c", speed: 150, shot: 300, coin: "#bfe08a", help: "Un botón salta; mantén el otro: espuma.", action: "Espuma" },
 };
 interface Foe { x: number; y: number; vx: number; hp: number; from: number; to: number }
 /** Plataformas de lado, en cuatro mundos. Se apaga, no se lastima. */

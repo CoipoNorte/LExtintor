@@ -15,6 +15,8 @@ export abstract class Flat {
   over = false;
   /** Botón principal; null si se juega tocando. */
   action: string | null = null;
+  /** De 0 a 1: lo que falta para repetir la acción. */
+  get rest() { return 0; }
   /** Se juega señalando: con teclas se mueve un cursor. */
   points = false;
   abstract readonly help: string;

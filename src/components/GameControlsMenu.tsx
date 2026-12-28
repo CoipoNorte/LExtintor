@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ARCADE_NAMES, type ArcadeId } from "@/game/arcade";
-import { GAME_CONTROLS, modeOf, type GameGroup, type GameMode, type GameModes, type PlayId } from "@/game/gameControls";
+import { GAME_CONTROLS, GRIPS, modeOf, type GameGroup, type GameMode, type GameModes, type PlayId } from "@/game/gameControls";
 import { askMotion } from "@/utils/motion";
 import { Choices, MenuAction, MenuHeader, Modal, Tabs } from "./Menu";
 import { CheckIcon, GoalIcon } from "./Icons";
@@ -13,7 +13,7 @@ const GROUPS: Array<{ id: GameGroup; label: string; note: string }> = [
 ];
 const MODES: Record<GameMode, string> = { drag: "Arrastrar", touch: "Tocar lados", tilt: "Inclinar", gyro: "Giroscopio" };
 /** Con el teléfono en alto, el tenis no arrastra: usa dos palancas. */
-const label = (id: PlayId, mode: GameMode) => (id === "tennis" && mode === "drag" ? "Dos palancas" : MODES[mode]);
+const label = (id: PlayId, mode: GameMode) => (mode !== "drag" ? MODES[mode] : id === "tennis" ? "Dos palancas" : GRIPS[id]?.hands === "stick" ? "Palanca y botón" : GRIPS[id]?.hands === "swipe" ? "Deslizar" : MODES.drag);
 
 /** Un control para cada minijuego, por grupos: solo se ve lo que se puede elegir. */
 export default function GameControlsMenu({ games, gyroOn, canTilt, onChange, onClose }: {

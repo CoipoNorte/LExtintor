@@ -12,7 +12,13 @@ Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detall
 
 ## Hacia lo sublime (pedido del 28-12-2026)
 Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
-- [ ] Minijuegos con controles mal enfocados: revisar qué necesita cada uno y darle los suyos (táctil, teclado y mando), uno por uno.
+- [ ] El cine como minijuego: escenas famosas recreadas como parodias propias (personajes del juego, nombres nuevos):
+  - [ ] Héroes reunidos: juego de peleas.
+  - [ ] Desierto: montar un gusano de arena.
+  - [ ] Galaxia: duelo de sables de luz.
+  - [ ] Ciudad animal: persecución en auto.
+  - [ ] La torre: escalar por una trenza larguísima.
+- [x] (0.102) Minijuegos con controles mal enfocados: revisar qué necesita cada uno y darle los suyos (táctil, teclado y mando), uno por uno.
 - [x] (0.101) Ambientación distinta en cada zona, según el agua que ocupan sus instalaciones (que no sean todos los mapas iguales):
   - [x] Centro de datos, Gasolinera y Playa: sierra.
   - [x] Restaurante y Laboratorio: prado de pasto, sin árboles interiores.

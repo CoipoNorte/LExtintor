@@ -1,4 +1,5 @@
 import type { ArcadeId } from "./arcade";
+import type { PadButtonHud } from "./campActivities";
 
 /**
  * Cómo se maneja cada minijuego. Cada uno ofrece solo los modos que le van
@@ -25,20 +26,20 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   tower: { group: "look", modes: LOOK, how: "Mira alrededor con los binoculares." },
   clouds: { group: "look", modes: LOOK, how: "Recorre el cielo y di qué ves." },
   bees: { group: "move", modes: MOVE, how: "Lleva la abeja de lado a lado." },
-  canoe: { group: "move", modes: MOVE, how: "Esquiva de lado y mantén pulsado para remar." },
+  canoe: { group: "move", modes: FLY, how: "La palanca esquiva. Botón: remar; suéltalo para tomar aire." },
   stream: { group: "move", modes: MOVE, how: "Lleva la red de lado: basura sí, animales no." },
   sort: { group: "tap", modes: TAP, how: "Elige el cubo de cada cosa antes de que caiga." },
   stars: { group: "tap", modes: TAP, how: "Mira la figura y une sus estrellas en orden." },
   dress: { group: "tap", modes: TAP, how: "Elige lo que falta, de los pies a la cabeza." },
   cast: { group: "tap", modes: TAP, how: "Mantén para verter y suelta en lo verde." },
-  crane: { group: "move", modes: MOVE, how: "Lleva la carga de lado y suéltala cuando no se balancee." },
+  crane: { group: "move", modes: MOVE, how: "Lleva la carga de lado y suéltala con el botón cuando no se balancee." },
   powder: { group: "move", modes: FLY, tall: true, how: "Pasa despacio por encima del metal que arde." },
   grapes: { group: "move", modes: MOVE, how: "Corre de lado con la canasta." },
   falcon: { group: "move", modes: FLY, tall: true, how: "Vuela y dispara solo. Botones: grito y voltereta." },
-  kite: { group: "move", modes: FLY, tall: true, how: "Lleva el volantín y mantén para dar hilo." },
-  pingpong: { group: "move", modes: FLY, tall: true, how: "Lleva la paleta hasta la pelota." },
+  kite: { group: "move", modes: FLY, tall: true, how: "La palanca lleva el volantín. Botón: dar hilo." },
+  pingpong: { group: "move", modes: FLY, tall: true, how: "Arrastra la paleta hasta la pelota." },
   tennis: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Los botones dicen adónde va la bola." },
-  retro: { group: "move", modes: FLY, tall: true, how: "La palanca mueve. Mantén para disparar." },
+  retro: { group: "move", modes: FLY, tall: true, how: "La palanca mueve. Botón: disparar." },
   birds: { group: "tap", modes: TAP, how: "Toca para aletear." },
   snails: { group: "tap", modes: TAP, how: "Toca muchas veces seguidas." },
   skip: { group: "tap", modes: TAP, how: "Toca con la marca en lo verde." },
@@ -71,7 +72,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   tires: { group: "tap", modes: TAP, how: "Toca rápido y luego a tiempo." },
   slots: { group: "tap", modes: TAP, how: "Toca para tirar de la palanca." },
   // Los de pantalla plana.
-  blocks: { group: "move", modes: FLY, tall: true, how: "Lados: mover. Abajo: soltar. Botón: girar." },
+  blocks: { group: "move", modes: FLY, tall: true, how: "Desliza a los lados para mover y abajo para soltar. Un toque gira." },
   sweets: { group: "tap", modes: TAP, how: "Toca una gema y luego su vecina." },
   pairs: { group: "tap", modes: TAP, how: "Destapa dos y recuerda dónde estaban." },
   sums: { group: "tap", modes: TAP, how: "Toca el resultado correcto." },
@@ -79,12 +80,12 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   words: { group: "tap", modes: TAP, how: "Toca la primera letra y después la última." },
   pet: { group: "tap", modes: TAP, how: "Toca lo que necesita tu pudú." },
   dash: { group: "tap", modes: TAP, how: "Toca para saltar; mantén para saltar más." },
-  lanes: { group: "move", modes: MOVE, how: "De lado cambias de carril. Botón: saltar." },
-  jumper: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar." },
-  sonic: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar." },
-  castle: { group: "move", modes: FLY, tall: true, how: "La palanca anda y salta. Botón: manguera." },
-  slug: { group: "move", modes: FLY, tall: true, how: "La palanca anda y salta. Mantén: espuma." },
-  bridge: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Atacas al acercarte. Botón: ola." },
+  lanes: { group: "move", modes: FLY, how: "Desliza a los lados para cambiar de carril y hacia arriba para saltar." },
+  jumper: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar; mantén para llegar más alto." },
+  sonic: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar; mantén para llegar más alto." },
+  castle: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Dos botones: saltar y manguera." },
+  slug: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Dos botones: saltar y espuma." },
+  bridge: { group: "move", modes: FLY, tall: true, how: "La palanca anda y atacas al acercarte. Botón: gran ola." },
   gym: { group: "tap", modes: TAP, how: "Toca con la marca en lo verde." },
   swim: { group: "tap", modes: TAP, how: "Una brazada en cada zona azul." },
   dogs: { group: "tap", modes: TAP, how: "Muerde en la zona dorada." },
@@ -99,8 +100,29 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   talk33: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
   dig: { group: "tap", modes: TAP, how: "Toca la arena para quitar capas. Lo que ya asoma no se golpea." },
   tides: { group: "tap", modes: TAP, how: "Toca la basura, deja pasar a los animales y libera a quien venga enredado." },
-  volley: { group: "move", modes: FLY, tall: true, how: "Muévete y salta para devolver la pelota." },
+  volley: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: saltar." },
   tour: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
+};
+/**
+ * Qué hacen los dedos en cada juego:
+ * `stick`, palanca a la izquierda y acción a la derecha, sin estorbarse;
+ * `swipe`, deslizar por pasos y tocar para la acción;
+ * `slide`, arrastrar lo que se lleva y soltarlo con su botón;
+ * `finger`, tocar la cosa misma: sobran flechas y botón;
+ * `drag`, arrastrar en dos ejes: sobran las flechas.
+ */
+export type Hands = "stick" | "swipe" | "slide" | "finger" | "drag";
+interface Grip { hands: Hands; icon?: PadButtonHud["icon"]; /** Salta con botón propio, aparte del principal. */ jump?: true }
+const FINGER: Grip = { hands: "finger" };
+export const GRIPS: Readonly<Partial<Record<PlayId, Grip>>> = {
+  canoe: { hands: "stick", icon: "oar" }, kite: { hands: "stick", icon: "spool" }, retro: { hands: "stick", icon: "spray" },
+  jumper: { hands: "stick", icon: "jump" }, sonic: { hands: "stick", icon: "jump" }, volley: { hands: "stick", icon: "jump" },
+  castle: { hands: "stick", icon: "spray", jump: true }, slug: { hands: "stick", icon: "foam", jump: true },
+  bridge: { hands: "stick", icon: "tub" }, flag: { hands: "stick", icon: "boost" },
+  blocks: { hands: "swipe", icon: "roll" }, lanes: { hands: "swipe", icon: "jump" },
+  crane: { hands: "slide", icon: "down" },
+  falcon: { hands: "drag" }, pingpong: { hands: "drag" },
+  carrots: FINGER, chop: FINGER, hood: FINGER, wash: FINGER, spill: FINGER, stars: FINGER, wires: FINGER, breakers: FINGER, air: FINGER, powder: FINGER, rush: FINGER, pans: FINGER, unload: FINGER, sort: FINGER,
 };
 export type GameModes = Partial<Record<PlayId, GameMode>>;
 

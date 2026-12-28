@@ -828,6 +828,7 @@ export default function App() {
     onPoint: (x: number, y: number) => engineRef.current?.activityPoint(x, y),
     onStick: (x: number, y: number) => engineRef.current?.setVirtualInput(x, y),
     onAction: (down: boolean) => engineRef.current?.activityAction(down),
+    onHold: (id: string, down: boolean) => engineRef.current?.activityHold(id, down),
     onLeave: () => engineRef.current?.activityLeave(),
     onChoose: (id: string) => engineRef.current?.activityChoose(id),
     onSkip: () => engineRef.current?.skipCaption(),

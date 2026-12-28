@@ -14,6 +14,8 @@ export interface ActivityControls {
   onStick: (x: number, y: number) => void;
   /** Pulsar y soltar el botón principal: también vale mantenerlo. */
   onAction: (down: boolean) => void;
+  /** Botones redondos que se mantienen. */
+  onHold: (id: string, down: boolean) => void;
   onLeave: () => void;
   onChoose: (id: string) => void;
   /** Tocar un comentario: lo completa o lo quita, sin jugar. */
@@ -176,6 +178,8 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
   /** Segundo dedo: con la pantalla partida, el de la izquierda solo mira. */
   const gaze = useRef<{ id: number; x: number; y: number } | null>(null);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  /** Dónde empezó el dedo, para distinguir un toque de un arrastre. */
+  const from = useRef<{ x: number; y: number; at: number } | null>(null);
   /** Segunda palanca: la de apuntar. */
   const [sight, setSight] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // Si la actividad se cierra con el dedo puesto, nadie se queda andando.
@@ -193,11 +197,12 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
     if (activity.twin) controls.onPoint(x * 2.6, (y + 0.1) * 3.2); else controls.onPoint(x, y);
   };
   const release = (id: number) => {
+    if (activity.hands === "stick" && gaze.current?.id === id) { gaze.current = null; controls.onPress(false); return; }
     if (gaze.current?.id === id) { gaze.current = null; if (sight) { setSight(null); controls.onPress(false); } return; }
     if (finger.current?.id !== id) return;
     finger.current = null;
     if (stick) { setStick(null); controls.onStick(0, 0); }
-    if (!activity.dual && !activity.twin) controls.onPress(false);
+    if (!activity.dual && !activity.twin && !activity.hands) controls.onPress(false);
   };
   return (
     <div className={cn("act-layer", firstPerson && "is-first", activity.pad && "has-pad")} role="group" aria-label="Rato libre">
@@ -248,10 +253,22 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             } else if (!gaze.current) gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
             return;
           }
+          // Palanca bajo un pulgar y acción bajo el otro: moverse no dispara nada.
+          if (activity.hands === "stick") {
+            event.preventDefault();
+            const left = event.clientX < pad.left + pad.width * 0.55;
+            if (left ? finger.current : gaze.current) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const at = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            if (left) { finger.current = at; setStick({ x: event.clientX - pad.left, y: event.clientY - pad.top, dx: 0, dy: 0 }); } else { gaze.current = at; controls.onPress(true); }
+            return;
+          }
           if (finger.current) return;
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          // Deslizando, la acción llega al soltar y solo si fue un toque.
+          if (activity.hands === "swipe") { from.current = { x: event.clientX, y: event.clientY, at: event.timeStamp }; return; }
           // Con el dedo la paleta se arrastra: no salta bajo él.
           if (!activity.hover || event.pointerType === "mouse") point(event);
           if (activity.stick) { const box = event.currentTarget.getBoundingClientRect(); setStick({ x: event.clientX - box.left, y: event.clientY - box.top, dx: 0, dy: 0 }); }
@@ -272,13 +289,14 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
             return;
           }
           if (gaze.current?.id === event.pointerId) {
+            if (activity.hands) return;
             controls.onLook(event.clientX - gaze.current.x, event.clientY - gaze.current.y);
             gaze.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
             return;
           }
           const last = finger.current;
           if (last?.id !== event.pointerId) return;
-          if (!activity.dual && !activity.hover) point(event);
+          if (!activity.dual && !activity.hover && !activity.hands) point(event);
           if (stick) {
             const box = event.currentTarget.getBoundingClientRect();
             const [dx, dy] = [event.clientX - box.left - stick.x, event.clientY - box.top - stick.y];
@@ -290,10 +308,18 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           controls.onLook(event.clientX - last.x, event.clientY - last.y);
           finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
-        onPointerUp={(event) => { if (event.pointerType === "mouse" && (activity.twin || activity.hover)) { finger.current = null; controls.onPress(false); point(event); } else release(event.pointerId); }}
+        onPointerUp={(event) => {
+          const start = from.current;
+          if (activity.hands === "swipe" && start && finger.current?.id === event.pointerId) {
+            from.current = null;
+            if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 14 && event.timeStamp - start.at < 400) { controls.onAction(true); controls.onAction(false); }
+          }
+          if (event.pointerType === "mouse" && (activity.twin || activity.hover)) { finger.current = null; controls.onPress(false); point(event); } else release(event.pointerId);
+        }}
         onPointerCancel={(event) => release(event.pointerId)}
         onContextMenu={(event) => { event.preventDefault(); if (activity.dual) controls.onChoose("scope"); }}
       />
+      {activity.hands === "stick" && isTouch && !stick && <span className="act-stick is-idle" aria-hidden="true"><i /></span>}
       {stick && <span className="act-stick" style={{ left: stick.x, top: stick.y }} aria-hidden="true"><i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} /></span>}
       {sight && <span className="act-stick is-aim" style={{ left: sight.x, top: sight.y }} aria-hidden="true"><i style={{ transform: `translate(${sight.dx}px, ${sight.dy}px)` }} /></span>}
       {aim && activity.view !== "scope" && <span className={cn("act-aim", activity.dual && "is-dot")} style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}
@@ -317,7 +343,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
       )}
       <button type="button" className="hud-btn act-top" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       {activity.pad && activity.leave && <button type="button" className="hud-btn act-exit" onClick={controls.onLeave} aria-label={activity.leave}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
-      {activity.pad && <PadButtons buttons={activity.pad} isTouch={isTouch} onChoose={controls.onChoose} />}
+      {activity.pad && <PadButtons buttons={activity.pad} isTouch={isTouch} onChoose={controls.onChoose} onHold={controls.onHold} />}
       {caption && firstPerson && <Caption caption={caption} onSkip={controls.onSkip} />}
       {activity.choices?.filter((row) => row.items.length > MANY).map((row) => <SideList key={row.label} row={row} onChoose={controls.onChoose} />)}
       {activity.dirs && <Arrows cross={activity.dirs === "xy"} onStick={onStick} />}

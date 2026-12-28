@@ -6,7 +6,7 @@ const SHAPES: ReadonlyArray<readonly [color: string, cells: ReadonlyArray<readon
 ];
 /** «Mudanza perfecta»: muebles que caen y hay que encajar en el camión. */
 export class Blocks extends Flat {
-  readonly help = "Lados: mover. Abajo: soltar. Botón: girar.";
+  readonly help = "Desliza para mover y soltar. Un toque gira.";
   readonly cols = 10; readonly rows = 15;
   grid: Array<Array<string | null>> = Array.from({ length: 15 }, () => Array<string | null>(10).fill(null));
   piece = { kind: 0, x: 4, y: 0, cells: [] as Array<readonly [number, number]> };

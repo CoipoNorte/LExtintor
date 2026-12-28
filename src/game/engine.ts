@@ -35,8 +35,8 @@ import { ELBOW, slide, stepAside, YIELD } from "./bodies";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
-import { bindings } from "./controls";
-import { GAME_CONTROLS, modeOf, needsMotion, type PlayId } from "./gameControls";
+import { actLabel, bindings } from "./controls";
+import { GAME_CONTROLS, GRIPS, modeOf, needsMotion, type PlayId } from "./gameControls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
 import { BUU_AFTER, BUU_FRIEND_AFTER, BUU_GOAL, buuCorner, buuCount } from "./buu";
@@ -7184,11 +7184,23 @@ export class GameEngine {
     return this.ladder.steps;
   }
   /** El minijuego, con flechas en pantalla si se mueve algo y una línea de cómo se juega al empezar. */
-  private arcadeHud(game: Arcade) {
+  private arcadeHud(game: Arcade): ActivityHud {
     const hud = game.hud(), { group, tall, how } = GAME_CONTROLS[game.id];
     const free = !hud.stick && !hud.twin && !hud.dual && !hud.split && !game.over;
     const ladder = this.ladderHud(game), tally = tallyOf(game);
-    return { ...hud, ladder: game.over || tally === null ? null : ladder.hud(), hint: (game.over && tally !== null ? ladder.almost(tally) : null) ?? hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
+    const shown = { ...hud, ladder: game.over || tally === null ? null : ladder.hud(), hint: (game.over && tally !== null ? ladder.almost(tally) : null) ?? hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
+    const grip = GRIPS[game.id];
+    if (!grip || game.over) return shown;
+    const { hands, icon } = grip;
+    if (this.mobile && (hands === "finger" || hands === "drag")) shown.dirs = null;
+    if (this.mobile && hands === "finger") shown.action = null;
+    if (hands === "stick") shown.dirs = null;
+    if (hands === "stick" || hands === "swipe") shown.hands = hands;
+    if (icon && hud.action && !hud.pad) {
+      shown.pad = [{ id: "act", label: hud.action, icon, at: "e", hold: true, key: actLabel(), rest: game.actRest }, ...(grip.jump ? [{ id: "jump", label: "Saltar", icon: "jump" as const, at: "s" as const, hold: true, key: "↑" }] : [])];
+      shown.action = null;
+    }
+    return shown;
   }
   /** Suma a las teclas y la palanca el control que se eligió para este minijuego. */
   private steerGame({ id, input }: Arcade, dt: number) {
@@ -10128,6 +10140,12 @@ export class GameEngine {
   activityPress(down: boolean) {
     if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.input.at = null; } return; }
     if (!this.paused && !this.inDialogue) this.camp?.press(down);
+  }
+
+  /** Botones que se mantienen: el principal y el de saltar. */
+  activityHold(id: string, down: boolean) {
+    if (id !== "jump") { this.activityAction(down); return; }
+    if (this.arcade && (!this.paused || !down)) this.arcade.input.jump = down;
   }
 
   /** Dónde está el dedo o el ratón, para los juegos que se tocan de verdad. */

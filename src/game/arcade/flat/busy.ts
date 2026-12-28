@@ -125,11 +125,12 @@ export class Hide extends Flat {
 /** «Captura la bandera», entre la 19 y la 33. */
 export class FlagRun extends Flat {
   readonly help = "Trae la bandera roja a tu lado sin que te toquen. Botón: carrera.";
-  action = "Carrera"; x = 40; y = 160; has = false; left = 75; dash = 0; rest = 0; stun = 0;
+  action = "Carrera"; x = 40; y = 160; has = false; left = 75; dash = 0; wait = 0; stun = 0;
+  override get rest() { return Math.max(0, this.wait) / 2; }
   guards = Array.from({ length: 4 }, (_, k) => ({ x: 280 + (k % 2) * 90, y: 70 + k * 58, home: 70 + k * 58 }));
   step(dt: number, i: FlatInput): Cue {
-    if ((this.left -= dt) <= 0) { this.over = true; return "good"; } this.dash -= dt; this.rest -= dt; this.stun -= dt; let cue: Cue = null;
-    if (i.tap && this.rest <= 0) { this.dash = 0.45; this.rest = 2; cue = "tick"; }
+    if ((this.left -= dt) <= 0) { this.over = true; return "good"; } this.dash -= dt; this.wait -= dt; this.stun -= dt; let cue: Cue = null;
+    if (i.tap && this.wait <= 0) { this.dash = 0.45; this.wait = 2; cue = "tick"; }
     if (this.stun <= 0) { const k = 135 * (this.dash > 0 ? 2 : 1) * (this.has ? 0.9 : 1) * dt; const n = Math.max(1, Math.hypot(i.x, i.y)); this.x = Math.max(16, Math.min(464, this.x + i.x / n * k)); this.y = Math.max(52, Math.min(276, this.y - i.y / n * k)); }
     const pace = 58 + this.score * 1.4;
     for (const g of this.guards) { const hunt = this.x > 232 && (this.has || near(g.x, g.y, this.x, this.y, 120)); const [tx, ty] = hunt ? [this.x, this.y] : [g.x + Math.sin(this.left * 1.3 + g.home) * 20, g.home]; const far = Math.hypot(tx - g.x, ty - g.y) || 1; g.x = Math.max(246, Math.min(455, g.x + (tx - g.x) / far * pace * dt)); g.y += (ty - g.y) / far * Math.min(far, pace * dt);
@@ -140,7 +141,7 @@ export class FlagRun extends Flat {
     box(c, 0, 0, W, H, "#8fc46a", 0); box(c, 0, 40, 240, 260, "#a5d280", 0); box(c, 237, 40, 6, 260, CREAM, 0); for (const [x, y] of [[120, 60], [150, 262], [330, 48], [400, 285]]) pine(c, x, y + 12, 34, "#5f8f4a");
     const flag = (x: number, y: number, color: string) => { box(c, x - 2, y - 30, 4, 40, "#8a5f3d", 2); c.fillStyle = color; c.beginPath(); c.moveTo(x + 2, y - 30); c.lineTo(x + 28, y - 21); c.lineTo(x + 2, y - 12); c.fill(); };
     flag(20, 160, "#3f7fbf"); if (!this.has) flag(446, 160, "#e0402f"); for (const g of this.guards) critter(c, g.x, g.y - 8, 21, "#a98d6c", "#b83a30", "round", true); critter(c, this.x, this.y - 8, 21, "#c3ae90", "#2f5066", "long", true); if (this.has) flag(this.x + 14, this.y - 12, "#e0402f");
-    box(c, 0, 0, W, 38, CREAM, 0); text(c, `Banderas ${this.score / 10}`, 16, 20, 17, INK, "left"); bar(c, 180, 14, 120, 10, 1 - Math.max(0, this.rest) / 2, "#5fa3cf"); text(c, `${Math.ceil(this.left)} s`, 464, 20, 17, INK, "right");
+    box(c, 0, 0, W, 38, CREAM, 0); text(c, `Banderas ${this.score / 10}`, 16, 20, 17, INK, "left"); bar(c, 180, 14, 120, 10, 1 - this.rest, "#5fa3cf"); text(c, `${Math.ceil(this.left)} s`, 464, 20, 17, INK, "right");
   }
 }
 
@@ -149,6 +150,7 @@ interface Unit { x: number; y: number; hp: number; mine: boolean; cool: number }
 export class Bridge extends Flat {
   readonly help = "Acércate para atacar. Botón: ola que cura y empuja.";
   action = "Gran ola"; x = 70; y = 160; hp = 100; down = 0; wave = 0; left = 120; mine = 100; theirs = 100; units: Unit[] = []; foe = { x: 410, y: 160, hp: 100, down: 0 }; private spawn = 0; private cool = 0; private splash = 0;
+  override get rest() { return Math.max(0, this.wave) / 8; }
   step(dt: number, i: FlatInput): Cue {
     this.left -= dt; this.wave -= dt; this.cool -= dt; this.splash -= dt; let cue: Cue = null;
     if ((this.spawn -= dt) <= 0) { this.spawn = 6; for (let k = 0; k < 3; k++) for (const mine of [true, false]) this.units.push({ x: mine ? 50 - k * 14 : 430 + k * 14, y: 140 + k * 22, hp: 24, mine, cool: 0 }); }

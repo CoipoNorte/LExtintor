@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { Cabinet } from "../src/game/arcade/flat/cabinet";
 import { ARCADE_NAMES } from "../src/game/arcade";
-import { GAME_CONTROLS, modeOf, needsMotion, readModes } from "../src/game/gameControls";
+import { GAME_CONTROLS, GRIPS, modeOf, needsMotion, readModes } from "../src/game/gameControls";
 import { easeTurn, flatness } from "../src/game/gyro";
 
 describe("control de cada minijuego", () => {
@@ -9,14 +10,41 @@ describe("control de cada minijuego", () => {
   });
   it("conserva el ajuste antiguo de la abeja y descarta lo que no vale", () => {
     expect(readModes(undefined, "tilt")).toEqual({ bees: "tilt" });
-    expect(readModes({ bees: "drag", bow: "tilt", canoe: "touch", nada: "gyro" }, "tilt")).toEqual({ bees: "drag", canoe: "touch" });
+    expect(readModes({ bees: "drag", bow: "tilt", grapes: "touch", nada: "gyro" }, "tilt")).toEqual({ bees: "drag", grapes: "touch" });
   });
   it("mirar sigue al giroscopio general salvo que se elija otra cosa; mover, nunca", () => {
     expect(modeOf("bow", {}, true)).toBe("gyro");
     expect(modeOf("bow", { bow: "drag" }, true)).toBe("drag");
     expect(modeOf("photo", { photo: "gyro" }, false)).toBe("gyro");
     expect(modeOf("kite", {}, true)).toBe("drag");
-    expect([needsMotion({ canoe: "touch" }), needsMotion({ canoe: "tilt" })]).toEqual([false, true]);
+    expect([needsMotion({ grapes: "touch" }), needsMotion({ canoe: "tilt" })]).toEqual([false, true]);
+  });
+});
+
+describe("cada juego, sus mandos", () => {
+  const host = { best: {}, keep: () => false, sfx: () => {}, buzz: () => {} };
+  /** La cabina sin lienzo: solo lo que pasa de los dedos al juego. */
+  const cabin = (id: "blocks" | "lanes" | "castle") => {
+    const seen: Array<{ x: number; y: number; tap: boolean }> = [];
+    const input = { held: false, pressed: false, jump: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 }, at: null };
+    const game = Object.assign(Object.create(Cabinet.prototype), { id, host, input, over: false, time: 0, pull: { x: 0, y: 0 }, trail: { x: 0, y: 0, idle: 0, beat: false, drop: 0 }, cursor: { x: 0, y: 0, keys: false }, paint: () => {}, game: { points: false, over: false, step: (_: number, i: { x: number; y: number; tap: boolean }) => { seen.push(i); return null; } } });
+    const run = (frames: number, x = 0, y = 0) => { for (let i = 0; i < frames; i++) { input.drag.x = x; input.drag.y = y; game.play(1 / 60); } };
+    return { seen, input, run };
+  };
+  it("moverse no dispara la acción, y deslizar va por pasos", () => {
+    const blocks = cabin("blocks"); blocks.run(10, 0.021); blocks.run(10);
+    expect(blocks.seen.filter((i) => i.x === 1)).toHaveLength(4);
+    expect(blocks.seen.some((i) => i.tap)).toBe(false);
+    blocks.run(4, 0, 0.03); expect(blocks.seen.at(-1)!.y).toBe(-1); blocks.run(30); expect(blocks.seen.at(-1)!.y).toBe(0);
+    const lanes = cabin("lanes"); lanes.run(5, 0.02); lanes.run(20); expect(lanes.seen.filter((i) => i.x)).toHaveLength(1);
+    lanes.run(5, 0, -0.02); expect(lanes.seen.filter((i) => i.tap)).toHaveLength(1);
+  });
+  it("saltar y lanzar agua son dos botones distintos", () => {
+    const castle = cabin("castle"); castle.input.jump = true; castle.run(1);
+    expect(castle.seen[0]).toMatchObject({ y: 1, tap: false });
+  });
+  it("con palanca nunca se ofrece tocar los lados: se pisaría con la acción", () => {
+    for (const [id, grip] of Object.entries(GRIPS)) if (grip.hands === "stick" || grip.hands === "swipe") expect(GAME_CONTROLS[id as keyof typeof GRIPS].modes, id).not.toContain("touch");
   });
 });
 

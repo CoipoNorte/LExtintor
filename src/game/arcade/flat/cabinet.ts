@@ -1,16 +1,21 @@
 import * as THREE from "three";
 import { Arcade, type ArcadeHost, clamp } from "../stage";
+import { GRIPS } from "../../gameControls";
 import { dot, type Flat, H, INK, W } from "./base";
 import { FLAT, type FlatId, flatName } from "./index";
 
 /** Pantalla para los juegos planos: un lienzo grande con marco, igual con dedo, ratón, teclado o mando. */
 const SHARP = 2;
+/** Cuánto se desliza el dedo por cada paso, en alturas de pantalla. */
+const STEP = { blocks: 0.05, lanes: 0.09 } as const, DROP = 0.045, LEAP = 0.08;
 export class Cabinet extends Arcade {
   readonly id: FlatId;
   private game: Flat;
   private ctx: CanvasRenderingContext2D;
   private texture: THREE.CanvasTexture;
   private pull = { x: 0, y: 0 };
+  /** Lo deslizado que aún no llega a un paso. */
+  private trail = { x: 0, y: 0, idle: 0, beat: false, drop: 0 };
   private cursor = { x: W / 2, y: H / 2, keys: false };
   private lastAt: { x: number; y: number } | null = null;
   private ray = new THREE.Vector3();
@@ -28,14 +33,30 @@ export class Cabinet extends Arcade {
     screen.position.z = 0.02; this.scene.add(screen);
     this.paint();
   }
+  override get actRest() { return this.game.rest; }
+  /** Deslizar por pasos: cada tramo es una columna o un carril; abajo suelta y arriba salta. */
+  private swipe(dt: number) {
+    const { trail, input: { drag } } = this, step = this.id === "lanes" ? STEP.lanes : STEP.blocks;
+    if (drag.x || drag.y) { trail.x += drag.x; trail.y += drag.y; trail.idle = 0; } else if ((trail.idle += dt) > 0.2) trail.x = trail.y = 0;
+    let x = 0, leap = false;
+    // Entre paso y paso, un respiro: así cada uno cuenta por separado.
+    if (trail.beat) trail.beat = false;
+    else if (Math.abs(trail.x) >= step) { x = Math.sign(trail.x); trail.x -= x * step; trail.y = 0; trail.beat = true; }
+    if (this.id === "lanes") { if (trail.y < -LEAP) { leap = true; trail.x = trail.y = 0; } }
+    else if (trail.y > DROP) { trail.y -= DROP; trail.x = 0; trail.drop += 0.075; }
+    trail.drop = Math.max(0, trail.drop - dt);
+    return { x, y: trail.drop > 0 ? -1 : 0, leap };
+  }
   protected action() { return this.game.points && this.cursor.keys ? "Elegir" : this.game.action; }
   protected play(dt: number) {
     const { input, game, cursor } = this;
     const step = Math.min(dt, 0.05);
     if (this.over) return;
+    const swipe = GRIPS[this.id]?.hands === "swipe" ? this.swipe(dt) : null;
     const ease = 1 - Math.min(1, dt * (input.held ? 0.8 : 11));
-    this.pull.x = clamp(this.pull.x * ease + input.drag.x * 16, -1, 1); this.pull.y = clamp(this.pull.y * ease - input.drag.y * 16, -1, 1);
-    const [x, y] = [clamp(input.move.x + this.pull.x, -1, 1), clamp(input.move.y + this.pull.y, -1, 1)];
+    if (swipe) { this.pull.x = swipe.x; this.pull.y = swipe.y; }
+    else { this.pull.x = clamp(this.pull.x * ease + input.drag.x * 16, -1, 1); this.pull.y = clamp(this.pull.y * ease - input.drag.y * 16, -1, 1); }
+    const [x, y] = [clamp(input.move.x + this.pull.x, -1, 1), clamp(input.move.y + this.pull.y + (input.jump ? 1 : 0), -1, 1)];
     // El puntero manda en cuanto se mueve; si no, la palanca lleva el cursor.
     const { at } = input;
     if (at && (at.x !== this.lastAt?.x || at.y !== this.lastAt?.y)) {
@@ -44,7 +65,7 @@ export class Cabinet extends Arcade {
       const k = -this.camera.position.z / p.z;
       cursor.x = (this.camera.position.x + p.x * k) * 100 + W / 2; cursor.y = H / 2 - (this.camera.position.y + p.y * k) * 100; cursor.keys = false;
     } else if (game.points && Math.hypot(input.move.x, input.move.y) > 0.2) { cursor.keys = true; cursor.x = clamp(cursor.x + input.move.x * 280 * dt, 0, W); cursor.y = clamp(cursor.y - input.move.y * 280 * dt, 0, H); }
-    const cue = game.step(step, { x, y, held: input.held, tap: input.pressed, px: cursor.x, py: cursor.y });
+    const cue = game.step(step, { x, y, held: input.held, tap: input.pressed || !!swipe?.leap, px: cursor.x, py: cursor.y });
     if (cue) { this.host.sfx(cue === "good" ? "pickup" : cue === "bad" ? "thud" : "click", cue === "tick" ? 0.2 : 0.45); if (cue !== "tick") this.host.buzz(cue === "bad" ? 45 : 8); }
     if (this.time > 8) this.hint = null;
     if (game.over) { const best = this.host.keep(this.id, game.score); this.finish(`${game.ending ?? flatName(this.id)} ${game.score} puntos.${best ? " ¡Tu mejor marca!" : ""}`, game.score >= FLAT[this.id].marks[0]); }

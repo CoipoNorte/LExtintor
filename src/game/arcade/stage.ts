@@ -73,7 +73,7 @@ export abstract class Arcade {
   abstract readonly id: ArcadeId;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 190);
-  readonly input = { held: false, pressed: false, released: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 }, /** Palanca derecha del mando. */ look: { x: 0, y: 0 },
+  readonly input = { held: false, pressed: false, released: false, /** Botón de saltar, si va aparte. */ jump: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 }, /** Palanca derecha del mando. */ look: { x: 0, y: 0 },
     /** Dedo o ratón, en alturas de pantalla desde el centro; null sin él. */
     at: null as { x: number; y: number } | null };
   time = 0;
@@ -156,9 +156,11 @@ export abstract class Arcade {
     if (!down && this.input.held) this.input.released = true;
     this.input.held = down;
   }
+  /** De 0 a 1: lo que falta para poder repetir la acción. */
+  get actRest() { return 0; }
   /** Botón de elección de la pantalla. */
   choose(_id: string) { /* la mayoría no elige nada */ }
-  drop() { this.input.held = this.input.pressed = this.input.released = false; }
+  drop() { this.input.jump = this.input.held = this.input.pressed = this.input.released = false; }
   /** Botón principal: al acabar, otra partida. */
   tap() {
     if (this.over && this.time > this.overAt + 0.5) this.again = true;

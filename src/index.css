@@ -1176,11 +1176,17 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .act-ways .is-left { grid-area: l; } .act-ways .is-right { grid-area: r; } .act-ways .is-up { grid-area: u; } .act-ways .is-down { grid-area: d; }
 .act-stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; display: grid; place-items: center; border: 3px solid rgba(255, 249, 236, 0.75); border-radius: 50%; background: rgba(58, 44, 33, 0.22); pointer-events: none; }
 .act-stick i { width: 50px; height: 50px; border-radius: 50%; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.3); }
+.act-stick.is-idle { left: calc(var(--safe-l) + 76px); bottom: calc(var(--safe-b) + 14px); margin: 0 0 0 -58px; opacity: 0.55; }
 /* Cruz de acciones: iconos grandes, sin letras que leer. */
 .act-cross { position: absolute; right: var(--safe-r); bottom: var(--safe-b); display: grid; grid-template: repeat(3, clamp(50px, 15vmin, 66px)) / repeat(3, clamp(50px, 15vmin, 66px)); gap: 2px; pointer-events: none; }
 .act-pad-btn { position: relative; display: grid; place-items: center; overflow: hidden; border: 3px solid rgba(255, 249, 236, 0.9); border-radius: 50%; background: rgba(58, 44, 33, 0.5); color: #fff9ec; pointer-events: auto; touch-action: none; cursor: pointer; transition: transform 90ms, background 120ms; }
 .act-pad-btn svg { width: 58%; height: 58%; }
 .act-pad-btn.is-n { grid-area: 1 / 2; } .act-pad-btn.is-w { grid-area: 2 / 1; } .act-pad-btn.is-e { grid-area: 2 / 3; } .act-pad-btn.is-s { grid-area: 3 / 2; }
+.act-pad-btn.is-hold { width: 132%; height: 132%; place-self: center; align-content: center; background: rgba(58, 44, 33, 0.62); }
+.act-pad-btn.is-hold svg { width: 44%; height: 44%; }
+.act-pad-btn.is-hold small { max-width: 92%; overflow: hidden; font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.act-pad-btn.is-hold.is-s { translate: -34% 0; }
+.act-pad-btn.is-hold.is-e { translate: -16% 0; }
 .act-pad-btn.is-on { background: #ffd27a; color: #4a3729; box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.45); }
 .act-pad-btn:active { transform: scale(0.92); background: #ffd27a; color: #4a3729; }
 .act-pad-btn.is-resting svg { opacity: 0.45; }

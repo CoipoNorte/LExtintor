@@ -37,7 +37,9 @@ type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste
 /** Botón con dibujo de un minijuego. `at` es su sitio en la cruz; `rest`, lo que le falta para recargarse (0 a 1). */
 export interface PadButtonHud {
   id: string; label: string; at: "n" | "s" | "w" | "e"; on?: boolean; rest?: number; count?: number;
-  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray" | "flame" | "hammer" | "tub";
+  icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray" | "flame" | "hammer" | "tub" | "oar" | "spool";
+  /** Se puede mantener: avisa al apretar y al soltar. */
+  hold?: boolean;
   /** Tecla que se enseña cuando no se juega con los dedos. */
   key?: string;
 }
@@ -55,6 +57,8 @@ export interface ActivityHud {
   dual?: boolean;
   /** Palanca a la izquierda y puntería a la derecha, con la vista quieta. */
   twin?: boolean;
+  /** Reparto de los dedos: palanca y acción, o deslizar por pasos. */
+  hands?: "stick" | "swipe";
   /** Con ratón, el puntero manda sin pulsar. */
   hover?: boolean;
   /** De 0 a 1: gotas en los bordes de la pantalla. */
