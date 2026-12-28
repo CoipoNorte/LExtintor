@@ -51,8 +51,10 @@ describe.each(PLACES)("fauna de %s %s", (scenario, places, make) => {
   });
 });
 
-it("cada especie vive en un solo mapa y su modelo se mueve", () => {
-  expect(Object.values(HABITATS).flat().sort()).toEqual(FAUNA.map((k) => k.id).sort());
+it("cada especie vive en un solo mapa, salvo las que vuelven a la Reserva, y su modelo se mueve", () => {
+  const { reserva, ...rest } = HABITATS, first = Object.values(rest).flat();
+  expect(reserva.filter((id) => !first.includes(id))).toEqual([]);
+  expect(first.sort()).toEqual(FAUNA.map((k) => k.id).sort());
   for (const { id } of FAUNA) {
     const rig = createFauna(id, true);
     for (const t of [0, 1.7, 4]) poseFauna(rig, t, 1, 1, 0.4);

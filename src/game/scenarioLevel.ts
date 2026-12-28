@@ -13,8 +13,11 @@ import {
   northEdge,
   southEdge,
 } from "./level";
-import { plantMeadow } from "./wildPlaces";
-import { BROOKS, CORE, LAND, landPathDistance, landWalls, plantLands } from "./campLands";
+import { GARDEN_HOST, pathDistance, plantMeadow, TRAIL_SPOTS, waterDistance } from "./wildPlaces";
+import { ANT_HILLS, BIRD_SPOTS } from "./fieldwork";
+import { plantNatives } from "./nativeFlora";
+import { nearPaving } from "./paving";
+import { brookDistance, BROOKS, CORE, LAND, LAND_SPOTS, landPathDistance, landWalls, plantLands } from "./campLands";
 import { RIVER } from "./river";
 import { getScenario, type ScenarioId } from "./scenarios";
 import { siteOf } from "./sites";
@@ -207,8 +210,29 @@ const made = new Map<string, LevelDef>();
 export function generateScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const key = (wing ? `${id}/${wing}` : id) + (siteOf(id)?.season?.() ?? "");
   let level = made.get(key);
-  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : addMetroGate(growScenarioLevel(id), id));
+  if (!level) made.set(key, level = wing ? growScenarioLevel(id, wing) : withNatives(addMetroGate(growScenarioLevel(id), id), id));
   return structuredClone(level);
+}
+
+/** La flora de la zona, con su propio azar: solo cambia qué crece, no dónde. */
+function withNatives(level: LevelDef, id: ScenarioId): LevelDef {
+  const { outside } = level, site = siteOf(id), def = getScenario(id)!;
+  if (!outside && !level.brooks) return level;
+  const maps = [outside, level.meadow].filter((m) => !!m);
+  const solid = levelColliders(level);
+  const fixed = level.furniture.filter((f) => !["tree", "rock", "undergrowth", "flower", "pine", "water"].includes(f.kind));
+  const pavement: Rect[] = [...(level.bare ?? []), ...(site?.ground ?? []).map(([x, z, w, d]) => ({ x, z, w, d }))];
+  const least = (list: number[]) => Math.min(Infinity, ...list);
+  plantNatives(level, id, {
+    path: (x, z) => least([...maps.map((m) => pathDistance(m, x, z)), ...(level.brooks ? [landPathDistance(x, z)] : [])]),
+    water: (x, z) => least([...maps.map((m) => waterDistance(m, x, z)), ...(level.brooks ? [brookDistance(x, z)] : [])]),
+    paved: (x, z) => nearPaving(pavement, x, z),
+    busy: [...level.npcSpots, ...level.extinguisherStations, ...(level.doors ?? []), level.playerStart, ...def.center.rabbits, def.exitTent, ...(site ? [...site.folk, ...site.plan.hazards] : []),
+      ...(site?.out ? [...site.out.folk, ...site.out.secrets, ...site.out.care.flatMap((c) => c.spots.map(([x, z]) => ({ x, z })))] : []), ...(level.brooks ? [...LAND_SPOTS, ...TRAIL_SPOTS, GARDEN_HOST, ...ANT_HILLS, ...BIRD_SPOTS] : [])],
+    free: (x, z, r) => !blocksPoint(solid, x, z, r) && !fixed.some((f) => { const side = Math.abs(Math.sin(f.rot)) > 0.7, [w, d] = side ? [f.d, f.w] : [f.w, f.d]; return Math.abs(f.x - x) < w / 2 + r + 0.7 && Math.abs(f.z - z) < d / 2 + r + 0.7; }),
+    rng: random(0xf10a + id.length * 977 + id.charCodeAt(0)),
+  });
+  return level;
 }
 
 function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
@@ -646,9 +670,10 @@ function clearWays(level: LevelDef) {
       if (o.kind === "hop" && far < 2.7 || o.kind === "arch" && far < 2.6) return false;
     }
     const box = furnitureCollider(f);
-    return !box || solid.every(({ box: b }) => {
+    return !box || solid.every(({ f: o, box: b }) => {
       const gap = Math.hypot(Math.max(0, Math.abs(b!.x - box.x) - (b!.w + box.w) / 2), Math.max(0, Math.abs(b!.z - box.z) - (b!.d + box.d) / 2));
-      return gap >= ELBOW_ROOM;
+      // Al piano se acerca gente a cantar: necesita más corro.
+      return gap >= (o.kind === "streetpiano" ? 1.5 : ELBOW_ROOM);
     });
   });
 }

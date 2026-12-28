@@ -102,6 +102,7 @@ import { riverRibbon } from "./river";
 import { Wildlife } from "./wildlife";
 import { ForestParty, partyPosts, partySpot } from "./forestParty";
 import { faunaKind, type FaunaKind } from "./chileFauna";
+import { buildFloraSign, FloraBook, type FloraId, floraKind } from "./nativeFlora";
 import { FaunaBook, faunaGround, FaunaLife, faunaPlaces, type FaunaSpot, placeFauna } from "./faunaLife";
 import { buildAndes, dimAndes } from "./andes";
 import { liftAt, setRelief, standAt, terrain, withRelief } from "./look/relief";
@@ -1643,8 +1644,10 @@ export class GameEngine {
       }
       this.markElement(from);
     }
+    // Donde hay araucarias, cada gigante va suelto: así se le abre la copa al pasar por detrás.
+    const giants = !!wild || !!level.outside && level.furniture.some((f) => f.kind === "araucaria");
     for (const item of level.furniture) {
-      if (item.kind === "ball" || wild && GIANT_KINDS.has(item.kind)) continue;
+      if (item.kind === "ball" || giants && GIANT_KINDS.has(item.kind)) continue;
       const from = g.children.length;
       buildFurniture(b, g, item, level.seed);
       dressPiece(g, item.kind, from);
@@ -1664,6 +1667,14 @@ export class GameEngine {
       const { mode, room } = faunaKind(id);
       // Postes, rocas y focas grandes no se atraviesan.
       if (mode === "perch" || mode === "rest") { const size = mode === "rest" ? room * 1.1 : Math.min(0.7, room * 0.9); this.colliders.push({ x, z, w: size, d: size }); }
+    }
+    // Letreros del herbario: de cara a la cámara y con el poste sólido.
+    for (const { x, z } of level.flora ?? []) {
+      const sign = new THREE.Group();
+      sign.position.set(x, 0, z);
+      buildFloraSign(b, sign);
+      g.add(sign);
+      this.colliders.push({ x, z, w: 0.2, d: 0.2 });
     }
     this.surfaces = new SurfaceMap(level, cabin ? "wood" : "interior");
     this.stepY = this.stepV = 0;
@@ -1721,7 +1732,7 @@ export class GameEngine {
         speak: (ch, voice) => { this.voicePitch = voice; this.speak(ch); this.voicePitch = 1; },
       });
     }
-    if (wild) this.giants = new Giants(b, g, level, this.mobile);
+    if (giants) this.giants = new Giants(b, g, level, this.mobile);
     if (place === "ancient") {
       this.sky = new AncientSky(g, { hemi: this.hemiLight, ambient: this.ambientLight, sun: this.dirLight }, {
         fx: this.fx, puffs: this.puffs, confetti: this.confetti, ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.07, age: 0, size }); if (this.ripples.length > 30) this.ripples.shift(); },
@@ -2440,6 +2451,20 @@ export class GameEngine {
     this.pay("mariquita", 2);
     this.callbacks.onToast(`${kind.name}, al álbum. ${book.hint(this.scenarioId ? faunaPlaces(this.scenarioId, this.place, this.level) : [])}`, "good");
     if (book.done) { this.burstConfetti(this.player.x, 1, this.player.z, 60); this.callbacks.onUnlock("degu"); }
+  }
+
+  private floraBook = new FloraBook();
+  /** Leer un letrero: la planta, su dato y, si es nueva, al herbario. */
+  private readFlora(id: FloraId) {
+    const { floraBook: book } = this, kind = floraKind(id), fresh = book.add(id);
+    this.resetInput();
+    this.actionCooldown = 0.4;
+    this.openScenarioDialogue(null, `${kind.name} · ${kind.latin}`, kind.fact, null);
+    if (!fresh) return;
+    audio.sfx("pickup");
+    this.pay("rosa", 1);
+    this.callbacks.onToast(`${kind.name}, al herbario. ${book.hint(this.level.flora ?? [], (zone) => getScenario(zone as ScenarioId)?.name ?? zone)}`, "good");
+    if (book.done) { this.pay("rosa", 10); this.burstConfetti(this.player.x, 1, this.player.z, 60); }
   }
 
   private createWildlife(): Wildlife {
@@ -5257,7 +5282,7 @@ export class GameEngine {
     this.dialogueOptions = options && dressOptions(options);
     this.scenarioDialogue = {
       speaker,
-      role: !npc && this.camp ? "Pensando" : npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],
+      role: speaker.includes(" · ") && !npc ? "Herbario" : !npc && this.camp ? "Pensando" : npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],
       tone: npc?.role === "zorro" && npc.name !== "Lola" ? "#d9643a" : npc?.role === "lider" ? "#4f7f5e" : npc ? nameTone(npc.rig.look) : "#4f7f5e",
       text: "", revealed: 0, page: 0, pages: this.dialoguePages.length, options: null, cursor: 0,
     };
@@ -10904,6 +10929,10 @@ export class GameEngine {
   /** Gestos, saludos y comentarios de quien no tiene nada más urgente que hacer. */
   /** Aros que brillan, copas que se mecen y el tiempo cambiante del bosque antiguo. */
   private animateWild(t: number, dt: number, running: boolean) {
+    if (this.giants) {
+      const giantsView = this.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
+      this.giants.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.lens && giantsView === this.cameraDir, this.talkFocus > 0.3 || !!this.guide?.awe);
+    }
     const { wild, meadow } = this.level;
     if (!wild && !meadow) return;
     const ring = wild ? ANCIENT_RING : TRAIL_RING;
@@ -10915,8 +10944,6 @@ export class GameEngine {
       const a = Math.random() * Math.PI * 2;
       this.embers.spawn(ring.x + Math.cos(a) * 1.4, 1.78 + Math.sin(a) * 1.4, ring.z, -Math.cos(a) * 0.4, -Math.sin(a) * 0.4, rand(-0.2, 0.2), 1.3, 0xffe7a8, 0.06, 0.02, 0.9);
     }
-    const giantsView = this.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
-    this.giants?.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.lens && giantsView === this.cameraDir, this.talkFocus > 0.3 || !!this.guide?.awe);
     if (!this.sky?.update(dt, t, this.player) || !running) return;
     // Destello blanco: el bosque pasa la página y todo el mundo se queda mirando.
     this.runFade(true);
@@ -11538,6 +11565,9 @@ export class GameEngine {
     }
     if (this.level.windows?.length && !this.scenarioId && !this.tutorial && this.fires.length === 0 && this.climbY === 0) for (const win of this.level.windows) {
       if (Math.hypot(player.x - win.x, player.z - win.z) < 1.25) list.push({ id: `window-${win.side}`, kind: "office", label: "Ver la ciudad", name: "Ventana", target: { x: win.x, z: win.z }, run: () => this.playArcade("vista", this.floor * 4 + win.side, true) });
+    }
+    if (this.level.flora && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) for (const sign of this.level.flora) {
+      if (Math.hypot(player.x - sign.x, player.z - sign.z) < 1.15) list.push({ id: `flora-${sign.id}`, kind: "office", label: this.floraBook.seen.has(sign.id) ? `Releer: ${floraKind(sign.id).name}` : "Leer el letrero", name: floraKind(sign.id).name, target: { x: sign.x, z: sign.z }, run: () => this.readFlora(sign.id) });
     }
     // Muebles con juego dentro, en el mapa que sea.
     if ((this.cleared || this.scenarioId) && !this.scenarioWaveActive && this.fires.length === 0 && this.climbY === 0) {

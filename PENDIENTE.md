@@ -325,7 +325,7 @@ Humor al estilo de los juegos de Star Wars de LEGO: gags mudos, tropezones, situ
 ### Modelos y brazos (pedido del 27-12-2026, noche, 16)
 - [x] Los modelos perdieron su ternura característica: venía del tallado de la fauna (0.69 y 0.70). Cráneos más redondos, hocicos cortos, ojos grandes, mejillas y sin manchas oscuras; Buu, con sábana lisa y carita.
 - [x] Al comer y al beber matcha o café, las dos patas llegan a la taza y la taza a la boca (`grip.ts`): comidas, cata, café de oficina, picnic y fogata. Escoba, pala, libro, carpeta, cámara, pesas y tapa, con las dos patas.
-- [ ] Araucarias gigantes: al pasar por detrás se vuelven una mancha translúcida enorme.
+- [x] (0.90) Araucarias gigantes: al pasar por detrás se vuelven una mancha translúcida enorme.
 
 ### Historia de cada zona (pedido del 27-12-2026, noche, 11)
 Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insignias, trajes y personajes.
@@ -375,7 +375,10 @@ Regla: en cada zona, NPC con mucha personalidad que dan misiones, canjes, insign
 - [ ] Jugar a mano el desafío y ajustar: ritmo de focos (9 s a 3,4 s), duración (200 s) y paciencia de los empleados (26 s). Solo probado con robots y capturas.
 
 ### 0.90 Ambiente de Chile central
-- [ ] Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.
+- [x] (0.90) Mucho verde y mucho cemento, pavimentado respetando lo natural; flora y detalles de la zona central.
+  - [x] (0.90) Árboles, matas y flores nativas según la zona (costa, valle, precordillera), sin perder los frutales.
+  - [x] (0.90) Caminos: losas junto a lo construido, huellas con pasto más lejos y maicillo en el campo; alcorques y jardines de lluvia.
+  - [x] (0.90) Herbario: letreros que se leen, con su dato y su consejo, y premio al completarlo.
 
 ## Pedido del 27-12-2026 (noche, 8): mapa de la ciudad
 - [x] Plano completo con Metro, bus, ríos, calles y locales: `mapa-ciudad.png` (posiciones reales dentro de cada mapa; la colocación entre mapas se deduce de ríos y calles).

@@ -4,6 +4,7 @@ import type { Builder } from "./builder";
 import type { FurnitureDef, LevelDef } from "./level";
 import { mergeSolid } from "./mergeSolid";
 import { groundPatches, groundRandom, logDeck } from "./surfaces";
+import { paintPaving } from "./paving";
 import type { Line } from "./waterways";
 
 type Roll = (salt: number) => number;
@@ -204,6 +205,7 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
   const soil = g.children.length;
   patches.dirt.forEach((p, i) => { if (i % 2 && free(p.x, p.z, p.r * 0.8)) b.cylinder(g, p.x, 0.041 + i * (level.outside ? 0.00003 : 0.00012), p.z, p.r * 0.8, 0.007, dirt, false); });
   paintLayer(g, soil, 1);
+  if (level.outside) { paintPaving(b, g, level, free); return; }
   let layer = 0;
   const trace = (line: Line) => {
     for (let i = 1; i < line.length; i++) {
@@ -221,11 +223,25 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
 }
 
 /**
- * Los gigantes van sueltos: el que se cruza entre la cámara y quien juega se
- * vuelve casi transparente, y vuelve al pasar de largo.
+ * Los gigantes van sueltos: al que se cruza entre la cámara y quien juega se le
+ * abre la copa y queda el tronco. Es un tramado, no una transparencia: con
+ * tantas ramas unas sobre otras, lo translúcido acababa en una mancha.
  */
+interface Giant { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; f: FurnitureDef; seed: number; alpha: number; trunk: number; cut: { uCrown: { value: number }; uTrunk: { value: number } } }
+function cutaway(mat: THREE.Material, cut: Giant["cut"]) {
+  mat.onBeforeCompile = function (shader, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, shader, renderer);
+    Object.assign(shader.uniforms, cut);
+    shader.vertexShader = shader.vertexShader.replace("void main() {", "varying float vCutY;\nvoid main() {\n  vCutY = position.y;");
+    shader.fragmentShader = shader.fragmentShader.replace("void main() {", `varying float vCutY; uniform float uCrown, uTrunk;
+void main() {
+  float keep = mix( uTrunk, uCrown, smoothstep( 1.7, 3.1, vCutY ) );
+  if ( keep < .995 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) >= keep ) discard;`);
+  };
+  mat.customProgramCacheKey = function () { return `${THREE.Material.prototype.customProgramCacheKey.call(this)}|copa`; };
+}
 export class Giants {
-  readonly trees: Array<{ mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; f: FurnitureDef; seed: number; alpha: number }> = [];
+  readonly trees: Giant[] = [];
 
   constructor(b: Builder, parent: THREE.Object3D, level: LevelDef, mobile: boolean) {
     for (const [i, f] of level.furniture.filter((item) => GIANT_KINDS.has(item.kind)).entries()) {
@@ -238,13 +254,15 @@ export class Giants {
       if (!geometry) continue;
       geometry.computeBoundingSphere();
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const cut = { uCrown: { value: 1 }, uTrunk: { value: 1 } };
+      cutaway(mat, cut);
       const mesh = new THREE.Mesh(geometry, mat);
       mesh.position.set(f.x, 0, f.z);
       mesh.rotation.y = f.rot;
       mesh.castShadow = mesh.receiveShadow = !mobile;
       mesh.userData.dynamic = true;
       parent.add(mesh);
-      this.trees.push({ mesh, mat, f, seed: i * 1.7, alpha: 1 });
+      this.trees.push({ mesh, mat, f, seed: i * 1.7, alpha: 1, trunk: 1, cut });
     }
   }
 
@@ -262,15 +280,13 @@ export class Giants {
       const cross = along * slope;
       const crown = cross > tree.f.h * 0.38;
       const hides = !open && along > -0.6 && cross < tree.f.h * 1.1 + 2 && side < (crown ? 5 : 1.7);
-      tree.alpha += ((hides ? (close ? 0 : 0.13) : 1) - tree.alpha) * Math.min(1, dt * 5);
-      const solid = tree.alpha > 0.985;
-      if (tree.mat.transparent === solid) {
-        tree.mat.transparent = !solid;
-        tree.mat.depthWrite = solid;
-        tree.mat.needsUpdate = true;
-      }
-      tree.mesh.visible = tree.alpha > 0.02;
-      tree.mat.opacity = solid ? 1 : tree.alpha;
+      const ease = Math.min(1, dt * 5);
+      tree.alpha += ((hides ? 0 : 1) - tree.alpha) * ease;
+      // El tronco solo estorba si queda justo delante, o en plena charla.
+      tree.trunk += ((hides ? close ? 0 : side < 0.9 && !crown ? 0.3 : 1 : 1) - tree.trunk) * ease;
+      tree.cut.uCrown.value = tree.alpha < 0.02 ? 0 : tree.alpha > 0.985 ? 1 : tree.alpha;
+      tree.cut.uTrunk.value = tree.trunk > 0.985 ? 1 : tree.trunk;
+      tree.mesh.visible = tree.alpha > 0.02 || tree.trunk > 0.02;
       const bend = (0.004 + sway * 0.022) * Math.sin(t * (0.8 + sway) + tree.seed);
       tree.mesh.rotation.set(bend, tree.f.rot, bend * 0.7);
     }

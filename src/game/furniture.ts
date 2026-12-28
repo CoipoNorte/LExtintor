@@ -2,6 +2,7 @@ import { unglue } from "./unglue";
 import { HOME_FURNITURE } from "./homeFurniture";
 import { archDeck, ROPE_RAMP, ropeDeck } from "./surfaces";
 import * as THREE from "three";
+import { buildNative } from "./nativeFlora";
 import { TOWER_FURNITURE } from "./towerFurniture";
 import { LUXURY_FURNITURE } from "./towerLuxury";
 import type { Builder } from "./builder";
@@ -47,6 +48,7 @@ function makeFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed
   if (trail) { trail(b, g, f); return; }
   const tower = TOWER_FURNITURE[f.kind] ?? LUXURY_FURNITURE[f.kind];
   if (tower) { tower(b, g, f, dice); return; }
+  if (buildNative(b, g, f, roll)) return;
   switch (f.kind) {
     case "tank": {
       // Tanque de gasolina (fuego clase B): cisterna con zunchos, válvula,

@@ -17,7 +17,8 @@ export const FRUITS = [
  */
 export function treeFruit(f: FurnitureDef, seed: number): number | null {
   if (f.kind === "fruittree") return f.variant % FRUITS.length;
-  if (f.kind !== "tree") return null;
+  // De la 10 en adelante son árboles nativos: nada que recoger.
+  if (f.kind !== "tree" || f.variant >= 10) return null;
   const { roll, pick } = furnitureDice(f, seed);
   const species = roll(1);
   return species >= 0.42 && species < 0.7 ? pick([0, 1, 2], 2) : null;

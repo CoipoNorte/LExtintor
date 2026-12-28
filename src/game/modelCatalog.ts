@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Builder } from "./builder";
+import { FLORA } from "./nativeFlora";
 import { createFauna, FAUNA, poseFauna } from "./chileFauna";
 import { CABIN_FURNITURE_KINDS, FURNITURE_LABELS } from "./furnitureLabels";
 import { buildFurniture } from "./furniture";
@@ -117,6 +118,10 @@ export function modelCatalog(): CatalogGroup[] {
         return { object: rig.root, update: (action, t) => poseFauna(rig, action === "run" ? t * 1.5 : t, SPEED[action] ? 1 : 0), dispose: rig.dispose };
       },
     })) },
+    { id: "flora", label: "Flora de Chile", items: FLORA.filter((k) => k.variant >= 10).map((k): CatalogItem => {
+      const tall = k.kind === "tree" ? 3 : k.kind === "rock" ? 1.8 : 0.42;
+      return { ...furniture({ id: `flora-${k.id}`, kind: k.kind, variant: k.variant, x: 0, z: 0, w: k.kind === "tree" ? 1 : 0.85, d: 0.85, h: tall, rot: 0, room: 0, burnable: false }), id: `flora-${k.id}`, name: k.name, note: `${k.latin}. ${k.fact}` };
+    }) },
     { id: "wild", label: "Sendero y bosque antiguo", items: Object.entries({ ...TRAIL_FOLK, ...ANCIENT_FOLK }).map(([name, { job }]) => critter(`salvaje-${name}`, name, job, WILD_LOOKS[name])) },
     { id: "objects", label: "Oficina y casona", items: pieces.filter((f) => home.has(f.kind)).map(furniture) },
     { id: "outdoors", label: "Bosque", items: pieces.filter((f) => !home.has(f.kind) && !f.id.startsWith("gas-")).map(furniture) },

@@ -1,3 +1,4 @@
+import type { FloraSign, RainGarden } from "./nativeFlora";
 import type { ArcadeId } from "./arcade";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { assignRooms, ERA_COLORS, ERA_PALETTES, eraOf, furnish, furnishHall, towerPlan, type HallWall } from "./tower";
@@ -262,6 +263,9 @@ export interface LevelDef {
   /** Alrededores de un mapa de trabajo: sus aguas y caminos, y lo que está asfaltado. */
   outside?: WildMap;
   bare?: Rect[];
+  /** Letreros del herbario y jardines de lluvia. */
+  flora?: FloraSign[];
+  rain?: RainGarden[];
   /** Centro del mapa de norte a sur, si no es el origen. */
   centerZ?: number;
   /** Interior de una cabaña de las afueras: bodega (0) o cocina (1). */
