@@ -45,10 +45,7 @@ const faults = (id: FlatId): Fault[] => {
   return out;
 };
 /** Lo que falta por arreglar, medido el 28-12-2026. */
-const DEBTS: Partial<Record<FlatId, Fault[]>> = {
-  sweets: ["pantalla congelada"], hide: ["pantalla congelada"], sums: ["dibujo pobre"], english: ["dibujo pobre"], brawl: ["oro a ciegas"],
-  talk19: ["pantalla congelada", "dibujo pobre"], talk33: ["pantalla congelada", "dibujo pobre"], tour: ["pantalla congelada", "dibujo pobre"],
-};
+const DEBTS: Partial<Record<FlatId, Fault[]>> = {};
 describe("los minijuegos planos valen la pena", () => {
   it.each(FLAT_IDS)("%s", (id) => { expect(faults(id), FLAT[id].name).toEqual(DEBTS[id] ?? []); });
 });

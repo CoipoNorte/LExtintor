@@ -23,7 +23,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   caracol: { id: "caracol", one: "caracol", many: "caracoles", from: "Lola", holders: ["Lola"], color: "#d99a4e", how: "Caracoles, pájaros, abejas y fotos de aves." },
   volantin: { id: "volantin", one: "volantín", many: "volantines", from: "Trébol y Rayo", holders: ["Trébol", "Rayo"], color: "#4f8fc9", how: "Encumbrar volantines y jugar al tenis en el prado." },
   tapa: { id: "tapa", one: "tapa de gasolina", many: "tapas de gasolina", from: "la Gasolinera", holders: ["Bidón", "Chispita"], color: "#d0342f", how: "Las carreras de karts y los minijuegos de la Gasolinera." },
-  gorro: { id: "gorro", one: "gorro de chef", many: "gorros de chef", from: "la Cocina", holders: ["Bruno Osorio", "Juan Chonguito"], color: "#c1452f", how: "El comedor lleno y los minijuegos de la Cocina." },
+  gorro: { id: "gorro", one: "gorro de chef", many: "gorros de chef", from: "el Restaurante", holders: ["Bruno Osorio", "Juan Chonguito"], color: "#c1452f", how: "El comedor lleno y los minijuegos del Restaurante." },
   chip: { id: "chip", one: "chip", many: "chips", from: "el Centro de datos", holders: ["Tronco"], color: "#3fae8c", how: "Los virus de la red y los minijuegos del Centro de datos." },
   lingote: { id: "lingote", one: "lingote", many: "lingotes", from: "la Fundidora", holders: ["Fragua", "Felipe"], color: "#c98a3a", how: "La forja, los minijuegos y los encargos de la Fundidora." },
   mariquita: { id: "mariquita", one: "chinita", many: "chinitas", from: "Caléndula", holders: ["Caléndula"], color: "#e0382f", how: "Rescatar bichitos y mirar hormigas." },
@@ -66,6 +66,7 @@ export const amount = (id: TokenId, count: number) => `${count} ${count === 1 ? 
 export interface Goal { token: TokenId | null; marks: readonly [number, number, number]; low?: boolean }
 export const GOALS: Record<string, Goal> = {
   ...Object.fromEntries(Object.entries(FLAT).map(([id, game]): [string, Goal] => [id, { token: game.token, marks: game.marks }])),
+  hide: { token: "llave", marks: [15, 45, 90] },
   dive: { token: "perla", marks: [30, 70, 125] }, kayak: { token: "perla", marks: [30, 70, 115] }, crossing: { token: "perla", marks: [100, 80, 68], low: true }, olympic: { token: "pesa", marks: [62, 46, 39], low: true },
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
   water: { token: "araucaria", marks: [40, 120, 240] },

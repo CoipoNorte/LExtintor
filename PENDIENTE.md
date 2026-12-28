@@ -10,6 +10,23 @@ Reglas que siguen valiendo:
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).
 
+## Interacciones (pedido del 28-12-2026)
+- [x] (0.111) Al sentarse, nunca encima de alguien: al lado, y si no queda sitio, se dice.
+- [x] (0.111) Hablar sentado, sin levantarse, si se está sentado; quien escucha sentado tampoco se levanta.
+- [x] (0.111) Sentado solo se ofrece lo que se puede hacer sentado: hablar o levantarse.
+- [x] (0.111) Al hablar de pie, no atravesar muebles ni ponerse encima de otro vecino.
+- [x] (0.111) Revisar las demás interacciones con el mismo cuidado (comer, estirarse, mirar, camas, compañía).
+
+## Personalidad de cada mapa (pedido del 28-12-2026)
+Ejemplo a seguir: el Forestal, donde todo grita campamento y naturaleza. En TODO el mapa, no solo en el centro.
+- [x] (0.111) Fundidora: seco, metal, autos, forja.
+- [x] (0.111) Gasolinera: deportivo, neumáticos, gas, camiones, mecánica, carreras callejeras.
+- [x] (0.111) Restaurante: corregir el nombre donde siga mal; cocina gourmet con ratones chefs y comida rápida (parodias propias).
+- [x] (0.111) Centro de datos: mundo tecnológico, edificios altísimos de multinacionales, todo futurista y con robots.
+- [x] (0.111) Playa: verano y paz.
+- [x] (0.111) Hidroeléctrica: lagos y agua.
+- [x] (0.111) Los demás (Centro, Laboratorio, Reserva…): cada uno con su propia vibra.
+
 ## Hacia lo sublime (pedido del 28-12-2026)
 Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [x] (0.103) El cine como minijuego: escenas famosas recreadas como parodias propias (personajes del juego, nombres nuevos):

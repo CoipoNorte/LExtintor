@@ -8,7 +8,7 @@ import { CREW_LOOKS, type RabbitLook } from "./rabbitCast";
  *
  * Un escenario es un único mapa abierto, sin salas ni escalera, con un
  * extintor fijo, focos espontáneos y un temporizador que sube al apagar.
- * Están el Forestal, la Gasolinera, la Cocina y el Centro de datos; los demás se añadirán en sus propias
+ * Están el Forestal, la Gasolinera, el Restaurante y el Centro de datos; los demás se añadirán en sus propias
  * entregas. Lo propio de cada mapa de trabajo vive en `sites/`.
  */
 export type ScenarioId = "forest" | "gasolinera" | "servidores" | "cocina" | "fundidora" | "centro" | "laboratorio" | "playa" | "represa" | "reserva";
@@ -169,7 +169,7 @@ export const SCENARIO_GAS: ScenarioDef = {
 
 export const SCENARIO_KITCHEN: ScenarioDef = {
   id: "cocina",
-  name: "Cocina",
+  name: "Restaurante",
   tagline: "Aceite, gas y hora punta. Aquí manda la tapa.",
   fireType: "K",
   extinguisher: "K",

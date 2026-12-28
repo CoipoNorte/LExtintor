@@ -8,6 +8,7 @@ import type { FurnitureKind, LevelDef, SpawnPoint } from "../level";
 import { mergeSolid } from "../mergeSolid";
 import { PROOFS, type ProofId } from "../proofs";
 import { PROPS, type PropKind } from "./siteFurniture";
+import { vibeOf } from "./vibe";
 
 /**
  * Lo que distingue a los mapas de trabajo (gasolinera, cocina…): una ronda de
@@ -57,7 +58,8 @@ export interface SiteHost {
   attend?: (f: { kind: string; x: number; z: number; w: number; d: number }) => { label: string; name: string; run: () => void } | null;
   /** Lo que responde el mueble: algo asoma, cae o echa a volar. */
   scene?: (scene: Scene, at: SceneSpot) => void;
-  lounge?: (pose: LoungePose, at: { kind: string; x: number; z: number; w: number; d: number; rot: number }) => void;
+  /** Falso si no queda sitio: entonces no pasa nada más. */
+  lounge?: (pose: LoungePose, at: { kind: string; x: number; z: number; w: number; d: number; rot: number }) => boolean;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
@@ -225,8 +227,9 @@ export class SiteLife {
     const out: SiteOption[] = [];
     for (const f of this.host.level.furniture) {
       const unit = f.kind === "bodega" ? BODEGAS.find((b) => b.n === f.variant) : undefined;
-      const use = unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
-      if (!use && !COUNTERS.has(f.kind)) continue;
+      const vibe = f.kind === "vibe" ? vibeOf(f) : undefined;
+      const use = vibe ? { label: `Mirar: ${vibe.label.toLowerCase()}`, name: "Mirar", lines: vibe.lines, pose: undefined } : unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
+      if (!use && !COUNTERS.has(f.kind) || vibe && !vibe.lines.length) continue;
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
       if (Math.hypot(Math.max(0, Math.abs(x - f.x) - w / 2), Math.max(0, Math.abs(z - f.z) - d / 2)) > 0.7) continue;
@@ -243,15 +246,15 @@ export class SiteLife {
       const served = COUNTERS.has(f.kind) ? this.host.attend?.(f) : null;
       if (served) { out.push({ id: `use-${f.id}`, ...served, x: f.x, z: f.z }); continue; }
       if (!use) continue;
-      const n = this.used.get(f.kind) ?? 0, scene = sceneOf(f.kind, n);
+      const key = vibe ? `vibe-${vibe.label}` : f.kind, n = this.used.get(key) ?? 0, scene = sceneOf(vibe ? `vibe-${vibe.zone}` : f.kind, n);
       out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, verb: scene?.verb, run: () => {
-        this.used.set(f.kind, n + 1);
+        if (use.pose && this.host.lounge?.(use.pose, f) === false) return;
+        this.used.set(key, n + 1);
         // Lo que se come ya sale en las patas: aquí solo se paga.
         if (scene && this.host.scene) this.host.scene(use.pose === "eat" && scene.move === "take" ? { thing: "coin", move: "toss", sound: "coin" } : scene, f);
         else this.host.sound("pickup");
         if (unit && estates.find(unit.n)) this.host.reward("+15", unit.title, f.x, f.z, 15, 0);
         this.host.toast(use.lines[n % use.lines.length], "info");
-        if (use.pose) this.host.lounge?.(use.pose, f);
       } });
     }
     return out;

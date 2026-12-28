@@ -11,6 +11,7 @@ import type { SiteFolk } from "./gasCast";
 import { longerStream } from "./beyond";
 import { sandAt } from "../coast";
 import { biomeOf, drained } from "../biomes";
+import { homeVariant, VIBE_DENSITY, VIBES, vibeVariant } from "./vibe";
 
 /**
  * El mundo abierto de un mapa de trabajo: arroyos, vecindario, bosque y rincones
@@ -43,6 +44,52 @@ export interface Outskirts {
 const inside = (r: Rect, x: number, z: number, pad: number) => Math.abs(x - r.x) < r.w / 2 + pad && Math.abs(z - r.z) < r.d / 2 + pad;
 export const onBare = (out: Pick<Outskirts, "bare">, x: number, z: number, pad = 0) => out.bare.some((r) => inside(r, x, z, pad));
 
+/**
+ * Reparte lo propio de la zona por todo el terreno: se divide en cuadros y en
+ * cada uno se busca un hueco cerca del camino, para que se vea al pasar. Lo
+ * alto queda al norte y al poniente, donde no tapa la vista, y sigue fuera.
+ */
+function dressZone(plant: Planter, zone: string, out: Pick<Outskirts, "w" | "d" | "centerZ" | "seed">) {
+  const mine = VIBES.map((piece, index) => ({ piece, index })).filter(({ piece }) => piece.zone === zone);
+  if (!mine.length || !VIBE_DENSITY[zone]) return;
+  const rng = seeded(out.seed ^ 0x5b1e), { w, d, centerZ } = out, [west, north] = [-w / 2, centerZ - d / 2];
+  const deck = (far: boolean) => {
+    const all = mine.filter(({ piece }) => !!piece.far === far).flatMap((m) => Array.from({ length: m.piece.often ?? 1 }, () => m));
+    let hand: typeof all = [];
+    // Se baraja y se agota antes de repetir: nada sale dos veces seguidas.
+    return () => { if (!hand.length) { hand = [...all]; for (let i = hand.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [hand[i], hand[k]] = [hand[k], hand[i]]; } } return hand.pop()!; };
+  };
+  const placed: { index: number; x: number; z: number }[] = [];
+  /** Si la que toca ya está a la vista, se prueba con otra. */
+  const fresh = (next: () => (typeof mine)[number], x: number, z: number) => {
+    let pick = next();
+    for (let i = 0; i < 6 && placed.some((p) => p.index === pick.index && Math.hypot(p.x - x, p.z - z) < 22); i++) pick = next();
+    return pick;
+  };
+  const put = ({ piece, index }: (typeof mine)[number], x: number, z: number) => {
+    placed.push({ index, x, z });
+    plant.add("vibe", x, z, piece.w, piece.d, piece.h, { variant: vibeVariant(index, Math.floor(rng() * 4)) });
+    plant.solids.push({ x, z, r: Math.max(piece.w, piece.d) / 2 + 1.3 });
+  };
+  const small = deck(false), tall = deck(true), cell = 8;
+  const [nx, nz] = [Math.floor(w / cell), Math.floor(d / cell)], hasTall = mine.some(({ piece }) => piece.far);
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    if (rng() > (VIBE_DENSITY[zone])) continue;
+    const edge = hasTall && (i < 2 || k < 2) && rng() < 0.5, pick = fresh(edge ? tall : small, west + (i + 0.5) * w / nx, north + (k + 0.5) * d / nz), r = Math.max(pick.piece.w, pick.piece.d) / 2;
+    for (let tries = 0; tries < 26; tries++) {
+      const [x, z] = [west + (i + rng()) * w / nx, north + (k + rng()) * d / nz];
+      if (!plant.fits(x, z, r, 0.75) || tries < 14 && plant.fits(x, z, r, 4.5)) continue;
+      put(pick, x, z);
+      break;
+    }
+  }
+  // Horizonte: detrás de la cerca, por donde la cámara mira a lo lejos.
+  if (hasTall) {
+    for (let x = west; x < w / 2; x += 8.5) put(tall(), x + rng() * 2, north - 6 - rng() * 5);
+    for (let z = north + 4; z < centerZ + d / 2; z += 8.5) put(tall(), west - 6 - rng() * 5, z + rng() * 2);
+  }
+}
+
 /** Hace crecer el mapa alrededor de lo ya montado. `keep`: puntos que deben quedar libres. */
 function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number; z: number }>) {
   const { w, d, centerZ } = out, biome = biomeOf(level.scenario), map = drained(out.map, biome);
@@ -70,7 +117,7 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
   for (const p of [...out.folk, ...out.secrets, ...out.care.flatMap((set) => set.spots.map(([x, z]) => ({ x, z })))]) plant.solids.push({ x: p.x, z: p.z, r: 1.2 });
   out.pieces.forEach(([kind, x, z, pw, pd, h, extra = {}]) => {
     if (biome.open && kind === "fruittree" && !edge(x, z, 16)) return;
-    plant.add(kind, x, z, pw, pd, h, { rot: extra.rot ?? 0, variant: extra.variant ?? 0, burnable: !!extra.fire });
+    plant.add(kind, x, z, pw, pd, h, { rot: extra.rot ?? 0, variant: kind === "home" ? homeVariant(level.scenario, extra.variant ?? 0) : extra.variant ?? 0, burnable: !!extra.fire });
     const item = plant.furniture[plant.furniture.length - 1];
     if (extra.fire) level.spawns.push({ x, y: Math.min(h, 1.3), z, room: 0, roomName: level.layoutName, objectName: extra.name ?? kind, furnitureId: item.id, fireType: extra.fire, out: true });
     plant.solids.push({ x, z, r: Math.max(pw, pd) / 2 + 1.5 });
@@ -83,9 +130,13 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
     plant.solids.push({ x, z, r: 3.8 });
   }
   plant.flood(crossings.map((p) => ({ ...p, r: 1.65 })));
+  // En la Reserva manda el bosque: primero los árboles y lo demás donde quede hueco.
+  const wild = level.scenario === "reserva";
+  if (!wild) dressZone(plant, level.scenario ?? "", out);
   rim = !!biome.open;
   plant.scatter("tree", Math.round(out.grow.tree * biome.tree), [0.75, 1.2], [2.5, 3.9], 1.7, 1.55);
   rim = false;
+  if (wild) dressZone(plant, "reserva", out);
   plant.scatter("rock", Math.round(out.grow.rock * biome.rock), [0.8, 1.4], [0.35, 0.56], 1.3, 1.55);
   plant.scatter("undergrowth", Math.round(out.grow.undergrowth * biome.undergrowth), [0.75, 1.5], [0.26, 0.46], 0.85, 0);
   plant.scatter("flower", Math.round(out.grow.flower * biome.flower), [0.45, 0.85], [0.18, 0.32], 0.6, 0);

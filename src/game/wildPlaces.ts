@@ -110,6 +110,11 @@ export class Planter {
     }
   }
 
+  /** ¿Cabe aquí algo de radio `r`, con `clear` de aire hasta el camino? */
+  fits(x: number, z: number, r: number, clear: number) {
+    return this.inside(x, z) && this.solids.every((s) => Math.hypot(s.x - x, s.z - z) > s.r + r) && pathDistance(this.map, x, z) > r + clear && waterDistance(this.map, x, z) > r + 0.5;
+  }
+
   /** Corta el paso por el agua, salvo donde hay piedras o puente para cruzar. */
   flood(gaps: Array<{ x: number; z: number; r: number }>) {
     const block = (x: number, z: number, size: number) => {

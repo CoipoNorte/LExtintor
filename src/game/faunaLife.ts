@@ -25,7 +25,7 @@ export const HABITATS: Record<FaunaPlace, FaunaId[]> = {
 };
 const PLACE_NAMES: Record<FaunaPlace, string> = {
   camp: "el Forestal", meadow: "la Pradera del Forestal", ancient: "el bosque antiguo", gasolinera: "los alrededores de la Gasolinera",
-  cocina: "los alrededores de la Cocina", servidores: "los alrededores del Centro de datos", fundidora: "los alrededores de la Fundidora", centro: "el centro", laboratorio: "los alrededores del Laboratorio", playa: "la playa", represa: "el cajón del Puelche", reserva: "la Reserva de Araucarias",
+  cocina: "los alrededores del Restaurante", servidores: "los alrededores del Centro de datos", fundidora: "los alrededores de la Fundidora", centro: "el centro", laboratorio: "los alrededores del Laboratorio", playa: "la playa", represa: "el cajón del Puelche", reserva: "la Reserva de Araucarias",
 };
 /** A estos les gusta tener el agua a un paso. */
 const SHORE = new Set<FaunaId>(["martin", "coipo", "lobo", "elefante", "pinguino", "rana", "flamenco", "garza"]);

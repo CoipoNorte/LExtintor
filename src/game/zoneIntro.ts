@@ -60,7 +60,7 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
   ] },
   reserva: { host: "Don Azulino", steps: [
     "¡Reserva de Araucarias, última parada! Soy Don Azulino. Este bus es el único que llega. Si algo se pone feo, vuelves aquí y nos vamos.",
-    "Los senderos son delgados a propósito: lo que no es sendero es alguien. Al poniente, los árboles de mil años. Al oriente, la laguna y la torre de humos.",
+    "Los senderos son delgados a propósito: lo que no es sendero es alguien. Al poniente, los árboles de mil años. Al oriente, la laguna y la peña del vigía.",
     "Hay cuatro encargos: recoger basura, plantar piñones, colgar nidos y ajustar las tomas de agua. Se hacen sin apuro. El bosque tampoco lo tiene.",
     "Y Pehuén tiene un desafío. Los focos nacen de uno en uno, cada vez más seguidos. Con nueve a la vez, el bosque se pierde. Lleva agua, saca animales, calma gente y moja todo bidón que veas.",
   ] },

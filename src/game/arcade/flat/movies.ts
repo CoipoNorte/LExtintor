@@ -44,22 +44,22 @@ const HEROES: ReadonlyArray<{ name: string; fur: string; cloth: string; ears: Ea
   { name: "Gata Flecha", fur: "#8a8078", cloth: "#3f8a5a", ears: "point", tool: "#8fe0a0" },
 ];
 const VILLAINS = [
-  { name: "Carboncillo", hp: 60, pace: 62, hit: 9, wait: 1.3, size: 30, cloth: "#5a4a44", ears: "round" },
-  { name: "Doña Chispa", hp: 84, pace: 84, hit: 11, wait: 1.05, size: 31, cloth: "#a03a2a", ears: "point" },
-  { name: "El Gran Ceniza", hp: 126, pace: 58, hit: 15, wait: 1, size: 46, cloth: "#3a3448", ears: "round" },
+  { name: "Carboncillo", hp: 60, pace: 62, hit: 15, wait: 0.95, size: 30, cloth: "#5a4a44", ears: "round" },
+  { name: "Doña Chispa", hp: 84, pace: 84, hit: 20, wait: 0.75, size: 31, cloth: "#a03a2a", ears: "point" },
+  { name: "El Gran Ceniza", hp: 126, pace: 58, hit: 26, wait: 0.7, size: 46, cloth: "#3a3448", ears: "round" },
 ] as const;
 const GROUND = 236;
 /** «Los Reunidos»: pelea de a uno, con todo el equipo esperando su momento. */
 export class Brawl extends Movie {
   readonly title = "LOS REUNIDOS"; readonly line = "Tres villanos. Un equipo. Cero siestas.";
   readonly help = "Golpea de cerca. Palanca abajo: cubrirse. Con la barra llena, golpe de equipo."; action = "Golpe";
-  round = 0; power = 0; wind = 0; wave: { x: number; dir: number } | null = null; blows = 0; team = 0; rest0 = 1; guard = false;
+  round = 0; power = 0; wind = 0; wave: { x: number; dir: number } | null = null; blows = 0; team = 0; grit = 0; rest0 = 1; guard = false;
   me: Fighter = { x: 120, y: 0, vy: 0, hp: 100, stun: 0, swing: 0, cool: 0 };
   foe: Fighter = { x: 360, y: 0, vy: 0, hp: VILLAINS[0].hp, stun: 0, swing: 0, cool: 1.4 };
   protected scene(dt: number, i: FlatInput): Cue {
     const { me, foe } = this, bad = VILLAINS[this.round]; let cue: Cue = null;
     if (this.rest0 > 0) { this.rest0 -= dt; return null; }
-    this.team -= dt;
+    this.team -= dt; this.grit = Math.max(0, this.grit - dt * 0.9);
     for (const f of [me, foe]) { f.stun -= dt; f.swing -= dt; f.cool -= dt; }
     this.guard = i.y < -0.5 && me.y === 0 && me.stun <= 0;
     if (me.stun <= 0 && !this.guard) me.x = clamp(me.x + (Math.abs(i.x) > 0.2 ? i.x : 0) * 190 * dt, 28, W - 28);
@@ -69,7 +69,8 @@ export class Brawl extends Movie {
     if (i.tap && me.cool <= 0 && me.stun <= 0) {
       me.cool = 0.32; me.swing = 0.2; this.guard = false;
       if (this.power >= 1) { this.power = 0; this.team = 0.9; foe.hp -= 34; foe.stun = 0.9; this.wind = 0; foe.x = clamp(foe.x + Math.sign(foe.x - me.x || 1) * 60, 40, W - 40); cue = "good"; }
-      else if (gap < reach) { foe.hp -= me.y > 12 ? 10 : 7; foe.stun = Math.max(foe.stun, 0.12); foe.x = clamp(foe.x + Math.sign(foe.x - me.x || 1) * 9, 40, W - 40); this.power = Math.min(1, this.power + 0.09); cue = "good"; } else cue = "tick";
+      else if (gap < reach && (this.wind > 0 && this.grit > 3)) cue = "tick";
+      else if (gap < reach) { if (++this.grit > 3 && this.wind <= 0) { this.wind = 0.5; foe.stun = 0; } foe.hp -= me.y > 12 ? 10 : 7; foe.stun = Math.max(foe.stun, 0.12); foe.x = clamp(foe.x + Math.sign(foe.x - me.x || 1) * 9, 40, W - 40); this.power = Math.min(1, this.power + 0.09); cue = "good"; } else cue = "tick";
     }
     // El rival se acerca, avisa con un destello y pega; el último, además, hace temblar el suelo.
     if (this.wind > 0) {
@@ -82,11 +83,11 @@ export class Brawl extends Movie {
       if (gap > reach - 8) foe.x += Math.sign(me.x - foe.x) * bad.pace * dt;
       else if (foe.cool <= 0) this.wind = 0.46;
     }
-    if (this.wave) { this.wave.x += this.wave.dir * 250 * dt; if (Math.abs(this.wave.x - me.x) < 16 && me.y < 20) { this.wave = null; cue = this.hurt(14); } else if (this.wave.x < -20 || this.wave.x > W + 20) this.wave = null; }
+    if (this.wave) { this.wave.x += this.wave.dir * 250 * dt; if (Math.abs(this.wave.x - me.x) < 16 && me.y < 20) { this.wave = null; cue = this.hurt(20); } else if (this.wave.x < -20 || this.wave.x > W + 20) this.wave = null; }
     if (foe.hp <= 0) {
-      this.score += 15 + Math.round(me.hp / 10); this.round++; this.wave = null; this.wind = 0;
+      this.score += 8 + Math.round(me.hp / 5); this.round++; this.wave = null; this.wind = 0;
       if (this.round >= VILLAINS.length) { this.round = 2; this.over = true; this.ending = "¡Reunidos y a tiempo para la once!"; return "good"; }
-      Object.assign(foe, { x: 380, hp: VILLAINS[this.round].hp, stun: 0, swing: 0, cool: 1.2 }); Object.assign(me, { x: 110, y: 0, vy: 0, hp: Math.min(100, me.hp + 35), stun: 0 }); this.rest0 = 1.3; return "good";
+      Object.assign(foe, { x: 380, hp: VILLAINS[this.round].hp, stun: 0, swing: 0, cool: 1.2 }); Object.assign(me, { x: 110, y: 0, vy: 0, hp: Math.min(100, me.hp + 30), stun: 0 }); this.rest0 = 1.3; return "good";
     }
     if (me.hp <= 0) { this.over = true; this.ending = "Continuará…"; return "bad"; }
     return cue;

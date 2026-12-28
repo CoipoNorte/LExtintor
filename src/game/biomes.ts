@@ -27,10 +27,11 @@ const SIERRA: Biome = { name: "sierra", base: "#a39a68", grass: "#aea36b", shade
 const PRAIRIE: Biome = { name: "prado", base: "#80a852", grass: "#8bb558", shade: "#74a04a", dirt: "#7f9a50", bed: "#7d6a48", stream: 1.12, lake: 1, tree: 0.34, rock: 0.5, undergrowth: 1.25, flower: 1.2, belt: 0.3, open: true, paper: "#c4e29a" };
 const DESERT: Biome = { name: "desierto", base: "#c79f70", grass: "#d1ab7b", shade: "#b98f61", dirt: "#a67c52", bed: "#d8bb8e", stream: 0.5, lake: 0.78, tree: 0.12, rock: 2.4, undergrowth: 0.24, flower: 0.08, belt: 0.1, paper: "#ecd2a4" };
 const BIOMES: Readonly<Partial<Record<string, Biome>>> = {
-  gasolinera: SIERRA,
+  // Tierra apisonada y gris de tanto camión.
+  gasolinera: { ...SIERRA, base: "#a1967a", grass: "#ada185", shade: "#8d8369", dirt: "#7f7668" },
   // Más alta y pelada: el agua se la llevan los equipos de frío.
-  servidores: { ...SIERRA, base: "#99966e", grass: "#a5a175", shade: "#848660", stream: 0.62, lake: 0.8, tree: 0.36, rock: 3 },
-  playa: { ...SIERRA, base: "#aca06a", grass: "#b9ab70", shade: "#98945c", stream: 0.8, lake: 0.9, tree: 0.6, belt: 0.3 },
+  servidores: { ...SIERRA, base: "#8d9ba3", grass: "#9aa8af", shade: "#7d8b94", dirt: "#727f89", stream: 0.62, lake: 0.8, tree: 0.36, rock: 3 },
+  playa: { ...SIERRA, base: "#dcc48e", grass: "#e6d09c", shade: "#cfb67e", dirt: "#c4a870", stream: 0.8, lake: 0.9, tree: 0.6, belt: 0.3 },
   cocina: PRAIRIE,
   laboratorio: { ...PRAIRIE, base: "#78a65a", grass: "#84b363", shade: "#6b9a50" },
   fundidora: DESERT,

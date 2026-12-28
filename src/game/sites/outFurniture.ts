@@ -9,6 +9,7 @@ import { LAB_FURNITURE } from "./labFurniture";
 import { DOWNTOWN_FURNITURE } from "./downtownFurniture";
 import { buildMetroGate } from "./metroGate";
 import { QUARTER_FURNITURE } from "./quarterFurniture";
+import { buildPod, buildVibe, homeStyle } from "./vibe";
 import { MUSIC_FURNITURE } from "./musicFurniture";
 import { BEACH_FURNITURE } from "./beachFurniture";
 import { DAM_FURNITURE } from "./damFurniture";
@@ -23,7 +24,9 @@ const PALETTES = [
 /** Casa de vecinos: tejado de tejas, chimenea, porche y flores en las ventanas. */
 const home: Build = (b, g, f) => {
   const { w, d, h } = f;
-  const { wall, roof, trim, door } = PALETTES[f.variant % PALETTES.length];
+  const style = homeStyle(f.variant);
+  if (style?.zone === "servidores") { buildPod(b, g, f); return; }
+  const { wall, roof, trim, door } = (style?.palettes ?? PALETTES)[f.variant % PALETTES.length];
   const high = h * 0.56;
   const front = d / 2;
   const rise = h - high;
@@ -49,6 +52,7 @@ const home: Build = (b, g, f) => {
   for (const s of [-1, 1]) b.cylinder(g, s * 0.64, 0.85, front + 0.75, 0.05, 1.5, trim);
   b.soft(g, 0, 0.1, front + 0.72, 1.7, 0.12, 0.9, "#c9b795", 0.03);
   b.soft(g, -w * 0.28, h + 0.12, -d * 0.18, 0.5, 0.9, 0.5, "#b9735a", 0.05); b.soft(g, -w * 0.28, h + 0.6, -d * 0.18, 0.62, 0.12, 0.62, "#8f5341", 0.03);
+  style?.top?.(b, g, f, h + 0.3);
   // Detector de humo en el porche y extintor junto a la puerta: casa prevenida.
   b.cylinder(g, 0.62, 0.52, front + 0.2, 0.085, 0.4, "#d9402f"); b.cylinder(g, 0.62, 0.76, front + 0.2, 0.04, 0.09, "#2b2d33");
   b.cylinder(g, -0.66, 0.36, front + 0.3, 0.16, 0.26, "#c9704a"); b.sphere(g, -0.66, 0.6, front + 0.3, 0.2, "#6f9c4e", 0.9);
@@ -186,4 +190,4 @@ export function turnOutside(parts: readonly THREE.Object3D[], time: number, dt: 
     else if (sway) o.rotation[axis ?? "z"] = Math.sin(time * (axis ? 1.6 : 0.25) + (phase ?? 0)) * sway;
   }
 }
-export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { wayfinder: buildWayfinder, ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, ...LAB_FURNITURE, ...ESTATE_FURNITURE, ...MUSIC_FURNITURE, ...BEACH_FURNITURE, ...QUARTER_FURNITURE, ...DAM_FURNITURE, metro: buildMetroGate, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };
+export const OUT_FURNITURE: Partial<Record<FurnitureKind, Build>> = { wayfinder: buildWayfinder, ...DOWNTOWN_FURNITURE, ...CITY_FURNITURE, ...LAB_FURNITURE, ...ESTATE_FURNITURE, ...MUSIC_FURNITURE, ...BEACH_FURNITURE, ...QUARTER_FURNITURE, ...DAM_FURNITURE, metro: buildMetroGate, vibe: buildVibe, home, windmill, solar, haybale, reeds, culvert, netpost, mural, market, greenhouse, compost, dish, telescope, slag, minecart, belltower };

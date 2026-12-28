@@ -1,3 +1,4 @@
+import { vibeOf } from "../src/game/sites/vibe";
 import "../src/game/sites";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
@@ -46,7 +47,9 @@ describe("un lugar sagrado", () => {
   it("no hay ni un edificio, puesto ni máquina: solo bosque y dónde sentarse a mirarlo", () => {
     const wild = new Set(["araucaria", "bigpine", "oak", "tree", "pine", "rock", "undergrowth", "flower", "log", "stump", "driftwood", "barrier", "ring", "bridge", "crossing", "stones", "reeds", "fallen", "bush", "mushroom", "water"]);
     const small = new Set(["lookout", "seat", "blanket", "telescope", "fishing", "birdhouse", "compost", "busstop", "menuboard", "bin", "signpost", "flowerbed", "paddle", "wayfinder", "extinguisher", "fence", "lamp", "post"]);
-    expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k))).toEqual([]);
+    expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k) && k !== "vibe")).toEqual([]);
+    // Lo propio de la zona, aquí, es solo piedra y madera.
+    expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^(Puma de madera|Mojón de piedras|Tronco milenario)$/.test(l))).toEqual([]);
   });
   it("el bosque es cerrado: desde cualquier sendero hay árboles grandes por todos lados", () => {
     const trees = level.furniture.filter((f) => f.kind === "araucaria" || f.kind === "bigpine" || f.kind === "oak" || f.kind === "tree" || f.kind === "pine");

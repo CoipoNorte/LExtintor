@@ -177,6 +177,7 @@ import { SnapCam } from "./snapCam";
 import { PhotoCall } from "./posing";
 import { signAlpha, ViewCam, type ViewMode } from "./viewCam";
 import { findPerches, perchAt } from "./perch";
+import { clashes, isFree, isSeated } from "./seating";
 import { Veil } from "./veil";
 import { COMPANION_GAMES, RELIC_BACK, RELIC_DONE, RELIC_INTRO, RELIC_MEET, RELIC_STOP, RELIC_TOOLS, FLORA_COSPLAY, FLORA_HELLO, FLORA_LIFE, GARDEN, GARDEN_AGAIN, GARDEN_LEFT, GARDEN_MEET, GARDEN_STOP, GARDEN_TOOLS, HALO_LORE, NEED_GUIDE, RANGER_AFTER, RANGER_AGAIN, RANGER_ASK, RANGER_HELLO, RANGER_LIFE, TIER_DONE } from "./trailLines";
 import { Gyro, Lean } from "./gyro";
@@ -5228,7 +5229,7 @@ export class GameEngine {
     if (this.meal.quick) return;
     this.rig.gear(false);
     // De frente a la cámara, un poco de lado: comer de espaldas no se ve.
-    if (!this.chasing) this.player.facing = Math.atan2(this.cameraDir.x, this.cameraDir.z) + 0.28;
+    if (!this.chasing && !this.seated) this.player.facing = Math.atan2(this.cameraDir.x, this.cameraDir.z) + 0.28;
   }
   private endMeal(done: boolean) {
     const { meal } = this;
@@ -5250,7 +5251,7 @@ export class GameEngine {
     }
     if (meal.hot && !meal.quick && Math.random() < dt * 5) this.puffs.spawn(at.x + rand(-0.05, 0.05), at.y + 0.14, at.z, rand(-0.05, 0.05), 0.35, rand(-0.05, 0.05), 0.9, 0xffffff, 0.05, 0.2, 0.35);
     if (beat === "joy" && this.server) this.server.act = "cheer";
-    if (beat === "end") { this.endMeal(true); if (this.lounge?.pose === "eat") this.endLounge(); }
+    if (beat === "end") { this.endMeal(true); if (this.lounge?.pose === "eat") { if (this.lounge.seat === null) this.endLounge(); else this.lounge.pose = "sit"; } }
   }
   /** Quien atiende un mostrador, si está a su lado. */
   private attendantOf(f: { x: number; z: number; w: number; d: number }): GameNpc | null {
@@ -5349,9 +5350,10 @@ export class GameEngine {
     lounge.time += dt;
     if (lounge.held) { player.vx = player.vz = 0; if (this.scenarioDialogue) return; lounge.held = false; }
     const { x, y } = this.readInput();
-    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.scenarioWaveActive || this.scenarioDialogue || this.duel || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180 })[lounge.pose]) { this.endLounge(); return; }
+    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.mustRise || lounge.seat === null && (!!this.scenarioDialogue || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180 })[lounge.pose])) { this.endLounge(); return; }
     player.vx = player.vz = 0;
-    if (lounge.pose === "eat" && !this.meal) { this.endLounge(); return; }
+    // Quien comió sentado sigue sentado al terminar.
+    if (lounge.pose === "eat" && !this.meal) { if (lounge.seat === null) this.endLounge(); else lounge.pose = "sit"; return; }
     if (lounge.pose !== "watch") return;
     for (const o of this.traffic?.vehicles ?? []) {
       if (lounge.seen.has(o) || Math.abs(o.x - lounge.x) > 0.8) continue;
@@ -5367,28 +5369,76 @@ export class GameEngine {
     this.hopping = far + Math.abs(rise) > 0.02 && far < 3 ? { x: player.x - x, y: -rise, z: player.z - z, t: 0 } : null;
     player.x = x; player.z = z;
   }
-  private siteLounge(pose: LoungePose, f: { kind: string; x: number; z: number; w: number; d: number; rot: number }) {
+  /** Los demás, para no sentarse, bajar ni pararse encima de nadie. */
+  private folkAround(except: GameNpc | null = null) { return this.npcs.filter((n) => n !== except); }
+  /** Sentado de verdad en cualquiera de los tres sistemas: mapas, oficina o campamento. */
+  private get seated() { return (this.lounge?.seat ?? null) !== null || !!this.office?.seated || !!this.camp?.seated; }
+  /** Hay algo que no se puede hacer sentado. */
+  private get mustRise() { return !!this.duel || !!this.snap || !!this.scenarioId && (this.scenarioWaveActive || this.fires.length > 0); }
+  /** Con quién se puede charlar sin moverse del asiento: antes quien comparte mesa que quien pasa. */
+  private neighbour(): GameNpc | null {
+    if (this.scenarioId && (this.scenarioWaveActive || this.scenarioTimedOut) || this.duel || this.fires.length) return null;
     const { player } = this;
+    let best: GameNpc | null = null, near = 2.3;
+    for (const npc of this.npcs) {
+      if (!this.scenarioId && npc.state !== "safe") continue;
+      const gap = Math.hypot(npc.x - player.x, npc.z - player.z), score = gap - (isSeated(npc) ? 0.5 : 0);
+      if (gap > 2.3 || score >= near || !clearLine(this.level.walls, player.x, player.z, npc.x, npc.z)) continue;
+      near = score; best = npc;
+    }
+    return best;
+  }
+  private talkTo(npc: GameNpc) { if (this.scenarioId) this.talkToScenarioRabbit(npc); else this.talkToRescued(npc); }
+  /** Lo que se puede hacer sin dejar el asiento: hablar con quien está al lado o levantarse. */
+  private restingChoices(rise: () => void): PromptOption[] {
+    const { player } = this, npc = this.neighbour(), sitting = this.seated, label = sitting ? "Levantarse" : "Dejarlo";
+    return [
+      ...(npc ? [{ id: npc.id, kind: "talk" as const, label: npc.name, name: npc.name.replace(/^Conejo /, ""), target: npc, npc, run: () => { if (!sitting) rise(); this.talkTo(npc); } }] : []),
+      { id: "rise", kind: "office", label, name: label, target: { x: player.x, z: player.z }, run: rise },
+    ];
+  }
+  /** Falso si no queda sitio. */
+  private siteLounge(pose: LoungePose, f: { kind: string; x: number; z: number; w: number; d: number; rot: number }): boolean {
+    const { player } = this;
+    // A la mesa se come sin levantarse.
+    if (pose === "eat" && this.lounge && this.lounge.seat !== null) { Object.assign(this.lounge, { pose, time: 0 }); return true; }
+    if (this.lounge) this.endLounge();
+    if (this.office?.playing) this.office.stop();
+    if (this.camp?.active) this.camp.finish();
     // Sentarse es donde el mueble tenga una tabla para ello, a su altura y mirando hacia su lado. Lo demás se mira de pie.
     const rests = pose === "sit" || pose === "watch" && RESTS.has(f.kind);
     let spot: { x: number; y: number; z: number; facing: number } | null = null;
     if (rests) {
       const model = new THREE.Group();
       buildFurniture(this.builder, model, { ...(f as FurnitureDef), x: 0, z: 0, rot: 0, elevation: 0 }, this.level.seed);
-      spot = findPerches(model, f.kind, f.w, f.d).map((p) => perchAt(p, f)).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0] ?? null;
+      const bodies = this.folkAround(), { kind, w, d } = f;
+      const free = findPerches(model, kind, w, d, (p) => isFree(perchAt({ ...p, y: 0, facing: 0 }, f), bodies));
+      if (!free.length && findPerches(model, kind, w, d).length) { this.callbacks.onToast("No queda sitio: está ocupado.", "info"); return false; }
+      spot = free.map((p) => perchAt(p, f)).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0] ?? null;
     }
     this.lounge = { pose, time: 0, seat: spot && spot.y + SEAT_RISE, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(this.traffic?.vehicles.filter((o) => Math.abs(o.x - f.x) < 1.5)), x: f.x };
     const front = f.d / 2 + 0.35;
     if (spot) { this.hopTo(spot.x, spot.z, spot.y + SEAT_RISE); player.facing = spot.facing; }
-    else if (pose === "stretch" && Math.max(f.w, f.d) < 3) { this.hopTo(f.x + Math.sin(f.rot) * front, f.z + Math.cos(f.rot) * front, 0); player.facing = f.rot; }
-    else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
+    else {
+      const at = { x: f.x + Math.sin(f.rot) * front, z: f.z + Math.cos(f.rot) * front };
+      if (pose === "stretch" && Math.max(f.w, f.d) < 3 && isFree(at, this.folkAround()) && !this.blocked(at.x, at.z, 0.26)) { this.hopTo(at.x, at.z, 0); player.facing = f.rot; }
+      else player.facing = Math.atan2(f.x - player.x, f.z - player.z);
+    }
     player.vx = player.vz = 0;
+    return true;
   }
   private endLounge() {
     const { lounge } = this;
     if (!lounge) return;
     this.lounge = null;
-    this.hopTo(lounge.back.x, lounge.back.z, -(lounge.seat ?? 0));
+    // Se baja donde se subió; si alguien se puso ahí, al hueco de al lado.
+    const bodies = this.folkAround();
+    let { back } = lounge;
+    if (!isFree(back, bodies)) for (let i = 0; i < 16; i++) {
+      const a = (i % 8) * Math.PI / 4, reach = i < 8 ? 0.6 : 0.95, at = { x: back.x + Math.sin(a) * reach, z: back.z + Math.cos(a) * reach };
+      if (!this.blocked(at.x, at.z, 0.3) && isFree(at, bodies) && clearLine(this.level.walls, back.x, back.z, at.x, at.z)) { back = at; break; }
+    }
+    this.hopTo(back.x, back.z, -(lounge.seat ?? 0));
     const total = [...lounge.tally.values()].reduce((a, b) => a + b, 0);
     if (total) this.callbacks.onToast(`Viste pasar ${total} ${total === 1 ? "vehículo" : "vehículos"}. Más visto: ${VEHICLES[[...lounge.tally].sort((a, b) => b[1] - a[1])[0][0] as VehicleKind].name}.`, "good");
   }
@@ -5444,9 +5494,9 @@ export class GameEngine {
       },
       scene: (scene, at) => this.scenes.play(scene, at),
       lounge: (pose, f) => {
-        if (this.lounge) { this.endLounge(); return; }
-        this.siteLounge(pose, f);
+        if (!this.siteLounge(pose, f)) return false;
         if (pose === "eat") this.startMeal(SNACK_AT[f.kind] ?? "galleta", { from: { x: f.x, y: 1, z: f.z } });
+        return true;
       },
       proofs: { has: (id) => this.proofs.found.has(id), add: (id) => { this.proofs.add(id); this.emitHud(); } },
     }, this.siteDef!.plan);
@@ -6168,8 +6218,8 @@ export class GameEngine {
       text: "", revealed: 0, page: 0, pages: this.dialoguePages.length, options: null, cursor: 0,
     };
     this.resetInput();
-    // En el mirador no hay sitio para recolocarse: cada uno se queda donde está.
-    this.talkSpot = npc && !this.camp?.perched ? this.findTalkSpot(npc) : null;
+    // En el mirador no hay sitio para recolocarse, y sentado se habla sentado: cada uno se queda donde está.
+    this.talkSpot = npc && !this.camp?.perched && !this.seated ? this.findTalkSpot(npc) : null;
     this.showDialoguePage(1);
   }
 
@@ -6179,6 +6229,7 @@ export class GameEngine {
     const from = Math.atan2(this.player.x - npc.x, this.player.z - npc.z);
     const front = Math.atan2(fx, fz);
     let hidden: { x: number; z: number } | null = null;
+    const others = this.npcs.filter((n) => n !== npc);
     // El hueco más cercano a donde ya estamos, sin tapar a quien habla ni quedar detrás.
     for (let i = 0; i < 24; i++) {
       const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12);
@@ -6187,6 +6238,8 @@ export class GameEngine {
       const x = npc.x + Math.sin(a) * 1.15;
       const z = npc.z + Math.cos(a) * 1.15;
       if (this.blocked(x, z, 0.3) || !clearLine(this.level.walls, x, z, npc.x, npc.z)) continue;
+      // Ni encima de otro, ni atravesando un mueble para llegar.
+      if (others.some((n) => clashes({ x, z }, n)) || !this.isClearPath(this.player.x, this.player.z, x, z, 0.2)) continue;
       // Mejor donde ningún muro se interponga ante la cámara.
       if (clearLine(this.level.walls, x, z, x + fx * 2.1, z + fz * 2.1)) return { x, z };
       hidden ??= { x, z };
@@ -6339,7 +6392,8 @@ export class GameEngine {
         if (this.stepAccum > 0.9) { this.stepAccum = 0; this.footstep(this.player.x, this.player.z, 0.6); }
       }
     }
-    if (actor) this.player.facing = gap > 0.35 ? Math.atan2(this.player.vx, this.player.vz) : this.talkAngle(this.player, actor);
+    // Sentado no gira el cuerpo: vuelve la cabeza.
+    if (actor && !this.seated) this.player.facing = gap > 0.35 ? Math.atan2(this.player.vx, this.player.vz) : this.talkAngle(this.player, actor);
     const tilt = Math.abs(this.pad.move.y) > 0.5 ? Math.sign(this.pad.move.y) : 0;
     if (tilt && !this.dialoguePadHeld) this.moveDialogueCursor(-tilt);
     this.dialoguePadHeld = tilt !== 0;
@@ -10188,7 +10242,9 @@ export class GameEngine {
     }
     if ((hit("y") || hit("lb")) && this.ghost) this.turnGhost(); else if ((hit("y") || hit("lb")) && !this.isNearExtinguisher()) this.cycleExtinguisher();
     if (hit("rb")) this.swapPrompt();
-    if (hit("a") || (hit("b") && this.office?.playing)) {
+    if (hit("b") && this.office?.playing) this.office.leave();
+    if (hit("b") && this.lounge && !this.lounge.held && !this.inDialogue) this.endLounge();
+    if (hit("a")) {
       this.interactQueued = true;
     }
   }
@@ -10213,6 +10269,7 @@ export class GameEngine {
       heroKind: () => heroInfo(this.heroId).kind,
       scene: (scene, at) => this.scenes.play(scene, at),
       colliders: () => this.getActiveColliders(),
+      bodies: () => this.npcs,
       hearing: (x, z, range) => this.hearing(x, z, range),
       needy: () => this.crowd?.needy() ?? [],
       rest: this.scenarioId ? () => {
@@ -10276,9 +10333,16 @@ export class GameEngine {
     this.promptTarget = null;
     this.promptOffice = null;
     this.safeTalk = null;
-    this.promptOptions = [];
+    if (office.playing && this.mustRise) { office.stop(); return; }
+    this.promptOptions = office.seated ? this.restingChoices(() => office.leave()) : [];
+    const current = this.showPrompt();
     if (this.actionCooldown === 0) {
-      if (this.interactQueued) office.leave();
+      if (this.interactQueued) {
+        this.interactQueued = false;
+        if (current?.run) { this.promptChoice = null; current.run(); this.emitHud(); } else office.leave();
+        // Se abrió la charla: el asiento espera.
+        if (this.inDialogue) return;
+      }
       else office.steer(this.cameraRight.x * input.x + this.cameraUp.x * input.y, this.cameraRight.z * input.x + this.cameraUp.z * input.y);
     } else if (Math.hypot(input.x, input.y) < 0.25) {
       // Mando suelto nada más sentarse: el siguiente empujón ya cuenta.
@@ -10434,6 +10498,7 @@ export class GameEngine {
   private updateCampLife(dt: number) {
     this.guide?.end();
     const camp = this.camp!;
+    if (camp.seated && this.mustRise) camp.finish();
     this.player.vx = this.player.vz = 0;
     this.spraying = false;
     this.nearHeat = false;
@@ -10592,6 +10657,11 @@ export class GameEngine {
       heroName: () => heroInfo(this.heroId).name,
       pal: () => this.guest ?? this.pal?.npc ?? this.buddy,
       blocked: (x, z, r) => this.blocked(x, z, r),
+      bodies: () => this.folkAround(this.guest ?? this.pal?.npc ?? this.buddy),
+      neighbour: () => {
+        const npc = this.neighbour();
+        return npc && { name: npc.name.replace(/^Conejo /, ""), talk: () => { if (this.actionCooldown === 0) { this.talkTo(npc); this.emitHud(); } } };
+      },
       fade: () => this.runFade(),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
       buildTreat: (group) => this.buildTreat(group),
@@ -11217,7 +11287,7 @@ export class GameEngine {
     this.inertia.update({ root: this.rig.root, body: this.rig.body, tail: this.rig.bones, loose: this.rig.loose }, speed, t, dt, this.ambience.bones);
     // Quien juega mira a quien le habla, o a lo que tiene a mano.
     const seen = this.dialogueNpc && this.scenarioDialogue ? this.dialogueNpc : this.promptOptions.find((o) => o.id === this.promptChoice) ?? this.promptOptions[0], view = seen && "target" in seen ? { ...seen.target, y: -0.25 } : seen ? { x: seen.x, z: seen.z } : null;
-    if (!this.gesture && !this.spraying && !this.meal) this.gaze.update(this.rig.head, this.rig.root.rotation.y, this.player, free || deed || speed > 0.5 || this.cheer > 0 ? null : view, dt, 0.8);
+    if (!this.gesture && !this.spraying && !this.meal) this.gaze.update(this.rig.head, this.rig.root.rotation.y, this.player, (free || deed) && !(this.seated && this.scenarioDialogue) || speed > 0.5 || this.cheer > 0 ? null : view, dt, 0.8);
     this.poseGesture(dt, t);
     this.poseBlooper(0, this.rig, this.player.facing);
     this.updateMeal(dt);
@@ -11429,8 +11499,11 @@ export class GameEngine {
       const calmWild = !!this.scenarioId && !this.scenarioWaveActive && !npc.role;
       const greet = calmWild && !talking && Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 2.8;
       const mark = this.cast?.marks.get(npc);
+      /** Compañía sentada en el mismo banco: habla y escucha sin levantarse. */
+      const benched = isPal && !!this.camp?.seated && this.camp.palPose() === "sit";
       if (posing !== null) { /* Mira a la cámara. */ }
       else if (mark) npc.facing = mark.facing;
+      else if (benched) { /* Mira hacia donde mira su asiento. */ }
       else if ((helper || npc === this.guest) && !talking) {
         // Su cabeza ya decide hacia dónde mira.
       } else if (this.service?.owns(npc.name) && !talking) {
@@ -11455,7 +11528,7 @@ export class GameEngine {
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
       const duty = this.service?.owns(npc.name) && (!talking || npc.y) ? this.service.act(npc.name) : npc.seat !== undefined ? "sit" as const : undefined;
-      const action = duty ? duty : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 && !this.bloop(1)?.still ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const action = duty ? duty : benched ? "sit" as const : npc === this.server?.npc && !talking ? this.server.act === "work" && this.server.age > 1.6 ? "talk" as const : this.server.act : mark ? this.flight instanceof Ending && this.flight.time > 1.3 && !this.bloop(1)?.still ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.camp?.active ? this.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.guide?.caption && this.guide.caption.revealed < this.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.player.x - npc.x, this.player.z - npc.z) < 3.4 ? this.player : null, dt);
       if (talking) { this.acting.pose(npc.rig, t, dt, this.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.player); }
@@ -12556,6 +12629,7 @@ export class GameEngine {
   private promptChoices(): PromptOption[] {
     // Con la boca llena no se habla.
     if (this.meal && !this.meal.quick) return [];
+    if (this.lounge) return this.lounge.held ? [] : this.restingChoices(() => this.endLounge());
     const { player, promptNpc } = this;
     const list: PromptOption[] = [];
     const s = this.level.stairs;
@@ -12775,7 +12849,7 @@ export class GameEngine {
         this.showPrompt();
       }
       // Subir escaleras, hablar y los muebles tienen su propia escena; lo demás, su gesto y luego el efecto.
-      if (kind === "stairs" || kind === "talk" || kind === "camp" || current.office || current.id.startsWith("home-ghost")) {
+      if (kind === "stairs" || kind === "talk" || kind === "camp" || current.office || current.id === "rise" || current.id.startsWith("home-ghost")) {
         if (kind === "talk") this.makeGesture("wave");
         // Puede haberse montado otro nivel: no seguir con datos viejos.
         current.run();

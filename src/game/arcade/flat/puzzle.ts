@@ -66,7 +66,7 @@ export class Sweets extends Flat {
   moves = 18;
   grid: number[][] = [];
   chosen: [number, number] | null = null;
-  private pause = 0;
+  private pause = 0; private t = 0; private idle = 0; private drop = new Map<number, number>(); private cheer = 0; private clue: [number, number, number, number] | null = null;
   constructor(random?: () => number) { super(random); do { this.grid = Array.from({ length: 7 }, () => Array.from({ length: 8 }, () => Math.floor(this.random() * 6))); while (this.crush()); } while (!this.hint()); this.score = 0; }
   matches(): Set<number> {
     const out = new Set<number>();
@@ -96,11 +96,15 @@ export class Sweets extends Flat {
     return null;
   }
   step(dt: number, i: FlatInput): Cue {
+    this.t += dt; this.idle += dt; this.cheer -= dt; for (const [k, v] of this.drop) if (v - dt * 5 <= 0) this.drop.delete(k); else this.drop.set(k, v - dt * 5);
+    // Quien lleva rato mirando recibe una pista: dos gemas que se saludan.
+    this.clue = this.idle > 5 ? this.clue ?? this.hint() : null;
     if ((this.pause -= dt) > 0) return null;
-    if (this.crush()) { this.pause = 0.22; return "good"; }
+    const gone = this.matches(); if (this.crush()) { this.pause = 0.3; this.idle = 0; this.cheer = 0.9; for (const k of gone) for (let y = Math.floor(k / 8); y >= 0; y--) this.drop.set(y * 8 + k % 8, Math.min(2, (this.drop.get(y * 8 + k % 8) ?? 0) + 1)); return "good"; }
     if (this.moves <= 0) { this.over = true; return "tick"; }
     if (!this.hint()) { this.grid = this.grid.map((row) => row.map(() => Math.floor(this.random() * 6))); return "tick"; }
     if (!i.tap) return null;
+    this.idle = 0; this.clue = null;
     const [x, y] = [Math.floor((i.px - 104) / 34), Math.floor((i.py - 38) / 34)];
     if (x < 0 || y < 0 || x > 7 || y > 6) return null;
     const c = this.chosen;
@@ -112,14 +116,15 @@ export class Sweets extends Flat {
     return "tick";
   }
   draw(c: Pen) {
-    box(c, 0, 0, W, H, "#d9cdea", 0); box(c, 96, 30, 288, 254, CREAM, 16);
+    box(c, 0, 0, W, H, "#d9cdea", 0); for (let k = 0; k < 16; k++) dot(c, (k * 83 + 20) % W, H + 20 - (this.t * (14 + k % 5 * 6) + k * 47) % 340, 4 + k % 4 * 2, "rgba(255,255,255,.5)"); box(c, 96, 30, 288, 254, CREAM, 16); c.save(); c.beginPath(); c.rect(96, 30, 288, 254); c.clip();
     this.grid.forEach((row, y) => row.forEach((v, x) => {
-      const [cx, cy] = [121 + x * 34, 55 + y * 34]; const on = this.chosen?.[0] === x && this.chosen[1] === y;
+      const wave = Math.max(0, Math.sin(this.t * 2.2 - (x + y) * 0.55) - 0.72) * 9, hey = this.clue && (this.clue[0] === x && this.clue[1] === y || this.clue[2] === x && this.clue[3] === y) ? Math.sin(this.t * 12) * 3 : 0;
+      const [cx, cy] = [121 + x * 34 + hey, 55 + y * 34 - (this.drop.get(y * 8 + x) ?? 0) * 26]; const on = this.chosen?.[0] === x && this.chosen[1] === y;
       if (on) box(c, cx - 17, cy - 17, 34, 34, "#f6d98a", 9);
       if (v % 3 === 0) dot(c, cx, cy, 13, SWEETS[v]); else if (v % 3 === 1) { c.save(); c.translate(cx, cy); c.rotate(Math.PI / 4); box(c, -10, -10, 20, 20, SWEETS[v], 4); c.restore(); } else box(c, cx - 12, cy - 12, 24, 24, SWEETS[v], 9);
-      dot(c, cx - 4, cy - 5, 3.4, "rgba(255,255,255,.65)");
+      dot(c, cx - 4 + wave, cy - 5 + wave, 3.4 + wave * 0.5, "rgba(255,255,255,.65)");
     }));
-    text(c, `Quedan ${this.moves}`, 48, 60, 14); text(c, `${this.score}`, 48, 92, 26); critter(c, 432, 220, 36, "#fbf7ef", "#6a4f8a", "point");
+    c.restore(); text(c, `Quedan ${this.moves}`, 48, 60, 14); text(c, `${this.score}`, 48, 92, 26); critter(c, 432, 220 - Math.abs(Math.sin(this.t * (this.cheer > 0 ? 11 : 2))) * (this.cheer > 0 ? 18 : 4), 36, "#fbf7ef", "#6a4f8a", "point");
   }
 }
 
@@ -162,27 +167,32 @@ export interface Ask { q: string; right: string; wrong: readonly string[]; note?
 /** Preguntas con cuatro respuestas: cálculo, inglés y charlas. */
 export class Quiz extends Flat {
   points = true;
+  /** Duelo de pizarra: quien compite al lado también sabe, y no espera. */
+  rival = 0; think = 0; private t = 0; private snatched = false; private opened = 0;
   readonly help: string;
   options: string[] = []; ask!: Ask; left: number; streak = 0; asked = 0;
   private hold = 0; private verdict: boolean | null = null; private chosen = "";
   /** Diapositivas que se ven antes de preguntar. */
   page = 0;
-  constructor(private deck: { title: string; color: string; help: string; time: number; next: (n: number, random: () => number) => Ask | null; slides?: ReadonlyArray<{ title: string; body: string; art?: (c: Pen) => void }> }, random?: () => number) {
+  constructor(private deck: { title: string; color: string; help: string; time: number; duel?: string; next: (n: number, random: () => number) => Ask | null; slides?: ReadonlyArray<{ title: string; body: string; art?: (c: Pen) => void }> }, random?: () => number) {
     super(random); this.help = deck.help; this.left = deck.time; this.deal();
   }
   private deal() {
     const ask = this.deck.next(this.asked, this.random);
     if (!ask) { this.over = true; return; }
-    this.ask = ask; this.options = this.mix([ask.right, ...ask.wrong].slice(0, 4)); this.verdict = null;
+    this.ask = ask; this.options = this.mix([ask.right, ...ask.wrong].slice(0, 4)); this.verdict = null; this.snatched = false; this.opened = this.t;
+    this.think = Math.max(3.4, 8 - this.asked * 0.24) * (0.8 + this.random() * 0.5);
   }
   get slides() { return this.deck.slides ?? []; }
   step(dt: number, i: FlatInput): Cue {
-    if (this.page < this.slides.length) { if (!i.tap) return null; this.page++; return "tick"; }
+    this.t += dt;
+    if (this.page < this.slides.length) { if (!i.tap) return null; this.page++; this.opened = this.t; return "tick"; }
     if (this.verdict !== null) {
       if ((this.hold -= dt) > 0) return null;
       this.asked++; this.deal(); return null;
     }
-    if ((this.left -= dt) <= 0) { this.over = true; return "bad"; }
+    if ((this.left -= dt) <= 0) { this.over = true; if (this.deck.duel) this.ending = this.score > this.rival ? `¡Le ganaste a ${this.deck.duel}!` : `${this.deck.duel} se llevó la tiza.`; return "bad"; }
+    if (this.deck.duel && (this.think -= dt) <= 0) { this.snatched = true; this.verdict = false; this.chosen = ""; this.streak = 0; this.rival += 8; this.hold = 1.1; return "bad"; }
     if (!i.tap) return null;
     const k = this.options.findIndex((_, n) => within(i.px, i.py, 40 + (n % 2) * 205, 170 + Math.floor(n / 2) * 56, 195, 48));
     if (k < 0) return null;
@@ -197,16 +207,37 @@ export class Quiz extends Flat {
     const slide = this.slides[this.page];
     if (slide) {
       box(c, 30, 18, 420, 236, "#6a4a34", 12); box(c, 38, 26, 404, 220, CREAM, 6);
-      text(c, slide.title, 240, 52, 21, "#b83a30"); lines(c, slide.body, 240, slide.art ? 108 : 146, 360, 16);
-      slide.art?.(c); text(c, `${this.page + 1} de ${this.slides.length} · Toca para seguir`, 240, 276, 13); return;
+      const told = Math.floor((this.t - this.opened) * 34); text(c, slide.title, 240, 52, 21, "#b83a30"); lines(c, slide.body.slice(0, Math.max(1, told)), 240, slide.art ? 108 : 146, 360, 16);
+      slide.art?.(c); this.room(c, told < slide.body.length ? "talk" : "wait"); text(c, `${this.page + 1} de ${this.slides.length} · Toca para seguir`, 240, 276, 13); return;
     }
     bar(c, 40, 14, 400, 12, this.left / this.deck.time, "#e8745a"); box(c, 30, 38, 420, 116, CREAM, 18);
-    text(c, this.deck.title, 240, 56, 12, "#a08a70"); lines(c, this.verdict !== null && this.ask.note ? this.ask.note : this.ask.q, 240, 104, 390, this.ask.q.length < 18 && this.verdict === null ? 34 : 17);
+    if (this.deck.duel) this.race(c); else this.room(c, this.verdict === null ? "ask" : this.verdict ? "yes" : "no");
+    text(c, this.deck.title, 240, 56, 12, "#a08a70"); lines(c, this.snatched ? `¡${this.deck.duel} respondió antes: ${this.ask.right}!` : this.verdict !== null && this.ask.note ? this.ask.note : this.ask.q, 240, 104, this.deck.duel ? 270 : 390, this.ask.q.length < 18 && this.verdict === null ? 34 : 17);
     this.options.forEach((option, n) => {
       const [x, y] = [40 + (n % 2) * 205, 170 + Math.floor(n / 2) * 56];
       const color = this.verdict === null ? "#fff8e8" : option === this.ask.right ? "#a9d48a" : option === this.chosen ? "#f0a08a" : "#efe4cc";
       box(c, x, y + 4, 195, 48, "rgba(74,59,50,.18)", 14); box(c, x, y, 195, 48, color, 14); lines(c, option, x + 97, y + 24, 180, option.length > 22 ? 12 : 17);
     });
+  }
+  /** Las dos sillas del duelo, a cada lado de la pizarra. */
+  private race(c: Pen) {
+    const { t } = this, mine = this.verdict === true, theirs = this.snatched, hop = (on: boolean, k: number) => (on ? Math.abs(Math.sin(t * 11)) * 12 : Math.abs(Math.sin(t * 2.2 + k)) * 2.5);
+    critter(c, 66, 116 - hop(mine, 0), 25, "#c3ae90", "#2f5066", "long", true); critter(c, 414, 116 - hop(theirs, 1), 25, "#c2703a", "#8a5f9a", "point");
+    text(c, String(this.score), 66, 66, 15); text(c, String(this.rival), 414, 66, 15);
+    // Sobre su cabeza se llena la idea: al completarse, contesta.
+    if (this.verdict === null) { const k = Math.max(0, Math.min(1, 1 - this.think / 8)); for (let n = 0; n < 3; n++) dot(c, 398 + n * 15, 82, 4, k > n * 0.33 ? "#e8745a" : "#e6d8bd"); }
+    if (this.streak > 1) text(c, `x${this.streak}`, 96, 84, 13, "#d9831c");
+  }
+  /** El público de las charlas: atiende, levanta la pata, celebra y se lamenta. */
+  private room(c: Pen, mood: "talk" | "wait" | "ask" | "yes" | "no") {
+    const { t } = this, low = mood === "talk" || mood === "wait";
+    if (low) { const x = 62 + Math.sin(t * 0.8) * 6; critter(c, x, 214 - (mood === "talk" ? Math.abs(Math.sin(t * 9)) * 4 : 0), 25, "#a98d6c", "#b83a30", "round", true); if (mood === "talk") for (let k = 0; k < 3; k++) dot(c, x + 30 + k * 9, 196 - k * 5, 2.5 + Math.abs(Math.sin(t * 8 + k)) * 2, "#e8745a"); }
+    for (let k = 0; k < 5; k++) {
+      const x = low ? 130 + k * 72 : 48 + k * 96, y = low ? 262 : 292, jump = mood === "yes" ? Math.abs(Math.sin(t * 9 + k)) * 9 : mood === "no" ? 0 : Math.abs(Math.sin(t * 1.7 + k * 1.3)) * 2, fur = ["#c3ae90", "#c2703a", "#a9aeb9", "#e8d3b0", "#8a6a50"][k];
+      dot(c, x - 9, y - 17 - jump, 5, fur, k % 2 ? 1.8 : 1); dot(c, x + 9, y - 17 - jump, 5, fur, k % 2 ? 1.8 : 1); dot(c, x, y - jump, 17, fur, 0.92);
+      if (mood === "ask" && Math.sin(t * 0.9 + k * 2.1) > 0.55) { box(c, x + 14, y - 26, 6, 24, fur, 3); dot(c, x + 17, y - 27, 5, CREAM); }
+      if (mood === "no" && k % 2) dot(c, x + 13, y - 14 + (t * 14 + k * 5) % 12, 3, "#8fd0ec", 1.4);
+    }
   }
 }
 export const sums = (n: number, random: () => number): Ask => {

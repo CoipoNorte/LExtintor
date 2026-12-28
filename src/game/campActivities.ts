@@ -1,3 +1,4 @@
+import { type Body as SeatBody, freeSeats, isFree } from "./seating";
 import { inMeadow } from "./campLands";
 import { CANOE } from "./interactText";
 import * as THREE from "three";
@@ -115,6 +116,10 @@ export interface CampHost {
   /** Quien acompaña, si lo hay. */
   pal: () => (Body & { name: string }) | null;
   blocked: (x: number, z: number, r: number) => boolean;
+  /** Los demás vecinos: nadie se sienta encima. */
+  bodies?: () => readonly SeatBody[];
+  /** Con quién se puede charlar sin levantarse, y hacerlo. */
+  neighbour?: () => { name: string; talk: () => void } | null;
   fade: () => void;
   ripple: (x: number, z: number, size: number) => void;
   buildTreat: (group: THREE.Group) => void;
@@ -292,6 +297,8 @@ export class CampLife {
   private derby: { left: number; me: number; them: number; next: number; over: boolean } | null = null;
   /** Mientras se charla en la torre, el diálogo manda. */
   get perched() { return this.phase === "perch"; }
+  /** Ya en el asiento, o corriéndose al de al lado. */
+  get seated() { return this.phase === "sit" || this.phase === "slide"; }
   private get ranger() { return SCENE_NAMES[this.spot?.item.id ?? ""] ?? "Guardabosques"; }
 
   /** Con el cuerpo ya animado: lo asado, a la boca entre las dos patas. */
@@ -336,9 +343,11 @@ export class CampLife {
   palPose(): "sit" | "cheer" | "dance" | "talk" | "work" | undefined {
     if (!this.phase) return undefined;
     if (this.phase === "act" && this.act) return this.act.palPose();
+    // Sentado sigue sentado aunque hable.
+    if (this.phase === "sit" || this.phase === "slide") return this.seats?.pal.y ? "sit" : undefined;
     if (this.caption && this.caption.name === this.host.pal()?.name && this.caption.revealed < this.caption.text.length) return "talk";
     if (this.joy > 0 && this.phase !== "sail") return "cheer";
-    return this.phase === "sit" || this.phase === "slide" || this.phase === "sail" ? "sit" : undefined;
+    return this.phase === "sail" ? "sit" : undefined;
   }
 
   /** Sitios al alcance en los que se puede hacer algo, del más cercano al más lejano. */
@@ -762,7 +771,12 @@ export class CampLife {
       case "fish": this.fish(dt); break;
       case "sit":
         if (Math.hypot(move.x, move.y) < 0.25) this.steady = true;
-        if (this.time > 0.6 && this.pressed) { this.standUp(); break; }
+        if (this.time > 0.6 && this.pressed) {
+          const mate = this.host.neighbour?.();
+          // El toque que abre la charla no debe quedar pulsado al volver.
+          if (mate) { this.held = this.pressed = false; mate.talk(); } else this.standUp();
+          break;
+        }
         if (this.time > 0.25 && this.steady && Math.hypot(move.x, move.y) > 0.45) { this.steer(move); break; }
         if (this.time > 3 && Math.floor(this.time / 11) !== Math.floor((this.time - dt) / 11)) { if (Math.random() < 0.45) this.nibble = 1.4; else this.say("sit"); }
         break;
@@ -1404,12 +1418,15 @@ export class CampLife {
 
   private startSit() {
     const { player } = this.host;
-    const all = this.seatsOf(this.spot!.item);
+    const all = freeSeats(this.seatsOf(this.spot!.item), this.host.bodies?.() ?? []);
+    if (!all.length) { this.finish(); this.host.tell(this.host.heroName(), "Está completo. Busco otro asiento."); return; }
     const far = (seat: Seat, x: number, z: number) => Math.hypot(seat.x - x, seat.z - z);
     // Siempre en el sitio más cercano; quien acompaña, al lado o enfrente.
     const me = [...all].sort((a, b) => far(a, player.x, player.z) - far(b, player.x, player.z))[0];
     const free = all.filter((seat) => far(seat, me.x, me.z) > 0.55).sort((a, b) => far(a, me.x, me.z) - far(b, me.x, me.z));
-    const pal = free[Math.random() < 0.6 ? 0 : free.length - 1] ?? me;
+    // Sin más asientos, la compañía se queda de pie al lado; nunca encima.
+    const side = this.beside(me.foot.x, me.foot.z, 0.9);
+    const pal = free[Math.random() < 0.6 ? 0 : free.length - 1] ?? { ...side, y: 0, facing: me.facing, foot: side };
     this.seats = { me, pal, all };
     this.steady = false;
     this.walkTo({ ...me.foot, facing: me.facing }, { ...pal.foot, facing: pal.facing }, () => { me.up = true; this.set("hop"); });
@@ -1423,10 +1440,10 @@ export class CampLife {
     const dx = (cameraDir.z * move.x - cameraDir.x * move.y) / size;
     const dz = (-cameraDir.x * move.x - cameraDir.z * move.y) / size;
     const push = Math.hypot(dx, dz);
-    const { me, pal: buddy, all } = this.seats!;
+    const { me, pal: buddy, all } = this.seats!, others = this.host.bodies?.() ?? [];
     const next = all.find((seat) => {
       const gap = Math.hypot(seat.x - me.x, seat.z - me.z);
-      if (seat === me || gap > 1 || pal() && Math.hypot(seat.x - buddy.x, seat.z - buddy.z) < 0.4) return false;
+      if (seat === me || gap > 1 || !isFree(seat, others) || pal() && Math.hypot(seat.x - buddy.x, seat.z - buddy.z) < 0.4) return false;
       return ((seat.x - me.x) * dx + (seat.z - me.z) * dz) / (gap * push) > 0.72 && Math.abs(Math.cos(seat.facing - me.facing)) > 0.9 && seat.facing === me.facing;
     });
     if (next) {
@@ -1634,7 +1651,7 @@ export class CampLife {
         };
       }
       case "watch": return { ...base, view: "binoculars", hint: this.time < 5 ? "Arrastra para mirar." : null, action: this.zoom ? "Alejar" : "Acercar", leave: "Soltar" };
-      case "sit": case "slide": return { ...base, hint: null, leave: "Levantarse" };
+      case "sit": case "slide": { const mate = this.phase === "sit" ? this.host.neighbour?.() : null; return { ...base, hint: null, action: mate ? `Hablar con ${mate.name}` : null, leave: "Levantarse" }; }
       case "sail": return { ...base, leave: this.time > 2 ? "Desembarcar" : null };
       case "walk": return { ...base, leave: this.seats?.me.up ? null : "Dejarlo" };
       default: return base;

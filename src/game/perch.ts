@@ -12,7 +12,7 @@ const FLAT: ReadonlySet<string> = new Set(["quilt", "beachspot", "blanket"]);
  * sentarse, con aire encima y sitio para las piernas. Así vale para cualquier
  * mueble, y si mañana cambia el modelo no hay que tocar números.
  */
-export function findPerches(model: THREE.Object3D, kind: string, w: number, d: number): Perch[] {
+export function findPerches(model: THREE.Object3D, kind: string, w: number, d: number, /** Puntos que no pisan a nadie. */ free: (p: { x: number; z: number }) => boolean = () => true): Perch[] {
   model.updateMatrixWorld(true);
   const parts: THREE.Object3D[] = []; model.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), flat = FLAT.has(kind), low = flat ? 0.01 : LOW;
@@ -35,6 +35,7 @@ export function findPerches(model: THREE.Object3D, kind: string, w: number, d: n
   const found: Array<Perch & { score: number }> = [];
   for (const [k, y] of top) {
     const [i, j] = k.split(",").map(Number), x = i * STEP, z = j * STEP;
+    if (!free({ x, z })) continue;
     if (![[HIPS, 0], [-HIPS, 0], [0, HIPS * 0.7], [0, -HIPS * 0.7]].every(([a, b]) => Math.abs((at(x + a, z + b) ?? -9) - y) < 0.05)) continue;
     if (!open(x, y + 0.03, z, UP, HEAD)) continue;
     if (table) { if (Math.hypot(x, z) < 0.4) continue; found.push({ x, y, z, score: 1, facing: kind === "picnic" ? (z > 0 ? Math.PI : 0) : Math.atan2(-x, -z) }); continue; }
@@ -59,7 +60,7 @@ export function findPerches(model: THREE.Object3D, kind: string, w: number, d: n
   const good = found.filter((f) => f.score > best - 0.35), seats: Perch[] = [];
   const middle = (f: Perch) => { const mates = good.filter((g) => Math.abs(g.y - f.y) < 0.05 && Math.hypot(g.x - f.x, g.z - f.z) < 0.3 && g.facing === f.facing); return { x: mates.reduce((a, g) => a + g.x, 0) / mates.length, z: mates.reduce((a, g) => a + g.z, 0) / mates.length, n: mates.length }; };
   for (const f of good.map((f) => ({ f, m: middle(f) })).sort((a, b) => b.m.n - a.m.n || Math.abs(a.f.x) - Math.abs(b.f.x))) {
-    if (seats.every((s) => Math.hypot(s.x - f.m.x, s.z - f.m.z) > 0.56)) seats.push({ x: f.m.x, y: f.f.y, z: f.m.z, facing: f.f.facing });
+    if (free(f.m) && seats.every((s) => Math.hypot(s.x - f.m.x, s.z - f.m.z) > 0.56)) seats.push({ x: f.m.x, y: f.f.y, z: f.m.z, facing: f.f.facing });
   }
   return seats;
 }

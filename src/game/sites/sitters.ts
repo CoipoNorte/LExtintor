@@ -16,16 +16,17 @@ const POOL: readonly Person[] = [
   { name: "Merlín Sopa", job: "Opina de todo, con cariño", look: look({ species: "goat", fur: "#d6d0c4", light: "#fbf7ee", mark: "#8f877a", eyes: "stern", brows: 0, outfit: "vest", cloth: "#7a5a3a", trim: "#f2d9a5" }), lines: ["En mis tiempos había un solo extintor y se llamaba balde.", "Nube Oscura me ofreció un seguro. Decía «no cubre fuego». ¡Era contra incendios!", "Muy bonito todo. Un poquito más de sal."] },
   { name: "Botita", job: "No le llegan los pies al suelo", look: look({ species: "monito", fur: "#b98f66", light: "#f6e4c8", mark: "#7a5a3c", eyes: "round", height: 0.86, girth: 0.92, outfit: "overalls", cloth: "#6fae5c", trim: "#fff6e4" }), lines: ["Mira: ¡vuelan! (Son mis pies.)", "De grande quiero ser bombero o sándwich.", "Conté los extintores. Hay más que galletas. Eso está mal."] },
 ];
+const pair = (k: number) => (w: number) => [[-w * k, 0], [w * k, 0]] as const;
 /** Por asiento: a qué altura, cuánto hacia delante y a los lados. Giros: `rot` del mueble. */
-const SEAT: Partial<Record<FurnitureKind, { y: number; ahead: number; sides?: readonly [x: number, turn: number][] }>> = {
-  diner: { y: 0.41, ahead: 0, sides: [[-0.9, Math.PI / 2], [0.9, -Math.PI / 2]] },
-  sofa: { y: 0.36, ahead: 0.08, sides: [[-0.5, 0], [0.5, 0]] }, chesterfield: { y: 0.36, ahead: 0.06 }, cineseats: { y: 0.38, ahead: 0.05, sides: [[-0.9, 0], [0.9, 0]] }, seat: { y: 0.36, ahead: 0.04 },
+const SEAT: Partial<Record<FurnitureKind, { y: number; ahead: number; /** Lado, según el ancho: siempre un asiento de verdad, con sitio al lado. */ sides?: (w: number) => readonly (readonly [x: number, turn: number])[] }>> = {
+  diner: { y: 0.41, ahead: 0, sides: (w) => [[-w * 0.4, Math.PI / 2], [w * 0.4, -Math.PI / 2]] },
+  sofa: { y: 0.36, ahead: 0.08, sides: pair(0.2) }, chesterfield: { y: 0.36, ahead: 0.06, sides: pair(0.2) }, cineseats: { y: 0.38, ahead: 0.05, sides: (w) => { const end = (Math.floor(w / 0.72) - 1) * 0.36; return [[-end, 0], [end, 0]]; } }, seat: { y: 0.36, ahead: 0.04, sides: pair(0.24) },
 };
 export function sittersOf(level: LevelDef, seed: number, most = 4): Sitter[] {
   const places = level.furniture.flatMap((f: FurnitureDef) => {
     const seat = SEAT[f.kind];
     if (!seat) return [];
-    const sides = seat.sides ?? [[0, 0] as const], [side, turn] = sides[(seed + Math.round(f.x * 3)) % sides.length < 0 ? 0 : Math.abs(seed + Math.round(f.x * 3)) % sides.length], [s, c] = [Math.sin(f.rot), Math.cos(f.rot)];
+    const sides = seat.sides?.(f.w) ?? [[0, 0] as const], [side, turn] = sides[(seed + Math.round(f.x * 3)) % sides.length < 0 ? 0 : Math.abs(seed + Math.round(f.x * 3)) % sides.length], [s, c] = [Math.sin(f.rot), Math.cos(f.rot)];
     return [{ x: f.x + side * c + seat.ahead * s, z: f.z - side * s + seat.ahead * c, y: seat.y, facing: f.rot + turn }];
   }).filter((p) => level.extinguisherStations.every((s) => Math.hypot(s.x - p.x, s.z - p.z) > 1));
   return places.slice(0, most).map((p, i) => ({ ...POOL[(seed * 2 + i) % POOL.length], ...p }));

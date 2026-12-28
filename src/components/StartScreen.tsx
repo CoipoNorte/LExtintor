@@ -164,7 +164,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
         <Mode icon={<PumpIcon className="h-7 w-7" />} tone="#f3b9a2" title="Gasolinera"
           body="Surtidores, un pueblo con encargos y un arroyo que cuidar."
           tag={record("gasolinera")} onClick={go(() => onScenario("gasolinera"))} />
-        <Mode icon={<PanIcon className="h-7 w-7" />} tone="#f2d58a" title="Cocina"
+        <Mode icon={<PanIcon className="h-7 w-7" />} tone="#f2d58a" title="Restaurante"
           body="Fogones, un mercado con vecinos, huertas y un río que cuidar."
           tag={record("cocina")} onClick={go(() => onScenario("cocina"))} />
         <Mode icon={<ServerIcon className="h-7 w-7" />} tone="#b9cdea" title="Centro de datos"

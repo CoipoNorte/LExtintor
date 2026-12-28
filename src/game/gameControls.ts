@@ -98,7 +98,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   sushi: { group: "tap", modes: TAP, how: "Toca los rellenos en el orden del pedido." },
   bento: { group: "tap", modes: TAP, how: "Llena la cajita en el orden del pedido." },
   pantry: { group: "tap", modes: TAP, how: "Toca el pasillo de cada producto." },
-  hide: { group: "tap", modes: TAP, how: "Mira quién asoma y toca su escondite." },
+  hide: { group: "look", modes: LOOK, how: "Izquierda anda, derecha mira. ¡Te vi! al ver a alguien, y corre a la base antes que él. Otro botón aguza el oído." },
   flag: { group: "move", modes: FLY, tall: true, how: "La palanca corre. Botón: carrera." },
   talk19: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },
   talk33: { group: "tap", modes: TAP, how: "Pasa las diapositivas y responde." },

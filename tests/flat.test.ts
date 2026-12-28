@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FLAT, FLAT_IDS } from "../src/game/arcade/flat";
 import type { Flat, FlatInput, Pen } from "../src/game/arcade/flat/base";
-import { Beat, Hide, Pantry, Serve } from "../src/game/arcade/flat/busy";
+import { Beat, Pantry, Serve } from "../src/game/arcade/flat/busy";
 import { Blocks, Pairs, Quiz, Sweets, Words } from "../src/game/arcade/flat/puzzle";
 import { ALBUM, DAY, FORMS, HEARTS, Life, LIFE, Pet, PET_KEY, readPet, type PetSave } from "../src/game/arcade/flat/pet";
 import { Side } from "../src/game/arcade/flat/run";
@@ -29,7 +29,6 @@ describe("juegos de pantalla plana", () => {
     const serve = new Serve("cafe", seeded(2)); expect(medal("cafe", run(serve, (t) => ({ tap: Math.round(t * 60) % 40 === 0, px: 50 + serve.order[serve.made.length] * 76, py: 260 })))).toBe(3);
     const pantry = new Pantry(seeded(3)); const shelf = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
     expect(medal("pantry", run(pantry, (t) => ({ tap: Math.round(t * 60) % 50 === 0 && !!pantry.belt[0], px: 60 + shelf[pantry.belt[0]?.good ?? 0] * 116, py: 100 })))).toBeGreaterThanOrEqual(2);
-    const hide = new Hide(seeded(4)); expect(medal("hide", run(hide, (t) => { const n = hide.spots.find((s) => !hide.found.has(s)) ?? 0; return { tap: Math.round(t * 60) % 30 === 0, px: 75 + (n % 4) * 110, py: 88 + Math.floor(n / 4) * 82 }; }))).toBe(3);
     const pairs = new Pairs(seeded(5)); let k = 0; expect(medal("pairs", run(pairs, (t) => { if (Math.round(t * 60) % 40) return {}; const a = pairs.shown.length === 1 ? pairs.cards.findIndex((v, i) => i !== pairs.shown[0] && v === pairs.cards[pairs.shown[0]]) : (k = pairs.cards.findIndex((_, i) => !pairs.done.has(i))); return { tap: true, px: 90 + (a % 6) * 60, py: 71 + Math.floor(a / 6) * 62 }; }))).toBe(3); expect(k).toBeGreaterThanOrEqual(0);
   });
   it("las sopas traen seis palabras que se encuentran y las gemas siempre tienen jugada", () => {

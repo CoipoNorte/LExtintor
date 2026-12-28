@@ -7,7 +7,7 @@ import type { SitePlan } from "./siteLife";
 import { sectorDoors, sectorGround, withShops } from "./venueLooks";
 
 /**
- * El cajón del Puelche, entre la Playa y la Cocina. Se sube río arriba: abajo la
+ * El cajón del Puelche, entre la Playa y el Restaurante. Se sube río arriba: abajo la
  * vega, a media ladera el prado y los molinos, después la central y, sobre la
  * presa, el lago. Aquí se mira a la cordillera: el norte de la pantalla es el
  * oriente, y el agua baja hacia el mar.

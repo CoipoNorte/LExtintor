@@ -37,6 +37,7 @@ import { MetroRide } from "./metro";
 import { WindowView } from "./vista";
 import { CraneRide, PerfectPour, PowderBlanket, SuitUp } from "./smelter";
 import { BayCrossing, OlympicPool, ReefDive, SeaKayak } from "./sea";
+import { HideSeek } from "./seek";
 import { StreamClean } from "./stream";
 import { CarWash, FuelStop, SpillGuard, TireSwap, UnloadDrill } from "./station";
 
@@ -47,7 +48,7 @@ export const GUIDED: readonly ArcadeId[] = ["snails", "birds", "bees"];
 export const GAS_GAMES: readonly ArcadeId[] = ["fuel", "spill", "unload", "wash", "tires"];
 /** El grande de cada mapa: da fichas, pero no hace falta para conseguir a nadie. */
 export const BIG_GAMES: readonly ArcadeId[] = ["kart", "frenzy", "maze", "forge"];
-/** Los de la Cocina: con medalla en todos se consigue a Canela. */
+/** Los del Restaurante: con medalla en todos se consigue a Canela. */
 export const KITCHEN_GAMES: readonly ArcadeId[] = ["pans", "rush", "hood", "pizza", "tray"];
 /** Los de la Fundidora: con medalla en todos se consigue a Felipe. */
 export const FOUNDRY_GAMES: readonly ArcadeId[] = ["dress", "cast", "crane", "powder"];
@@ -62,7 +63,7 @@ export const GAZED: Partial<Record<ArcadeId, readonly [number, number]>> = { vis
 /** Título que se lee en el telón mientras se monta la escena. */
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
   ...(Object.fromEntries(Object.entries(FLAT).map(([id, game]) => [id, game.name])) as Record<FlatId, string>),
-  metro: "Metro",
+  metro: "Metro", hide: "Escondidas",
   dive: "Bosque de huiros", kayak: "Travesía en kayak", crossing: "Cruce a nado", olympic: "Cien metros olímpicos",
   vista: "Desde la ventana",
   dress: "Vístete para el calor", cast: "Colada perfecta", crane: "Grúa puente", powder: "Manto de polvo",
@@ -72,5 +73,5 @@ export const ARCADE_NAMES: Record<ArcadeId, string> = {
   bow: "Galería de arco", canoe: "Carrera de canoas", snails: "Carrera de caracoles", birds: "Vuelo de pájaros", bees: "Salto de abejas",
   carrots: "Cosecha de zanahorias", ants: "Hormigas", photo: "Foto de aves", grapes: "Lluvia de uvas", chop: "¡A cortar!", stack: "Sándwich gigante", skip: "Piedras saltarinas", kite: "Volantines", piano: "Piano", coffee: "El ritual del café", cocoa: "Chocolate de olla", herbal: "Infusión del huerto", retro: "Computador retro", roulette: "Ruleta", slots: "Tragaperras", water: "Guerra de agua", matcha: "La ceremonia del matcha", tennis: "Tenis en el prado", pingpong: "Ping-pong en la bodega", falcon: "Vuela, Felipito",
 };
-const GAMES: Record<Exclude<ArcadeId, FlatId>, new (host: ArcadeHost) => Arcade> = { dive: ReefDive, kayak: SeaKayak, crossing: BayCrossing, olympic: OlympicPool, metro: MetroRide, vista: WindowView, stream: StreamClean, sort: SortOut, stars: StarDraw, dress: SuitUp, cast: PerfectPour, crane: CraneRide, powder: PowderBlanket, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, piano: PianoRecital, coffee: CoffeeBar, cocoa: CocoaBar, herbal: HerbalBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
+const GAMES: Record<Exclude<ArcadeId, FlatId>, new (host: ArcadeHost) => Arcade> = { hide: HideSeek, dive: ReefDive, kayak: SeaKayak, crossing: BayCrossing, olympic: OlympicPool, metro: MetroRide, vista: WindowView, stream: StreamClean, sort: SortOut, stars: StarDraw, dress: SuitUp, cast: PerfectPour, crane: CraneRide, powder: PowderBlanket, wires: WireTidy, breakers: RowCut, air: ColdAir, thermal: HeatWatch, forge: ForgeWork, maze: VirusMaze, frenzy: KitchenFrenzy, kart: KartRace, pans: LidDash, rush: RushHour, hood: HoodScrub, pizza: PizzaFly, tray: TrayWalk, fuel: FuelStop, spill: SpillGuard, unload: UnloadDrill, wash: CarWash, tires: TireSwap, bow: BowGallery, canoe: CanoeRace, snails: SnailRace, birds: BirdFlight, bees: BeeHop, carrots: CarrotHarvest, ants: AntWatch, photo: BirdPhoto, grapes: GrapeCatch, chop: ChopShop, stack: SandwichTower, skip: StoneSkip, kite: KiteFlight, piano: PianoRecital, coffee: CoffeeBar, cocoa: CocoaBar, herbal: HerbalBar, retro: RetroDesk, roulette: RouletteTable, slots: SlotMachine, water: WaterWar, matcha: MatchaBar, tennis: TennisMatch, pingpong: PingPong, falcon: FalconFlight };
 export const openArcade = (id: ArcadeId, host: ArcadeHost): Arcade => isFlat(id) ? new Cabinet(host, id) : new GAMES[id](host);

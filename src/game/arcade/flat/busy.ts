@@ -102,26 +102,6 @@ export class Pantry extends Flat {
   }
 }
 
-/** «Escondidas»: alguien asoma un segundo; hay que recordar dónde. */
-export class Hide extends Flat {
-  points = true; readonly help = "Cuenta hasta tres y encuentra a tus amigos.";
-  round = 1; spots: number[] = []; found = new Set<number>(); peek = 2; tries = 4; private t = 0; private shake = -1;
-  constructor(random?: () => number) { super(random); this.deal(); }
-  private deal() { this.spots = this.mix(Array.from({ length: 12 }, (_, k) => k)).slice(0, Math.min(6, 1 + this.round)); this.found.clear(); this.peek = Math.max(0.7, 2.2 - this.round * 0.18); }
-  step(dt: number, i: FlatInput): Cue {
-    this.t += dt; if (this.peek > 0) { this.peek -= dt; return null; } if (!i.tap) return null;
-    const k = Array.from({ length: 12 }, (_, n) => n).findIndex((n) => near(i.px, i.py, 75 + (n % 4) * 110, 88 + Math.floor(n / 4) * 82, 42)); if (k < 0 || this.found.has(k)) return null; this.shake = k;
-    if (!this.spots.includes(k)) { if (--this.tries <= 0) this.over = true; return "bad"; }
-    this.found.add(k); this.score += 2; if (this.found.size === this.spots.length) { this.round++; this.score += 3; if (this.round > 9) { this.over = true; return "good"; } this.deal(); } return "good";
-  }
-  draw(c: Pen) {
-    box(c, 0, 0, W, H, "#b9d98f", 0); for (let n = 0; n < 12; n++) { const [x, y] = [75 + (n % 4) * 110, 88 + Math.floor(n / 4) * 82]; const seen = this.found.has(n) || this.peek > 0.25 && this.spots.includes(n);
-      if (seen) critter(c, x, y - 28, 25, ["#c3ae90", "#c2703a", "#a9aeb9"][n % 3], ["#d9574a", "#5f7f9c", "#8a5f9a"][n % 3], (["long", "point", "round"] as const)[n % 3]);
-      const sway = this.shake === n ? Math.sin(this.t * 30) * 2 : 0; if (n % 3 === 0) { dot(c, x - 14 + sway, y + 6, 22, "#6f9a4c"); dot(c, x + 15 + sway, y + 6, 22, "#7ba352"); dot(c, x, y - 1, 20, "#8bb060"); } else if (n % 3 === 1) { box(c, x - 28, y - 14, 56, 40, "#c98a55", 5); box(c, x - 32, y - 18, 64, 10, "#a5683c", 4); } else { dot(c, x, y + 8, 30, "#9a948c", 0.72); dot(c, x - 9, y, 8, "#b5afa6", 0.6); } }
-    text(c, this.peek > 0 ? "¡Mira bien!" : `Ronda ${this.round}`, 240, 20, 20); text(c, "♥".repeat(Math.max(0, this.tries)), 14, 20, 18, "#e0402f", "left");
-  }
-}
-
 /** «Captura la bandera», entre la 19 y la 33. */
 export class FlagRun extends Flat {
   readonly help = "Trae la bandera roja a tu lado sin que te toquen. Botón: carrera.";

@@ -14,6 +14,7 @@ import { TOWER_PLAYS } from "./towerCast";
 import { MOVES, type Verb } from "./actions";
 import type { ParticlePool } from "./particles";
 import { TENT_THEMES } from "./tentLevel";
+import { type Body, freeSeats, isFree } from "./seating";
 
 /**
  * La oficina cuando ya no arde nada: los conejos vuelven a sus puestos y el
@@ -57,6 +58,8 @@ export interface OfficeHost {
   player: { x: number; z: number; facing: number };
   heroKind: () => HeroKind;
   colliders: () => Rect[];
+  /** Los demás: nadie se sienta ni se baja encima. */
+  bodies?: () => readonly Body[];
   /** Cuánto se oye algo desde donde está el jugador, de 0 a 1. */
   hearing: (x: number, z: number, range: number) => number;
   /** Salas donde hace falta un compañero: se va allí antes que a otra. */
@@ -169,6 +172,9 @@ export class OfficeLife {
     });
   }
 
+  private get bodies() { return this.host.bodies?.() ?? []; }
+  /** Sentado y quieto: se puede charlar sin levantarse. */
+  get seated() { return this.seat !== null && !this.hop && this.lift > 0.3 && this.spot?.kind !== "rest"; }
   get playing() { return this.spot !== null; }
   get caption() { return this.note && { name: this.note.name, text: this.note.text, revealed: this.note.text.length }; }
 
@@ -196,8 +202,11 @@ export class OfficeLife {
   }
 
   /** Salto corto hasta un asiento. */
+  private cameFrom: { x: number; z: number } | null = null;
   private sitOn(item: FurnitureDef, to: Spot) {
     const { player, audio } = this.host;
+    // Al cambiar de asiento se recuerda el suelo de antes, no el cojín.
+    if (this.lift === 0) this.cameFrom = { x: player.x, z: player.z };
     this.seat = item;
     this.steady = false;
     this.hop = { from: { x: player.x, z: player.z, lift: this.lift, facing: player.facing }, to, t: 0, leaving: false };
@@ -215,7 +224,11 @@ export class OfficeLife {
     if (scenes) { const n = this.seen.get(spot.kind) ?? 0; this.seen.set(spot.kind, n + 1); host.scene?.(scenes[n % scenes.length], spot.item); }
     switch (spot.kind) {
       case "chair":
-        this.sitOn(spot.item, officeSeats(spot.item, player.x, player.z)[0]);
+        {
+          const [place] = freeSeats(officeSeats(spot.item, player.x, player.z), this.bodies);
+          if (!place) { this.spot = null; this.say("Ocupado", "Aquí ya no cabe nadie más. Mejor busco otro asiento.", 3); return; }
+          this.sitOn(spot.item, place);
+        }
         this.say("Descanso", pick(SIT_THOUGHTS), 4);
         break;
       case "cook": {
@@ -246,6 +259,7 @@ export class OfficeLife {
       case "gear": this.say(host.level.layoutName, pick(GEAR_LINES[TENT_THEMES[spot.item.variant] ?? "viajero"]), 4.5); audio.sfx("thud", 0.25); break;
       case "rest": {
         const bed = bedSpot(spot.item);
+        if (!isFree(bed, this.bodies)) { this.spot = null; this.say("Ocupado", "Shhh… Aquí ya duerme alguien.", 3); return; }
         this.sitOn(spot.item, bed);
         // La manta lo tapa hasta el pecho, con el embozo blanco doblado y cayendo por los lados.
         const wide = spot.item.w + 0.04;
@@ -272,7 +286,7 @@ export class OfficeLife {
       }
       case "chess": {
         // Se piensa sentado, pero solo si hay silla: nunca en el aire.
-        const chair = this.spots.filter((s) => s.item.kind === "chair" && Math.hypot(s.x - spot.x, s.z - spot.z) < 1.7)
+        const chair = this.spots.filter((s) => s.item.kind === "chair" && Math.hypot(s.x - spot.x, s.z - spot.z) < 1.7 && isFree(officeSeats(s.item, player.x, player.z)[0], this.bodies))
           .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
         if (chair) this.sitOn(chair.item, officeSeats(chair.item, player.x, player.z)[0]);
         this.say("Ajedrez", pick(CALM_THOUGHTS), 5.5);
@@ -323,7 +337,7 @@ export class OfficeLife {
     if (this.hop || !this.steady || push < 0.45) return;
     this.steady = false;
     const { player, audio } = this.host;
-    const next = officeSeats(this.seat, player.x, player.z).find((seat) => {
+    const next = freeSeats(officeSeats(this.seat, player.x, player.z), this.bodies).find((seat) => {
       const d = Math.hypot(seat.x - player.x, seat.z - player.z);
       return d > 0.2 && d < 1.1 && ((seat.x - player.x) * dx + (seat.z - player.z) * dz) / (d * push) > 0.72;
     });
@@ -334,19 +348,22 @@ export class OfficeLife {
 
   private exitFrom(item: FurnitureDef, toward?: { x: number; z: number }) {
     const colliders = this.host.colliders();
-    const { player } = this.host;
+    const { player } = this.host, { bodies } = this;
+    const open = (at: { x: number; z: number }) => !blocksPoint(colliders, at.x, at.z, 0.3) && isFree(at, bodies);
     if (toward) for (const reach of [0.8, 0.95]) {
       const at = { x: player.x + toward.x * reach, z: player.z + toward.z * reach };
-      if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
+      if (open(at)) return at;
     }
     if (SOFAS.has(item.kind)) {
       const at = { x: player.x + Math.sin(item.rot) * 0.85, z: player.z + Math.cos(item.rot) * 0.85 };
-      if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
+      if (open(at)) return at;
     }
     for (const reach of [0.62, 0.75, 0.9]) for (const turn of [0, 0.8, -0.8, Math.PI / 2, -Math.PI / 2, Math.PI]) {
       const at = { x: item.x + Math.sin(item.rot + turn) * reach, z: item.z + Math.cos(item.rot + turn) * reach };
-      if (!blocksPoint(colliders, at.x, at.z, 0.3)) return at;
+      if (open(at)) return at;
     }
+    // Sin hueco libre se vuelve por donde se vino, nunca a la otra punta del piso.
+    if (this.cameFrom && !blocksPoint(colliders, this.cameFrom.x, this.cameFrom.z, 0.2)) return { ...this.cameFrom };
     return { x: this.host.level.playerStart.x, z: this.host.level.playerStart.z };
   }
 

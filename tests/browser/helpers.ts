@@ -55,7 +55,7 @@ export async function openMenu(page: Page) {
 }
 
 /** Salta la escena de entrada; en un equipo lento puede acabar sola antes del clic. */
-async function skipScene(page: Page) {
+export async function skipScene(page: Page) {
   const skip = button(page, "Saltar");
   await expect(skip.or(pauseButton(page)).first()).toBeVisible();
   await expect(async () => {
@@ -68,7 +68,7 @@ async function skipScene(page: Page) {
 export async function startRun(page: Page) {
   await openMenu(page);
   await button(page, "Iniciar turno").click();
-  await button(page, /^Turno normal/).click();
+  await button(page, /^Turno (nuevo|del)/).click();
   await skipScene(page);
   await expect(pauseButton(page)).toBeVisible();
   await expect.poll(async () => !!await savedRun(page)).toBe(true);

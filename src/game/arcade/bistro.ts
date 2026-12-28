@@ -5,7 +5,7 @@ import type { FurnitureDef, FurnitureKind } from "../level";
 import { dripShape, flameShape, Wisps } from "./looks";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
 
-/** Los cinco minijuegos de la Cocina: tapar sartenes, hora punta, campana, pizza y bandeja. */
+/** Los cinco minijuegos del Restaurante: tapar sartenes, hora punta, campana, pizza y bandeja. */
 const Q = Math.PI / 2;
 const DARK = "#2b2d33";
 const STEEL = "#b9c0c4";

@@ -78,6 +78,18 @@ export const SCENES: Readonly<Record<string, readonly Scene[]>> = {
   // Nube Oscura
   archive: [{ verb: "sort", thing: "page", move: "take", sound: "page" }], maquette: [{ verb: "look", thing: "cloud", move: "peek", fx: "drops", sound: "bubbles" }], screenwall: [{ verb: "type", fx: "light", thing: "page", move: "peek", sound: "click" }],
   accessgate: [{ verb: "pay", fx: "light", sound: "chime" }], chiller: [{ verb: "warm", fx: "cold", sound: "thud" }, { verb: "warm", fx: "cold", thing: "penguin", move: "peek", sound: "pop" }], genset: ENGINE,
+  // Puerto, reciclaje, garaje y juegos
+  recyclebins: [{ verb: "sort", thing: "can", move: "toss", sound: "click" }, { verb: "sort", thing: "cat", move: "peek", fx: "dust", sound: "pop" }], bale: [{ verb: "knock", thing: "can", move: "fall", fx: "dust", sound: "thud" }],
+  conveyor: [{ verb: "sort", thing: "can", move: "stroll", sound: "click" }], baler: [{ verb: "check", fx: "dust", sound: "thud" }], settler: [{ verb: "look", fx: "drops", thing: "frog", move: "peek", sound: "bubbles" }],
+  fishstall: [{ verb: "look", thing: "fish", move: "leap", fx: "drops", sound: "splash" }, { verb: "look", thing: "gull", move: "peek", sound: "pop" }], container: [{ verb: "knock", thing: "cat", move: "peek", fx: "dust", sound: "bowl" }],
+  portcrane: [{ verb: "gaze", thing: "gull", move: "orbit", sound: "thud" }], pier: [{ verb: "look", thing: "fish", move: "leap", fx: "drops", sound: "splash" }], tunedcar: [{ verb: "listen", fx: "smoke", sound: "honk" }, { verb: "wipe", fx: "light", thing: "star", move: "orbit", sound: "chime" }],
+  lantern: [{ verb: "look", fx: "light", thing: "butterfly", move: "orbit", sound: "chime" }], plushwall: [{ verb: "look", thing: "bunny", move: "peek", sound: "pop" }], clawmachine: [{ verb: "pay", thing: "duck", move: "fall", fx: "light", sound: "coin" }],
+  foodtruck: FOOD, ring: [{ verb: "warm", thing: "feather", move: "orbit", fx: "leaves", sound: "chime" }],
+  // Lo propio de cada zona (sites/vibe.ts)
+  "vibe-fundidora": [{ verb: "knock", thing: "bolt", move: "fall", fx: "sparks", sound: "bowl" }, { verb: "wipe", thing: "gear", move: "peek", fx: "dust", sound: "thud" }], "vibe-gasolinera": [{ verb: "wrench", fx: "smoke", sound: "honk" }, { verb: "check", thing: "pennant", move: "peek", fx: "dust", sound: "click" }],
+  "vibe-cocina": [{ verb: "smell", fx: "steam", thing: "tomato", move: "leap", sound: "bowl" }, { verb: "look", thing: "snack", move: "take", sound: "pop" }], "vibe-servidores": [{ verb: "wave", fx: "light", thing: "bolt", move: "orbit", sound: "chime" }, { verb: "listen", fx: "light", thing: "note", move: "orbit", sound: "click" }],
+  "vibe-playa": [{ verb: "look", thing: "crab", move: "stroll" }, { verb: "gaze", thing: "gull", move: "orbit", sound: "pop" }], "vibe-represa": [{ verb: "look", thing: "fish", move: "leap", fx: "drops", sound: "splash" }, { verb: "look", thing: "frog", move: "peek", fx: "drops", sound: "pop" }],
+  "vibe-laboratorio": [{ verb: "look", fx: "steam", sound: "bubbles" }, { verb: "look", thing: "star", move: "orbit", fx: "light", sound: "chime" }], "vibe-centro": [{ verb: "look", thing: "bird", move: "fly", sound: "pop" }, { verb: "read", thing: "page", move: "take", sound: "page" }], "vibe-reserva": [{ verb: "gaze", thing: "bird", move: "fly", fx: "leaves", sound: "chime" }],
 };
 /** Ratos con muebles de interior: el gesto ya lo pone cada uno. */
 export const INDOOR_SCENES: Readonly<Record<string, readonly Scene[]>> = {

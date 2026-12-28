@@ -19,7 +19,9 @@ async function camp(page: Page) {
 }
 
 test("la primera visita sugiere el tutorial, que se presenta volando; luego no insiste", async ({ page }) => {
-  await openMenu(page);
+  // Una visita de verdad primera: sin la marca que llevan las demás pruebas.
+  await page.addInitScript(() => { if (sessionStorage.getItem("primera")) return; sessionStorage.setItem("primera", "1"); localStorage.removeItem("raton-bombero:welcome:v1"); });
+  await page.goto("./?debug");
   await button(page, "Ir al tutorial").click();
   await expect(page.locator(".flight--tutorial")).toBeVisible();
   // El vuelo termina solo, sin tocar nada.

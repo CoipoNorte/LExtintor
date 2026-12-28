@@ -1,5 +1,5 @@
 import { type Flat } from "./base";
-import { Beat, Bridge, FlagRun, Hide, Pantry, Serve } from "./busy";
+import { Beat, Bridge, FlagRun, Pantry, Serve } from "./busy";
 import { Dig, Tides, Volley } from "./beach";
 import { Blocks, english, Pairs, Quiz, sums, Sweets, Words } from "./puzzle";
 import { Pet } from "./pet";
@@ -15,8 +15,8 @@ export const FLAT = {
   blocks: { name: "Mudanza perfecta", make: () => new Blocks(), token: "clavo", marks: [30, 90, 180] },
   sweets: { name: "Gemas de soda", make: () => new Sweets(), token: "gema", marks: [60, 90, 130] },
   pairs: { name: "Calcetines perdidos", make: () => new Pairs(), token: "burbuja", marks: [35, 62, 78] },
-  sums: { name: "Cálculo relámpago", make: () => new Quiz({ title: "¿Cuánto es?", color: "#f7e3b0", help: "Toca el resultado correcto.", time: 45, next: sums }), token: "estrella", marks: [40, 100, 170] },
-  english: { name: "English time!", make: () => new Quiz({ title: "¿Cómo se dice en inglés?", color: "#cfe3e8", help: "Toca la palabra en inglés.", time: 45, next: (n, r) => english(n, r) }), token: "estrella", marks: [40, 100, 170] },
+  sums: { name: "Cálculo relámpago", make: () => new Quiz({ title: "¿Cuánto es?", color: "#f7e3b0", help: "Contesta antes que Tito Tiza.", time: 60, duel: "Tito Tiza", next: sums }), token: "estrella", marks: [40, 100, 170] },
+  english: { name: "English time!", make: () => new Quiz({ title: "¿Cómo se dice en inglés?", color: "#cfe3e8", help: "Contesta antes que Miss Paws.", time: 60, duel: "Miss Paws", next: (n, r) => english(n, r) }), token: "estrella", marks: [40, 100, 170] },
   words: { name: "Sopa de letras", make: () => new Words(), token: "sello", marks: [30, 60, 80] },
   pet: { name: "Pudú de bolsillo", make: () => new Pet(), token: "circuito", marks: [30, 70, 120] },
   dash: { name: "Coipo saltarín", make: () => new Dash(), token: "ficha", marks: [25, 70, 150] },
@@ -34,7 +34,6 @@ export const FLAT = {
   sushi: { name: "Rollos al paso", make: () => new Serve("sushi"), token: "grulla", marks: [15, 40, 65] },
   bento: { name: "Almuerzo en cajita", make: () => new Serve("bento"), token: "grulla", marks: [15, 40, 65] },
   pantry: { name: "Despensa en orden", make: () => new Pantry(), token: "cupon", marks: [20, 50, 75] },
-  hide: { name: "Escondidas", make: () => new Hide(), token: "llave", marks: [15, 40, 70] },
   flag: { name: "Captura la bandera", make: () => new FlagRun(), token: "silbato", marks: [10, 30, 50] },
   talk19: { name: "Charla de la semana", make: () => talk(talkOfWeek("19")), token: "casco", marks: [6, 18, 30] },
   talk33: { name: "Encuentro de compañías", make: () => talk(talkOfWeek("33")), token: "silbato", marks: [6, 18, 30] },

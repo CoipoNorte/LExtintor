@@ -100,7 +100,7 @@ HEROES.push({
 });
 HEROES.push({
   id: "canela", who: "canela", outfit: "Uniforme de cocina", kind: "fox", name: "Canela", title: "Cocinera de guardia",
-  about: "Gata colocolo de bosque y fogón. Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos de la Cocina.", from: { map: "Cocina", how: "Al ganar medalla en sus cinco minijuegos." },
+  about: "Gata colocolo de bosque y fogón. Tapa sartenes con los ojos cerrados. Los abre para probar la salsa.", unlock: "Gana medalla en los cinco minijuegos del Restaurante.", from: { map: "Restaurante", how: "Al ganar medalla en sus cinco minijuegos." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Le falta una pizca de canela. A ella no." }, color: "#e8a45c",
 });
 
@@ -117,10 +117,10 @@ HEROES.push({
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Se derrite despacio. Ni una gota al arroyo." }, color: "#7f8f7a",
 });
 HEROES.push({ ...suit("canela", { id: "canela-huerto", outfit: "Ropa de huerto", title: "Cocinera de la tierra", about: "Del bancal a la olla en cuarenta pasos. Los ha contado." }),
-  key: "canela-huerto", unlock: "Recoge las sobras del valle con Cáscara, junto a la Cocina.", from: { map: "Cocina", how: "Al recoger las sobras del valle, con Cáscara." }, color: "#5f9a5c" });
+  key: "canela-huerto", unlock: "Recoge las sobras del valle con Cáscara, junto al Restaurante.", from: { map: "Restaurante", how: "Al recoger las sobras del valle, con Cáscara." }, color: "#5f9a5c" });
 HEROES.push({
   id: "pepino", who: "pepino", outfit: "Delantal de aprendiz", kind: "fox", name: "Pepino", title: "Chef bombero (en prácticas)",
-  about: "Zorrito de Darwin. Sabe hacer pan con pan y apagar un fuego sin correr. Bueno, corriendo un poco.", unlock: "Completa los seis cuidados alrededor de la Cocina y habla con Cucharón.", from: { map: "Cocina", how: "Al completar los seis cuidados de Vega del Perejil." },
+  about: "Zorrito de Darwin. Sabe hacer pan con pan y apagar un fuego sin correr. Bueno, corriendo un poco.", unlock: "Completa los seis cuidados alrededor del Restaurante y habla con Cucharón.", from: { map: "Restaurante", how: "Al completar los seis cuidados de Vega del Perejil." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "De pepino. Alguien tenía que inventarla." }, color: "#e58a45",
 });
 HEROES.push({ ...suit("tronco", { id: "tronco-campo", outfit: "Ropa de embalse", title: "Informático al aire libre", about: "Bolsillos dentro de los bolsillos. En uno hay un pez. Está bien, tiene agua." }),
