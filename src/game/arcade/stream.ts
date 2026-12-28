@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RiverWater } from "./liquid";
 import { createHero, type HeroRig } from "../hero";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
@@ -37,7 +38,7 @@ export class StreamClean extends Arcade {
   private hero: HeroRig;
   private raft = new THREE.Group();
   private foam: THREE.Mesh[] = [];
-  private water: THREE.MeshLambertMaterial;
+  private water: RiverWater;
   private readonly murk = new THREE.Color("#6f8a83");
   private readonly clear = new THREE.Color("#4fb3d6");
 
@@ -55,10 +56,10 @@ export class StreamClean extends Arcade {
       b.soft(g, 0, 2.1, -19, 15, 0.5, 2.4, "#9aa0a8", 0.06); for (const s of [-1, 1]) b.soft(g, s * 4.2, 0.9, -19, 1, 2.2, 2, "#b5b0a6", 0.06);
       b.soft(g, 0, 2.95, -17.8, 5, 0.9, 0.14, "#c9473a", 0.05); b.soft(g, 0, 2.95, -17.7, 4.7, 0.62, 0.06, "#fff3dc", 0.03);
     });
-    this.water = this.keep(new THREE.MeshLambertMaterial({ color: this.murk }));
+    this.water = this.keep(new RiverWater(this.murk, 3.4));
     const plane = this.keep(new THREE.PlaneGeometry(7.2, 46).rotateX(-Math.PI / 2));
     const river = new THREE.Mesh(plane, this.water); river.position.set(0, 0.02, -10); this.scene.add(river);
-    const white = this.keep(new THREE.MeshBasicMaterial({ color: "#eafaf6", transparent: true, opacity: 0.55, depthWrite: false }));
+    const white = this.keep(new THREE.MeshBasicMaterial({ color: "#eafaf6", transparent: true, opacity: 0.2, depthWrite: false }));
     const streak = this.keep(new THREE.PlaneGeometry(0.1, 1.3).rotateX(-Math.PI / 2));
     for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(streak, white); m.position.set(rand(-3.2, 3.2), 0.035, rand(-18, 5)); this.foam.push(m); this.scene.add(m); }
     this.bake((g) => {
@@ -118,6 +119,7 @@ export class StreamClean extends Arcade {
     this.hero.animate({ speed: 0, spraying: true, heat: this.stun > 0, cheer: this.over, blocked: false, dancing: false }, this.time, dt);
     const flow = driftSpeed(this.time);
     for (const m of this.foam) { m.position.z += flow * dt; if (m.position.z > 6) m.position.set(rand(-3.2, 3.2), 0.035, -18); }
+    this.water.run(dt, flow);
     this.water.color.lerpColors(this.murk, this.clear, clamp(this.caught / 28, 0, 1));
     this.floating = this.floating.filter((f) => this.drift(f, flow, dt));
     this.camera.position.set(this.x * 0.16, 6.4, 10.2);

@@ -1,3 +1,4 @@
+import { verbOf } from "../actions";
 import * as THREE from "three";
 import type { Builder } from "../builder";
 import { mergeSolid } from "../mergeSolid";
@@ -143,6 +144,10 @@ export class CareLife {
   }
   get complete() { return this.sets.every((s) => this.host.book.full(s)); }
   get busy() { return !!this.work; }
+  /** Lo que se está haciendo, con su gesto: regar, barrer, plantar… */
+  get doing() { return this.work ? { verb: verbOf(this.work.point.set.label), time: this.work.time, span: this.work.point.set.work } : null; }
+  /** Lo que aún necesita una mano. */
+  get open() { return this.points.filter((p) => !p.done).map((p) => ({ id: `care-${p.set.id}-${p.i}`, label: p.set.label, x: p.x, z: p.z })); }
   get pose() { return this.work ? { hold: true, dip: 0.12 + Math.sin(this.work.time * 9) * 0.07 } : null; }
   get focus() { return this.work ? { x: this.work.point.x, z: this.work.point.z } : null; }
   setsOf(name: string) { return this.sets.filter((s) => s.giver === name); }

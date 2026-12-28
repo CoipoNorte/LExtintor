@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { flameShape } from "./looks";
+import { Liquid } from "./liquid";
 import { pour } from "./pouring";
 import type { ActivityHud } from "../campActivities";
 import { createHero, type HeroRig } from "../hero";
@@ -163,7 +164,7 @@ export class PerfectPour extends SmelterGame {
   private ladle: THREE.Group;
   private mold: THREE.Group;
   private metal: THREE.Mesh;
-  private stream: THREE.Mesh;
+  private stream: Liquid;
   private zone: THREE.Mesh;
   private hero: HeroRig;
 
@@ -182,7 +183,7 @@ export class PerfectPour extends SmelterGame {
     this.zone = new THREE.Mesh(this.keep(new THREE.BoxGeometry(1.52, 1, 0.02)), this.keep(new THREE.MeshBasicMaterial({ color: "#5ff0a0", transparent: true, opacity: 0.5, depthWrite: false }))); this.mold.add(this.zone);
     this.ladle = this.bake((g) => { b.taper(g, 0, 0, 0, 0.72, 0.56, 1.1, "#4a4248", 18); b.hoop(g, 0, 0.5, 0, 0.72, 0.07, "#2f2a2c").rotation.x = Q; b.cylinder(g, 0, 0.46, 0, 0.62, 0.06, "#ffb03a"); b.taper(g, 0.74, 0.42, 0, 0.16, 0.1, 0.4, "#4a4248", 8).rotation.z = -1; for (const s of [-1, 1]) b.cylinder(g, 0, 0.05, s * 0.76, 0.09, 0.2, "#e0b63f").rotation.x = Q; });
     this.ladle.position.set(-1.05, 3.35, 0.2);
-    this.stream = new THREE.Mesh(this.keep(new THREE.CylinderGeometry(0.5, 0.42, 1, 10)), this.keep(new THREE.MeshBasicMaterial({ color: "#ffd35a" }))); this.scene.add(this.stream);
+    this.stream = this.keep(new Liquid({ color: "#ffb52e", hot: true })); this.scene.add(this.stream.group);
     const glow = new THREE.PointLight(0xff8a3a, 16, 10, 1.5); glow.position.set(0, 2.4, 2); this.scene.add(glow);
     this.hero = this.actor(-3, 0.9, 1);
     this.camera.position.set(0, 3.1, 7.8); this.camera.lookAt(0, 2, 0);
@@ -213,9 +214,9 @@ export class PerfectPour extends SmelterGame {
     this.metal.scale.y = high; this.metal.position.set(0, 0.34 + high / 2, 0.08);
     (this.metal.material as THREE.MeshBasicMaterial).color.set(this.phase === "out" ? "#d9581f" : "#ff9a2e");
     const low = 0.96 + high;
-    pour({ vessel: this.ladle, lip: LADLE, stream: this.stream, to: { x: 0, z: 0.2 }, surface: low, high: 3.3, tilt: -0.1 - this.flow * 0.75, flow: this.phase === "pour" ? this.flow : 0, wide: 0.1 + this.flow * 0.16, mouth: 0.4 }, dt, true);
-    if (this.stream.visible && Math.random() < dt * 26) this.burst(0, low + 0.05, 0.5, ["#ffd35a", "#ff8a2a"], 1, 1.7, 0.035);
-    if (this.stream.visible && Math.random() < dt * 5) host.nature("gust", 0.12);
+    pour({ vessel: this.ladle, lip: LADLE, stream: this.stream, to: { x: 0, z: 0.2 }, surface: low, high: 3.3, tilt: -0.1 - this.flow * 0.75, flow: this.phase === "pour" ? this.flow : 0, wide: 0.06 + this.flow * 0.09, mouth: 0.4 }, dt, true);
+    if (this.stream.landing && Math.random() < dt * 26) this.burst(0, low + 0.05, 0.5, ["#ffd35a", "#ff8a2a"], 1, 1.7, 0.035);
+    if (this.stream.landing && Math.random() < dt * 5) host.nature("gust", 0.12);
   }
   private score() {
     const won = pourPoints(this.level, this.goal);

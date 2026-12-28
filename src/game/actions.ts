@@ -8,7 +8,7 @@ import type { Builder } from "./builder";
  * dice qué acción es y cuánto lleva.
  */
 export type Verb = "wave" | "open" | "knock" | "pick" | "plant" | "water" | "wipe" | "sweep" | "wrench" | "read" | "check" | "look" | "gaze" | "listen" | "photo" | "type" | "pay"
-  | "stir" | "sort" | "cover" | "pull" | "dig" | "lever" | "spin" | "lift" | "warm" | "wash" | "piano" | "pour" | "climb" | "smell" | "dress" | "use";
+  | "stir" | "sort" | "cover" | "pull" | "dig" | "lever" | "spin" | "lift" | "warm" | "wash" | "piano" | "pour" | "climb" | "smell" | "dress" | "ready" | "use";
 
 type PropId = "sapling" | "can" | "cloth" | "broom" | "wrench" | "book" | "clipboard" | "camera" | "coin" | "spoon" | "lid" | "shovel" | "dumbbell" | "cup" | "bag";
 interface Move {
@@ -28,15 +28,18 @@ export const MOVES: Record<Verb, Move> = {
   type: { span: 1.1, hit: 0.3 }, pay: { span: 0.95, hit: 0.46, prop: "coin", fx: ["spark", 0.42] }, stir: { span: 1.6, hit: 0.25, prop: "spoon", fx: ["steam", 0.16] },
   sort: { span: 1.4, hit: 0.3 }, cover: { span: 1.05, hit: 0.5, prop: "lid" }, pull: { span: 0.95, hit: 0.55 }, dig: { span: 1.5, hit: 0.34, prop: "shovel", fx: ["dust", 0.36] },
   lever: { span: 0.95, hit: 0.5 }, spin: { span: 1.3, hit: 0.36 }, lift: { span: 1.8, hit: 0.3, prop: "dumbbell" }, warm: { span: 2, hit: 0.2 }, wash: { span: 1.5, hit: 0.3, fx: ["drops", 0.07] },
+  ready: { span: 1.05, hit: 0.64, fx: ["spark", 0.2] },
   piano: { span: 1.6, hit: 0.2 }, pour: { span: 1.2, hit: 0.35, prop: "cup" }, climb: { span: 0.9, hit: 0.4 }, smell: { span: 1.3, hit: 0.3 }, dress: { span: 1.4, hit: 0.4 }, use: { span: 0.8, hit: 0.4 },
 };
 
 /** De lo que dice el botón, a lo que hace el cuerpo. Gana la primera que encaje. */
 const WORDS: ReadonlyArray<readonly [Verb, RegExp]> = [
+  // Todo minijuego arranca igual: se agacha, toma impulso y salta con las patas arriba.
+  ["ready", /^(jugar |practicar|volar |correr |travesía|cruce a|vuelta a|cien metros|rescatar patitos|hacer que |hacer «)/],
   // Primero lo que otra palabra de la frase confundiría.
   ["lever", /^(cortar|parar) |detener|bajar el interruptor|apagar el motor|emergencia/], ["wave", /pedir que/], ["pour", /con agua/], ["sweep", /aspirar|destapar la ventilación/], ["pull", /acordonar|^atar |^conectar/], ["pick", /despejar (la salida|el paso)|colgar|alejar/],
   ["plant", /plantar/], ["water", /regar/], ["listen", /escuchar|oreja/], ["photo", /foto|cámara térmica/], ["piano", /piano|notas/], ["knock", /timbre|llamar a|campanilla|tocar la puerta/],
-  ["wave", /saludar|hablar|charlar|fantasma/], ["cover", /tapar|proteger|nido|barrera/], ["dress", /ponerte|vestir|protección/], ["dig", /arena|cavar|escoria|polvo d/],
+  ["pour", /mojar|enfriar/], ["pick", /^despejar (la|el) (escalera|extintor|salida)|^poner |elegir una|bocado|comer/], ["wave", /saludar|hablar|charlar|fantasma|marcar distancia|presidir/], ["smell", /tocar (la corteza|el oro)/], ["cover", /tapar|proteger|nido|barrera/], ["dress", /ponerte|vestir|protección/], ["dig", /arena|cavar|escoria|polvo d/],
   ["wrench", /ajustar|decorar|arreglar|válvula|llave|^cerrar|bomba|cambiar ruedas|armar|montar|levantar la casita/], ["pull", /desenchuf|desconect|cable|aislar|sacar la red|interruptor/],
   ["wipe", /limpiar|secar|lavar coches|despejar vaho/], ["wash", /lavarse|ducha/], ["sweep", /barrer|maleza|pasto seco|hojas/], ["sort", /separar|ordenar|repartir|entre los papeles|caja de mudanza|archivador|fardo/],
   ["pay", /comprar|pedir|tarjeta|bus a|jugo|bebida/], ["type", /computador|correo|monitor|pantalla|mando/], ["check", /revisar|repasar|contar|probar la|prueba|desafío/], ["read", /leer|hojear|manual|libro|ficha|menú/],
@@ -109,6 +112,8 @@ export function stance(verb: Verb, k: number, t: number): Stance {
     case "pour": { const tip = step(k, 0.25, 0.6); return { ...still, r: [-0.35, 0.1], l: [-1.5 + S(t * 3) * 0.04, 0], lean: 0.12 + tip * 0.08, prop: [tip * 1.7, 0, 0] }; }
     case "climb": return { ...still, r: [-1.9 + S(t * 9) * 0.6, 0], l: [-1.9 - S(t * 9) * 0.6, 0], lean: 0.1, hop: Math.abs(S(t * 9)) * 0.05 };
     // Se acerca, aspira y se estira contento.
+    // Se encoge, salta y cae firme: «¡vamos!».
+    case "ready": { const load = step(k, 0, 0.32) * (1 - step(k, 0.36, 0.5)), up = step(k, 0.36, 0.62) * (1 - step(k, 0.72, 0.96)); return { ...still, r: [-0.2 + load * 0.75 - up * 2.5, 0.12 + up * 0.28], l: [-0.2 + load * 0.75 - up * 2.5, 0.12 + up * 0.28], lean: load * 0.34 - up * 0.1, dip: load * 0.13, hop: up * 0.17, tilt: up * S(t * 16) * 0.04 }; }
     case "smell": { const air = step(k, 0.3, 0.6); return { ...still, r: [-0.5, 0.05], l: [-0.95, -0.12], lean: 0.4 - air * 0.45, hop: air * (1 - step(k, 0.7, 1)) * 0.03, tilt: air * 0.05 }; }
     // Mangas, casco y un tirón para que ajuste.
     case "dress": { const hat = step(k, 0.35, 0.6); return { ...still, r: [-1 - hat * 1.55, -0.15], l: [-1 - hat * 1.55, -0.15], lean: 0.08 - hat * 0.08, tilt: S(t * 9) * 0.05 * (1 - hat), dip: Math.max(0, S(k * 9.4 - 6)) * 0.04 }; }

@@ -32,11 +32,23 @@ Vara de medir: el Forestal. Cada nivel debe igualarlo y superarlo.
 - [x] (0.104) Piscina olímpica en el Gimnasio: «Cien metros olímpicos», con salida, viraje y cinco rivales.
 - [x] (0.104) Expediciones en las diez zonas, con quien dirige la brigada: excavación, jardín, búsqueda, recolección y ronda de brasas (en el Forestal, las tres últimas: excavar y plantar ya son de Flora).
 - [ ] (0.104) Jugar a mano lo del agua y las expediciones, en celular y iPad: solo probado con robots y láminas. Ajustar tiempos, dificultad y sonidos.
-- [ ] (28-12-2026) Juego guiado con sutileza hacia el cuidado del medioambiente, la prevención y las acciones: señales propias por tipo de actividad, vecinos que invitan y una sola sugerencia a la vez.
-- [ ] (28-12-2026) Que se reconozcan los minijuegos a simple vista.
-- [ ] (28-12-2026) Que todas las interacciones tengan buenas animaciones: revisar una por una y completar las que falten.
+- [x] (0.106) Juego guiado con sutileza hacia el cuidado del medioambiente, la prevención y las acciones: señales propias por tipo de actividad, vecinos que invitan y una sola sugerencia a la vez.
+- [x] (0.106) Los minijuegos se reconocen: insignia de estrella morada y un mismo gesto de arranque.
+- [ ] (0.106: cuidados y expediciones con su gesto y herramienta, y ya casi ninguna acción usa el genérico; falta mirarlas jugando y ver encargos, despensa y remates de los minijuegos) Que todas las interacciones tengan buenas animaciones.
 - [x] (0.105) Flora nativa liviana: el Forestal pasa de 7,1 a 3,1 millones de triángulos en el mapa y el Laboratorio, de 4,0 a 1,8.
 - [ ] Seguir aligerando y medir de nuevo por imagen (0.104 en modo celular: Forestal 1,58 millones, Laboratorio 1,0, Centro 0,59, Playa 0,19), y probar en un celular de verdad.
+- [ ] (28-12-2026) Cuidar los detalles de cada animación: los líquidos se veían sólidos (hecho en la 0.106 en té, café, chocolate, matcha y colada, y en los ríos del arroyo y la canoa). Repasar paso a paso el resto de los minijuegos buscando fallos parecidos.
+- [ ] (28-12-2026; 0.106: el Forestal carga en 8,6 s donde tardaba 19,5 y dibuja la mitad de triángulos) Mejorar todos los aspectos del juego y la optimización: medir por mapa en modo celular (carga, dibujos, triángulos), atacar lo más caro y volver a medir.
+- [ ] (28-12-2026) Más minijuegos originales y versiones propias de otros juegos (tiradores, arenas por equipos, supervivencia…): revisar cuáles hay y sumar los que falten.
+- [ ] (28-12-2026) Minijuegos de cuidado del medioambiente y de reciclaje.
+- [ ] (28-12-2026) Fundidora: planta de reciclaje, como edificio aparte.
+- [ ] (28-12-2026) Hidroeléctrica (represa): planta de procesamiento de agua.
+- [ ] (28-12-2026) Playa: caleta de pescadores y puerto.
+- [ ] (28-12-2026) Gasolinera: estacionamiento donde se junta gente con autos modificados.
+- [ ] (28-12-2026) Centro de datos: cibercafé de estilo chino y una tienda de regalitos estilo Miniso, con marca propia.
+- [ ] (28-12-2026) Restaurante: más locales de comida alternativa, food trucks y otros elementos.
+- [ ] (28-12-2026) Centro: hacerlo más grande, con más edificios y locales.
+- [ ] (28-12-2026) Al terminar todo lo anterior: actualizar el mapa en imagen (PNG).
 - [ ] Más variedad de actividades.
 - [x] (0.101: 28 personajes) Buena cantidad de personajes nuevos en todos los niveles.
 - [x] (0.101: 22 trajes) Buena cantidad de trajes por desbloquear, en todos los niveles.

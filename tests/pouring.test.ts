@@ -20,21 +20,32 @@ it("lo que se vierte sale del pico y cae dentro, desde el primer instante hasta 
       game.step = game.steps.findIndex((s: Loose) => s.id === name); game.value = game.clock = game.rest = 0;
       let seen = 0;
       const drops: Array<[number, number]> = [];
-      while (game.rest <= 0 && game.now === name && drops.length < 900) {
+      let frames = 0;
+      while (game.rest <= 0 && game.now === name && drops.length < 900 && frames++ < 2000) {
         game.input.held = true; game.update(1 / 60);
-        const s = game.stream as THREE.Mesh;
-        drops.push([s.position.x, s.position.z]);
-        if (!s.visible) continue;
+        if (!game.stream.flowing) continue;
+        drops.push([0, 0]);
+        // El hilo es una malla de anillos: el primero sale del pico y el último es la punta que cae.
+        const mesh = game.stream.jet as THREE.Mesh, p = mesh.geometry.attributes.position, sides = 10, rings = p.count / sides;
+        const ring = (n: number) => { const c = new THREE.Vector3(); for (let k = 0; k < sides; k++) c.add(new THREE.Vector3().fromBufferAttribute(p, n * sides + k)); return c.divideScalar(sides); };
+        const top = new THREE.Vector3(...lip).applyEuler(game[vessel].rotation).add(game[vessel].position), from = ring(0), end = ring(rings - 1);
+        for (let n = 1; n < rings; n++) expect(ring(n).y, `${id}: siempre hacia abajo`).toBeLessThan(ring(n - 1).y + 1e-6);
+        if (!game.stream.landing || game.stream.tail > 0) continue;
         seen++;
-        const top = new THREE.Vector3(...lip).applyEuler(game[vessel].rotation).add(game[vessel].position);
-        expect(Math.hypot(top.x - s.position.x, top.z - s.position.z), `${id}: el chorro nace en el pico`).toBeLessThan(0.02);
-        expect(Math.abs(top.y - (s.position.y + s.scale.y / 2)), `${id}: a su altura`).toBeLessThan(0.02);
-        const x = Number.isNaN(cx) ? game.table.x : cx;
-        if (id !== "coffee") expect(Math.hypot(s.position.x - x, s.position.z - cz), `${id}: cae dentro`).toBeLessThan(mouth);
-        else expect(Math.abs(s.position.z), id).toBeLessThan(mouth);
+        expect(from.distanceTo(top), `${id}: el chorro nace en el pico`).toBeLessThan(0.02);
+        expect(Math.abs(end.y - game.stream.surface), `${id}: llega al líquido`).toBeLessThan(0.02);
+        const x = Number.isNaN(cx) ? id === "coffee" ? 0.6 : game.table.x : cx;
+        expect(Math.hypot(end.x - x, end.z - cz), `${id}: cae dentro`).toBeLessThan(mouth);
       }
       expect(seen, `${id} ${name}: se ve caer`).toBeGreaterThan(60);
     }
+    // Al soltar no desaparece: se corta arriba y lo que iba en el aire termina de caer.
+    game.step = game.steps.findIndex((s: Loose) => s.id === steps.at(-1)); game.value = game.clock = game.rest = 0; game.over = false;
+    for (let k = 0; k < 90; k++) { game.input.held = true; game.update(1 / 60); }
+    game.input.held = false; game.update(1 / 60); game.update(1 / 60);
+    expect(game.stream.flowing, `${id}: aún cae`).toBe(true);
+    for (let k = 0; k < 90; k++) game.update(1 / 60);
+    expect(game.stream.flowing, `${id}: ya cayó`).toBe(false);
     game.dispose();
   }
 });

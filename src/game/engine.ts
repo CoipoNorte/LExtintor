@@ -160,6 +160,7 @@ import { ROOF } from "./arcade/vista";
 import { gateFront } from "./sites/metroGate";
 import { Coast, shoreAt } from "./coast";
 import { openWater, WaterPlay } from "./waterPlay";
+import { Nudge, type Invite } from "./nudge";
 import { Expedition, ExpeditionBook, TREK_SUITS, TREK_ZONES, TREKS, trekHow, trekLabel, type TrekKind } from "./expeditions";
 import { ARCADE_NAMES, SEA_GAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
@@ -1193,6 +1194,8 @@ export class GameEngine {
       powerPreference: "high-performance",
       stencil: false,
     });
+    // Revisar cada programa de dibujo obliga a esperar a la tarjeta: se activa a mano al tocar un programa.
+    this.renderer.debug.checkShaderErrors = false;
     this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this.mobile ? 2 : 2);
     this.pixelRatio = Math.min(this.maxPixelRatio, this.mobile ? 1.6 : 1.75);
     this.renderer.setPixelRatio(this.pixelRatio);
@@ -1399,7 +1402,7 @@ export class GameEngine {
     if (this.delivery?.phase === "stay" && !this.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.scenarioWaveActive && this.care?.task;
     if (task && this.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.careBook.count(task)} de ${task.spots.length}.`;
-    return this.scenarioId ? this.bathing?.tracker ?? (this.scenarioWaveActive ? null : this.trek?.tracker) ?? this.field.tracker ?? this.errands.tracker ?? this.squad.tracker(this.scenarioId) ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) : null;
+    return this.scenarioId ? this.bathing?.tracker ?? (this.scenarioWaveActive ? null : this.trek?.tracker) ?? this.field.tracker ?? this.errands.tracker ?? this.squad.tracker(this.scenarioId) ?? (this.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.quests.beacon ? "Sigue la señal verde de tu encargo." : null) ?? this.nudge?.line ?? null : null;
   }
   /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
   private keyFolk(): KeyFolk[] {
@@ -1481,6 +1484,7 @@ export class GameEngine {
     if (this.bathing?.active) { this.rig.gear(true); this.rig.root.rotation.x = 0; }
     this.bathing?.dispose(); this.bathing = null;
     this.trek?.dispose(); this.trek = null;
+    this.nudge?.dispose(); this.nudge = null;
     this.care = this.buddy = null;
     this.cast = null;
     this.spinners = [];
@@ -1860,6 +1864,7 @@ export class GameEngine {
       this.levelGroup.traverse((o) => { if (o.userData.spin || o.userData.sway) this.spinners.push(o); });
       this.traffic = this.createTraffic();
     }
+    if (scenario) this.nudge = this.createNudge();
     this.spawnNpcs();
     if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.camp = this.createCampLife();
     if (scenario && (place !== "site" || level.outside)) this.larder.attach({
@@ -4672,6 +4677,34 @@ export class GameEngine {
       end: (kind, medal, text) => this.endTrek(kind, medal, text),
     });
   }
+  // ------------------------------------------------------------ guía sutil
+  private nudge: Nudge | null = null;
+  private createNudge(): Nudge {
+    return new Nudge({
+      player: this.player, world: this.levelGroup,
+      invites: () => this.invites(),
+      free: () => !this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0 && !this.inDialogue && !this.duel && !this.arcade && !this.flight && !this.camp?.firstPerson && !this.snap && !this.lounge && !this.meal && !this.leap && !this.shut
+        && !this.trek?.kind && !this.bathing?.tracker && !this.quests.tracker && !this.larder.busy && !this.care?.busy && !this.care?.task && !this.camp?.active,
+      say: (text) => {
+        // Lo dice quien esté cerca, mirando a quien juega; si no hay nadie, se piensa en voz alta.
+        const { player } = this, near = this.npcs.filter((n) => n.name && Math.hypot(n.x - player.x, n.z - player.z) < 6).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
+        if (near) near.facing = Math.atan2(player.x - near.x, player.z - near.z);
+        const name = near?.name ?? heroInfo(this.heroId).name;
+        if (this.camp) this.camp.comment(name, text); else this.callbacks.onToast(text, "info");
+      },
+      glow: (x, z, size, alpha) => this.fx.glow(x, 0.09, z, size, alpha, true),
+    });
+  }
+  /** Todo lo que ahora mismo se puede hacer aquí, con su tema. */
+  private invites(): Invite[] {
+    const { level } = this, out: Invite[] = [], low = (text: string) => text[0].toLowerCase() + text.slice(1);
+    for (const c of this.care?.open ?? []) out.push({ id: c.id, theme: "ambiente", what: low(c.label), x: c.x, z: c.z });
+    for (const h of this.site?.hazards ?? []) out.push({ id: `risk-${h.id}`, theme: "prevencion", what: low(h.label), x: h.x, z: h.z, signed: true });
+    for (const s of level.flora ?? []) if (!this.floraBook.seen.has(s.id)) out.push({ id: `flora-${s.id}`, theme: "ambiente", what: `conocer una planta nativa: ${floraKind(s.id).name.toLowerCase()}`, x: s.x, z: s.z });
+    for (const f of level.furniture) { const play = playOf(f); if (play) out.push({ id: `play-${play.game}-${f.id}`, theme: "juego", what: low(play.label), x: f.x, z: f.z }); }
+    for (const n of this.npcs) if (n.id === "brigada") out.push({ id: `talk-${n.id}`, theme: "gente", what: `hablar con ${n.name}`, x: n.x, z: n.z });
+    return out;
+  }
   // ------------------------------------------------------------ expediciones
   private readonly trekBook = new ExpeditionBook();
   private trek: Expedition | null = null;
@@ -5124,16 +5157,18 @@ export class GameEngine {
     if (gap < 1.7 && pull > 0.002) { const x = player.x + dx / gap * pull, z = player.z + dz / gap * pull; if (!blocksPoint(this.getActiveColliders(), x, z, 0.3)) { player.x = x; player.z = z; } }
     if ((winding.left -= dt) > 0) return;
     this.winding = null;
+    // El instante del contacto se nota: un destello donde llega la pata.
+    for (let i = 0; i < 3; i++) this.workFx("spark", player.x, player.z, player.facing);
     winding.run();
     this.emitHud();
   }
   private poseGesture(dt: number, t: number) {
     const { gesture, rig } = this;
-    const busy = this.spraying || !!this.meal && !this.meal.quick || !!this.lounge || !!this.leap || !!this.quests.pose || !!this.care?.pose;
+    const work = this.care?.doing ?? this.trek?.doing ?? null, busy = this.spraying || !!this.meal && !this.meal.quick || !!this.lounge || !!this.leap || !!this.quests.pose || !!work;
     // Con un mueble, la acción dura lo que dure el rato; suelta, lo que pide el gesto.
     const long = this.office?.doing ?? null;
     if (gesture && ((gesture.time += dt) >= gesture.span || busy)) this.gesture = null;
-    const now = this.gesture ?? (busy ? null : long);
+    const now = work ?? this.gesture ?? (busy ? null : long);
     if (!now) { this.actor?.rest(); return; }
     this.actor ??= new ActionPlayer(this.builder);
     const effect = this.actor.pose(rig, now.verb, now.time, now.span, t, dt);
@@ -10959,7 +10994,7 @@ export class GameEngine {
     /** Sin fuego cerca se pueden llevar cosas en las patas. */
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
-    const chore = this.quests.pose ?? this.larder.pose ?? this.care?.pose ?? this.trek?.pose;
+    const chore = this.quests.pose ?? this.larder.pose;
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
     if (this.snap) this.rig.marker.visible = false;
@@ -11268,6 +11303,7 @@ export class GameEngine {
     if (running) this.bathing?.update(dt);
     if (running && !this.scenarioWaveActive) this.trek?.update(dt);
     this.trek?.draw(t);
+    if (this.nudge) { this.nudge.on = bindings.guide; if (running) this.nudge.update(dt); this.nudge.draw(t, dt); }
     this.bathing?.draw(dt, t);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
     if (running) this.field.update(dt, calmHands);
@@ -12543,6 +12579,7 @@ export class GameEngine {
     if (current?.run && current.id !== "extinguisher" && this.interactQueued && (this.actionCooldown === 0 || kind === "stairs")) {
       this.interactQueued = false;
       this.promptChoice = null;
+      this.nudge?.did(kind === "talk" ? "talk" : current.id);
       if (kind === "camp" || kind === "office") {
         this.promptOptions = [];
         this.showPrompt();

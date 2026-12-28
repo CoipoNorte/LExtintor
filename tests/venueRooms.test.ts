@@ -3,7 +3,7 @@ import { blocksPoint } from "../src/game/geometry";
 import { levelColliders } from "../src/game/level";
 import { NavGrid } from "../src/game/navgrid";
 import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
+import { getScenario, type ScenarioId } from "../src/game/scenarios";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { LOOKS, SECTORS } from "../src/game/sites/venueLooks";
 import { LAYOUTS } from "../src/game/sites/venueRooms";
@@ -19,7 +19,11 @@ it.each(Object.keys(LAYOUTS))("%s: nada choca y se llega a todo", (wing) => {
   const reach = (n: string, x: number, z: number, max: number) => { const at = nav.nearestFree(x, z); if (!at || Math.hypot(at.x - x, at.z - z) > max || !nav.path(level.playerStart, at)) bad.push(`no se llega: ${n} (${x}, ${z})`); };
   for (const s of level.npcSpots) reach("visita", s.x, s.z, 0.5);
   for (const s of level.extinguisherStations) reach("extintor", s.x, s.z, 0.9);
+  for (const s of level.extinguisherStations) if (blocksPoint(solids, s.x, s.z, 0.3)) bad.push(`extintor tapado (${s.x}, ${s.z})`);
   for (const s of room.folk) reach("persona", s.x, s.z, 0.9);
+  // Quien atiende la zona y las visitas se paran en suelo libre, no dentro de un mueble.
+  const crew = getScenario(zone)!.center.rabbits.map((r, i) => ({ x: room.crew?.[i][0] ?? r.x, z: room.crew?.[i][1] ?? r.z }));
+  for (const s of [...crew, ...room.folk, ...level.npcSpots]) if (blocksPoint(solids, s.x, s.z, 0.3)) bad.push(`persona metida en algo (${s.x}, ${s.z}): ${level.furniture.filter((f) => f.h > 0.12 && Math.hypot(f.x - s.x, f.z - s.z) < 1.6).map((f) => `${f.kind} ${f.x.toFixed(1)}, ${f.z.toFixed(1)}`).join("; ")}`);
   for (const s of room.plan.hazards) reach("riesgo", s.x, s.z, 0.5);
   for (const s of level.doors ?? []) reach("puerta", s.x, s.z, 0.8);
   for (const f of level.furniture.filter((f) => f.play)) reach(`juego ${f.kind}`, f.x, f.z, Math.max(...size(f)) / 2 + 0.8);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Liquid, wet } from "./liquid";
 import { pour } from "./pouring";
 import { BrewBar, backdrop, burner, cup, jar, saucer, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
@@ -28,6 +29,8 @@ const TOOLS: readonly ArtTool[] = [
 /** Punta del cuello de cisne. */
 const SPOUT = new THREE.Vector3(1.08, 0.4, 0);
 const AT = { mill: -5, fire: -2.3, drip: 0.6, jug: 3.1, cup: 5.4 };
+/** Boca de abajo del filtro. */
+const DRIP = new THREE.Vector3(AT.drip, 0.8, 0), STILL = { x: 0, z: 0 };
 
 export class CoffeeBar extends BrewBar {
   readonly id = "coffee" as const;
@@ -39,7 +42,9 @@ export class CoffeeBar extends BrewBar {
   private crank: THREE.Group;
   private kettle: THREE.Group;
   private jug: THREE.Group;
-  private stream: THREE.Mesh;
+  /** Agua que aún está atravesando el café. */
+  private soak = 0;
+  private stream: Liquid; private drip: Liquid;
   private pot: THREE.Mesh;
   private grounds: THREE.Mesh;
   private flame: THREE.Mesh;
@@ -87,8 +92,8 @@ export class CoffeeBar extends BrewBar {
       b.tube(g, [[0.29, 0.26, 0], [0.58, 0.28, 0], [0.62, 0, 0], [0.4, -0.18, 0]], 0.042, "#9aa2a8");
     });
     const mat = (color: string, opacity = 1) => new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity });
-    this.stream = this.part(new THREE.CylinderGeometry(1, 0.7, 1, 14), mat("#a9dbe4", 0.85)); this.stream.visible = false;
-    this.pot = this.part(new THREE.CylinderGeometry(0.4, 0.465, 1, 32), mat("#5a3320", 0.86)); this.pot.visible = false;
+    this.stream = this.keep(new Liquid({ color: "#a9dbe4", opacity: 0.6 })); this.drip = this.keep(new Liquid({ color: "#6b3a20", opacity: 0.9 })); this.scene.add(this.stream.group, this.drip.group);
+    this.pot = this.part(new THREE.CylinderGeometry(0.4, 0.465, 1, 32), wet({ color: "#5a3320", opacity: 0.86 })); this.pot.visible = false;
     this.grounds = this.part(new THREE.ConeGeometry(0.34, 0.26, 28), mat("#5a3320")); this.grounds.position.set(AT.mill, 0.13, 0.98);
     this.flame = this.part(new THREE.ConeGeometry(0.34, 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5fb4ee", transparent: true, opacity: 0.75 })); this.flame.position.set(AT.fire, 0.35, 0);
     this.hint = STEPS[0].hint;
@@ -129,15 +134,18 @@ export class CoffeeBar extends BrewBar {
     this.flow += ((wet && this.busy ? 0.55 : 0) - this.flow) * Math.min(1, dt * 4);
     // El hilo dibuja una espiral: del centro hacia fuera y vuelta.
     const wide = 0.06 + (1 - Math.cos(this.clock * 0.7)) * 0.06;
-    this.stream.visible = false;
     if (pouring) pour({ vessel: this.kettle, lip: SPOUT, stream: this.stream, to: { x: AT.drip + Math.cos(this.clock * 2.4) * wide, z: Math.sin(this.clock * 2.4) * wide * 1.3 }, surface: 1.16, high: id === "bloom" ? 2.3 : 1.85, tilt: -0.12 - this.flow * 0.6, flow: this.flow, wide: 0.02 + this.flow * 0.03, mouth: 0.4 }, dt);
     else {
+      this.stream.update(dt);
       this.kettle.position.lerp(new THREE.Vector3(AT.fire, 0.68, 0), ease);
       this.kettle.rotation.z += ((hot && this.value > 0.94 ? Math.sin(this.time * 40) * 0.03 : 0) - this.kettle.rotation.z) * Math.min(1, dt * 6);
     }
     // La jarra se llena mientras se vierte.
     const full = this.how("pour");
     this.pot.visible = full > 0.02; this.pot.scale.y = Math.max(0.01, full * 0.26); this.pot.position.set(AT.drip, 0.05 + full * 0.13, 0);
+    // Del filtro a la jarra cae un hilito mientras el agua atraviesa el café.
+    this.soak += ((id === "pour" && this.stream.landing ? 1 : 0) - this.soak) * Math.min(1, dt * 1.4);
+    this.drip.run(dt, DRIP, STILL, 0.06 + full * 0.26, id === "pour" && this.soak > 0.12 ? this.soak * 0.7 : 0, 0.022);
     const drawing = this.past("foam");
     this.jug.position.lerp(drawing ? new THREE.Vector3(AT.cup + 1.75, 0.38, -0.5) : new THREE.Vector3(AT.jug, 0.38 + (id === "foam" && this.busy ? Math.sin(this.time * 22) * 0.012 : 0), 0.1), ease);
   }

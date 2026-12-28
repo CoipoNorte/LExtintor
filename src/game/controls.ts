@@ -77,6 +77,8 @@ export interface ControlBindings {
   pad?: boolean;
   /** Target frame rate cap (60, 40, 30, 24). Lower values save battery. */
   fps: number;
+  /** Insignias e ideas de la guía sutil. */
+  guide: boolean;
 }
 
 export const DEFAULT_CONTROLS: ControlBindings = {
@@ -90,6 +92,7 @@ export const DEFAULT_CONTROLS: ControlBindings = {
   layout: DEFAULT_LAYOUT,
   padSpeed: 1,
   fps: 60,
+  guide: true,
 };
 
 /** Live copy the engine reads every frame. */
@@ -146,6 +149,7 @@ export function loadControls(): ControlBindings {
         },
         padSpeed: [0.6, 1, 1.6].includes(raw.padSpeed) ? raw.padSpeed : 1,
         fps: [60, 40, 30, 24].includes(raw.fps) ? raw.fps : DEFAULT_CONTROLS.fps,
+        guide: raw.guide !== false,
       };
     }
   } catch {

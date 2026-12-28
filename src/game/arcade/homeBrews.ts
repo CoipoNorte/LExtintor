@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { levelIn, Liquid, wet } from "./liquid";
 import { pour } from "./pouring";
 import { BrewBar, backdrop, burner, cup, jar, saucer, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
@@ -52,7 +53,7 @@ abstract class HomeBar extends BrewBar {
   protected readonly table = { x: AT.cup, y: 0.76, z: 0.1 };
   private pot: THREE.Group; private stick: THREE.Group;
   private heap: THREE.Mesh[] = [];
-  private flame: THREE.Mesh; private inside: THREE.Mesh; private filled: THREE.Mesh; private stream: THREE.Mesh;
+  private flame: THREE.Mesh; private inside: THREE.Mesh; private filled: THREE.Mesh; private stream: Liquid;
   constructor(host: ArcadeHost, kind: HomeId) {
     const r = RECIPES[kind];
     super(host, r.sky, r.tones, 0.6);
@@ -76,7 +77,7 @@ abstract class HomeBar extends BrewBar {
       b.tube(g, [[-0.56, 0.5, 0], [-0.95, 0.56, 0], [-1.35, 0.54, 0]], 0.06, dark);
       const beak = b.taper(g, 0.62, 0.6, 0, 0.12, 0.03, 0.18, "#c2694f", 14); beak.rotation.z = -0.75;
     });
-    this.inside = this.part(new THREE.CylinderGeometry(0.53, 0.53, 0.02, 36), new THREE.MeshLambertMaterial({ color: kind === "cocoa" ? "#fbf1df" : "#cfe6ea" }));
+    this.inside = this.part(new THREE.CylinderGeometry(1, 1, 0.02, 36), wet({ color: kind === "cocoa" ? "#fbf1df" : "#cfe6ea" }));
     this.stick = this.bake((g) => { b.cylinder(g, 0, 0.85, 0, 0.035, 1.3, "#d9b56e"); b.lathe(g, 0, 0, 0, [[0, 0], [0.15, 0.03], [0.19, 0.12], [0.15, 0.24], [0.05, 0.3]], "#c99a63"); b.hoop(g, 0, 0.36, 0, 0.09, 0.02, dark).rotation.x = Math.PI / 2; });
     for (let i = 0; i < 14; i++) {
       const m = this.part(kind === "cocoa" ? new THREE.BoxGeometry(0.3, 0.12, 0.24) : new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshLambertMaterial());
@@ -84,8 +85,8 @@ abstract class HomeBar extends BrewBar {
       m.visible = false; this.heap.push(m);
     }
     this.flame = this.part(new THREE.ConeGeometry(0.34, 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5fb4ee", transparent: true, opacity: 0.75 })); this.flame.position.set(AT.fire, 0.35, 0);
-    this.filled = this.part(new THREE.CylinderGeometry(0.62, 0.5, 0.03, 40), new THREE.MeshLambertMaterial({ color: r.liquid }));
-    this.stream = this.part(new THREE.CylinderGeometry(1, 0.7, 1, 14), new THREE.MeshLambertMaterial({ color: kind === "cocoa" ? r.liquid : "#bfe0e6" }));
+    this.filled = this.part(new THREE.CylinderGeometry(0.62, 0.5, 0.03, 40), wet({ color: r.liquid, opacity: kind === "cocoa" ? 1 : 0.86 }));
+    this.stream = this.keep(new Liquid(kind === "cocoa" ? { color: r.liquid } : { color: "#bfe0e6", opacity: 0.62 })); this.scene.add(this.stream.group);
     this.hint = r.steps[0].hint; this.say(r.hello, true);
   }
   protected focus(id: string): Focus {
@@ -122,14 +123,13 @@ abstract class HomeBar extends BrewBar {
       const a = i * 2.4, spread = Math.sqrt(i / 14);
       if (cocoa && this.past("heat")) { m.position.set(AT.fire + Math.cos(a + this.clock) * spread * 0.4, 0.86, Math.sin(a + this.clock) * spread * 0.4); m.scale.setScalar(Math.max(0.01, (1 - gone) * 0.45)); }
       else if (cocoa) { const tidy = 1 - cut; m.position.set(AT.board - 0.6 + (i % 5) * (0.3 + cut * 0.02) + Math.cos(a) * cut * 0.14, 0.18, -0.15 + Math.floor(i / 5) * 0.25 + Math.sin(a) * cut * 0.12); m.rotation.y = a * cut; m.scale.setScalar(0.97 - cut * 0.4 + tidy * 0.02); }
-      else if (floating) m.position.set(AT.cup + Math.cos(a + this.time * 0.25) * spread * 0.45, 0.2 + this.how("pour") * 0.56, 0.1 + Math.sin(a + this.time * 0.25) * spread * 0.45);
+      else if (floating) m.position.set(AT.cup + Math.cos(a + this.time * 0.25) * spread * (0.14 + this.how("pour") * 0.31), 0.22 + this.how("pour") * 0.54, 0.1 + Math.sin(a + this.time * 0.25) * spread * (0.14 + this.how("pour") * 0.31));
       else m.position.set(AT.board + Math.cos(a) * spread * 0.55, 0.16 + (id === "wake" ? this.pace * 0.12 : 0) + (1 - spread) * 0.1, 0.1 + Math.sin(a) * spread * 0.4);
       if (!cocoa) m.rotation.y = a;
     });
     this.flame.visible = id === "heat" && !this.past("heat"); this.flame.scale.y = 0.85 + Math.sin(this.time * 18) * 0.15;
     const pouring = id === "pour" && this.rest <= 0, tilt = pouring && this.busy;
     if (!pouring) { this.pot.position.lerp(new THREE.Vector3(AT.fire, 0.33, 0), ease); this.pot.rotation.z += -this.pot.rotation.z * Math.min(1, dt * 6); }
-    this.inside.visible = !this.past("pour") && !pouring; this.inside.position.set(AT.fire, 0.84, 0);
     if (cocoa) (this.inside.material as THREE.MeshLambertMaterial).color.set("#fbf1df").lerp(new THREE.Color("#6b3a24"), this.how("stir"));
     const working = cocoa && (id === "stir" || id === "froth") && this.rest <= 0;
     const a = this.busy && id === "stir" ? this.clock * 3.4 : 0;
@@ -139,8 +139,9 @@ abstract class HomeBar extends BrewBar {
     const level = this.how("pour");
     this.filled.visible = level > 0.02 && !this.art.mesh.visible; this.filled.position.set(AT.cup, 0.15 + level * 0.59, 0.1); this.filled.scale.set(0.72 + level * 0.25, 1, 0.72 + level * 0.25);
     if (!cocoa) (this.filled.material as THREE.MeshLambertMaterial).color.set("#cfe6ea").lerp(new THREE.Color("#d9a24a"), this.how("steep"));
-    this.stream.visible = false;
-    if (pouring) pour({ vessel: this.pot, lip: BEAK, stream: this.stream, to: { x: AT.cup, z: 0.1 }, surface: 0.15 + level * 0.59, high: 1.5, tilt: tilt ? -0.8 : -0.25, flow: tilt ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt);
+    if (pouring) pour({ vessel: this.pot, lip: BEAK, stream: this.stream, to: { x: AT.cup, z: 0.1 }, surface: 0.15 + level * 0.59, high: 1.5, tilt: tilt ? -0.8 : -0.25, flow: tilt ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt); else this.stream.update(dt);
+    // La olla se vacía a la vista, y lo de dentro queda a nivel aunque ella se incline.
+    this.inside.visible = level < 1; if (this.inside.visible) levelIn(this.inside, this.pot, 0.53, 0.09, 0.64, 0.51 - level * 0.38);
   }
 }
 export class CocoaBar extends HomeBar { readonly id = "cocoa" as const; constructor(host: ArcadeHost) { super(host, "cocoa"); } }

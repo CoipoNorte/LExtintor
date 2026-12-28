@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RiverWater } from "./liquid";
 import { createHero, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { WILD_LOOKS } from "../rabbitCast";
@@ -63,6 +64,7 @@ export class CanoeRace extends Arcade {
   private air = 0;
   private shake = 0;
   private grazes = 0;
+  private river: RiverWater;
   private wake = false;
   private last = false;
   private grazed = new Set<Snag>();
@@ -71,7 +73,8 @@ export class CanoeRace extends Arcade {
     super(host, "#c9e6ea", [34, 92]);
     this.frame = { v: 46, h: 44 };
     const { builder: b } = host;
-    const water = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(9.4, 560).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshLambertMaterial({ color: "#6fb8c9" })));
+    this.river = this.keep(new RiverWater("#6fb8c9", 4.25));
+    const water = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(9.4, 560).rotateX(-Math.PI / 2)), this.river);
     water.position.set(0, 0, -230);
     this.scene.add(water);
     for (let k = 0; k < 4; k++) this.banks.push(this.bake((g) => {
@@ -84,7 +87,7 @@ export class CanoeRace extends Arcade {
         for (let i = 0; i < 4; i++) b.sphere(g, s * rand(4.2, 4.8), 0.1, -rand(0, 40), rand(0.25, 0.5), i % 2 ? "#9b9c90" : "#868a82", 0.7);
       }
     }));
-    this.foam = new THREE.InstancedMesh(this.keep(new THREE.PlaneGeometry(0.09, 1.5).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ color: "#d9f3f5", transparent: true, opacity: 0.6 })), 44);
+    this.foam = new THREE.InstancedMesh(this.keep(new THREE.PlaneGeometry(0.09, 1.5).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ color: "#d9f3f5", transparent: true, opacity: 0.22 })), 44);
     this.foam.frustumCulled = false;
     this.scene.add(this.foam);
     this.bake((g) => {
@@ -178,6 +181,7 @@ export class CanoeRace extends Arcade {
     this.scenery(dt);
     const z = -mine.at;
     // A más velocidad, más bajo y más abierto; los golpes sacuden.
+    this.river.run(dt, -1.6);
     const fast = clamp((mine.speed - CANOE.cruise) / (CANOE.rapid - CANOE.cruise), 0, 1);
     this.pace += (fast - this.pace) * Math.min(1, dt * 4);
     this.frame.v = 46 + this.pace * 13;

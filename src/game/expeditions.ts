@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Verb } from "./actions";
 import { bakeProp } from "./bakeProp";
 import type { Builder } from "./builder";
 import { biomeOf } from "./biomes";
@@ -171,6 +172,12 @@ export class Expedition {
     this.dress();
   }
   get busy() { return !!this.work; }
+  get doing() {
+    const { work, kind } = this;
+    if (!work || !kind) return null;
+    const verb: Verb = this.thirsty ? "water" : ({ dig: "dig", garden: work.mark.bed === false ? "plant" : "pick", seek: "wave", gather: "pick", embers: "pour" } as const)[kind];
+    return { verb, time: work.time, span: work.total };
+  }
   get pose() { return this.work ? { hold: true, dip: 0.14 + Math.sin(this.work.time * 9) * 0.09 } : null; }
   /** Qué se puede proponer aquí: sin sitio para el jardín, no se ofrece. */
   get kinds() { return treksOf(this.host.zone).filter((k) => k !== "garden" || this.plot); }
@@ -205,7 +212,7 @@ export class Expedition {
     this.marks = places.map(({ x, z }, i) => {
       const mesh = this.make((g) => this.prop(g, kind, i)); mesh.position.set(x, 0, z);
       const seen = TREK[kind].see > 50; mesh.visible = seen;
-      return { x, z, mesh, done: false, seen, heat: 0, bed: this.thirsty };
+      return { x, z, mesh, done: false, seen, heat: 0, bed: true };
     });
     host.toast(trekHow(kind, this.thirsty), "info");
     return true;
@@ -251,7 +258,7 @@ export class Expedition {
     if (kind === "garden" && !this.thirsty && this.seeds > 0) {
       const bed = this.plot![book.planted(zone)];
       // Vale cualquier macetero vacío del jardín: se llenan en orden.
-      if (bed && this.plot!.some((s, i) => i >= book.planted(zone) && near(s))) return at(`Plantar ${this.card.plant.toLowerCase()}`, "Plantar", bed, () => this.toil({ ...bed, mesh: this.beds[0], done: false, seen: true, heat: 0 }, () => this.plantOne()));
+      if (bed && this.plot!.some((s, i) => i >= book.planted(zone) && near(s))) return at(`Plantar ${this.card.plant.toLowerCase()}`, "Plantar", bed, () => this.toil({ ...bed, mesh: this.beds[0], done: false, seen: true, heat: 0, bed: false }, () => this.plantOne()));
     }
     const mark = this.nearest(this.marks.filter((m) => !m.done && m.seen && (kind !== "seek" || m === this.marks[this.step])));
     if (!mark || !near(mark) || kind === "gather") return [];

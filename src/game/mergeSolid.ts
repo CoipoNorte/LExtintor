@@ -14,6 +14,13 @@ function lookCode({ geometry, matrixWorld: { elements: e }, userData }: THREE.Me
   const long = sides.indexOf(Math.max(...sides)) * 4, along = [0, 1, 2].map((k) => Math.abs(e[long + k]));
   return 1 + along.indexOf(Math.max(...along));
 }
+/** Los números de un atributo de tres en tres, sin copiar cuando ya están así. */
+function raw(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): ArrayLike<number> {
+  if (a instanceof THREE.BufferAttribute && a.itemSize === 3 && !a.normalized) return a.array;
+  const out = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); }
+  return out;
+}
 /**
  * Une miles de piezas de color liso en una sola malla. Escribe directamente en
  * el bloque final: clonar cada pieza y volver a copiarla costaba segundos en
@@ -44,17 +51,19 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
     const p = geometry.attributes.position;
     const q = geometry.attributes.normal;
     const { r, g, b } = (mesh.material as THREE.MeshLambertMaterial).color;
-    for (let i = 0; i < p.count; i++) {
+    // Leer el bloque de memoria directamente es varias veces más rápido que pedir punto por punto.
+    const pa = raw(p), qa = raw(q), own = geometry.attributes.color ? raw(geometry.attributes.color) : null;
+    for (let i = 0, j = 0; i < p.count; i++, j += 3) {
       const o = (v + i) * 3;
-      const x = p.getX(i);
-      const y = p.getY(i);
-      const z = p.getZ(i);
+      const x = pa[j];
+      const y = pa[j + 1];
+      const z = pa[j + 2];
       position[o] = m[0] * x + m[4] * y + m[8] * z + m[12];
       position[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
       position[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
-      const nx = q.getX(i);
-      const ny = q.getY(i);
-      const nz = q.getZ(i);
+      const nx = qa[j];
+      const ny = qa[j + 1];
+      const nz = qa[j + 2];
       const ax = n[0] * nx + n[3] * ny + n[6] * nz;
       const ay = n[1] * nx + n[4] * ny + n[7] * nz;
       const az = n[2] * nx + n[5] * ny + n[8] * nz;
@@ -62,13 +71,14 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
       normal[o] = ax / size;
       normal[o + 1] = ay / size;
       normal[o + 2] = az / size;
-      color[o] = r;
-      color[o + 1] = g;
-      color[o + 2] = b;
+      // Lo que ya venía fundido trae su propio color en cada punto.
+      color[o] = own ? own[j] * r : r;
+      color[o + 1] = own ? own[j + 1] * g : g;
+      color[o + 2] = own ? own[j + 2] * b : b;
     }
     if (look && mesh.userData.look) look.fill(lookCode(mesh), v, v + p.count);
     const source = geometry.index;
-    if (source) for (let i = 0; i < source.count; i++) index[k++] = source.getX(i) + v;
+    if (source) { const list = source.array; for (let i = 0; i < source.count; i++) index[k++] = list[i] + v; }
     else for (let i = 0; i < p.count; i++) index[k++] = v + i;
     v += p.count;
   }

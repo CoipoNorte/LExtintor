@@ -3,6 +3,7 @@ import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { FLORA_LOOK } from "../rabbitCast";
 import { BrewBar, backdrop, burner, cup, jar, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
+import { Liquid, wet } from "./liquid";
 import { pour } from "./pouring";
 import { clamp, pick, type ArcadeHost } from "./stage";
 
@@ -67,7 +68,7 @@ export class MatchaBar extends BrewBar {
   private tea: THREE.Mesh;
   private foam: THREE.Mesh;
   private served: THREE.Mesh;
-  private stream: THREE.Mesh;
+  private stream: Liquid;
   private flame: THREE.Mesh;
 
   constructor(host: ArcadeHost) {
@@ -108,10 +109,10 @@ export class MatchaBar extends BrewBar {
     this.whisk = this.bake((g) => { b.lathe(g, 0, 0.5, 0, [[0.09, 0], [0.12, 0.08], [0.11, 0.5], [0, 0.52]], "#e0c07a"); b.hoop(g, 0, 0.53, 0, 0.11, 0.018, "#4a3729").rotation.x = Math.PI / 2; for (let i = 0; i < 26; i++) { const a = i * 0.2417; const r = i % 2 ? 0.21 : 0.15; b.tube(g, [[Math.cos(a) * 0.09, 0.5, Math.sin(a) * 0.09], [Math.cos(a) * r, 0.24, Math.sin(a) * r], [Math.cos(a) * r * 0.86, 0, Math.sin(a) * r * 0.86]], 0.011, "#ecd9a4"); } });
     this.pitcher = this.bake((g) => { cup(b, g, 0, -0.3, 0, 0.36, 0.56, 0.5, "#5f7f74", "#a9c266"); b.cylinder(g, 0, 0.1, 0, 0.46, 0.03, "#a9c266"); const beak = b.taper(g, 0.58, 0.14, 0, 0.12, 0.03, 0.2, "#5f7f74", 14); beak.rotation.z = -0.75; b.tube(g, [[-0.5, 0.12, 0], [-0.86, 0.14, 0], [-0.88, -0.12, 0], [-0.44, -0.16, 0]], 0.05, "#5f7f74"); });
     const mat = (color: string) => new THREE.MeshLambertMaterial({ color });
-    this.tea = this.part(new THREE.CylinderGeometry(0.66, 0.6, 0.03, 44), mat("#8fae45")); this.tea.position.set(AT.bowl, 0.43, 0.1);
+    this.tea = this.part(new THREE.CylinderGeometry(0.66, 0.6, 0.03, 44), wet({ color: "#8fae45" })); this.tea.position.set(AT.bowl, 0.43, 0.1);
     this.foam = this.part(new THREE.CylinderGeometry(0.66, 0.66, 0.035, 44), mat("#cfe09a")); this.foam.position.set(AT.bowl, 0.45, 0.1);
-    this.served = this.part(new THREE.CylinderGeometry(0.62, 0.6, 0.03, 44), mat("#bcd383")); this.served.position.set(AT.serve, 0.2, 0.1);
-    this.stream = this.part(new THREE.CylinderGeometry(1, 0.7, 1, 14), mat("#a9c266")); this.stream.visible = false;
+    this.served = this.part(new THREE.CylinderGeometry(0.62, 0.6, 0.03, 44), wet({ color: "#bcd383" })); this.served.position.set(AT.serve, 0.2, 0.1);
+    this.stream = this.keep(new Liquid({ color: "#a9c266", opacity: 0.88 })); this.scene.add(this.stream.group);
     this.flame = this.part(new THREE.ConeGeometry(0.34, 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5fb4ee", transparent: true, opacity: 0.75 })); this.flame.position.set(AT.fire, 0.35, 0);
     const guest = host.flora ? { name: "Flora", look: FLORA_LOOK, costume: undefined } : host.pal;
     if (guest) {
@@ -177,8 +178,7 @@ export class MatchaBar extends BrewBar {
     const level = this.how("fill") * 0.74;
     this.served.visible = level > 0.02 && !this.art.mesh.visible; this.served.scale.set(0.62 + level * 0.36, 1, 0.62 + level * 0.36); this.served.position.y = 0.16 + level * 0.42;
     const pouring = filling && this.busy && this.rest <= 0;
-    this.stream.visible = false;
-    if (filling) pour({ vessel: this.pitcher, lip: LIP, stream: this.stream, to: { x: AT.serve, z: 0.1 }, surface: 0.1 + level * 0.48, high: 1.25, tilt: pouring ? -0.95 : -0.3, flow: pouring ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt, this.clock <= dt * 1.5);
+    if (filling) pour({ vessel: this.pitcher, lip: LIP, stream: this.stream, to: { x: AT.serve, z: 0.1 }, surface: 0.1 + level * 0.48, high: 1.25, tilt: pouring ? -0.95 : -0.3, flow: pouring ? 1 : 0, wide: 0.05, mouth: 0.3 }, dt, this.clock <= dt * 1.5); else this.stream.update(dt);
     // El cuenco gira media vuelta en dos gestos antes de ofrecerse.
     const turned = this.how("turn") * Math.PI;
     this.art.mesh.rotation.z += (turned - this.art.mesh.rotation.z) * Math.min(1, dt * 3);

@@ -1,3 +1,4 @@
+import { mergeSolid } from "./mergeSolid";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -20,6 +21,8 @@ export class Builder {
   readonly unitGable: THREE.BufferGeometry;
   private cache = new Map<string, THREE.Material>();
   private shapes = new Map<string, THREE.BufferGeometry>();
+  private stamps = new Map<string, THREE.BufferGeometry>();
+  private inked: THREE.MeshLambertMaterial | null = null;
 
   /** `fine`: curvas más lisas, para los minijuegos, que se ven de muy cerca. */
   constructor(mobile: boolean, readonly fine = false) {
@@ -41,6 +44,21 @@ export class Builder {
 
   private slim: Builder | null = null;
   /** El mismo constructor con piezas de pocas caras: para flores y hojas, que son miles y se ven chicas. */
+  /** Algo que se repite mucho: se construye y funde una vez, y cada copia es una sola pieza. */
+  stamp(parent: THREE.Object3D, key: string, build: (into: THREE.Group) => void): THREE.Mesh {
+    let geometry = this.stamps.get(key);
+    if (!geometry) {
+      const loose = new THREE.Group(), parts: THREE.Mesh[] = [];
+      build(loose); loose.updateMatrixWorld(true);
+      loose.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      this.stamps.set(key, geometry = mergeSolid(parts) ?? new THREE.BufferGeometry());
+    }
+    const mesh = new THREE.Mesh(geometry, this.inked ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
+    mesh.castShadow = mesh.receiveShadow = !this.mobile;
+    parent.add(mesh);
+    return mesh;
+  }
+
   lean(): Builder {
     if (this.slim) return this.slim;
     const slim: Builder = Object.create(this), leaf = new THREE.SphereGeometry(0.5, 7, 4), bud = new THREE.SphereGeometry(0.5, 5, 3), stem = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
@@ -248,6 +266,8 @@ export class Builder {
   dispose() {
     for (const material of this.cache.values()) material.dispose();
     this.cache.clear();
+    for (const g of this.stamps.values()) g.dispose();
+    this.stamps.clear(); this.inked?.dispose(); this.inked = null;
     for (const geometry of this.shapes.values()) geometry.dispose();
     this.shapes.clear();
     this.unitBox.dispose();

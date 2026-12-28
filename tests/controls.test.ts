@@ -32,7 +32,11 @@ it("cada minijuego responde a sus controles: flechas donde se mueve algo y botó
   expect(dead).toEqual([]);
 }, 90000);
 it("mantener el botón de la pantalla vale lo mismo que mantener la tecla", () => {
-  for (const id of ["cast", "fuel", "kite"] as const) expect(run(id, (g, f) => { if (f === 90) g.mainButton(true); }).out, id).toBe(run(id, (g, f) => { if (f === 90) g.press(true); }).out);
+  for (const id of ["cast", "fuel", "kite"] as const) {
+    // La primera partida deja piezas hechas y gasta más azar: se juega una antes, para comparar iguales.
+    run(id, no);
+    expect(run(id, (g, f) => { if (f === 90) g.mainButton(true); }).out, id).toBe(run(id, (g, f) => { if (f === 90) g.press(true); }).out);
+  }
 }, 30000);
 it("las teclas propias llevan nombres de tecla de verdad", () => {
   const valid = /^(Key[A-Z]|Digit\d|Arrow(Left|Right|Up|Down)|Space|(Shift|Control)(Left|Right))$/;
