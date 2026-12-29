@@ -7622,7 +7622,7 @@ export class GameEngine {
     const hud = game.hud(), { group, tall, how } = GAME_CONTROLS[game.id];
     const free = !hud.stick && !hud.twin && !hud.dual && !hud.split && !game.over;
     const ladder = this.ladderHud(game), tally = tallyOf(game);
-    const shown = { ...hud, ladder: game.over || tally === null ? null : ladder.hud(), hint: (game.over && tally !== null ? ladder.almost(tally) : null) ?? hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
+    const shown = { ...hud, ladder: game.over || tally === null || hud.ladder === null ? null : ladder.hud(), hint: (game.over && tally !== null ? ladder.almost(tally) : null) ?? hud.hint ?? (!game.over && game.time < 7 ? how : null), dirs: free && group === "move" ? tall ? "xy" as const : "x" as const : free && group === "look" ? "xy" as const : null };
     const grip = GRIPS[game.id];
     if (!grip || game.over) return shown;
     const { hands, icon } = grip;

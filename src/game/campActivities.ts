@@ -1,3 +1,4 @@
+import type { Food } from "./arcade/kitchens";
 import { type Body as SeatBody, freeSeats, isFree } from "./seating";
 import { inMeadow } from "./campLands";
 import { CANOE } from "./interactText";
@@ -69,7 +70,7 @@ export interface ActivityHud {
   /** Botones de acción con icono, bajo el pulgar derecho. */
   pad?: PadButtonHud[] | null;
   /** Pedidos en espera: lo que llevan y cuánto les queda, de 0 a 1. */
-  orders?: Array<{ name: string; foods: Array<"lettuce" | "tomato" | "meat" | "bread">; left: number }>;
+  orders?: Array<{ name: string; foods: Food[]; left: number }>;
   /** Escalera de medallas del minijuego. */
   ladder?: { now: number; best: number | null; got: number; steps: number[]; next: string | null } | null;
   /** De 0 a 1: barro pegado a la pantalla. */

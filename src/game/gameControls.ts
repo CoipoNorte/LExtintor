@@ -66,7 +66,7 @@ export const GAME_CONTROLS: Record<PlayId, GameControl> = {
   thermal: { group: "look", modes: LOOK, how: "Mira alrededor y toca al apuntar al equipo caliente." },
   forge: { group: "move", modes: FLY, tall: true, how: "La palanca apunta el martillo. Botones: fuego, golpe, agua y entregar." },
   maze: { group: "move", modes: FLY, tall: true, how: "Marca la dirección: gira en el próximo cruce." },
-  frenzy: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Botones: coger o dejar, y cortar." },
+  frenzy: { group: "move", modes: FLY, tall: true, how: "La palanca anda. Botones: coger o dejar, y cortar o lavar." },
   kart: { group: "move", modes: MOVE, how: "Gira: acelera solo. Botones: objeto y derrape." },
   tray: { group: "move", modes: MOVE, how: "Endereza la bandeja de lado a lado." },
   fuel: { group: "tap", modes: TAP, how: "Mantén para cargar y suelta a tiempo." },

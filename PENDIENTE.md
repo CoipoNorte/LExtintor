@@ -6,6 +6,18 @@ Reglas que siguen valiendo:
 - El juego se llama **Patitas al Rescate**. Las claves internas `raton-bombero` no se cambian: guardan las partidas.
 - Cada entrega se publica con `bash deploy.sh` tras una comprobación mínima: tipos y la prueba unitaria de lo tocado. Al publicarla, se borra de aquí.
 
+# Pedido del 29-12-2026: que el juego sea rejugable y conocido
+
+Meta: publicarlo y reunir dinero para la operación de un familiar.
+
+## «¡Comedor lleno!» (cocina frenética)
+- [ ] Jugarla a mano en celular y con mando, y ajustar la dificultad.
+- [ ] Dos jugadores en el mismo equipo.
+- [ ] Reto del día con tarjeta de resultado para compartir.
+
+## Difusión
+- [ ] Botón discreto de «Apoyar» en la portada y al terminar una partida. Falta que se decida el medio de pago y qué se cuenta.
+
 # Pedido del 27-12-2026 (tarde): colores planos, ciudad poblada y economía de los vecinos
 
 Dirección creativa: Animal Crossing clásico. Colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios y catástrofes, reforestar y usar el equipo de seguridad real (zapatos, guantes, arnés, extintores).

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ActivityHud } from "@/game/campActivities";
+import type { Food } from "@/game/arcade/kitchens";
 import { actLabel, bindings } from "@/game/controls";
 import { cn } from "@/utils/cn";
 import { PauseIcon } from "./Icons";
@@ -66,7 +67,14 @@ const FOODS = {
   tomato: { label: "tomate", art: <><circle cx="12" cy="13" r="8" fill="#dc4430" /><path d="M12 7l-4-2 4 .5L13 2l1 4 4-1-4 2.500Z" fill="#5a8a48" /></> },
   meat: { label: "carne", art: <><rect x="3" y="7" width="18" height="11" rx="5" fill="#8a4f2f" /><path d="M7 10.500h9M7 14h7" stroke="#d99a6a" strokeWidth="1.800" strokeLinecap="round" /></> },
   bread: { label: "pan", art: <><path d="M3 13c0-5 4-8 9-8s9 3 9 8Z" fill="#dc9a4a" /><rect x="3" y="15" width="18" height="4.500" rx="2.200" fill="#c5823a" /></> },
-} as const;
+  avocado: { label: "palta", art: <><path d="M12 3c3 0 3.500 4 5 7a6.500 6.500 0 1 1-10 0c1.500-3 2-7 5-7Z" fill="#4f7a3a" /><path d="M12 6c2 0 2.300 3 3.400 5.500a4.500 4.500 0 1 1-6.800 0C9.700 9 10 6 12 6Z" fill="#d5e38c" /><circle cx="12" cy="14.500" r="2.500" fill="#8a5a3c" /></> },
+  sausage: { label: "vienesa", art: <><path d="M5 16C9 19 17 15 19 8" stroke="#b8452f" strokeWidth="6" strokeLinecap="round" fill="none" /><path d="M8 15.500c3-.5 6-2.500 8-6" stroke="#f0a08a" strokeWidth="1.500" strokeLinecap="round" fill="none" /></> },
+  empanada: { label: "empanada", art: <><path d="M2 16C2 9 7 6 12 6s10 3 10 10Z" fill="#d9973f" /><path d="M2 16h20" stroke="#a8601c" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 3" /></> },
+  sopaipilla: { label: "sopaipilla", art: <><circle cx="12" cy="12" r="9" fill="#e59a3a" /><g fill="#a8601c"><circle cx="9" cy="9" r="1.200" /><circle cx="15" cy="10" r="1.200" /><circle cx="11" cy="15" r="1.200" /></g></> },
+  fish: { label: "reineta", art: <><path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0Z" fill="#6fa3bd" /><path d="M16 12l5-4v8Z" fill="#4f869f" /><circle cx="7" cy="11" r="1.200" fill="#22313a" /></> },
+  potato: { label: "papa", art: <><ellipse cx="12" cy="13" rx="9" ry="6.500" fill="#c99a62" /><g fill="#8a6242"><circle cx="8" cy="12" r="1" /><circle cx="14" cy="10.500" r="1" /><circle cx="15" cy="15" r="1" /></g></> },
+  corn: { label: "choclo", art: <><rect x="8.500" y="3" width="7" height="16" rx="3.500" fill="#f7c22e" /><path d="M8.500 7.500h7M8.500 11h7M12 4v11" stroke="#d99a1e" strokeWidth="1" /><path d="M12 21C6 20 5 15 5.500 11c3 1.500 5.500 5 6.500 10 1-5 3.500-8.500 6.500-10C19 15 18 20 12 21Z" fill="#6f9a4c" /></> },
+} satisfies Record<Food, { label: string; art: React.ReactNode }>;
 /** Comandas: dibujos, sin leer, y la barra de paciencia de cada cliente. */
 function Tickets({ orders }: { orders: NonNullable<ActivityHud["orders"]> }) {
   return (
