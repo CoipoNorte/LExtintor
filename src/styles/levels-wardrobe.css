@@ -70,3 +70,19 @@
 .reward .hero-stage { width: min(230px, 60vw); margin: 12px 0; }
 .reward h2 { font-family: var(--font-display); font-size: 29px; font-weight: 800; line-height: 1; }
 .reward small { max-width: 34ch; margin-top: 8px; font-size: 15px; line-height: 1.4; }
+
+/* --- lugares por descubrir y modo Arcade --- */
+.place-card.is-shut, .place-card.is-open { background: #f1e7d3; box-shadow: none; }
+.place-card.is-shut > span { filter: grayscale(1); opacity: 0.55; }
+.place-card.is-open { outline: 2px dashed #e0913f; outline-offset: -4px; }
+.place-tip { padding: 10px 14px; border-radius: 18px; background: #ffe7b8; font-size: 15px; line-height: 1.3; }
+.place-tip b { display: block; font-size: 13px; color: var(--color-ink-soft); }
+.arcade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.arcade-card { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; padding: 16px; border-radius: 26px; text-align: left; color: #fffaf0; cursor: pointer; transition: transform 110ms; }
+.arcade-card:active { transform: translateY(3px); }
+.arcade-card > span { grid-row: span 3; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 20px; background: rgba(255, 250, 240, 0.2); }
+.arcade-card b { font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.05; }
+.arcade-card p { font-size: 15px; line-height: 1.25; }
+.arcade-card small { font-size: 14px; font-weight: 700; color: #ffe2a1; }
+.arcade-card.is-tower { background: #b5441c; }
+.arcade-card.is-doom { background: #2f5a44; }

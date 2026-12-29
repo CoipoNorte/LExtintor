@@ -39,6 +39,9 @@ import { Ending } from "../sites/ending";
 import { FaunaBook, FaunaLife, faunaPlaces } from "../actors/faunaLife";
 import { FieldWork } from "../rules/fieldwork";
 import { Finish } from "../look/finish";
+import { BusRide } from "./busRide";
+import { FireAid } from "./fireAid";
+import { Roadside } from "./roadside";
 import { Flight } from "../render/flight";
 import { FloraBook, floraKind } from "../world/nativeFlora";
 import { ForestParty } from "../render/forestParty";
@@ -114,7 +117,7 @@ import { playOf } from "../furniture/playables";
 import { showContour } from "../actors/rat";
 import { siteOf } from "../sites";
 import { stainOf } from "../sites/spill";
-import { AGENT_TIPS, EXTINGUISHER_SFX_MAP, FIRE_HEARING, GRAVITY, MAX_CHEESES, MAX_FIRES, clamp, rand, spreadDelayForFireCount } from "./constants";
+import { arcadeCoins, AGENT_TIPS, EXTINGUISHER_SFX_MAP, FIRE_HEARING, GRAVITY, MAX_CHEESES, MAX_FIRES, clamp, rand, spreadDelayForFireCount } from "./constants";
 import type { ActiveFire, CheeseEntity, Collider, DebrisEntity, EngineCallbacks, EnginePhase, FloorClearInfo, GameNpc, Helper, HelperKind, Place, PromptKind, PromptOption, Puddle, Ripple, ScenarioHelper, Scorch, Waypoint } from "./types";
 import { flatView } from "./flatView";
 import { Training } from "./training";
@@ -1130,6 +1133,9 @@ export class GameEngine {
   riverPaint: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
   readonly shows = new Shows(this);
   readonly reserve = new ReserveBlaze(this);
+  readonly aid = new FireAid(this);
+  readonly bus = new BusRide(this);
+  readonly roadside = new Roadside(this);
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   incidents: Incidents | null = null;
   updateIncidents(dt: number) {
@@ -1163,7 +1169,7 @@ export class GameEngine {
       toast: (text, kind) => this.callbacks.onToast(text, kind),
       sound: (name, volume) => audio.sfx(name, volume),
     }, list);
-    this.incidents.update(dt, !this.talk.inDialogue && !this.seats.lounge && !this.seats.meal && !this.quests.busy && !this.cares.care?.busy && !this.flight);
+    this.incidents.update(dt, !this.missions.engaged && !this.talk.inDialogue && !this.seats.lounge && !this.seats.meal && !this.quests.busy && !this.cares.care?.busy && !this.flight);
   }
   /** Cuanto más se cuida, más claro baja el arroyo. */
   tintWater() {
@@ -1572,10 +1578,11 @@ export class GameEngine {
     if (!this.flight) return;
     const scene = this.cast;
     if (this.flight.kind === "home") { this.homes.house?.finish(); this.callbacks.onToast("¡La cabaña es tuya! Entra: hay sitio de sobra.", "good"); }
+    const { kind } = this.flight;
     this.flight = null;
     this.controls.resetInput();
-    this.runFade(true);
-    audio.sfx("clear");
+    if (kind === "bus") this.bus.finish();
+    else { this.runFade(true); audio.sfx("clear"); }
     if (scene) { this.shows.closeEnding(); this.camera3d.updateCamera(0, true); this.report.emitHud(); return; }
     this.camera3d.updateCamera(0, true);
     if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
@@ -1796,6 +1803,8 @@ export class GameEngine {
     this.spraying = false;
     audio.sfx("gameover");
     buzz([80, 40, 120]);
+    const coins = this.xUsed ? 0 : arcadeCoins(this.score);
+    this.coins.add(coins);
     this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.coach.advice(), coins });
     this.report.emitHud();
   }
@@ -1900,6 +1909,7 @@ export class GameEngine {
         this.flight.update(dt);
         if (this.reserve.retreat === "scene") { this.reserve.brigade?.update(dt, this.simTime); if (Math.random() < dt * 9) this.reserve.reserveKit.puff(this.player.x, 1, this.player.z, 0x5a5450, 0.3); }
         if (this.flight.kind === "home") this.homes.tickWorks(time, this.flight.time);
+        if (this.flight.kind === "bus") this.bus.tick(time, this.flight.time);
         if (this.flight.done) this.skipFlight();
       }
     } else if (running) {

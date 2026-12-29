@@ -3,6 +3,7 @@ import { canExtinguish, EXTINGUISHER_NAMES, idealExtinguisherForFireType } from 
 import type { ExtinguisherStation } from "../world/level";
 import { clearLine } from "../world/geometry";
 import type { ActiveFire, PromptOption } from "./types";
+import { AID } from "./fireAid";
 import { System } from "./system";
 
 type Spot = { x: number; z: number };
@@ -13,6 +14,7 @@ export class OneTouch extends System {
   private fire: ActiveFire | null = null;
   private stage: "fetch" | "go" | "spray" = "go";
   private station: ExtinguisherStation | null = null;
+  private gift: Spot | null = null;
   private tries = 0;
   private clock = 0;
   /** Cosa que se tocó, para usar esa y no la de al lado. */
@@ -21,7 +23,7 @@ export class OneTouch extends System {
   get busy() { return !!this.fire; }
   /** El chorro sale solo mientras dure el encargo. */
   get wants() { return this.stage === "spray" && !!this.fire; }
-  stop() { this.fire = null; this.station = null; this.stage = "go"; this.clearing = null; }
+  stop() { this.fire = null; this.station = this.gift = null; this.stage = "go"; this.clearing = null; }
 
   douse(fire: ActiveFire) {
     this.stop(); this.fire = fire; this.tries = 0;
@@ -30,6 +32,11 @@ export class OneTouch extends System {
     // El que lleva no sirve: al más cercano que sí, y mejor si es el ideal.
     const ideal = idealExtinguisherForFireType(fire.fireType), far = (s: Spot) => Math.hypot(s.x - g.player.x, s.z - g.player.z);
     this.station = g.scenarioId && !g.site ? null : g.level.extinguisherStations.filter((s) => s.extinguisher !== "X" && canExtinguish(fire.fireType, s.extinguisher)).sort((a, b) => far(a) + (a.extinguisher === ideal ? 0 : 6) - far(b) - (b.extinguisher === ideal ? 0 : 6))[0] ?? null;
+    // Si no hay ninguno cerca, alguien lo saca de un agujero.
+    if (!this.station || far(this.station) > AID.own) {
+      const gift = g.aid.offer(fire);
+      if (gift) { this.station = null; this.gift = gift; this.stage = "fetch"; g.touch.tapNear(gift, 0.4, null); return; }
+    }
     if (!this.station) { g.callbacks.onToast(`Este fuego es clase ${fire.fireType}: necesita ${EXTINGUISHER_NAMES[ideal]}. Busca uno.`, "info"); this.stop(); return; }
     g.callbacks.onToast(`Fuego clase ${fire.fireType}: el ${EXTINGUISHER_NAMES[g.extinguisherType]} no sirve. Voy por ${EXTINGUISHER_NAMES[this.station.extinguisher]}.`, "info");
     this.stage = "fetch"; g.touch.tapNear(this.station, 0.9, null);
@@ -68,7 +75,7 @@ export class OneTouch extends System {
       const { station } = this;
       if (canExtinguish(fire.fireType, g.extinguisherType)) { this.approach(); return; }
       if (station && g.nearbyStation() === station && Math.hypot(station.x - g.player.x, station.z - g.player.z) < 1.5) { g.touch.tap.stop(); g.cycleExtinguisher(); return; }
-      if (!g.touch.tap.active && (this.clock += dt) > 0.6) { this.clock = 0; if (this.tries++ > 2) this.stop(); else g.touch.tapNear(station!, 0.5, null); }
+      if (!g.touch.tap.active && (this.clock += dt) > 0.6) { this.clock = 0; if (this.tries++ > 2) this.stop(); else g.touch.tapNear((station ?? this.gift)!, 0.4, null); }
     } else if (this.stage === "go") {
       if (this.good()) { g.touch.tap.stop(); this.stage = "spray"; }
       else if (!g.touch.tap.active && (this.clock += dt) > 0.4) { if (this.tries++ > 3) this.stop(); else this.approach(); }

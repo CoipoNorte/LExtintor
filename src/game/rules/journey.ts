@@ -18,7 +18,8 @@ export const QUARTERS: readonly ScenarioId[] = ["fundidora", "cocina", "servidor
 export const HELP = 3;
 const ALL_OPEN = "patitas:mundo-abierto";
 
-export const found = (id: ScenarioId) => zoneSeen(id);
+/** Al Centro se llega con la historia: después de la primera reunión ya se conoce. */
+export const found = (id: ScenarioId) => zoneSeen(id) || id === "centro" && chapter() !== "nuevo";
 export const help = (id: ScenarioId) => Math.min(HELP, estates.deeds.get(id) ?? 0);
 /** Lo que cuenta para la Reserva: visitada y con una mano echada. */
 export const settled = (id: ScenarioId) => found(id) && help(id) >= HELP;
@@ -41,7 +42,7 @@ export const openZones = () => ZONES.filter(isOpen);
 /** Qué falta para poder ir, en una frase corta. */
 export function needs(id: ScenarioId): string {
   if (isOpen(id)) return "";
-  const list = (ids: readonly ScenarioId[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(ids.map((z) => ZONE_LABEL[z]));
+  const list = (ids: readonly ScenarioId[]) => ids.map((z) => ZONE_LABEL[z]).join(", ").replace(/, ([^,]*)$/, " y $1");
   if (id === "forest") return "Primero, tu turno en el Edificio X.";
   if (QUARTERS.includes(id)) return "Primero hay que conocer el Forestal.";
   if (id === "laboratorio") return `Falta conocer: ${list(QUARTERS.filter((z) => !found(z)))}.`;

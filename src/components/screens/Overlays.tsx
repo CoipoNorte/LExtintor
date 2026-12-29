@@ -377,8 +377,8 @@ export function GameOverOverlay({
         <MenuHeader
           icon={SmokeIcon}
           tone="bg-fire/20"
-          eyebrow={result.scenario ? result.scenario.name : "Fin del turno"}
-          title={result.scenario ? "Se acabó el tiempo." : "El fuego ganó esta vez."}
+          eyebrow={result.arcade ? "Reserva en apuros" : result.scenario ? result.scenario.name : "Fin del turno"}
+          title={result.arcade ? "Hiciste todo lo posible." : result.scenario ? "Se acabó el tiempo." : "El fuego ganó esta vez."}
           subtitle={result.cause}
         />
         <div className="relative shrink-0">
@@ -401,14 +401,15 @@ export function GameOverOverlay({
           <p className="mt-1 text-[12px] font-medium text-cream/50">
             {result.scenario
               ? `${result.scenario.time.toFixed(1)} s · ${result.extinguished} focos · ${result.scenario.waves} oleadas · Control ${result.scenario.upgrade}`
-              : `Piso ${String(result.floor).padStart(2, "0")} · ${result.extinguished} focos`}
+              : result.arcade ? `${result.extinguished} focos · ${result.saved ?? 0} a salvo` : `Piso ${String(result.floor).padStart(2, "0")} · ${result.extinguished} focos`}
           </p>
+          {!!result.coins && <p className="mt-1.5 text-[15px] font-bold text-ember">+{result.coins} monedas</p>}
           <FlameIcon className="absolute -right-2 -top-1 h-12 w-12 text-fire/35" />
         </div>
         <div className="rounded-2xl border border-ink/12 bg-white/45 p-2">
-          <p className="eyebrow !opacity-55">{result.scenario ? "Tu marca" : "Mejores turnos"}</p>
+          <p className="eyebrow !opacity-55">{result.scenario || result.arcade ? "Tu marca" : "Mejores turnos"}</p>
           <div className="mt-1">
-            {result.scenario ? (
+            {result.scenario || result.arcade ? (
               <div className="px-1 py-1 text-ink">
                 <p className="tabular font-display text-[22px] font-extrabold leading-none">
                   {formatScore(result.score)}
@@ -416,9 +417,9 @@ export function GameOverOverlay({
                 <p className="mt-1 text-[12px] font-semibold text-ink-soft/70">
                   {usedX ? "No cuenta" : isRecord ? "¡Nuevo récord!" : "Sigue intentándolo"}
                 </p>
-                <p className="mt-1 text-[12px] leading-snug text-ink-soft/65">
+                {result.scenario && <p className="mt-1 text-[12px] leading-snug text-ink-soft/65">
                   Intensidad final {result.scenario.intensity.toFixed(1)} de 5.
-                </p>
+                </p>}
               </div>
             ) : (
               <HighScoreTable scores={scores} compact highlightId={scores[0]?.id} />
@@ -432,13 +433,13 @@ export function GameOverOverlay({
         <MenuAction
           variant="primary"
           icon={RestartIcon}
-          title={result.scenario ? "Reintentar escenario" : "Jugar otro turno"}
-          subtitle={result.scenario ? "Vuelve al claro y aguanta más tiempo." : "Vuelve a empezar con más calma."}
+          title={result.arcade ? "Volver a intentarlo" : result.scenario ? "Reintentar escenario" : "Jugar otro turno"}
+          subtitle={result.arcade ? "Cada animal cuenta." : result.scenario ? "Vuelve al claro y aguanta más tiempo." : "Vuelve a empezar con más calma."}
           onClick={onRestart}
         />
         <div className="grid grid-cols-2 gap-1.5">
           <MenuAction icon={TrophyIcon} title="Récords" onClick={onRecords} />
-          <MenuAction icon={HomeIcon} title={result.scenario ? "Menú de niveles" : chapter() === "vuelta" ? "Volver a la plaza" : "Menú principal"} onClick={onMenu} />
+          <MenuAction icon={HomeIcon} title={result.arcade ? "Arcade" : result.scenario ? "Menú de niveles" : chapter() === "vuelta" ? "Volver a la plaza" : "Menú principal"} onClick={onMenu} />
         </div>
       </div>
 

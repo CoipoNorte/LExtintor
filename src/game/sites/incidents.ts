@@ -280,6 +280,8 @@ export class Incidents {
     this.live = null;
     this.wait = PACE.rest[0] + this.random() * (PACE.rest[1] - PACE.rest[0]);
   }
+  /** Alguien del barrio se ocupa: lo que siga ardiendo ya no es cosa de quien juega. */
+  relieve() { const { live } = this; if (live && (live.stage === "burning" || live.stage === "spreading")) { live.stage = "helped"; live.age = 0; } }
   /** Al empezar una oleada o un desafío: lo que estaba a medias espera su turno. */
   clear() { this.end(); }
   dispose() { this.end(); this.material.dispose(); }

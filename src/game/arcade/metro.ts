@@ -70,6 +70,8 @@ const RIDERS: readonly Rider[] = [
   { name: "Espina", look: look({ species: "austral", ...COATS.austral, eyes: "stern", brows: 0, girth: 1.14, outfit: "turnout", cloth: "#2f5066", trim: "#f5d25a" }), lines: ["Bajo turno en la Fundidora. Huelo a hierro y a orgullo. Más a hierro.", "Un asiento libre después de doce horas de pie es una medalla."] },
 ];
 const SEATS = [-3.5, -2.5, -1.5, 1.6, 2.6, 3.6] as const;
+/** Altura del cuerpo sentado: encima del cojín y de la tabla, no dentro. */
+const SIT = { car: 0.54, bench: 0.58 };
 const CAR = { long: 9.4, near: -0.52, far: -2.86, floor: 0.12, high: 2.5 };
 interface Body { rider: Rider; rig: RabbitRig; x: number; z: number; face: number; seat: number | null; path: Array<[number, number]>; going: boolean; gone: boolean; chat: number }
 
@@ -240,9 +242,10 @@ export class MetroRide extends Arcade {
     c.textAlign = "center"; c.textBaseline = "middle";
     STATIONS.forEach((s, i) => {
       const now = !moving && i === line.at, next = moving && i === line.next;
-      c.beginPath(); c.arc(x(i), 57, now || next ? 34 : 22, 0, Math.PI * 2); c.fillStyle = s.color; c.fill();
+      c.beginPath(); c.arc(x(i), 57, now || next ? 34 : 22, 0, Math.PI * 2); const shut = this.host.shut?.includes(s.id);
+      c.fillStyle = shut ? "#c9c3b6" : s.color; c.fill();
       c.beginPath(); c.arc(x(i), 57, now || next ? 17 : 9, 0, Math.PI * 2); c.fillStyle = now || next ? "#ffd24a" : "#fffaf0"; c.fill();
-      c.fillStyle = "#2b2a30"; c.font = `${now || next ? 900 : 700} ${now || next ? 46 : 38}px system-ui, sans-serif`; c.fillText(s.name, x(i), 138);
+      c.fillStyle = shut ? "#a59d8e" : "#2b2a30"; c.font = `${now || next ? 900 : 700} ${now || next ? 46 : 38}px system-ui, sans-serif`; c.fillText(s.name, x(i), 138);
     });
     this.rule.needsUpdate = true;
   }
@@ -421,14 +424,14 @@ export class MetroRide extends Arcade {
     // Los escalones, al bajar y al subir.
     const stairs = me.z > 1.6 && me.z < 3.2 && me.x > 4.55 ? (me.x - 4.55) * 0.5625 : 0;
     const floor = me.z < -0.4 ? CAR.floor + 0.02 : 0;
-    this.hero.root.position.set(me.x, seated ? me.seat === "car" ? CAR.floor + 0.3 : 0.32 : Math.max(stairs, floor), me.z);
+    this.hero.root.position.set(me.x, seated ? me.seat === "car" ? CAR.floor + SIT.car : SIT.bench : Math.max(stairs, floor), me.z);
     turn(this.hero.root, me.face);
     this.hero.animate({ speed: moving ? pace : 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false, sit: seated }, this.time, dt);
     for (const r of this.riders) {
       const walking = go(r, 1.9);
       const sits = !walking && !r.going;
       if (sits) r.face = 0;
-      r.rig.root.position.set(r.x, sits ? CAR.floor + 0.3 : r.z < -0.4 ? CAR.floor : 0, r.z);
+      r.rig.root.position.set(r.x, sits ? CAR.floor + SIT.car : r.z < -0.4 ? CAR.floor : 0, r.z);
       turn(r.rig.root, r.face);
       animateRabbit(r.rig, "walk", false, walking ? 1.9 : 0, this.time + r.x, dt, sits ? "sit" : undefined);
       // Quien bajó se queda en su estación.

@@ -83,6 +83,10 @@ export class Course extends System {
 | `tunes` | `tunes.ts` | Avisa a la música de dónde se está. |
 | `auto` | `oneTouch.ts` | Modo Tocar: un toque busca el extintor, apaga o usa. |
 | `air` | `wildAir.ts` | Aves de paso, techo de copas y voces de la Reserva. |
+| `triumph` | `triumph.ts` | Celebraciones, lugares descubiertos y viajes permitidos. |
+| `aid` | `fireAid.ts` | Extintor que sale de un agujero y vecinos que apagan lo olvidado. |
+| `bus` | `busRide.ts` | Subirse al bus y bajarse, a la vista. |
+| `roadside` | `roadside.ts` | Autos que tiran basura por la ventana, y recogerla. |
 | `prompts` | `interactions.ts` | Qué se puede hacer aquí y el botón de acción. |
 | `motion` | `heroMotion.ts` | El cuerpo de quien juega: andar, saltar, trepar y animarse. |
 | `controls` | `inputControls.ts` | Teclado, mando y pantalla convertidos en intención. |

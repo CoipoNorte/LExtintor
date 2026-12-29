@@ -1,3 +1,5 @@
+import { isOpen } from "../rules/journey";
+import { STATIONS } from "../arcade/metro";
 import type { ActivityHud, CampSpotKind } from "../rules/campActivities";
 import type { Arcade, ArcadeId } from "../arcade";
 import { ARCADE_NAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, GUIDED, KITCHEN_GAMES, openArcade } from "../arcade";

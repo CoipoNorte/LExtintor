@@ -15,7 +15,7 @@ export class Course extends System {
   private lessonWalked = 0;
   lessonWay = "";
   /** Se puede atender al curso: en un mapa abierto y sin emergencias. */
-  private get lessonOpen() { return !!this.g.scenarioId && this.g.phase === "playing" && !this.g.demo && !this.g.duel && !this.g.trips.drill && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 && !this.g.flight && !this.g.arcade && !this.g.missions.trek?.kind && !this.g.intro && !this.g.seats.lounge?.held; }
+  private get lessonOpen() { return !!this.g.scenarioId && !this.g.reserve.doom && this.g.phase === "playing" && !this.g.demo && !this.g.duel && !this.g.trips.drill && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 && !this.g.flight && !this.g.arcade && !this.g.missions.trek?.kind && !this.g.intro && !this.g.seats.lounge?.held; }
   private get lesson(): Step | null { return this.lessonOpen ? firstSteps.current((id) => this.lessonFits(id)) : null; }
   private lessonFits(id: StepId): boolean {
     const outside = this.g.place === this.g.home && !this.g.level.wing;

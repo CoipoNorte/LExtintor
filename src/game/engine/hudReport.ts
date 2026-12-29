@@ -26,7 +26,7 @@ export class HudReport extends System {
   private goalName(): string | null {
     if (this.g.site?.beacon()) return "Hay una avería: arréglala antes de que crezca.";
     if (this.g.reserve.blaze) return this.g.reserve.blaze.tracker;
-    if (this.g.incidents?.tracker) return this.g.incidents.tracker;
+    if (this.g.incidents?.tracker && !this.g.missions.engaged) return this.g.incidents.tracker;
     if (this.g.cares.delivery?.phase === "stay" && !this.g.cares.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.g.scenarioWaveActive && this.g.cares.care?.task;
     if (task && this.g.cares.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.g.cares.careBook.count(task)} de ${task.spots.length}.`;
@@ -161,7 +161,7 @@ export class HudReport extends System {
       picnics: this.g.picnics(),
       waypoint: this.g.waypoint,
       lesson: this.g.course.lessonHud(),
-      goal: this.g.site ? this.g.reserve.blaze ? this.g.reserve.blaze.beacon : this.g.site.beacon() ?? (this.g.scenarioWaveActive ? null : (this.g.incidents?.tracker ? this.g.incidents.beacon : null) ?? this.g.cares.care?.beacon() ?? null) : this.g.scenarioId ? (this.g.incidents?.tracker ? this.g.incidents.beacon : null) ?? this.g.field.beacon ?? this.g.quests.beacon ?? null : null,
+      goal: this.g.site ? this.g.reserve.blaze ? this.g.reserve.blaze.beacon : this.g.site.beacon() ?? (this.g.scenarioWaveActive ? null : (this.g.incidents?.tracker && !this.g.missions.engaged ? this.g.incidents.beacon : null) ?? this.g.cares.care?.beacon() ?? null) : this.g.scenarioId ? (this.g.incidents?.tracker && !this.g.missions.engaged ? this.g.incidents.beacon : null) ?? this.g.field.beacon ?? this.g.quests.beacon ?? null : null,
       goalName: this.goalName(),
       playerFacing: this.g.player.facing,
       viewFacing: this.g.camera3d.chasing ? Math.atan2(this.g.cameraDir.x, this.g.cameraDir.z) : Math.PI * 1.25,

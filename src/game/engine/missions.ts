@@ -17,6 +17,11 @@ const MISSION_POINTS = 60;
 export class Missions extends System {
   // ------------------------------------------------------------ la brigada
   readonly squad = new BrigadeBook();
+  /** Con un encargo entre manos no nace ningún foco que lo interrumpa. Las misiones de apagar, claro, no cuentan. */
+  get engaged() {
+    const { g } = this, zone = g.scenarioId, now = zone && this.squad.active(zone) && !this.squad.ready(zone) ? this.squad.mission(zone) : null;
+    return !!now && now.duty !== "fire" && now.duty !== "ideal" || !!this.trek?.kind || !!g.quests.tracker || !!g.field.tracker || !!g.larder.tracker || !!g.cares.care?.task || !!g.cares.bathing?.tracker || !!g.cares.errands.tracker;
+  }
   /** Apunta lo hecho en la misión de la zona. */
   enlist(duty: Parameters<BrigadeBook["note"]>[1], id?: string) {
     if (this.g.tutorial || this.g.demo || this.g.duel) return;

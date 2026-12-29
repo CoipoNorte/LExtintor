@@ -185,6 +185,9 @@ export class WorldBuilder extends System {
       });
     }
     this.g.scenarioHelpers = [];
+    this.g.aid.clear();
+    this.g.bus.clear();
+    this.g.roadside.clear();
     this.g.talk.closeScenarioDialogue();
     this.g.safeTalk = null;
     for (const { kit } of this.g.helpers) kit?.dispose();

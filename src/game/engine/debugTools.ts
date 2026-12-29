@@ -1,3 +1,9 @@
+import type { GearId } from "../rules/brigade";
+import type { ScenarioId } from "../world/scenarios";
+import { CHAPTERS, chapter, reach, rewind } from "../dialogue/story";
+import { CLOSED, loseReserve, type Season as ReserveSeason } from "../sites/reserveState";
+import { estates } from "../rules/estate";
+import { markZone } from "../save/storage";
 import type { FireType } from "../rules/extinguishers";
 import type { SpawnPoint } from "../world/level";
 import type { WeatherId } from "../world/climate";
@@ -6,7 +12,7 @@ import { DANGER_RADIUS } from "../rules/balance";
 import { DUEL_LEVELS } from "../dialogue/campLines";
 import { TOKEN_IDS } from "../rules/tokens";
 import { TOP_FLOOR } from "../tower/tower";
-import { WEATHER } from "../world/climate";
+import { SEASONS, SEASON_DAYS, WEATHER, type Season } from "../world/climate";
 import { clearLine } from "../world/geometry";
 import { getScenario } from "../world/scenarios";
 import { sceneOf } from "../render/menuScene";
@@ -18,6 +24,15 @@ import { System } from "./system";
 export class DebugTools extends System {
   debugWeather(id: WeatherId | null) { this.g.skyForced = id ? WEATHER[id] : null; this.g.skyFx?.aim(this.g.underSky ? this.g.weather : null, 0, true); this.g.light.applyLight(); this.g.report.emitHud(); }
   debugHours(hours: number) { this.g.climate.skip(hours); this.g.lastWeather = null; this.g.light.followClock(true); this.g.report.emitHud(); }
+  /** Historia: 1, un capítulo más; 0, como la primera vez. */
+  debugStory(step: 0 | 1) { if (step) reach(CHAPTERS[Math.min(CHAPTERS.length - 1, CHAPTERS.indexOf(chapter()) + 1)]); else rewind(); }
+  /** Da una zona por descubierta y ayudada. */
+  debugSettle(id: ScenarioId) { markZone(id); estates.note({ kind: "fire", zone: id, n: 1 }); estates.note({ kind: "play", zone: id }); this.g.triumph.look(); }
+  debugSeason(season: Season) { const now = this.g.climate.now; this.debugHours(((SEASONS.indexOf(season) - SEASONS.indexOf(now.season) + 4) % 4) * SEASON_DAYS * 24); }
+  debugCoins(count: number) { if (count > 0) this.g.coins.add(count); else this.g.coins.spend(this.g.coins.left); this.g.report.emitHud(); }
+  debugGear(id: GearId) { this.g.missions.squad.upgrade(id); }
+  debugMission() { const { squad } = this.g.missions, zone = this.g.scenarioId, now = zone && squad.mission(zone); if (!zone || !now) return; squad.accept(zone); for (let i = 0; i < now.goal; i++) squad.note(zone, now.duty, now.want ?? `prueba-${i}`); this.g.report.emitHud(); }
+  debugReserve(season: ReserveSeason) { loseReserve(season === "green" ? 0 : Date.now() - (season === "regrow" ? CLOSED * 1000 + 500 : 0)); }
   debugLolaMap() { this.g.lolaMap.unlock(); this.g.report.emitHud(); }
 
   // ===================================================================== debug

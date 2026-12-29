@@ -125,3 +125,27 @@
 .home-first .go { background: #2c6e8f; color: #fff; }
 .home-first .no { min-width: 40px; padding: 0; color: #23414f; }
 @keyframes engineFade { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+
+/* --- celebración --- */
+.triumph {
+  position: absolute; left: 50%; top: calc(var(--safe-t, 0px) + 92px); z-index: 34; width: min(430px, calc(100% - 28px)); transform: translateX(-50%);
+  padding: 14px 18px; border-radius: 26px; background: #fffaf0; color: var(--color-ink); text-align: center; box-shadow: 0 6px 0 #e8b04a, 0 14px 30px rgba(40, 26, 12, 0.28); cursor: pointer;
+  animation: triumph-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.triumph > b { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.triumph p { margin-top: 5px; font-size: 15px; line-height: 1.35; }
+.triumph-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 9px; }
+.triumph-chips i { padding: 5px 12px; border-radius: 999px; background: #efe3cb; font-size: 14px; font-style: normal; font-weight: 700; }
+.triumph-chips .is-coin { background: #ffd76a; }
+.triumph-chips .is-points { background: #bfe3b4; }
+.triumph-chips .is-place { background: #f6b98c; }
+@keyframes triumph-in { from { opacity: 0; transform: translateX(-50%) translateY(-26px) scale(0.9); } }
+@media (max-height: 480px) { .triumph { top: calc(var(--safe-t, 0px) + 58px); padding: 10px 14px; } .triumph > b { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .triumph { animation: none; } }
+
+/* --- avisos de la esquina: aparecen y se van en su sitio, sin moverse --- */
+.hud-line .toast-in { animation: note-in 200ms ease-out both; }
+.fading { animation: note-ink 200ms ease-in both, note-out 280ms 200ms ease-in both; }
+@keyframes note-in { from { opacity: 0; } }
+@keyframes note-ink { to { color: transparent; } }
+@keyframes note-out { from { opacity: 1; } to { opacity: 0; } }

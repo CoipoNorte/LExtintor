@@ -1,3 +1,4 @@
+import { isOpen, needs } from "../rules/journey";
 import type { ArcadeId } from "../arcade";
 import type { FurnitureDef } from "../world/level";
 import { ASK, CANOE } from "../dialogue/interactText";
@@ -108,6 +109,7 @@ export class Interactions extends System {
       const { x, z } = gate;
       if (Math.abs(player.x - x) < 1.3 && Math.abs(player.z - z) < 0.95) list.push({ id: "metro", kind: "office", label: "Bajar al Metro", name: "Metro", target: { x, z: z - 1.2 }, run: () => {
         if (this.g.scenarioWaveActive || this.g.scenarioTimedOut || this.g.fires.length > 0) this.g.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
+        else if (!STATIONS.some((s) => s.id !== this.g.scenarioId && isOpen(s.id))) this.g.callbacks.onToast(`El Metro aún no sale de aquí. ${needs("forest")}`, "info");
         else this.g.games.playArcade("metro", STATIONS.findIndex((s) => s.id === this.g.scenarioId), true);
       } });
     }
@@ -121,7 +123,7 @@ export class Interactions extends System {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.g.motion.startLeap(hop.to) });
     const calmLand = !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.g.lab?.options(this.g.training.tutorialDone) ?? []), ...this.g.quests.options(), ...(calmLand && this.g.field.pace === 1 ? [...this.g.field.options(), ...this.g.larder.options(), ...this.g.cares.secretOptions(), ...(this.g.cares.care?.options() ?? []), ...(this.g.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; } });
-    for (const { id, label, name, x, z, run } of this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
+    for (const { id, label, name, x, z, run } of this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops(), ...this.g.roadside.options()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run, verb } of this.g.scenarioTimedOut ? [] : this.g.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, verb, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.g.camp && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;

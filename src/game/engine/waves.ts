@@ -172,7 +172,7 @@ export class Waves extends System {
     this.g.callbacks.onToast(`¡OLEADA ${waveNumber}! ${size} FOCOS · ¡A TRABAJAR!`, "fire");
   }
 
-  private makeScenarioHole(x: number, z: number): THREE.Group {
+  makeScenarioHole(x: number, z: number): THREE.Group {
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     const discGeo = new THREE.CircleGeometry(0.44, 22);
@@ -334,7 +334,7 @@ export class Waves extends System {
             }
           });
           this.g.scenarioHelpers.splice(i, 1);
-          if (!this.g.scenarioHelpers.length) this.finishScenarioTimeout();
+          if (!this.g.scenarioHelpers.length && this.g.scenarioTimedOut) this.finishScenarioTimeout();
           continue;
         }
       }
@@ -369,6 +369,8 @@ export class Waves extends System {
     if (this.g.place !== this.g.home) return;
     this.g.roads.traffic?.update(dt);
     this.g.updateIncidents(dt);
+    this.g.aid.update(dt);
+    this.g.roadside.update(dt);
     this.g.cares.updateSpill(dt);
     this.g.cares.updateDelivery(dt);
     if (this.g.scenarioId === "reserva") this.g.reserve.updateReserve(dt);

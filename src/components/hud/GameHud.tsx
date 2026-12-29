@@ -54,7 +54,7 @@ function sentence(text: string) {
 
 /** Aviso que se pega arriba y se despega al caducar. */
 function Note({ children, className, sound = 0 }: { children: ReactNode; className?: string; sound?: number }) {
-  const ref = usePeel<HTMLParagraphElement>({ sound, pop: 0 });
+  const ref = usePeel<HTMLParagraphElement>({ sound, pop: 0, still: true });
   return <p ref={ref} className={className}>{children}</p>;
 }
 

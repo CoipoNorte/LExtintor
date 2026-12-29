@@ -14,15 +14,28 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
-## Progreso: el mundo se descubre (pedido del 29-12-2026, prioridad)
-- [ ] Partida nueva: tutorial → Centro → turno en el Edificio X → Forestal → (Fundidora, Restaurante, Centro de datos y Gasolinera a la vez) → Laboratorio → Reserva, cuando se hayan visitado y ayudado todas las demás.
-- [ ] Playa y Represa: siempre alcanzables en bus; hay que visitarlas para que salgan en el menú.
-- [ ] Un lugar sale en el menú al llegar y hablar. Sin descubrir: ni viaje, ni misiones suyas, ni vivienda.
-- [ ] Arcade aparte: Edificio X (partidas rápidas, muchos puntos) y «Reserva en apuros» (sin victoria posible: se salva lo que se pueda; al final entran las compañías y uno mira).
+## Focos que no molestan (pedido del usuario, prioridad)
 
-## Cumplir misiones debe sentirse
-- [ ] Al terminar: el personaje salta de alegría, suben los puntos y monedas, y mensaje de quien la encargó.
-- [ ] Entregar la misión hablando con quien la encargó.
+- [ ] Mientras se hace una misión o encargo, no nace ningún foco que la interrumpa.
+- [ ] Si se llega a un foco explorando sin el extintor adecuado, aparece uno que sirve desde un agujero de conejo, al lado.
+- [ ] Si aun así no se apaga, lo apaga un NPC, medio acostumbrado al caos.
+
+## La pena del mundo (pedido del usuario)
+
+Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
+
+- [ ] Los autos arrojan basura por la ventana. Queda en la calle; se recoge con la acción, da puntos y ensucia la zona si nadie la levanta.
+- [ ] Botellas y bolsas que bajan por el río y terminan en la Playa.
+- [ ] Más detalles de esta clase: un perro esperando en la parada a quien no vuelve, un nido hecho con plástico, un tocón con anillos contados, un columpio vacío junto a lo quemado.
+
+## El bus se ve y el Basural (pedido del 29-12-2026, noche)
+- [ ] Animación de autobús: llega, uno se sube, se va; y al otro lado llega y uno se baja.
+- [ ] Zona nueva, el Basural: al oeste de la Gasolinera, río abajo, antes de la Playa. Pequeña, con torres de basura altas como edificios, imponentes y abrumadoras. Agua verde y negra.
+- [ ] Animales que dan pena: flacos, tristes, sucios. Moscas y baratas (cucarachas).
+- [ ] Vecinos: un carroñero y un kiltro, entre otros, que reciclan e intentan descontaminar. Limpian todo el día y nunca termina: se aprecia su esfuerzo y se contempla, con inquietud, lo que deja la contaminación.
+- [ ] Ratas que suben por las torres como si nada y sacan quesos asquerosos (broma).
+- [ ] Limpiar sin fin da puntos y emblemas propios, para trajes, cosméticos y coleccionables.
+- [ ] Música que evoque la planta alta del Edificio X (tercera etapa): trombones desafinados, ambiente lúgubre. Mensaje: las consecuencias del consumismo desmedido.
 
 ## La Reserva y los aros
 - [ ] La Reserva se ve como el área que hay dentro del aro del Forestal. El aro de la Reserva lleva a la misma área, por el otro extremo.
@@ -31,12 +44,9 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 ## Círculo de juego: hacer → ganar → casa → hacer más
 - [ ] Tareas diarias ampliadas, con recompensas y razones para volver.
 - [ ] Más cosas que comprar para mejorar y decorar el hogar; y que el hogar abra actividades nuevas de casa.
-- [ ] Progresión: empezar con actividades y focos simples; lo difícil se abre al completar actividades de distintos tipos y apagar focos.
+- [ ] Progresión dentro de cada zona: focos y actividades simples primero, y más difíciles al ir ayudando (el orden de lugares ya está en `rules/journey.ts`).
 - [ ] Medir cuánto sabe quien juega (por temas) y mostrarlo.
 - [ ] Enseñar más: cuidado del medioambiente, prevención de focos, etc.
-
-## Menú de depuración
-- [ ] Al día con todo lo nuevo: día, hora, clima, estación, progreso, misiones, aro, mejoras del personaje, dinero, música… todo lo que se pueda.
 
 ## Menús y tutorial
 - [ ] Repasar en teléfono vertical y horizontal: mochila, agenda, récords, tiendas y Mapa de la ciudad tumbado.

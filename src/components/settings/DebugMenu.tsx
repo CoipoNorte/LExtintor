@@ -1,13 +1,14 @@
 import { useState } from "react";
-import type { HudState } from "@/game/engine";
+import type { GameEngine, HudState } from "@/game/engine";
 import { DUEL_LEVELS } from "@/game/dialogue/campLines";
 import { getScenario, SCENARIOS, type ScenarioId } from "@/game/world/scenarios";
 import { ARCADE_NAMES } from "@/game/arcade";
 import {
   EXTINGUISHER_NAMES, EXTINGUISHER_TYPES, EXTINGUISHER_VISUALS, FIRE_NAMES, FIRE_TYPES, FIRE_VISUALS, type ExtinguisherType, type FireType,
 } from "@/game/rules/extinguishers";
-import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, GearIcon, MapIcon, PlayIcon, RabbitIcon, StairsIcon, TrophyIcon } from "../ui/Icons";
+import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, GearIcon, MapIcon, PlayIcon, RabbitIcon, StairsIcon, TreeIcon, TrophyIcon } from "../ui/Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal, Tabs } from "../ui/Menu";
+import DebugWorld from "./DebugWorld";
 import ResetData from "./ResetData";
 import { TOP_FLOOR } from "@/game/tower/tower";
 import type { ArcadeId } from "@/game/arcade";
@@ -16,6 +17,7 @@ import { HEROES, type HeroId } from "@/game/actors/hero";
 import { GamePicker, HOUSE_GAMES, LAND_GAMES, VisitPicker } from "../screens/ActivityPicker";
 
 interface DebugMenuProps {
+  engine: GameEngine | null;
   hud: HudState;
   xUnlocked: boolean;
   onClose: () => void;
@@ -44,16 +46,16 @@ interface DebugMenuProps {
 
 const clock = (seconds: number) => `${Math.floor(Math.ceil(seconds) / 60)}:${String(Math.ceil(seconds) % 60).padStart(2, "0")}`;
 
-type Part = "go" | "hero" | "fire" | "games" | "data";
+type Part = "world" | "go" | "hero" | "fire" | "games" | "data";
 const PARTS: Array<{ id: Part; label: string; icon: typeof BugIcon }> = [
-  { id: "go", label: "Ir a", icon: MapIcon }, { id: "fire", label: "Fuego", icon: FlameIcon }, { id: "hero", label: "Personaje", icon: RabbitIcon }, { id: "games", label: "Juegos", icon: TrophyIcon }, { id: "data", label: "Datos", icon: GearIcon },
+  { id: "world", label: "Mundo", icon: TreeIcon }, { id: "go", label: "Ir a", icon: MapIcon }, { id: "fire", label: "Fuego", icon: FlameIcon }, { id: "hero", label: "Personaje", icon: RabbitIcon }, { id: "games", label: "Juegos", icon: TrophyIcon }, { id: "data", label: "Datos", icon: GearIcon },
 ];
 /** Se vuelve a abrir por donde se dejó. */
 let lastPart: Part = "go";
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Panel de pruebas. Cada modo enseña solo lo que en él funciona. */
-export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, onExtinguisher, onSpawnFire, onWave, onDuel, hero, onHero, allUnlocked, onUnlockAll, onTokens, onCalm, onNight, onScenario, wings, onWing, onTravel, onPlay, onVisit }: DebugMenuProps) {
+export default function DebugMenu({ engine, hud, xUnlocked, onClose, onFloor, onTime, onExtinguisher, onSpawnFire, onWave, onDuel, hero, onHero, allUnlocked, onUnlockAll, onTokens, onCalm, onNight, onScenario, wings, onWing, onTravel, onPlay, onVisit }: DebugMenuProps) {
   const { scenario, tutorial } = hud;
   const building = !scenario && !tutorial;
   const [floor, setFloor] = useState(Math.max(1, hud.floor));
@@ -78,6 +80,7 @@ export default function DebugMenu({ hud, xUnlocked, onClose, onFloor, onTime, on
       </ul>
       <div className="bag-tabs"><Tabs label="Secciones de pruebas" value={part} onChange={show} items={PARTS} /></div>
       <div className="space-y-2.5">
+        {part === "world" && engine && <DebugWorld engine={engine} onNote={(text) => setMessage({ ok: true, message: text })} />}
         {part === "go" && <>
         {building && (
           <MenuSection title="Piso" icon={StairsIcon}>

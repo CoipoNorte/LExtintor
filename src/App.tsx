@@ -56,7 +56,10 @@ import {
 } from "@/game/save/storage";
 import type { ScenarioId } from "@/game/world/scenarios";
 import HelpModal from "@/components/screens/HelpModal";
-import StartScreen, { LevelsModal } from "@/components/screens/StartScreen";
+import StartScreen from "@/components/screens/StartScreen";
+import { ArcadeModal, PlacesModal } from "@/components/screens/PlacesModal";
+import TriumphCard from "@/components/hud/TriumphCard";
+import { found } from "@/game/rules/journey";
 import { BUU_GOAL, buuPrize, countBuu } from "@/game/actors/buu";
 import { HeroModal, RewardModal } from "@/components/screens/HeroModal";
 import PolaroidCamera from "@/components/hud/Polaroid";
@@ -88,7 +91,7 @@ import { TOP_FLOOR } from "@/game/tower/tower";
 type Screen = "menu" | "intro" | "victory" | "playing" | "paused" | "floorclear" | "gameover";
 
 const DEFAULT_HUD: HudState = {
-  floor: 1,
+  triumph: null, floor: 1,
   score: 0,
   activeFires: 3,
   initialFires: 3,
@@ -197,6 +200,8 @@ export default function App() {
   const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
   const [snap, setSnap] = useState<SnapCam | null>(null);
   const travelRef = useRef<(station: string) => void>(() => {});
+  const doomRef = useRef(false);
+  const [arcadeOpen, setArcadeOpen] = useState(false);
   const storyRef = useRef<(scene: "sala") => void>(() => {});
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
@@ -345,6 +350,12 @@ export default function App() {
         addToast(info.cause, "good");
       },
       onGameOver: (info) => {
+        if (info.arcade) {
+          const id = info.arcade, previous = loadScenarioRecord(id)?.score ?? 0, fair = !engineRef.current?.usedX;
+          if (fair) saveScenarioRecord({ id, score: info.score, time: 0, extinguished: info.extinguished, calmed: info.saved ?? 0 });
+          setIsRecord(fair && info.score > previous); setResult(info); setRecordsOpen(false); setMapOpen(false); setScreen("gameover");
+          return;
+        }
         if (info.scenario) {
           if (engineRef.current?.usedX) setIsRecord(false);
           else {
@@ -549,8 +560,10 @@ export default function App() {
     else startGame();
   }, [savedRun, startGame]);
 
-  const startScenario = useCallback((id: ScenarioId) => {
+  /** `doom`: «Reserva en apuros», del modo Arcade. */
+  const startScenario = useCallback((id: ScenarioId, doom = false) => {
     if (!ready) return;
+    doomRef.current = doom; setArcadeOpen(false);
     audio.init();
     engineRef.current?.setMutedState(muted);
     setToasts([]);
@@ -564,8 +577,9 @@ export default function App() {
     setDebugOpen(false);
     setActiveScenario(id);
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
-    engineRef.current?.startScenario(id);
+    engineRef.current?.startScenario(id, doom);
     setScreen("playing");
+    if (doom) return;
     // La historia sigue sola al llegar a donde toca.
     if (id === "centro" && chapter() === "vuelta") { engineRef.current?.trips.startDebrief(); return; }
     if (id === "forest" && chapter() === "forestal") { engineRef.current?.trips.startTraining(); return; }
@@ -642,7 +656,7 @@ export default function App() {
 
   const restartGame = useCallback(() => {
     if (activeScenario) {
-      startScenario(activeScenario);
+      startScenario(activeScenario, doomRef.current);
       return;
     }
     if (inTutorial) {
@@ -1095,7 +1109,8 @@ export default function App() {
           {screen === "menu" && (
             <StartScreen
               best={scores[0]?.score ?? null}
-              onOpenLevels={() => { if (newcomer) { welcome(); startTutorial(); } else setLevelsOpen(true); }}
+              onAdventure={() => { if (newcomer) { welcome(); startTutorial(); } else if (found("centro")) setLevelsOpen(true); else storyRef.current("sala"); }}
+              onArcade={() => setArcadeOpen(true)}
               onRecords={openRecords}
               onHero={() => setHeroOpen(true)}
               onSettings={() => setSettingsOpen(true)}
@@ -1113,6 +1128,7 @@ export default function App() {
             />
           )}
 
+          {screen === "playing" && hud.triumph && <TriumphCard win={hud.triumph} onSkip={() => engineRef.current?.triumph.skip()} />}
           {screen === "playing" && hud.ending && <EndingTitle {...hud.ending} onNext={() => engineRef.current?.shows.nextScene()} onSkip={() => engineRef.current?.skipFlight()} />}
           {screen === "playing" && hud.flight && hud.flight !== "ending" && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
 
@@ -1157,7 +1173,7 @@ export default function App() {
               isRecord={isRecord}
               usedX={hud.xUsed}
               onRestart={restartGame}
-              onMenu={activeScenario ? returnToLevels : leaveTower}
+              onMenu={result.arcade ? () => { returnToMenu(); setArcadeOpen(true); } : activeScenario ? returnToLevels : leaveTower}
               onRecords={openRecords}
             />
           )}
@@ -1181,6 +1197,7 @@ export default function App() {
 
           {debugOpen && (
             <DebugMenu
+              engine={engineRef.current}
               hud={hud}
               xUnlocked={xUnlocked}
               onClose={closeDebug}
@@ -1262,14 +1279,10 @@ export default function App() {
       </main>
 
       {screen === "menu" && levelsOpen && !reward && (
-        <LevelsModal
-          savedRun={savedRun}
-          onClose={() => setLevelsOpen(false)}
-          onContinue={continueSavedGame}
-          onStart={requestNewGame}
-          onTutorial={startTutorial}
-          onScenario={startScenario}
-        />
+        <PlacesModal onClose={() => setLevelsOpen(false)} onScenario={startScenario} />
+      )}
+      {screen === "menu" && arcadeOpen && !reward && (
+        <ArcadeModal savedRun={savedRun} best={scores[0]?.score ?? null} onClose={() => setArcadeOpen(false)} onContinue={continueSavedGame} onTower={requestNewGame} onDoom={() => startScenario("reserva", true)} onTutorial={startTutorial} />
       )}
       {reward && screen !== "playing" && screen !== "intro" && (
         <RewardModal

@@ -5,6 +5,7 @@
  */
 export type Chapter = "nuevo" | "edificio" | "vuelta" | "forestal" | "libre";
 const KEY = "patitas-historia:v1", ORDER: readonly Chapter[] = ["nuevo", "edificio", "vuelta", "forestal", "libre"];
+export const CHAPTERS = ORDER;
 let now: Chapter | null = null;
 export function chapter(): Chapter {
   if (now) return now;
@@ -17,6 +18,8 @@ export function reach(next: Chapter) {
   now = next;
   try { localStorage.setItem(KEY, next); } catch { /* sin guardado, la historia sigue en memoria */ }
 }
+/** Pruebas: la historia vuelve a empezar. */
+export function rewind() { now = "nuevo"; try { localStorage.removeItem(KEY); localStorage.removeItem("raton-bombero:zones:v1"); } catch { /* sin almacenamiento */ } }
 export const resetStory = () => { now = null; };
 
 export const CAPTAIN = "Capitana Raulí", STATION = "bomberos19";
@@ -42,9 +45,9 @@ export const DEBRIEF: Beat = {
   text: [
     "¡Ahí estás! De una pieza, con hollín en la nariz y caminando. Para ser la primera vez, es muchísimo.",
     "El Edificio X va a seguir dando trabajo: mientras Nube Oscura no lo arregle, volveremos. Nadie apaga treinta pisos en una mañana.",
-    "Desde ahora puedes ir donde quieras ayudar. El Metro y el bus llegan a las diez zonas: sigue las flechas rojas y azules.",
-    "Recuerda: todas las zonas nos necesitan, todo el tiempo. Date una vuelta seguido, corrige riesgos y conversa. Prevenir también es turno.",
-    "Pero de momento te encomiendo una: el Forestal. Conócelo bien, sus senderos, su agua y su gente.",
+    "Ahora toca conocer el resto, de a poco. A cada lugar se llega, se saluda y se echa una mano. Con eso ya te abren la puerta siempre.",
+    "Y todas las zonas nos necesitan, todo el tiempo. Date una vuelta seguido, corrige riesgos y conversa. Prevenir también es turno.",
+    "Te encomiendo la primera: el Forestal. El Metro ya te lleva. Conócelo bien, sus senderos, su agua y su gente.",
     "Allá vas a capacitarte para incendios forestales grandes. Con viento y calor, el bosque no espera a que uno aprenda.",
   ].join("\n"),
   options: [{ id: "story:forest", label: "Ir al Forestal" }, { id: "story:stay", label: "Quedarme un rato en el Centro" }],
@@ -55,7 +58,8 @@ export const ARRIVAL: Beat = {
     "Capitana Raulí por la radio. ¿Me copias? Ya estás en el Forestal.",
     "Primero, camina: aprende dónde está el agua y por dónde se sale. En un incendio grande, el mapa va en la cabeza.",
     "Después habla con quien dirige la práctica. Te marqué el lugar con la flecha. Practica las oleadas hasta que te salgan tranquilas.",
-    "Tres cosas del bosque: viento a la espalda, siempre una ruta de escape y nunca en solitario. Cambio y fuera.",
+    "Tres cosas del bosque: viento a la espalda, siempre una ruta de escape y nunca en solitario.",
+    "Desde hoy el Metro también para en la Fundidora, el Restaurante, el Centro de datos y la Gasolinera. Te esperan. Cambio y fuera.",
   ].join("\n"),
   options: [{ id: "story:train", label: "¡Entendido!" }],
 };

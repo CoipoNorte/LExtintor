@@ -165,7 +165,8 @@ export class Trips extends System {
     if (what === "brew") { this.g.games.playArcade(arg as ArcadeId); return; }
     if (what === "bus") {
       const def = this.g.scenarioId ? getScenario(this.g.scenarioId) : undefined;
-      if (def) { this.g.course.lessonDone("bus"); this.metroOut(arg); }
+      // Solo se sube quien puede bajarse al otro lado.
+      if (def && this.g.triumph.allow(arg)) { this.g.course.lessonDone("bus"); this.g.bus.leave(() => { this.g.bus.coming = true; this.metroOut(arg); }); }
       return;
     }
     if (what === "tower") {
@@ -287,6 +288,7 @@ export class Trips extends System {
   arriveByMetro() {
     if (!this.g.scenarioId) return;
     this.g.flight = null;
+    if (this.g.bus.coming) { this.g.bus.arrive(); this.g.camera3d.updateCamera(0, true); return; }
     Object.assign(this.g.player, gateFront(this.g.scenarioId) ?? this.g.level.playerStart, { facing: 0, vx: 0, vz: 0 });
     // Al salir a la calle, algo absurdo suele estar pasando.
     this.g.shows.gagWait = 3;
