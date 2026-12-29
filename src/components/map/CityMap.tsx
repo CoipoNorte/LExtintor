@@ -11,6 +11,7 @@ interface Place { id: ScenarioId; name: string; x: number; y: number; color: str
 const PLACES: readonly Place[] = [
   { id: "playa", name: "Playa", x: 83, y: 20, color: "#2f8fae", about: "Sierra que llega al mar: caleta, faro y roqueríos. Se cuida la marea y a quien vive en ella." },
   { id: "represa", name: "Represa", x: 83, y: 40, color: "#5f8a3f", about: "Cajón del Puelche: lago, molinos y un prado que renace." },
+  { id: "basural", name: "Basural", x: 17, y: 20, color: "#6b6a4f", about: "Río abajo de todos. Torres de basura, agua negra y gente que limpia igual." },
   { id: "gasolinera", name: "Gasolinera", x: 17, y: 40, color: "#d0342f", about: "Sierra de espinos y estero flaco. Surtidores, taller y minimarket. Ni una chispa cerca de la manguera." },
   { id: "centro", name: "Centro", x: 50, y: 40, color: "#5d5a78", about: "El Edificio X, la Compañía 19, la 33 y casi todas las tiendas." },
   { id: "servidores", name: "Centro de datos", x: 17, y: 66, color: "#4f7fae", about: "Sierra seca: los equipos se beben el agua. Pasillos fríos y cables calientes. Se ventila y se ordena." },
@@ -23,7 +24,7 @@ const PLACES: readonly Place[] = [
 const spot = (id: string) => PLACES.find((p) => p.id === id)!;
 const RING = [...STATIONS, STATIONS[0]].map(({ id }) => { const { x, y } = spot(id); return `${x},${y}`; }).join(" ");
 /** Los buses que salen de la ciudad: a la costa, al cajón y a la Reserva. */
-const BUSES = [["gasolinera", "centro", "servidores", "fundidora"].map((id) => [spot(id).x, spot(id).y]), [[50, 40], [66, 32], [66, 20], [83, 20]], [[66, 32], [83, 40]], [[66, 32], [66, 104], [83, 104]]];
+const BUSES = [["gasolinera", "centro", "servidores", "fundidora"].map((id) => [spot(id).x, spot(id).y]), [[17, 40], [17, 20], [66, 20]], [[50, 40], [66, 32], [66, 20], [83, 20]], [[66, 32], [83, 40]], [[66, 32], [66, 104], [83, 104]]];
 
 /** Cómo se llega de una zona a otra. */
 export function wayTo(from: string | null, to: string): string {

@@ -18,7 +18,7 @@ export const FLYERS: Record<Flyer, Kind> = {
 };
 export const SKIES: Readonly<Record<ScenarioId, readonly Flyer[]>> = {
   forest: ["choroy", "aguila", "tiuque", "condor"], gasolinera: ["tiuque", "aguila"], cocina: ["tiuque", "paloma", "aguila"], servidores: ["condor", "aguila"], fundidora: ["gaviota", "tiuque"],
-  centro: ["paloma", "paloma", "tiuque"], laboratorio: ["choroy", "tiuque"], playa: ["gaviota", "pelicano", "gaviota"], represa: ["condor", "aguila"], reserva: ["condor", "choroy", "aguila", "condor"],
+  centro: ["paloma", "paloma", "tiuque"], laboratorio: ["choroy", "tiuque"], playa: ["gaviota", "pelicano", "gaviota"], represa: ["condor", "aguila"], reserva: ["condor", "choroy", "aguila", "condor"], basural: ["tiuque", "gaviota", "tiuque"],
 };
 interface Bird { root: THREE.Group; wings: THREE.Mesh[]; shadow: THREE.Mesh; kind: Kind; seed: number; side: number; back: number }
 /** Paso en marcha: por dónde entra, hacia dónde y cuánto lleva. */

@@ -8,7 +8,7 @@ import type { ScenarioId } from "../world/scenarios";
  * haberlas mostrado casi todas. El laboratorio del tutorial no sale: destriparía la sorpresa.
  */
 export interface MenuScene { place: "office" | ScenarioId; fire: boolean; floor: number; /** Sala de un edificio de la zona. */ wing?: string }
-const ZONES: readonly ScenarioId[] = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"];
+const ZONES: readonly ScenarioId[] = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva", "basural"];
 /** Edificios que merecen salir en la portada. */
 export const MENU_ROOMS: ReadonlyArray<readonly [ScenarioId, string]> = [["centro", "hospital"], ["centro", "panaderia"], ["centro", "teatro"], ["centro", "mercado"], ["centro", "biblioteca"], ["servidores", "dragon"], ["servidores", "monono"], ["cocina", "fideos"], ["gasolinera", "bajitos"], ["fundidora", "reciclaje"], ["represa", "potable"], ["playa", "caleta"], ["playa", "puerto"]];
 /** `lugar`, `lugar/sala` y, si arde, `-fire`. En la Reserva y bajo techo, siempre en calma. */

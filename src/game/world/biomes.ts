@@ -35,6 +35,8 @@ const BIOMES: Readonly<Partial<Record<string, Biome>>> = {
   cocina: PRAIRIE,
   laboratorio: { ...PRAIRIE, base: "#78a65a", grass: "#84b363", shade: "#6b9a50" },
   fundidora: DESERT,
+  // Tierra negra de lo que se enterró; lo verde que queda es ralo y opaco.
+  basural: { ...SIERRA, name: "basural", base: "#7d765c", grass: "#858060", shade: "#6b664c", dirt: "#5f5848", bed: "#4a4632", stream: 1, lake: 1, tree: 0.5, rock: 1, undergrowth: 0.7, flower: 0.4, belt: 0.16, paper: "#c4bd9a" },
 };
 export const biomeOf = (zone?: string | null): Biome => BIOMES[zone ?? ""] ?? VALLEY;
 

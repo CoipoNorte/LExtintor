@@ -52,6 +52,10 @@ export const MOMENTS: Partial<Record<ScenarioId, readonly Moment[]>> = {
     m("Ronda de guardaparques", "Ronda: se revisa el sendero, árbol por árbol.", "count", "Mochila cerrada, fósforos en casa y ganas de mirar.", "Conté doscientas araucarias. Una me contó a mí.", "Si no es sendero, es alguien. Pisa con permiso."),
     m("La hora del piñón", "Alguien tuesta piñones en la cocina de la guardería.", "taste", "Uno para mí, tres para el bosque. Bueno, dos para mí.", "Tostado en cocina, no en fogata. Sabe igual y duermo tranquilo.", "La cachaña me robó uno. Tenía más derecho que yo."),
   ],
+  basural: [
+    m("Llega el camión", "Suena un motor en la entrada. Todos bajan la mirada un segundo.", "count", "Conté las bolsas hasta cien. Después conté a los que limpian: seis.", "Ayer también llegó. Y anteayer. Barramos.", "El chofer saluda. Es buena gente. No es él."),
+    m("La hora de la sopa", "Tía Compasión golpea la olla. Aparecen de todas partes, despacito.", "taste", "Hay para todos. No sé cómo lo hace.", "Hueso esperó a que comiera Migaja. Después comió él.", "Le puso zapallo. Hoy es un buen día."),
+  ],
   represa: [
     m("Prueba de sirena", "Prueba de sirena en la central.", "listen", "Si suena de verdad, se sale del río. Sin foto.", "Hoy es prueba. Igual me subí a una piedra. Por práctica.", "Sirena larga: compuerta. Sirena corta: el almuerzo del operador."),
     m("La hora del lago quieto", "El viento para y el lago se vuelve espejo.", "photo", "Me vi en el agua. Me caí bien.", "No tires piedras todavía. …Ya, una.", "Abajo de este espejo hubo un valle. Mi abuela nació ahí."),

@@ -13,7 +13,7 @@ import { gateFront } from "./metroGate";
  */
 export type WayTo = "metro" | "bus";
 /** Por dónde pasa el bus: cuatro zonas de la ciudad y las tres de fuera, que no tienen Metro. */
-export const BUS_STOPS: readonly ScenarioId[] = ["centro", "gasolinera", "fundidora", "servidores", "playa", "represa", "reserva"];
+export const BUS_STOPS: readonly ScenarioId[] = ["centro", "gasolinera", "fundidora", "servidores", "playa", "represa", "reserva", "basural"];
 export const hasBus = (id: ScenarioId | null | undefined) => !!id && BUS_STOPS.includes(id);
 export interface Way { to: WayTo; /** Hacia dónde apunta, como `rot`. */ dir: number; /** Metros en línea recta. */ far: number }
 /** Hasta dónde hay que llegar para tomar cada uno. */

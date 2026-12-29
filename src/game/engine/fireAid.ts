@@ -96,7 +96,7 @@ export class FireAid extends System {
       gift.hole.scale.setScalar(Math.max(0.01, 1 - down * 0.99));
       if (k(AID.sink) >= 1) { this.retire(); gift.hole.visible = false; sign.visible = true; next("left"); }
     } else sign.rotation.y = g.camera3d.chasing ? Math.atan2(g.viewCam.eye.position.x - gift.x, g.viewCam.eye.position.z - gift.z) : Math.PI / 4;
-    if (gift.rig) animateRabbit(gift.rig, gift.phase === "show" ? "cheer" : "walk", false, 0, g.simTime, dt);
+    if (gift.rig) animateRabbit(gift.rig, "walk", false, 0, g.simTime, dt, gift.phase === "show" ? "cheer" : undefined);
     // Se toma al pasar por encima: ni un botón más.
     if (gift.phase !== "open" && gift.phase !== "rise" && Math.hypot(g.player.x - gift.x, g.player.z - gift.z) < AID.take + (gift.phase === "left" ? 0 : 0.5)) {
       if (g.extinguisherType !== gift.type) g.setExtinguisher(gift.type);

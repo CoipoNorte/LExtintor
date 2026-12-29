@@ -36,8 +36,10 @@ it("todo lo que puede sonar es sereno, dura lo suyo y cabe en un teléfono", () 
     const c: Chart = scoreOf(key), long = c.beats * c.beat;
     expect(long, key).toBeGreaterThan(70); expect(long, key).toBeLessThan(330);
     if (!key.includes("~")) continue;
+    // El metal viejo y desafinado es cosa del Basural, y de nadie más.
+    const rust = key.endsWith("~escombro");
     const LOUD = ["snare", "open", "crash", "hat", "clap", "trumpet", "tom", "strings", "cello", "choir"];
-    const bad = c.hits.filter((h) => !Number.isFinite(h.at + h.length + h.midi + h.loud) || h.at >= c.beats || h.loud >= 0.85 || LOUD.includes(h.voice) || !["bombo", "shaker", "kick", "rim"].includes(h.voice) && Math.abs(h.midi - nearest(h.voice as Recorded, h.midi)) > 8);
+    const bad = c.hits.filter((h) => !Number.isFinite(h.at + h.length + h.midi + h.loud) || h.at >= c.beats || h.loud >= 0.85 || LOUD.includes(h.voice) && !(rust && h.voice === "trumpet") || !["bombo", "shaker", "kick", "rim"].includes(h.voice) && Math.abs(h.midi - nearest(h.voice as Recorded, h.midi)) > (rust ? 13 : 8));
     expect(bad.slice(0, 3), key).toEqual([]);
     // Cuántas voces suenan a la vez, contando entradas y salidas.
     const steps = c.hits.flatMap((h) => [[h.at, 1], [h.at + h.length + 0.5 / c.beat, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);

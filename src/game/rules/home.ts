@@ -83,6 +83,7 @@ export const DECOR: readonly Decor[] = [
   decor("recreativa", "arcadebox", "Máquina recreativa", "pixel", 6, [0.9, 0.9, 1.9]), decor("lampara-taller", "lamp", "Lámpara rescatada", "tornillo", 3, [0.45, 0.45, 1.25], 1),
   decor("alfombra-helado", "homerug", "Alfombra de tres sabores", "cucurucho", 3, [2.2, 1.6, 0.03], 7), decor("estante-especias", "shelf", "Estante de especias", "aji", 3, [1.1, 0.4, 1.6], 1),
   decor("percha-escudo", "suitrack", "Equipo completo", "escudo", 4, [1.8, 0.7, 1.75], 2), decor("figura-cobre", "gold", "Figura de cobre", "campanita", 5, [0.8, 0.75, 1.3], 1),
+  decor("sofa-rescatado", "sofa", "Sofá rescatado", "lata", 4, [2, 0.9, 0.85], 2), decor("lampara-lata", "lamp", "Lámpara de latas", "lata", 3, [0.45, 0.45, 1.25], 2), decor("estante-cajas", "shelf", "Estante de cajas", "lata", 3, [1.1, 0.4, 1.6], 2),
   decor("molino", "windmill", "Molino de jardín", "gota", 5, [1, 1, 3]), decor("quitasol", "beachspot", "Toalla con quitasol", "perla", 4, [1.9, 1.8, 2]), decor("castillo", "sandcastle", "Castillo de arena", "perla", 3, [1.7, 1.6, 1.3]), decor("tablas", "surfrack", "Tablas de surf", "perla", 6, [2.8, 0.8, 2]), decor("palma", "palm", "Palma de maceta", "perla", 5, [0.7, 0.7, 2.4]),
   decor("piano-calle", "streetpiano", "Piano pintado", "corchea", 6, [1.8, 1.5, 1.5], 5), decor("muro-musica", "instruments", "Muro de instrumentos", "corchea", 5, [2.4, 0.7, 2.1]),
   decor("matraces", "flasks", "Mesa de matraces", "probeta", 5, [1.8, 0.8, 1.2]), decor("conejera", "hutch", "Casita de conejos", "probeta", 6, [1.8, 1, 1.2]),
@@ -141,6 +142,7 @@ export const DECOR: readonly Decor[] = [
   goods("Brigada", "premio-laboratorio", "flasks", "Matraces etiquetados", 0, [1.8, 0.8, 1.2], 0),
   goods("Brigada", "premio-playa", "surfrack", "Tablas del Guardia Salitre", 0, [1.8, 0.7, 1.8], 0),
   goods("Brigada", "premio-represa", "telescope", "Catalejo de la Vigía", 0, [1.2, 1.2, 1.7], 0),
+  goods("Brigada", "premio-basural", "lamp", "Lámpara de Ñato", 0, [0.45, 0.45, 1.25], 1),
   goods("Brigada", "premio-reserva", "dreamhoop", "Aro del guardaparque", 0, [0.7, 0.5, 1.8], 1),
 ];
 export const findDecor = (id: string) => DECOR.find((d) => d.id === id);

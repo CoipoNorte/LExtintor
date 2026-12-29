@@ -148,7 +148,7 @@ function GoalCard({ goal }: { goal: Goal }) {
 function LessonCard({ step, isTouch, controls }: { step: NonNullable<HudState["lesson"]>; isTouch: boolean; controls: LessonControls }) {
   const [asking, setAsking] = useState(false);
   return (
-    <section className="lesson-card" aria-label="Primeros pasos">
+    <section data-hud className="lesson-card" aria-label="Primeros pasos">
       <header><i>{step.n} de {step.total}</i><b>{step.title}</b>{!asking && <button type="button" onClick={() => setAsking(true)}>Saltar</button>}</header>
       <div className="lesson-bar" aria-hidden="true"><span style={{ width: `${((step.n - 1) / step.total) * 100}%` }} /></div>
       <p>{asking ? "¿Dejar el curso? Se retoma en Pausa, Ayuda." : step.text}</p>
@@ -190,7 +190,7 @@ export function objective(hud: HudState): string | null {
 function DuelScore({ duel }: { duel: DuelHud }) {
   const rows = [{ name: "Tú", side: duel.me, tone: "#3f7f4c" }, { name: duel.rival, side: duel.them, tone: "#c9562e" }];
   return (
-    <div className="hud-bar hud-duel" aria-label="Marcador del desafío">
+    <div data-hud className="hud-bar hud-duel" aria-label="Marcador del desafío">
       {rows.map(({ name, side, tone }) => (
         <div key={name}>
           <b style={{ color: tone }}>{name}</b>
@@ -273,7 +273,7 @@ export default function GameHud({
         transform: `${pinned(layout.bar).transform} scale(${(prefs.size * layout.sizes.bar).toFixed(3)})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (
-          <div className="hud-bar">
+          <div data-hud className="hud-bar">
               <>
                 {!scenario?.indoors && <span title="Focos activos" aria-label={`Focos: ${hud.activeFires}`}><FlameIcon className={cn("h-3.5 w-3.5 text-fire", danger && "animate-flicker")} />{hud.activeFires}</span>}
                 {clock && <span className={cn(hurry && "is-hurry")}><ClockIcon className="h-3.5 w-3.5" />{clock}</span>}
@@ -288,16 +288,17 @@ export default function GameHud({
             <ScoreFlash value={hud.score} />
           </div>
         )}
-        <div className="hud-line" aria-live="polite">
+        <div data-hud className="hud-line" aria-live="polite">
           {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : hud.lesson ? null : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
             : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>{goalInfo?.total !== undefined && <span className="goal-count">{goalInfo.done}/{goalInfo.total}</span>}</button> : null}
         </div>
         {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
       </div>
 
-      {(scenario || loose) && <div className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
+      {(scenario || loose) && <div data-hud className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
       {!scenario && (
         <div
+          data-hud
           className="hud-map"
           // Respeta el sitio elegido, pero sin salirse por ningún borde.
           style={{
@@ -322,7 +323,7 @@ export default function GameHud({
 
       {hud.activity?.caption && <Caption caption={hud.activity.caption} onSkip={activity.onSkip} />}
       {prompt && (
-        <div className="hud-prompt">
+        <div data-hud className="hud-prompt">
           <kbd>{actLabel()}</kbd>
           {hud.promptKind === "stairs" && <StairsIcon className="h-4 w-4" />}
           {prompt}

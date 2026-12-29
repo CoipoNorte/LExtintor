@@ -12,7 +12,7 @@ import { doomPace } from "../src/game/sites/reserveBlaze";
 beforeEach(() => { saved.clear(); resetStory(); estates.load(); agenda.load(); });
 
 it("el mundo se abre en orden y la Reserva es la última", () => {
-  expect(openZones().sort()).toEqual(["centro", "playa", "represa"]);
+  expect(openZones().sort()).toEqual(["basural", "centro", "playa", "represa"]);
   expect(ZONES.filter(found)).toEqual([]);
   reach("edificio");
   expect(found("centro")).toBe(true);

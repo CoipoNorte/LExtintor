@@ -31,7 +31,7 @@ export function freeWorld(on: boolean) { try { if (on) localStorage.setItem(ALL_
 export const worldFreed = freed;
 
 export function isOpen(id: ScenarioId): boolean {
-  if (id === "centro" || id === "playa" || id === "represa" || found(id) || freed()) return true;
+  if (id === "centro" || id === "playa" || id === "represa" || id === "basural" || found(id) || freed()) return true;
   if (id === "forest") return chapter() === "forestal" || chapter() === "libre";
   if (QUARTERS.includes(id)) return found("forest");
   if (id === "laboratorio") return QUARTERS.every(found);
@@ -58,8 +58,8 @@ export function nextStep(): string {
   const quarter = QUARTERS.find((z) => !found(z));
   if (quarter) return `Conoce los barrios del Metro: falta ${ZONE_LABEL[quarter]}.`;
   if (!found("laboratorio")) return "Se abrió el Laboratorio: llega en Metro.";
-  const coast = (["playa", "represa"] as const).find((z) => !found(z));
-  if (coast) return `Toma el bus: falta conocer la ${ZONE_LABEL[coast]}.`;
+  const coast = (["playa", "represa", "basural"] as const).find((z) => !found(z));
+  if (coast) return `Toma el bus: falta conocer ${coast === "basural" ? "el" : "la"} ${ZONE_LABEL[coast]}.`;
   const idle = others.find((z) => !settled(z));
   if (idle) return `${ZONE_LABEL[idle]}: echa una mano (${help(idle)} de ${HELP}).`;
   return found("reserva") ? "El mundo entero te conoce." : "Se abrió la Reserva: toma el bus azul.";

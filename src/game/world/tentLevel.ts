@@ -1,4 +1,3 @@
-import { ALTAR } from "../furniture/trailFurniture";
 import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
 
 /** Interiores de las carpas: cada una cuenta a qué se dedica quien duerme dentro. */
@@ -21,6 +20,8 @@ const LOOKS: Record<TentTheme, { name: string; cloth: string; trim: string; rug:
   estrellas: { name: "Carpa de las estrellas", cloth: "#33477a", trim: "#f0dc8a", rug: "#51679e", frame: "#dfe6f5" },
 };
 export const FLORA_HOST = { x: -1.25, z: 0.35 };
+/** El altar de Flora: sus escalones y cuántas cosas caben en cada uno. */
+export const ALTAR = { w: 3.5, d: 1.15, steps: [{ y: 0.86, z: -0.36, count: 7 }, { y: 0.7, z: 0, count: 6 }, { y: 0.54, z: 0.36, count: 6 }] };
 export const FLORA_ALTAR = { x: 0.75, z: -TENT_D / 2 + 0.85 };
 
 /** Reparto del campamento: ninguna carpa repite dueño. Primero mandan los colores y lo que hay al lado. */

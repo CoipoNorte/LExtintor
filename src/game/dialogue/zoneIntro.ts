@@ -58,6 +58,12 @@ export const ZONE_INTROS: Partial<Record<ScenarioId, ZoneIntro>> = {
     "Más arriba está la presa de Nube Oscura. Rodea la roca por la Cuesta del Arriero, a la izquierda, y saldrás al lago. Hay botes, aves y una señora que mide la nieve. Si suena la sirena, sal del cauce y sube.",
     "El Conejo Bombero lanza las oleadas: tableros sin mantención, aceite y pasto seco. Extintor BC para lo eléctrico, A para el pasto y K para la sartén. Hay cuatro encargos, y se pagan con gotas. De las que valen.",
   ] },
+  basural: { host: "Ñato", steps: [
+    "Llegaste. Soy Ñato, kiltro de aquí. Perdona el olor. Uno se acostumbra, y eso es lo malo.",
+    "Todo esto lo compró alguien. Se usó un rato y se vino para acá, río abajo de todos. Lo que sigue río abajo es la Playa.",
+    "Puedes recoger lo que quieras: cada cosa paga un poco y cada seis te hacen una flor de lata. No se termina. Te lo digo al tiro para que no te enojes con la torre.",
+    "Mechas separa, Clorinda filtra el agua, Tía Compasión da de comer y Lingote busca pilas. Hablen. Y si ves una rata arriba de una torre… no preguntes por el queso.",
+  ] },
   reserva: { host: "Don Azulino", steps: [
     "¡Reserva de Araucarias, última parada! Soy Don Azulino. Este bus es el único que llega. Si algo se pone feo, vuelves aquí y nos vamos.",
     "Los senderos son delgados a propósito: lo que no es sendero es alguien. Al poniente, los árboles de mil años. Al oriente, la laguna y la peña del vigía.",

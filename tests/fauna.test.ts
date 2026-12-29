@@ -15,7 +15,7 @@ import { generateAncientLevel, wildReach } from "../src/game/world/wildPlaces";
 
 const PLACES: Array<[ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>]> = [
   ["forest", ["camp", "meadow"], () => generateScenarioLevel("forest")], ["forest", ["ancient"], generateAncientLevel],
-  ...(["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"] as const).map((id): [ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>] => [id, [id], () => generateScenarioLevel(id)]),
+  ...(["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva", "basural"] as const).map((id): [ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>] => [id, [id], () => generateScenarioLevel(id)]),
 ];
 describe.each(PLACES)("fauna de %s %s", (scenario, places, make) => {
   const level = make();
@@ -52,8 +52,9 @@ describe.each(PLACES)("fauna de %s %s", (scenario, places, make) => {
 });
 
 it("cada especie vive en un solo mapa, salvo las que vuelven a la Reserva, y su modelo se mueve", () => {
-  const { reserva, ...rest } = HABITATS, first = Object.values(rest).flat();
-  expect(reserva.filter((id) => !first.includes(id))).toEqual([]);
+  const { reserva, basural, ...rest } = HABITATS, first = Object.values(rest).flat();
+  // Al Basural llegan buscando comida las que viven en otra parte.
+  expect([...reserva, ...basural].filter((id) => !first.includes(id))).toEqual([]);
   expect(first.sort()).toEqual(FAUNA.map((k) => k.id).sort());
   for (const { id } of FAUNA) {
     const rig = createFauna(id, true);

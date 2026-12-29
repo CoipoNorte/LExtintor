@@ -371,6 +371,7 @@ export class Waves extends System {
     this.g.updateIncidents(dt);
     this.g.aid.update(dt);
     this.g.roadside.update(dt);
+    this.g.dump.update(dt);
     this.g.cares.updateSpill(dt);
     this.g.cares.updateDelivery(dt);
     if (this.g.scenarioId === "reserva") this.g.reserve.updateReserve(dt);

@@ -14,28 +14,35 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
-## Focos que no molestan (pedido del usuario, prioridad)
+## Cosas que se encuentran, se reparan y se usan (pedido 29-12-2026)
 
-- [ ] Mientras se hace una misión o encargo, no nace ningún foco que la interrumpa.
-- [ ] Si se llega a un foco explorando sin el extintor adecuado, aparece uno que sirve desde un agujero de conejo, al lado.
-- [ ] Si aun así no se apaga, lo apaga un NPC, medio acostumbrado al caos.
+- [ ] Escúter eléctrico roto: aparece tras hacer muchas misiones del Basural. Lo repara el mecánico de la Gasolinera.
+- [ ] Reparado: moverse rápido, 1 minuto de uso y 30 s de recarga. Al descargarse, quien juega se baja solo y vuelve a la mochila.
+- [ ] Mejora en el parque eólico de la Represa: los trabajadores instalan un panel solar y un recolector de aire que lo enfría. Sin límite de uso; se guarda solo tras 5 s quieto.
+- [ ] Mochila: Cámara y Álbum arriba, de fácil acceso; el escúter y lo equipable, ahí mismo.
+- [ ] Inflable de patito pinchado, en el Restaurante. En el lago de la Represa, un campista con inflables vende parches; se repara y hace nadar más rápido. Se pone solo al entrar al agua si está equipado desde la mochila.
+- [ ] Kit de buceo: aparece al azar en la arena de la Playa, girando para que se note especial. Permite bucear libre, sin misión ni recompensa, para ver de cerca la fauna y flora del mar y del lago.
+- [ ] Durante los derrames de la Playa el agua se tiñe más, también la del mar.
+
+## Mejoras de extintores, resistencia y líneas de bus (pedido 29-12-2026, lo primero tras publicar el Basural)
+
+- [ ] Tiempo estándar para apagar un foco: el triple que en 0.119.0 (segundo pedido del 29-12-2026: «somos novatos»). Ajustar los relojes de las oleadas para que se pueda ganar.
+- [ ] 10 niveles de mejora por tipo de extintor. Dónde se mejora: A en el Forestal, B en la Gasolinera, BC en el Centro de datos, D en la Fundidora, K en el Restaurante, ABC en el Laboratorio.
+- [ ] El ABC se mejora haciendo misiones en todo el mundo y pasando la Sala de pruebas (abajo).
+- [ ] Habilidad general: 20 niveles que reducen mucho lo que cuesta controlar un foco.
+- [ ] Resistencia al calor: 20 niveles. Sin mejorar se pierde con 5 focos a la vez; con los 20, se aguantan hasta 12.
+- [ ] Alcance del chorro: hasta +30 % en el nivel 20. Todo progresivo, con una escala que tenga sentido.
+- [ ] La charla de mejoras, en el centro de la Estación 19, explica todos los niveles y dónde se sube cada uno.
+- [ ] Sala de pruebas del Laboratorio, una por cada nivel del ABC: científicos de Nube Oscura miran desde un vidrio de doble fondo; habitaciones divididas (cocina, living con sillón, computadora). Suena «pi, pi, pi», se encienden focos y hay que apagarlos sin parar. A más nivel, más focos, más difícil y sala más grande.
+- [ ] Buses, línea Roja (urbana): Centro, Fundidora, Gasolinera, Centro de datos. Línea Azul: Playa, Represa, Reserva, Basural y Forestal. Ojalá en dos paradas distintas.
+- [ ] Al Forestal también se llega en bus, no solo en Metro: es un parque.
 
 ## La pena del mundo (pedido del usuario)
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
 
-- [ ] Los autos arrojan basura por la ventana. Queda en la calle; se recoge con la acción, da puntos y ensucia la zona si nadie la levanta.
 - [ ] Botellas y bolsas que bajan por el río y terminan en la Playa.
 - [ ] Más detalles de esta clase: un perro esperando en la parada a quien no vuelve, un nido hecho con plástico, un tocón con anillos contados, un columpio vacío junto a lo quemado.
-
-## El bus se ve y el Basural (pedido del 29-12-2026, noche)
-- [ ] Animación de autobús: llega, uno se sube, se va; y al otro lado llega y uno se baja.
-- [ ] Zona nueva, el Basural: al oeste de la Gasolinera, río abajo, antes de la Playa. Pequeña, con torres de basura altas como edificios, imponentes y abrumadoras. Agua verde y negra.
-- [ ] Animales que dan pena: flacos, tristes, sucios. Moscas y baratas (cucarachas).
-- [ ] Vecinos: un carroñero y un kiltro, entre otros, que reciclan e intentan descontaminar. Limpian todo el día y nunca termina: se aprecia su esfuerzo y se contempla, con inquietud, lo que deja la contaminación.
-- [ ] Ratas que suben por las torres como si nada y sacan quesos asquerosos (broma).
-- [ ] Limpiar sin fin da puntos y emblemas propios, para trajes, cosméticos y coleccionables.
-- [ ] Música que evoque la planta alta del Edificio X (tercera etapa): trombones desafinados, ambiente lúgubre. Mensaje: las consecuencias del consumismo desmedido.
 
 ## La Reserva y los aros
 - [ ] La Reserva se ve como el área que hay dentro del aro del Forestal. El aro de la Reserva lleva a la misma área, por el otro extremo.

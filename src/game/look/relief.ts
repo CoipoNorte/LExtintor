@@ -39,6 +39,8 @@ export function heightOf(r: Relief, x: number, z: number): number {
 }
 /** Diferencia de altura entre ese punto y quien juega. */
 export const liftAt = (x: number, z: number) => (now ? heightOf(now, x, z) - base : 0);
+/** Altura de verdad de un punto del mapa, sin contarla desde nadie. */
+export const groundAt = (x: number, z: number) => (now ? heightOf(now, x, z) : 0);
 /** Va en la receta de los sombreadores: donde todo es llano, el relieve ni se compila. */
 export const reliefMark = () => (now ? "h" : "");
 

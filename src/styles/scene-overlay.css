@@ -40,3 +40,8 @@
 }
 .edge-indicator.basket .ei-core { background: #fff6e2; color: #3a2c21; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); animation: none; }
 .edge-indicator.way .ei-core { background: radial-gradient(circle at 35% 30%, #ffd98a, #ed8a36); color: #3a2414; }
+
+/* Posada sobre lo que se ve: más chica, sin latido y con la punta hacia abajo. */
+.edge-indicator .ei-core { transition: scale 0.25s ease-out; }
+.edge-indicator.is-landed .ei-core { scale: 0.8; animation: none; }
+.edge-indicator.is-landed .ei-arrow { margin-top: -11px; }

@@ -501,6 +501,7 @@ function TouchControls({
             }
             aria-pressed={calming}
             data-testid="rescue"
+            data-hud
             disabled={disabled}
             className={cn(
               "rescue-btn pointer-events-auto grid h-[62px] w-[62px] place-items-center rounded-full",
@@ -563,6 +564,7 @@ function TouchControls({
           top: `${layout.spray.y * 100}%`,
           transform: "translate(-50%, -50%)", scale: String(layout.sizes.spray), opacity: spraying || nearHeat ? 1 : opacity,
         }}
+        data-hud
         className={cn(
           "spray-btn pointer-events-auto absolute z-[3] grid h-[78px] w-[78px] place-items-center rounded-full",
           (spraying || nearHeat) && "pressed",

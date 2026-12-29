@@ -51,7 +51,7 @@ import { measure } from "../render/thrift";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { pruneEmpty } from "../render/lighten";
 import { risersOf } from "../rules/visit";
-import { setRelief, sink, terrain } from "../look/relief";
+import { heightOf, setRelief, sink, terrain } from "../look/relief";
 import { signAlpha } from "../render/viewCam";
 import { EXTINGUISHER_SFX_MAP, FLAT_KINDS, FLAT_LIFT, LAYER, WALL_H, spreadDelayForFireCount } from "./constants";
 import type { LevelInfo, Place } from "./types";
@@ -186,6 +186,7 @@ export class WorldBuilder extends System {
     }
     this.g.scenarioHelpers = [];
     this.g.aid.clear();
+    this.g.dump.clear();
     this.g.bus.clear();
     this.g.roadside.clear();
     this.g.talk.closeScenarioDialogue();
@@ -426,6 +427,7 @@ export class WorldBuilder extends System {
     if (!this.g.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
     this.g.air.build();
+    this.g.dump.build();
     if (feast) {
       this.g.party = new ForestParty(b, this.g.levelGroup, feast);
       if (this.g.proofs.stage === 1) this.g.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");
@@ -856,16 +858,22 @@ export class WorldBuilder extends System {
         const { element, tree } = list[i].userData;
         const start = at;
         const boxes: THREE.Box3[] = [];
+        let ground = Infinity;
         do {
           const { geometry, matrixWorld } = list[i];
           if (element !== undefined) {
             if (!geometry.boundingBox) geometry.computeBoundingBox();
-            boxes.push(geometry.boundingBox!.clone().applyMatrix4(matrixWorld));
+            const box = geometry.boundingBox!.clone().applyMatrix4(matrixWorld), { relief } = this.g.level;
+            // En la ladera, a la altura en que se dibuja: quien está sobre la represa no está detrás de ella.
+            const up = relief ? seats?.(list[i]) ?? heightOf(relief, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2) : 0;
+            box.min.y += up; box.max.y += up;
+            ground = Math.min(ground, up);
+            boxes.push(box);
           }
           at += geometry.index?.count ?? geometry.attributes.position.count;
           i++;
         } while (i < list.length && element !== undefined && list[i].userData.element === element);
-        if (boxes.length) this.g.seeThrough.add(merged, start, at - start, boxes, !!tree);
+        if (boxes.length) this.g.seeThrough.add(merged, start, at - start, boxes, !!tree, ground);
       }
     }
     for (const [material, list] of translucent) {

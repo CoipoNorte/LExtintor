@@ -12,18 +12,20 @@ import type { Song } from "./songs";
  * 2. Guitarra punteada que no para, piano que canta, bajo y escobillas suaves.
  * 3. En el estribillo entra el ritmo y el vibráfono canta una segunda voz.
  * 4. Una sola voz invitada por canción (casi siempre la flauta) hace la vuelta.
- * 5. Nadie grita: ni cuerdas de orquesta, ni metales, ni platillos.
+ * 5. Nadie grita: ni cuerdas de orquesta, ni metales, ni platillos. Solo en el Basural
+ *    sopla un metal grave, viejo y desafinado: ahí lo bonito también está gastado.
  */
 /** Las cuatro patitas, en semitonos desde la tónica, y cuándo cae cada una. */
 export const PAWS = [[0, 7], [0.5, 12], [1, 14], [1.75, 19]] as const;
 /** La misma banda con otro ánimo: al paso, en la plaza, puertas adentro, con pena o con fuego cerca. */
-export type Manner = "paseo" | "plaza" | "casa" | "drama" | "foco";
+export type Manner = "paseo" | "plaza" | "casa" | "drama" | "foco" | "escombro";
 interface Mood { slow: number; top: number; /** Fuerza del ritmo. */ drums: number; comp: Recorded; guest: Recorded; low: boolean }
 const MOODS: Record<Manner, Mood> = {
   paseo: { slow: 0.94, top: 96, drums: 0.7, comp: "nylon", guest: "flute", low: true },
   plaza: { slow: 1, top: 102, drums: 1, comp: "nylon", guest: "flute", low: true },
   casa: { slow: 0.84, top: 82, drums: 0, comp: "nylon", guest: "vibes", low: false },
   drama: { slow: 1, top: 92, drums: 0.8, comp: "epiano", guest: "nylon", low: true },
+  escombro: { slow: 1, top: 60, drums: 0.7, comp: "epiano", guest: "trumpet", low: true },
   foco: { slow: 1, top: 112, drums: 1.5, comp: "nylon", guest: "epiano", low: true },
 };
 /** Voz invitada de algunas canciones. La zampoña y el acordeón, apenas un toque. */
@@ -51,6 +53,8 @@ export function calmChart(id: string, manner: Manner): Chart {
   let now = 0;
   const put = (at: number, voice: Voice, midi: number, length: number, loud: number, pan = 0, wet = 0.35) => {
     const n = hits.length;
+    // Cada soplido cae un poco al lado de la nota, y nunca al mismo lado.
+    if (voice === "trumpet") midi += (dice(n * 7 + 3) - 0.5) * 0.7;
     hits.push({ at: Math.max(0, now + at + (dice(n) - 0.5) * 0.03), length, midi, voice, loud: loud * (0.9 + dice(n * 3 + 1) * 0.18), pan, wet });
   };
   /** La melodía respira: crece hacia el centro de cada frase y se apaga al cerrarla. */
@@ -79,7 +83,7 @@ export function calmChart(id: string, manner: Manner): Chart {
   const part = (name: PartName, bars: readonly Bar[], build: () => void) => { sections.push({ name, from: now, beats: bars.length * bar }); build(); now += bars.length * bar; };
   const tonic = (id === "cima" ? verse[0] : chorus[chorus.length - 1] ?? verse[0]).low[0] % 12;
   const paws = (at: number, loud: number) => PAWS.forEach(([k, up]) => put(at + k, "vibes", 60 + (tonic > 6 ? tonic - 12 : tonic) + up, 2.4, loud, 0.3, 0.7));
-  const tight = bar === 3 || manner === "casa" ? 1 : 0.5, drama = manner === "drama", fire = manner === "foco";
+  const tight = bar === 3 || manner === "casa" ? 1 : 0.5, rust = manner === "escombro", drama = manner === "drama" || rust, fire = manner === "foco";
   /** Escobillas: pie suave, aro en el contratiempo y semillas entre medio. En el Edificio X, un latido. */
   const pulse = (bars: readonly Bar[], loud: number) => { if (mood.drums) for (let n = 0; n < bars.length; n++) {
     const v = loud * mood.drums, at = n * bar;
@@ -91,13 +95,13 @@ export function calmChart(id: string, manner: Manner): Chart {
   } };
   const intro = verse.slice(0, 4);
   part("intro", intro, () => { ripple(intro, 0.3, tight, true); if (drama || fire) pulse(intro, 0.26); paws(2 * bar + (bar === 3 ? 0 : 1), 0.24); });
-  part("verse", verse, () => { ripple(verse, 0.24, tight, true); root(verse, drama || fire ? 0.44 : 0.34); sing("piano", verse, 0.56, -0.08); pulse(verse, drama || fire ? 0.32 : 0.12); });
+  part("verse", verse, () => { ripple(verse, 0.24, tight, true); root(verse, drama || fire ? 0.44 : 0.34); sing(rust ? "trumpet" : "piano", verse, rust ? 0.34 : 0.56, -0.08, "plain", rust ? -12 : 0); pulse(verse, drama || fire ? 0.32 : 0.12); });
   part("chorus", chorus, () => { ripple(chorus, 0.25, tight); root(chorus, 0.46); hold(chorus, 0.1); sing("piano", chorus, 0.6, -0.08); sing("vibes", chorus, 0.17, 0.3, "under"); pulse(chorus, 0.32); });
-  part("verse2", verse, () => { ripple(verse, 0.24, tight); root(verse, 0.42); hold(verse, 0.09, "piano"); sing(guest, verse, guest === "accordion" ? 0.3 : 0.42, 0.12); pulse(verse, 0.24); });
+  part("verse2", verse, () => { ripple(verse, 0.24, tight); root(verse, 0.42); hold(verse, 0.09, "piano"); sing(guest, verse, guest === "accordion" ? 0.3 : rust ? 0.36 : 0.42, 0.12, "plain", rust ? -12 : 0); pulse(verse, 0.24); });
   // Un claro antes del final: la guitarra canta sola y luego vuelve todo el mundo.
   if (half <= 8) part("bridge", verse.slice(-4), () => { const four = verse.slice(-4); hold(four, 0.16); sing("nylon", four, 0.5, 0); root(four, 0.26); });
   part("last", chorus, () => {
-    ripple(chorus, 0.26, tight); root(chorus, 0.5); hold(chorus, 0.13); sing("piano", chorus, 0.62, -0.12); sing(guest === "vibes" ? "vibes" : guest, chorus, 0.2, 0.28, "under"); pulse(chorus, 0.38);
+    ripple(chorus, 0.26, tight); root(chorus, 0.5); hold(chorus, 0.13); sing("piano", chorus, 0.62, -0.12); sing(guest, chorus, rust ? 0.28 : 0.2, 0.28, "under", rust ? -12 : 0); pulse(chorus, 0.38);
     // Unas voces que tararean bajito: la gente que falta.
     if (drama) hold(chorus, 0.16, "oohs");
   });

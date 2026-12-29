@@ -96,7 +96,7 @@ export function generateDowntown(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0x19c1, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 5.4 }, keep: [...DOWNTOWN_PLAN.hazards, ...ALLEYS.flatMap(({ x, from, to }) => Array.from({ length: Math.ceil((to - from) / 1.4) + 1 }, (_, i) => ({ x, z: Math.min(to, from + i * 1.4) })))],
     stations: [
-      ["ABC", -4, -11], ["BC", 4, -11], ["K", 21, -13], ["A", -21, -13], ["ABC", -12.2, 5.6], ["BC", 21, 7.2], ["B", -21, 27.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12],
+      ["ABC", -4, -11], ["BC", 4, -11], ["K", 21, -14.2], ["A", -21, -14.4], ["ABC", -12.2, 5.6], ["BC", 21, 7.2], ["B", -21, 27.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12],
       ["ABC", -47, -12.8], ["BC", 47, -12.8], ["B", -47.4, 7.2], ["A", 47.4, 7.2], ["ABC", 31.8, 7.2], ["B", 36.4, 27.2], ["ABC", -36.2, 27.4], ["B", 16.6, 28.8], ["ABC", -64, -13], ["B", -64, 7.2], ["BC", 64, -13], ["A", 64, 7.2]],
     doors: [...DOORS, { x: 0, z: -11.4, label: "Entrar al Edificio X", to: "edificio" }],
   }, DOWNTOWN_OUT);

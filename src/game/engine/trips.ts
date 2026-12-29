@@ -38,8 +38,8 @@ export class Trips extends System {
   /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
   takeBus() {
     if (this.g.scenarioWaveActive || this.g.scenarioTimedOut || this.g.fires.length > 0) { this.g.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const far = this.g.scenarioId === "playa" || this.g.scenarioId === "represa" || this.g.scenarioId === "reserva";
-    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa", represa: "Al cerro: la Represa", reserva: "Bus azul: la Reserva" };
+    const far = this.g.scenarioId === "playa" || this.g.scenarioId === "represa" || this.g.scenarioId === "reserva" || this.g.scenarioId === "basural";
+    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa", represa: "Al cerro: la Represa", basural: "Río abajo: el Basural", reserva: "Bus azul: la Reserva" };
     this.g.talk.openScenarioDialogue(null, "Parada de bus", far ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche. El azul llega a la Reserva, y el de la ciudad une Centro, Gasolinera, Fundidora y Centro de datos. ¿Subes?", [
       ...BUS_STOPS.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: `${about[id] ?? getScenario(id)!.name}${isOpen(id) ? "" : " · aún cerrada"}` })),
       { id: "close", label: "Ahora no" },

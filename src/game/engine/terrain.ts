@@ -147,6 +147,8 @@ export class Terrain extends System {
     const paint = (color: string) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
     // Junto al mar, la orilla es de arena mojada y roca clara, no de barro.
     const coastal = !!wild?.sea;
+    // Río abajo de todo: verde por los abonos y negro por el aceite.
+    const toxic = this.g.scenarioId === "basural";
     const { bed } = wild ?? {};
     if (bed) {
       const mat = paint(biomeOf(this.g.scenarioId).bed);
@@ -159,9 +161,9 @@ export class Terrain extends System {
       }
       this.g.levelDisposables.push(mat);
     }
-    ribbon(0.34, 0.086, paint(coastal ? "#d3b176" : "#7d6a48"));
-    ribbon(0.16, 0.09, paint(coastal ? "#a99b86" : "#6b5839"));
-    for (const [pad, y, color] of (coastal ? [[0, 0.094, "#3fa9c4"], [-0.34, 0.098, "#5fc6cd"]] : [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]]) as Array<[number, number, string]>) {
+    ribbon(0.34, 0.086, paint(coastal ? "#d3b176" : toxic ? "#3a3a26" : "#7d6a48"));
+    ribbon(0.16, 0.09, paint(coastal ? "#a99b86" : toxic ? "#6f8a2f" : "#6b5839"));
+    for (const [pad, y, color] of (coastal ? [[0, 0.094, "#3fa9c4"], [-0.34, 0.098, "#5fc6cd"]] : toxic ? [[0, 0.094, "#5f7f2a"], [-0.5, 0.098, "#1d231a"]] : [[0, 0.094, "#3f86a6"], [-0.34, 0.098, "#4b9cbd"]]) as Array<[number, number, string]>) {
       const mat = paint(color);
       mat.defines = { MIRROR: "" };
       this.g.hasWater = true;

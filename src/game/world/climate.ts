@@ -59,6 +59,8 @@ export const CLIMATE: Record<string, readonly [Odds, Odds, Odds, Odds, Odds]> = 
   fundidora: [{ despejado: 7 }, { seco: 4, despejado: 3 }, { calor: 6, seco: 3 }, { seco: 3, viento: 4 }, { despejado: 5, seco: 2 }],
   centro: [{ despejado: 3, neblina: 2, "húmedo": 1 }, { nublado: 3, despejado: 3, llovizna: 1 }, { despejado: 4, calor: 2, nublado: 1 }, { despejado: 3, viento: 2, lluvia: 1 }, { despejado: 4, nublado: 2, lluvia: 1 }],
   forest: [{ neblina: 3, "húmedo": 3, despejado: 2 }, { despejado: 3, "húmedo": 2, nublado: 2 }, { despejado: 4, seco: 3 }, { seco: 2, viento: 2, tormenta: 1, despejado: 2 }, { "húmedo": 2, despejado: 3, lluvia: 1 }],
+  // Junto a la costa, con la bruma que no se levanta.
+  basural: [{ neblina: 5, nublado: 3 }, { neblina: 3, nublado: 5 }, { nublado: 4, calor: 2, seco: 1 }, { nublado: 4, viento: 3, llovizna: 1 }, { neblina: 3, nublado: 3, "húmedo": 2 }],
   // Selva fría y araucarias.
   reserva: [{ neblina: 4, lluvia: 2, "húmedo": 3 }, { neblina: 2, llovizna: 3, nublado: 2 }, { nublado: 3, despejado: 3, llovizna: 1 }, { lluvia: 3, tormenta: 1, despejado: 2 }, { lluvia: 2, "húmedo": 3, neblina: 2 }],
 };

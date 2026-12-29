@@ -48,7 +48,7 @@ export class ZoneCare extends System {
       toast: (text, tone) => this.g.callbacks.onToast(text, tone),
       play: (id) => this.g.games.playArcade(id),
       lap: (medal, seconds, mode) => {
-        const token = ({ playa: "perla", represa: "gota", reserva: "pinon" } as Partial<Record<ScenarioId, TokenId>>)[this.g.scenarioId!], coins = medal * 3;
+        const token = ({ playa: "perla", represa: "gota", reserva: "pinon", basural: "lata" } as Partial<Record<ScenarioId, TokenId>>)[this.g.scenarioId!], coins = medal * 3;
         if (token) this.g.purse.earn(token, medal);
         this.g.coins.add(coins); this.g.scenarioPoints += medal * 5; this.g.saves.saveScenarioProgress();
         this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 14 + medal * 10); this.g.cheer = Math.max(this.g.cheer, 1);

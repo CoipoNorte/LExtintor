@@ -31,6 +31,11 @@ export interface Incident {
   origin?: Origin;
 }
 export const INCIDENTS: Partial<Record<ScenarioId, readonly Incident[]>> = {
+  basural: [
+    { id: "b-pila", prop: "phone", fire: "C", label: "Apartar la batería hinchada", notice: "Esa batería está gorda. Y tibia.", worse: "¡Silba! ¡Ahora silba!", cause: "Venía en un juguete de los que se botan el mismo día.", lesson: "Las baterías van a un punto limpio, nunca a la bolsa." },
+    { id: "b-hoja", prop: "litter", label: "Recoger los envases del río", notice: "Bajan envases por el río. En fila, como patitos.", worse: "Se atascaron en el puente. El agua ya no pasa.", cause: "Los tiraron desde un auto, río arriba.", lesson: "El río no se lleva la basura: se la entrega a otro." },
+    { id: "b-solvente", prop: "can", fire: "B", label: "Cerrar el tarro de solvente", notice: "Huele a pintura. Aquí nadie pinta.", worse: "¡Hay una chispa al lado del tarro!", cause: "Una fábrica lo dejó de noche para no pagar el retiro.", lesson: "Lo tóxico se entrega, se firma y se retira. No se abandona." },
+  ],
   forest: [
     { id: "f-estacas", prop: "stakes", label: "Retirar las estacas de medir", notice: "¿Y esas estacas? Ayer ahí había un nido.", worse: "Han vuelto a clavar estacas. Miden el bosque como si fuera una alfombra.", cause: "Un equipo de Nube Oscura midió el terreno sin permiso y se fue.", lesson: "Antes de construir se pregunta: a la gente, a la ley y al bosque. Las estacas van a la casona de Anya, como prueba." },
     { id: "f-vasos", prop: "litter", label: "Recoger la basura de los medidores", notice: "Vasos de cartón. Traen el logo de la nube con sonrisa.", worse: "El viento ya se lleva los vasos hacia el arroyo.", cause: "La cuadrilla que mide terrenos almorzó aquí y no se llevó nada.", lesson: "Lo que entra al bosque en la mochila, sale en la mochila. Y un vidrio al sol calienta el pasto seco." },

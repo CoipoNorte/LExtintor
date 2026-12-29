@@ -87,6 +87,7 @@ export class Course extends System {
 | `aid` | `fireAid.ts` | Extintor que sale de un agujero y vecinos que apagan lo olvidado. |
 | `bus` | `busRide.ts` | Subirse al bus y bajarse, a la vista. |
 | `roadside` | `roadside.ts` | Autos que tiran basura por la ventana, y recogerla. |
+| `dump` | `dumpLife.ts` | Basural: basura sin fin, ratas en las torres, moscas y baratas. |
 | `prompts` | `interactions.ts` | Qué se puede hacer aquí y el botón de acción. |
 | `motion` | `heroMotion.ts` | El cuerpo de quien juega: andar, saltar, trepar y animarse. |
 | `controls` | `inputControls.ts` | Teclado, mando y pantalla convertidos en intención. |

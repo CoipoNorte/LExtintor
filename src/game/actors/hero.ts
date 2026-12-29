@@ -12,6 +12,7 @@ import { BUU_FLORAL, BUU_LOOK, BUU_SHEET, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CRE
 import { PEPINO_LOOK } from "../sites/kitchenOutskirts";
 import { COMETA_LOOK } from "../sites/serverOutskirts";
 import { CHISPIN_LOOK } from "../sites/foundryOutskirts";
+import { JOTE_LOOK } from "../sites/dumpCast";
 import { PEHUEN_LOOK } from "../sites/reserveCast";
 import { TOTORA_LOOK } from "../sites/gasOutskirts";
 import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type MouseColorId, type RatPose } from "./rat";
@@ -20,10 +21,10 @@ import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "felipe-taller" | "chispin" | "copihue" | "bidon" | "anya" | "rauli"
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "felipe-taller" | "chispin" | "copihue" | "bidon" | "anya" | "rauli" | "jote"
   | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "chispin" | "copihue" | "bidon" | "anya" | "rauli";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "chispin" | "copihue" | "bidon" | "anya" | "rauli" | "jote";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -150,6 +151,11 @@ HEROES.push({
   id: "pehuen", who: "pehuen", outfit: "Chaleco de guardaparque", kind: "fox", name: "Pehuén", title: "Guardaparque de la Reserva",
   about: "Mara de pocas palabras y mucho silbato. Conoce cada araucaria y ellas, creo, también.", unlock: "Completa los cuatro encargos de la Reserva y habla con Pehuén.", from: { map: "Reserva", how: "Al completar los cuatro encargos de la Reserva." },
   treat: { one: "¡Piñón!", eaten: "¡Piñón comido!", finale: "¡Piñones gigantes!", finaleSub: "Tostados. Tardaron dos años, valió la pena." }, color: "#4f6f3a",
+});
+HEROES.push({
+  id: "jote", who: "jote", outfit: "Plumas de siempre", kind: "fox", name: "Don Jote", title: "Carroñero con oficio",
+  about: "Limpia lo que nadie quiere mirar, hace treinta años y con modales.", unlock: "Completa los cuatro encargos del Basural y habla con Don Jote.", from: { map: "Basural", how: "Al completar los cuatro encargos del Basural." },
+  treat: { one: "¡Sobras!", eaten: "¡Sobras comidas!", finale: "¡Sobras gigantes!", finaleSub: "Nada se bota. Nunca." }, color: "#4a4048",
 });
 HEROES.push({
   id: "nevada", who: "nevada", outfit: "Chaleco de cordillera", kind: "fox", name: "Nevada", title: "Guardiana de la nieve",
@@ -401,6 +407,7 @@ function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "pepino") return createCritterHero(mobile, id, PEPINO_LOOK);
   if (id === "tronco-campo") return createCritterHero(mobile, id, { ...FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look, outfit: "vest", cloth: "#3fae8c", trim: "#fff3dc", head: "explorer", headColor: "#d9c08a", gear: ["satchel", "glasses"] });
   if (id === "merken") return createCritterHero(mobile, id, MERKEN_LOOK);
+  if (id === "jote") return createCritterHero(mobile, id, JOTE_LOOK);
   if (id === "pehuen") return createCritterHero(mobile, id, PEHUEN_LOOK);
   if (id === "nevada") return createCritterHero(mobile, id, NEVADA_LOOK);
   if (id === "marejada") return createCritterHero(mobile, id, MAREJADA_LOOK);

@@ -63,6 +63,7 @@ export const FLORA_HABITATS: Record<string, Habitat> = {
   fundidora: { trees: { espino: 6, litre: 1 }, low: { coiron: 5, chagual: 2 }, cactus: 0.55, cover: 1, flowers: { ananuca: 1 }, signs: ["litre", "chagual", "espino"] },
   playa: { trees: { palma: 2, boldo: 1, litre: 2, espino: 2 }, low: { doca: 3, chagual: 2, coiron: 3 }, cactus: 0.42, cover: 0.9, flowers: { azulillo: 3, huilli: 2, ananuca: 1 }, signs: ["doca", "palma", "azulillo"] },
   represa: { ...HILLS, trees: { peumo: 3, quillay: 2, patagua: 2, litre: 1, arrayan: 3 }, low: { coiron: 3, chagual: 1, nalca: 2, chilco: 1 }, signs: ["patagua", "quisco", "chagual", "arrayan", "nalca"] },
+  basural: { trees: { espino: 3, litre: 1 }, low: { coiron: 5 }, cactus: 0.05, cover: 0.6, flowers: { huilli: 1 }, signs: ["espino", "coiron"] },
   reserva: { trees: {}, low: { coiron: 2, copihue: 1, chilco: 1 }, cactus: 0, flowers: { alstroemeria: 3, huilli: 1, capachito: 2 }, signs: ["araucaria", "coiron", "alstroemeria"] },
 };
 

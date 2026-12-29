@@ -17,7 +17,7 @@ const MOODS: Record<ScenarioId, Mood> = {
   forest: { sky: "#f3d9b0", floor: "#8fae5c", ring: "#a3bf6a", trim: "#7a5638", trees: "wood" }, gasolinera: { sky: "#f2c9a4", floor: "#d9b988", ring: "#e6caa0", trim: "#c0563f", trees: "lamp" },
   cocina: { sky: "#f4d7a8", floor: "#c98f5e", ring: "#d9a878", trim: "#7fa04e", trees: "lamp" }, servidores: { sky: "#bccbe8", floor: "#8f9cc0", ring: "#a4b0d0", trim: "#5a48c0", trees: "lamp" },
   fundidora: { sky: "#f0c0a0", floor: "#a88470", ring: "#ba9884", trim: "#8a4a2e", trees: "lamp" }, centro: { sky: "#d8e2ea", floor: "#d8cdb8", ring: "#e4dbc8", trim: "#d0432f", trees: "wood" },
-  laboratorio: { sky: "#cfe6da", floor: "#8fbf94", ring: "#a5cda8", trim: "#4f7f5e", trees: "wood" }, reserva: { sky: "#d4e2dc", floor: "#7f9f62", ring: "#97b478", trim: "#5a4a38", trees: "wood" }, represa: { sky: "#cfe3f0", floor: "#a9b878", ring: "#c4cf92", trim: "#5f8f5a", trees: "wood" }, playa: { sky: "#bfe3e6", floor: "#f0cf8e", ring: "#f7dfae", trim: "#d9604a", trees: "palm" },
+  laboratorio: { sky: "#cfe6da", floor: "#8fbf94", ring: "#a5cda8", trim: "#4f7f5e", trees: "wood" }, reserva: { sky: "#d4e2dc", floor: "#7f9f62", ring: "#97b478", trim: "#5a4a38", trees: "wood" }, basural: { sky: "#c4c2a0", floor: "#7d725c", ring: "#948a6e", trim: "#5f6a3a", trees: "wood" }, represa: { sky: "#cfe3f0", floor: "#a9b878", ring: "#c4cf92", trim: "#5f8f5a", trees: "wood" }, playa: { sky: "#bfe3e6", floor: "#f0cf8e", ring: "#f7dfae", trim: "#d9604a", trees: "palm" },
 };
 /** De do central a do agudo: ahí caben todas las melodías. */
 const LOW = 60, HIGH = 84;

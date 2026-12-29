@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Sight } from "../render/seeThrough";
+import { groundAt, liftAt } from "../look/relief";
 import type { ViewMode } from "../render/viewCam";
 import { northEdge, southEdge } from "../world/level";
 import { clamp } from "./constants";
@@ -42,8 +43,8 @@ export class CameraWork extends System {
     this.syncAxes();
     const { eye } = this.g.viewCam, { chasing } = this;
     const sightOf = (x: number, y: number, z: number): Sight => {
-      const to = chasing ? new THREE.Vector3(eye.position.x - x, eye.position.y - y - 0.8, eye.position.z - z) : this.g.viewDir.clone().multiplyScalar(40), reach = Math.max(0.01, to.length());
-      return { from: { x, y, z }, dir: to.divideScalar(reach), reach };
+      const to = chasing ? new THREE.Vector3(eye.position.x - x, eye.position.y - y - liftAt(x, z) - 0.8, eye.position.z - z) : this.g.viewDir.clone().multiplyScalar(40), reach = Math.max(0.01, to.length());
+      return { from: { x, y: y + groundAt(x, z), z }, dir: to.divideScalar(reach), reach };
     };
     const me = sightOf(this.g.player.x, this.g.playerHeight, this.g.player.z);
     this.g.seeThrough?.update(dt, me.from, me.dir, me.reach, !this.g.demo && (chasing ? this.g.viewCam.mode !== "first" : !this.lens), this.g.camp?.spy ?? null, this.watched().map((p) => sightOf(p.x, p.y ?? 0, p.z)));

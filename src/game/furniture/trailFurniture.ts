@@ -1,3 +1,4 @@
+import { ALTAR } from "../world/tentLevel";
 import * as THREE from "three";
 import { buildCrate } from "../rules/relicQuest";
 import type { Builder } from "../render/builder";
@@ -171,8 +172,6 @@ const tools: Build = (b, g, f) => {
   }
 };
 
-/** Mesa de tres gradas donde Flora coloca las tallas. */
-export const ALTAR = { w: 3.5, d: 1.15, steps: [{ y: 0.86, z: -0.36, count: 7 }, { y: 0.7, z: 0, count: 6 }, { y: 0.54, z: 0.36, count: 6 }] };
 /** Sitio de la talla `slot` sobre la mesa, relativo a su centro. */
 export function altarSlot(slot: number) {
   // Las tres primeras, delante y al centro; luego se llenan las gradas de atrás.

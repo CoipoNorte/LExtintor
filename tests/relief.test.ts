@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import "../src/game/world/scenarioLevel";
 import * as THREE from "three";
+import { covers } from "../src/game/render/seeThrough";
 import { heightOf, seat, setRelief, sink, standAt, withRelief, HOIST } from "../src/game/look/relief";
 import { DAM_OUT, DAM_RELIEF } from "../src/game/sites/damWorld";
 
@@ -35,4 +36,11 @@ it("una casa en la ladera queda recta y sin aire debajo", () => {
   const real = [0, 1, 2].map((i) => p.getY(i) + h(p.getX(i), p.getZ(i)));
   expect(real[0]).toBeCloseTo(at, 4); expect(real[1]).toBeCloseTo(at, 4); expect(real[2]).toBeCloseTo(at + 3, 4);
   for (const [x, z] of [[18, 36.4], [23, 40.4]]) expect(at).toBeLessThanOrEqual(h(x, z) + 1e-6);
+});
+it("sobre la coronación la represa no tapa a nadie; al pie, por detrás, sí", () => {
+  const box = new THREE.Box3(new THREE.Vector3(-8, 0, -23), new THREE.Vector3(24, 5.7, -21.4)), up = seat(DAM_RELIEF, box, "dam")!;
+  box.min.y += up; box.max.y += up;
+  const dir = new THREE.Vector3(0.55, 0.65, 0.55).normalize(), item = { boxes: [box], bound: box };
+  for (const x of [-4, 4, 12, 20]) expect(covers(item, { x, y: h(x, -25.9), z: -25.9 }, dir, 40, undefined, 2), `x ${x}`).toBe(false);
+  expect(covers(item, { x: 4, y: up, z: -25.9 }, dir, 40, undefined, 2)).toBe(true);
 });

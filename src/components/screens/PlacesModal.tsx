@@ -18,6 +18,7 @@ const PLACES: ReadonlyArray<{ id: ScenarioId; name: string; idea: string; icon: 
   { id: "gasolinera", name: "Gasolinera", idea: "Pueblo y arroyo", icon: PumpIcon, tone: "#f3b9a2" },
   { id: "playa", name: "Playa", idea: "Mar y pozas", icon: TreeIcon, tone: "#a9dfe4" },
   { id: "represa", name: "Represa", idea: "Río arriba", icon: TreeIcon, tone: "#c4d8a8" },
+  { id: "basural", name: "Basural", idea: "Torres y río negro", icon: BuildingIcon, tone: "#b5ad92" },
   { id: "laboratorio", name: "Laboratorio", idea: "Cuarenta conejos", icon: FlaskIcon, tone: "#cdbff0" },
   { id: "reserva", name: "Reserva", idea: "Mil años de bosque", icon: TreeIcon, tone: "#b6cf9c" },
 ];
@@ -31,7 +32,7 @@ export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onSc
   const known = PLACES.filter((p) => found(p.id)), rest = PLACES.filter((p) => !found(p.id));
   const last = known.find((p) => p.id === lastPlace()) ?? known[0], { found: seen, total } = progress();
   const visit = (id: ScenarioId) => () => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onClose(); onScenario(id); };
-  const about = (id: ScenarioId, name: string) => () => setTip(isOpen(id) ? `${name}: ya puedes ir. Toma ${hasBus(id) && ["playa", "represa", "reserva"].includes(id) ? "el bus" : "el Metro"} y saluda al llegar.` : `${name}: ${needs(id)}`);
+  const about = (id: ScenarioId, name: string) => () => setTip(isOpen(id) ? `${name}: ya puedes ir. Toma ${hasBus(id) && ["playa", "represa", "reserva", "basural"].includes(id) ? "el bus" : "el Metro"} y saluda al llegar.` : `${name}: ${needs(id)}`);
   return (
     <Modal label="Elegir lugar" wide>
       <MenuHeader icon={MapIcon} title="¿A dónde vamos?" subtitle={`${seen} de ${total} lugares descubiertos`} onClose={onClose} />

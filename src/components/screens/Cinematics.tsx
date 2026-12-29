@@ -66,6 +66,7 @@ const FLIGHTS = {
   laboratorio: { chip: "Laboratorio Nube Oscura", title: "Cuarenta conejos y ninguna prisa por explotar.", steps: ["Lentes puestos", "Etiqueta", "Apaga"] },
   fundidora: { chip: "Evilla · Fundidora", title: "El metal no espera. Tú, mejor sí.", steps: ["Vístete", "Mira la luz", "Polvo D"] },
   servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },
+  basural: { chip: "Basural · río abajo", title: "Todo esto lo quiso alguien. Un rato.", steps: ["Mira", "Recoge", "Vuelve"] },
   bus: { chip: "Línea Costanera", title: "Patas sacudidas y cinturón puesto.", steps: [] as string[] },
   ancient: { chip: "Bosque antiguo", title: "Mira hacia arriba. Aquí nadie tiene prisa.", steps: [] as string[] },
   home: { chip: "Centro del Forestal", title: "Una casa vieja, muchas manos.", steps: [] as string[] },

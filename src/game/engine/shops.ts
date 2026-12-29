@@ -25,7 +25,7 @@ export class Shops extends System {
     this.g.purse.earn(token, count);
     this.g.coins.add(count);
     this.jot({ kind: "token", n: count });
-    this.g.callbacks.onToast(`+${amount(token, count)} de ${TOKENS[token].from}. Llevas ${this.g.purse.of(token)}. +${coinsText(count)}.`, "good");
+    this.g.callbacks.onToast(`+${amount(token, count)} ${`de ${TOKENS[token].from}`.replace("de el ", "del ")}. Llevas ${this.g.purse.of(token)}. +${coinsText(count)}.`, "good");
     this.g.report.emitHud();
   }
   /** Al acabar un minijuego: medalla, puntos y emblemas. */

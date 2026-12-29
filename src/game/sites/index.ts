@@ -37,6 +37,8 @@ import { homeWing } from "./homes";
 import { GAMES_VIA, gamesWing } from "./gamesHouse";
 import { lowerOf, upperWing } from "./upstairs";
 import type { Outskirts } from "./outskirts";
+import { DUMP_HOST, DUMP_VISITORS } from "./dumpCast";
+import { DUMP_GROUND, DUMP_OUT, DUMP_YARD, generateDump } from "./dumpWorld";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
 
@@ -107,6 +109,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
   represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: shops("represa", DAM_VISITORS) },
   reserva: { generate: generateReserve, get ground() { return reserveGround(reserveSeason()); }, plan: RESERVE_YARD, folk: [RESERVE_HOST], visitors: RESERVE_VISITORS, music: "road", out: RESERVE_OUT, wings: {}, season: reserveSeason },
+  basural: { generate: generateDump, ground: DUMP_GROUND, plan: DUMP_YARD, folk: [DUMP_HOST], visitors: DUMP_VISITORS, music: "foundry", light: "dusk", out: DUMP_OUT, wings: {} },
   fundidora: {
     generate: generateFoundryWorld, ground: FOUNDRY_YARD_GROUND, plan: FOUNDRY_YARD, folk: at(only(FOUNDRY_FOLK, "Felipe"), 2.8, -4), visitors: FOUNDRY_VISITORS, music: "foundry", light: "dusk", out: FOUNDRY_OUT,
     wings: { ...shops("fundidora", FOUNDRY_VISITORS), nave: { name: "La nave", generate: generateFoundry, ground: FOUNDRY_GROUND, plan: FOUNDRY_PLAN, folk: except(FOUNDRY_FOLK, "Felipe"), visitors: FOUNDRY_VISITORS, light: "dusk", roof: "foundry" } },

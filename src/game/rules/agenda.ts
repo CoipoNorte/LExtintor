@@ -14,7 +14,7 @@ export interface JobEvent { kind: JobKind; id?: string; zone?: ScenarioId | null
 export interface Job { id: string; kind: JobKind; text: string; hint: string; goal: number; coins: number; want?: string; zone?: ScenarioId; /** Cuenta cosas distintas, no veces. */ distinct?: true }
 
 export const ZONE_LABEL: Record<ScenarioId, string> = {
-  forest: "Forestal", gasolinera: "Gasolinera", cocina: "Restaurante", servidores: "Centro de datos", fundidora: "Fundidora", centro: "Centro", laboratorio: "Laboratorio", playa: "Playa", represa: "Represa", reserva: "Reserva",
+  forest: "Forestal", gasolinera: "Gasolinera", cocina: "Restaurante", servidores: "Centro de datos", fundidora: "Fundidora", centro: "Centro", laboratorio: "Laboratorio", playa: "Playa", represa: "Represa", reserva: "Reserva", basural: "Basural",
 } as Record<ScenarioId, string>;
 /** Con su artículo: «en el Centro». */
 export const inZone = (zone: ScenarioId) => `en ${["gasolinera", "fundidora", "playa", "represa", "reserva"].includes(zone) ? "la" : "el"} ${ZONE_LABEL[zone]}`;
@@ -24,7 +24,7 @@ export const ZONE_TOKENS: Record<string, readonly TokenId[]> = {
   forest: ["araucaria", "olla", "uva", "rosa", "cobre", "zanahoria", "manzana", "caracol", "volantin", "mariquita"],
   gasolinera: ["tapa", "volante", "almohada", "corchea"], cocina: ["gorro", "cucurucho", "aji"], servidores: ["chip", "pixel", "tornillo"], fundidora: ["lingote", "escudo", "campanita"],
   centro: ["pesa", "grano", "quesito", "burbuja", "gema", "circuito", "ficha", "casco", "venda", "estrella", "sello", "entrada", "llave", "silbato", "clavo", "cupon", "grulla"],
-  laboratorio: ["probeta"], playa: ["perla"], represa: ["gota"], reserva: ["pinon"],
+  laboratorio: ["probeta"], playa: ["perla"], represa: ["gota"], reserva: ["pinon"], basural: ["lata"],
 };
 /** Juegos sugeridos: cuál, en qué zona y en qué puerta. */
 export const PLAYS: ReadonlyArray<readonly [game: string, zone: ScenarioId, wing: string, place: string]> = [

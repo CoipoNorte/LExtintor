@@ -40,6 +40,7 @@ import { FaunaBook, FaunaLife, faunaPlaces } from "../actors/faunaLife";
 import { FieldWork } from "../rules/fieldwork";
 import { Finish } from "../look/finish";
 import { BusRide } from "./busRide";
+import { DumpLife } from "./dumpLife";
 import { FireAid } from "./fireAid";
 import { Roadside } from "./roadside";
 import { Flight } from "../render/flight";
@@ -141,7 +142,7 @@ import { DebugTools } from "./debugTools";
 import { WorldBuilder } from "./worldBuilder";
 import { RoomBuilder } from "./roomBuilder";
 import { Terrain } from "./terrain";
-import { ScreenMarks } from "./screenMarks";
+import { ScreenMarks, type Guide } from "./screenMarks";
 import { CameraWork } from "./cameraWork";
 import { PhotoMode } from "./photoMode";
 import { Townsfolk } from "./townsfolk";
@@ -277,10 +278,10 @@ export class GameEngine {
   confetti: ParticlePool;
 
   overlay: HTMLDivElement;
-  indicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
-  stairsIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
-  wayIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
-  fieldIndicator!: { el: HTMLDivElement; arrow: HTMLSpanElement };
+  indicators: Guide[] = [];
+  stairsIndicator!: Guide;
+  wayIndicator!: Guide;
+  fieldIndicator!: Guide;
   hpBar: HTMLDivElement;
   hpFill: HTMLElement;
   fireBadges: HTMLDivElement[] = [];
@@ -682,7 +683,7 @@ export class GameEngine {
     this.raf = requestAnimationFrame(this.tick);
   }
 
-  basketIndicators: Array<{ el: HTMLDivElement; arrow: HTMLSpanElement }> = [];
+  basketIndicators: Guide[] = [];
   readonly lolaMap = new LolaMap();
   picnics() { return this.scenarioId ? this.larder.spreadMarks() : []; }
 
@@ -1134,6 +1135,7 @@ export class GameEngine {
   readonly shows = new Shows(this);
   readonly reserve = new ReserveBlaze(this);
   readonly aid = new FireAid(this);
+  readonly dump = new DumpLife(this);
   readonly bus = new BusRide(this);
   readonly roadside = new Roadside(this);
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
@@ -1648,7 +1650,7 @@ export class GameEngine {
     this.paused = false;
     this.gameOverSent = false;
     this.world.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
-    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" || id === "reserva" ? id : "forest");
+    this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" || id === "reserva" || id === "basural" ? id : "forest");
     this.report.emitHud();
     if (doom) { this.reserve.beginDoom(); return; }
     void this.saves.loadScenarioProgress(id);
@@ -1928,6 +1930,7 @@ export class GameEngine {
       if (this.photos.photoCall.over) this.photos.endPose();
     }
     this.motion.animate(dt, running);
+    this.bus.place();
     this.camera3d.updateCamera(dt);
     this.camera3d.updateView(running ? dt : 0);
     const view = this.camera3d.lens;

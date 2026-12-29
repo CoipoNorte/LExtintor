@@ -13,7 +13,7 @@ export type Zone = ScenarioId;
 type Song = string;
 /** El tema propio de cada mapa. Sus interiores lo tocan bajito, con guitarra o vibráfono. */
 export const ZONE_THEME: Record<Zone, Song> = {
-  forest: "araucaria", gasolinera: "carretera", cocina: "sofrito", servidores: "lucecitas", fundidora: "yunque", centro: "fuente", laboratorio: "conejos", playa: "marea", represa: "puelche", reserva: "",
+  forest: "araucaria", gasolinera: "carretera", cocina: "sofrito", servidores: "lucecitas", fundidora: "yunque", centro: "fuente", laboratorio: "conejos", playa: "marea", represa: "puelche", basural: "sobras", reserva: "",
 };
 /** Sectores: el lugar con nombre más cercano manda, así el mapa entero queda repartido. El primero lleva el tema del mapa. */
 export const SECTOR_SONGS: Record<Zone, ReadonlyArray<readonly [place: string, ...songs: Song[]]>> = {
@@ -26,6 +26,7 @@ export const SECTOR_SONGS: Record<Zone, ReadonlyArray<readonly [place: string, .
   laboratorio: [["Plaza del Matraz", "conejos", "rocio"], ["Gran Madriguera", "cristales", "conejos"], ["Laguna Clara", "rocio", "conejos"], ["Cerro Nuevo", "claro", "conejos"], ["Frutales", "molino", "conejos"]],
   playa: [["Plaza de la Costanera", "marea", "dunas"], ["Caleta", "vals", "marea"], ["Dunas", "dunas", "marea"], ["Puerto Puelche", "palafito", "marea"], ["Faro", "faro", "marea"]],
   represa: [["Planta de Agua", "puelche", "surco"], ["Refugio", "nieve", "puelche"], ["Prado Nuevo", "surco", "puelche"], ["Parque Eólico", "quebrada", "puelche"], ["Lago Embalsado", "cumbre", "puelche"]],
+  basural: [["Entrada", "sobras", "cima"], ["Las Torres", "cima", "sobras"], ["Río Revuelto", "sobras"], ["Rincón de la Sopa", "sobras", "nieve"], ["La Orilla Negra", "cima", "sobras"]],
   // Aquí no toca nadie: suenan el viento, el agua y las aves (natureVoices.ts).
   reserva: [],
 };
@@ -42,7 +43,7 @@ const ROOM_SONGS: Readonly<Record<string, Song>> = {
 const PARTY: readonly Song[] = ["himno", "conejos", "carnaval", "engranajes", "sofrito", "cueca"];
 
 export interface Program { songs: readonly string[]; /** Sin grabaciones a mano, qué sintetizador suple. */ base: "main" | "forest" | "ancient" | "road" | "diner" | "servers" | "foundry" | "vals" | "quebrada" | "corporate" | "executive" | "tonada" }
-const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", reserva: "ancient" };
+const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", basural: "executive", reserva: "ancient" };
 const as = (manner: Manner, ...songs: string[]) => songs.filter(Boolean).map((s) => `${s}~${manner}`);
 
 /** Dónde se está, con lo justo para elegir música. */
@@ -80,7 +81,7 @@ export function cueFor(w: Whereabouts): Cue {
   const list = SECTOR_SONGS[w.zone];
   if (!list.length) return cue(`calle:${w.zone}`, `calle:${w.zone}`, base, []);
   const [place, ...songs] = list.find(([name]) => name === w.sector) ?? list[0];
-  return cue(`calle:${w.zone}`, `calle:${w.zone}:${place}`, base, as(w.zone === "centro" && place === "Plaza de la Fuente" ? "plaza" : "paseo", ...songs));
+  return cue(`calle:${w.zone}`, `calle:${w.zone}:${place}`, base, as(w.zone === "centro" && place === "Plaza de la Fuente" ? "plaza" : w.zone === "basural" ? "escombro" : "paseo", ...songs));
 }
 
 /** Metros de más que hay que acercarse a otro sector para que cuente: en la frontera no se duda. */

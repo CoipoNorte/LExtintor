@@ -63,6 +63,7 @@ export const PLACES: Partial<Record<ScenarioId, readonly string[]>> = {
   laboratorio: ["No toques nada verde. Ni lo que parezca que fue verde.", "Los conejos de aquí publican más que yo.", "¿Eso burbujea? Eso burbujea. Sigamos.", "Con anteojos de laboratorio todo el mundo parece tener razón."],
   playa: ["Tengo arena en sitios que no sabía que tenía.", "Si tiembla fuerte, al cerro. Sin esperar que avisen.", "El mar suena igual en todas las conchas. Tienen buena coordinación.", "Por la pasarela, que la duna está trabajando."],
   represa: ["El camino sube. Yo también, pero con quejas.", "Ese lago antes era un valle. A veces me quedo mirando por si aparece un techo.", "Si suena la sirena, dejamos el río. Sin discusión y sin foto.", "Mira la nieve. Cada año le cuesta más quedarse."],
+  basural: ["No sabía que se podía ver tan alto lo que uno bota.", "Creo que ese juguete era mío. No. Era igual al mío.", "Respira por la boca. O no respires. O volvamos a ayudar.", "Ñato barre la entrada todos los días. Todos."],
   reserva: ["Aquí se habla bajito. No sé quién puso la regla. Los árboles, seguro.", "Piso donde ya pisaron. Lo otro es la casa de alguien.", "Este árbol nació cuando nadie había inventado el tenedor.", "Ni un fósforo. Lo dejé en casa. Bueno, nunca tuve."],
 };
 export const THOUGHTS: readonly string[] = [

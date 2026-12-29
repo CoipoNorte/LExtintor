@@ -71,10 +71,10 @@ export class SeeThrough {
   private items: Item[] = [];
   constructor(private parent: THREE.Object3D, private shadows: boolean) {}
 
-  /** `start` y `count`: tramo del índice de `geometry` que ocupa el elemento. */
-  add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[], tree = false) {
+  /** `start` y `count`: tramo del índice de `geometry` que ocupa el elemento. Las cajas van a su altura de verdad; `ground`, la del suelo que pisa. */
+  add(geometry: THREE.BufferGeometry, start: number, count: number, boxes: THREE.Box3[], tree = false, ground = 0) {
     const bound = boxes.reduce((all, box) => all.union(box), new THREE.Box3());
-    if (bound.max.y < 1.05) return;
+    if (bound.max.y - ground < 1.05) return;
     this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, wait: 0, veil: null, ghost: null, tree, thin: Math.max(bound.max.x - bound.min.x, bound.max.z - bound.min.z) < THIN });
   }
 
