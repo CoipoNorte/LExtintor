@@ -33,6 +33,7 @@ Anticiparse al jugador: resolver preguntas y dudas antes de que se atasque.
 - [x] (0.114) Guía de preguntas y respuestas, fácil de consultar y también en plena partida.
 - [x] (0.114) Ayuda que se adelanta: detectar cuándo alguien se atasca o repite un error y dar la pista justa.
 - [x] (0.114) Enseñar lo nuevo la primera vez que aparece, sin insistir.
+- [x] (0.114.1) Ayuda en teléfono y con mando: nombres de botones del mando y puntaje final en vertical.
 
 ## Feria del Centro (pedido del 28-12-2026)
 - [x] (0.112) Feria en el borde oriente: noria, carrusel, pesca de patitos, algodón de azúcar y boletería.

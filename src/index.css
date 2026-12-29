@@ -1504,3 +1504,5 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
 .faq-none { margin: 14px 4px; font-size: 15px; color: var(--color-ink-soft); }
 .advice { margin-top: 12px; padding: 10px 14px; border-radius: 18px; background: #fbe6b4; font-size: 15px; line-height: 1.35; }
 .advice b { display: block; font-family: var(--font-display); }
+/* Con mando, el borde del elegido va por dentro: no tapa la respuesta. */
+.pad-on .faq summary:focus { outline-offset: -4px; border-radius: 18px; box-shadow: none; }

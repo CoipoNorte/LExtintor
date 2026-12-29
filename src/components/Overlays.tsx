@@ -1,3 +1,4 @@
+import { bindings } from "@/game/controls";
 import { chapter } from "@/game/story";
 import { agenda } from "@/game/agenda";
 import { useState } from "react";
@@ -389,7 +390,7 @@ export function GameOverOverlay({
       </div>
 
       {result.advice && <p className="advice"><b>Para la próxima</b>{result.advice}</p>}
-      <div className="mt-3 grid grid-cols-[1.15fr_1fr] gap-2">
+      <div className="mt-3 grid gap-2 min-[480px]:grid-cols-[1.15fr_1fr]">
         <div className="relative overflow-hidden rounded-2xl border-2 border-ink bg-ink px-3 py-3 text-cream">
           <p className="eyebrow !text-cream/55">Puntuación final</p>
           <p className="tabular mt-1 font-display text-[32px] font-extrabold leading-none text-ember">
@@ -440,7 +441,7 @@ export function GameOverOverlay({
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] font-medium text-ink-soft/55">
-        <KeyHint keys={["Enter"]}>otro turno</KeyHint>
+        {!bindings.touch && !bindings.pad && <KeyHint keys={["Enter"]}>otro turno</KeyHint>}
       </div>
     </Modal>
   );

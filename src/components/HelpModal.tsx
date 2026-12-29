@@ -42,7 +42,7 @@ export default function HelpModal({ install, place, onClose }: { install: Instal
   return (
     <Modal label="Cómo jugar">
       <div onClick={() => setTaps((n) => n + 1)}>
-        <MenuHeader icon={HelpIcon} tone="bg-[#b9c9e6]" title="Cómo jugar" subtitle={place ? "La partida te espera en pausa." : "Lo justo, y respuestas para cuando haga falta."} onClose={onClose} />
+        <MenuHeader icon={HelpIcon} tone="bg-[#b9c9e6]" title="Cómo jugar" subtitle={place ? "La partida te espera en pausa." : "Lo justo, y tus dudas resueltas."} onClose={onClose} />
       </div>
       <Tabs<Tab> label="Ayuda" value={tab} onChange={setTab} items={[...TABS]} />
       {tab === "start" && (

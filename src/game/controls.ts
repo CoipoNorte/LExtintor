@@ -183,7 +183,7 @@ export const actLabel = () => (bindings.pad ? "A" : keyLabel(bindings.interact))
 export const swapLabel = () => (bindings.pad ? "RB" : "Q");
 
 /** Cómo se nombra cada botón en las explicaciones, según con qué se juegue. */
-export const keyNames = () => bindings.pad ? { move: "la palanca izquierda", spray: "X", act: "A", swap: "Y", map: "el botón del mapa" }
+export const keyNames = () => bindings.pad ? { move: "la palanca izquierda", spray: "X", act: "A", swap: "Y", map: "Select" }
   : bindings.touch ? { move: bindings.joystickMode === "tap" ? "un toque donde quieras ir" : "el joystick de la pantalla", spray: "el botón del extintor", act: "el botón de acción", swap: "el botón de acción", map: "un toque en el mapa pequeño" }
     : { move: "WASD o las flechas", spray: keyLabel(bindings.spray), act: keyLabel(bindings.interact), swap: keyLabel(bindings.switchExtinguisher), map: "Tab" };
 

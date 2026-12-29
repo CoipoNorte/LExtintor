@@ -8881,7 +8881,8 @@ export class GameEngine {
       }
       return;
     }
-    if (bindings.pad) { bindings.pad = false; this.emitHud(); }
+    // Start y B del mando llegan como teclas de mentira: con ellas se sigue con el mando.
+    if (bindings.pad && event.isTrusted) { bindings.pad = false; this.emitHud(); }
     this.pressedKeys.add(key);
     if (key === bindings.spray) this.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.pressSwap();

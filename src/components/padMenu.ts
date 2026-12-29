@@ -77,6 +77,8 @@ export function usePadMenu(playing: boolean) {
         return;
       }
       linked = true;
+      // También cuenta en los menús: así la ayuda nombra los botones del mando.
+      if (!bindings.pad && (pad.move.x || pad.move.y || pad.a || pad.b || pad.x || pad.y || pad.start)) bindings.pad = true;
       const hit = (name: PadButton) => pad[name] && !before[name];
       if (hit("start")) key("Escape");
       if (playing) {
@@ -122,7 +124,11 @@ export function usePadMenu(playing: boolean) {
     };
     frame = requestAnimationFrame(tick);
     const mouse = () => document.documentElement.classList.remove("pad-on");
+    // Con el teclado o el dedo, otra vez sus nombres. Escribir en el buscador no cuenta.
+    const typed = (event: KeyboardEvent) => { if (!event.isTrusted || event.target instanceof HTMLInputElement) return; bindings.pad = false; if (/^(Key[WASD]|Arrow)/.test(event.code)) bindings.touch = false; };
+    const touched = (event: PointerEvent) => { if (event.isTrusted && event.pointerType === "touch") { bindings.touch = true; bindings.pad = false; } };
+    window.addEventListener("keydown", typed, true); window.addEventListener("pointerdown", touched, true);
     window.addEventListener("pointermove", mouse);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", mouse); };
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", mouse); window.removeEventListener("keydown", typed, true); window.removeEventListener("pointerdown", touched, true); };
   }, [playing]);
 }
