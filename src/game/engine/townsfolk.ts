@@ -818,7 +818,7 @@ export class Townsfolk extends System {
         closestDist = distance;
       }
     }
-    this.g.promptNpc = closestDist < RESCUE_RANGE && this.g.actionCooldown === 0 ? closest : null;
+    this.g.promptNpc = closestDist < RESCUE_RANGE && this.g.actionCooldown === 0 ? this.g.touch.hostWithin(RESCUE_RANGE) ?? closest : null;
     const wildTalkable = !!this.g.scenarioId && !this.g.scenarioWaveActive;
 
     // Rabbit chatter based on proximity

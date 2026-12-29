@@ -92,6 +92,7 @@ export class Conversations extends System {
       this.g.report.emitHud();
       return;
     }
+    if (/^(shop|deco|wear):/.test(optionId)) this.g.course.lessonDone("shop");
     if (/^(cabin|deco|wear):/.test(optionId)) { this.g.homes.chooseHome(optionId, npc); this.g.report.emitHud(); return; }
     if (this.g.camp?.choose(optionId)) {
       this.g.report.emitHud();

@@ -1,4 +1,6 @@
 import type { Step, StepId } from "../rules/firstSteps";
+import { ESTATES } from "../rules/estate";
+import { siteOf } from "../sites";
 import { ALL_COINS, STEPS, STEP_COINS, firstSteps } from "../rules/firstSteps";
 import { audio } from "../audio/audio";
 import { gateFront } from "../sites/metroGate";
@@ -22,21 +24,38 @@ export class Course extends System {
     if (id === "enter") return !outside || this.lessonDoors().length > 0;
     if (id === "use" || id === "leave") return !outside;
     if (id === "task") return outside && !!this.g.cares.care && this.g.report.keyFolk().some((n) => n.role === "mission" || n.role === "active");
+    if (id === "shop") return this.lessonSellers().length > 0;
+    if (id === "home") return this.lessonHomes().length > 0;
     if (id === "metro") return outside && !!gateFront(this.g.scenarioId!);
     if (id === "bus") return outside && !!this.lessonStop();
     return true;
   }
   private lessonStop() { return this.g.scenarioId ? wayGoals(this.g.scenarioId).find((g) => g.to !== "metro") ?? null : null; }
   /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
-  lessonDoors(): Array<{ x: number; z: number }> {
+  lessonDoors(): Array<{ x: number; z: number; wing?: string | null }> {
     const doors = this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")), cabin = doors.length ? null : this.g.place === "camp" ? this.g.trips.cabinDoor() : null;
     return cabin ? [cabin] : doors;
+  }
+  private sells(name: string) { return this.g.shops.shopOptions(name).some((o) => /^(shop|deco|wear):/.test(o.id)); }
+  /** Quien vende aquí mismo; si no hay nadie, la puerta de un local donde sí. */
+  private lessonSellers(): Array<{ x: number; z: number }> {
+    const here = this.g.npcs.filter((n) => n.state !== "panic" && this.sells(n.name));
+    return here.length ? here : this.lessonDoors().filter((d) => d.wing && siteOf(this.g.scenarioId, d.wing)?.folk.some((f) => this.sells(f.name)));
+  }
+  /** Puerta de una casa que se puede ganar: la cabaña del Forestal, la de una propiedad o, desde la calle, la del local que la guarda. */
+  private lessonHomes(): Array<{ x: number; z: number }> {
+    const cabin = this.g.place === "camp" && this.g.level.furniture.find((f) => f.id === "forest-home");
+    if (cabin) return [{ x: cabin.x, z: cabin.z + cabin.d / 2 + 0.7 }];
+    const doors = this.g.trips.passages(), own = doors.filter((d) => d.wing?.startsWith("home:"));
+    return own.length ? own : doors.filter((d) => ESTATES.some((e) => e.zone === this.g.scenarioId && e.wing === d.wing));
   }
   private lessonGoal(step: Step): { x: number; z: number } | null {
     const { player } = this.g, closest = <T extends { x: number; z: number }>(list: readonly T[]) => list.reduce<T | null>((best, o) => !best || Math.hypot(o.x - player.x, o.z - player.z) < Math.hypot(best.x - player.x, best.z - player.z) ? o : best, null);
     switch (step.id) {
       case "talk": return closest(this.g.npcs.filter((n) => n.state !== "panic" && !/Campista|^Bombero/.test(n.name)));
       case "enter": return closest(this.lessonDoors());
+      case "shop": return closest(this.lessonSellers());
+      case "home": return closest(this.lessonHomes());
       case "leave": return this.g.place === "site" ? closest(this.g.trips.passages()) : this.g.trips.cabinDoor();
       case "task": return closest(this.g.report.keyFolk().filter((n) => n.role === "mission"));
       case "metro": return gateFront(this.g.scenarioId!);
@@ -69,8 +88,8 @@ export class Course extends System {
   leadLesson() {
     const step = this.lesson, goal = step && this.lessonGoal(step);
     if (!goal || !step) return;
-    this.g.touch.tapWho = step.id === "talk" || step.id === "task" ? this.g.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null : null;
-    this.g.touch.tapNear(goal, step.id === "metro" || step.id === "bus" ? 0 : 0.95);
+    this.g.touch.tapWho = step.id === "talk" || step.id === "task" || step.id === "shop" ? this.g.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null : null;
+    this.g.touch.tapNear(goal, step.id === "metro" || step.id === "bus" || step.id === "home" ? 0 : 0.95);
   }
   updateLesson(dt: number) {
     if (!firstSteps.on) return;

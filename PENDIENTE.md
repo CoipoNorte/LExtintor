@@ -14,6 +14,38 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
+## Retomar aquí
+
+- [ ] La 0.122.0 sí está publicada. De ella falta mirar en pantalla el final nuevo de Piedras saltarinas.
+- [ ] Preguntar qué era «Revisión de escena»: no existe un minijuego con ese nombre y se entendió como la escena de Piedras saltarinas.
+
+Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
+
+## Música (pedido 29-12-2026, con énfasis)
+
+- [ ] Adecuada a cada escena: zonas, interiores, minijuegos, focos y menú.
+- [ ] Piezas largas y al menos dos por escena, que se alternen para no repetirse. Primero, tabla de escena → piezas, duración y qué falta.
+- [ ] Referencia de ánimo: Animal Crossing, principal inspiración. Solo el espíritu (cálida, juguetona, con aire): ninguna melodía, arreglo ni grabación suya.
+- [ ] Nada propietario. Compuesta a mano, con oficio: círculo armónico claro, frases que preguntan y responden, puente, variaciones y un cierre que enlace bien al repetir.
+- Carácter ya pedido por lugar:
+  - Edificio X: abajo, calmado y juguetón; en medio, apurado; arriba, trombones desafinados. Nunca deprimente.
+  - Zonas silvestres: las únicas con música sentimental, para contemplar.
+  - Zonas tecnológicas y Gasolinera: acorde con cada una. Restaurante: de restaurante fino. Vertedero: estridente.
+  - Laboratorio y tutorial: de científicos. Playa: veraniega. Represa: de vacaciones. Reserva: sin música.
+  - Todo, agradable: el juego debe divertir.
+- [ ] Oírla entera en el juego, no solo pasar `music.test.ts`. Archivos en `src/game/audio/`: `zoneMusic.ts`, `musicPlan.ts`, `music.ts`, `townSongs.ts`, `townBand.ts`, `calmSongs.ts`, `calmBand.ts`, `bandSongs.ts`, `songs.ts`.
+
+## Panel de debug (pedido 29-12-2026)
+
+- [ ] Actualizarlo para controlar cada aspecto de la progresión. Ya hay: clima, hora, estación, capítulo de la historia, monedas y emblemas, zonas, misión de brigada, equipo, estado de la Reserva, focos, oleadas y viajes. Revisar uno por uno que sigan funcionando.
+- [ ] Añadir lo que falte. Candidatos: paso de «Primeros pasos», cuidados y encargos, piezas del pícnic y mochila, cabaña y casas de barrio, tareas del día, medallas de minijuegos, trajes, amistad, hallazgos (escúter, patito, buceo) y elegir qué canción suena.
+- [ ] Poder avanzar, retroceder y reiniciar cada cosa por separado. Archivos: `engine/debugTools.ts`, `DebugMenu.tsx`, `DebugWorld.tsx`.
+
+## Prueba a mano (pedido 29-12-2026)
+
+- [ ] Jugar de verdad la progresión de principio a fin, con ayuda del debug: inicio, Primeros pasos, cada zona y su misión, casa, minijuegos y final. Mirar la pantalla en teléfono vertical y horizontal, y anotar aquí cada fallo.
+- [ ] De lo nuevo: cruce a nado y piscina con los dedos, tarjeta de misión y «Llévame», losas en los ríos, transporte, mochila con objetos de misión y pícnic a solas y acompañado.
+
 ## La pena del mundo (pedido del usuario)
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
@@ -33,7 +65,6 @@ Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y sigue
 
 ## Menús y tutorial
 - [ ] Repasar en teléfono vertical y horizontal: mochila, agenda, récords, tiendas y Mapa de la ciudad tumbado.
-- [ ] Añadir a «Primeros pasos» las tiendas y decorar la casa.
 
 ## Minijuegos
 - [ ] «¡Comedor lleno!»: dos jugadores en el mismo equipo y reto del día con tarjeta para compartir.

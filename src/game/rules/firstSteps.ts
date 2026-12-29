@@ -6,7 +6,7 @@ import { chapter } from "../dialogue/story";
  * señala con la flecha y solo pasa al siguiente cuando se hizo de verdad. Lo
  * imposible en el mapa actual (no hay bus, nadie pide ayuda) espera o se salta.
  */
-export type StepId = "walk" | "talk" | "enter" | "use" | "leave" | "map" | "bag" | "task" | "agenda" | "photo" | "metro" | "bus";
+export type StepId = "walk" | "talk" | "enter" | "use" | "leave" | "map" | "bag" | "shop" | "home" | "task" | "agenda" | "photo" | "metro" | "bus";
 export interface Step { id: StepId; title: string; /** Qué hacer, con los botones de quien juega. */ how: (k: Keys) => string; /** Se dice al lograrlo. */ done: string }
 export const STEPS: readonly Step[] = [
   { id: "walk", title: "Camina", how: (k) => `Da un paseo corto con ${k.move}.`, done: "¡Eso es! Ya sabes andar." },
@@ -16,6 +16,8 @@ export const STEPS: readonly Step[] = [
   { id: "leave", title: "Vuelve a la calle", how: (k) => `Se sale por la misma puerta, con ${k.act}.`, done: "De vuelta al aire libre." },
   { id: "map", title: "Abre el mapa", how: () => "Toca el icono del plano, arriba a la derecha. Es el que brilla.", done: "En el mapa, «Llévame» te pone una flecha." },
   { id: "bag", title: "Mira tu mochila", how: () => "Es el icono que brilla, junto al mapa. Ahí están tus fichas y colecciones.", done: "Con esas fichas se compran muebles y ropa." },
+  { id: "shop", title: "Mira una tienda", how: (k) => `Sigue la flecha hasta quien vende. Háblale con ${k.act} y elige qué mirar.`, done: "Unos cobran en monedas y otros en sus fichas. Mirar es gratis." },
+  { id: "home", title: "Busca tu casa", how: (k) => `Hay casas que pueden ser tuyas. Sigue la flecha y toca la puerta con ${k.act}.`, done: "Se gana ayudando en el barrio. Dentro, la caja de mudanza sirve para decorar." },
   { id: "task", title: "Acepta un encargo", how: (k) => `Quien lleva un «!» en el mapa necesita ayuda. Habla con ${k.act} y acepta.`, done: "¡Encargo aceptado! La flecha te lleva a cada punto." },
   { id: "agenda", title: "Revisa la agenda", how: () => "Toca Pausa y luego Agenda. Hay tareas nuevas cada día.", done: "Las tareas del día dan monedas." },
   { id: "photo", title: "Saca una foto", how: () => "Abre la mochila y elige la cámara. Encuadra y dispara.", done: "¡Qué foto! Queda guardada en tu álbum." },

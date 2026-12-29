@@ -23,7 +23,8 @@ describe("Primeros pasos", () => {
     steps.finish("map");
     for (const id of ["walk", "talk", "enter", "use", "leave"] as const) steps.finish(id);
     expect(steps.current()?.id).toBe("bag");
-    expect(steps.current((id) => id !== "bag")?.id).toBe("task");
+    expect(steps.current((id) => id !== "bag")?.id).toBe("shop");
+    expect(steps.current((id) => !["bag", "shop", "home"].includes(id))?.id).toBe("task");
   });
   it("no molesta a quien ya jugaba, pero se puede pedir", () => {
     reach("libre");
@@ -52,4 +53,12 @@ describe("tocar para ir", () => {
     expect(out.lost).toBe(true);
     expect(walk.last).toEqual({ goal: { x: 5, z: 0 }, aim: "act" });
   });
+});
+it("cada propiedad está en un local de su zona, y tras esa puerta está la de la casa", async () => {
+  const { ESTATES } = await import("../src/game/rules/estate"), { siteOf } = await import("../src/game/sites"), { getScenario } = await import("../src/game/world/scenarios");
+  for (const e of ESTATES) {
+    const wing = siteOf(e.zone)!.wings![e.wing];
+    expect(wing, e.id).toBeTruthy();
+    expect(wing.generate(getScenario(e.zone)!).doors?.some((d) => d.to === `home:${e.id}`), e.id).toBe(true);
+  }
 });

@@ -15,6 +15,14 @@ export class TouchWalk extends System {
   tapDown: { id: number; x: number; y: number; cx: number; cy: number; at: number } | null = null;
   /** Vecino al que se va: si se mueve, se le sigue. */
   tapWho: GameNpc | null = null;
+  /** A quien se venía a ver: aunque haya otro más cerca, contesta él. */
+  private met: { who: GameNpc; until: number } | null = null;
+  private meet() { if (this.tapWho) this.met = { who: this.tapWho, until: performance.now() + 1500 }; }
+  hostWithin(range: number): GameNpc | null {
+    const { met } = this;
+    if (!met || performance.now() > met.until || !this.g.npcs.includes(met.who)) return this.met = null;
+    return Math.hypot(met.who.x - this.g.player.x, met.who.z - this.g.player.z) < range ? met.who : null;
+  }
   /** Foco al que se va: al llegar se le mira de frente. */
   private tapFire: { x: number; z: number } | null = null;
   private tapTries = 0;
@@ -87,7 +95,7 @@ export class TouchWalk extends System {
   /** Va hasta quedar a `gap` metros y, con `aim`, lo usa. */
   tapNear(to: { x: number; z: number }, gap: number, aim: "act" | null = "act") {
     const { player } = this.g, d = Math.hypot(player.x - to.x, player.z - to.z);
-    if (aim && d < Math.max(gap, 0.5) + 0.25) { this.tap.stop(); player.facing = Math.atan2(to.x - player.x, to.z - player.z); this.g.interactQueued = true; return; }
+    if (aim && d < Math.max(gap, 0.5) + 0.25) { this.tap.stop(); player.facing = Math.atan2(to.x - player.x, to.z - player.z); this.meet(); this.g.interactQueued = true; return; }
     const k = d > 0.01 ? gap / d : 0;
     if (!this.tap.go(player, { x: to.x + (player.x - to.x) * k, z: to.z + (player.z - to.z) * k }, aim)) this.tapNo(to);
   }
@@ -103,6 +111,7 @@ export class TouchWalk extends System {
     const way = this.tap.steer(player, dt);
     if (way.arrived) {
       const face = this.tapFire ?? who;
+      this.meet();
       if (face) player.facing = Math.atan2(face.x - player.x, face.z - player.z);
       if (!this.g.auto.busy && !this.g.auto.arrived() && way.arrived === "act") this.g.interactQueued = true;
       this.tapWho = null; this.tapFire = null;
