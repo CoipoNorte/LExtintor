@@ -10,7 +10,7 @@ const PIECES: OutPiece[] = [
   ["streetpiano", 6.5, 14.5, 1.8, 1.5, 1.5, { variant: 6 }],
   ["labfront", 0, -11.4, 22, 9, 7.4],
   ["fountain", 0, 2.6, 2.6, 2.6, 2, { variant: 1 }], ["cloudtank", -7.4, -3.2, 1.6, 1.6, 2.4, { variant: 1 }], ["cloudtank", 7.4, -3.2, 1.6, 1.6, 2.4, { variant: 0 }],
-  ["parasol", -6.6, 3, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con apuntes" }], ["parasol", 6.6, 3, 1.7, 1.7, 2.6, { variant: 3 }], ["campmap", -5.6, 13.2, 1.6, 0.5, 1.6], ["menuboard", 4.6, -4.6, 1.4, 0.4, 1.45], ["seat", 3.6, 13, 1.6, 0.6, 0.8],
+  ["parasol", -6.6, 3, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con apuntes" }], ["parasol", 6.6, 3, 1.7, 1.7, 2.6, { variant: 3 }], ["busstop", -5.6, 13.2, 2.2, 1, 2.1], ["menuboard", 4.6, -4.6, 1.4, 0.4, 1.45], ["seat", 3.6, 13, 1.6, 0.6, 0.8],
   ["flowerbed", -11.2, -0.6, 1.5, 2.6, 0.7, { variant: 4 }], ["flowerbed", 11.2, -0.6, 1.5, 2.6, 0.7, { variant: 1 }], ["flowerbed", -4.4, 9.8, 1.6, 1.3, 0.7, { variant: 3 }], ["flowerbed", 5, 10, 1.6, 1.3, 0.7, { variant: 2 }],
   ["hutch", -8.8, 8.8, 2.4, 0.9, 1.5, { variant: 0 }], ["carrots", 9.6, 8.6, 3.6, 1.4, 0.4], ["vending", -4.2, -5.2, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de jugos" }], ["drums", -12.4, -16.4, 1.3, 0.9, 1, { variant: 1, fire: "B", name: "bidones de solvente" }],
   ...[[-10.6, 13], [10.6, 13], [-3.4, 16.8], [3.4, 16.8]].map(([x, z], i): OutPiece => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3, rot: i % 2 ? Math.PI : 0 }]),

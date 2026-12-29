@@ -8,7 +8,7 @@ Un juego 3D isométrico, procedural e infinito para navegador. Eres **Momo**, un
 
 ## Dos maneras de jugar
 
-- **Aventura**: el mundo se descubre de a poco. Tutorial, Centro, primer turno en el Edificio X y Forestal; después se abren a la vez Fundidora, Restaurante, Centro de datos y Gasolinera; con los cuatro, el Laboratorio; y al final la Reserva, cuando se ha ayudado en todas las demás. Playa y Represa están siempre al alcance del bus. Un lugar aparece en el menú cuando se llega y se saluda. Las reglas viven en `src/game/rules/journey.ts`.
+- **Aventura**: el mundo se descubre de a poco. Tutorial, Centro, primer turno en el Edificio X y Forestal; después se abren a la vez Fundidora, Restaurante, Centro de datos y Gasolinera; con los cuatro, el Laboratorio; y al final la Reserva, cuando se ha ayudado en todas las demás. Playa y Represa están siempre al alcance del bus. El Forestal solo se alcanza en Metro; el Laboratorio, solo en el bus de la Línea Roja. Un lugar aparece en el menú cuando se llega y se saluda. Las reglas viven en `src/game/rules/journey.ts`.
 - **Arcade**: partidas rápidas por puntos, que dejan monedas. **Edificio X** (treinta pisos) y **Reserva en apuros** (el fuego siempre gana: se salva a quien se pueda).
 
 ## Cómo se juega

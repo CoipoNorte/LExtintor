@@ -14,13 +14,6 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
-## Minijuegos y guías (pedido 29-12-2026, lo primero)
-
-- [ ] Cruce a nado: nadar contra la corriente en carrera con un salmón; oprimir rápido para avanzar y esquivar troncos.
-- [ ] Cien metros en piscina: dos botones, izquierda y derecha, que se coordinan para dar brazadas.
-- [ ] Piedras saltarinas y Revisión de escena se cortan de golpe: darles un final.
-- [ ] Misiones principales más guiadas: no solo qué hacer, también cómo, dónde y cuál.
-
 ## La pena del mundo (pedido del usuario)
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.

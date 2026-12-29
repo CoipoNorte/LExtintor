@@ -40,7 +40,7 @@ interface GameHudProps {
   /** Curso «Primeros pasos». */
   lesson: LessonControls;
 }
-export interface LessonControls { tap: boolean; onMode: (tap: boolean) => void; onLead: () => void; onStop: () => void }
+export interface LessonControls { tap: boolean; onMode: (tap: boolean) => void; onLead: () => void; onGuide: () => void; onStop: () => void }
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -167,6 +167,24 @@ function LessonCard({ step, isTouch, controls }: { step: NonNullable<HudState["l
   );
 }
 
+/** La misión en curso: cuál es el siguiente objetivo, cómo se hace y quién lleva hasta él. Se pliega al tocar el título. */
+function MissionCard({ card, onGuide }: { card: NonNullable<HudState["mission"]>; onGuide: () => void }) {
+  const [open, setOpen] = useState(!card.quiet);
+  const { title, done, total, which, how } = card;
+  return (
+    <section data-hud className={cn("lesson-card mission-card", !open && "is-shut")} aria-label="Misión">
+      <button type="button" className="mission-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="goal-flag"><GoalIcon className="h-4 w-4" /></span><b>{title}</b>{total !== undefined && <i>{done}/{total}</i>}
+      </button>
+      {open && <>
+        <p className="mission-which">{which}</p>
+        <p>{how}</p>
+        {card.lead && <footer><button type="button" className="is-main" onClick={onGuide}>Llévame</button></footer>}
+      </>}
+    </section>
+  );
+}
+
 /** Una frase corta con lo siguiente que hay que hacer. */
 export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
@@ -289,9 +307,10 @@ export default function GameHud({
           </div>
         )}
         <div data-hud className="hud-line" aria-live="polite">
-          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : hud.lesson ? null : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
+          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : hud.lesson || hud.mission ? null : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
             : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>{goalInfo?.total !== undefined && <span className="goal-count">{goalInfo.done}/{goalInfo.total}</span>}</button> : null}
         </div>
+        {hud.mission && !hud.lesson && <MissionCard key={hud.mission.title} card={hud.mission} onGuide={lesson.onGuide} />}
         {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
       </div>
 

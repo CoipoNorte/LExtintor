@@ -38,8 +38,8 @@ export class Trips extends System {
   /** Cada paradero lleva a las zonas de su línea; en el Centro se cambia de una a otra. */
   takeBus(line: BusLine) {
     if (this.g.scenarioWaveActive || this.g.scenarioTimedOut || this.g.fires.length > 0) { this.g.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "La Playa (cerrada por derrame)" : "La Playa, al mar", represa: "La Represa, al cerro", basural: "El Basural, río abajo", reserva: "La Reserva, hasta el final", forest: "El Forestal, al parque" };
-    const say = line === "roja" ? "Línea Roja, la de la ciudad: Centro, Gasolinera, Centro de datos y Fundidora." : "Línea Azul, la de la naturaleza: Playa, Represa, Reserva, Basural y Forestal.";
+    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "La Playa (cerrada por derrame)" : "La Playa, al mar", represa: "La Represa, al cerro", basural: "El Basural, río abajo", reserva: "La Reserva, hasta el final", laboratorio: "El Laboratorio, al prado" };
+    const say = line === "roja" ? "Línea Roja, la de la ciudad: Centro, Gasolinera, Centro de datos, Laboratorio y Fundidora." : "Línea Azul, la de la naturaleza: Playa, Represa, Reserva y Basural.";
     this.g.talk.openScenarioDialogue(null, "Parada de bus", `${say} ${this.g.scenarioId === "centro" ? "La otra línea para aquí cerca." : "Para cambiar de línea, bájate en el Centro."}`, [
       ...BUS_LINES[line].stops.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: `${about[id] ?? getScenario(id)!.name}${isOpen(id) ? "" : " · aún sin abrir"}` })),
       { id: "close", label: "Ahora no" },

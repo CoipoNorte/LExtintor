@@ -332,7 +332,6 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   // El piano del claro: la primera canción del bosque.
   centerLife.push({ id: "forest-center-piano", kind: "streetpiano", x: 6.5, z: 11.8, w: 1.8, d: 1.5, h: 1.5, rot: 0, room: 0, burnable: false, variant: 0 });
   // El paradero de la Línea Azul: al parque también se llega en bus.
-  centerLife.push({ id: "forest-center-busstop", kind: "busstop", x: 12, z: 12, w: 2.2, d: 1, h: 2.1, rot: 0, room: 0, burnable: false, variant: 1 });
   furniture.push(...centerTents, exitTent, ...centerLife);
 
   // Torre de observación en la parte sur: un conejo vigía con binoculares

@@ -19,8 +19,8 @@ export const STEPS: readonly Step[] = [
   { id: "task", title: "Acepta un encargo", how: (k) => `Quien lleva un «!» en el mapa necesita ayuda. Habla con ${k.act} y acepta.`, done: "¡Encargo aceptado! La flecha te lleva a cada punto." },
   { id: "agenda", title: "Revisa la agenda", how: () => "Toca Pausa y luego Agenda. Hay tareas nuevas cada día.", done: "Las tareas del día dan monedas." },
   { id: "photo", title: "Saca una foto", how: () => "Abre la mochila y elige la cámara. Encuadra y dispara.", done: "¡Qué foto! Queda guardada en tu álbum." },
-  { id: "metro", title: "Viaja en Metro", how: (k) => `Sigue la flecha a la boca roja y baja con ${k.act}. Sube al tren y bájate en otra estación.`, done: "¡Llegaste! La línea roja une toda la ciudad." },
-  { id: "bus", title: "Toma el bus", how: (k) => `Sigue la flecha del bus: la Línea Roja va por la ciudad y la Azul, a la naturaleza. Con ${k.act} eliges a dónde ir.`, done: "¡Buen viaje! La Azul llega al mar, al cerro, al Forestal y a la Reserva." },
+  { id: "metro", title: "Viaja en Metro", how: (k) => `Sigue la flecha a la boca roja y baja con ${k.act}. Sube al tren y bájate en otra estación.`, done: "¡Llegaste! El Metro une la ciudad y llega hasta el Forestal." },
+  { id: "bus", title: "Toma el bus", how: (k) => `Sigue la flecha del bus: la Línea Roja va por la ciudad y la Azul, a la naturaleza. Con ${k.act} eliges a dónde ir.`, done: "¡Buen viaje! La Azul llega al mar, al cerro y a la Reserva; la Roja, al Laboratorio." },
 ];
 /** Monedas por cada paso y al terminar. */
 export const STEP_COINS = 3, ALL_COINS = 25;

@@ -10,7 +10,7 @@ import { gateFront } from "../src/game/sites/metroGate";
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 interface Loose { [key: string]: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 it("el tren va solo: viaja quien esté dentro al cerrar, y la línea da la vuelta", () => {
-  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Restaurante", "Laboratorio", "Edificio X", "Gasolinera", "Centro de datos"]);
+  expect(STATIONS.map((s) => s.name)).toEqual(["Forestal", "Fundidora", "Restaurante", "Edificio X", "Gasolinera", "Centro de datos"]);
   const line = new MetroLine("forest");
   const events: string[] = [];
   const run = (secs: number, aboard: boolean) => { for (let t = 0; t < secs; t += 0.1) { const e = line.tick(0.1, aboard); if (e) events.push(e); } };
@@ -55,7 +55,7 @@ it("en el Metro se anda: se sube y se baja por las puertas, uno se sienta y sale
   g.dispose();
 });
 it("cada mapa tiene su boca de Metro, y se llega andando", () => {
-  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora", "centro", "laboratorio"] as const) {
+  for (const id of ["forest", "gasolinera", "servidores", "cocina", "fundidora", "centro"] as const) {
     const level = generateScenarioLevel(id), front = gateFront(id)!;
     expect(level.furniture.filter((f) => f.kind === "metro"), id).toHaveLength(1);
     expect(blocksPoint(levelColliders(level), front.x, front.z, 0.34), id).toBe(false);

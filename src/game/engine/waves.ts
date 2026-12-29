@@ -334,7 +334,7 @@ export class Waves extends System {
     this.g.updateIncidents(dt);
     this.g.aid.update(dt);
     this.g.roadside.update(dt);
-    this.g.rivers.update(dt);
+    this.g.rivers.update(dt); this.g.picnicKit.update(dt, this.g.simTime);
     this.g.dump.update(dt);
     this.g.gadgets.update(dt);
     if (this.g.trial.update(dt)) { this.updateScenarioHelpers(dt); return; }

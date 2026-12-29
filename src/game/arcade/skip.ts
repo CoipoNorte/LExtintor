@@ -3,6 +3,8 @@ import { Arcade, PETALS, pick, plantTree, rand, type ArcadeHost } from "./stage"
 
 /** Piedras saltarinas: se elige la inclinación, se lanza rasa y se toca justo cuando besa el agua. */
 export const SKIP = { throws: 3, gravity: 9, /** Margen del toque, en segundos. */ perfect: 0.075, good: 0.16, keep: { perfect: 0.97, good: 0.86, miss: 0.55 }, stop: 3.2 };
+/** Largo del tramo que se repite, y de la fila de ranas. */
+const REACH = 90, FROGS = 84;
 export type Touch = keyof typeof SKIP.keep;
 /** Cómo de a tiempo fue el toque. `off`: segundos entre el toque y el agua; null si no hubo. */
 export const judge = (off: number | null): Touch => (off === null || Math.abs(off) > SKIP.good ? "miss" : Math.abs(off) <= SKIP.perfect ? "perfect" : "good");
@@ -28,21 +30,29 @@ export class StoneSkip extends Arcade {
   private rings: Array<{ mesh: THREE.Mesh; t: number }> = [];
   private cue: THREE.Mesh;
   private eye = 0;
+  private bends: THREE.Group[] = [];
+  /** Al acabar, la cámara sube despacio a mirar el arroyo. */
+  private rise = 0;
   private frogs: Array<{ mesh: THREE.Group; z: number; x: number }> = [];
 
   constructor(host: ArcadeHost) {
     super(host, "#cbe6ea", [26, 78]);
     this.frame = { v: 46, h: 34 };
     const { builder: b } = host;
-    this.bake((g) => {
-      b.box(g, 0, -0.52, -60, 13, 1, 150, "#5fb0c6");
-      for (let i = 0; i < 60; i++) b.box(g, rand(-5.6, 5.6), -0.012, rand(-120, 8), 0.05, 0.01, rand(0.6, 2.2), i % 2 ? "#a9dbe4" : "#7cc4d4");
+    // Un tramo de arroyo que se repite: por lejos que llegue la piedra, siempre hay orilla.
+    const bend = this.bake((g) => {
+      b.box(g, 0, -0.52, -REACH / 2, 13, 1, REACH, "#5fb0c6");
+      for (let i = 0; i < 44; i++) b.box(g, rand(-5.6, 5.6), -0.012, rand(-REACH + 1, -1), 0.05, 0.01, rand(0.6, 2.2), i % 2 ? "#a9dbe4" : "#7cc4d4");
       for (const s of [-1, 1]) {
-        b.box(g, s * 26, -0.4, -60, 40, 1, 150, "#8fb05e"); b.box(g, s * 6.4, -0.32, -60, 1.2, 0.9, 150, "#c9ae7c");
-        for (let i = 0; i < 32; i++) { const z = 6 - i * 4; plantTree(b, g, s * (9.5 + (i % 3) * 2.2), 0.1, z, 1.2 + (i % 4) * 0.25, i + (s > 0 ? 1 : 0)); b.sphere(g, s * (6.2 + rand(-0.4, 0.5)), 0.12, z + 1.6, rand(0.2, 0.5), i % 2 ? "#a3a59c" : "#8c9088", 0.6); for (let k = 0; k < 3; k++) { const x = s * (5.9 + rand(-0.2, 0.3)); const h = rand(0.5, 1.1); b.cylinder(g, x, h / 2, z + k * 0.3, 0.02, h, "#5f8f3f"); b.sphere(g, x, h, z + k * 0.3, 0.06, "#7a5236", 2.2); } }
+        b.box(g, s * 26, -0.4, -REACH / 2, 40, 1, REACH, "#8fb05e"); b.box(g, s * 6.4, -0.32, -REACH / 2, 1.2, 0.9, REACH, "#c9ae7c");
+        for (let i = 0; i < 22; i++) { const z = -2 - i * 4; plantTree(b, g, s * (9.5 + (i % 3) * 2.2), 0.1, z, 1.2 + (i % 4) * 0.25, i + (s > 0 ? 1 : 0)); b.sphere(g, s * (6.2 + rand(-0.4, 0.5)), 0.12, z + 1.6, rand(0.2, 0.5), i % 2 ? "#a3a59c" : "#8c9088", 0.6); for (let k = 0; k < 3; k++) { const x = s * (5.9 + rand(-0.2, 0.3)); const h = rand(0.5, 1.1); b.cylinder(g, x, h / 2, z + k * 0.3, 0.02, h, "#5f8f3f"); b.sphere(g, x, h, z + k * 0.3, 0.06, "#7a5236", 2.2); } }
       }
       // Marcas de distancia en banderines.
       for (let i = 1; i <= 6; i++) for (const s of [-1, 1]) { b.cylinder(g, s * 5.7, 0.8, -i * 15, 0.045, 1.8, "#8a5a38"); b.box(g, s * 5.35, 1.45, -i * 15, 0.7, 0.4, 0.04, PETALS[i % 6]); }
+    });
+    this.bends = [bend, bend.clone(), bend.clone()];
+    this.scene.add(...this.bends);
+    this.bake((g) => {
       b.box(g, 0, -0.08, 3.4, 4, 0.2, 3.4, "#b98350"); for (let i = 0; i < 6; i++) b.box(g, -1.7 + i * 0.68, 0.03, 3.4, 0.6, 0.04, 3.3, i % 2 ? "#c0905e" : "#a9794c");
     });
     for (let i = 0; i < 7; i++) {
@@ -90,16 +100,19 @@ export class StoneSkip extends Arcade {
       if (this.y <= 0 && (this.late += dt) > (this.tapped === null ? 0.07 : 0)) this.touch();
     } else if (this.phase === "sink") {
       this.y -= dt * 1.2;
-      if ((this.wait -= dt) <= 0) { if (this.left > 0) { this.phase = "aim"; this.time = 0; this.hint = "Otra vez: busca lo verde."; } else if (!this.over) this.end(); }
+      if ((this.wait -= dt) <= 0) { if (this.left > 0) { this.phase = "aim"; this.time = 0; this.eye %= REACH; this.hint = "Otra vez: busca lo verde."; } else if (!this.over) this.end(); }
     }
     if (this.phase !== "fly") this.cue.visible = false;
     this.stone.position.set(0, Math.max(this.y, this.phase === "fly" ? 0 : -2) + 0.08, this.z);
     this.stone.rotation.y += dt * this.speed * 1.8;
     this.eye += ((this.phase === "aim" ? 0 : this.z - 1.6) - this.eye) * Math.min(1, dt * (this.phase === "aim" ? 4 : 9));
-    this.camera.position.set(0.8, 2.7, 7.4 + this.eye);
-    this.camera.lookAt(0, 0.4, -2.6 + this.eye);
+    if (this.phase === "sink" && !this.left) this.rise += (1 - this.rise) * Math.min(1, dt * 0.9);
+    this.camera.position.set(0.8, 2.7 + this.rise * 1.7, 7.4 + this.eye + this.rise * 1.5);
+    this.camera.lookAt(0, 0.4 + this.rise * 0.8, -2.6 + this.eye - this.rise * 4);
+    const from = Math.floor(-(this.eye + 11) / REACH);
+    this.bends.forEach((bend, i) => { bend.position.z = -(from + i) * REACH; });
     for (const r of this.rings) { r.t += dt; r.mesh.scale.setScalar(0.4 + r.t * 2.4); (r.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.75 - r.t * 0.8); }
-    for (const f of this.frogs) f.mesh.position.y = Math.abs(this.z - f.z) < 3 && this.phase === "fly" ? Math.abs(Math.sin(this.time * 9)) * 0.5 : 0;
+    for (const f of this.frogs) { f.mesh.position.z = f.z + FROGS * Math.floor((this.eye + 10 - f.z) / FROGS); f.mesh.position.y = Math.abs(this.z - f.mesh.position.z) < 3 && this.phase === "fly" ? Math.abs(Math.sin(this.time * 9)) * 0.5 : 0; }
   }
   private late = 0;
   private spot = 0;
@@ -115,7 +128,7 @@ export class StoneSkip extends Arcade {
     this.burst(0, 0.1, this.z, ["#e9fbff", "#a9dbe4"], how === "miss" ? 5 : 11, 2, 0.06);
     if (this.speed < SKIP.stop) {
       this.host.nature("plop", 0.8);
-      this.phase = "sink"; this.wait = 1.1; this.left--;
+      this.phase = "sink"; this.left--; this.wait = this.left ? 1.3 : 2.4;
       this.total += this.hops; this.best = Math.max(this.best, this.hops);
       this.note(this.hops ? `${this.hops} ${this.hops === 1 ? "salto" : "saltos"}` : "Al fondo, y sin saludar.", this.hops > 3, 1.1);
       return;

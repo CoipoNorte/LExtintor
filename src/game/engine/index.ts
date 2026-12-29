@@ -128,6 +128,9 @@ import { flatView } from "./flatView";
 import { Training } from "./training";
 import { TouchWalk } from "./touchWalk";
 import { Course } from "./course";
+import { Signpost } from "./signpost";
+import { Picnics } from "./picnics";
+import { Satchel } from "./satchel";
 import { Missions } from "./missions";
 import { GameHall } from "./gameHall";
 import { ZoneCare } from "./zoneCare";
@@ -1144,6 +1147,8 @@ export class GameEngine {
   readonly bus = new BusRide(this);
   readonly roadside = new Roadside(this);
   readonly rivers = new RiverTrash(this);
+  readonly picnicKit = new Picnics(this);
+  readonly satchel = new Satchel(this);
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   incidents: Incidents | null = null;
   updateIncidents(dt: number) {
@@ -1195,6 +1200,7 @@ export class GameEngine {
   readonly company = new Companions(this);
   readonly missions = new Missions(this);
   readonly course = new Course(this);
+  readonly signpost = new Signpost(this);
   // ------------------------------------------------------------ guía sutil
   nudge: Nudge | null = null;
   /** Pistas a quien se atasca. */
@@ -2339,7 +2345,7 @@ export class GameEngine {
       invite: (name) => this.invite(name),
       trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
       tell: (name, text) => this.camp?.comment(name, text),
-      feast: { on: (item) => this.larder.laidOn(item), clear: (item) => this.larder.clear(item) },
+      feast: { on: (item) => this.larder.laidOn(item), clear: (item) => { this.larder.clear(item); this.picnicKit.eaten(item); } },
     });
   }
 
@@ -2355,7 +2361,7 @@ export class GameEngine {
   /** Trae a un vecino al lado del jugador, o lo devuelve a su sitio. */
   private invite(name: string | null) {
     const was = this.guest;
-    this.guest = name ? this.npcs.find((n) => n.name === name) ?? null : null;
+    this.guest = name ? this.npcs.find((n) => n.name === name || n.name === `Conejo ${name}`) ?? null : null;
     const npc = this.guest ?? was;
     if (!npc) return;
     this.runFade();

@@ -15,8 +15,8 @@ export class Course extends System {
   private lessonWalked = 0;
   lessonWay = "";
   /** Se puede atender al curso: en un mapa abierto y sin emergencias. */
-  private get lessonOpen() { return !!this.g.scenarioId && !this.g.reserve.doom && this.g.phase === "playing" && !this.g.demo && !this.g.duel && !this.g.trips.drill && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 && !this.g.flight && !this.g.arcade && !this.g.missions.trek?.kind && !this.g.intro && !this.g.seats.lounge?.held; }
-  private get lesson(): Step | null { return this.lessonOpen ? firstSteps.current((id) => this.lessonFits(id)) : null; }
+  get lessonOpen() { return !!this.g.scenarioId && !this.g.reserve.doom && this.g.phase === "playing" && !this.g.demo && !this.g.duel && !this.g.trips.drill && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 && !this.g.flight && !this.g.arcade && !this.g.missions.trek?.kind && !this.g.intro && !this.g.seats.lounge?.held; }
+  private get lesson(): Step | null { return this.lessonOpen && !this.g.signpost.busy ? firstSteps.current((id) => this.lessonFits(id)) : null; }
   private lessonFits(id: StepId): boolean {
     const outside = this.g.place === this.g.home && !this.g.level.wing;
     if (id === "enter") return !outside || this.lessonDoors().length > 0;
@@ -28,7 +28,7 @@ export class Course extends System {
   }
   private lessonStop() { return this.g.scenarioId ? wayGoals(this.g.scenarioId).find((g) => g.to !== "metro") ?? null : null; }
   /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
-  private lessonDoors(): Array<{ x: number; z: number }> {
+  lessonDoors(): Array<{ x: number; z: number }> {
     const doors = this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")), cabin = doors.length ? null : this.g.place === "camp" ? this.g.trips.cabinDoor() : null;
     return cabin ? [cabin] : doors;
   }

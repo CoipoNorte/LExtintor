@@ -15,11 +15,11 @@ export type BusLine = "roja" | "azul";
 export type WayTo = "metro" | BusLine;
 /** Dos líneas que se cruzan en el Centro: la Roja recorre la ciudad y la Azul sale a la naturaleza. */
 export const BUS_LINES: Record<BusLine, { name: string; color: string; stops: readonly ScenarioId[] }> = {
-  roja: { name: "Línea Roja", color: "#d8362f", stops: ["centro", "gasolinera", "servidores", "fundidora"] },
-  azul: { name: "Línea Azul", color: "#2f6fae", stops: ["centro", "playa", "represa", "reserva", "basural", "forest"] },
+  roja: { name: "Línea Roja", color: "#d8362f", stops: ["centro", "gasolinera", "servidores", "laboratorio", "fundidora"] },
+  azul: { name: "Línea Azul", color: "#2f6fae", stops: ["centro", "playa", "represa", "reserva", "basural"] },
 };
 /** Paraderos que no están junto a la salida de la zona. */
-const APART_STOPS: Partial<Record<ScenarioId, { x: number; z: number }>> = { centro: { x: 6.4, z: 8.8 }, forest: { x: 12, z: 12 } };
+const APART_STOPS: Partial<Record<ScenarioId, { x: number; z: number }>> = { centro: { x: 6.4, z: 8.8 } };
 export interface BusStop { line: BusLine; x: number; z: number }
 /** Dónde se toma cada línea en esta zona. */
 export function busStops(id: ScenarioId | null | undefined): BusStop[] {

@@ -127,7 +127,7 @@ export class ScreenMarks extends System {
       if (Math.hypot(way.x - this.g.player.x, way.z - this.g.player.z) < 2.6) {
         this.g.waypoint = null;
         audio.sfx("pickup", 0.6);
-        if (way.name !== this.g.course.lessonWay) this.g.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
+        if (way.name !== this.g.course.lessonWay && !this.g.signpost.owns(way.name)) this.g.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
       } else if (this.g.simTime - this.g.wayAt > 0.7) this.g.traceWay();
     }
     const step = this.g.waypoint?.path.find((p) => Math.hypot(p.x - this.g.player.x, p.z - this.g.player.z) > 3) ?? this.g.waypoint;

@@ -100,7 +100,7 @@ const DEFAULT_HUD: HudState = {
   lolaLeft: 0,
   picnics: [],
   goal: null,
-  goalName: null, lesson: null,
+  goalName: null, lesson: null, mission: null,
   playerFacing: 0,
   viewFacing: 0,
   people: [],
@@ -1063,7 +1063,7 @@ export default function App() {
               lesson={{
                 tap: controls.joystickMode === "tap",
                 onMode: (tap) => setControls((old) => ({ ...old, joystick: true, joystickMode: tap ? "tap" : "free" })),
-                onLead: () => engineRef.current?.course.leadLesson(),
+                onLead: () => engineRef.current?.course.leadLesson(), onGuide: () => engineRef.current?.signpost.lead(),
                 onStop: () => { firstSteps.stop(); addToast("Curso guardado. Está en Pausa, Ayuda.", "info"); },
               }}
               fullscreenSupported={fullscreenSupported}

@@ -213,7 +213,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
     if (!activity.dual && !activity.twin && !activity.hands) controls.onPress(false);
   };
   return (
-    <div className={cn("act-layer", firstPerson && "is-first", activity.pad && "has-pad")} role="group" aria-label="Rato libre">
+    <div className={cn("act-layer", firstPerson && "is-first", activity.pad && "has-pad", activity.pad?.some(({ at }) => at === "l") && "has-pair")} role="group" aria-label="Rato libre">
       {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
       {activity.view === "scope" && <Scope />}
       {!!activity.wet && activity.wet > 0.02 && <span className="act-wet" style={{ opacity: Math.min(1, activity.wet * 1.1) }} aria-hidden="true" />}

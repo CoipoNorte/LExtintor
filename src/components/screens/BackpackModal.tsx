@@ -10,6 +10,7 @@ import { loadField } from "@/game/save/fieldSave";
 import { FriendBook, FRIENDS, TALKS } from "@/game/rules/friends";
 import { STATUES } from "@/game/furniture/haloStatues";
 import { BAG_ROOM } from "@/game/rules/larder";
+import { KIT, PIECES } from "@/game/rules/picnicKit";
 import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } from "@/game/rules/tokens";
 import { loadTrail } from "@/game/save/trailSave";
 import { GUIDES, learnt, type GuideId } from "@/game/sites/lessons";
@@ -53,6 +54,37 @@ function Finds({ engine }: { engine: GameEngine | null }) {
     </MenuSection>
   );
 }
+/** Lo que se lleva por encargo, con su cuenta, y las piezas del pícnic para llevar. */
+function MissionPocket({ engine }: { engine: GameEngine | null }) {
+  const list = engine?.satchel.list() ?? [];
+  return (
+    <MenuSection title="De tus misiones" label="Objetos de misión">
+      {list.length ? (
+        <ul className="bag-quests">
+          {list.map(({ id, name, note, have, need }) => (
+            <li key={id} className={cn(need !== null && have >= need && "is-done")}>
+              <div><b>{name}</b><small>{note}</small></div>
+              <em aria-label={need === null ? `Llevas ${have}` : `${have} de ${need}`}>{need === null ? `× ${have}` : `${have}/${need}`}</em>
+              {need !== null && <i aria-hidden="true"><span style={{ width: `${Math.min(1, have / need) * 100}%` }} /></i>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="set-note px-1">Nada por ahora. Al aceptar un encargo, aquí verás qué llevas y cuánto falta.</p>}
+    </MenuSection>
+  );
+}
+function PicnicPocket({ engine, onDone }: { engine: GameEngine | null; onDone: () => void }) {
+  if (!engine) return null;
+  const { kit } = engine.picnicKit, no = engine.picnicKit.refuses();
+  return (
+    <MenuSection title="Pícnic para armar" label="Piezas del pícnic" action={<b className="set-name">{kit.held.size} de {PIECES.length}</b>}>
+      <ul className="bag-grid is-kit">
+        {PIECES.map((id) => <li key={id} className={cn("bag-card", !kit.held.has(id) && "is-empty")}><HaulIcon kind={id} className="h-10 w-10" /><b>{KIT[id].name}</b><small>{kit.held.has(id) ? "La llevas" : "Por encontrar"}</small></li>)}
+      </ul>
+      <MenuAction title="Armar el pícnic aquí" subtitle={no ?? "Manta, comida y té, a tu lado"} disabled={!!no} onClick={() => { if (engine.picnicKit.lay()) onDone(); }} />
+    </MenuSection>
+  );
+}
 /** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
 export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum }: { hud: HudState; engine: GameEngine | null; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
   const [tab, setTab] = useState<Pocket>("bag");
@@ -86,8 +118,10 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum 
             <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
             <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
           </div>
+          <MissionPocket engine={engine} />
+          <PicnicPocket engine={engine} onDone={onClose} />
           <Finds engine={engine} />
-          <MenuSection title="Lo que llevas" label="Bolsillo" action={<b className="set-name">{hud.bag.length} de {room}</b>}>
+          <MenuSection title="Comida del bolsillo" label="Bolsillo" action={<b className="set-name">{hud.bag.length} de {room}</b>}>
             <ul className="bag-grid">
               {items.map(({ kind, count, name }) => <li key={kind} className="bag-card"><HaulIcon kind={kind} className="h-12 w-12" /><b>{capital(name)}{kind !== "apple" && count > 1 && <span className="sr-only"> × {count}</span>}</b>{kind !== "apple" && count > 1 && <em aria-hidden="true">× {count}</em>}</li>)}
               {Array.from({ length: Math.max(0, room - hud.bag.length) }, (_, i) => <li key={i} className="bag-card is-free" aria-hidden="true" />)}

@@ -50,20 +50,22 @@ export function needs(id: ScenarioId): string {
   return unseen.length ? `Falta conocer: ${list(unseen)}.` : `Falta ayudar en: ${list(others.filter((z) => !settled(z)))}.`;
 }
 
-/** Lo siguiente que conviene hacer, para quien no sabe adónde ir. */
-export function nextStep(): string {
-  if (chapter() === "nuevo" && !found("centro")) return "Empieza en el Centro.";
-  if (!isOpen("forest")) return "Haz tu turno en el Edificio X.";
-  if (!found("forest")) return "Toma el Metro al Forestal.";
+/** Lo siguiente que conviene hacer y en qué zona; `tower`, si es el Edificio X. */
+export function nextMove(): { text: string; to: ScenarioId | "tower" | null } {
+  if (chapter() === "nuevo" && !found("centro")) return { text: "Empieza en el Centro.", to: "centro" };
+  if (!isOpen("forest")) return { text: "Haz tu turno en el Edificio X.", to: "tower" };
+  if (!found("forest")) return { text: "Toma el Metro al Forestal.", to: "forest" };
   const quarter = QUARTERS.find((z) => !found(z));
-  if (quarter) return `Conoce los barrios del Metro: falta ${ZONE_LABEL[quarter]}.`;
-  if (!found("laboratorio")) return "Se abrió el Laboratorio: llega en Metro.";
+  if (quarter) return { text: `Conoce los barrios del Metro: falta ${ZONE_LABEL[quarter]}.`, to: quarter };
+  if (!found("laboratorio")) return { text: "Se abrió el Laboratorio: toma el bus, Línea Roja.", to: "laboratorio" };
   const coast = (["playa", "represa", "basural"] as const).find((z) => !found(z));
-  if (coast) return `Toma el bus: falta conocer ${coast === "basural" ? "el" : "la"} ${ZONE_LABEL[coast]}.`;
+  if (coast) return { text: `Toma el bus: falta conocer ${coast === "basural" ? "el" : "la"} ${ZONE_LABEL[coast]}.`, to: coast };
   const idle = others.find((z) => !settled(z));
-  if (idle) return `${ZONE_LABEL[idle]}: echa una mano (${help(idle)} de ${HELP}).`;
-  return found("reserva") ? "El mundo entero te conoce." : "Se abrió la Reserva: toma el bus azul.";
+  if (idle) return { text: `${ZONE_LABEL[idle]}: echa una mano (${help(idle)} de ${HELP}).`, to: idle };
+  return found("reserva") ? { text: "El mundo entero te conoce.", to: null } : { text: "Se abrió la Reserva: toma el bus azul.", to: "reserva" };
 }
+/** Lo mismo en una frase, para los menús. */
+export const nextStep = () => nextMove().text;
 export const progress = () => ({ found: ZONES.filter(found).length, total: ZONES.length });
 
 // Los encargos del día se sortean solo entre lugares a los que se puede ir.

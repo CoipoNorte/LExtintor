@@ -9,6 +9,7 @@ import { Planter, seeded, type WildMap } from "../world/wildPlaces";
 import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
 import { longerStream } from "./beyond";
+import { fordSpots } from "./fords";
 import { sandAt } from "../world/coast";
 import { biomeOf, drained } from "../world/biomes";
 import { homeVariant, VIBE_DENSITY, VIBES, vibeVariant } from "./vibe";
@@ -129,7 +130,13 @@ function growOutskirts(level: LevelDef, out: Outskirts, keep: Array<{ x: number;
     for (const [dx, dz, rot] of [[0, 2.15, Math.PI], [-2.3, 0.2, Math.PI / 2], [2.3, 0.2, -Math.PI / 2]]) plant.add("log", x + dx, z + dz, 1.9, 0.62, 0.5, { rot, variant: 2 });
     plant.solids.push({ x, z, r: 3.8 });
   }
-  plant.flood(crossings.map((p) => ({ ...p, r: 1.65 })));
+  // Más pasos para el agua: losas de salto y, en la Reserva, solo piedras del río.
+  const natural = level.scenario === "reserva", fords = fordSpots(map, crossings, (x, z) => dry(x, z, 1.2) && Math.abs(x) < w / 2 - 2 && z > north + 2 && z < south - 2 && !onBare(out, x, z, 0.6) && plant.solids.every((s) => Math.hypot(s.x - x, s.z - z) > s.r + 0.2));
+  for (const p of fords) {
+    if (natural) plant.add("stones", p.x, p.z, 2.4, 2.2, 0.16, { rot: p.facing }); else plant.add("hop", p.x, p.z, 1.5, p.width + 2, 0.2, { rot: p.facing + Math.PI / 2, variant: 0 });
+    for (const s of [-1, 1]) plant.solids.push({ x: p.x + Math.cos(p.facing) * s * (p.width / 2 + 0.9), z: p.z - Math.sin(p.facing) * s * (p.width / 2 + 0.9), r: 1.5 });
+  }
+  plant.flood([...crossings, ...(natural ? fords : [])].map(({ x, z }) => ({ x, z, r: 1.65 })));
   // En la Reserva manda el bosque: primero los árboles y lo demás donde quede hueco.
   const wild = level.scenario === "reserva";
   if (!wild) dressZone(plant, level.scenario ?? "", out);

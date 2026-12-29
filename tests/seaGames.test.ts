@@ -31,11 +31,18 @@ const PRO: Record<Sea, (g: Loose) => void> = {
     g.input.held = !g.winded && g.breath > (g.input.held ? 0.08 : 0.6);
     g.input.move.x = wave ? wave.angle / 0.8 : rock ? Math.sign(g.x - rock.x) : gate ? steer((gate.x - g.x) * 0.7) : 0;
   },
-  olympic: (g) => { g.input.pressed = !g.go ? false : !g.started ? Math.random() < 0.06 : !g.turned && 50 - g.at < 2.2 || g.beat > 0.68 && g.beat < 0.8 && Math.random() < 0.4; },
+  olympic: (g) => {
+    if (!g.go) return;
+    const wall = g.started && !g.turned && 50 - g.at < 2.2;
+    if (!g.started || wall) { if (Math.random() < 0.15) g.choose("left"); return; }
+    // Diez veces por segundo mira la marca; a veces se adelanta.
+    if (g.since > g.gap - 0.12 && Math.random() < 0.25 || Math.random() < 0.003) g.choose(g.last === "left" ? "right" : "left");
+  },
   crossing: (g) => {
-    const rip = g.rips.find((r: Loose) => g.at > r.at - 4 && g.at < r.at + r.long && Math.abs(g.x - r.x) < 2.8), mark = g.marks.find((m: Loose) => !m.done);
-    g.input.move.x = rip ? (g.x >= rip.x ? 1 : -1) : mark ? steer(mark.x - g.x) : 0;
-    g.input.pressed = g.beat > 0.7 && g.beat < 0.8 && Math.random() < 0.5;
+    const log = g.trunks.filter((t: Loose) => !t.hit && t.at > g.at - 0.6 && t.at < g.at + 7).sort((a: Loose, b: Loose) => a.at - b.at)[0];
+    const near = log && Math.abs(log.x - g.x) < 2, way = near ? (log.x > 2 ? -1 : log.x < -2 ? 1 : Math.sign(g.x - log.x) || 1) : 0;
+    g.input.move.x = near ? way : steer((g.fish.x - g.x) * 0.5);
+    g.input.pressed = Math.random() < 6 / 60;
   },
 };
 it.each(Object.keys(SEA_GAMES) as Sea[])("%s: jugando bien se llega a la plata, y sin tocar nada no hay medalla", (id) => {
@@ -47,3 +54,15 @@ it.each(Object.keys(SEA_GAMES) as Sea[])("%s: jugando bien se llega a la plata, 
   expect(findSuit(SEA_GAMES[id])?.rack).toBe("mar");
   expect(ARCADE_NAMES[id]).toBeTruthy();
 }, 120_000);
+it("en la piscina, repetir brazo o aporrear los botones no lleva a ninguna parte", () => {
+  const mash = play("olympic", (g) => { if (g.go) g.choose("left"); });
+  const hurry = play("olympic", (g) => { if (g.go) g.choose(g.last === "left" ? "right" : "left"); });
+  expect(mash.medal, JSON.stringify(mash)).toBe(0);
+  expect(hurry.medal, JSON.stringify(hurry)).toBeLessThan(2);
+}, 60_000);
+it("contra el salmón, quedarse detrás de los troncos cuesta más que esquivarlos", () => {
+  const blind = Array.from({ length: 4 }, () => play("crossing", (g) => { g.input.pressed = Math.random() < 6 / 60; }));
+  const sharp = Array.from({ length: 4 }, () => play("crossing", PRO.crossing));
+  const mean = (list: typeof blind) => list.reduce((sum, r) => sum + r.t, 0) / list.length;
+  expect(mean(sharp), JSON.stringify({ blind, sharp })).toBeLessThan(mean(blind));
+}, 60_000);

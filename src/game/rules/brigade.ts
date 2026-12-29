@@ -93,6 +93,8 @@ export class BrigadeBook {
   ready(zone: ScenarioId) { const now = this.mission(zone); return !!now && this.active(zone) && this.got(zone) >= now.goal; }
   accept(zone: ScenarioId) { this.on.add(zone); this.count[zone] = 0; this.seen.clear(); this.store(); }
   private readonly seen = new Set<string>();
+  /** Esa persona o puerta ya contó para la misión en curso. */
+  counted(zone: ScenarioId, id: string) { return this.seen.has(`${zone}/${id}`); }
   /** Apunta algo hecho en una zona. Devuelve la misión si acaba de completarse. */
   note(zone: ScenarioId | null, duty: Duty, id?: string): Mission | null {
     const now = zone && this.on.has(zone) ? this.mission(zone) : null;

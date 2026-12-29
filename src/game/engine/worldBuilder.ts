@@ -191,7 +191,7 @@ export class WorldBuilder extends System {
     this.g.gadgets.clear();
     this.g.bus.clear();
     this.g.roadside.clear();
-    this.g.rivers.clear();
+    this.g.rivers.clear(); this.g.picnicKit.clear();
     this.g.talk.closeScenarioDialogue();
     this.g.safeTalk = null;
     for (const { kit } of this.g.helpers) kit?.dispose();
@@ -518,6 +518,7 @@ export class WorldBuilder extends System {
       hero: () => heroInfo(this.g.heroId).name,
       arcade: (id) => this.g.games.playArcade(id),
     });
+    this.g.picnicKit.build();
     if (scenario && place === "camp" && level.brooks) this.g.field.attach({
       level, builder: b, group: this.g.levelGroup, audio, fx: this.g.fx, puffs: this.g.puffs, confetti: this.g.confetti, player: this.g.player,
       say: (name, text) => (this.g.camp ? this.g.camp.comment(name, text) : this.g.callbacks.onToast(text, "good")),

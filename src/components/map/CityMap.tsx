@@ -1,4 +1,4 @@
-import { BUS_LINES, hasBus, lineTo, type BusLine } from "@/game/sites/wayfinding";
+import { BUS_LINES, lineTo, type BusLine } from "@/game/sites/wayfinding";
 import { useState } from "react";
 import { STATIONS } from "@/game/arcade/metro";
 import type { ScenarioId } from "@/game/world/scenarios";
@@ -23,11 +23,11 @@ const PLACES: readonly Place[] = [
 ];
 const spot = (id: string) => PLACES.find((p) => p.id === id)!;
 const RING = [...STATIONS, STATIONS[0]].map(({ id }) => { const { x, y } = spot(id); return `${x},${y}`; }).join(" ");
-/** La Roja une la ciudad; la Azul sale del Centro a la costa, al cajón, a la Reserva y al parque. */
+/** La Roja une la ciudad y el Laboratorio; la Azul sale del Centro a la costa, al cajón y a la Reserva. */
 const BUSES: ReadonlyArray<{ line: BusLine; path: ReadonlyArray<readonly [number, number]> }> = [
-  { line: "roja", path: [[17, 40], [48.6, 40], [48.6, 52], [17, 66]] }, { line: "roja", path: [[48.6, 52], [83, 82]] },
+  { line: "roja", path: [[17, 40], [48.6, 40], [48.6, 52], [17, 66]] }, { line: "roja", path: [[48.6, 52], [50, 64], [83, 82]] },
   { line: "azul", path: [[17, 20], [66, 20], [83, 20]] }, { line: "azul", path: [[50, 40], [66, 32], [66, 20]] }, { line: "azul", path: [[66, 32], [83, 40]] },
-  { line: "azul", path: [[66, 32], [66, 104], [83, 104]] }, { line: "azul", path: [[66, 92], [50, 92]] },
+  { line: "azul", path: [[66, 32], [66, 104], [83, 104]] },
 ];
 
 /** Cómo se llega de una zona a otra. */
@@ -35,9 +35,13 @@ export function wayTo(from: string | null, to: string): string {
   if (from === to) return "Estás aquí.";
   const line = from && lineTo(from as ScenarioId, to as ScenarioId);
   const a = STATIONS.findIndex((s) => s.id === from), b = STATIONS.findIndex((s) => s.id === to);
-  if (b < 0 && a >= 0 && !hasBus(from as ScenarioId)) return "Aquí no pasa el bus: ve en Metro al Centro y tómalo allí.";
-  if (b < 0) return line ? "Bus de la Línea Azul: sigue la flecha azul." : "Ve al Centro y toma ahí la Línea Azul.";
-  if (a < 0) return line ? "Toma la Línea Azul en la parada: te deja allí mismo." : hasBus(to as ScenarioId) ? "Línea Azul hasta el Centro y allí cambia a la Roja." : "Toma la Línea Azul hasta el Centro y sigue en Metro.";
+  if (a < 0 || b < 0) {
+    if (line) return `Bus de la ${BUS_LINES[line].name}: sigue la flecha ${line} y te deja allí mismo.`;
+    // Sin viaje directo: todo se cruza en el Centro.
+    const ours = from && lineTo(from as ScenarioId, "centro"), theirs = lineTo("centro", to as ScenarioId);
+    const first = a >= 0 ? "Metro" : ours ? BUS_LINES[ours].name : "Metro", then = b >= 0 ? "sigue en Metro" : theirs ? `toma la ${BUS_LINES[theirs].name}` : "sigue en Metro";
+    return `${first} hasta el Centro y ahí ${then}.`;
+  }
   const hops = (b - a + STATIONS.length) % STATIONS.length;
   return `Metro, ${hops} ${hops === 1 ? "estación" : "estaciones"}: sigue la flecha roja con la M.`;
 }

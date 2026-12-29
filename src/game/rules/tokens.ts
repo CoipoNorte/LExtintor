@@ -68,7 +68,7 @@ export interface Goal { token: TokenId | null; marks: readonly [number, number, 
 export const GOALS: Record<string, Goal> = {
   ...Object.fromEntries(Object.entries(FLAT).map(([id, game]): [string, Goal] => [id, { token: game.token, marks: game.marks }])),
   hide: { token: "llave", marks: [15, 45, 90] },
-  dive: { token: "perla", marks: [30, 70, 125] }, kayak: { token: "perla", marks: [30, 70, 115] }, crossing: { token: "perla", marks: [100, 80, 68], low: true }, olympic: { token: "pesa", marks: [62, 46, 39], low: true },
+  dive: { token: "perla", marks: [30, 70, 125] }, kayak: { token: "perla", marks: [30, 70, 115] }, crossing: { token: "perla", marks: [64, 52, 33], low: true }, olympic: { token: "pesa", marks: [62, 46, 39], low: true },
   bow: { token: "araucaria", marks: [60, 130, 220] }, canoe: { token: "araucaria", marks: [90, 62, 52], low: true },
   water: { token: "araucaria", marks: [40, 120, 240] },
   chop: { token: "olla", marks: [15, 35, 60] }, stack: { token: "olla", marks: [5, 10, 16] },

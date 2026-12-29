@@ -3,9 +3,9 @@ import type { Builder } from "../render/builder";
 import { furnitureCollider, type FurnitureDef, type FurnitureKind, type LevelDef } from "../world/level";
 import type { ScenarioId } from "../world/scenarios";
 
-/** Dónde está la boca de Metro de cada mapa; a la playa solo se llega en bus. La escalera mira al sur, hacia la cámara. */
+/** Dónde está la boca de Metro de cada mapa; a la playa y al Laboratorio solo se llega en bus. La escalera mira al sur, hacia la cámara. */
 export const METRO_GATES: Readonly<Partial<Record<ScenarioId, readonly [x: number, z: number]>>> = {
-  forest: [15, 4.5], gasolinera: [-1, 23], servidores: [12, 9], cocina: [12.5, 13.5], fundidora: [7.5, 14], centro: [9.4, 6.2], laboratorio: [12.8, 13.4],
+  forest: [15, 4.5], gasolinera: [-1, 23], servidores: [12, 9], cocina: [12.5, 13.5], fundidora: [7.5, 14], centro: [9.4, 6.2],
 };
 export const GATE = { w: 2.6, d: 3.4, h: 2.5 } as const;
 /** Donde se aparece al salir, y donde se ofrece bajar. */

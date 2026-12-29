@@ -161,6 +161,7 @@ export class HudReport extends System {
       lolaLeft: this.g.lolaMap.left,
       picnics: this.g.picnics(),
       waypoint: this.g.waypoint,
+      mission: this.g.signpost.card(),
       lesson: this.g.course.lessonHud(),
       goal: this.g.site ? this.g.reserve.blaze ? this.g.reserve.blaze.beacon : this.g.site.beacon() ?? (this.g.scenarioWaveActive ? null : (this.g.incidents?.tracker && !this.g.missions.engaged ? this.g.incidents.beacon : null) ?? this.g.cares.care?.beacon() ?? null) : this.g.scenarioId ? (this.g.incidents?.tracker && !this.g.missions.engaged ? this.g.incidents.beacon : null) ?? this.g.field.beacon ?? this.g.quests.beacon ?? null : null,
       goalName: this.goalName(),

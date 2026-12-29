@@ -1,3 +1,4 @@
+import type { GuideCard } from "../rules/missionGuide";
 /** Tipos que comparten el motor, sus sistemas y la interfaz. */
 import * as THREE from "three";
 import type { ActivityHud, CampSpot, CampSpotKind } from "../rules/campActivities";
@@ -228,6 +229,8 @@ export interface HudState {
   people: KeyFolk[];
   /** Señal puesta por quien juega en el mapa, y el camino hasta ella. */
   waypoint: Waypoint | null;
+  /** Cuál, cómo y dónde de la misión en curso. */
+  mission: GuideCard | null;
   /** Paso del curso «Primeros pasos», si está en marcha. */
   lesson: { id: StepId; n: number; total: number; title: string; text: string; /** Hay a dónde llevar. */ lead: boolean } | null;
   /** Emblemas ganados. */

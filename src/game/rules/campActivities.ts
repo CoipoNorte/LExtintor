@@ -38,7 +38,7 @@ type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste
 
 /** Botón con dibujo de un minijuego. `at` es su sitio en la cruz; `rest`, lo que le falta para recargarse (0 a 1). */
 export interface PadButtonHud {
-  id: string; label: string; at: "n" | "s" | "w" | "e"; on?: boolean; rest?: number; count?: number;
+  id: string; label: string; at: "n" | "s" | "w" | "e" | /** Uno por pulgar, en las dos esquinas. */ "l" | "r"; on?: boolean; rest?: number; count?: number;
   icon: "left" | "right" | "up" | "down" | "jump" | "cover" | "scope" | "balloon" | "cry" | "roll" | "drift" | "box" | "boost" | "foam" | "oil" | "hand" | "knife" | "spray" | "flame" | "hammer" | "tub" | "oar" | "spool" | "fist" | "saber" | "siren";
   /** Se puede mantener: avisa al apretar y al soltar. */
   hold?: boolean;
@@ -423,14 +423,16 @@ export class CampLife {
     if ((inMeadow(spot.z) ? ["fishing", "picnic"] : ["picnic"]).includes(spot.kind)) {
       this.spot = spot;
       const pal = host.pal()?.name;
-      const guest = (inMeadow(spot.z) ? GUEST_NAMES : LAND_GUESTS).map((name) => host.people().find((p) => p.name === name)).filter((p) => !!p).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
+      // Fuera del Forestal no están los amigos de siempre: se invita a quien ande cerca.
+      const folk = host.people(), friends = (inMeadow(spot.z) ? GUEST_NAMES : LAND_GUESTS).map((name) => folk.find((p) => p.name === name)).filter((p) => !!p);
+      const guest = (friends.length ? friends : folk).sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z))[0]?.name;
       this.guest = guest ?? null;
       if (spot.kind === "fishing") {
         host.ask("El agua está clarísima. ¿Con calma, o a ver quién saca más?", [{ id: "act-solo", label: "Pescar con calma" }, { id: "act-derby", label: `Competir con ${pal ?? guest}` }, { id: "close", label: "Ahora no" }]);
         return;
       }
       if (!pal) {
-        host.ask("Mantel puesto y tetera caliente. ¿A solas o en compañía?", [{ id: "act-solo", label: "Un ratito a solas" }, { id: "act-guest", label: `Invitar a ${guest}` }, { id: "close", label: "Ahora no" }]);
+        host.ask("Mantel puesto y tetera caliente. ¿A solas o en compañía?", [{ id: "act-solo", label: "Un ratito a solas" }, ...(guest ? [{ id: "act-guest", label: `Invitar a ${guest}` }] : []), { id: "close", label: "Ahora no" }]);
         return;
       }
     }

@@ -53,10 +53,11 @@ function HoldKey({ button: { id, icon, label, at, rest = 0, key }, isTouch, onHo
   );
 }
 
-/** Botones de acción de un minijuego, en cruz bajo el pulgar derecho. */
+/** Botones de acción de un minijuego, en cruz bajo el pulgar derecho; o dos grandes, uno por mano. */
 export default function PadButtons({ buttons, isTouch, onChoose, onHold }: { buttons: readonly PadButtonHud[]; isTouch: boolean; onChoose: (id: string) => void; onHold: (id: string, down: boolean) => void }) {
+  const pair = buttons.some(({ at }) => at === "l" || at === "r");
   return (
-    <div className="act-cross" role="group" aria-label="Acciones">
+    <div className={pair ? "act-pair" : "act-cross"} role="group" aria-label="Acciones">
       {buttons.map(({ id, icon, label, at, on, rest = 0, count, key, hold }) => (hold ? <HoldKey key={id} button={{ id, icon, label, at, rest, key }} isTouch={isTouch} onHold={onHold} /> : (
         <button
           key={id} type="button" aria-label={label} aria-pressed={on} data-testid={`pad-${id}`}
@@ -67,6 +68,7 @@ export default function PadButtons({ buttons, isTouch, onChoose, onHold }: { but
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[icon]}</svg>
           {rest > 0 && <i style={{ height: `${Math.min(1, rest) * 100}%` }} />}
+          {pair && <small>{label}</small>}
           {count !== undefined && <b>{count}</b>}
           {!isTouch && key && <kbd>{key}</kbd>}
         </button>
