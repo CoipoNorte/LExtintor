@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { type Flat, type FlatInput } from "../src/game/arcade/flat/base";
 import { FLAT, MOVIES } from "../src/game/arcade/flat";
 import { Braid, Brawl, Chase, Dune, Saber } from "../src/game/arcade/flat/movies";
-import { medal } from "../src/game/tokens";
-import { findSuit } from "../src/game/wardrobe";
+import { medal } from "../src/game/rules/tokens";
+import { findSuit } from "../src/game/actors/wardrobe";
 
 const seeded = (n: number) => () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; };
 const idle: FlatInput = { x: 0, y: 0, held: false, tap: false, px: 0, py: 0 };

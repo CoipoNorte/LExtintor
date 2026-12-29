@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { GAS_GAMES, openArcade, type ArcadeHost, type ArcadeId } from "../src/game/arcade";
 import { guardScore, pourScore, Puddle, TIRES } from "../src/game/arcade/station";
-import { createHero, HEROES } from "../src/game/hero";
-import { GOALS, medal } from "../src/game/tokens";
+import { createHero, HEROES } from "../src/game/actors/hero";
+import { GOALS, medal } from "../src/game/rules/tokens";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 interface Loose { [key: string]: any } // eslint-disable-line @typescript-eslint/no-explicit-any

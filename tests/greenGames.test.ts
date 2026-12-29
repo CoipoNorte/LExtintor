@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { FLAT, type FlatId } from "../src/game/arcade/flat";
-import { medal } from "../src/game/tokens";
+import { medal } from "../src/game/rules/tokens";
 import type { Flat, FlatInput } from "../src/game/arcade/flat/base";
 import { Belt, BIN_X, Drops, Nets, STAGE_X } from "../src/game/arcade/flat/green";
 import { Cup, Quarter, Royale, SHIFT, Squad } from "../src/game/arcade/flat/versus";

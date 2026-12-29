@@ -2,12 +2,12 @@ import { vibeOf } from "../src/game/sites/vibe";
 import "../src/game/sites";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import type { SpawnPoint } from "../src/game/level";
+import { Builder } from "../src/game/render/builder";
+import type { SpawnPoint } from "../src/game/world/level";
 import { Blaze, BLAZE, Brigade, pace, type BlazeHost } from "../src/game/sites/reserveBlaze";
 import { CLOSED, REGROW, seasonAt } from "../src/game/sites/reserveState";
 import { generateReserve, GIANTS, TINDER } from "../src/game/sites/reserveWorld";
-import { getScenario } from "../src/game/scenarios";
+import { getScenario } from "../src/game/world/scenarios";
 
 const spawns = TINDER.map(([x, z], i): SpawnPoint => ({ x, y: 0.5, z, room: 0, roomName: "", objectName: "", furnitureId: `s${i}`, fireType: "A" }));
 function world() {

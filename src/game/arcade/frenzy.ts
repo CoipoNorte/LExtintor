@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { ActivityHud, PadButtonHud } from "../campActivities";
-import { FUTURE_CAST } from "../futureCast";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
+import type { ActivityHud, PadButtonHud } from "../rules/campActivities";
+import { FUTURE_CAST } from "../actors/futureCast";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
 import { HEAT, isHeat, isOpen, bestOf, kitchenKey, KITCHENS, starsOf, starText, STEPS, totalStars, type Food, type FoodState, type Kitchen, type Tool } from "./kitchens";
 import { buildKitchenScene, type KitchenScene } from "./kitchenScenes";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../campActivities";
+import type { ActivityHud } from "../rules/campActivities";
 import { KITCHEN_FURNITURE } from "../sites/kitchenFurniture";
-import type { FurnitureDef, FurnitureKind } from "../level";
+import type { FurnitureDef, FurnitureKind } from "../world/level";
 import { dripShape, flameShape, Wisps } from "./looks";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
 

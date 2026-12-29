@@ -1,11 +1,11 @@
-import type { Scene, SceneSpot } from "../scenes";
+import type { Scene, SceneSpot } from "../furniture/scenes";
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FireType } from "../extinguishers";
-import type { SpawnPoint } from "../level";
-import { mergeSolid } from "../mergeSolid";
-import type { ScenarioId } from "../scenarios";
-import { originOdds, pickOrigin, type DayPart, type Origin, type Weather } from "../climate";
+import type { Builder } from "../render/builder";
+import type { FireType } from "../rules/extinguishers";
+import type { SpawnPoint } from "../world/level";
+import { mergeSolid } from "../render/mergeSolid";
+import type { ScenarioId } from "../world/scenarios";
+import { originOdds, pickOrigin, type DayPart, type Origin, type Weather } from "../world/climate";
 import { CAUSES, causesOf, type Cause } from "./causes";
 import { PROPS, type PropKind } from "./siteFurniture";
 

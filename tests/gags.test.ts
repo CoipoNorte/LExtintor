@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAGS } from "../src/game/gags";
+import { GAGS } from "../src/game/rules/gags";
 
 describe("gags mudos", () => {
   it("nadie se teletransporta a la vista: los saltos solo ocurren a escondidas", () => {

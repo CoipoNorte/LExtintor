@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { plantFeet, treadHeight } from "../src/game/footing";
-import { archDeck } from "../src/game/surfaces";
+import { plantFeet, treadHeight } from "../src/game/actors/footing";
+import { archDeck } from "../src/game/world/surfaces";
 
 const walker = (x: number, z: number, turn: number, height: (x: number, z: number) => number) => {
   const part = () => new THREE.Object3D(), rig = { root: part(), body: part(), footL: part(), footR: part() };

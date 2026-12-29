@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ANCIENT_FOLK, CLIMATES, climateAt, NATURE_LINES, PAL_VOICES, TRAIL_FOLK } from "../src/game/natureLines";
-import { PAL_LINES } from "../src/game/campLines";
-import { NatureGuide } from "../src/game/natureGuide";
-import { WILD_LOOKS } from "../src/game/rabbitCast";
-import { CROSSING } from "../src/game/campLands";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { Stream } from "../src/game/waterways";
-import { ANCIENT_RING, ANCIENT_SPOTS, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, waterDistance, wildReach } from "../src/game/wildPlaces";
+import { ANCIENT_FOLK, CLIMATES, climateAt, NATURE_LINES, PAL_VOICES, TRAIL_FOLK } from "../src/game/dialogue/natureLines";
+import { PAL_LINES } from "../src/game/dialogue/campLines";
+import { NatureGuide } from "../src/game/dialogue/natureGuide";
+import { WILD_LOOKS } from "../src/game/actors/rabbitCast";
+import { CROSSING } from "../src/game/world/campLands";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { Stream } from "../src/game/world/waterways";
+import { ANCIENT_RING, ANCIENT_SPOTS, generateAncientLevel, TRAIL_RING, TRAIL_SPOTS, waterDistance, wildReach } from "../src/game/world/wildPlaces";
 
 const trail = generateScenarioLevel("forest");
 const ancient = generateAncientLevel();

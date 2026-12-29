@@ -1,7 +1,10 @@
 import * as THREE from "three";
-import { ringScore, RINGS } from "../campActivities";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 import { buildBee } from "./critters";
+
+/** Radio de cada anillo de la diana y lo que vale. */
+export const RINGS = [[0.085, 10], [0.17, 8], [0.27, 6], [0.38, 4], [0.52, 2]] as const;
+export const ringScore = (distance: number) => RINGS.find(([radius]) => distance <= radius)?.[1] ?? 0;
 
 /**
  * Galería de arco: tres rondas, cada una con blancos más vivos que la anterior.

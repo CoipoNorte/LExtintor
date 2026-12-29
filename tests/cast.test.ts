@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { Builder } from "../src/game/builder";
-import { buildFurniture } from "../src/game/furniture";
-import { generateLevel, type FurnitureDef } from "../src/game/level";
-import { createRabbit } from "../src/game/npc";
-import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, pickCast } from "../src/game/rabbitCast";
-import { checkScenarioNavigation } from "../src/game/scenarioLevel";
-import { generateTutorialLevel } from "../src/game/tutorial";
-import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "../src/game/cabinLevel";
-import { FoxAlly, type FoxWorld } from "../src/game/foxAlly";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { levelColliders } from "../src/game/level";
-import { blocksPoint, clearLine } from "../src/game/geometry";
+import { Builder } from "../src/game/render/builder";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import { generateLevel, type FurnitureDef } from "../src/game/world/level";
+import { createRabbit } from "../src/game/actors/npc";
+import { CAMPER_CAST, COSPLAY_LOOKS, CREW_LOOKS, FOX_LOOKS, OFFICE_CAST, pickCast } from "../src/game/actors/rabbitCast";
+import { checkScenarioNavigation } from "../src/game/world/scenarioLevel";
+import { generateTutorialLevel } from "../src/game/world/tutorial";
+import { CABIN_DOOR, CABIN_HOST, generateCabinLevel } from "../src/game/world/cabinLevel";
+import { FoxAlly, type FoxWorld } from "../src/game/actors/foxAlly";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { levelColliders } from "../src/game/world/level";
+import { blocksPoint, clearLine } from "../src/game/world/geometry";
 
 const looks = [...OFFICE_CAST.map((c) => c.look), ...CAMPER_CAST.map((c) => c.look), ...Object.values(CREW_LOOKS), ...Object.values(FOX_LOOKS), ...Object.values(COSPLAY_LOOKS)];
 

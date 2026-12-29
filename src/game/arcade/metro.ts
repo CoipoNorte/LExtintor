@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
-import { firstSteps } from "../firstSteps";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
+import { firstSteps } from "../rules/firstSteps";
 import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
 
 /** La línea circular: se sale del Forestal y se vuelve al Forestal. */

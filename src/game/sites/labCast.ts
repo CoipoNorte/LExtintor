@@ -1,4 +1,4 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk, SiteVisitor } from "./gasCast";
 
 /** La gente del Laboratorio Nube Oscura. Casi todos son conejos: aquí se prueba primero, y luego se discute. */

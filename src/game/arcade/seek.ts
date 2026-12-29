@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../campActivities";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type CritterAction, type RabbitRig } from "../npc";
-import { LAND_LOOKS } from "../rabbitCast";
+import type { ActivityHud } from "../rules/campActivities";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type CritterAction, type RabbitRig } from "../actors/npc";
+import { LAND_LOOKS } from "../actors/rabbitCast";
 import { BASE, BUSHES, type Kid, LEVELS, type News, SEEK, SeekRules, type Spot, SPOTS, YARD } from "./seekRules";
 import { Arcade, type ArcadeHost, clamp, pick, plantTree, rand } from "./stage";
 

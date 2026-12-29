@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { homesOf } from "../src/game/sites/homes";
 import { sittersOf } from "../src/game/sites/sitters";

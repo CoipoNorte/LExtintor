@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { generateLevel, type FurnitureDef } from "../src/game/level";
-import { CAREFREE_MAX_FIRES, TowerCrowd, type CrowdNpc } from "../src/game/towerCrowd";
+import { generateLevel, type FurnitureDef } from "../src/game/world/level";
+import { CAREFREE_MAX_FIRES, TowerCrowd, type CrowdNpc } from "../src/game/tower/towerCrowd";
 
 const fx = { spawn: () => {} };
 const npc = (id: string, x: number, z: number, more: Partial<CrowdNpc> = {}): CrowdNpc => ({ id, name: id, x, z, vx: 0, vz: 0, facing: 0, state: "panic", ...more });

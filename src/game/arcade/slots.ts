@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FRUIT_NAMES, pullReels, REEL, slotPays, type Fruit } from "../casino";
+import { FRUIT_NAMES, pullReels, REEL, slotPays, type Fruit } from "../rules/casino";
 import { CasinoTable } from "./casinoTable";
 import { pick, type ArcadeHost } from "./stage";
 

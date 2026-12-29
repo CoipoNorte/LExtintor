@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders, type SpawnPoint } from "../src/game/level";
-import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SCENARIO_GAS } from "../src/game/scenarios";
+import { Builder } from "../src/game/render/builder";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders, type SpawnPoint } from "../src/game/world/level";
+import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SCENARIO_GAS } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 import { SITE_FURNITURE } from "../src/game/sites/siteFurniture";
 import { SiteLife, SPILL, waveAfter } from "../src/game/sites/siteLife";
-import { canExtinguish } from "../src/game/extinguishers";
+import { canExtinguish } from "../src/game/rules/extinguishers";
 
 const level = generateScenarioLevel("gasolinera");
 const site = siteOf("gasolinera")!;

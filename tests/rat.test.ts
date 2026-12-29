@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { vi, test } from "vitest";
 import * as THREE from "three";
-import { createHero } from "../src/game/hero";
-import { Meal } from "../src/game/snack";
-import { animateRat, createRat, type RatPose } from "../src/game/rat";
+import { createHero } from "../src/game/actors/hero";
+import { Meal } from "../src/game/actors/snack";
+import { animateRat, createRat, type RatPose } from "../src/game/actors/rat";
 
 // createRat dibuja la etiqueta del extintor en un canvas 2D; en Node basta con uno simulado.
 vi.stubGlobal("document", {

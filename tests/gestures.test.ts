@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { breath, envelope, GRIP, gripPull, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "../src/game/gestures";
+import { breath, envelope, GRIP, gripPull, SHAKE_TIME, SWAP_HOLD, SWAP_TIME, swapFlight, wobble } from "../src/game/actors/gestures";
 
 it("cambiar de extintor pide al menos un 75 % menos que antes, y los gestos no se eternizan", () => {
   expect(SWAP_HOLD).toBeLessThanOrEqual(0.5 * 0.25);

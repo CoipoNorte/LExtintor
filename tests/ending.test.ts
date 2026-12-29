@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { castMarks, chaptersOf } from "../src/game/sites/ending";
 import { siteOf } from "../src/game/sites";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { NavGrid } from "../src/game/navgrid";
-import { levelColliders } from "../src/game/level";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { NavGrid } from "../src/game/world/navgrid";
+import { levelColliders } from "../src/game/world/level";
 
 describe.each(["gasolinera", "cocina", "servidores", "fundidora"] as const)("escena final de %s", (id) => {
   const level = generateScenarioLevel(id);

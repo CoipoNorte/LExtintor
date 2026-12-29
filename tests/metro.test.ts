@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { openArcade } from "../src/game/arcade";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { MetroLine, METRO, STATIONS } from "../src/game/arcade/metro";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { gateFront } from "../src/game/sites/metroGate";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });

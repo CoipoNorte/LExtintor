@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { SNACKS, buildSnack, type SnackId } from "../src/game/snack";
+import { SNACKS, buildSnack, type SnackId } from "../src/game/actors/snack";
 import { MENUS, STANDS, standFolk } from "../src/game/sites/vendors";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import type { SectorId } from "../src/game/sites/venueLooks";
-import type { ScenarioId } from "../src/game/scenarios";
+import type { ScenarioId } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 import { STORY_CORNERS } from "../src/game/sites/cornersStory";
 

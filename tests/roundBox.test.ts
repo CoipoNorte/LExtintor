@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { expect, it } from "vitest";
-import { mergeSolid } from "../src/game/mergeSolid";
-import { roundBox } from "../src/game/roundBox";
+import { mergeSolid } from "../src/game/render/mergeSolid";
+import { roundBox } from "../src/game/render/roundBox";
 
 /** Triángulos sueltos, para comparar sin que importe cómo se numeran los puntos. */
 const loose = (g: THREE.BufferGeometry, key: "position" | "normal") => { const a = g.attributes[key], out: number[] = [], n = g.index?.count ?? a.count; for (let i = 0; i < n; i++) { const v = g.index ? g.index.getX(i) : i; out.push(a.getX(v), a.getY(v), a.getZ(v)); } return out; };

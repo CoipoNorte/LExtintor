@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RiverWater } from "./liquid";
-import { createHero, type HeroRig } from "../hero";
+import { createHero, type HeroRig } from "../actors/hero";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**

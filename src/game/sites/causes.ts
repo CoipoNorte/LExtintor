@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { Origin, Weather } from "../climate";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { BASE_LOOK } from "../rabbitCast";
+import type { Origin, Weather } from "../world/climate";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { BASE_LOOK } from "../actors/rabbitCast";
 import type { Incident } from "./incidents";
 
 /**

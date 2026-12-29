@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { HEROES, isUnlocked } from "../src/game/hero";
-import { LAB_ROOMS } from "../src/game/labLines";
-import { levelColliders } from "../src/game/level";
-import { labPlan } from "../src/game/secretLab";
-import { generateTutorialLevel } from "../src/game/tutorial";
+import { HEROES, isUnlocked } from "../src/game/actors/hero";
+import { LAB_ROOMS } from "../src/game/dialogue/labLines";
+import { levelColliders } from "../src/game/world/level";
+import { labPlan } from "../src/game/world/secretLab";
+import { generateTutorialLevel } from "../src/game/world/tutorial";
 
 const level = generateTutorialLevel();
 const plan = labPlan(level);

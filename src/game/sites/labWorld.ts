@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { LAB_OUT } from "./labOutskirts";
 import { openWorld, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";

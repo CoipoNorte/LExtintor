@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { openArcade, type ArcadeId } from "../src/game/arcade";
-import { GAME_CONTROLS } from "../src/game/gameControls";
+import { GAME_CONTROLS } from "../src/game/input/gameControls";
 import { isFlat } from "../src/game/arcade/flat";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {}, width: 5, data: [] }), set: () => true }) }) });

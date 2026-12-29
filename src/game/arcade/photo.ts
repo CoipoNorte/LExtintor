@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { BIRD_KINDS, PHOTO_SCENE, type BirdHome, type BirdKind, type Zone } from "../fieldLines";
+import type { Builder } from "../render/builder";
+import { BIRD_KINDS, PHOTO_SCENE, type BirdHome, type BirdKind, type Zone } from "../dialogue/fieldLines";
 import { sculptBird, type BirdRig } from "./chileBirds";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 

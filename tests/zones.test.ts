@@ -1,13 +1,13 @@
 import { expect, it, vi } from "vitest";
-import { ANCIENT_FOLK, TRAIL_FOLK } from "../src/game/natureLines";
-import { LAND_SPOTS } from "../src/game/campLands";
-import { CAMPER_CAST, OFFICE_CAST } from "../src/game/rabbitCast";
-import { CAREFREE_CAST, CORPORATE_CAST, EXECUTIVE_CAST } from "../src/game/towerCast";
-import { moreOf } from "../src/game/chatter";
-import { LORE_TALK } from "../src/game/nubeLore";
-import { ZONE_SCORES, type Band } from "../src/game/zoneMusic";
-import { createHero, HEROES } from "../src/game/hero";
-import { createRabbit } from "../src/game/npc";
+import { ANCIENT_FOLK, TRAIL_FOLK } from "../src/game/dialogue/natureLines";
+import { LAND_SPOTS } from "../src/game/world/campLands";
+import { CAMPER_CAST, OFFICE_CAST } from "../src/game/actors/rabbitCast";
+import { CAREFREE_CAST, CORPORATE_CAST, EXECUTIVE_CAST } from "../src/game/tower/towerCast";
+import { moreOf } from "../src/game/dialogue/chatter";
+import { LORE_TALK } from "../src/game/dialogue/nubeLore";
+import { ZONE_SCORES, type Band } from "../src/game/audio/zoneMusic";
+import { createHero, HEROES } from "../src/game/actors/hero";
+import { createRabbit } from "../src/game/actors/npc";
 import * as THREE from "three";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {}, clearRect() {}, fillText() {} }) }) });

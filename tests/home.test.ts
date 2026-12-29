@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
-import { DECOR, findDecor, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, HOME_UPPER, HomeBook, PAPERS, PARTS, REP_GOAL, type Placed } from "../src/game/home";
-import { fits, generateHomeLevel, HOME_PLANS } from "../src/game/homeLevel";
-import { levelColliders } from "../src/game/level";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { TOKEN_IDS, TOKENS } from "../src/game/tokens";
-import { NavGrid } from "../src/game/navgrid";
+import { DECOR, findDecor, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, HOME_UPPER, HomeBook, PAPERS, PARTS, REP_GOAL, type Placed } from "../src/game/rules/home";
+import { fits, generateHomeLevel, HOME_PLANS } from "../src/game/world/homeLevel";
+import { levelColliders } from "../src/game/world/level";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { TOKEN_IDS, TOKENS } from "../src/game/rules/tokens";
+import { NavGrid } from "../src/game/world/navgrid";
 
 const blocksPoint = (list: ReturnType<typeof levelColliders>, x: number, z: number, r: number) => list.some((c) => Math.abs(c.x - x) < c.w / 2 + r && Math.abs(c.z - z) < c.d / 2 + r);
 

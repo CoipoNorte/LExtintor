@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ELBOW, slide, stepAside } from "../src/game/bodies";
+import { ELBOW, slide, stepAside } from "../src/game/actors/bodies";
 
 const walk = (from: { x: number; z: number }, dir: [number, number], others: Array<{ x: number; z: number; y?: number }>, steps = 120) => {
   const me = { ...from };

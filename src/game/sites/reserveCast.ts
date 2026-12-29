@@ -1,4 +1,4 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import { CLOUD_LOOK } from "./damCast";
 import type { SiteFolk, SiteVisitor } from "./gasCast";
 

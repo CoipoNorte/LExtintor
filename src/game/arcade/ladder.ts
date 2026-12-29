@@ -1,4 +1,4 @@
-import { GOALS, medal, MEDALS } from "../tokens";
+import { GOALS, medal, MEDALS } from "../rules/tokens";
 
 /**
  * Escalera de medallas: mientras se juega se ve cuánto falta para la siguiente,

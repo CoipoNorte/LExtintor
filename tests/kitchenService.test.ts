@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { Builder } from "../src/game/render/builder";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { type Hand, HOUSE, KitchenService, STOPS, TABLES } from "../src/game/sites/kitchenService";
 import { siteOf } from "../src/game/sites";
 import { MENUS } from "../src/game/sites/vendors";

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { ball, measure, tube } from "../src/game/thrift";
+import { ball, measure, tube } from "../src/game/render/thrift";
 
 /** Área, volumen y caja: con las tres iguales, la superficie es la misma. */
 function shape(g: THREE.BufferGeometry) {

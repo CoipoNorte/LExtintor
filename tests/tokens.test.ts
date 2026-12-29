@@ -6,7 +6,7 @@ import { gust, KITE, nextDrift } from "../src/game/arcade/kite";
 import { BrickGame, FlameGame, SnakeGame } from "../src/game/arcade/retroGames";
 import { judge, launch, SKIP } from "../src/game/arcade/skip";
 import { land, STACK } from "../src/game/arcade/stack";
-import { findOffer, GOALS, medal, offersOf, PRICE, Purse, TOKEN_IDS, TOKENS, tokensOf } from "../src/game/tokens";
+import { findOffer, GOALS, medal, offersOf, PRICE, Purse, TOKEN_IDS, TOKENS, tokensOf } from "../src/game/rules/tokens";
 
 const still = { x: 0, y: 0, fire: false };
 

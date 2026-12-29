@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SCENARIOS } from "../src/game/scenarios";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SCENARIOS } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 import { wayGoals } from "../src/game/sites/wayfinding";
-import { BRIEFING, CAPTAIN, chapter, reach, STATION } from "../src/game/story";
-import { TapWalk } from "../src/game/tapWalk";
+import { BRIEFING, CAPTAIN, chapter, reach, STATION } from "../src/game/dialogue/story";
+import { TapWalk } from "../src/game/input/tapWalk";
 
 it("la historia avanza y nunca retrocede", () => {
   expect(chapter()).toBe("nuevo");

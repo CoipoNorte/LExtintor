@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { generateTentLevel, TENT_D, TENT_THEMES, TENT_W, tentThemes } from "../src/game/tentLevel";
-import { bedSpot } from "../src/game/officeLife";
-import { shoulderShift } from "../src/game/viewCam";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { generateTentLevel, TENT_D, TENT_THEMES, TENT_W, tentThemes } from "../src/game/world/tentLevel";
+import { bedSpot } from "../src/game/tower/officeLife";
+import { shoulderShift } from "../src/game/render/viewCam";
 
 it("ninguna carpa del campamento repite dueño", () => {
   const themes = [...tentThemes(generateScenarioLevel("forest")).values()];

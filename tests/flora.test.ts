@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { FLORA, FLORA_HABITATS } from "../src/game/nativeFlora";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { FLORA, FLORA_HABITATS } from "../src/game/world/nativeFlora";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import type { ScenarioId } from "../src/game/world/scenarios";
 
 test("entre todos los mapas están todas las fichas del herbario", () => {
   const signed = new Set(Object.values(FLORA_HABITATS).flatMap((h) => h.signs));

@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { hallLevel, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 import type { SitePlan } from "./siteLife";

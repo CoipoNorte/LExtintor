@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { City, type Sight } from "../city";
+import { City, type Sight } from "../world/city";
 import { Arcade, clamp, type ArcadeHost } from "./stage";
 
 /** Los cuatro lados del Edificio X. `subject` = piso × 4 + lado; en la azotea, +1000. */

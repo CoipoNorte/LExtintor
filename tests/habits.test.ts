@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { FRIENDS, Habit, HABITS, HAUNTS, plainName } from "../src/game/habits";
+import { FRIENDS, Habit, HABITS, HAUNTS, plainName } from "../src/game/actors/habits";
 import { siteOf } from "../src/game/sites";
 import { MOMENTS } from "../src/game/sites/moments";
-import type { ScenarioId } from "../src/game/scenarios";
-import { PERSONAL } from "../src/game/personal";
-import { CAMPER_CAST, OFFICE_CAST } from "../src/game/rabbitCast";
+import type { ScenarioId } from "../src/game/world/scenarios";
+import { PERSONAL } from "../src/game/dialogue/personal";
+import { CAMPER_CAST, OFFICE_CAST } from "../src/game/actors/rabbitCast";
 
 const everyone = [...CAMPER_CAST, ...OFFICE_CAST].map((c) => c.name);
 

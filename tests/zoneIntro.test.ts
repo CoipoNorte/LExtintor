@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { siteOf } from "../src/game/sites";
-import { TOKENS } from "../src/game/tokens";
-import { ZONE_INTROS } from "../src/game/zoneIntro";
+import { TOKENS } from "../src/game/rules/tokens";
+import { ZONE_INTROS } from "../src/game/dialogue/zoneIntro";
 
 it("cada zona tiene quien la presente, y es alguien de allí", () => {
   for (const [id, intro] of Object.entries(ZONE_INTROS)) {

@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
-import { BAND_SONGS, chartOf, DRUMS } from "../src/game/bandSongs";
-import { drumHit } from "../src/game/drums";
-import { PROGRAMS } from "../src/game/music";
-import { nearest, RECORDED, trim, type Recorded } from "../src/game/samples";
+import { BAND_SONGS, chartOf, DRUMS } from "../src/game/audio/bandSongs";
+import { drumHit } from "../src/game/audio/drums";
+import { PROGRAMS } from "../src/game/audio/music";
+import { nearest, RECORDED, trim, type Recorded } from "../src/game/audio/samples";
 
 it("cada grabación que se pide está en la carpeta", () => {
   for (const [name, midis] of Object.entries(RECORDED)) for (const midi of midis) expect(existsSync(`public/audio/${name}/${midi}.mp3`), `${name}/${midi}`).toBe(true);
@@ -34,7 +34,7 @@ it.each(BAND_SONGS)("«%s» tiene forma de canción y se puede tocar", (id) => {
   for (let t = 0; t < song.beats; t += 0.5) expect(song.hits.filter((h) => h.at <= t && h.at + h.length + 0.5 / song.beat > t).length).toBeLessThan(44);
 });
 it("los compases cuadran y los tiempos fuertes van con el acorde", async () => {
-  const { BRIDGES } = await import("../src/game/bandSongs");
+  const { BRIDGES } = await import("../src/game/audio/bandSongs");
   for (const { id, bar, bars } of BRIDGES()) {
     let good = 0, all = 0;
     for (const [n, b] of bars.entries()) {

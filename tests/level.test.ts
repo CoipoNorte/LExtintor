@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { findPath, generateLevel, inspectNavigation } from "../src/game/level";
-import { clearLine } from "../src/game/geometry";
+import { findPath, generateLevel, inspectNavigation } from "../src/game/world/level";
+import { clearLine } from "../src/game/world/geometry";
 
 test("a saved seed regenerates byte-for-byte identical geometry", () => {
   assert.deepEqual(generateLevel(9, 329874), generateLevel(9, 329874));

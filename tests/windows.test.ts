@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { generateLevel, levelColliders } from "../src/game/level";
+import { blocksPoint } from "../src/game/world/geometry";
+import { generateLevel, levelColliders } from "../src/game/world/level";
 
 it("cada piso tiene ventanas a la calle, libres y a mano", () => {
   const sides = new Set<number>();

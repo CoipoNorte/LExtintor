@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import "../src/game/scenarioLevel";
+import "../src/game/world/scenarioLevel";
 import * as THREE from "three";
 import { heightOf, seat, setRelief, sink, standAt, withRelief, HOIST } from "../src/game/look/relief";
 import { DAM_OUT, DAM_RELIEF } from "../src/game/sites/damWorld";

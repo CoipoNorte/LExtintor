@@ -1,10 +1,10 @@
 import type { ArcadeId } from "../arcade/stage";
-import type { FireType } from "../extinguishers";
-import { furnitureCollider, type FurnitureKind, type LevelDef } from "../level";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
-import type { ScenarioDef, ScenarioId } from "../scenarios";
+import type { FireType } from "../rules/extinguishers";
+import { furnitureCollider, type FurnitureKind, type LevelDef } from "../world/level";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
+import type { ScenarioDef, ScenarioId } from "../world/scenarios";
 import type { SiteFolk } from "./gasCast";
-import type { Wing } from "./index";
+import type { Wing } from ".";
 import { hallLevel, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 import { isUpper, landing, LANDING, stairwell } from "./upstairs";

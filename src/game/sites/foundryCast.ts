@@ -1,5 +1,5 @@
-import { FELIPE, FUTURE_CAST } from "../futureCast";
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { FELIPE, FUTURE_CAST } from "../actors/futureCast";
+import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk, SiteVisitor } from "./gasCast";
 
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, ...part });

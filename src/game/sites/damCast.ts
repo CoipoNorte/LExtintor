@@ -1,4 +1,4 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk, SiteVisitor } from "./gasCast";
 
 /** Gente del cajón del Puelche: quien siembra, quien mide el agua, quien cuida el viento y quien la quiere vender. */

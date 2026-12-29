@@ -1,5 +1,5 @@
-import type { ScenarioDef } from "../scenarios";
-import { Stream } from "../waterways";
+import type { ScenarioDef } from "../world/scenarios";
+import { Stream } from "../world/waterways";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 import { RESERVE_FOLK, RESERVE_HOST } from "./reserveCast";

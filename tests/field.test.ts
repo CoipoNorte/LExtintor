@@ -1,13 +1,13 @@
 import { beforeEach, expect, it } from "vitest";
 import { inFrame, LENS } from "../src/game/arcade/photo";
 import { antPoints, ANTS, jarHaul, nextAnt, underJar } from "../src/game/arcade/ants";
-import { AID_FRONT, alarm, ANT_HILLS, BIRD_SPOTS, BUG_SPOTS, FieldWork, LITTER, swayRate, WARY } from "../src/game/fieldwork";
-import { BIRD_KINDS, BUG_KINDS, PHOTO_TIERS, photoTier } from "../src/game/fieldLines";
-import { loadField } from "../src/game/fieldSave";
-import { HEROES, isUnlocked } from "../src/game/hero";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { AID_FRONT, alarm, ANT_HILLS, BIRD_SPOTS, BUG_SPOTS, FieldWork, LITTER, swayRate, WARY } from "../src/game/rules/fieldwork";
+import { BIRD_KINDS, BUG_KINDS, PHOTO_TIERS, photoTier } from "../src/game/dialogue/fieldLines";
+import { loadField } from "../src/game/save/fieldSave";
+import { HEROES, isUnlocked } from "../src/game/actors/hero";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 
 const store = new Map<string, string>();
 Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });

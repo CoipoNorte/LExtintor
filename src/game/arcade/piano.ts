@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../campActivities";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import type { ScenarioId } from "../scenarios";
-import { arrange, pulse, songbook, verseAt, type Sheet, type Song, type Tone } from "../songs";
+import type { ActivityHud } from "../rules/campActivities";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import type { ScenarioId } from "../world/scenarios";
+import { arrange, pulse, songbook, verseAt, type Sheet, type Song, type Tone } from "../audio/songs";
 import { Arcade, clamp, pick, plantTree, PETALS, type ArcadeHost } from "./stage";
 
 /**

@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { buuPrize, BUU_PRIZES } from "../src/game/buu";
-import { moreOf, weave } from "../src/game/chatter";
-import { HEROES, isUnlocked } from "../src/game/hero";
-import { NIMBO_CHAT, NIMBO_STORY } from "../src/game/nimbo";
-import { BUU_MIRROR, BUU_TALKS, buuTalk } from "../src/game/officeLines";
-import { VOICES_MORE } from "../src/game/voices";
+import { buuPrize, BUU_PRIZES } from "../src/game/actors/buu";
+import { moreOf, weave } from "../src/game/dialogue/chatter";
+import { HEROES, isUnlocked } from "../src/game/actors/hero";
+import { NIMBO_CHAT, NIMBO_STORY } from "../src/game/actors/nimbo";
+import { BUU_MIRROR, BUU_TALKS, buuTalk } from "../src/game/dialogue/officeLines";
+import { VOICES_MORE } from "../src/game/dialogue/voices";
 
 it("Buu lleva la sábana de entrada, y sus otros trajes se ganan por orden, de charla en charla", () => {
   const owned = new Set<string>();

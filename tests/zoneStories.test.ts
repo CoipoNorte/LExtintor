@@ -1,16 +1,16 @@
 import { expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
-import { blocksPoint } from "../src/game/geometry";
-import { allColliders } from "../src/game/level";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import type { ScenarioId } from "../src/game/world/scenarios";
+import { blocksPoint } from "../src/game/world/geometry";
+import { allColliders } from "../src/game/world/level";
 import { siteOf } from "../src/game/sites";
 import { SPILL, SPILL_CARE, SPILL_LINES, SpillClock, phaseOf, stainOf } from "../src/game/sites/spill";
 import { WIND_QUIZ, WIND_STOPS } from "../src/game/sites/windFarm";
 import { ERRANDS, ErrandBook } from "../src/game/sites/errands";
 import { BOXES, CARGO, Delivery } from "../src/game/sites/delivery";
-import { Companion, THINGS, THOUGHTS, mark } from "../src/game/companion";
-import { Builder } from "../src/game/builder";
+import { Companion, THINGS, THOUGHTS, mark } from "../src/game/actors/companion";
+import { Builder } from "../src/game/render/builder";
 
 const bag = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => bag.get(k) ?? null, setItem: (k: string, v: string) => bag.set(k, v), removeItem: (k: string) => bag.delete(k) });

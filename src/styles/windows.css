@@ -1,0 +1,169 @@
+/* ============================================================
+   Cinemáticas 3D: capa de escena + interfaz de papel
+   ============================================================ */
+.cine {
+  position: absolute; inset: 0; z-index: 90; overflow: hidden;
+  font-family: var(--font-body); user-select: none; background: #f2c98f;
+}
+.cine-stage { position: absolute; inset: 0; }
+.cine-stage canvas { display: block; width: 100%; height: 100%; }
+.cine-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(23, 15, 10, .42) 100%);
+}
+.cine-vignette--roof {
+  background:
+    linear-gradient(180deg, rgba(23, 15, 10, .28) 0%, transparent 22%, transparent 74%, rgba(23, 15, 10, .34) 100%);
+}
+.cine-chip {
+  position: absolute; top: 12px; left: 12px; z-index: 12;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 12px; border: 2px solid var(--color-ink);
+  background: var(--color-paper); color: var(--color-ink); box-shadow: 3px 3px 0 var(--color-ink);
+  font-family: var(--font-display); font-size: clamp(9px, 2.3vw, 11px); font-weight: 800;
+  letter-spacing: .08em;
+}
+.cine-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--color-fire); }
+.cine-caption {
+  position: absolute; left: 50%; bottom: 5%; z-index: 12; transform: translateX(-50%);
+  margin: 0; width: max-content; max-width: 88%; text-align: center;
+  padding: 6px 14px; border-radius: 999px; border: 2px solid var(--color-ink);
+  background: var(--color-paper); color: var(--color-ink); box-shadow: 3px 3px 0 var(--color-ink);
+  font-size: clamp(10px, 2.8vw, 13px); font-weight: 700;
+  opacity: 0; animation: cineCaption 6s ease both;
+}
+.cine-flash, .cine-fade {
+  position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0;
+}
+.cine-fade { background: #3f5a3c; animation: cineFade 6s ease-in-out both; }
+.cine-skip {
+  position: absolute; top: 12px; right: 12px; z-index: 30;
+  padding: 6px 12px; border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--color-ink); background: var(--color-ember); color: var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-ink); font-family: var(--font-display);
+  font-size: 11px; font-weight: 800;
+}
+.cine-skip:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--color-ink); }
+.cine-roof-title {
+  position: absolute; top: 4%; left: 50%; z-index: 12; transform: translateX(-50%);
+  width: min(90%, 460px); opacity: 0; animation: cineRise .7s ease-out .9s both;
+}
+.cine-roof-card {
+  background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 20px;
+  box-shadow: 5px 5px 0 var(--color-ink); text-align: center;
+  padding: clamp(10px, 2.4vw, 15px) clamp(14px, 4vw, 24px);
+  transform: rotate(-1.2deg);
+}
+.cine-roof-card p {
+  margin: 0; font-size: clamp(8px, 2.2vw, 10px); font-weight: 800;
+  letter-spacing: .16em; color: var(--color-ink-soft); opacity: .75;
+}
+.cine-roof-card h2 {
+  margin: .25rem 0 .3rem; font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(1.55rem, 5.6vw, 2.9rem); line-height: .92; letter-spacing: -.03em;
+  color: var(--color-ink);
+}
+.cine-roof-card h2 span { color: var(--color-fire); }
+.cine-roof-sub {
+  display: block; font-weight: 600; font-size: clamp(9.5px, 2.5vw, 12px);
+  line-height: 1.35; color: var(--color-ink-soft);
+}
+.cine-roof-actions {
+  position: absolute; left: 50%; bottom: 4%; z-index: 12; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  width: max-content; max-width: 94%;
+  opacity: 0; animation: cineRise .5s ease-out 3s both;
+}
+.cine-btn {
+  padding: 9px 16px; border-radius: 12px; border: 2px solid var(--color-ink); cursor: pointer;
+  background: var(--color-paper); color: var(--color-ink); box-shadow: 4px 4px 0 var(--color-ink);
+  font-family: var(--font-display); font-size: 11px; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.cine-btn--primary { background: var(--color-ember); }
+.cine-btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--color-ink); }
+.cine-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-ink); }
+
+@keyframes cineCaption {
+  0%, 28% { opacity: 0; transform: translate(-50%, 6px); }
+  36%, 80% { opacity: 1; transform: translate(-50%, 0); }
+  88%, 100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@keyframes cineFade {
+  0%, 88% { opacity: 0; }
+  97%, 100% { opacity: 1; }
+}
+@keyframes cineRise {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ============================================================
+   Interfaz: papel grueso, formas blandas y zonas que no se pisan
+   ============================================================ */
+:root {
+  --line: rgba(58, 44, 33, 0.16);
+  --shade: 0 4px 0 rgba(58, 44, 33, 0.18);
+  --safe-t: max(10px, env(safe-area-inset-top));
+  --safe-l: max(10px, env(safe-area-inset-left));
+  --safe-r: max(10px, env(safe-area-inset-right));
+  --safe-b: max(12px, env(safe-area-inset-bottom));
+}
+button { touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
+
+/* --- ventanas --- */
+.modal-screen {
+  position: fixed; inset: 0; z-index: 80; display: flex; overflow-y: auto;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); background: rgba(40, 28, 19, 0.58);
+}
+.modal-card {
+  position: relative; margin: auto; width: 100%; max-width: 440px; max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 20px; border-radius: 30px;
+}
+.modal-card.is-wide { max-width: 580px; }
+.menu-head { display: flex; align-items: center; gap: 12px; }
+.menu-head-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 17px; color: var(--color-ink); }
+.menu-head h2 { font-family: var(--font-display); font-size: 25px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.menu-eyebrow { font-size: 13px; font-weight: 700; color: var(--color-fire-deep); }
+.menu-sub { margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--color-ink-soft); }
+.menu-close {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none; align-self: flex-start; border-radius: 50%;
+  background: rgba(58, 44, 33, 0.08); cursor: pointer;
+}
+.menu-close:hover { background: rgba(58, 44, 33, 0.16); }
+.menu-action {
+  display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px;
+  border-radius: 20px; text-align: left; font-size: 15px; cursor: pointer; box-shadow: var(--shade); transition: transform 110ms, box-shadow 110ms;
+}
+.menu-action.bg-cream { background: #fffaf0; }
+.menu-action:active, .mode-card:active, .home-tile:active, .home-play:active, .pill:active, .home-hero:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(58, 44, 33, 0.18); }
+.set-group { border-radius: 22px; background: rgba(255, 255, 255, 0.55); padding: 12px; }
+.set-group button[role="switch"] { min-height: 48px; }
+.tabs { display: flex; gap: 6px; margin: 16px 0 12px; padding: 5px; border-radius: 999px; background: rgba(58, 44, 33, 0.09); }
+.tabs button { flex: 1; min-height: 42px; border-radius: 999px; font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; }
+.set-tabs .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 24px; }
+.set-tabs .tabs button { min-width: 0; min-height: 40px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.choices button { flex: 1 1 30%; min-width: 0; min-height: 44px; padding: 6px 8px; border-radius: 16px; background: rgba(58, 44, 33, 0.09); font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.choices small { display: block; margin-top: 2px; font-family: var(--font-body, inherit); font-size: 12.5px; font-weight: 500; }
+.choices button:is([aria-checked="true"], [aria-pressed="true"]) { background: #fffaf0; box-shadow: 0 0 0 2px var(--color-fire), 0 2px 0 rgba(58, 44, 33, 0.16); }
+.choices button:disabled { opacity: 0.4; cursor: default; }
+.set-card { padding: 9px 12px; border-radius: 16px; background: #fff8ea; }
+.set-name { font-family: var(--font-display); font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.set-note { margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--color-ink-soft); }
+.key-btn { flex: none; min-width: 44px; min-height: 40px; padding: 0 14px; border-radius: 14px; background: #fff; box-shadow: var(--shade); font-family: var(--font-display); font-size: 14px; font-weight: 800; cursor: pointer; }
+.key-btn.is-on { background: var(--color-fire); color: #fff8ea; }
+.tabs button[aria-selected="true"] { background: #fffaf0; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.16); }
+.pill { min-height: 50px; padding: 0 18px; border-radius: 999px; background: #fffaf0; font-family: var(--font-display); font-size: 16px; font-weight: 800; box-shadow: var(--shade); cursor: pointer; }
+.pill.is-main { background: var(--color-fire); color: #fff8ea; }
+.list-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 20px; background: rgba(255, 255, 255, 0.55); }
+.list-card b { display: block; font-family: var(--font-display); font-size: 16px; }
+.list-card small { display: block; font-size: 14px; line-height: 1.35; color: var(--color-ink-soft); }
+.list-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 14px; }
+.duel-table { width: 100%; margin-top: 16px; border-collapse: separate; border-spacing: 6px; font-family: var(--font-display); font-size: 16px; }
+.duel-table th { font-weight: 700; text-align: center; }
+.duel-table tbody th { text-align: left; }
+.duel-table td { padding: 12px 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.6); text-align: center; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.duel-table td.is-done { background: #cfe5c4; }

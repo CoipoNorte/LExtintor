@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
+import type { Builder } from "../render/builder";
 
 /** Puño que sujeta algo, visto en primera persona: el agarre queda en el origen y el brazo sale hacia abajo. */
 export type GloveKind = "fire" | "kitchen";

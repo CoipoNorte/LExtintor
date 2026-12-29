@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { generateLevel, inspectNavigation, levelColliders } from "../src/game/level";
-import { SAFE_SHOT_MAX, SAFE_SHOT_MIN, SPRAY_RANGE } from "../src/game/balance";
-import { blocksPoint, clearLine } from "../src/game/geometry";
+import { generateLevel, inspectNavigation, levelColliders } from "../src/game/world/level";
+import { SAFE_SHOT_MAX, SAFE_SHOT_MIN, SPRAY_RANGE } from "../src/game/rules/balance";
+import { blocksPoint, clearLine } from "../src/game/world/geometry";
 
 // En archivo aparte: es la prueba más lenta y así corre en paralelo con level.test.ts.
 // 300 semillas en tres tramos, para poder ejecutarlos en paralelo.

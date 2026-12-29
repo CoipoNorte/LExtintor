@@ -16,3 +16,8 @@
 
 - Cada cambio que el usuario pida ver debe publicarse con `bash deploy.sh`.
 - Responder en español, breve y directo.
+
+## Arquitectura
+
+- Antes de añadir o mover código, seguir `ARQUITECTURA.md` (capas, carpetas y dónde va cada cosa).
+- Al terminar, pasar `npx vitest run tests/architecture.test.ts`. Los topes de tamaño solo pueden bajar.

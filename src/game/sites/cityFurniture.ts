@@ -1,6 +1,6 @@
 import type * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureDef, FurnitureKind } from "../level";
+import type { Builder } from "../render/builder";
+import type { FurnitureDef, FurnitureKind } from "../world/level";
 
 /** Muebles de los interiores del centro: colores planos, formas redondas y nada de textura. */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;

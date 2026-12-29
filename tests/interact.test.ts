@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { actionAnswers, answeredAction, gatherThings, thingName, type Prompt } from "../src/game/interact";
-import { FRUITS, treeFruit } from "../src/game/landFurniture";
-import { buildFurniture } from "../src/game/furniture";
-import { Builder } from "../src/game/builder";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { generateCabinLevel } from "../src/game/cabinLevel";
-import { generateLodgeLevel } from "../src/game/lodgeLevel";
-import { generateLevel } from "../src/game/level";
-import { campSpots } from "../src/game/campActivities";
-import { PLAYABLES } from "../src/game/playables";
+import { actionAnswers, answeredAction, gatherThings, thingName, type Prompt } from "../src/game/rules/interact";
+import { FRUITS, treeFruit } from "../src/game/furniture/landFurniture";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import { Builder } from "../src/game/render/builder";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { generateCabinLevel } from "../src/game/world/cabinLevel";
+import { generateLodgeLevel } from "../src/game/world/lodgeLevel";
+import { generateLevel } from "../src/game/world/level";
+import { campSpots } from "../src/game/rules/campActivities";
+import { PLAYABLES } from "../src/game/furniture/playables";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {}, clearRect() {}, fillText() {} }) }) });
 

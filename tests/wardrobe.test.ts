@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
-import { BOTTLES, RACKS, SUITS, Wardrobe } from "../src/game/wardrobe";
-import { createHero } from "../src/game/hero";
+import { BOTTLES, RACKS, SUITS, Wardrobe } from "../src/game/actors/wardrobe";
+import { createHero } from "../src/game/actors/hero";
 
 beforeEach(() => saved.clear());
 

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { Ride } from "../src/game/ride";
+import { Builder } from "../src/game/render/builder";
+import { Ride } from "../src/game/rules/ride";
 import { turnOutside } from "../src/game/sites/outFurniture";
 import { buildVibe, vibeNamed } from "../src/game/sites/vibe";
 

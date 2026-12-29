@@ -1,7 +1,7 @@
 import { buildStopFlag } from "./wayfinding";
 import type * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureDef, FurnitureKind } from "../level";
+import type { Builder } from "../render/builder";
+import type { FurnitureDef, FurnitureKind } from "../world/level";
 
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const Q = Math.PI / 2;

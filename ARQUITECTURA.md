@@ -1,0 +1,102 @@
+# Arquitectura
+
+Cómo está ordenado el proyecto, dónde va cada cosa y qué reglas lo mantienen así. `tests/architecture.test.ts` vigila las reglas.
+
+## Capas
+
+```
+App.tsx · components/ · hooks/     interfaz (React)
+            │  órdenes ↓    ↑ HudState y avisos
+        game/engine/               motor: el bucle y sus sistemas
+            │
+ rules · world · actors · furniture · sites · arcade · tower · dialogue
+            │
+   render · look · audio · input · save
+```
+
+1. La interfaz usa el motor; el juego nunca importa de `components/`, `hooks/` ni React.
+2. Solo la interfaz crea el motor. Lo demás de `game/` puede usar sus **tipos** (`import type`), nunca su código.
+3. No se añaden ciclos de importación. Queda uno heredado (mapas de `sites/` y generadores de `world/`), que solo puede encogerse.
+4. Ningún archivo nuevo pasa de 900 líneas. Los que ya eran mayores solo pueden bajar.
+5. Las claves de guardado (`raton-bombero:*`, `patitas-*`) no se renombran: borrarían partidas.
+
+## Carpetas de `src/game`
+
+| Carpeta | Qué hay |
+| --- | --- |
+| `engine/` | El motor y sus sistemas, uno por archivo |
+| `rules/` | Reglas y progreso sin dibujo: brigada, amistades, curso, casa, emblemas, encargos |
+| `actors/` | Personajes, animales, ropa, gestos y sus modelos |
+| `world/` | Mapas, generación de niveles, terreno, clima, rutas |
+| `sites/` | Contenido de cada zona de trabajo: gente, locales, cuidados |
+| `furniture/` | Dibujo de muebles y objetos |
+| `arcade/` | Minijuegos (clases `Arcade`) |
+| `tower/` | Edificio X: pisos, plantilla y vida de oficina |
+| `dialogue/` | Textos y voces |
+| `render/` | Herramientas de Three.js, efectos, cámara, cinemáticas |
+| `look/` | Acabados y materiales |
+| `audio/` | Sonido, instrumentos y canciones |
+| `input/` | Teclado, mando, giroscopio y tocar para ir |
+| `save/` | Guardado: `localStorage` e IndexedDB |
+
+`src/components` se divide en `hud/`, `map/`, `screens/`, `settings/` y `ui/` (piezas comunes). Los estilos están en `src/styles/`; `index.css` solo los reúne, y su orden importa.
+
+## El motor
+
+`engine/index.ts` guarda el estado común, arranca, dibuja y lleva el bucle. Cada tarea es un **sistema**: una clase que extiende `System`, con su propio estado, y que llega a lo demás por `this.g`.
+
+```ts
+export class Course extends System {
+  private lessonWait = 0;                       // estado suyo
+  updateLesson(dt: number) { /* … */ this.g.report.emitHud(); }  // habla con otro sistema
+}
+```
+
+| Sistema | Archivo | Tarea |
+| --- | --- | --- |
+| `training` | `training.ts` | Academia de extintores: salas, Profesor Mara, rescates y caídas. |
+| `touch` | `touchWalk.ts` | Tocar para ir: destino, vecino, foco o puerta elegidos con el dedo. |
+| `course` | `course.ts` | Primeros pasos: qué toca aprender, a dónde llevar y su premio. |
+| `missions` | `missions.ts` | Misiones de la brigada, mejoras de equipo y expediciones. |
+| `games` | `gameHall.ts` | Minijuegos: elegirlos, abrirlos, jugarlos y cobrar. |
+| `cares` | `zoneCare.ts` | Cuidados de cada zona, encargos, viento, derrames y repartos. |
+| `shows` | `shows.ts` | Escenas: cuentos, momentos, gags y finales de capítulo. |
+| `reserve` | `reserveBlaze.ts` | El gran incendio de la Reserva. |
+| `company` | `companions.ts` | Quien acompaña: paseos, ayudantes y Lola, Anya o Nickolai. |
+| `seats` | `seatsAndMeals.ts` | Sentarse, comer, ser atendido y los gestos con las manos. |
+| `roads` | `roads.ts` | Vehículos: subirse, pasear y el tránsito de la calle. |
+| `talk` | `dialogues.ts` | Ventana de diálogo: páginas, voz, opciones y encuadre. |
+| `chats` | `conversations.ts` | Qué dice y qué ofrece cada vecino al hablarle. |
+| `shops` | `shops.ts` | Tiendas: emblemas, monedas, muebles y ropa. |
+| `homes` | `homeKeeper.ts` | La casa propia: arreglarla, comprar y decorar. |
+| `waves` | `waves.ts` | Control de focos de cada zona: oleadas, ayudantes y mejoras. |
+| `firefight` | `firefight.ts` | El fuego: nace, se propaga, quema y se apaga. |
+| `debug` | `debugTools.ts` | Atajos para probar. No se usan al jugar. |
+| `world` | `worldBuilder.ts` | Monta y desmonta el nivel, sus letreros y estaciones. |
+| `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |
+| `terrain` | `terrain.ts` | Exteriores: suelo, costa, río y vida silvestre. |
+| `marks` | `screenMarks.ts` | Lo que se pinta sobre la escena: flechas, avisos y globos. |
+| `camera3d` | `cameraWork.ts` | La cámara: encuadre, giro y seguimiento. |
+| `photos` | `photoMode.ts` | Cámara Polaroid, poses y álbum. |
+| `people` | `townsfolk.ts` | Vecinos: aparecen, pasean, trabajan y conversan entre ellos. |
+| `tower` | `towerLife.ts` | Vida del Edificio X en calma, con Buu y Nimbo. |
+| `prompts` | `interactions.ts` | Qué se puede hacer aquí y el botón de acción. |
+| `motion` | `heroMotion.ts` | El cuerpo de quien juega: andar, saltar, trepar y animarse. |
+| `controls` | `inputControls.ts` | Teclado, mando y pantalla convertidos en intención. |
+| `trips` | `trips.ts` | Ir de un sitio a otro: Metro, bus, edificios, visitas y simulacros. |
+| `duels` | `duels.ts` | Desafíos contra Nickolai. |
+| `light` | `skyAndLight.ts` | Cielo, hora, clima y luces. |
+| `saves` | `runSaves.ts` | Guardar y recuperar la partida. |
+| `report` | `hudReport.ts` | Resume la partida para la interfaz. |
+
+Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo objeto (`flatView.ts`); lo usan las pruebas de navegador.
+
+## Dónde poner algo nuevo
+
+- **Un minijuego**: clase en `arcade/`, y su registro en `arcade/index.ts`.
+- **Un mueble o adorno**: dibujo en `furniture/`, tipo en `world/level.ts`, y a la venta en `rules/home.ts`.
+- **Un traje**: `actors/wardrobe.ts`; si tiene volumen, `actors/suitFlair.ts`.
+- **Un personaje jugable**: `actors/hero.ts`.
+- **Un vecino o un local**: `sites/`.
+- **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.
+- **Una pantalla**: `components/screens/` y su estilo en `styles/`.

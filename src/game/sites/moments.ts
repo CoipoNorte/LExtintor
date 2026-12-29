@@ -1,5 +1,5 @@
-import type { Gesture } from "../habits";
-import type { ScenarioId } from "../scenarios";
+import type { Gesture } from "../actors/habits";
+import type { ScenarioId } from "../world/scenarios";
 
 /**
  * La jornada de cada zona, por turnos: suena algo, la gente cambia de ánimo y

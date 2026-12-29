@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { vibeNamed } from "./vibe";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";

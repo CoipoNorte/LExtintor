@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { biomeOf } from "../src/game/biomes";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { biomeOf } from "../src/game/world/biomes";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { siteOf } from "../src/game/sites";
 import { BUS_STOPS, wayGoals } from "../src/game/sites/wayfinding";
 

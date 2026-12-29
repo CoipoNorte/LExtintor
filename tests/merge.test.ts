@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { expect, it } from "vitest";
-import { mergeSolid } from "../src/game/mergeSolid";
+import { mergeSolid } from "../src/game/render/mergeSolid";
 
 it("unir directo da lo mismo que clonar y fusionar", () => {
   const meshes = [new THREE.BoxGeometry(1, 2, 3), new THREE.SphereGeometry(0.5, 8, 6), new THREE.TorusGeometry(1, 0.2, 5, 9)].map((geometry, i) => {

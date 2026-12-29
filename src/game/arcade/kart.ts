@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import type { ActivityHud, PadButtonHud } from "../campActivities";
-import type { FurnitureDef, FurnitureKind } from "../level";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { CREW_LOOKS, FOX_LOOKS, LAND_LOOKS, type RabbitLook } from "../rabbitCast";
-import { FUTURE_CAST } from "../futureCast";
+import type { ActivityHud, PadButtonHud } from "../rules/campActivities";
+import type { FurnitureDef, FurnitureKind } from "../world/level";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { CREW_LOOKS, FOX_LOOKS, LAND_LOOKS, type RabbitLook } from "../actors/rabbitCast";
+import { FUTURE_CAST } from "../actors/futureCast";
 import { SITE_FURNITURE } from "../sites/siteFurniture";
 import { Arcade, clamp, plantTree, rand, type ArcadeHost } from "./stage";
 

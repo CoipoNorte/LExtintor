@@ -6,8 +6,8 @@ import { Blocks, Pairs, Quiz, Sweets, Words } from "../src/game/arcade/flat/puzz
 import { ALBUM, DAY, FORMS, HEARTS, Life, LIFE, Pet, PET_KEY, readPet, type PetSave } from "../src/game/arcade/flat/pet";
 import { Side } from "../src/game/arcade/flat/run";
 import { TALKS, talkOfWeek } from "../src/game/arcade/flat/talks";
-import { seeded } from "../src/game/wildPlaces";
-import { GOALS, medal, TOKENS } from "../src/game/tokens";
+import { seeded } from "../src/game/world/wildPlaces";
+import { GOALS, medal, TOKENS } from "../src/game/rules/tokens";
 
 beforeEach(() => { const data = new Map<string, string>(); vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }); });
 const pen = new Proxy({}, { get: (_, k) => (k === "measureText" ? (t: string) => ({ width: t.length * 9 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) as unknown as Pen;

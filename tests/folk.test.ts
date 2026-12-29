@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { FOLK_SCORES, NOOKS, nookAt } from "../src/game/folkMusic";
-import { LANDMARKS, MEADOW_MARKS } from "../src/game/campLands";
+import { FOLK_SCORES, NOOKS, nookAt } from "../src/game/audio/folkMusic";
+import { LANDMARKS, MEADOW_MARKS } from "../src/game/world/campLands";
 import { siteOf } from "../src/game/sites";
-import type { ScenarioId } from "../src/game/scenarios";
-import type { Band } from "../src/game/zoneMusic";
+import type { ScenarioId } from "../src/game/world/scenarios";
+import type { Band } from "../src/game/audio/zoneMusic";
 
 const places = (zone: string) => zone === "forest" ? [...LANDMARKS, ...MEADOW_MARKS] : siteOf(zone as ScenarioId)!.out!.marks;
 it("cada rincón existe en su mapa y no se queda pegado al salir", () => {

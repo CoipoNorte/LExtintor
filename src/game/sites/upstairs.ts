@@ -1,11 +1,11 @@
-import type { ExtinguisherType, FireType } from "../extinguishers";
-import { blocksPoint } from "../geometry";
-import { type FurnitureKind, type LevelDef, levelColliders, type WallDef } from "../level";
-import { NavGrid } from "../navgrid";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
-import type { ScenarioDef } from "../scenarios";
+import type { ExtinguisherType, FireType } from "../rules/extinguishers";
+import { blocksPoint } from "../world/geometry";
+import { type FurnitureKind, type LevelDef, levelColliders, type WallDef } from "../world/level";
+import { NavGrid } from "../world/navgrid";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
+import type { ScenarioDef } from "../world/scenarios";
 import type { SiteFolk } from "./gasCast";
-import type { Wing } from "./index";
+import type { Wing } from ".";
 import { hallLevel, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 import type { PropKind } from "./siteFurniture";

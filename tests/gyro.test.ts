@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gazeTurn, screenPose, sideLean } from "../src/game/gyro";
+import { gazeTurn, screenPose, sideLean } from "../src/game/input/gyro";
 
 const turn = (a: [number, number, number], b: [number, number, number], screen = 0) => gazeTurn(screenPose(...a, screen), screenPose(...b, screen));
 

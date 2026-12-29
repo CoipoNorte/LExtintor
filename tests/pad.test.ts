@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import { nearest } from "../src/components/padMenu";
-import { readPad, stick, translate, type RawPad } from "../src/game/pad";
+import { nearest } from "../src/components/ui/padMenu";
+import { readPad, stick, translate, type RawPad } from "../src/game/input/pad";
 
 const pad = (over: Partial<RawPad> = {}, down: number[] = [], count = 17): RawPad => ({ index: 0, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: count }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })), ...over });
 

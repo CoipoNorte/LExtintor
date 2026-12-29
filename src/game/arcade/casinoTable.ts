@@ -1,5 +1,5 @@
-import type { ActivityHud } from "../campActivities";
-import { STAKES } from "../casino";
+import type { ActivityHud } from "../rules/campActivities";
+import { STAKES } from "../rules/casino";
 import { Arcade, type ArcadeStat } from "./stage";
 
 /** Lo común a la ruleta y las tragaperras: apuesta, bolsa y elección con botones, flechas o mando. */

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { animateRat, createRat } from "../src/game/rat";
+import { animateRat, createRat } from "../src/game/actors/rat";
 
 /**
  * Renders Momo's actual in-game face and composes the app icons.

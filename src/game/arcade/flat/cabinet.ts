@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { Arcade, type ArcadeHost, clamp } from "../stage";
-import { GRIPS } from "../../gameControls";
+import { GRIPS } from "../../input/gameControls";
 import { dot, type Flat, H, INK, W } from "./base";
-import { FLAT, type FlatId, flatName } from "./index";
+import { FLAT, type FlatId, flatName } from ".";
 
 /** Pantalla para los juegos planos: un lienzo grande con marco, igual con dedo, ratón, teclado o mando. */
 const SHARP = 2;

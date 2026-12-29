@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { V3 } from "../critterShapes";
-import type { RabbitLook, Species } from "../rabbitCast";
+import type { V3 } from "../actors/critterShapes";
+import type { RabbitLook, Species } from "../actors/rabbitCast";
 
 /**
  * Cabezas de una sola pieza. Cada especie se define con unos pocos volúmenes

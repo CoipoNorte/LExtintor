@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders, usableFurniture } from "../src/game/level";
-import { pruneEmpty, restWhenHidden } from "../src/game/lighten";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SolidGrid } from "../src/game/solidGrid";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders, usableFurniture } from "../src/game/world/level";
+import { pruneEmpty, restWhenHidden } from "../src/game/render/lighten";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SolidGrid } from "../src/game/world/solidGrid";
 
 const level = generateScenarioLevel("forest");
 

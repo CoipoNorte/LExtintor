@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { Drill, DRILL_FINE, drillMedal, DRILLS } from "../src/game/drill";
-import type { FireType } from "../src/game/extinguishers";
-import { blocksPoint } from "../src/game/geometry";
-import { generateLevel, levelColliders } from "../src/game/level";
-import { answersOf, FAULTS, faultOf, risersOf, visitSeed } from "../src/game/visit";
+import { Drill, DRILL_FINE, drillMedal, DRILLS } from "../src/game/rules/drill";
+import type { FireType } from "../src/game/rules/extinguishers";
+import { blocksPoint } from "../src/game/world/geometry";
+import { generateLevel, levelColliders } from "../src/game/world/level";
+import { answersOf, FAULTS, faultOf, risersOf, visitSeed } from "../src/game/rules/visit";
 
 it("los treinta pisos de la visita tienen sus dos redes, a mano", () => {
   const seen = new Set<string>();

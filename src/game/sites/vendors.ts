@@ -1,6 +1,6 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
-import type { ScenarioId } from "../scenarios";
-import type { SnackId } from "../snack";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
+import type { ScenarioId } from "../world/scenarios";
+import type { SnackId } from "../actors/snack";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
 

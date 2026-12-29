@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
+import type { Builder } from "../render/builder";
 import { PAINTS, VEHICLES, vehicleGeometry, type VehicleKind } from "./vehicles";
 
 /**

@@ -1,4 +1,4 @@
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 import type { Outskirts } from "./outskirts";
 import { withShops } from "./venueLooks";
 

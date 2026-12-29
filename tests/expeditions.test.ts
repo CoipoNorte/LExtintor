@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { BEDS, Expedition, ExpeditionBook, gardenPlot, TREK, TREKS, trekMedal, trekSpots, TREK_SUITS, warmth } from "../src/game/expeditions";
-import { levelColliders, northEdge, southEdge } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
+import { Builder } from "../src/game/render/builder";
+import { BEDS, Expedition, ExpeditionBook, gardenPlot, TREK, TREKS, trekMedal, trekSpots, TREK_SUITS, warmth } from "../src/game/rules/expeditions";
+import { levelColliders, northEdge, southEdge } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import type { ScenarioId } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
-import { findSuit } from "../src/game/wardrobe";
-import { waterDistance } from "../src/game/wildPlaces";
+import { findSuit } from "../src/game/actors/wardrobe";
+import { waterDistance } from "../src/game/world/wildPlaces";
 
 const nothing = () => undefined;
 it.each(Object.keys(TREKS) as ScenarioId[])("%s: cada expedición se puede empezar y terminar andando", (zone) => {

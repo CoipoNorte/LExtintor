@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { mergeSolid, settleFaces } from "../mergeSolid";
+import type { Builder } from "../render/builder";
+import { mergeSolid, settleFaces } from "../render/mergeSolid";
 
 /** Vehículos que circulan. Todos miran a +x y pisan el suelo en y = 0. */
 export type VehicleKind = "city" | "sedan" | "suv" | "pickup" | "colectivo" | "van" | "micro" | "truck";

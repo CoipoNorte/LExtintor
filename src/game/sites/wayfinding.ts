@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { blocksPoint } from "../geometry";
-import { type FurnitureDef, type LevelDef, levelColliders } from "../level";
-import { getScenario, type ScenarioId } from "../scenarios";
-import { Stream } from "../waterways";
+import type { Builder } from "../render/builder";
+import { blocksPoint } from "../world/geometry";
+import { type FurnitureDef, type LevelDef, levelColliders } from "../world/level";
+import { getScenario, type ScenarioId } from "../world/scenarios";
+import { Stream } from "../world/waterways";
 import { gateFront } from "./metroGate";
 
 /**

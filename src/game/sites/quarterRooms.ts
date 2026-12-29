@@ -1,7 +1,7 @@
 import type { ArcadeId } from "../arcade";
-import type { FireType } from "../extinguishers";
-import type { FurnitureKind } from "../level";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import type { FireType } from "../rules/extinguishers";
+import type { FurnitureKind } from "../world/level";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
 import type { Layout } from "./venueRooms";

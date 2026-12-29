@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { WINE } from "../landLines";
-import { LAND_LOOKS } from "../rabbitCast";
+import { createHero, HERO_CLOSE_UP, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { WINE } from "../dialogue/landLines";
+import { LAND_LOOKS } from "../actors/rabbitCast";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**

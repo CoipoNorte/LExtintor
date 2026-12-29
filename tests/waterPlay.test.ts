@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { Builder } from "../src/game/builder";
-import { createHero } from "../src/game/hero";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
-import { buoysOf, depthAt, lapLength, lapMedal, WATER, WaterPlay, wetBlocks } from "../src/game/waterPlay";
+import { Builder } from "../src/game/render/builder";
+import { createHero } from "../src/game/actors/hero";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import type { ScenarioId } from "../src/game/world/scenarios";
+import { buoysOf, depthAt, lapLength, lapMedal, WATER, WaterPlay, wetBlocks } from "../src/game/rules/waterPlay";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 const nothing = () => undefined;

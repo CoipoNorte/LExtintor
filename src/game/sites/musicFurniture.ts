@@ -1,6 +1,6 @@
 import type * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureDef, FurnitureKind } from "../level";
+import type { Builder } from "../render/builder";
+import type { FurnitureDef, FurnitureKind } from "../world/level";
 
 /** Música en la calle y en la tienda: pianos pintados por el barrio e instrumentos a la vista. */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;

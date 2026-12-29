@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import type { SpawnPoint } from "../src/game/level";
+import { Builder } from "../src/game/render/builder";
+import type { SpawnPoint } from "../src/game/world/level";
 import { STORY_CORNERS } from "../src/game/sites/cornersStory";
 import { MOMENTS } from "../src/game/sites/moments";
 import { TALES } from "../src/game/sites/corners";

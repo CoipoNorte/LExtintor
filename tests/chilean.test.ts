@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chilean, CHILE_ADULT, CHILE_KID, chileanLines } from "../src/game/chilean";
-import { rankVoices, spoken, voiceFor } from "../src/game/readAloud";
+import { chilean, CHILE_ADULT, CHILE_KID, chileanLines } from "../src/game/dialogue/chilean";
+import { rankVoices, spoken, voiceFor } from "../src/game/audio/readAloud";
 
 describe("habla chilena", () => {
   it("cambia lo de otras tierras por lo de acá, y repetirlo no lo altera", () => {

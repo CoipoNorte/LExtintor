@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { LAND_LOOKS } from "../rabbitCast";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { LAND_LOOKS } from "../actors/rabbitCast";
 import { fly, launch, meet, type Ball, type Court } from "./rally";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
 

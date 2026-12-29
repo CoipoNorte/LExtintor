@@ -1,11 +1,11 @@
 import { expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { createHero, HEROES } from "../src/game/hero";
-import { Builder } from "../src/game/builder";
+import { createHero, HEROES } from "../src/game/actors/hero";
+import { Builder } from "../src/game/render/builder";
 import { Tasting } from "../src/game/arcade/tasting";
-import { pawOf } from "../src/game/grip";
-import { ActionPlayer, MOVES, type Verb } from "../src/game/actions";
-import { Meal, SNACKS } from "../src/game/snack";
+import { pawOf } from "../src/game/actors/grip";
+import { ActionPlayer, MOVES, type Verb } from "../src/game/actors/actions";
+import { Meal, SNACKS } from "../src/game/actors/snack";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 const still = { speed: 0, spraying: false, heat: false, cheer: false, blocked: false, dancing: false, eating: false };

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Cabinet } from "../src/game/arcade/flat/cabinet";
 import { ARCADE_NAMES } from "../src/game/arcade";
-import { GAME_CONTROLS, GRIPS, modeOf, needsMotion, readModes } from "../src/game/gameControls";
-import { easeTurn, flatness } from "../src/game/gyro";
+import { GAME_CONTROLS, GRIPS, modeOf, needsMotion, readModes } from "../src/game/input/gameControls";
+import { easeTurn, flatness } from "../src/game/input/gyro";
 
 describe("control de cada minijuego", () => {
   it("todos tienen su ficha", () => {

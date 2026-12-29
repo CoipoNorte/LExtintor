@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest"
-import { generateLevel, xStationForLevel } from "../src/game/level.ts"
+import { generateLevel, xStationForLevel } from "../src/game/world/level.ts"
 import {
   canExtinguish, EXTINGUISHER_COVERS, EXTINGUISHER_ORDER, EXTINGUISHER_VISUALS,
   FIRE_COVERS, FIRE_TYPES, fireTypeForFurnitureKind, idealExtinguisherForFireType,
   misuseOf, nextExtinguisher, parseExtinguisherType, parseFireType,
-} from "../src/game/extinguishers.ts"
+} from "../src/game/rules/extinguishers.ts"
 
 describe("extinguisher covers", () => {
   it("A apaga solo A (el ABC también apaga A)", () => {

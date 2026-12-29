@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { campSpots } from "../src/game/campActivities";
-import { MIN_GAP, spotOwner, thingAt } from "../src/game/interact";
-import { dressOptions, optionKind } from "../src/game/optionKinds";
-import type { LevelDef } from "../src/game/level";
-import { playOf } from "../src/game/playables";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { getScenario } from "../src/game/scenarios";
+import { campSpots } from "../src/game/rules/campActivities";
+import { MIN_GAP, spotOwner, thingAt } from "../src/game/rules/interact";
+import { dressOptions, optionKind } from "../src/game/dialogue/optionKinds";
+import type { LevelDef } from "../src/game/world/level";
+import { playOf } from "../src/game/furniture/playables";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { getScenario } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 
 interface Thing { owner: string; x: number; z: number }

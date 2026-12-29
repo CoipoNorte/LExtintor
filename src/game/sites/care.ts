@@ -1,8 +1,8 @@
-import { verbOf } from "../actions";
+import { verbOf } from "../actors/actions";
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { mergeSolid } from "../mergeSolid";
-import type { TokenId } from "../tokens";
+import type { Builder } from "../render/builder";
+import { mergeSolid } from "../render/mergeSolid";
+import type { TokenId } from "../rules/tokens";
 
 /**
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…

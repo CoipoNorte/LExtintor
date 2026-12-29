@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { MOVES, verbOf } from "../src/game/actions";
-import { Builder } from "../src/game/builder";
-import { INDOOR_SCENES, sceneOf, ScenePlayer, SCENES, THING_IDS, type Scene } from "../src/game/scenes";
-import { SCENARIOS } from "../src/game/scenarios";
+import { MOVES, verbOf } from "../src/game/actors/actions";
+import { Builder } from "../src/game/render/builder";
+import { INDOOR_SCENES, sceneOf, ScenePlayer, SCENES, THING_IDS, type Scene } from "../src/game/furniture/scenes";
+import { SCENARIOS } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 
 it("cada mueble que se toca responde con algo que se ve", () => {
@@ -19,10 +19,11 @@ it("cada mueble que se toca responde con algo que se ve", () => {
 });
 
 it("ningún botón se queda con el gesto genérico", () => {
-  const files = ["fieldwork", "trailQuests", "larder", "secretLab", "homeLife", "engine", "sites/incidents", "sites/care", "sites/spill", "sites/windFarm", "sites/delivery", "sites/reserveBlaze", "sites/siteLife"];
+  const engine = readdirSync("src/game/engine").map((f) => `engine/${f.replace(/\.ts$/, "")}`);
+  const files = [...engine, "rules/fieldwork", "rules/trailQuests", "rules/larder", "world/secretLab", "sites/incidents", "sites/care", "sites/spill", "sites/windFarm", "sites/delivery", "sites/reserveBlaze", "sites/siteLife"];
   const plain = new Set<string>();
   for (const f of files) {
-    let text = ""; try { text = readFileSync(`src/game/${f}.ts`, "utf8"); } catch { continue; }
+    const text = readFileSync(`src/game/${f}.ts`, "utf8");
     // Solo las opciones con sitio: las respuestas de un diálogo no llevan gesto.
     for (const line of text.split("\n")) if (/\bx[:,]|target:|spot|\.\.\.p\b|prop: "/.test(line)) for (const m of line.matchAll(/label: "([^"]{3,})"/g)) if (verbOf(m[1]) === "use") plain.add(`${f}: ${m[1]}`);
   }

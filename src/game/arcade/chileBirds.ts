@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { type V3, dot, merge, piece, sphere } from "../critterShapes";
+import { type V3, dot, merge, piece, sphere } from "../actors/critterShapes";
 
 /**
  * Las quince aves del álbum, modeladas sobre su especie: silueta, proporción de

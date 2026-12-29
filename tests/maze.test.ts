@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { openArcade, type ArcadeHost } from "../src/game/arcade";
 import { cellAt, chain, COLS, MAZE, open, route, ROWS } from "../src/game/arcade/maze";
-import { medal } from "../src/game/tokens";
+import { medal } from "../src/game/rules/tokens";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 interface Loose { [key: string]: any } // eslint-disable-line @typescript-eslint/no-explicit-any

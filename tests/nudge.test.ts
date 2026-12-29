@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { MOVES, stance, verbOf } from "../src/game/actions";
-import { NUDGE, Nudge, pickInvite, themeOf, type Invite, type Theme } from "../src/game/nudge";
+import { MOVES, stance, verbOf } from "../src/game/actors/actions";
+import { NUDGE, Nudge, pickInvite, themeOf, type Invite, type Theme } from "../src/game/rules/nudge";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), clear: () => kept.clear() });

@@ -1,0 +1,116 @@
+import { useMemo, useState } from "react";
+import { cn } from "@/utils/cn";
+import type { HudState } from "@/game/engine";
+import { ARCADE_NAMES, type ArcadeId } from "@/game/arcade";
+import { formatScore } from "@/game/save/storage";
+import { CATCHES, loadCatches } from "@/game/rules/catch";
+import { CoinBag } from "@/game/rules/casino";
+import { BIRD_KINDS, BUG_KINDS } from "@/game/dialogue/fieldLines";
+import { loadField } from "@/game/save/fieldSave";
+import { FriendBook, FRIENDS, TALKS } from "@/game/rules/friends";
+import { STATUES } from "@/game/furniture/haloStatues";
+import { BAG_ROOM } from "@/game/rules/larder";
+import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } from "@/game/rules/tokens";
+import { loadTrail } from "@/game/save/trailSave";
+import { GUIDES, learnt, type GuideId } from "@/game/sites/lessons";
+import { bagItems } from "../hud/GameHud";
+import { AlbumIcon, BackpackIcon, CameraIcon, HaulIcon, PlayIcon, SparkIcon, TokenIcon, TrophyIcon } from "../ui/Icons";
+import { MenuAction, MenuHeader, MenuSection, Modal, NavCard, Tabs } from "../ui/Menu";
+
+type Pocket = "bag" | "tokens" | "album" | "marks";
+const capital = (text: string) => text.replace(/^(la|las|los|el|una?|unas|unos) /, "").replace(/^./, (c) => c.toUpperCase());
+
+/** Colección en tarjeta: cuánto falta, y lo conseguido como etiquetas. */
+function Album({ title, found, total, hint, tone }: { title: string; found: string[]; total: number; hint: string; tone: string }) {
+  const share = found.length / total;
+  return (
+    <section className="bag-card is-wide" aria-label={title}>
+      <span className="bag-ring" style={{ background: `conic-gradient(${tone} ${share * 360}deg, rgb(58 44 33 / 0.12) 0)` }}><i>{Math.round(share * 100)}%</i></span>
+      <div>
+        <b>{title}</b><small>{found.length} de {total}</small>
+        {found.length > 0 ? <p className="bag-chips">{found.map((name) => <span key={name}>{name}</span>)}</p> : <p>{hint}</p>}
+      </div>
+    </section>
+  );
+}
+
+/** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
+export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud: HudState; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
+  const [tab, setTab] = useState<Pocket>("bag");
+  const [all, setAll] = useState(false);
+  // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
+  const saved = useMemo(() => ({ purse: Purse.load(), coins: CoinBag.load().left, trail: loadTrail(), field: loadField(), catches: loadCatches(), guides: [...learnt()] as GuideId[], friends: new FriendBook() }), []);
+  const { purse, trail, field, catches } = saved;
+  const items = bagItems(hud);
+  const held = new Map(hud.tokens.map(({ id, count }) => [id, count]));
+  const perks = [...purse.owned].map((id) => findOffer(id)).filter((offer) => !!offer);
+  const room = purse.has("olla") ? BAG_ROOM + 2 : BAG_ROOM;
+  const { scenario } = hud;
+  const mine = TOKEN_IDS.filter((id) => (held.get(id) ?? 0) > 0), rest = TOKEN_IDS.filter((id) => !(held.get(id) ?? 0));
+  const marks = Object.keys(GOALS).map((id) => { const best = trail.best[id]; return { id, name: ARCADE_NAMES[id as ArcadeId], won: best === undefined ? 0 : medal(id, best), played: best !== undefined }; })
+    .sort((a, b) => b.won - a.won || Number(b.played) - Number(a.played));
+  return (
+    <Modal wide label="Mochila">
+      <MenuHeader icon={BackpackIcon} tone="bg-ember" eyebrow={scenario?.name} title="Mochila" onClose={onClose} />
+      <ul className="bag-sum" aria-label="Resumen">
+        <li><span className="hud-coins"><i aria-hidden="true" /></span><b>{saved.coins}</b><small>{saved.coins === 1 ? "moneda" : "monedas"}</small></li>
+        <li><b>{formatScore(scenario?.points ?? 0)}</b><small>puntos</small></li>
+        <li><b>{scenario?.wave ?? 0}</b><small>oleadas</small></li>
+        <li><b>{scenario?.calmed ?? 0}</b><small>calmados</small></li>
+      </ul>
+      <div className="bag-tabs">
+        <Tabs label="Bolsillos de la mochila" value={tab} onChange={setTab} items={[{ id: "bag", label: "Bolsillo", icon: BackpackIcon }, { id: "tokens", label: "Emblemas", icon: SparkIcon }, { id: "album", label: "Colección", icon: AlbumIcon }, { id: "marks", label: "Marcas", icon: TrophyIcon }]} />
+      </div>
+      {tab === "bag" && (
+        <div className="space-y-3">
+          <MenuSection title="Lo que llevas" label="Bolsillo" action={<b className="set-name">{hud.bag.length} de {room}</b>}>
+            <ul className="bag-grid">
+              {items.map(({ kind, count, name }) => <li key={kind} className="bag-card"><HaulIcon kind={kind} className="h-12 w-12" /><b>{capital(name)}{kind !== "apple" && count > 1 && <span className="sr-only"> × {count}</span>}</b>{kind !== "apple" && count > 1 && <em aria-hidden="true">× {count}</em>}</li>)}
+              {Array.from({ length: Math.max(0, room - hud.bag.length) }, (_, i) => <li key={i} className="bag-card is-free" aria-hidden="true" />)}
+            </ul>
+            <p className="set-note px-1">{items.length ? "Se deja en un mantel de pícnic." : "Vacío. Cosecha, cocina o visita el viñedo para llenarlo."}</p>
+          </MenuSection>
+          {scenario?.companion && <p className="px-1.5 text-[14px] font-bold">{scenario.companion} te acompaña.</p>}
+          <div className="nav-cards">
+            <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
+            <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
+          </div>
+        </div>
+      )}
+      {tab === "tokens" && (
+        <div className="space-y-3">
+          <ul className="bag-grid" aria-label="Emblemas">
+            {[...mine, ...(all || !mine.length ? rest : [])].map((id) => { const count = held.get(id) ?? 0; const { from, how } = TOKENS[id]; return (
+              <li key={id} className={cn("bag-card is-token", !count && "is-empty")}><TokenIcon id={id} className="h-12 w-12" /><b>{amount(id, count)}</b><small><strong>{from}</strong>{how}</small></li>
+            ); })}
+          </ul>
+          {mine.length > 0 && rest.length > 0 && <MenuAction variant="ghost" title={all ? "Ver solo los que tengo" : `Ver los ${rest.length} que faltan`} onClick={() => setAll(!all)} />}
+          <p className="set-note px-1">Se canjean hablando con quien los da. Las monedas sirven en las tiendas que no piden emblemas y en el casino.</p>
+          <MenuSection title="Canjeado">
+            {perks.length > 0
+              ? <ul className="bag-list">{perks.map(({ id, token, label, kind }) => <li key={id}><TokenIcon id={token} className="h-6 w-6" />{label}{kind === "pin" && purse.pin === token ? " (puesta)" : ""}</li>)}</ul>
+              : <p className="set-note px-1">Todavía nada. Hay insignias y ventajas que se quedan contigo.</p>}
+          </MenuSection>
+        </div>
+      )}
+      {tab === "album" && (
+        <div className="space-y-2">
+          <Album tone="#d9577a" title="Recuerdos de amistad" total={FRIENDS.length} found={saved.friends.keepsakes.map((f) => f.keepsake)} hint="Conversa con un vecino especial en tres días distintos y te regalará algo único." />
+          <details className="bag-friends"><summary>¿A quién visitar?</summary><ul>{FRIENDS.map(({ name, where }) => <li key={name}><b>{name}</b><small>{where}</small><i aria-label={`${saved.friends.of(name)} de ${TALKS} charlas`}>{"♥".repeat(saved.friends.of(name))}{"♡".repeat(TALKS - saved.friends.of(name))}</i></li>)}</ul></details>
+          <Album tone="#ed6a36" title="Guías de prevención" total={Object.keys(GUIDES).length} found={saved.guides.map((id) => GUIDES[id].title)} hint="La gente que pasea por cada mapa sabe qué hacer. Pregúntale." />
+          <Album tone="#5fa3cf" title="Aves fotografiadas" total={BIRD_KINDS.length} found={[...field.birds].map((i) => BIRD_KINDS[i].name)} hint="Pídele a Lola o a Anya salir a hacer fotos." />
+          <Album tone="#5f9a5a" title="Bichitos curados" total={BUG_KINDS.length} found={[...field.bugs].map((i) => BUG_KINDS[i].name)} hint="Caléndula necesita ayuda con los heridos." />
+          <Album tone="#3f8f9a" title="Libreta de pesca" total={CATCHES.length} found={CATCHES.filter((c) => catches.has(c.id)).map((c) => capital(c.name))} hint="Hay sitio para pescar junto al arroyo." />
+          <Album tone="#d99a24" title="Estatuillas del Halo" total={STATUES.length} found={[...trail.statues].map((i) => STATUES[i].name)} hint="Flora las busca en el sendero." />
+          <MenuAction icon={AlbumIcon} title="Abrir el álbum de fotos" onClick={onAlbum} />
+        </div>
+      )}
+      {tab === "marks" && (
+        <ul className="bag-grid" aria-label="Marcas">
+          {marks.map(({ id, name, won, played }) => <li key={id} className={cn("bag-card is-mark", !played && "is-empty")}><span className={`bag-medal is-${won}`}><TrophyIcon className="h-6 w-6" /></span><b>{name}</b><small>{won ? MEDALS[won] : played ? "Sin medalla" : "Sin jugar"}</small></li>)}
+        </ul>
+      )}
+      <MenuAction variant="primary" icon={PlayIcon} title="Volver al juego" onClick={onClose} className="mt-3" />
+    </Modal>
+  );
+}

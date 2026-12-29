@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { seeded } from "../src/game/wildPlaces";
+import { Builder } from "../src/game/render/builder";
+import { seeded } from "../src/game/world/wildPlaces";
 import { GAS_TRAFFIC } from "../src/game/sites/gasStation";
 import { Traffic } from "../src/game/sites/traffic";
 import { VEHICLES } from "../src/game/sites/vehicles";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { levelColliders } from "../src/game/level";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { levelColliders } from "../src/game/world/level";
 
 const builder = new Builder(true);
 function street(at: { x: number; z: number }, seed = 7) {

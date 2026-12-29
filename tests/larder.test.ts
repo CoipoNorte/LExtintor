@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
-import { BAG_ROOM, BASKET_FRUIT, BLANKET_ROOM, Larder, TREE } from "../src/game/larder";
+import { BAG_ROOM, BASKET_FRUIT, BLANKET_ROOM, Larder, TREE } from "../src/game/rules/larder";
 import { basketsOf, HARVEST, nextCrop, strokeDistance } from "../src/game/arcade/carrots";
-import { FEAST_BITES, HAUL_LAID, LAND_LINES } from "../src/game/landLines";
-import { LAND_SPOTS } from "../src/game/campLands";
-import { LAND_LOOKS } from "../src/game/rabbitCast";
-import { generateLodgeLevel, LODGE_FOLK } from "../src/game/lodgeLevel";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
+import { FEAST_BITES, HAUL_LAID, LAND_LINES } from "../src/game/dialogue/landLines";
+import { LAND_SPOTS } from "../src/game/world/campLands";
+import { LAND_LOOKS } from "../src/game/actors/rabbitCast";
+import { generateLodgeLevel, LODGE_FOLK } from "../src/game/world/lodgeLevel";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
 
 it("el árbol se llena de agua, suelta tres frutas y descansa un minuto", () => {
   const larder = new Larder();

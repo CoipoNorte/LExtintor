@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { SpawnPoint } from "../level";
-import { mergeSolid } from "../mergeSolid";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import type { Builder } from "../render/builder";
+import type { SpawnPoint } from "../world/level";
+import { mergeSolid } from "../render/mergeSolid";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import { CLOUD_LOOK } from "./damCast";
 import { DOWNTOWN_FURNITURE } from "./downtownFurniture";
 

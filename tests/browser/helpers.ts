@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import type { RunSave } from "../../src/game/progress";
+import type { RunSave } from "../../src/game/save/progress";
 
 export { expect };
 

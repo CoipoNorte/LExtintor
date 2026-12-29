@@ -1,16 +1,16 @@
-import type { Rect } from "../geometry";
-import type { ExtinguisherType, FireType } from "../extinguishers";
+import type { Rect } from "../world/geometry";
+import type { ExtinguisherType, FireType } from "../rules/extinguishers";
 import { BACK_WALL } from "./wallDecor";
-import type { ScenarioDef } from "../scenarios";
-import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../level";
+import type { ScenarioDef } from "../world/scenarios";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../world/level";
 import type { ArcadeId } from "../arcade";
-import { Stream } from "../waterways";
-import { Planter, seeded, type WildMap } from "../wildPlaces";
+import { Stream } from "../world/waterways";
+import { Planter, seeded, type WildMap } from "../world/wildPlaces";
 import type { CareSet } from "./care";
 import type { SiteFolk } from "./gasCast";
 import { longerStream } from "./beyond";
-import { sandAt } from "../coast";
-import { biomeOf, drained } from "../biomes";
+import { sandAt } from "../world/coast";
+import { biomeOf, drained } from "../world/biomes";
 import { homeVariant, VIBE_DENSITY, VIBES, vibeVariant } from "./vibe";
 
 /**

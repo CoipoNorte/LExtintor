@@ -1,5 +1,5 @@
-import type { FurnitureDef, FurnitureKind, LevelDef } from "../level";
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/level";
+import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 
 /** Gente sentada en los interiores: ocupa sofás, mesas y butacas, y deja siempre sitio libre. */
 export interface Sitter { name: string; job: string; look: RabbitLook; lines: string[]; x: number; z: number; y: number; facing: number }

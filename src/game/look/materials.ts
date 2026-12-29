@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureKind, WallDef, WallDress } from "../level";
-import type { Look } from "../mergeSolid";
+import type { Builder } from "../render/builder";
+import type { FurnitureKind, WallDef, WallDress } from "../world/level";
+import type { Look } from "../render/mergeSolid";
 
 /** Qué lleva corteza y qué lleva piedra. Lo que no está aquí se queda liso. */
 const WOODEN: ReadonlySet<FurnitureKind> = new Set<FurnitureKind>(["log", "stump", "tree", "pine", "bigpine", "oak", "araucaria", "fruittree", "driftwood", "cabin", "lodge", "crossing", "hop", "signpost", "vine", "well", "rowboat", "canoe", "arch", "scarecrow"]);

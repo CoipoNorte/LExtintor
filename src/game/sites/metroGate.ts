@@ -1,7 +1,7 @@
 import type * as THREE from "three";
-import type { Builder } from "../builder";
-import { furnitureCollider, type FurnitureDef, type FurnitureKind, type LevelDef } from "../level";
-import type { ScenarioId } from "../scenarios";
+import type { Builder } from "../render/builder";
+import { furnitureCollider, type FurnitureDef, type FurnitureKind, type LevelDef } from "../world/level";
+import type { ScenarioId } from "../world/scenarios";
 
 /** Dónde está la boca de Metro de cada mapa; a la playa solo se llega en bus. La escalera mira al sur, hacia la cámara. */
 export const METRO_GATES: Readonly<Partial<Record<ScenarioId, readonly [x: number, z: number]>>> = {

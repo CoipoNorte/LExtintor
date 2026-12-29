@@ -1,4 +1,4 @@
-import { COATS } from "../rabbitCast";
+import { COATS } from "../actors/rabbitCast";
 import { bed, lamp, seat, who } from "./cornerKit";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";

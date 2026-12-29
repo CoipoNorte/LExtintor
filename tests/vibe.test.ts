@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SCENES } from "../src/game/scenes";
-import { pathDistance, waterDistance } from "../src/game/wildPlaces";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SCENES } from "../src/game/furniture/scenes";
+import { pathDistance, waterDistance } from "../src/game/world/wildPlaces";
 import { VIBES, vibeOf } from "../src/game/sites/vibe";
 
 const ZONES = ["fundidora", "gasolinera", "cocina", "servidores", "playa", "represa", "laboratorio", "centro", "reserva"] as const;

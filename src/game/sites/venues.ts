@@ -1,9 +1,9 @@
 import type { ArcadeId } from "../arcade";
-import type { ExtinguisherType, FireType } from "../extinguishers";
-import type { FurnitureKind, LevelDef } from "../level";
-import type { ScenarioDef } from "../scenarios";
+import type { ExtinguisherType, FireType } from "../rules/extinguishers";
+import type { FurnitureKind, LevelDef } from "../world/level";
+import type { ScenarioDef } from "../world/scenarios";
 import type { SiteVisitor } from "./gasCast";
-import type { Wing } from "./index";
+import type { Wing } from ".";
 import { hallLevel, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 import type { PropKind } from "./siteFurniture";

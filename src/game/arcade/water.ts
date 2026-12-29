@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../campActivities";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { WATER_KIDS } from "../waterKids";
+import type { ActivityHud } from "../rules/campActivities";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { WATER_KIDS } from "../actors/waterKids";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**

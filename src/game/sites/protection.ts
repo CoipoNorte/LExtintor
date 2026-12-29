@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { HeroRig } from "../hero";
+import type { Builder } from "../render/builder";
+import type { HeroRig } from "../actors/hero";
 
 /** Equipo contra el calor, puesto sobre quien juega: se mueve con su cuerpo y sus brazos. */
 export const GEAR = [

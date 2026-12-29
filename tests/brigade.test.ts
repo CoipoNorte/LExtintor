@@ -1,18 +1,18 @@
-import { TREK_SUITS } from "../src/game/expeditions";
+import { TREK_SUITS } from "../src/game/rules/expeditions";
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
 import { ARCADE_NAMES } from "../src/game/arcade";
-import { BRIGADE, BrigadeBook, brigadeSpot, GEAR_PRICES } from "../src/game/brigade";
-import { findDecor } from "../src/game/home";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import type { ScenarioId } from "../src/game/scenarios";
+import { BRIGADE, BrigadeBook, brigadeSpot, GEAR_PRICES } from "../src/game/rules/brigade";
+import { findDecor } from "../src/game/rules/home";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import type { ScenarioId } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 import { PASSPORT, SHELVES } from "../src/game/sites/gamesHouse";
-import { GOALS } from "../src/game/tokens";
-import { findSuit, SUITS } from "../src/game/wardrobe";
+import { GOALS } from "../src/game/rules/tokens";
+import { findSuit, SUITS } from "../src/game/actors/wardrobe";
 beforeEach(() => saved.clear());
 const ZONES = Object.keys(BRIGADE) as ScenarioId[];
 

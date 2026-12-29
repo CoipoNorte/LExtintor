@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FramePacer } from "../src/game/framePacer";
+import { FramePacer } from "../src/game/render/framePacer";
 
 /** Simula una pantalla durante diez segundos, con el temblor habitual de los refrescos. */
 function run(fps: number, hz: number, seconds = 10) {

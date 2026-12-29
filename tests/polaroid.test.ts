@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { MODELLED, sculptBird } from "../src/game/arcade/chileBirds";
-import { BIRD_KINDS } from "../src/game/fieldLines";
-import { SnapCam, ZOOM } from "../src/game/snapCam";
-import { declutter } from "../src/components/mapItems";
+import { BIRD_KINDS } from "../src/game/dialogue/fieldLines";
+import { SnapCam, ZOOM } from "../src/game/render/snapCam";
+import { declutter } from "../src/components/map/mapItems";
 
 test("cada ave del álbum tiene su modelo, posa con las patas en el suelo y pliega las alas", () => {
   expect([...MODELLED].sort()).toEqual(BIRD_KINDS.map((b) => b.name).sort());

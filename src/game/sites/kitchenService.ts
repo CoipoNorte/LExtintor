@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
-import { buildSnack, SNACKS, type SnackId } from "../snack";
+import type { Builder } from "../render/builder";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
+import { buildSnack, SNACKS, type SnackId } from "../actors/snack";
 
 /**
  * El servicio de LomitosAlpaso. Tizón trae y pica, Bruno saltea, Canela fríe y

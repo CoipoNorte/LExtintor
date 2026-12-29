@@ -1,17 +1,17 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { createFauna, FAUNA, faunaKind, poseFauna } from "../src/game/chileFauna";
-import { FaunaBook, faunaGround, FaunaLife, type FaunaPlace, HABITATS, placeFauna } from "../src/game/faunaLife";
-import { levelColliders } from "../src/game/level";
-import { HEROES, isUnlocked } from "../src/game/hero";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { partyPosts, partySpot } from "../src/game/forestParty";
-import { landPathDistance } from "../src/game/campLands";
-import { homeGuest } from "../src/game/homeLevel";
-import { Builder } from "../src/game/builder";
-import { unglue } from "../src/game/unglue";
-import type { ScenarioId } from "../src/game/scenarios";
-import { generateAncientLevel, wildReach } from "../src/game/wildPlaces";
+import { createFauna, FAUNA, faunaKind, poseFauna } from "../src/game/actors/chileFauna";
+import { FaunaBook, faunaGround, FaunaLife, type FaunaPlace, HABITATS, placeFauna } from "../src/game/actors/faunaLife";
+import { levelColliders } from "../src/game/world/level";
+import { HEROES, isUnlocked } from "../src/game/actors/hero";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { partyPosts, partySpot } from "../src/game/render/forestParty";
+import { landPathDistance } from "../src/game/world/campLands";
+import { homeGuest } from "../src/game/world/homeLevel";
+import { Builder } from "../src/game/render/builder";
+import { unglue } from "../src/game/render/unglue";
+import type { ScenarioId } from "../src/game/world/scenarios";
+import { generateAncientLevel, wildReach } from "../src/game/world/wildPlaces";
 
 const PLACES: Array<[ScenarioId, FaunaPlace[], () => ReturnType<typeof generateAncientLevel>]> = [
   ["forest", ["camp", "meadow"], () => generateScenarioLevel("forest")], ["forest", ["ancient"], generateAncientLevel],

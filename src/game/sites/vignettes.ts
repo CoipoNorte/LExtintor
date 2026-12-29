@@ -1,4 +1,4 @@
-import { type FurnitureDef, type FurnitureKind, type LevelDef, levelColliders } from "../level";
+import { type FurnitureDef, type FurnitureKind, type LevelDef, levelColliders } from "../world/level";
 import type { Mood } from "./wallDecor";
 
 /**

@@ -1,4 +1,4 @@
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
 

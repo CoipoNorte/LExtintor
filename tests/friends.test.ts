@@ -2,13 +2,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
 import * as THREE from "three";
-import { Builder } from "../src/game/builder";
-import { FRIEND_GIFTS, FriendBook, FRIENDS, FRIENDS_KEY, keepsakeId, TALKS } from "../src/game/friends";
-import { buildFurniture } from "../src/game/furniture";
-import { createHero, HEROES, isUnlocked } from "../src/game/hero";
-import { DECOR, findDecor, soldBy } from "../src/game/home";
-import { KEEPSAKE_COUNT, TRINKET_COUNT } from "../src/game/keepsakeFurniture";
-import { findSuit } from "../src/game/wardrobe";
+import { Builder } from "../src/game/render/builder";
+import { FRIEND_GIFTS, FriendBook, FRIENDS, FRIENDS_KEY, keepsakeId, TALKS } from "../src/game/rules/friends";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import { createHero, HEROES, isUnlocked } from "../src/game/actors/hero";
+import { DECOR, findDecor, soldBy } from "../src/game/rules/home";
+import { KEEPSAKE_COUNT, TRINKET_COUNT } from "../src/game/furniture/keepsakeFurniture";
+import { findSuit } from "../src/game/actors/wardrobe";
 
 beforeEach(() => saved.clear());
 

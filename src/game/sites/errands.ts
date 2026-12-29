@@ -1,5 +1,5 @@
-import type { ScenarioId } from "../scenarios";
-import type { TokenId } from "../tokens";
+import type { ScenarioId } from "../world/scenarios";
+import type { TokenId } from "../rules/tokens";
 
 /**
  * Encargos entre zonas: alguien necesita algo que a otra persona le sobra. Se

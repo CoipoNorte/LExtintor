@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FirstSteps, STEPS, STEPS_KEY } from "../src/game/firstSteps";
-import { TapWalk } from "../src/game/tapWalk";
-import { reach, resetStory } from "../src/game/story";
+import { FirstSteps, STEPS, STEPS_KEY } from "../src/game/rules/firstSteps";
+import { TapWalk } from "../src/game/input/tapWalk";
+import { reach, resetStory } from "../src/game/dialogue/story";
 
 const keys = { move: "MOVER", spray: "APAGAR", act: "ACCIÓN", swap: "CAMBIAR", map: "MAPA" };
 beforeEach(() => {

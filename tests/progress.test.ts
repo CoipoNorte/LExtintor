@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { generateLevel, GENERATOR_VERSION } from "../src/game/level";
-import { readProgress, writeProgress, validSave, type RunSave } from "../src/game/progress";
+import { generateLevel, GENERATOR_VERSION } from "../src/game/world/level";
+import { readProgress, writeProgress, validSave, type RunSave } from "../src/game/save/progress";
 
 function checkpoint(): RunSave {
   const level = generateLevel(1, 9898);

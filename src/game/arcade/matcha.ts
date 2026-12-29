@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { FLORA_LOOK } from "../rabbitCast";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { FLORA_LOOK } from "../actors/rabbitCast";
 import { BrewBar, backdrop, burner, cup, jar, shelf, type BrewStep, type Focus } from "./brewBar";
 import type { ArtTool } from "./cupArt";
 import { Liquid, wet } from "./liquid";

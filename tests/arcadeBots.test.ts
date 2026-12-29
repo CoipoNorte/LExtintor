@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { openArcade, type ArcadeHost, type ArcadeId } from "../src/game/arcade";
 import { TASTING, type Dish, type Taste } from "../src/game/arcade/tastingLines";
 

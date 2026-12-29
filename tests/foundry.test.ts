@@ -1,16 +1,16 @@
-import { TOWER_FURNITURE } from "../src/game/towerFurniture";
-import { LUXURY_FURNITURE } from "../src/game/towerLuxury";
+import { TOWER_FURNITURE } from "../src/game/furniture/towerFurniture";
+import { LUXURY_FURNITURE } from "../src/game/furniture/towerLuxury";
 import { FOUNDRY_FURNITURE } from "../src/game/sites/foundryFurniture";
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders, type SpawnPoint } from "../src/game/level";
-import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SCENARIO_FOUNDRY } from "../src/game/scenarios";
+import { Builder } from "../src/game/render/builder";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders, type SpawnPoint } from "../src/game/world/level";
+import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SCENARIO_FOUNDRY } from "../src/game/world/scenarios";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { POUR, SiteLife } from "../src/game/sites/siteLife";
-import { canExtinguish } from "../src/game/extinguishers";
+import { canExtinguish } from "../src/game/rules/extinguishers";
 
 const level = generateScenarioLevel("fundidora", "nave");
 const site = siteOf("fundidora", "nave")!;

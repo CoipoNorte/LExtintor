@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HEROES, type HeroId } from "@/game/hero";
+import { HEROES, type HeroId } from "@/game/actors/hero";
 
 export type HeroPortraits = Partial<Record<HeroId, string>> | null;
 
@@ -19,7 +19,7 @@ export function useHeroPortraits(first: HeroId, all: boolean): HeroPortraits {
     let cancelled = false;
     const run = () => {
       queue = queue.then(async () => {
-        const { renderHeroPortraits } = await import("@/game/portrait");
+        const { renderHeroPortraits } = await import("@/game/actors/portrait");
         const missing = ids.filter((id) => !cache[id]);
         if (cancelled || !missing.length) return;
         await renderHeroPortraits(missing, (done) => { cache = { ...cache, ...done }; if (!cancelled) setPortraits({ ...cache }); return !cancelled; });

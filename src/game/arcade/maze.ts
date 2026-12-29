@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../campActivities";
-import { createHero, HERO_CLOSE_UP, type HeroRig } from "../hero";
+import type { ActivityHud } from "../rules/campActivities";
+import { createHero, HERO_CLOSE_UP, type HeroRig } from "../actors/hero";
 import { Arcade, pick, rand, type ArcadeHost } from "./stage";
 
 /**

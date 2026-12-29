@@ -8,7 +8,7 @@ import { build } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), tmp = mkdtempSync(join(tmpdir(), "mapa-")), version = readFileSync(join(root, "Version"), "utf8").trim();
 const entry = join(tmp, "datos.ts");
-writeFileSync(entry, `import { generateScenarioLevel } from "@/game/scenarioLevel"; import { siteOf } from "@/game/sites"; import { mapPlan } from "@/game/mapPlan"; import { BROOKS, LAND_PATHS, LANDMARKS, MEADOW_MARKS } from "@/game/campLands"; import { STATIONS } from "@/game/arcade/metro";
+writeFileSync(entry, `import { generateScenarioLevel } from "@/game/world/scenarioLevel"; import { siteOf } from "@/game/sites"; import { mapPlan } from "@/game/world/mapPlan"; import { BROOKS, LAND_PATHS, LANDMARKS, MEADOW_MARKS } from "@/game/world/campLands"; import { STATIONS } from "@/game/arcade/metro";
 export const ring = STATIONS.map((s) => s.id);
 export const read = (id) => { const l = generateScenarioLevel(id), s = siteOf(id), t = s?.traffic?.road, o = l.outside, m = l.meadow, forest = id === "forest";
   return { id, w: l.width, d: l.depth, cz: l.centerZ ?? 0, relief: !!l.relief, ...mapPlan(l, s?.out?.marks ?? [], t ? { ...t, zebras: s.traffic.zebras } : null), marks: forest ? [...LANDMARKS, ...MEADOW_MARKS] : s?.out?.marks ?? [], paths: forest ? [...LAND_PATHS, ...(m?.paths ?? [])] : o?.paths ?? [], streams: forest ? [...BROOKS, ...(m?.streams ?? [])] : o?.streams ?? [], ponds: forest ? [m?.lake].filter(Boolean) : [o?.lake, ...(o?.ponds ?? [])].filter(Boolean), sea: o?.sea ?? null, stops: l.furniture.filter((f) => f.kind === "busstop" || f.kind === "metro").map((f) => [f.kind, f.x, f.z]) }; };`);

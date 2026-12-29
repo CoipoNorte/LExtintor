@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { openArcade, type ArcadeHost } from "../src/game/arcade";
 import { keyX } from "../src/game/arcade/piano";
-import { Builder } from "../src/game/builder";
-import { OFFICE_CAST } from "../src/game/rabbitCast";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { strike } from "../src/game/pianoVoice";
-import { arrange, midiOf, songbook, SONGS } from "../src/game/songs";
+import { Builder } from "../src/game/render/builder";
+import { OFFICE_CAST } from "../src/game/actors/rabbitCast";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { strike } from "../src/game/audio/pianoVoice";
+import { arrange, midiOf, songbook, SONGS } from "../src/game/audio/songs";
 
 const ZONES = ["forest", "gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa"] as const;
 it("cada mapa tiene su canción y su piano en la calle", () => {

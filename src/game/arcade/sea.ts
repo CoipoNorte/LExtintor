@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { createFauna, type FaunaId, type FaunaRig, poseFauna } from "../chileFauna";
-import { lifeVest } from "../critterShapes";
-import { createHero, type HeroRig } from "../hero";
+import { createFauna, type FaunaId, type FaunaRig, poseFauna } from "../actors/chileFauna";
+import { lifeVest } from "../actors/critterShapes";
+import { createHero, type HeroRig } from "../actors/hero";
 import { Arcade, type ArcadeHost, clamp, pick, plantTree, rand } from "./stage";
 
 /** Los tres juegos del mar. Aquí van las piezas que comparten. */

@@ -1,9 +1,9 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders, northEdge, southEdge } from "../src/game/level";
-import { generateScenarioLevel, checkScenarioNavigation, checkScenarioClearance } from "../src/game/scenarioLevel";
-import { getScenario, SCENARIO_FOREST } from "../src/game/scenarios";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders, northEdge, southEdge } from "../src/game/world/level";
+import { generateScenarioLevel, checkScenarioNavigation, checkScenarioClearance } from "../src/game/world/scenarioLevel";
+import { getScenario, SCENARIO_FOREST } from "../src/game/world/scenarios";
 
 test("el escenario Forestal es grande, abierto y con todos los focos alcanzables", () => {
   const level = generateScenarioLevel("forest");

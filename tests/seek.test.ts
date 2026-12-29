@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BASE, beside, LEVELS, SEEK, SeekRules, sees, SPOTS, YARD } from "../src/game/arcade/seekRules";
-import { seeded } from "../src/game/wildPlaces";
+import { seeded } from "../src/game/world/wildPlaces";
 
 /** quieto: nada. novato: pasea al azar y grita a cada rato. habil: revisa escondites, grita solo si ve a alguien y vuelve corriendo. */
 function match(mode: string, seed: number) {

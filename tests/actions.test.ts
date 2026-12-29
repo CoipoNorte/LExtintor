@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blend, MOVES, stance, verbOf, type Verb } from "../src/game/actions";
+import { blend, MOVES, stance, verbOf, type Verb } from "../src/game/actors/actions";
 
 const verbs = Object.keys(MOVES) as Verb[];
 describe("acciones con cuerpo", () => {

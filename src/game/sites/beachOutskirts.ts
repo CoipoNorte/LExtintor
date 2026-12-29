@@ -1,4 +1,4 @@
-import type { SeaDef } from "../coast";
+import type { SeaDef } from "../world/coast";
 import { BEACH_FOLK } from "./beachCast";
 import type { Outskirts } from "./outskirts";
 import { withShops } from "./venueLooks";

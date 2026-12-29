@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { KITCHEN_OUT } from "./kitchenOutskirts";
 import { KITCHEN_PLAN } from "./kitchen";
 import { openWorld, type OutPiece } from "./outskirts";

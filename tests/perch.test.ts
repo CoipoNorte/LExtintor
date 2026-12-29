@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { buildFurniture } from "../src/game/furniture";
-import { findPerches } from "../src/game/perch";
-import type { FurnitureDef, FurnitureKind, LevelDef } from "../src/game/level";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { officeSeats } from "../src/game/officeLife";
-import type { ScenarioId } from "../src/game/scenarios";
+import { Builder } from "../src/game/render/builder";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import { findPerches } from "../src/game/world/perch";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../src/game/world/level";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { officeSeats } from "../src/game/tower/officeLife";
+import type { ScenarioId } from "../src/game/world/scenarios";
 import { siteOf } from "../src/game/sites";
 
 const b = new Builder(true);

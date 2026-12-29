@@ -1,24 +1,24 @@
-import { ESTATES } from "../src/game/estate";
+import { ESTATES } from "../src/game/rules/estate";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { FIGURES, figureAt, lookTime, STARS, starsOf, strokes } from "../src/game/arcade/stars";
 import { nextScrap, patience, SCRAPS, SORT, sortPoints, type Scrap } from "../src/game/arcade/sort";
 import { alive, DRIFT_POINTS, driftSpeed, nextDrift, STREAM } from "../src/game/arcade/stream";
-import { Builder } from "../src/game/builder";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { Mastery, STEPS } from "../src/game/mastery";
-import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import { getScenario } from "../src/game/scenarios";
-import { canExtinguish } from "../src/game/extinguishers";
+import { Builder } from "../src/game/render/builder";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { Mastery, STEPS } from "../src/game/rules/mastery";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { getScenario } from "../src/game/world/scenarios";
+import { canExtinguish } from "../src/game/rules/extinguishers";
 import { LANDMARK_FURNITURE } from "../src/game/sites/landmarks";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { CareBook, CareLife } from "../src/game/sites/care";
 import { isGames } from "../src/game/sites/gamesHouse";
 import { isUpper } from "../src/game/sites/upstairs";
 import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
-import { medal } from "../src/game/tokens";
-import { wildReach } from "../src/game/wildPlaces";
+import { medal } from "../src/game/rules/tokens";
+import { wildReach } from "../src/game/world/wildPlaces";
 
 describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"] as const)("alrededores de %s", (id) => {
   const level = generateScenarioLevel(id);

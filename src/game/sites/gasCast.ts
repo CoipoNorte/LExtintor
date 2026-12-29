@@ -1,5 +1,5 @@
-import { FUTURE_CAST } from "../futureCast";
-import { BASE_LOOK, type RabbitLook } from "../rabbitCast";
+import { FUTURE_CAST } from "../actors/futureCast";
+import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 
 export interface SiteFolk { name: string; job: string; x: number; z: number; look: RabbitLook; lines: string[]; /** Va y viene por el barrio, y acompaña si se le pide. */ roams?: boolean }
 export interface SiteVisitor { name: string; job: string; look: RabbitLook; lines: string[] }

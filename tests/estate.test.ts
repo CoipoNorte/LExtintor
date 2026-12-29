@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
-import { BODEGAS, ESTATES, EstateBook } from "../src/game/estate";
-import { HOME_PLANS } from "../src/game/homeLevel";
-import { isEntry } from "../src/game/home";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
+import { BODEGAS, ESTATES, EstateBook } from "../src/game/rules/estate";
+import { HOME_PLANS } from "../src/game/world/homeLevel";
+import { isEntry } from "../src/game/rules/home";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { siteOf } from "../src/game/sites";
-import { GOALS, TOKENS } from "../src/game/tokens";
+import { GOALS, TOKENS } from "../src/game/rules/tokens";
 
 beforeEach(() => saved.clear());
 

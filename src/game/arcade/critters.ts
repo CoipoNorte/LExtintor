@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
+import type { Builder } from "../render/builder";
 
 const eye = (b: Builder, g: THREE.Object3D, x: number, y: number, z: number, r: number, dir: THREE.Vector3) => {
   b.sphere(g, x, y, z, r, "#fffaf2");

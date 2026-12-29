@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { RiverWater } from "./liquid";
-import { createHero, type HeroRig } from "../hero";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import { WILD_LOOKS } from "../rabbitCast";
-import { lifeVest } from "../critterShapes";
+import { createHero, type HeroRig } from "../actors/hero";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import { WILD_LOOKS } from "../actors/rabbitCast";
+import { lifeVest } from "../actors/critterShapes";
 import { Arcade, clamp, pick, PETALS, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**

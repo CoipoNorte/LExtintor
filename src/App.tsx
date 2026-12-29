@@ -1,11 +1,11 @@
-import { firstSteps } from "@/game/firstSteps";
-import { readAloud } from "@/game/readAloud";
-import { chapter, reach } from "@/game/story";
-import { saveClock } from "@/game/dayLight";
+import { firstSteps } from "@/game/rules/firstSteps";
+import { readAloud } from "@/game/audio/readAloud";
+import { chapter, reach } from "@/game/dialogue/story";
+import { saveClock } from "@/game/world/dayLight";
 import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
 import { askMotion, resumeMotion } from "@/utils/motion";
-import { needsMotion } from "@/game/gameControls";
-import { usePadMenu } from "@/components/padMenu";
+import { needsMotion } from "@/game/input/gameControls";
+import { usePadMenu } from "@/components/ui/padMenu";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GameEngine,
@@ -15,10 +15,10 @@ import {
   type HudState,
   type LevelInfo,
 } from "@/game/engine";
-import { audio } from "@/game/audio";
+import { audio } from "@/game/audio/audio";
 import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
-import { applyControls, bindings, loadControls, saveControls, type ControlBindings } from "@/game/controls";
+import { applyControls, bindings, loadControls, saveControls, type ControlBindings } from "@/game/input/controls";
 import { useInstall } from "@/pwa";
 import {
   clearScores,
@@ -53,27 +53,27 @@ import {
   markWelcomed,
   wasWelcomed,
   saveScenarioRecord,
-} from "@/game/storage";
-import type { ScenarioId } from "@/game/scenarios";
-import HelpModal from "@/components/HelpModal";
-import StartScreen, { LevelsModal } from "@/components/StartScreen";
-import { BUU_GOAL, buuPrize, countBuu } from "@/game/buu";
-import { HeroModal, RewardModal } from "@/components/HeroModal";
-import PolaroidCamera from "@/components/Polaroid";
-import PhotoAlbum from "@/components/PhotoAlbum";
-import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/polaroids";
-import type { SnapCam } from "@/game/snapCam";
-import AgendaModal from "@/components/AgendaModal";
-import BackpackModal from "@/components/BackpackModal";
-import SettingsModal from "@/components/SettingsModal";
-import { loadView, saveView, type ViewMode } from "@/game/viewCam";
-import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/hero";
+} from "@/game/save/storage";
+import type { ScenarioId } from "@/game/world/scenarios";
+import HelpModal from "@/components/screens/HelpModal";
+import StartScreen, { LevelsModal } from "@/components/screens/StartScreen";
+import { BUU_GOAL, buuPrize, countBuu } from "@/game/actors/buu";
+import { HeroModal, RewardModal } from "@/components/screens/HeroModal";
+import PolaroidCamera from "@/components/hud/Polaroid";
+import PhotoAlbum from "@/components/screens/PhotoAlbum";
+import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/rules/polaroids";
+import type { SnapCam } from "@/game/render/snapCam";
+import AgendaModal from "@/components/screens/AgendaModal";
+import BackpackModal from "@/components/screens/BackpackModal";
+import SettingsModal from "@/components/settings/SettingsModal";
+import { loadView, saveView, type ViewMode } from "@/game/render/viewCam";
+import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/actors/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
-import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/components/Cinematics";
-import GameHud, { type ToastItem } from "@/components/GameHud";
-import TouchControls from "@/components/TouchControls";
-import DebugMenu from "@/components/DebugMenu";
-import TerrariumMenu from "@/components/TerrariumMenu";
+import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/components/screens/Cinematics";
+import GameHud, { type ToastItem } from "@/components/hud/GameHud";
+import TouchControls from "@/components/hud/TouchControls";
+import DebugMenu from "@/components/settings/DebugMenu";
+import TerrariumMenu from "@/components/screens/TerrariumMenu";
 import {
   FloorClearOverlay,
   GameOverOverlay,
@@ -82,8 +82,8 @@ import {
   RecordsModal,
   ConfirmNewRun,
   RouteMapOverlay,
-} from "@/components/Overlays";
-import { TOP_FLOOR } from "@/game/tower";
+} from "@/components/screens/Overlays";
+import { TOP_FLOOR } from "@/game/tower/tower";
 
 type Screen = "menu" | "intro" | "victory" | "playing" | "paused" | "floorclear" | "gameover";
 
@@ -374,8 +374,8 @@ export default function App() {
     });
     engineRef.current = engine;
     engine.setFps(controls.fps ?? 60);
-    engine.setTapMode(controls.joystickMode === "tap" && controls.joystick);
-    engine.setView(loadView());
+    engine.touch.setTapMode(controls.joystickMode === "tap" && controls.joystick);
+    engine.camera3d.setView(loadView());
     engine.setCloseness(loadHudPrefs().zoom);
     engine.setAmbience(loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
     return () => {
@@ -404,7 +404,7 @@ export default function App() {
 
   useEffect(() => {
     saveView(view);
-    engineRef.current?.setView(view);
+    engineRef.current?.camera3d.setView(view);
   }, [view]);
 
   // Con el vestuario abierto, el fondo descansa: el dibujo es para el escaparate.
@@ -422,7 +422,7 @@ export default function App() {
     applyControls(controls);
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
-    engineRef.current?.setTapMode(controls.joystickMode === "tap" && controls.joystick);
+    engineRef.current?.touch.setTapMode(controls.joystickMode === "tap" && controls.joystick);
     engineRef.current?.syncMotion();
   }, [controls]);
 
@@ -507,7 +507,7 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "playing") {
-      engineRef.current?.setVirtualInput(0, 0);
+      engineRef.current?.controls.setVirtualInput(0, 0);
       engineRef.current?.setSprayButton(false);
       engineRef.current?.setRescueButton(false);
     }
@@ -567,8 +567,8 @@ export default function App() {
     engineRef.current?.startScenario(id);
     setScreen("playing");
     // La historia sigue sola al llegar a donde toca.
-    if (id === "centro" && chapter() === "vuelta") { engineRef.current?.startDebrief(); return; }
-    if (id === "forest" && chapter() === "forestal") { engineRef.current?.startTraining(); return; }
+    if (id === "centro" && chapter() === "vuelta") { engineRef.current?.trips.startDebrief(); return; }
+    if (id === "forest" && chapter() === "forestal") { engineRef.current?.trips.startTraining(); return; }
     addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
   }, [ready, muted, addToast]);
 
@@ -587,7 +587,7 @@ export default function App() {
     setMapOpen(false);
     setLevelsOpen(false);
     setDebugOpen(false);
-    engineRef.current?.startVisit();
+    engineRef.current?.trips.startVisit();
     setScreen("playing");
     addToast("VISITA DE MANTENIMIENTO · Nada arde. Busca la red húmeda y la red seca.", "good");
   }, [ready, muted, addToast]);
@@ -606,7 +606,7 @@ export default function App() {
     setMapOpen(false);
     setLevelsOpen(false);
     setDebugOpen(false);
-    engineRef.current?.startTutorial();
+    engineRef.current?.training.startTutorial();
     setScreen("playing");
   }, [ready, muted, addToast]);
 
@@ -614,7 +614,7 @@ export default function App() {
     if (!ready || !savedRun) return;
     audio.init();
     try {
-      if (!engineRef.current?.restoreRun(savedRun)) {
+      if (!engineRef.current?.saves.restoreRun(savedRun)) {
         setRestoreError("No se pudo recuperar este turno. Tus récords están a salvo; inicia uno nuevo.");
         return;
       }
@@ -657,11 +657,11 @@ export default function App() {
     launchIntro("restart");
   }, [activeScenario, startScenario, inTutorial, startTutorial, hud.visit, startVisit, launchIntro]);
 
-  storyRef.current = () => { startScenario("centro"); setToasts([]); engineRef.current?.startBriefing(); };
+  storyRef.current = () => { startScenario("centro"); setToasts([]); engineRef.current?.trips.startBriefing(); };
   /** Se sale del Edificio X: la primera vez espera la capitana en la plaza. */
   const leaveTower = async () => {
     if (chapter() !== "vuelta") { void goMenu(); return; }
-    const snapshot = engineRef.current?.getSnapshot();
+    const snapshot = engineRef.current?.saves.getSnapshot();
     if (snapshot) await persist(snapshot, true);
     startScenario("centro");
   };
@@ -669,8 +669,8 @@ export default function App() {
   /** Se baja del Metro en otro mapa; en el Edificio X, se entra a trabajar. */
   travelRef.current = (station) => {
     if (station === "visita") { startVisit(); return; }
-    if (station === "plaza") { const back = chapter() === "vuelta"; startScenario("centro"); if (!back) engineRef.current?.arriveAtTower(); return; }
-    if (station !== "edificio") { const training = station === "forest" && chapter() === "forestal"; startScenario(station as ScenarioId); engineRef.current?.arriveByMetro(); if (training) engineRef.current?.startTraining(); return; }
+    if (station === "plaza") { const back = chapter() === "vuelta"; startScenario("centro"); if (!back) engineRef.current?.trips.arriveAtTower(); return; }
+    if (station !== "edificio") { const training = station === "forest" && chapter() === "forestal"; startScenario(station as ScenarioId); engineRef.current?.trips.arriveByMetro(); if (training) engineRef.current?.trips.startTraining(); return; }
     engineRef.current?.toMenu();
     setActiveScenario(null);
     setScreen("menu");
@@ -694,7 +694,7 @@ export default function App() {
 
   const continueFloor = useCallback(() => {
     if (clearInfo && clearInfo.floor >= TOP_FLOOR) {
-      const final = engineRef.current?.getSnapshot();
+      const final = engineRef.current?.saves.getSnapshot();
       if (final) recordScore(final);
       engineRef.current?.toMenu();
       void persist(null, true);
@@ -743,7 +743,7 @@ export default function App() {
 
   const goMenu = useCallback(async () => {
     if (leaving) return;
-    const snapshot = engineRef.current?.getSnapshot();
+    const snapshot = engineRef.current?.saves.getSnapshot();
     setLeaving(true);
     if (snapshot && !await persist(snapshot, true)) {
       setLeaving(false);
@@ -753,7 +753,7 @@ export default function App() {
   }, [leaving, persist, returnToMenu]);
 
   const retrySave = useCallback(() => {
-    const snapshot = engineRef.current?.getSnapshot();
+    const snapshot = engineRef.current?.saves.getSnapshot();
     if (snapshot) void persist(snapshot, true);
   }, [persist]);
 
@@ -765,7 +765,7 @@ export default function App() {
     if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
     setMapOpen(sheet);
-    engineRef.current?.lessonDone(sheet);
+    engineRef.current?.course.lessonDone(sheet);
   }, [screen]);
   const openMap = useCallback(() => openSheet("map"), [openSheet]);
   const openBag = useCallback(() => openSheet("bag"), [openSheet]);
@@ -797,7 +797,7 @@ export default function App() {
     saveUnlockedHeroes(all);
     setUnlocked(all);
     setXUnlocked(true);
-    engineRef.current?.debugLolaMap();
+    engineRef.current?.debug.debugLolaMap();
   }, []);
 
   const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
@@ -814,17 +814,17 @@ export default function App() {
 
   /** De la mochila a la cámara o al álbum, y de una al otro, sin volver a la partida. */
   const takeCamera = useCallback(() => {
-    const camera = engineRef.current?.openCamera();
+    const camera = engineRef.current?.photos.openCamera();
     if (!camera) return;
     setSnap(camera);
     setMapOpen("camera");
   }, []);
   const showAlbum = useCallback(() => {
-    engineRef.current?.closeCamera();
+    engineRef.current?.photos.closeCamera();
     setMapOpen("album");
   }, []);
 
-  const handleMove = useCallback((x: number, y: number) => engineRef.current?.setVirtualInput(x, y), []);
+  const handleMove = useCallback((x: number, y: number) => engineRef.current?.controls.setVirtualInput(x, y), []);
   const handleSpray = useCallback((down: boolean) => engineRef.current?.setSprayButton(down), []);
   const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
 
@@ -832,7 +832,7 @@ export default function App() {
     onPress: (down: boolean) => engineRef.current?.activityPress(down),
     onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
     onPoint: (x: number, y: number) => engineRef.current?.activityPoint(x, y),
-    onStick: (x: number, y: number) => engineRef.current?.setVirtualInput(x, y),
+    onStick: (x: number, y: number) => engineRef.current?.controls.setVirtualInput(x, y),
     onAction: (down: boolean) => engineRef.current?.activityAction(down),
     onHold: (id: string, down: boolean) => engineRef.current?.activityHold(id, down),
     onLeave: () => engineRef.current?.activityLeave(),
@@ -1049,7 +1049,7 @@ export default function App() {
               lesson={{
                 tap: controls.joystickMode === "tap",
                 onMode: (tap) => setControls((old) => ({ ...old, joystick: true, joystickMode: tap ? "tap" : "free" })),
-                onLead: () => engineRef.current?.leadLesson(),
+                onLead: () => engineRef.current?.course.leadLesson(),
                 onStop: () => { firstSteps.stop(); addToast("Curso guardado. Está en Pausa, Ayuda.", "info"); },
               }}
               fullscreenSupported={fullscreenSupported}
@@ -1057,8 +1057,8 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onOpenDebug={openDebug}
-              onDialogueAdvance={() => engineRef.current?.advanceDialogue()}
-              onDialogueChoose={(id) => engineRef.current?.chooseDialogue(id)}
+              onDialogueAdvance={() => engineRef.current?.talk.advanceDialogue()}
+              onDialogueChoose={(id) => engineRef.current?.chats.chooseDialogue(id)}
               activity={activityControls}
             />
           )}
@@ -1077,7 +1077,7 @@ export default function App() {
               promptLabel={hud.promptLabel}
               promptCamp={hud.promptCamp}
               promptAlt={hud.promptAlt}
-              onSwap={() => engineRef.current?.swapPrompt()}
+              onSwap={() => engineRef.current?.prompts.swapPrompt()}
               treat={hud.treat}
               joystickEnabled={controls.joystick}
               joystickSide={controls.joystickSide}
@@ -1113,7 +1113,7 @@ export default function App() {
             />
           )}
 
-          {screen === "playing" && hud.ending && <EndingTitle {...hud.ending} onNext={() => engineRef.current?.nextScene()} onSkip={() => engineRef.current?.skipFlight()} />}
+          {screen === "playing" && hud.ending && <EndingTitle {...hud.ending} onNext={() => engineRef.current?.shows.nextScene()} onSkip={() => engineRef.current?.skipFlight()} />}
           {screen === "playing" && hud.flight && hud.flight !== "ending" && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
 
           {screen === "intro" && (
@@ -1133,7 +1133,7 @@ export default function App() {
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               onHelp={() => setHelpOpen(true)}
-              onAgenda={() => { setAgendaOpen(true); engineRef.current?.lessonDone("agenda"); }}
+              onAgenda={() => { setAgendaOpen(true); engineRef.current?.course.lessonDone("agenda"); }}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
               onMap={openMap}
               saveStatus={saveStatus}
@@ -1167,15 +1167,15 @@ export default function App() {
           )}
 
           {mapOpen === "bag" && <BackpackModal hud={hud} onClose={closeMap} onCamera={takeCamera} onAlbum={showAlbum} />}
-          {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.shootCamera() ?? null} onMove={handleMove} onPose={() => engineRef.current?.callPose() ?? 0} onAlbum={showAlbum} onClose={closeMap} />}
+          {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.photos.shootCamera() ?? null} onMove={handleMove} onPose={() => engineRef.current?.photos.callPose() ?? 0} onAlbum={showAlbum} onClose={closeMap} />}
           {mapOpen === "album" && <PhotoAlbum onClose={closeMap} onCamera={takeCamera} />}
           {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} onGuide={(spot) => engineRef.current?.setWaypoint(spot)} />}
 
           {terrariumOpen && (
             <TerrariumMenu
               onClose={closeTerrarium}
-              onPlay={(id) => { closeTerrarium(); engineRef.current?.openGame(id); }}
-              onVisit={(kind) => { closeTerrarium(); engineRef.current?.visitSpot(kind); }}
+              onPlay={(id) => { closeTerrarium(); engineRef.current?.games.openGame(id); }}
+              onVisit={(kind) => { closeTerrarium(); engineRef.current?.games.visitSpot(kind); }}
             />
           )}
 
@@ -1185,9 +1185,9 @@ export default function App() {
               xUnlocked={xUnlocked}
               onClose={closeDebug}
               onFloor={(floor) => {
-                if (engineRef.current?.debugJumpToFloor(floor)) addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
+                if (engineRef.current?.debug.debugJumpToFloor(floor)) addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
               }}
-              onTime={(seconds) => engineRef.current?.debugSetTime(seconds)}
+              onTime={(seconds) => engineRef.current?.debug.debugSetTime(seconds)}
               onExtinguisher={(type) => {
                 if (type === "X" && !xEnabled) {
                   setXEnabled(true);
@@ -1195,29 +1195,29 @@ export default function App() {
                 }
                 engineRef.current?.setExtinguisher(type);
               }}
-              onSpawnFire={(type) => engineRef.current?.debugSpawnFire(type) ?? { ok: false, message: "El juego aún no está listo." }}
-              onWave={(size) => { engineRef.current?.debugStartWave(size); closeDebug(); }}
-              onDuel={(id) => { engineRef.current?.debugStartDuel(id); closeDebug(); }}
+              onSpawnFire={(type) => engineRef.current?.debug.debugSpawnFire(type) ?? { ok: false, message: "El juego aún no está listo." }}
+              onWave={(size) => { engineRef.current?.debug.debugStartWave(size); closeDebug(); }}
+              onDuel={(id) => { engineRef.current?.debug.debugStartDuel(id); closeDebug(); }}
               hero={hero}
               onHero={(id) => setHero(id)}
               allUnlocked={xUnlocked && HEROES.every((item) => isUnlocked(item, unlocked))}
               onUnlockAll={unlockAll}
-              onTokens={() => engineRef.current?.debugTokens(20)}
-              onCalm={(people) => engineRef.current?.debugCalm(people)}
-              onNight={() => { engineRef.current?.debugNight(); closeDebug(); }}
+              onTokens={() => engineRef.current?.debug.debugTokens(20)}
+              onCalm={(people) => engineRef.current?.debug.debugCalm(people)}
+              onNight={() => { engineRef.current?.debug.debugNight(); closeDebug(); }}
               onScenario={(id) => { closeDebug(); startScenario(id); }}
-              wings={engineRef.current?.debugWings ?? []}
-              onWing={(id) => { closeDebug(); engineRef.current?.debugWing(id); }}
-              onTravel={(place) => { closeDebug(); engineRef.current?.debugTravel(place); }}
-              onPlay={(id) => { closeDebug(); engineRef.current?.openGame(id); }}
-              onVisit={(kind) => { closeDebug(); engineRef.current?.visitSpot(kind); }}
+              wings={engineRef.current?.debug.debugWings ?? []}
+              onWing={(id) => { closeDebug(); engineRef.current?.debug.debugWing(id); }}
+              onTravel={(place) => { closeDebug(); engineRef.current?.debug.debugTravel(place); }}
+              onPlay={(id) => { closeDebug(); engineRef.current?.games.openGame(id); }}
+              onVisit={(kind) => { closeDebug(); engineRef.current?.games.visitSpot(kind); }}
             />
           )}
 
           {duel && !reward && (
             <DuelOverlay
               result={duel}
-              onRematch={() => { setDuel(null); engineRef.current?.rematch(duel.levelId); }}
+              onRematch={() => { setDuel(null); engineRef.current?.duels.rematch(duel.levelId); }}
               onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
             />
           )}
@@ -1243,7 +1243,7 @@ export default function App() {
               onHudPrefs={setHudPrefs}
               ambience={ambience}
               onAmbience={setAmbience}
-              onSky={(mode) => { if (engineRef.current) engineRef.current.setSkyClock(mode); else saveClock(mode); }}
+              onSky={(mode) => { if (engineRef.current) engineRef.current.light.setSkyClock(mode); else saveClock(mode); }}
               view={view}
               onView={setView}
               controls={{ controls, tiltOn, canTilt, onChange: setControls, onToggleTilt: toggleTiltSafe, gyroOn, onToggleGyro: () => void toggleGyro() }}

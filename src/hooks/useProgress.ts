@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readProgress, writeProgress, type RunSave } from "@/game/progress";
+import { readProgress, writeProgress, type RunSave } from "@/game/save/progress";
 
 export type SaveStatus = "loading" | "empty" | "saving" | "saved" | "error";
 

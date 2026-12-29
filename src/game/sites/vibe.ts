@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureDef } from "../level";
+import type { Builder } from "../render/builder";
+import type { FurnitureDef } from "../world/level";
 import { blockText } from "./downtownFurniture";
 
 /**

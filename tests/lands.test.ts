@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { BROOKS, brookStreams, CROSSING, FRUIT_TREES, inMeadow, LAND, MEADOW, LAND_PATHS, LAND_SPOTS, FOX_DEN, WINERY } from "../src/game/campLands";
-import { levelColliders, northEdge } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { riverAt, riverNear } from "../src/game/river";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SurfaceMap } from "../src/game/surfaces";
+import { blocksPoint } from "../src/game/world/geometry";
+import { BROOKS, brookStreams, CROSSING, FRUIT_TREES, inMeadow, LAND, MEADOW, LAND_PATHS, LAND_SPOTS, FOX_DEN, WINERY } from "../src/game/world/campLands";
+import { levelColliders, northEdge } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { riverAt, riverNear } from "../src/game/world/river";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SurfaceMap } from "../src/game/world/surfaces";
 
 const level = generateScenarioLevel("forest");
 const colliders = levelColliders(level);

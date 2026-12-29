@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders, type SpawnPoint } from "../src/game/level";
-import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SCENARIO_KITCHEN } from "../src/game/scenarios";
+import { Builder } from "../src/game/render/builder";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders, type SpawnPoint } from "../src/game/world/level";
+import { checkScenarioClearance, checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SCENARIO_KITCHEN } from "../src/game/world/scenarios";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { PAN, SiteLife } from "../src/game/sites/siteLife";
-import { canExtinguish } from "../src/game/extinguishers";
+import { canExtinguish } from "../src/game/rules/extinguishers";
 
 const level = generateScenarioLevel("cocina", "cocina");
 const site = siteOf("cocina", "cocina")!;

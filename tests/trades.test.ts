@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { MOVES } from "../src/game/actions";
-import { Poise } from "../src/game/juice";
-import { Trade, tradeOf } from "../src/game/trades";
+import { MOVES } from "../src/game/actors/actions";
+import { Poise } from "../src/game/render/juice";
+import { Trade, tradeOf } from "../src/game/actors/trades";
 import { BLOOPERS } from "../src/game/sites/bloopers";
 import { siteOf } from "../src/game/sites";
 import { MOMENTS } from "../src/game/sites/moments";
-import type { ScenarioId } from "../src/game/scenarios";
+import type { ScenarioId } from "../src/game/world/scenarios";
 
 const joint = () => ({ position: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3(1, 1, 1) });
 const body = () => ({ root: joint(), body: joint(), head: joint(), earL: joint(), earR: joint(), footL: joint(), footR: joint() });

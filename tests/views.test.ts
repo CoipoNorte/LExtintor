@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { mergeSolid } from "../src/game/mergeSolid";
-import { covers, GHOST_ALPHA, SeeThrough, spied, spyRays } from "../src/game/seeThrough";
-import { signAlpha, ViewCam } from "../src/game/viewCam";
+import { mergeSolid } from "../src/game/render/mergeSolid";
+import { covers, GHOST_ALPHA, SeeThrough, spied, spyRays } from "../src/game/render/seeThrough";
+import { signAlpha, ViewCam } from "../src/game/render/viewCam";
 
 const ISO = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
 const box = (x: number, y: number, z: number, w: number, h: number, d: number) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d));

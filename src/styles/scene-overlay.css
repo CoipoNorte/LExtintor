@@ -1,0 +1,42 @@
+/* ---------- engine overlay: off-screen fire arrows + target HP ---------- */
+.engine-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 12;
+}
+.edge-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  will-change: transform;
+  pointer-events: none;
+}
+.edge-indicator .ei-core {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ff9a55, #e04f22);
+  border: 2px solid #241b14;
+  color: #fff6e4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(237, 106, 54, 0.25);
+  animation: indicatorPulse 0.9s ease-in-out infinite;
+}
+.edge-indicator.stairs .ei-core {
+  background: radial-gradient(circle at 35% 30%, #ffe08c, #e9a73a);
+  color: #241b14;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(243, 176, 74, 0.3);
+}
+.edge-indicator.field .ei-core {
+  background: radial-gradient(circle at 35% 30%, #a8d989, #5f9a55);
+  color: #fffdf4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(143, 201, 122, 0.32);
+}
+.edge-indicator.basket .ei-core { background: #fff6e2; color: #3a2c21; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); animation: none; }
+.edge-indicator.way .ei-core { background: radial-gradient(circle at 35% 30%, #ffd98a, #ed8a36); color: #3a2414; }

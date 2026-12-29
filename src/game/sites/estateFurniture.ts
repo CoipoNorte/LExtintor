@@ -1,6 +1,6 @@
 import type * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureDef, FurnitureKind, LevelDef } from "../level";
+import type { Builder } from "../render/builder";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/level";
 import { blockText } from "./downtownFurniture";
 
 /** Puertas de las propiedades y bodegas numeradas. */

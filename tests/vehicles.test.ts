@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { type VehicleKind, VEHICLES, vehicleGeometry } from "../src/game/sites/vehicles";
 /** Triángulos de distinto color, misma normal alineada a un eje y mismo plano, que se pisan. */
 it("ningún vehículo tiene dos colores en el mismo plano", () => {

@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
-import { Agenda, AGENDA_KEY, dailyJobs, PLAYS, weeklyJobs, ZONE_TOKENS, ZONES, type JobEvent } from "../src/game/agenda";
+import { Agenda, AGENDA_KEY, dailyJobs, PLAYS, weeklyJobs, ZONE_TOKENS, ZONES, type JobEvent } from "../src/game/rules/agenda";
 import { siteOf } from "../src/game/sites";
 import { VENUE_FOLK } from "../src/game/sites/venueCast";
-import { TOKEN_IDS } from "../src/game/tokens";
+import { TOKEN_IDS } from "../src/game/rules/tokens";
 
 beforeEach(() => saved.clear());
 const solve = (job: ReturnType<typeof dailyJobs>[number]): JobEvent[] => Array.from({ length: job.goal }, (_, i) => ({ kind: job.kind, id: job.want ?? `x${i}`, zone: job.zone ?? null }));

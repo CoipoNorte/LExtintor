@@ -1,4 +1,4 @@
-import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk, SiteVisitor } from "./gasCast";
 
 /** La gente de Caleta Pilpilén: pesca, salvavidas, ciencia y mucha arena en los zapatos. */

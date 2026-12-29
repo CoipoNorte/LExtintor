@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
 
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined });
-import { DECOR, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, type Placed } from "../src/game/home";
-import { DecorGrid, magnet, STEP } from "../src/game/homeDecorator";
-import { fits, HOME_PLANS } from "../src/game/homeLevel";
+import { DECOR, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, type Placed } from "../src/game/rules/home";
+import { DecorGrid, magnet, STEP } from "../src/game/rules/homeDecorator";
+import { fits, HOME_PLANS } from "../src/game/world/homeLevel";
 
 const at = (piece: string, x: number, z: number, r = 0, floor: Placed["floor"] = HOME_CELLAR): Placed => ({ piece, floor, x, z, r });
 

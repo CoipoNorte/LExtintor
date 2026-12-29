@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { blockedAt, fury, groundAt, gunSound, kidsAt, offRay, splashOf, throwersAt, waterScore, type Cover } from "../src/game/arcade/water";
-import { medal } from "../src/game/tokens";
-import { WATER_KIDS } from "../src/game/waterKids";
+import { medal } from "../src/game/rules/tokens";
+import { WATER_KIDS } from "../src/game/actors/waterKids";
 
 const table: Cover = { x: 0, z: 0, w: 2, d: 0.5, h: 0.7 };
 

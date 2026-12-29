@@ -1,0 +1,151 @@
+/* --- cinemáticas: mismas formas --- */
+.cine-chip, .cine-caption, .cine-skip, .cine-roof-card, .cine-btn { border: 0; background: #fff9ec; box-shadow: 0 4px 0 rgba(40, 28, 19, 0.3); }
+.cine-chip, .cine-skip { min-height: 40px; border-radius: 999px; font-size: 14px; letter-spacing: 0; padding: 8px 18px; }
+.cine-skip, .cine-btn--primary { background: #ffd27a; }
+.cine-caption { font-size: 16px; padding: 10px 20px; }
+.cine-roof-card { border-radius: 34px; }
+.cine-roof-card p { font-size: 14px; letter-spacing: 0; }
+.cine-roof-sub { font-size: 15px; }
+.cine-roof-sub + .cine-roof-sub { margin-top: 8px; color: var(--color-fire-deep); }
+.cine-btn { min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 16px; letter-spacing: 0; text-transform: none; }
+.cine-btn:hover, .cine-btn:active, .cine-skip:active { box-shadow: 0 2px 0 rgba(40, 28, 19, 0.3); }
+
+/* --- ratos libres del campamento --- */
+.act-layer { position: absolute; inset: 0; z-index: 44; touch-action: none; user-select: none; }
+.act-pad { position: absolute; inset: 0; width: 100%; cursor: pointer; touch-action: none; }
+.act-pad:focus-visible { outline: none; }
+.act-top { position: absolute; top: var(--safe-t); right: var(--safe-r); }
+.act-low { position: absolute; left: var(--safe-l); right: var(--safe-r); bottom: var(--safe-b); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.act-hint { padding: 8px 16px; border-radius: 16px; background: rgba(255, 249, 234, 0.95); color: #4a3729; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+.act-hint.is-now { background: #ffd27a; font-family: var(--font-display); font-size: 26px; font-weight: 800; }
+.act-result { padding: 9px 18px; border-radius: 18px; background: #f3e4c4; color: #4a3729; font-family: var(--font-display); font-size: 17px; font-weight: 800; line-height: 1.2; text-align: center; text-wrap: balance; animation: talkIn 220ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.act-result.is-good { background: #d8ebcf; color: #2f4a34; }
+.act-buttons { display: flex; gap: 10px; pointer-events: auto; }
+.act-btn { min-height: 44px; padding: 8px 20px; border-radius: 999px; background: #fff9ec; color: #4a3729; font-family: var(--font-display); font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; }
+.act-btn.is-main { background: #ffd27a; }
+.hud-coins { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.hud-coins i { width: 13px; height: 13px; border: 2px solid #b9822a; border-radius: 50%; background: #ffcf4a; }
+.act-choices { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: min(860px, calc(100vw - 24px)); pointer-events: auto; }
+.act-choices b { padding: 0 4px; color: #fff9ec; font-size: 13px; text-shadow: 0 1px 3px rgba(40, 24, 16, 0.8); }
+.act-choices button { min-width: 44px; min-height: 38px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 249, 236, 0.92); color: #4a3729; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.act-choices button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 0 0 3px #fff9ec; }
+.act-choices button:disabled { opacity: 0.45; cursor: default; }
+.act-btn:active { transform: translateY(2px); }
+.act-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.act-btn kbd { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(74, 55, 41, 0.14); font: inherit; font-size: 12px; }
+.act-ways { position: absolute; left: var(--safe-l); bottom: calc(var(--safe-b) + 58px); display: flex; gap: 10px; animation: actIn 260ms ease-out both; }
+.act-ways.is-cross { display: grid; grid-template-areas: ". u ." "l . r" ". d ."; gap: 2px; }
+.act-ways button { width: clamp(50px, 14vmin, 62px); height: clamp(50px, 14vmin, 62px); display: grid; place-items: center; border-radius: 18px; background: rgba(255, 249, 236, 0.86); color: #4a3729; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.act-ways button:active { transform: translateY(2px); background: #ffd27a; }
+.act-ways svg { width: 28px; height: 28px; }
+.act-ways .is-left { grid-area: l; } .act-ways .is-right { grid-area: r; } .act-ways .is-up { grid-area: u; } .act-ways .is-down { grid-area: d; }
+.act-stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; display: grid; place-items: center; border: 3px solid rgba(255, 249, 236, 0.75); border-radius: 50%; background: rgba(58, 44, 33, 0.22); pointer-events: none; }
+.act-stick i { width: 50px; height: 50px; border-radius: 50%; background: #fff9ec; box-shadow: 0 3px 0 rgba(58, 44, 33, 0.3); }
+.act-stick.is-idle { left: calc(var(--safe-l) + 76px); bottom: calc(var(--safe-b) + 14px); margin: 0 0 0 -58px; opacity: 0.55; }
+/* Cruz de acciones: iconos grandes, sin letras que leer. */
+.act-cross { position: absolute; right: var(--safe-r); bottom: var(--safe-b); display: grid; grid-template: repeat(3, clamp(50px, 15vmin, 66px)) / repeat(3, clamp(50px, 15vmin, 66px)); gap: 2px; pointer-events: none; }
+.act-pad-btn { position: relative; display: grid; place-items: center; overflow: hidden; border: 3px solid rgba(255, 249, 236, 0.9); border-radius: 50%; background: rgba(58, 44, 33, 0.5); color: #fff9ec; pointer-events: auto; touch-action: none; cursor: pointer; transition: transform 90ms, background 120ms; }
+.act-pad-btn svg { width: 58%; height: 58%; }
+.act-pad-btn.is-n { grid-area: 1 / 2; } .act-pad-btn.is-w { grid-area: 2 / 1; } .act-pad-btn.is-e { grid-area: 2 / 3; } .act-pad-btn.is-s { grid-area: 3 / 2; }
+.act-pad-btn.is-hold { width: 132%; height: 132%; place-self: center; align-content: center; background: rgba(58, 44, 33, 0.62); }
+.act-pad-btn.is-hold svg { width: 44%; height: 44%; }
+.act-pad-btn.is-hold small { max-width: 92%; overflow: hidden; font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.act-pad-btn.is-hold.is-s { translate: -34% 0; }
+.act-pad-btn.is-hold.is-e { translate: -16% 0; }
+.act-pad-btn.is-on { background: #ffd27a; color: #4a3729; box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.45); }
+.act-pad-btn:active { transform: scale(0.92); background: #ffd27a; color: #4a3729; }
+.act-pad-btn.is-resting svg { opacity: 0.45; }
+.act-pad-btn i { position: absolute; inset: auto 0 0; background: rgba(24, 16, 12, 0.5); pointer-events: none; }
+.act-pad-btn b { position: absolute; right: 13%; bottom: 7%; font-family: var(--font-display); font-size: 14px; line-height: 1; text-shadow: 0 1px 3px #1c1410; }
+.act-pad-btn.is-on b { text-shadow: none; }
+.act-pad-btn kbd { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font: 800 10px/1 var(--font-body); opacity: 0.85; }
+.act-exit { position: absolute; top: calc(var(--safe-t) + 50px); right: var(--safe-r); }
+.has-pad .act-low { left: var(--safe-l); right: var(--safe-r); padding-inline: 0 calc(clamp(50px, 15vmin, 66px) * 3 + 14px); }
+.act-stick.is-aim { border-color: #ffd27a; }
+.act-stick.is-aim i { background: #ffd27a; }
+.act-aim { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 3px solid #fff8ea; border-radius: 50%; box-shadow: 0 0 0 2px rgba(58, 44, 33, 0.6), inset 0 0 0 2px rgba(58, 44, 33, 0.6); pointer-events: none; }
+.act-aim.is-dot { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-width: 2px; }
+.act-tickets { position: absolute; top: var(--safe-t); right: calc(var(--safe-r) + 58px); display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.act-tickets li { padding: 5px 6px 4px; border-radius: 4px 4px 10px 10px; background: #fff9ec; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.3); }
+.act-tickets i { display: block; height: 5px; margin-bottom: 4px; border-radius: 3px; background: #e6d8bf; overflow: hidden; }
+.act-tickets i b { display: block; height: 100%; background: #6fae4a; }
+.act-tickets .is-late i b { background: #d9483b; }
+@media (orientation: portrait) { .act-tickets { top: calc(var(--safe-t) + 112px); right: var(--safe-r); } }
+.act-tickets span { display: flex; } .act-tickets svg { width: 26px; height: 26px; }
+.act-mud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.act-wet { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 48%, rgba(120, 200, 236, 0.55) 100%); }
+.act-aim::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #e2543f; box-shadow: 0 0 0 1.5px #fff8ea; }
+.act-arrows { position: absolute; top: var(--safe-t); left: var(--safe-l); display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 4px 12px; border-radius: 15px; background: rgba(255, 249, 236, 0.92); color: var(--color-ink); font-size: 14px; font-weight: 800; }
+.act-arrows i { width: 5px; height: 17px; border-radius: 3px; background: #d9643a; }
+.act-arrows i.is-used { background: rgba(74, 55, 41, 0.2); }
+.act-stats { position: absolute; top: var(--safe-t); left: var(--safe-l); display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 76px); margin: 0; pointer-events: none; }
+.act-stats div { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 15px; background: rgba(255, 249, 236, 0.92); color: var(--color-ink); }
+.act-stats dt { font-size: 12px; font-weight: 700; opacity: 0.72; }
+.act-stats dd { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Escalera de medallas: bajo el marcador, delgada. */
+.act-ladder { position: absolute; top: calc(var(--safe-t) + 44px); left: calc(var(--safe-l) + 8px); width: min(190px, 44vw); height: 30px; pointer-events: none; animation: actIn 260ms ease-out both; }
+.act-ladder > i { position: absolute; inset: 5px 0 auto; height: 8px; border-radius: 6px; background: rgba(42, 28, 18, 0.5); box-shadow: 0 0 0 2px rgba(255, 249, 236, 0.85); }
+.act-ladder > i > b { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #f0a35e, #ffd24a); transition: width 260ms ease-out; }
+.act-ladder > i > em { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1px; border-radius: 2px; background: #fff9ec; }
+.act-ladder > span { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; border: 2px solid #fff9ec; border-radius: 50%; background: #8d8478; transition: background 200ms, scale 260ms cubic-bezier(0.3, 1.8, 0.5, 1); }
+.act-ladder > .is-won { scale: 1.18; }
+.act-ladder > .is-1.is-won { background: #d08a4e; }
+.act-ladder > .is-2.is-won { background: #cfd8df; }
+.act-ladder > .is-3.is-won { background: #ffce3a; }
+.act-ladder ~ .act-caption { translate: 0 42px; }
+.act-ladder > small { position: absolute; top: 20px; left: 0; padding: 1px 7px; border-radius: 8px; background: rgba(42, 28, 18, 0.55); color: #fff9ec; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.act-meter { position: relative; width: min(280px, 70vw); height: 20px; border: 3px solid #fff9ec; border-radius: 12px; background: rgba(58, 44, 33, 0.55); overflow: hidden; }
+.act-meter i { position: absolute; inset-block: 0; background: #7ec46a; }
+.act-meter b { position: absolute; inset-block: -2px; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff9ec; }
+.act-meter span { position: absolute; inset: 0 auto 0 0; background: #ffd27a; }
+.act-lens { position: absolute; inset: 0; pointer-events: none; }
+.act-caption { position: absolute; z-index: 31; left: 50%; bottom: calc(var(--safe-b) + 6px); width: max-content; max-width: min(340px, calc(100% - 32px)); padding: 9px 15px; border-radius: 18px; background: rgba(255, 249, 234, 0.96); color: #4a3729; font-size: 14.5px; font-weight: 600; line-height: 1.3; transform: translateX(-50%); pointer-events: none; }
+.act-caption b { display: block; color: #b9481f; font-family: var(--font-display); font-size: 13px; }
+.act-low .act-caption { position: static; transform: none; }
+/* Tocar lo que se dice no juega: solo pasa el texto. */
+.act-caption { pointer-events: auto; cursor: pointer; }
+.is-first > .act-caption { left: var(--safe-l); top: calc(var(--safe-t) + 44px); bottom: auto; max-width: min(300px, 62vw); padding: 7px 12px; font-size: 13.5px; transform: none; }
+.act-lens.is-wide { display: none; }
+@media (orientation: landscape) {
+  .act-lens.is-wide { display: block; }
+  .act-lens.is-tall { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .is-first > .act-caption { top: var(--safe-t); max-width: min(230px, 27vw); font-size: 13px; }
+  .is-first > .act-arrows + .hud-btn ~ .act-caption { top: calc(var(--safe-t) + 38px); }
+  .is-first > .act-stats ~ .act-caption { top: calc(var(--safe-t) + 42px); }
+  .is-first .act-low { align-items: flex-end; gap: 6px; }
+  .is-first .act-hint { padding: 5px 12px; font-size: 13px; }
+  .is-first .act-result { padding: 6px 13px; font-size: 14px; }
+  /* A mano y en vertical, los comentarios se apartan de la escena. */
+  .act-low .act-caption, .act-caption { position: absolute; left: 0; bottom: 0; max-width: 34vw; transform: none; }
+  .act-low ~ .act-caption, .hud-corner ~ .act-caption, .hud-map ~ .act-caption { left: var(--safe-l); bottom: var(--safe-b); }
+  .is-first > .act-caption { left: var(--safe-l); bottom: auto; }
+}
+.swap-btn { position: absolute; z-index: 2; left: -17px; top: -15px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #fff; color: #3a2c21; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.35), 0 0 0 2px rgba(58, 44, 33, 0.14); }
+.swap-btn::after { content: ""; position: absolute; inset: -7px 0 0 -7px; }
+.swap-btn:active { transform: scale(0.92); }
+@media (orientation: landscape) { .swap-btn { left: auto; top: auto; right: -19px; bottom: -13px; } .swap-btn::after { inset: 0 -7px -7px 0; } }
+.hud-swap { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 14px; opacity: 0.82; }
+.hud-swap kbd { min-width: 26px; padding: 3px 7px; background: #fff; color: #3a2c21; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .hud-score, .act-result { animation: none; } }
+
+/* Papelitos que se despegan: copia muda que se levanta por una esquina. */
+.peeling { z-index: 120; pointer-events: none; animation: peelOff 0.24s cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important; transform-origin: 85% 0; }
+.modal-screen.peeling { animation: peelVeil 0.24s ease-in forwards !important; }
+.modal-screen.peeling > * { animation: peelOff 0.24s cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important; transform-origin: 85% 0; }
+@keyframes peelOff { 25% { transform: rotate(-0.8deg) translateY(2px); opacity: 1; } to { transform: translateY(-26px) rotate(2.4deg) scale(0.94); opacity: 0; } }
+@keyframes peelVeil { to { background-color: transparent; backdrop-filter: none; } }
+
+/* Con mando, el botón elegido tiene que verse de lejos. */
+.pad-on :is(button, a, summary, input, select, [tabindex="0"]):focus { outline: 4px solid #ffb347; outline-offset: 3px; box-shadow: 0 0 0 8px rgba(35, 26, 19, 0.35); }
+.pad-on .talk-catcher:focus { outline: none; box-shadow: none; }
+
+.cast-origin { display: inline-block; padding: 6px 12px; border-radius: 12px; background: #e3eed6; color: #35503a; font-size: 13.5px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+/* Gesto sobre la cabeza de quien habla. */
+.npc-emote { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.npc-emote b { position: absolute; left: 0; bottom: 0; min-width: 34px; padding: 3px 9px 4px; border-radius: 16px 16px 16px 4px; background: #fffaf0; color: #3a2c21; font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.2; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(36, 24, 14, 0.2); transform-origin: 0 100%; animation: emotePop 1.15s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.npc-emote.is-alarm b, .npc-emote.is-surprise b { background: #ffcf5c; }
+.npc-emote.is-love b { background: #ffd9e0; color: #b8344f; }
+@keyframes emotePop { 0% { transform: scale(0) rotate(-16deg); } 22% { transform: scale(1.12) rotate(5deg); } 34%, 78% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .npc-emote b { animation: none; } }

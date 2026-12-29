@@ -1,4 +1,4 @@
-import { COATS } from "../rabbitCast";
+import { COATS } from "../actors/rabbitCast";
 import { bed, lamp, seat, who, type Corner } from "./cornerKit";
 import type { SectorId } from "./venueLooks";
 

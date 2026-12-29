@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buuCorner } from "../src/game/buu";
-import { blocksPoint } from "../src/game/geometry";
-import { findPath, generateLevel, levelColliders } from "../src/game/level";
-import { BOOKS, BUU_TALKS, WORK_LINES } from "../src/game/officeLines";
+import { buuCorner } from "../src/game/actors/buu";
+import { blocksPoint } from "../src/game/world/geometry";
+import { findPath, generateLevel, levelColliders } from "../src/game/world/level";
+import { BOOKS, BUU_TALKS, WORK_LINES } from "../src/game/dialogue/officeLines";
 
 describe("la oficina en calma", () => {
   it("Buu siempre encuentra una esquina junto al muro de fuera a la que se puede llegar", () => {

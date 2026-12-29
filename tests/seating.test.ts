@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Builder } from "../src/game/builder";
-import { buildFurniture } from "../src/game/furniture";
-import type { FurnitureDef, FurnitureKind } from "../src/game/level";
-import { officeSeats } from "../src/game/officeLife";
-import { findPerches, perchAt } from "../src/game/perch";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { freeSeats, isFree, SEAT_GAP } from "../src/game/seating";
+import { Builder } from "../src/game/render/builder";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import type { FurnitureDef, FurnitureKind } from "../src/game/world/level";
+import { officeSeats } from "../src/game/tower/officeLife";
+import { findPerches, perchAt } from "../src/game/world/perch";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { freeSeats, isFree, SEAT_GAP } from "../src/game/actors/seating";
 import { siteOf } from "../src/game/sites";
 import { sittersOf } from "../src/game/sites/sitters";
 

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { soundOf, tuneOf } from "../src/game/babble";
-import { DayClock, daylightAt } from "../src/game/dayLight";
-import { feelingOf } from "../src/game/expression";
-import { LOOKS } from "../src/game/faces";
-import { easeOutBack, Gaze, Spring, Weight } from "../src/game/juice";
+import { soundOf, tuneOf } from "../src/game/audio/babble";
+import { DayClock, daylightAt } from "../src/game/world/dayLight";
+import { feelingOf } from "../src/game/actors/expression";
+import { LOOKS } from "../src/game/actors/faces";
+import { easeOutBack, Gaze, Spring, Weight } from "../src/game/render/juice";
 
 it("los muelles se pasan un poco, se asientan y aguantan un tirón de imagen", () => {
   const s = new Spring(); let top = 0;

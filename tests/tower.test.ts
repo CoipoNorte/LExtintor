@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
-import { Builder } from "../src/game/builder";
-import { fireTypeForFurnitureKind } from "../src/game/extinguishers";
-import { buildFurniture } from "../src/game/furniture";
-import { findPath, furnitureBounds, generateLevel, inspectNavigation, type FurnitureDef } from "../src/game/level";
-import { createRabbit } from "../src/game/npc";
-import { OFFICE_CAST } from "../src/game/rabbitCast";
-import { eraOf, furnish, ROOM_POOL, TOP_FLOOR, towerPlan } from "../src/game/tower";
-import { CAREFREE_CAST, castOf, CORPORATE_CAST, EXECUTIVE_CAST, floorCast } from "../src/game/towerCast";
+import { Builder } from "../src/game/render/builder";
+import { fireTypeForFurnitureKind } from "../src/game/rules/extinguishers";
+import { buildFurniture } from "../src/game/furniture/furniture";
+import { findPath, furnitureBounds, generateLevel, inspectNavigation, type FurnitureDef } from "../src/game/world/level";
+import { createRabbit } from "../src/game/actors/npc";
+import { OFFICE_CAST } from "../src/game/actors/rabbitCast";
+import { eraOf, furnish, ROOM_POOL, TOP_FLOOR, towerPlan } from "../src/game/tower/tower";
+import { CAREFREE_CAST, castOf, CORPORATE_CAST, EXECUTIVE_CAST, floorCast } from "../src/game/tower/towerCast";
 
 const floors = Array.from({ length: TOP_FLOOR }, (_, i) => i + 1);
 

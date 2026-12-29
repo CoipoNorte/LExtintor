@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vitest";
-import { BETS, CoinBag, COINS_KEY, fireCoins, isRed, paysCoins, REEL, slotPays, spinWheel, WHEEL } from "../src/game/casino";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { LolaMap, mapMarks } from "../src/game/worldMap";
+import { BETS, CoinBag, COINS_KEY, fireCoins, isRed, paysCoins, REEL, slotPays, spinWheel, WHEEL } from "../src/game/rules/casino";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { LolaMap, mapMarks } from "../src/game/world/worldMap";
 
 const data = new Map<string, string>();
 beforeEach(() => {

@@ -1,0 +1,380 @@
+@theme {
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", ui-sans-serif, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  --color-ink: #241b14;
+  --color-ink-soft: #4a3b2d;
+  --color-cream: #f5ecda;
+  --color-cream-deep: #e9dcc2;
+  --color-paper: #fbf5e8;
+  --color-fire: #ed6a36;
+  --color-fire-deep: #c94a21;
+  --color-ember: #f3b04a;
+  --color-sage: #96a78e;
+  --color-moss: #4f6554;
+  --color-clay: #c9b28d;
+  --color-shell: #1b1511;
+  --color-danger: #d4462c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #17110d;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Mantener pulsado es jugar: nada se selecciona, se arrastra ni abre menús (Safari, Chrome y Firefox). */
+*, *::before, *::after {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+}
+img, a, canvas { -webkit-user-drag: none; }
+
+button {
+  font-family: inherit;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.music-equalizer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 18px;
+  height: 18px;
+}
+
+.music-equalizer i {
+  display: block;
+  height: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: #6d8067;
+}
+
+.music-equalizer.is-playing i { animation: musicBar 1.15s ease-in-out infinite alternate; }
+.music-equalizer i:nth-child(2) { animation-delay: -0.4s; }
+.music-equalizer i:nth-child(3) { animation-delay: -0.8s; }
+.music-equalizer i:nth-child(4) { animation-delay: -0.2s; }
+@keyframes musicBar { to { height: 16px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .music-equalizer.is-playing i { animation: none; height: 10px; }
+}
+
+::selection {
+  background: rgba(237, 106, 54, 0.3);
+}
+
+.scene-bg {
+  background:
+    radial-gradient(ellipse 55% 60% at 68% 32%, rgba(237, 106, 54, 0.18), transparent 70%),
+    radial-gradient(ellipse 50% 55% at 20% 78%, rgba(150, 167, 142, 0.13), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 0%, #2d2319 0%, #17110d 62%, #0e0b09 100%);
+}
+
+.scene-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(255, 244, 225, 0.075) 0.7px, transparent 0.7px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 78%);
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E");
+}
+
+.eyebrow {
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  opacity: 0.62;
+}
+
+.heat-flash {
+  background:
+    radial-gradient(ellipse at center, transparent 30%, rgba(212, 70, 44, 0.52) 100%),
+    linear-gradient(0deg, rgba(212, 70, 44, 0.08), rgba(212, 70, 44, 0.08));
+  animation: heatPulse 0.54s steps(2, end) infinite;
+}
+
+.smoke-vignette {
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(58, 48, 39, 0.52) 100%);
+}
+
+.toast-in {
+  animation: toastIn 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.overlay-in {
+  animation: overlayIn 220ms ease-out both;
+}
+.card-rise {
+  animation: cardRise 320ms cubic-bezier(0.18, 0.89, 0.32, 1.18) both;
+}
+
+.animate-float {
+  animation: floaty 4.2s ease-in-out infinite;
+}
+.animate-flicker {
+  animation: flicker 1.6s ease-in-out infinite;
+}
+.pulse-dot {
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+.toggle {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(35, 26, 19, 0.5);
+  background: rgba(35, 26, 19, 0.16);
+  transition: background 160ms ease;
+  flex: none;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: #fbf5e8;
+  border: 1px solid rgba(35, 26, 19, 0.35);
+  transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.toggle.on {
+  background: var(--color-moss);
+}
+.toggle.on::after {
+  transform: translateX(17px);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.halftone {
+  background-image: radial-gradient(rgba(35, 26, 19, 0.22) 0.8px, transparent 0.9px);
+  background-size: 7px 7px;
+}
+
+.paper {
+  color: var(--color-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 251, 241, 0.98), rgba(245, 236, 218, 0.99));
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.45),
+    0 2px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.joystick-base {
+  touch-action: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(251, 245, 232, 0.24), rgba(24, 18, 14, 0.5));
+  border: 1.5px solid rgba(251, 245, 232, 0.45);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    0 0 0 5px rgba(251, 245, 232, 0.08) inset;
+  backdrop-filter: blur(6px);
+}
+.joystick-knob {
+  background: radial-gradient(circle at 40% 30%, #fffaf0, #e5d5b9);
+  border: 1.5px solid rgba(35, 26, 19, 0.65);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.spray-btn {
+  background: linear-gradient(160deg, #f6804d, #e05524);
+  border: 2px solid #3a2214;
+  box-shadow:
+    0 7px 0 #8a381a,
+    0 12px 26px rgba(0, 0, 0, 0.36),
+    0 2px 0 rgba(255, 255, 255, 0.3) inset;
+  color: #fff8e9;
+  touch-action: none;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+.spray-btn:active,
+.spray-btn.pressed {
+  transform: translateY(5px) scale(0.97);
+  box-shadow:
+    0 2px 0 #8a381a,
+    0 5px 14px rgba(0, 0, 0, 0.35),
+    0 2px 0 rgba(255, 255, 255, 0.3) inset;
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(35, 26, 19, 0.32) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(35, 26, 19, 0.28);
+  border-radius: 999px;
+}
+
+@keyframes heatPulse {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+@keyframes dangerBlink {
+  0%,
+  100% {
+    filter: brightness(1);
+    transform: translateY(0);
+  }
+  50% {
+    filter: brightness(1.18);
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes popupFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+  34% {
+    transform: translate(-50%, -12px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -64px) scale(0.94);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(1.5deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(-1deg);
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(-1deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.05) rotate(1deg);
+  }
+  70% {
+    opacity: 0.9;
+    transform: scale(0.98) rotate(-2deg);
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(237, 106, 54, 0.45);
+  }
+  50% {
+    opacity: 0.75;
+    box-shadow: 0 0 0 5px rgba(237, 106, 54, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-flicker,
+  .pulse-dot,
+  .heat-flash {
+    animation: none;
+  }
+}

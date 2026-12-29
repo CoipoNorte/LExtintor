@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import type { Builder } from "../builder";
+import type { Builder } from "../render/builder";
 
 /** Taza o cuenco con grosor: se ve por dentro. */
 export function cup(b: Builder, g: THREE.Object3D, x: number, y: number, z: number, foot: number, rim: number, h: number, color: string, inside: string) {

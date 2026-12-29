@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { FOUNDRY_OUT } from "./foundryOutskirts";
 import { FOUNDRY_PLAN } from "./foundry";
 import { openWorld, type OutPiece } from "./outskirts";

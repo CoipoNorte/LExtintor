@@ -1,12 +1,12 @@
-import { sceneOf, type Scene, type SceneSpot } from "../scenes";
-import type { Verb } from "../actions";
+import { sceneOf, type Scene, type SceneSpot } from "../furniture/scenes";
+import type { Verb } from "../actors/actions";
 import { COUNTERS } from "./vendors";
-import { BODEGAS, estates } from "../estate";
+import { BODEGAS, estates } from "../rules/estate";
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import type { FurnitureKind, LevelDef, SpawnPoint } from "../level";
-import { mergeSolid } from "../mergeSolid";
-import { PROOFS, type ProofId } from "../proofs";
+import type { Builder } from "../render/builder";
+import type { FurnitureKind, LevelDef, SpawnPoint } from "../world/level";
+import { mergeSolid } from "../render/mergeSolid";
+import { PROOFS, type ProofId } from "../rules/proofs";
 import { PROPS, type PropKind } from "./siteFurniture";
 import { vibeOf } from "./vibe";
 

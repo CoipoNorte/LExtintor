@@ -26,12 +26,15 @@ El juego se ve sobre todo en teléfonos: los menús se diseñan y se miran prime
 - [ ] Añadir a «Primeros pasos» las tiendas y decorar la casa.
 
 ## Arquitectura del proyecto (pedido del 29-12-2026)
-Segmentar el proyecto en archivos con una sola responsabilidad, para mantenerlo mejor. Sin cambiar el juego ni las claves de guardado.
-- [ ] Documento `ARQUITECTURA.md`: capas, carpetas, qué puede importar a qué y dónde va cada cosa nueva.
-- [ ] Ordenar `src/game` en carpetas por tema (motor, mundo, personajes, muebles, audio, guardado, interfaz).
-- [ ] Partir `engine.ts` por sistemas (control táctil, curso, diálogos, tiendas, brigada, cuidados, HUD…), de a uno y con pruebas.
-- [ ] Partir `App.tsx` e `index.css` por pantallas.
-- [ ] Prueba que vigile las reglas: sin ciclos nuevos y sin archivos gigantes.
+Base hecha en la 0.117.1: ver `ARQUITECTURA.md`. Sigue, de a poco:
+- [ ] Partir `App.tsx` por pantallas.
+- [ ] Partir `rules/campActivities.ts` y `world/level.ts`.
+- [ ] Deshacer el ciclo de `sites/` y `world/` (30 archivos).
+- [ ] Repartir entre los sistemas el estado que aún guarda `engine/index.ts`.
+
+## Pruebas por revisar
+- [ ] `homes.test.ts` espera casas visitables en la Reserva y no hay ninguna (ya fallaba en la 0.117.0): decidir si faltan casas o sobra la prueba.
+- [ ] `ambience.test.ts` mide velocidad y falla con el equipo cargado: medir de otra forma.
 
 ## Difusión
 - [ ] Botón discreto de «Apoyar» en la portada y al terminar una partida. Falta que se decida el medio de pago y qué se cuenta.

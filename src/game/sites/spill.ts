@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { createFauna, poseFauna, type FaunaId, type FaunaRig } from "../chileFauna";
+import type { Builder } from "../render/builder";
+import { createFauna, poseFauna, type FaunaId, type FaunaRig } from "../actors/chileFauna";
 import type { CareBook, CareSet } from "./care";
 
 /**

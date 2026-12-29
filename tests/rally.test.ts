@@ -4,12 +4,12 @@ import { whiskPace, WHISK } from "../src/game/arcade/matcha";
 import { PONG, pongDone, pongShot, TABLE } from "../src/game/arcade/pingpong";
 import { fly, launch, meet } from "../src/game/arcade/rally";
 import { AIMS, COURT, lapseOf, SHOTS, TENNIS, tennisCall, wonGame } from "../src/game/arcade/tennis";
-import { generateCabinLevel, TERRARIUM } from "../src/game/cabinLevel";
-import { MORE_TALK, weave } from "../src/game/chatter";
-import { beatsOf, feelingOf } from "../src/game/expression";
-import { HEROES } from "../src/game/hero";
-import { generateLodgeLevel } from "../src/game/lodgeLevel";
-import { PLAYABLES } from "../src/game/playables";
+import { generateCabinLevel, TERRARIUM } from "../src/game/world/cabinLevel";
+import { MORE_TALK, weave } from "../src/game/dialogue/chatter";
+import { beatsOf, feelingOf } from "../src/game/actors/expression";
+import { HEROES } from "../src/game/actors/hero";
+import { generateLodgeLevel } from "../src/game/world/lodgeLevel";
+import { PLAYABLES } from "../src/game/furniture/playables";
 
 describe("juegos de raqueta", () => {
   it("cada golpe de tenis pasa la red y bota donde se apunta", () => {

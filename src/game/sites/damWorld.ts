@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import type { Relief } from "../look/relief";
 import { DAM_FOLK } from "./damCast";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";

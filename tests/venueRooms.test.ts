@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { blocksPoint } from "../src/game/geometry";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/scenarioLevel";
-import { getScenario, type ScenarioId } from "../src/game/scenarios";
+import { blocksPoint } from "../src/game/world/geometry";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { getScenario, type ScenarioId } from "../src/game/world/scenarios";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { LOOKS, SECTORS } from "../src/game/sites/venueLooks";
 import { LAYOUTS } from "../src/game/sites/venueRooms";

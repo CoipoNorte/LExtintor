@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { DUCK } from "../src/game/campActivities";
-import { levelColliders } from "../src/game/level";
-import { NavGrid } from "../src/game/navgrid";
-import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "../src/game/river";
-import { generateScenarioLevel } from "../src/game/scenarioLevel";
-import { SurfaceMap } from "../src/game/surfaces";
-import { renderFireLoop } from "../src/game/fireSound";
+import { DUCK } from "../src/game/rules/campActivities";
+import { levelColliders } from "../src/game/world/level";
+import { NavGrid } from "../src/game/world/navgrid";
+import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "../src/game/world/river";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { SurfaceMap } from "../src/game/world/surfaces";
+import { renderFireLoop } from "../src/game/audio/fireSound";
 
 const level = generateScenarioLevel("forest");
 

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { canDrop, CRANE, cranePoints, DRESS, dressPoints, dustRate, hookX, hotSpots, moldGoal, nextOutfit, POURING, pourPoints, POWDER, stepCrane, type Swing } from "../src/game/arcade/smelter";
-import { medal } from "../src/game/tokens";
+import { medal } from "../src/game/rules/tokens";
 
 const mean = (run: () => number, n = 40) => Array.from({ length: n }, run).reduce((a, b) => a + b) / n;
 

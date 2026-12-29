@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { mergeSolid } from "../mergeSolid";
+import type { Builder } from "../render/builder";
+import { mergeSolid } from "../render/mergeSolid";
 import { VEHICLES, vehicleGeometry } from "./vehicles";
 
 /**

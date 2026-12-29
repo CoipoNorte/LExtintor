@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { DATA_GAMES, openArcade, type ArcadeHost, type ArcadeId } from "../src/game/arcade";
 import { AIR, around, flowing, follow, makeDucts, makeWires, turned } from "../src/game/arcade/netroom";
-import { createHero, HEROES } from "../src/game/hero";
-import { PROOFS, ProofBook } from "../src/game/proofs";
-import { GOALS, medal } from "../src/game/tokens";
+import { createHero, HEROES } from "../src/game/actors/hero";
+import { PROOFS, ProofBook } from "../src/game/rules/proofs";
+import { GOALS, medal } from "../src/game/rules/tokens";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
 interface Loose { [key: string]: any } // eslint-disable-line @typescript-eslint/no-explicit-any

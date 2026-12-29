@@ -91,7 +91,7 @@ El joystick, el extintor y el botón de calmar conservan un `pointerId` independ
 - **Un solo mapa** (104 × 180): el Forestal arriba y la Pradera abajo, igual de grandes. Se pasa andando por el puente de troncos, por el vado del este o por el oeste. En el código, `inMeadow(z)` dice en cuál se está. Para que tanto mapa no pese, `solidGrid.ts` mira solo los choques cercanos y `lighten.ts` deja de recorrer lo vacío o lo que no se ve.
 - **Pradera y bosque antiguo**: la Pradera no tiene focos, con gente fotografiando el bosque. Al final, un aro de piedra abre el bosque antiguo: gigantes, un lago con tres ríos y seis momentos de diez minutos que siguen el reloj real (neblina, llovizna, viento, atardecer, luciérnagas y primavera).
 - **Rincones de la Pradera**: al este, la carpa florida de Flora, la fogata con troncos tallados y el huerto; al oeste, los juegos. Pícnic a solas o en compañía, tenis, mirar nubes, pesca tranquila o competencia de un minuto, galería de arco de tres rondas y carrera de canoas. Con Lola o Anya, además, carrera de caracoles, vuelo de pájaros y salto de abejas.
-- **Encargos de la Pradera**: Flora presta su pala para buscar las 19 tallas del Halo, en etapas de 3, 13 y 19 (el traje de madera de Momo), y pide llenar su huerto: se cambia el extintor por pala y maceta, se sigue a la abeja Zumba hasta las flores y se replantan (tres clases; al acabar desbloquean a Flora). Encino, el guardabosques, pide mirar un foco que la lluvia apaga sola. El código está en `src/game/trail*.ts`, `src/game/haloStatues.ts` y `src/game/arcade/`; el avance se guarda en `raton-bombero:trail:v1`.
+- **Encargos de la Pradera**: Flora presta su pala para buscar las 19 tallas del Halo, en etapas de 3, 13 y 19 (el traje de madera de Momo), y pide llenar su huerto: se cambia el extintor por pala y maceta, se sigue a la abeja Zumba hasta las flores y se replantan (tres clases; al acabar desbloquean a Flora). Encino, el guardabosques, pide mirar un foco que la lluvia apaga sola. El código está en `src/game/trail*.ts`, `src/game/furniture/haloStatues.ts` y `src/game/arcade/`; el avance se guarda en `raton-bombero:trail:v1`.
 - **Forestal ampliado**: mapa de 104×90 con arroyos que se unen al río. Arriba, el viñedo de Parra (una botella por 30 puntos o por ayudar en la vendimia); a la derecha, frutales que se riegan y dan fruta; abajo, la cocina, las mesas largas y los peques; abajo a la derecha, la huerta con su minijuego. Las canastas, los sándwiches y el vino se dejan en los manteles y se quedan ahí hasta terminar el pícnic (no se guardan al cerrar el juego). El código está en `src/game/land*.ts`, `campLands.ts`, `lodgeLevel.ts` y `larder.ts`.
 - **Cabaña de Nickolai y juegos de decoración**: junto al viñedo vive Felipito, el halcón de Chicureo. Los muebles con juego dentro (percha, mesa de ping-pong, mesita de té, ruleta, tragaperras) están en `playables.ts`: basta con ponerlos en un mapa para que se pueda jugar. Los gestos al hablar salen de `expression.ts` y la charla extra, de `chatter.ts`.
 - **Gasolinera** (52 × 40): mapa de trabajo con fuegos B, C y A mezclados. En calma se da la ronda: seis descuidos distintos cada vez, y cada uno corregido quita un foco de la oleada siguiente. Durante la oleada, la parada de emergencia corta los surtidores y el derrame se frena con arena; el extintor se cambia en los puestos repartidos o con el bombero. Al final hay resumen y una lección. Todo lo propio está en `src/game/sites/`: `index.ts` reúne la ficha de cada mapa y `siteLife.ts` lleva riesgos, derrame y corte.
@@ -100,20 +100,20 @@ El joystick, el extintor y el botón de calmar conservan un `pointerId` independ
   - **¡Comedor lleno!** (cocina frenética): campaña de ocho cocinas con tres estrellas cada una; una estrella abre la siguiente. Trucos: curvas, olas, apagón, cintas, hielo, mesón que se mueve y platos que lavar. Las cocinas, recetas y pagos están en `src/game/arcade/kitchens.ts`; el paisaje, en `kitchenScenes.ts`.
   - Cinco minijuegos: tapa la sartén, hora punta, campana reluciente, pizza al vuelo y bandeja en equilibrio. Pagan gorros de chef y, con medalla en los cinco, se consigue a Canela. También se puede cortar verduras, armar el sándwich gigante y preparar café.
 - **Centro de datos** (48 × 36): la sala de Nube Oscura, con fuegos C, B y A. Los servidores van en cuatro filas de colores. Mientras una fila tenga corriente, lo apagado vuelve a prender y el calor pasa al armario vecino: se corta su interruptor, del mismo color. Cortar una fila sana quita puntos.
-- **Trabajo de campo (Forestal)**: Lola o Anya encargan un álbum de quince aves (etapas en 5, 10 y 15; al completarlo, el Disfraz de Ave de Momo): se corre hasta el avistamiento, se frena para no espantarla y se hace la foto con la cámara. Caléndula, la rescatista, pide ayuda para llevar bichitos protegidos en una camilla enorme sin tambalear. En los hormigueros se atrapan hormigas en primera persona. El código está en `src/game/fieldwork.ts`, `fieldLines.ts` y `arcade/{ants,photo}.ts`; el avance se guarda en `raton-bombero:field:v1`.
+- **Trabajo de campo (Forestal)**: Lola o Anya encargan un álbum de quince aves (etapas en 5, 10 y 15; al completarlo, el Disfraz de Ave de Momo): se corre hasta el avistamiento, se frena para no espantarla y se hace la foto con la cámara. Caléndula, la rescatista, pide ayuda para llevar bichitos protegidos en una camilla enorme sin tambalear. En los hormigueros se atrapan hormigas en primera persona. El código está en `src/game/rules/fieldwork.ts`, `fieldLines.ts` y `arcade/{ants,photo}.ts`; el avance se guarda en `raton-bombero:field:v1`.
 - **Giroscopio**: en Ajustes → Controles se activa para mirar moviendo el teléfono en las vistas en primera persona. La señal se suaviza para que la imagen no tiemble (`gyro.ts`).
-- **Música**: 21 canciones con introducción, estrofas, estribillo con coro, puente o solo y final. Se escriben en `src/game/bandSongs.ts` y cada lugar tiene su programa (`PROGRAMS`, en `music.ts`). Suenan con instrumentos grabados (`public/audio`, `samples.ts`), que se bajan cuando hacen falta; sin conexión entra el sintetizador de siempre. Grabaciones con licencia CC BY 3.0: piano Salamander Grand Piano, de Alexander Holm (vía Tone.js), y el resto FluidR3 GM, de Frank Wen (vía midi-js-soundfonts); recortadas y con el volumen igualado.
-- **Control de cada minijuego**: en Ajustes → Controles, por grupos (mirar, mover y tocar). Se elige arrastrar, tocar los lados, inclinar o giroscopio, según el juego. Las fichas están en `src/game/gameControls.ts`.
-- **Música por zona**: además del tema principal y el del bosque, praderas (andina), bosque antiguo, pisos 11 a 20 y pisos 21 a 30. Se sintetiza en `src/game/zoneMusic.ts`.
-- **Nube Oscura**: la trama de la empresa dueña del edificio se cuenta en los diálogos, el tablón de normas, los correos y la sala de juntas (`src/game/nubeLore.ts`).
-- **Interacción por objetos** (`src/game/interact.ts`): el botón de cambio elige con qué objeto o vecino; si ese objeto ofrece varias cosas, un diálogo pregunta cuál. Quien ofrece algo solo declara la acción y su dueño (`owner`); `gatherThings` las junta. Los textos están en `src/game/interactText.ts`.
+- **Música**: 21 canciones con introducción, estrofas, estribillo con coro, puente o solo y final. Se escriben en `src/game/audio/bandSongs.ts` y cada lugar tiene su programa (`PROGRAMS`, en `music.ts`). Suenan con instrumentos grabados (`public/audio`, `samples.ts`), que se bajan cuando hacen falta; sin conexión entra el sintetizador de siempre. Grabaciones con licencia CC BY 3.0: piano Salamander Grand Piano, de Alexander Holm (vía Tone.js), y el resto FluidR3 GM, de Frank Wen (vía midi-js-soundfonts); recortadas y con el volumen igualado.
+- **Control de cada minijuego**: en Ajustes → Controles, por grupos (mirar, mover y tocar). Se elige arrastrar, tocar los lados, inclinar o giroscopio, según el juego. Las fichas están en `src/game/input/gameControls.ts`.
+- **Música por zona**: además del tema principal y el del bosque, praderas (andina), bosque antiguo, pisos 11 a 20 y pisos 21 a 30. Se sintetiza en `src/game/audio/zoneMusic.ts`.
+- **Nube Oscura**: la trama de la empresa dueña del edificio se cuenta en los diálogos, el tablón de normas, los correos y la sala de juntas (`src/game/dialogue/nubeLore.ts`).
+- **Interacción por objetos** (`src/game/rules/interact.ts`): el botón de cambio elige con qué objeto o vecino; si ese objeto ofrece varias cosas, un diálogo pregunta cuál. Quien ofrece algo solo declara la acción y su dueño (`owner`); `gatherThings` las junta. Los textos están en `src/game/dialogue/interactText.ts`.
 - **Degustación** (`src/game/arcade/tasting.ts`): al acabar café, matcha, sopa o sándwich, el personaje lo prueba en primer plano y opina según la nota. Las frases están en `tastingLines.ts`.
-- **Choques entre personajes** (`src/game/bodies.ts`): se resbala alrededor de los vecinos; si se insiste, se apartan. Calmar es una pulsación y cambiar de extintor, un instante (`src/game/gestures.ts`): los gestos se ven mientras se sigue jugando.
+- **Choques entre personajes** (`src/game/actors/bodies.ts`): se resbala alrededor de los vecinos; si se insiste, se apartan. Calmar es una pulsación y cambiar de extintor, un instante (`src/game/actors/gestures.ts`): los gestos se ven mientras se sigue jugando.
 - **Dormir**: en cualquier cama o al acampar, el personaje se tumba, cambia la luz y se levanta solo (`NAP` y `bedSpot` en `officeLife.ts`).
 - **Frutas**: `treeFruit` (`landFurniture.ts`) decide la fruta de cada árbol, y la usan tanto el dibujo como lo que cae al regarlo.
 - **Mochila**: en los mapas especiales, junto a la pausa (tecla I). Reúne el bolsillo, los emblemas, las colecciones y las medallas (`BackpackModal.tsx`).
 - **Mapa del Forestal**: se acerca con dos dedos, rueda o botones, y se arrastra (`MapView.tsx`). En teléfono (hasta 640 px de ancho o 480 de alto) el plano ocupa la pantalla y las misiones, los filtros y el clima van en una hoja que se despliega desde abajo; ahí se acerca con dos dedos.
-- **Vistas**: en Ajustes → Vista se elige isométrica (la principal), sobre el hombro, 1.ª o 3.ª persona. Lo que tapa al personaje se vuelve translúcido. El código está en `src/game/viewCam.ts` y `seeThrough.ts`; la elección se guarda en `raton-bombero:view:v1`.
+- **Vistas**: en Ajustes → Vista se elige isométrica (la principal), sobre el hombro, 1.ª o 3.ª persona. Lo que tapa al personaje se vuelve translúcido. El código está en `src/game/render/viewCam.ts` y `seeThrough.ts`; la elección se guarda en `raton-bombero:view:v1`.
 - **Dirección gráfica**: cámara, medidas, modelos, paleta y luces, listos para reutilizar, en `DirecionGrafica.md`.
 - **Conejitos por rescatar**: deambulan asustados o aguardan en su puesto, con signo de alarma; al calmarse recalculan su ruta con pathfinding exacto hacia la escalera y se conservan en el guardado.
 - **Oficina ambientada**: lámparas cálidas, cuadros, rincones de café y estanterías; las islas de muebles orientan las rutas y marcan el ritmo.
@@ -164,46 +164,30 @@ El perfil móvil es una emulación: conviene verificar también sensores, audio 
 
 ## Estructura
 
+La guía completa, con las reglas y dónde poner cada cosa nueva, está en [ARQUITECTURA.md](ARQUITECTURA.md).
+
 ```
 src/
-  App.tsx                  # estados de la partida y composición de la UI
-  components/
-    StartScreen.tsx        # portada / briefing
-    GameHud.tsx            # HUD, minimapa, popups y avisos
-    TouchControls.tsx      # joystick y botón de rociado
-    Overlays.tsx           # pausa, fin de piso, game over y récords
-    MusicControl.tsx       # música y volumen independiente
-    ControlsMenu.tsx       # reasignar teclas, joystick táctil y mando
-    SaveIndicator.tsx      # estado real de la transacción de guardado
-    Icons.tsx             # iconografía SVG propia
+  App.tsx                  # estados de la partida y composición de la interfaz
+  components/              # hud/, map/, screens/, settings/ y ui/
+  hooks/                   # guardado, retratos y pantalla completa
+  styles/                  # estilos por pantalla; index.css los reúne
   game/
-    engine.ts              # motor de juego Three.js (lógica, cámara, agua, overlay)
-    level.ts               # generación procedural de plantas
-    geometry.ts            # colisión y línea de visión compartidas
-    furniture.ts           # mobiliario procedural de oficina
-    builder.ts             # utilidades de construcción de primitivas
-    fx.ts                  # shaders instanciados: fuego, brillo, charcos, ondas
-    particles.ts           # partículas GPU (agua, vapor, brasas, confeti)
-    rat.ts                 # modelo y animación de Momo (+ pieles)
-    npc.ts                 # conejitos rescatables con estados y animaciones
-    balance.ts             # alcances compartidos (agua, calor, rescate, escombros)
-    controls.ts            # asignación de Acción 1/Acción 2 y joystick
-    portrait.ts            # render del Momo real para las fotos del menú
-    audio.ts               # sonido sintetizado (Web Audio)
-    music.ts               # banda sonora original y secuenciador
-    progress.ts            # snapshots versionados y transacciones IndexedDB
-    storage.ts             # récords y ajustes en localStorage
-  hooks/useProgress.ts     # autoguardado, carga, errores y reintentos
-  pwa.ts                   # manifest, instalación WebAPK y estado offline
-tests/                     # pruebas de lógica y de navegador
-public/
-  manifest.webmanifest     # PWA: nombre, iconos, capturas, atajos
-  sw.js                    # service worker para WebAPK/offline
-  icons/                   # iconos every/any + maskable
-  screenshots/             # capturas para Chrome
-  images/momo-hero.png     # ilustración antigua (ya no se carga)
-  .nojekyll
-deploy.sh                 # despliegue a GitHub Pages (Debian/Linux)
+    engine/                # motor: el bucle y un archivo por sistema
+    rules/                 # reglas y progreso, sin dibujo
+    actors/                # personajes, animales, ropa y gestos
+    world/                 # mapas, generación, terreno y clima
+    sites/                 # contenido de cada zona
+    furniture/             # muebles y objetos
+    arcade/                # minijuegos
+    tower/                 # Edificio X
+    dialogue/              # textos y voces
+    render/ look/          # Three.js, efectos, cámara y acabados
+    audio/ input/ save/    # sonido, controles y guardado
+  pwa.ts                   # manifest, instalación y estado sin conexión
+tests/                     # pruebas de lógica, de arquitectura y de navegador
+public/                    # manifest, service worker, iconos, audio y capturas
+deploy.sh                  # publicación en GitHub Pages
 ```
 
 ---

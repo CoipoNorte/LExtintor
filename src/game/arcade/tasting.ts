@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import type { Builder } from "../builder";
-import { createHero, HERO_CLOSE_UP, type HeroId, type HeroRig } from "../hero";
-import { biteHold, carry, cupHold, grasp, type Hold } from "../grip";
+import type { Builder } from "../render/builder";
+import { createHero, HERO_CLOSE_UP, type HeroId, type HeroRig } from "../actors/hero";
+import { biteHold, carry, cupHold, grasp, type Hold } from "../actors/grip";
 import { cup, saucer } from "./cups";
-import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
-import type { RabbitLook } from "../rabbitCast";
+import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
+import type { RabbitLook } from "../actors/rabbitCast";
 import type { Dish, Taste } from "./tastingLines";
 
 /**

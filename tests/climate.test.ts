@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { calendarAt, CLIMATE, Climate, CLIMATE_KEY, HOURS_PER_SECOND, LITTER_DANGER, originOdds, PARTS, partAt, pickOrigin, WEATHER, weatherAt } from "../src/game/climate";
+import { calendarAt, CLIMATE, Climate, CLIMATE_KEY, HOURS_PER_SECOND, LITTER_DANGER, originOdds, PARTS, partAt, pickOrigin, WEATHER, weatherAt } from "../src/game/world/climate";
 import { CAUSES, causesOf } from "../src/game/sites/causes";
-import { SCENARIOS } from "../src/game/scenarios";
+import { SCENARIOS } from "../src/game/world/scenarios";
 
 let data: Map<string, string>;
 beforeEach(() => { data = new Map(); vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }); });

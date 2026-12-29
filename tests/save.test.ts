@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
-import { Store } from "../src/game/idb";
+import { Store } from "../src/game/save/idb";
 
 const bag = new Map<string, string>();
 beforeEach(() => {
@@ -24,7 +24,7 @@ it("si el navegador cierra la conexión sin avisar, se guarda y se lee igual", a
 });
 
 it("los puntos de cada modo van por separado y el último guardado manda", async () => {
-  const { saveModeProgress, loadModeProgress, loadAllModeProgress } = await import("../src/game/modeProgress");
+  const { saveModeProgress, loadModeProgress, loadAllModeProgress } = await import("../src/game/save/modeProgress");
   await Promise.all([1, 2, 3].map((n) => saveModeProgress({ id: "gasolinera", points: n * 10, upgradeLevel: n, updatedAt: n })));
   await saveModeProgress({ id: "cocina", points: 7, upgradeLevel: 0, updatedAt: 1 });
   expect(await loadModeProgress("gasolinera")).toMatchObject({ points: 30, upgradeLevel: 3 });
@@ -33,7 +33,7 @@ it("los puntos de cada modo van por separado y el último guardado manda", async
 });
 
 it("no poder leer los puntos es un fallo, no una partida nueva", async () => {
-  const { loadModeProgress } = await import("../src/game/modeProgress");
+  const { loadModeProgress } = await import("../src/game/save/modeProgress");
   const spy = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(() => { throw new Error("roto"); });
   await expect(loadModeProgress("gasolinera")).rejects.toThrow("roto");
   spy.mockRestore();
@@ -46,8 +46,8 @@ it("borrar datos quita todo lo ganado y conserva los ajustes", async () => {
   const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => statSync(`${dir}/${f}`).isDirectory() ? files(`${dir}/${f}`) : /\.tsx?$/.test(f) ? [`${dir}/${f}`] : []);
   const keys = new Set(files("src").flatMap((f) => readFileSync(f, "utf8").match(/raton-bombero:[a-z-]+:v\d+/g) ?? []));
   for (const k of keys) bag.set(k, "1");
-  const { saveModeProgress, loadModeProgress } = await import("../src/game/modeProgress");
-  const { resetAllData } = await import("../src/game/resetData");
+  const { saveModeProgress, loadModeProgress } = await import("../src/game/save/modeProgress");
+  const { resetAllData } = await import("../src/game/save/resetData");
   // Si el borrado falla a medias, se sigue guardando.
   let calls = 0;
   const clear = IDBObjectStore.prototype.clear;

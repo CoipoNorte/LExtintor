@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { createRabbit } from "../src/game/npc";
-import { PhotoCall, POSE } from "../src/game/posing";
-import { SnapCam } from "../src/game/snapCam";
+import { createRabbit } from "../src/game/actors/npc";
+import { PhotoCall, POSE } from "../src/game/actors/posing";
+import { SnapCam } from "../src/game/render/snapCam";
 
 it("al pedir atención miran, sonríen y posan 3 s, y después siguen como estaban", () => {
   const people = [{ x: 0, z: 4, facing: 0, rig: createRabbit(true) }, { x: 1, z: 4, facing: 2, rig: createRabbit(true) }, { x: 0, z: 40, facing: 1, rig: createRabbit(true) }];

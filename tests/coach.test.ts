@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { DANGER_RADIUS, SPRAY_RANGE } from "../src/game/balance";
-import { CLOSE, COACH_KEY, Coach, REACH, REST, serves, TIPS, type Moment, type TipId } from "../src/game/coach";
-import { keyNames } from "../src/game/controls";
-import { answer, findQuestions, QUESTIONS, questionsAt } from "../src/game/faq";
+import { DANGER_RADIUS, SPRAY_RANGE } from "../src/game/rules/balance";
+import { CLOSE, COACH_KEY, Coach, REACH, REST, serves, TIPS, type Moment, type TipId } from "../src/game/rules/coach";
+import { keyNames } from "../src/game/input/controls";
+import { answer, findQuestions, QUESTIONS, questionsAt } from "../src/game/dialogue/faq";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });

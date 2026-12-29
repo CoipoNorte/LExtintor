@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { Builder } from "../src/game/builder";
+import { Builder } from "../src/game/render/builder";
 import { openArcade, type ArcadeHost, type ArcadeId } from "../src/game/arcade";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });

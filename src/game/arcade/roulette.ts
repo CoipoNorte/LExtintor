@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BETS, isRed, spinWheel, WHEEL } from "../casino";
+import { BETS, isRed, spinWheel, WHEEL } from "../rules/casino";
 import { CasinoTable } from "./casinoTable";
 import { pick, type ArcadeHost } from "./stage";
 

@@ -1,4 +1,4 @@
-import type { ScenarioDef } from "../scenarios";
+import type { ScenarioDef } from "../world/scenarios";
 import { SERVER_OUT } from "./serverOutskirts";
 import { SERVER_PLAN } from "./serverRoom";
 import { openWorld, type OutPiece } from "./outskirts";
