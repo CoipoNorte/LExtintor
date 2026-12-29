@@ -35,12 +35,12 @@ function compose(scene: HTMLCanvasElement, title: string, caption: string): HTML
   return canvas;
 }
 
+export const savePhoto = (scene: HTMLCanvasElement, title: string, caption: string) => shareCanvas(compose(scene, title, caption), "patitas-al-rescate-azotea.png", caption, "Foto");
 /** Abre el menú de compartir del teléfono; si no existe, descarga la imagen. */
-export async function savePhoto(scene: HTMLCanvasElement, title: string, caption: string): Promise<string | null> {
-  const canvas = compose(scene, title, caption);
+export async function shareCanvas(canvas: HTMLCanvasElement, name: string, caption: string, what: string): Promise<string | null> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) return "No se pudo hacer la foto.";
-  const file = new File([blob], "patitas-al-rescate-azotea.png", { type: "image/png" });
+  if (!blob) return "No se pudo hacer la imagen.";
+  const file = new File([blob], name, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "Patitas al Rescate", text: caption });
@@ -55,5 +55,5 @@ export async function savePhoto(scene: HTMLCanvasElement, title: string, caption
   link.download = file.name;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return "Foto guardada en tus descargas.";
+  return `${what} guardada en tus descargas.`;
 }

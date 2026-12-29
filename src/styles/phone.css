@@ -48,3 +48,13 @@
   .pause-menu .nav-card { min-height: 78px; padding: 8px 2px 6px; }
   .pause-menu .nav-card b { font-size: 13px; }
 }
+@media (max-height: 480px) {
+  /* Tumbado manda el contenido: cabecera baja y resumen en una sola línea. */
+  .menu-head-icon { width: 38px; height: 38px; border-radius: 13px; }
+  .menu-head h2 { font-size: 21px; }
+  .menu-head .menu-eyebrow { display: none; }
+  .bag-sum { margin-top: 8px; }
+  .bag-tabs { margin-top: 8px; }
+  .bag-sum li { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 3px 4px; }
+  .bag-tabs .tabs button { min-height: 40px; }
+}

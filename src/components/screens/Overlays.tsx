@@ -152,7 +152,7 @@ export function RecordsModal({
             <MenuAction variant="danger" title="Sí, borrar" onClick={() => { onClear(); setConfirmClear(false); }} />
           </div>
         </div>
-      ) : <MenuAction variant="ghost" title="Borrar historial" onClick={() => setConfirmClear(true)} disabled={scores.length === 0} className="mt-3" />}
+      ) : scores.length > 0 && <MenuAction variant="ghost" title="Borrar historial" onClick={() => setConfirmClear(true)} className="mt-3" />}
       <MenuAction variant="primary" icon={CheckIcon} title="Listo" onClick={onClose} className="mt-3" />
     </Modal>
   );

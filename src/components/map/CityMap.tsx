@@ -46,6 +46,8 @@ export function wayTo(from: string | null, to: string): string {
   return `Metro, ${hops} ${hops === 1 ? "estación" : "estaciones"}: sigue la flecha roja con la M.`;
 }
 
+/** El mar y la cordillera siguen a los lados: en pantallas anchas se repite el dibujo. */
+const TILES = [-300, -200, -100, 0, 100, 200, 300];
 export default function CityMap({ here, onClose }: { here: ScenarioId | null; onClose: () => void }) {
   useEscape(true, onClose);
   const [picked, setPicked] = useState<Place>(() => spot(here ?? "centro"));
@@ -54,13 +56,13 @@ export default function CityMap({ here, onClose }: { here: ScenarioId | null; on
       <button type="button" className="map-round" aria-label="Volver al mapa de la zona" onClick={onClose}><CloseIcon className="h-5 w-5" /></button>
       <svg viewBox="0 0 100 122" role="group" aria-label="Zonas, Metro y bus">
         <rect x="-300" y="-300" width="700" height="309.500" fill="#6fbdd6" /><rect x="-300" y="9.400" width="700" height="3.200" fill="#f3dca2" /><rect y="12" width="100" height="110" fill="#cfe0ab" /><rect x="-300" y="117" width="700" height="300" fill="#9a958a" />
-        <path d="M0 0H100V9Q75 13 50 9T0 10Z" fill="#6fbdd6" /><path d="M0 10Q25 5 50 9T100 9V12Q75 16 50 12T0 13Z" fill="#f3dca2" />
+        {TILES.map((x) => <g key={x} transform={`translate(${x} 0)`}><path d="M0 0H100.1V9Q75 13 50 9T0 9Z" fill="#6fbdd6" /><path d="M0 9Q25 5 50 9T100.1 9V12Q75 16 50 12T0 12Z" fill="#f3dca2" /></g>)}
         <text x="36" y="6" className="is-sea">MAR · OESTE</text>
         {/* Los ríos nacen en la cordillera y bajan al mar. */}
         <path d="M30 122C22 100 30 86 6 78S10 40 9 12M95 122C99 100 92 84 96 66S90 34 93 12M46 122C40 110 66 106 60 78S40 60 32 52 29 26 30 11" fill="none" stroke="#6fbdd6" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M0 122V117L8 110L15 117L24 108L33 117L43 111L52 118L61 110L70 118L78 112L88 118L95 111L100 116V122Z" fill="#9a958a" /><path d="M8 110L11 113H5ZM24 108L27.5 111.500H20.500ZM61 110L64 113H58Z" fill="#fff" />
+        {TILES.map((x) => <g key={x} transform={`translate(${x} 0)`}><path d="M0 122V117L8 110L15 117L24 108L33 117L43 111L52 118L61 110L70 118L78 112L88 118L95 111L100.1 117V122Z" fill="#9a958a" /><path d="M8 110L11 113H5ZM24 108L27.5 111.500H20.500ZM61 110L64 113H58Z" fill="#fff" /></g>)}
         <text x="50" y="121" className="is-sea">CORDILLERA DE LOS ANDES · ESTE</text>
-        <path d="M0 45H64" stroke="#8d8a86" strokeWidth="3.2" /><path d="M0 45H64" stroke="#f4e9c8" strokeWidth="0.35" strokeDasharray="1.6 1.2" />
+        <path d="M-300 45H50" stroke="#8d8a86" strokeWidth="3.2" /><path d="M-300 45H50" stroke="#f4e9c8" strokeWidth="0.35" strokeDasharray="1.6 1.2" />
         {BUSES.map(({ line, path }, i) => <polyline key={i} points={path.map((p) => p.join(",")).join(" ")} fill="none" stroke={BUS_LINES[line].color} strokeWidth="1.1" strokeDasharray="2.2 1.3" strokeLinejoin="round" />)}
         <polyline points={RING} fill="none" stroke="#fff9ec" strokeWidth="2.6" strokeLinejoin="round" /><polyline points={RING} fill="none" stroke="#c9473a" strokeWidth="1.6" strokeLinejoin="round" />
         {PLACES.map((p) => {

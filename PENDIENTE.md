@@ -53,9 +53,6 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - [ ] Los niveles de zona cambian focos, incidentes y oleadas; también las salidas con reloj de la brigada (recolectar y brasas). Los minijuegos aún no los miran.
 - [ ] Ajustar jugando los umbrales de confianza (8, 25, 60 y 120) y lo que paga la racha.
 
-## Menús y tutorial
-- [ ] Repasar en teléfono vertical y horizontal: mochila, agenda, récords, tiendas y Mapa de la ciudad tumbado.
-
 ## Minijuegos
 - [ ] «¡Comedor lleno!»: dos jugadores en el mismo equipo y reto del día con tarjeta para compartir.
 - [ ] Escondidas: actividad completa en 3D dentro del mapa.
@@ -63,7 +60,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar.
-- [ ] Texturas: faltan por revisar Gasolinera, Fundidora, Laboratorio, Represa y Reserva junto al Forestal.
+- [ ] Texturas: las plazas ya se ven pisadas en todas las zonas (`world/plazaWear.ts`); falta mirar de cerca Represa y Reserva con el suelo nuevo.
 - [ ] El Edificio X no tiene boca de Metro propia; el Restaurante y el Edificio X aún no tienen calzada.
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 

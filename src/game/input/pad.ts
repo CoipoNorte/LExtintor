@@ -64,10 +64,21 @@ export function readPad(): PadState | null {
     // Un aparato con un eje clavado desde el principio no cuenta hasta que cambie.
     const print = [...pad.axes.map((v) => v.toFixed(1)), ...pad.buttons.map((b) => (b.pressed ? 1 : 0))].join();
     if (!resting.has(pad.index)) resting.set(pad.index, pad.buttons.some((b) => b.pressed) ? "" : print);
-    if (pad.index !== current && !idle(state) && resting.get(pad.index) !== print) current = pad.index;
+    if (pad.index !== current && !idle(state) && resting.get(pad.index) !== print) { current = pad.index; alive.add(current); }
     if (pad.index === current) chosen = state;
   }
   return chosen;
+}
+
+/** Mandos que ya dieron señales de vida, en orden de llegada. */
+const alive = new Set<number>();
+/** Dos en la misma pantalla. Con un solo mando, es de quien acompaña: la otra persona usa el teclado o la pantalla. */
+export function readPair(): { lead: PadState | null; mate: PadState | null } {
+  readPad();
+  let pads: ReadonlyArray<RawPad | null> = [];
+  try { pads = Array.from(navigator.getGamepads?.() ?? []) as ReadonlyArray<RawPad | null>; } catch { /* sin mandos */ }
+  const live = pads.filter((p): p is RawPad => !!p?.connected && (alive.has(p.index) || p.index === current)).sort((a, b) => a.index - b.index).map(translate);
+  return live.length > 1 ? { lead: live[0], mate: live[1] } : { lead: null, mate: live[0] ?? null };
 }
 
 /** Vibra lo que se tenga en las manos: el móvil o el mando. */

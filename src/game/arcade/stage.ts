@@ -74,6 +74,8 @@ export const PETALS = ["#f4a6b8", "#fff3ea", "#f7cf6b", "#c9a7e4", "#f08a8a", "#
 
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color; fall: number }
 
+/** Lo que pide la segunda persona: flechas y Entrar, o un segundo mando. */
+export interface MateInput { move: { x: number; y: number }; pressed: boolean; use: boolean }
 export abstract class Arcade {
   abstract readonly id: ArcadeId;
   readonly scene = new THREE.Scene();
@@ -81,6 +83,8 @@ export abstract class Arcade {
   readonly input = { held: false, pressed: false, released: false, /** Botón de saltar, si va aparte. */ jump: false, drag: { x: 0, y: 0 }, move: { x: 0, y: 0 }, /** Palanca derecha del mando. */ look: { x: 0, y: 0 },
     /** Dedo o ratón, en alturas de pantalla desde el centro; null sin él. */
     at: null as { x: number; y: number } | null };
+  /** Con dos jugando, las flechas y el segundo mando son suyos. */
+  mate: MateInput | null = null;
   time = 0;
   over = false;
   /** Pide otra partida desde cero. */
@@ -166,7 +170,7 @@ export abstract class Arcade {
   get actRest() { return 0; }
   /** Botón de elección de la pantalla. */
   choose(_id: string) { /* la mayoría no elige nada */ }
-  drop() { this.input.jump = this.input.held = this.input.pressed = this.input.released = false; }
+  drop() { this.input.jump = this.input.held = this.input.pressed = this.input.released = false; if (this.mate) this.mate.pressed = this.mate.use = false; }
   /** Botón principal: al acabar, otra partida. */
   tap() {
     if (this.over && this.time > this.overAt + 0.5) this.again = true;

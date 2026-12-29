@@ -42,6 +42,7 @@ import { furnitureBounds, generateLevel, levelColliders, stairsBounds } from "..
 import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
 import { groundLayers } from "../sites";
+import { paintWear } from "../world/plazaWear";
 import { hangPaper } from "../furniture/homeFurniture";
 import { heroInfo } from "../actors/hero";
 import { home } from "../rules/home";
@@ -346,6 +347,7 @@ export class WorldBuilder extends System {
         b.flat(g, x, y, z, w - r * 2, d, color); b.flat(g, x, y, z, w, d - r * 2, color);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) disc(sx * (w / 2 - r), sz * (d / 2 - r), r * 2, r * 2);
       });
+      if (level.outside) paintWear(b, g, level, ground, (of) => 0.016 + layers[of] * LAYER);
       if (level.outside) for (const { patch: [x, z, w, d, color], of } of longerGround(ground, level)) b.flat(g, x, 0.016 + layers[of] * LAYER, z, w, d, color);
     } else if (scenario) {
       this.g.terrain.buildScenarioGround();

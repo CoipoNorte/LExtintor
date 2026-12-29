@@ -158,13 +158,13 @@ export class HeroMotion extends System {
 
   readInput(): { x: number; y: number } {
     if (this.g.reading && !this.g.photos.snap || this.g.seats.winding) return { x: 0, y: 0 };
-    const k = this.g.pressedKeys;
+    const k = this.g.pressedKeys, arrows = !this.g.arcade?.mate;
     let x = 0;
     let y = 0;
-    if (k.has("KeyA") || k.has("ArrowLeft")) x -= 1;
-    if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
-    if (k.has("KeyW") || k.has("ArrowUp")) y += 1;
-    if (k.has("KeyS") || k.has("ArrowDown")) y -= 1;
+    if (k.has("KeyA") || arrows && k.has("ArrowLeft")) x -= 1;
+    if (k.has("KeyD") || arrows && k.has("ArrowRight")) x += 1;
+    if (k.has("KeyW") || arrows && k.has("ArrowUp")) y += 1;
+    if (k.has("KeyS") || arrows && k.has("ArrowDown")) y -= 1;
     x += this.g.virtualInput.x + this.g.pad.move.x;
     y += this.g.virtualInput.y + this.g.pad.move.y;
     // En los minijuegos manda lo elegido para cada uno.

@@ -1,9 +1,12 @@
 import type { PadButton } from "../input/pad";
 import { audio } from "../audio/audio";
 import { bindings } from "../input/controls";
-import { emptyPad, readPad } from "../input/pad";
+import { emptyPad, readPad, readPair, type PadState } from "../input/pad";
 import { SWAP_KEY, clamp } from "./constants";
 import { System } from "./system";
+
+/** Para quien juega con las flechas: la acción segunda, a mano derecha. */
+const MATE_USE = ["ShiftRight", "ControlRight", "Slash", "Minus"];
 
 /** Teclado, mando y pantalla convertidos en intención. */
 export class InputControls extends System {
@@ -32,6 +35,8 @@ export class InputControls extends System {
       if (event.repeat) return;
       // Quien pasa del ratón a las teclas manda con las teclas.
       if (/^Arrow|^Key[WASD]$/.test(key) || Object.values(bindings).includes(key)) this.g.arcade.input.at = null;
+      const { mate } = this.g.arcade;
+      if (mate && !this.g.arcade.over && (key === "Enter" || MATE_USE.includes(key))) { event.preventDefault(); if (key === "Enter") mate.pressed = true; else mate.use = true; return; }
       const own = this.g.arcade.over ? undefined : this.g.arcade.keys[key];
       if (own) this.g.activityChoose(own);
       else if (key === bindings.switchExtinguisher || key === "Backspace") this.g.activityLeave();
@@ -120,7 +125,8 @@ export class InputControls extends System {
 
   /** A: interactuar. X o RT: extintor. Y o LB: cambiar de tipo. RB: otra opción. B: dejar. */
   pollGamepad(dt: number) {
-    const pad = readPad();
+    const pair = this.g.arcade?.mate ? readPair() : null, pad = pair ? pair.lead : readPad();
+    this.steerMate(pair?.mate ?? null);
     const before = this.g.pad;
     this.g.pad = pad ?? emptyPad();
     const { move, look } = this.g.pad;
@@ -167,6 +173,16 @@ export class InputControls extends System {
     if (hit("a")) {
       this.g.interactQueued = true;
     }
+  }
+  private matePad: PadState = emptyPad();
+  /** Quien acompaña: flechas del teclado y, si hay, su propio mando. */
+  private steerMate(pad: PadState | null) {
+    const mate = this.g.arcade?.mate, before = this.matePad, now = this.matePad = pad ?? emptyPad();
+    if (!mate) return;
+    const k = this.g.pressedKeys, x = Number(k.has("ArrowRight")) - Number(k.has("ArrowLeft")) + now.move.x, y = Number(k.has("ArrowUp")) - Number(k.has("ArrowDown")) + now.move.y, size = Math.max(1, Math.hypot(x, y));
+    mate.move = { x: x / size, y: y / size };
+    if (now.a && !before.a) mate.pressed = true;
+    if (now.x && !before.x || now.y && !before.y || now.rb && !before.rb) mate.use = true;
   }
   /** Con dos manos, las letras mueven y las flechas quedan para apuntar. */
   twinInput() {
