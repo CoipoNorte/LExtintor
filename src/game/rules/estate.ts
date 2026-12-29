@@ -111,7 +111,7 @@ export class EstateBook {
   note({ kind, id, zone, n = 1 }: JobEvent): string[] {
     if (!zone) return [];
     const news: string[] = [];
-    const worth = kind === "play" ? 2 : kind === "fire" || kind === "token" ? 1 : 0;
+    const worth = kind === "play" ? 2 : kind === "fire" || kind === "token" || kind === "care" ? 1 : 0;
     const before = this.deeds.get(zone) ?? 0;
     if (worth) this.deeds.set(zone, Math.min(999, before + worth));
     let changed = worth > 0;

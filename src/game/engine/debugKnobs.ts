@@ -1,3 +1,4 @@
+import { levelOf } from "../rules/zoneLevel";
 import type { GameEngine } from ".";
 import type { ScenarioId } from "../world/scenarios";
 import { CHAPTERS, chapter, jumpTo } from "../dialogue/story";
@@ -8,6 +9,8 @@ import { GEAR, GEAR_PRICES, type GearId } from "../rules/brigade";
 import { GOALS, MEDALS, TOKENS, TOKEN_IDS, medal } from "../rules/tokens";
 import { DECOR, PARTS, REP_GOAL, home } from "../rules/home";
 import { BOTTLES, BOTTLE_TOP, CRAFTS, CRAFT_TOP } from "../rules/skills";
+import { CHORES, chores } from "../rules/homeChores";
+import { knowledge, QUESTIONS } from "../rules/knowledge";
 import { KIT, PIECES } from "../rules/picnicKit";
 import { STATUES } from "../furniture/haloStatues";
 import { STEPS, firstSteps } from "../rules/firstSteps";
@@ -40,7 +43,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
   const find = (id: "scooter" | "duck", label: string): Knob => ({ id, label, top: 2, at: () => STATES.indexOf(finds[id]), set: (n) => finds.set({ [id]: STATES[n] }), show: (n) => STATE_NAMES[n] });
   const zone = (id: ScenarioId): KnobGroup => ({ id: `zona-${id}`, title: ZONE_LABEL[id], knobs: [
     { id: "vista", label: "Descubierta", top: 1, at: () => Number(zoneSeen(id)), set: (n) => n ? markZone(id) : forgetZone(id), show: yes },
-    { id: "ayuda", label: "Ayuda dada", top: 30, at: () => Math.min(30, estates.deeds.get(id) ?? 0), set: (n) => estates.rig({ zone: id, deeds: n }) },
+    { id: "ayuda", label: "Ayuda dada", top: 120, step: 5, at: () => Math.min(120, estates.deeds.get(id) ?? 0), set: (n) => estates.rig({ zone: id, deeds: n }), show: (n) => `${n} · nivel ${levelOf(n) + 1}` },
     { id: "brigada", label: "Misiones de brigada", top: 3, at: () => squad.finished(id), set: (n) => squad.rig({ zone: id, done: n }) },
     ...(id === "reserva" ? [{ id: "aro", label: "Aro: desafíos superados", top: RING_TRIALS, at: () => stoneRing.trials, set: (n: number) => stoneRing.rig(n) }] : []),
     ...ESTATES.filter((e) => e.zone === id).map((e): Knob => ({ id: `casa-${e.id}`, label: e.name, top: e.steps.length + 1, at: () => estates.index(e) + 1, set: (n) => estates.rig({ estate: e, step: n - 1 }), show: (n) => !n ? "Sin aceptar" : n > e.steps.length ? "Tuya" : `Encargo ${n} de ${e.steps.length}` })),
@@ -51,6 +54,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
       { id: "pasos", label: "Primeros pasos", top: STEPS.length, at: () => firstSteps.count, set: (n) => firstSteps.jump(n), show: (n) => STEPS[n] ? `${n + 1}. ${STEPS[n].title}` : "Completos" },
       { id: "hoy", label: "Encargos de hoy", top: agenda.daily.length, at: () => agenda.daily.filter((j) => j.done).length, set: (n) => agenda.rig("day", n) },
       { id: "semana", label: "Encargos de la semana", top: agenda.weekly.length, at: () => agenda.weekly.filter((j) => j.done).length, set: (n) => agenda.rig("week", n) },
+      { id: "saberes", label: "Preguntas sabidas", top: QUESTIONS.length, step: 5, at: () => knowledge.board.reduce((n, t) => n + t.known, 0), set: (n) => knowledge.rig(n) },
       { id: "recados", label: "Recados entregados", top: ERRANDS.length, at: () => g.cares.errands.done.size, set: (n) => g.cares.errands.rig(n) },
     ] },
     ...(care?.sets.length ? [{ id: "cuidados", title: "Cuidados de este mapa", stage: true, knobs: care.sets.map((set): Knob => ({ id: set.id, label: set.title, top: set.spots.length + 1, at: () => g.cares.careBook.count(set) + Number(g.cares.careBook.thanked.has(set.id)), set: (n) => g.cares.careBook.rig(set, n), show: (n) => n > set.spots.length ? "Agradecido" : `${n} de ${set.spots.length}` })) }] : []),
@@ -69,6 +73,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
         home.parts.clear(); if (n > 2) for (const p of PARTS) home.parts.add(p.id);
         home.store();
       } },
+      { id: "labores", label: "Labores de hoy", top: CHORES.length, at: () => chores.count, set: (n) => chores.rig(n) },
       { id: "piezas", label: "Piezas compradas", top: PARTS.length, at: () => home.parts.size, set: (n) => { home.parts.clear(); for (const p of PARTS.slice(0, n)) home.parts.add(p.id); home.store(); } },
       { id: "muebles", label: "Clases de mueble", top: DECOR.length, step: 5, at: () => home.owned.size, set: (n) => {
         const keep = new Set([...home.owned.keys()].slice(0, n)); for (const d of DECOR) if (keep.size < n) keep.add(d.id);

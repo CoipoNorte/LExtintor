@@ -1,6 +1,7 @@
+import { zoneLevel } from "../rules/zoneLevel";
 import type { TrekKind } from "../rules/expeditions";
 import { BRIGADE, BrigadeBook, brigadeSpot } from "../rules/brigade";
-import { Expedition, ExpeditionBook, TREKS, TREK_SUITS, TREK_ZONES, trekHow, trekLabel } from "../rules/expeditions";
+import { Expedition, ExpeditionBook, TREKS, TREK_SUITS, TREK_ZONES, trekHow, trekSize, trekLabel } from "../rules/expeditions";
 import { MEDALS } from "../rules/tokens";
 import { audio } from "../audio/audio";
 import { coinsText, findSuit, wardrobe } from "../actors/wardrobe";
@@ -42,7 +43,7 @@ export class Missions extends System {
     this.trek = new Expedition({
       zone, level: this.g.level, nav: this.g.nav, world: this.g.levelGroup, builder: this.g.builder, mobile: this.g.mobile, player: this.g.player, book: this.trekBook,
       busy: [...this.g.npcs, ...(site?.plan.hazards ?? [])], roads: site?.traffic?.routes.map((r) => r.points),
-      spraying: () => this.g.spraying,
+      trust: () => zoneLevel(zone), spraying: () => this.g.spraying,
       puff: (x, y, z, color, count) => { for (let i = 0; i < count; i++) this.g.puffs.spawn(x + rand(-0.2, 0.2), y, z + rand(-0.2, 0.2), rand(-0.8, 0.8), rand(0.5, 1.5), rand(-0.8, 0.8), rand(0.4, 0.8), color, 0.13, 0.4, 0.6); },
       sfx: (name, volume) => audio.sfx(name, volume),
       toast: (text, tone) => this.g.callbacks.onToast(text, tone),
@@ -81,7 +82,7 @@ export class Missions extends System {
       this.openTreks(npc, `${list.length ? `Piezas de esta zona: ${list.join(", ")}.` : "Aún nada. La tierra es paciente."} Colecciones completas: ${this.trekBook.museums}. Jardines llenos: ${this.trekBook.gardens}. Con ${TREK_ZONES} de cada uno hay traje.`); return;
     }
     if (this.g.scenarioWaveActive || this.g.fires.length) { this.openTreks(npc, "Ahora no: primero hay que terminar con los focos."); return; }
-    if (trek.start(kind as TrekKind)) this.g.talk.closeScenarioDialogue(); else this.openTreks(npc, `Hoy no encuentro buen sitio para eso. ${trekHow(kind as TrekKind)} Elige otra.`);
+    if (trek.start(kind as TrekKind)) this.g.talk.closeScenarioDialogue(); else this.openTreks(npc, `Hoy no encuentro buen sitio para eso. ${trekHow(kind as TrekKind, trek.full, trekSize(kind as TrekKind, zoneLevel(zone)))} Elige otra.`);
   }
   openBrigade(npc: GameNpc, text?: string) {
     const zone = this.g.scenarioId!, { squad: brigade } = this, now = brigade.mission(zone), card = BRIGADE[zone];

@@ -67,7 +67,7 @@ export class ZoneCare extends System {
       reward: (text, note, x, z, points) => { this.g.scenarioPoints += points; this.g.score += points; this.g.marks.emitPopup(text, x, 1.5, z, note, "score"); this.g.saves.saveScenarioProgress(); },
       toast: (text) => this.g.callbacks.onToast(text, "good"),
       puff: (x, y, z, wet) => { for (let i = 0; i < 6; i++) this.g.puffs.spawn(x + rand(-0.3, 0.3), y, z + rand(-0.3, 0.3), rand(-0.6, 0.6), rand(0.5, 1.4), rand(-0.6, 0.6), rand(0.4, 0.8), wet ? 0x9fd8ea : 0xc9ad7f, 0.1, 0.4, 0.6); },
-      changed: () => { this.g.light.tollZone(-0.05, 2); if (this.spilled && stainOf(this.spillBook) <= 0) this.spill.heal(); this.g.report.emitHud(); },
+      changed: () => { this.g.shops.jot({ kind: "care" }); this.g.light.tollZone(-0.05, 2); if (this.spilled && stainOf(this.spillBook) <= 0) this.spill.heal(); this.g.report.emitHud(); },
     }, this.spilled ? SPILL_CARE[this.g.scenarioId!] ?? [] : out.care);
   }
 

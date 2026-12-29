@@ -1,3 +1,4 @@
+import { waveSizes, zoneEase } from "../rules/zoneLevel";
 import * as THREE from "three";
 import type { ScenarioDef } from "../world/scenarios";
 import { CAMPER_CAST, HELPER_LOOKS } from "../actors/rabbitCast";
@@ -97,7 +98,7 @@ export class Waves extends System {
   }
 
   openWaveSizeMenu(npc: GameNpc, def: ScenarioDef) {
-    const options: ScenarioDialogueOption[] = def.waves.map((size) => ({
+    const options: ScenarioDialogueOption[] = waveSizes(def.id, def.waves).map((size) => ({
       id: `wave:${size}`,
       label: `${size} focos`,
     }));
@@ -377,7 +378,7 @@ export class Waves extends System {
     if (this.g.fires.length >= limit) { this.timeoutScenarioWave(def, `DEMASIADO CALOR: ${limit} FOCOS A LA VEZ`); return; }
     // Siempre hay unos pocos ardiendo; si se tarda, cada tanto prende uno más.
     this.surge = this.g.fires.length ? this.surge - dt : 0;
-    const target = Math.min(limit - 2, def.maxFires - 1 + Math.floor(this.g.scenarioWave / 2)), push = this.g.fires.length >= target && this.surge <= 0;
+    const target = Math.min(limit - 2, Math.max(1, def.maxFires - 1 + zoneEase(this.g.scenarioId).fires + Math.floor(this.g.scenarioWave / 2))), push = this.g.fires.length >= target && this.surge <= 0;
     if (push || this.g.fires.length < target) this.surge = Math.max(9, 24 - this.g.scenarioWave * 2) / this.g.fireWeather;
     if (this.g.scenarioRemaining > 0 && (push || this.g.fires.length < target)) {
       if (this.g.scenarioSpawnTimer <= 0) {

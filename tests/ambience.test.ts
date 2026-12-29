@@ -42,9 +42,10 @@ it("la malla esculpida es rápida con muchos vértices y se parece a comparar to
   }
   console.log(JSON.stringify({ media: total / p.count, peor: worst }));
   expect(total / p.count).toBeLessThan(4);
-  const start = performance.now();
-  blendNormals(two(150));
-  expect(performance.now() - start).toBeLessThan(3000);
+  // Con nueve veces más vértices, comparar todos con todos costaría 81 veces más. Se mide el crecimiento, no los segundos del equipo.
+  const cost = (size: number) => { const mesh = two(size); return Math.min(...[0, 1, 2].map(() => { const start = performance.now(); blendNormals(mesh); return performance.now() - start; })); };
+  cost(50);
+  expect(cost(150) / cost(50)).toBeLessThan(60);
 });
 
 it("el contorno del personaje va aparte: apagado de serie y sin perderse al cambiar de receta", () => {

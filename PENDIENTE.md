@@ -47,11 +47,11 @@ Hecho en la 0.125.0: el aro de la Reserva está roto en siete piedras (cuatro po
 - [ ] Jugar los tres desafíos con las patas, en teléfono, y ajustar cuánto cuestan (`TRIALS` en `sites/reserveBlaze.ts`).
 
 ## Círculo de juego: hacer → ganar → casa → hacer más
-- [ ] Tareas diarias ampliadas, con recompensas y razones para volver.
-- [ ] Más cosas que comprar para mejorar y decorar el hogar; y que el hogar abra actividades nuevas de casa.
-- [ ] Progresión dentro de cada zona: focos y actividades simples primero, y más difíciles al ir ayudando (el orden de lugares ya está en `rules/journey.ts`).
-- [ ] Medir cuánto sabe quien juega (por temas) y mostrarlo.
-- [ ] Enseñar más: cuidado del medioambiente, prevención de focos, etc.
+
+Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas, 7 temas), 14 labores de casa que abren los muebles, tres muebles nuevos y cinco niveles de confianza por zona (`rules/zoneLevel.ts`).
+
+- [ ] Los niveles de zona cambian focos, incidentes y oleadas; también las salidas con reloj de la brigada (recolectar y brasas). Los minijuegos aún no los miran.
+- [ ] Ajustar jugando los umbrales de confianza (8, 25, 60 y 120) y lo que paga la racha.
 
 ## Menús y tutorial
 - [ ] Repasar en teléfono vertical y horizontal: mochila, agenda, récords, tiendas y Mapa de la ciudad tumbado.
@@ -73,7 +73,6 @@ Hecho en la 0.125.0: el aro de la Reserva está roto en siete piedras (cuatro po
 ## Orden del proyecto
 - [ ] Partir `App.tsx` por pantallas; partir `rules/campActivities.ts` y `world/level.ts`.
 - [ ] Deshacer el ciclo de `sites/` y `world/` (30 archivos) y repartir el estado que aún guarda `engine/index.ts`.
-- [ ] `homes.test.ts` espera casas en la Reserva y no debe haberlas; `ambience.test.ts` mide velocidad y falla con el equipo cargado.
 
 # Necesita una persona con el aparato en la mano
 

@@ -7,7 +7,7 @@ import { groundLayers, siteOf } from "../src/game/sites";
 import { homesOf } from "../src/game/sites/homes";
 import { sittersOf } from "../src/game/sites/sitters";
 
-const ZONES = ["gasolinera", "cocina", "servidores", "fundidora", "playa", "represa", "reserva"] as const;
+const ZONES = ["gasolinera", "cocina", "servidores", "fundidora", "playa", "represa"] as const;
 it.each(ZONES)("las casas de %s se visitan: puerta, dos pisos, cuartos y familia", (id) => {
   const yard = generateScenarioLevel(id), site = siteOf(id)!, homes = homesOf(site), solidsOut = levelColliders(yard);
   expect(homes.length).toBeGreaterThan(0);
@@ -31,6 +31,7 @@ it.each(ZONES)("las casas de %s se visitan: puerta, dos pisos, cuartos y familia
     expect(generateScenarioLevel(id, `casa-${i}`).doors!.map((d) => d.to)).toEqual([null, `casa-${i}-alto`]);
   });
 });
+it("la Reserva no tiene casas", () => { expect(homesOf(siteOf("reserva")!)).toEqual([]); });
 it("no se inventan casas que no están en el mapa", () => { expect(siteOf("represa", "casa-9")).toBe(siteOf("represa")); });
 it("la gente sentada tiene asiento y nadie repite", () => {
   for (const [id, wing] of [["gasolinera", "tienda"], ["centro", "cafeteria"], ["centro", "cine"], ["servidores", "sala"], ["cocina", "helados"]] as const) { const s = sittersOf(generateScenarioLevel(id, wing), 7); expect(new Set(s.map((p) => p.name)).size).toBe(s.length); }

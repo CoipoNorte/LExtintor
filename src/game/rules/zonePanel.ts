@@ -1,3 +1,4 @@
+import { trustRow } from "./zoneLevel";
 import { ZONE_TOKENS } from "./agenda";
 import { ESTATES, estates } from "./estate";
 import { DECOR, home, PARTS, REP_GOAL } from "./home";
@@ -19,6 +20,7 @@ export function zoneRows(zone: ScenarioId, purse = Purse.load(), book = CareBook
     const secret = out.secrets.find((s) => !book.secrets.has(s.id));
     goals.push({ id: "secrets", label: "Juegos secretos", have: found.length, need: out.secrets.length, note: secret ? `Invita a pasear a ${secret.who}.` : "Ya los conoces todos." });
   }
+  goals.unshift(trustRow(zone));
   if (zone === "forest") goals.push(home.stage === "wait" || home.stage === "call"
     ? { id: "rep", label: "Confianza del bosque", have: Math.min(home.rep, REP_GOAL), need: REP_GOAL, note: home.stage === "call" ? "Anya quiere verte en la casona." : "Focos y actividades suman." }
     : { id: "cabin", label: "Cabaña", have: home.stage === "home" ? PARTS.length : home.parts.size, need: PARTS.length, note: home.stage === "home" ? "Es tuya." : home.missing[0] ? `Falta ${home.missing[0].need}: ${TOKENS[home.missing[0].token].from}.` : "Todo listo para repararla." });

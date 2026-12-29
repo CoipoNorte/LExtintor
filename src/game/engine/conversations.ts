@@ -1,3 +1,4 @@
+import { waveSizes } from "../rules/zoneLevel";
 import { CAPTAIN } from "../dialogue/story";
 import type { ArcadeId } from "../arcade";
 import type { GuideId } from "../sites/lessons";
@@ -181,7 +182,7 @@ export class Conversations extends System {
     }
     if (optionId.startsWith("wave:")) {
       const size = Number(optionId.slice(5));
-      if (def.waves.includes(size)) this.g.waves.startScenarioWave(def, npc, size);
+      if (waveSizes(def.id, def.waves).includes(size)) this.g.waves.startScenarioWave(def, npc, size);
       return;
     }
   }

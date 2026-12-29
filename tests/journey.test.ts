@@ -36,7 +36,7 @@ it("los encargos no mandan a lugares cerrados", () => {
   const reachable = openZones();
   for (let day = 20000; day < 20090; day++) for (const job of dailyJobs(day, reachable)) if (job.zone) expect(reachable, job.text).toContain(job.zone);
   for (let week = 2800; week < 2820; week++) expect(weeklyJobs(week, reachable).some((j) => j.want === "tour")).toBe(false);
-  expect(agenda.daily).toHaveLength(4);
+  expect(agenda.daily).toHaveLength(6);
 });
 
 it("el Metro pasa de largo por las estaciones cerradas", () => {

@@ -1,3 +1,4 @@
+import { zoneEase } from "../rules/zoneLevel";
 import * as THREE from "three";
 import type { Ambience } from "../look/prefs";
 import type { Arcade } from "../arcade";
@@ -1167,7 +1168,7 @@ export class GameEngine {
       },
       toll: (def, fixed) => { const trash = def.origin === "basura" || def.prop === "litter"; this.light.tollZone(fixed ? trash ? -0.55 : -0.08 : 0.08, fixed ? def.fire ? 1 : 6 : -6); },
       scene: (scene, at) => this.scenes.play(scene, at),
-      group: this.levelGroup, builder: this.builder, player: this.player,
+      group: this.levelGroup, builder: this.builder, player: this.player, tempo: () => zoneEase(this.scenarioId).tempo,
       spawns: () => this.level.spawns,
       free: (x, z) => (this.blocked(x, z, 0.5) ? this.nav?.nearestFree(x, z) ?? null : { x, z }),
       burning: (id) => this.fires.some((f) => f.id === id),

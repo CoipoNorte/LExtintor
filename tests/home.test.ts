@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
+import { ChoreBook, CHORES, CHORES_PAID } from "../src/game/rules/homeChores";
 import { DECOR, findDecor, HOME_CELLAR, HOME_FLOORS, HOME_MAIN, HOME_UPPER, HomeBook, PAPERS, PARTS, REP_GOAL, type Placed } from "../src/game/rules/home";
 import { fits, generateHomeLevel, HOME_PLANS } from "../src/game/world/homeLevel";
 import { levelColliders } from "../src/game/world/level";
@@ -96,4 +97,12 @@ it("el papel mural se guarda por planta y solo si se compró", () => {
   const again = new HomeBook();
   expect([again.papers.get(HOME_MAIN), again.papers.get(HOME_UPPER)]).toEqual(["menta", undefined]);
   expect(generateHomeLevel(HOME_MAIN, again).palette.wall).toBe(PAPERS.find((p) => p.id === "menta")!.wall);
+});
+
+it("cada labor de casa tiene un mueble que se puede comprar, se hace una vez al día y se paga con tope", () => {
+  for (const c of CHORES) expect(DECOR.some((d) => c.kinds.includes(d.kind)), c.label).toBe(true);
+  let day = 20000; const book = new ChoreBook(() => day), all = () => CHORES.map((c) => book.finish(c.id));
+  expect(book.of("plant")?.id).toBe("regar"); expect(all().filter(Boolean).length).toBe(CHORES_PAID);
+  expect(book.of("plant")).toBeNull(); expect(all().some(Boolean)).toBe(false);
+  day++; expect(book.of("plant")?.id).toBe("regar"); expect(book.count).toBe(0);
 });

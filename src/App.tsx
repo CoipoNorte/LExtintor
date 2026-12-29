@@ -1238,7 +1238,7 @@ export default function App() {
               onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
             />
           )}
-          {agendaOpen && <AgendaModal zone={activeScenario} onClose={() => setAgendaOpen(false)} />}
+          {agendaOpen && <AgendaModal zone={activeScenario} onQuiz={() => engineRef.current?.shops.jot({ kind: "quiz" })} onClose={() => setAgendaOpen(false)} />}
           {settingsOpen && (
             <SettingsModal
               muted={muted}

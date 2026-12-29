@@ -20,6 +20,9 @@ export const TREK = {
   dig: { spots: 5, limit: 0, work: 1.7, see: 3.4 }, garden: { spots: 4, limit: 0, work: 1.1, see: 99 }, seek: { spots: 3, limit: 0, work: 0.9, see: 2.4 },
   gather: { spots: 12, limit: 80, work: 0, see: 99 }, embers: { spots: 8, limit: 85, work: 0.8, see: 99 },
 } as const;
+/** Las salidas con reloj crecen con la confianza de la zona; el tiempo es el mismo. */
+const CROWD: Partial<Record<TrekKind, readonly number[]>> = { gather: [7, 10, 12, 14, 16], embers: [4, 6, 8, 9, 10] };
+export const trekSize = (kind: TrekKind, level = 2): number => CROWD[kind]?.[level] ?? TREK[kind].spots;
 /** Riego del jardín ya completo. */
 export const WATERING = 60;
 export interface RelicInfo { name: string; line: string }
@@ -52,18 +55,18 @@ export const trekLabel = (zone: ScenarioId, kind: TrekKind, full = false): strin
   dig: "Excavación con detector", garden: full ? `Regar el jardín de ${TREKS[zone].plant.toLowerCase()}` : `Jardín: plantar ${TREKS[zone].plant.toLowerCase()}`,
   seek: `Búsqueda: ${TREKS[zone].hidden.toLowerCase()}`, gather: `Recolectar: ${TREKS[zone].fruit.toLowerCase()}`, embers: "Ronda de brasas",
 })[kind];
-export const trekHow = (kind: TrekKind, full = false): string => ({
+export const trekHow = (kind: TrekKind, full = false, size = trekSize(kind)): string => ({
   dig: "Hay cinco puntos enterrados. El detector dice frío, tibio o caliente. Cava cuando veas el montículo.",
   garden: full ? "Ya no cabe ni una flor. Ahora tienen sed: riega los ocho maceteros en un minuto." : "Junta cuatro bolsitas de semillas por el mapa y plántalas en los maceteros. Lo que plantes se queda.",
   seek: "Se escondió, y se va a esconder tres veces. Guíate por el frío y el calor.",
-  gather: "Doce por el mapa y ochenta segundos. Con pasar por encima basta.",
-  embers: "Ocho brasas que nadie apagó. Agua o pala, y antes de que prendan.",
+  gather: `${size} por el mapa y ochenta segundos. Con pasar por encima basta.`,
+  embers: `${size} brasas que nadie apagó. Agua o pala, y antes de que prendan.`,
 })[kind];
 /** Frío o caliente, según los metros que faltan. */
 export const warmth = (d: number) => d < 4 ? "¡quema!" : d < 8 ? "caliente" : d < 15 ? "tibio" : d < 24 ? "fresco" : "frío";
 /** De bronce a oro. Sin reloj, terminar ya es oro. */
-export function trekMedal(kind: TrekKind, done: number, left: number): 0 | 1 | 2 | 3 {
-  const { spots, limit } = TREK[kind];
+export function trekMedal(kind: TrekKind, done: number, left: number, spots: number = TREK[kind].spots): 0 | 1 | 2 | 3 {
+  const { limit } = TREK[kind];
   if (!limit) return done >= spots ? 3 : 0;
   return done >= spots ? left > limit * 0.12 ? 3 : 2 : done >= spots * 0.7 ? 2 : done >= spots * 0.4 ? 1 : 0;
 }
@@ -145,6 +148,8 @@ export interface TrekHost {
   toast: (text: string, tone: "good" | "info") => void;
   end: (kind: TrekKind, medal: 0 | 1 | 2 | 3, text: string) => void;
   random?: () => number;
+  /** Confianza en la zona, de 0 a 4. */
+  trust?: () => number;
 }
 export interface TrekOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
 interface Mark extends Spot { mesh: THREE.Group; done: boolean; seen: boolean; heat: number; bed?: boolean }
@@ -205,7 +210,7 @@ export class Expedition {
 
   start(kind: TrekKind): boolean {
     this.stop();
-    const { host } = this, { spots, limit } = TREK[kind];
+    const { host } = this, { limit } = TREK[kind], spots = trekSize(kind, host.trust?.());
     this.thirsty = kind === "garden" && this.full;
     const places = this.thirsty ? this.plot! : trekSpots(host.level, host.nav, spots, host.random);
     if (places.length < (this.thirsty ? BEDS : spots)) return false;
@@ -215,7 +220,7 @@ export class Expedition {
       const seen = TREK[kind].see > 50; mesh.visible = seen;
       return { x, z, mesh, done: false, seen, heat: 0, bed: true };
     });
-    host.toast(trekHow(kind, this.thirsty), "info");
+    host.toast(trekHow(kind, this.thirsty, spots), "info");
     return true;
   }
   stop() {
@@ -249,7 +254,7 @@ export class Expedition {
     if (kind === "dig") return `Excavación ${this.done} de ${TREK.dig.spots}. Detector: ${warmth(far)}`;
     if (kind === "garden") return this.done < TREK.garden.spots ? `Semillas: ${this.done} de ${TREK.garden.spots}` : `A plantar en los maceteros: quedan ${this.seeds}`;
     if (kind === "seek") return `${card.hidden}, escondite ${this.step + 1} de ${TREK.seek.spots}: ${warmth(far)}`;
-    return kind === "gather" ? `${card.fruit}: ${this.done} de ${TREK.gather.spots}${clock}` : `Brasas: ${this.done} de ${TREK.embers.spots}${clock}`;
+    return kind === "gather" ? `${card.fruit}: ${this.done} de ${this.marks.length}${clock}` : `Brasas: ${this.done} de ${this.marks.length}${clock}`;
   }
 
   options(): TrekOption[] {
@@ -288,11 +293,11 @@ export class Expedition {
       host.sfx("pickup", 0.8); host.puff(mark.x, 0.5, mark.z, 0xfff0c0, 12); host.toast(card.found[this.step % 3], "good"); this.step++;
     } else if (kind === "embers" || this.thirsty) { host.sfx("splash", 0.5); host.puff(mark.x, 0.4, mark.z, this.thirsty ? 0x8fd0f0 : 0xd8d4cc, 12); }
     else { host.sfx("pickup", 0.6); this.seeds++; host.puff(mark.x, 0.4, mark.z, 0xfff0c0, 8); if (this.marks.every((m) => m.done)) host.toast("Semillas listas. A los maceteros.", "info"); }
-    if (kind !== "garden" || this.thirsty) if (this.marks.every((m) => m.done)) this.close(this.thirsty ? 3 : trekMedal(kind!, this.done, this.left));
+    if (kind !== "garden" || this.thirsty) if (this.marks.every((m) => m.done)) this.close(this.thirsty ? 3 : trekMedal(kind!, this.done, this.left, this.marks.length));
   }
   private close(medal: 0 | 1 | 2 | 3, text?: string) {
     const { kind, host, card } = this, done = this.done;
-    const line = text ?? (this.thirsty ? "Jardín regado. Hasta las abejas saludan." : { dig: `Cinco puntos excavados. Colección: ${host.book.found(host.zone).length} de ${RELICS}.`, garden: "", seek: `${card.hidden}: tres escondites, tres veces descubierto.`, gather: `${card.fruit}: ${done} de ${TREK.gather.spots}.`, embers: `Brasas apagadas: ${done} de ${TREK.embers.spots}.` }[kind!]);
+    const line = text ?? (this.thirsty ? "Jardín regado. Hasta las abejas saludan." : { dig: `Cinco puntos excavados. Colección: ${host.book.found(host.zone).length} de ${RELICS}.`, garden: "", seek: `${card.hidden}: tres escondites, tres veces descubierto.`, gather: `${card.fruit}: ${done} de ${this.marks.length}.`, embers: `Brasas apagadas: ${done} de ${this.marks.length}.` }[kind!]);
     this.stop();
     host.end(kind!, medal, line);
   }
@@ -315,7 +320,7 @@ export class Expedition {
     }
     // El detector pita más seguido cuanto más cerca.
     if (kind === "dig" || kind === "seek") { const next = this.next; if (next && (this.beep -= dt) <= 0) { const d = Math.hypot(next.x - player.x, next.z - player.z); this.beep = Math.max(0.28, Math.min(2.6, d * 0.11)); if (d < 24) host.sfx("click", Math.max(0.1, 0.5 - d * 0.016)); } }
-    if (this.left > 0 && (this.left -= dt) <= 0) { this.left = 0; const n = this.done; this.close(this.thirsty ? n >= 5 ? 2 : n >= 3 ? 1 : 0 : trekMedal(kind, n, 0)); }
+    if (this.left > 0 && (this.left -= dt) <= 0) { this.left = 0; const n = this.done; this.close(this.thirsty ? n >= 5 ? 2 : n >= 3 ? 1 : 0 : trekMedal(kind, n, 0, this.marks.length)); }
   }
   draw(t: number) {
     for (const m of this.marks) if (m.mesh.visible) {

@@ -1,3 +1,4 @@
+import { chores, type Chore } from "../rules/homeChores";
 import * as THREE from "three";
 import type { Estate } from "../rules/estate";
 import type { FurnitureDef } from "../world/level";
@@ -190,6 +191,12 @@ export class HomeKeeper extends System {
     for (const s of plan.stairs) if (near(s.stand, 0.75)) list.push({ id: `home-stairs-${s.to}`, kind: "door", label: s.to === HOME_LUX || s.to === HOME_LUX_UP ? s.up ? "Subir a la terraza" : "Bajar al ático" : s.to === HOME_MAIN ? "Planta principal" : s.up ? "Subir al segundo piso" : "Bajar al subterráneo", name: s.up ? "Subir" : "Bajar", target: s, run: () => this.changeFloor(s.to) });
     if (near(plan.box, 1)) list.push({ id: "home-box", kind: "quest", label: "Caja de mudanza", name: "Caja", target: plan.box, run: () => this.openHomeBox() });
     if (!this.arranging && home.placed.some((p) => p.floor === floor) && near(plan.box, 1)) list.push({ id: "home-arrange", kind: "quest", label: "Decorar", name: "Decorar", target: plan.box, run: () => this.decorate(true) });
+    if (!this.arranging) {
+      // Una labor a la vez, la del mueble más cercano: así no tapa lo que cada mueble ya hace.
+      const reach = (f: FurnitureDef) => Math.hypot(f.x - player.x, f.z - player.z) - Math.max(f.w, f.d) / 2;
+      const item = this.g.level.furniture.filter((f) => reach(f) < 0.9 && chores.of(f.kind)).sort((a, b) => reach(a) - reach(b))[0], chore = item && chores.of(item.kind);
+      if (chore) list.push({ id: `chore-${chore.id}`, kind: "quest", label: chore.label, name: chore.name, target: item, run: () => this.doChore(chore) });
+    }
     for (const win of plan.windows) if (near(win, 1.15)) list.push({ id: `home-window-${win.id}`, kind: "quest", label: "Cambiar la ventana", name: "Ventana", target: win, run: () => this.askWindow(win.id) });
     if (this.arranging) {
       const gap = (f: FurnitureDef) => { const t = Math.abs(Math.sin(f.rot)) > 0.7; return Math.hypot(Math.max(0, Math.abs(player.x - f.x) - (t ? f.d : f.w) / 2), Math.max(0, Math.abs(player.z - f.z) - (t ? f.w : f.d) / 2)); };
@@ -203,6 +210,14 @@ export class HomeKeeper extends System {
       list.push({ id: "home-arrange-end", kind: "quest", label: "Terminar de decorar", name: "Terminar", target: player, run: () => this.decorate(false) });
     }
     return list;
+  }
+  private doChore(chore: Chore) {
+    const pay = chores.finish(chore.id);
+    this.g.seats.makeGesture(chore.verb); audio.sfx("pickup", 0.7);
+    if (pay) { this.g.coins.add(pay); this.g.marks.emitPopup(`+${pay}`, this.g.player.x, 1.7, this.g.player.z, chore.name, "score"); }
+    this.g.callbacks.onToast(chore.lesson, "good");
+    this.g.shops.jot({ kind: "chore", id: chore.id });
+    this.g.report.emitHud();
   }
   private decorate(on: boolean) {
     this.arranging = on;

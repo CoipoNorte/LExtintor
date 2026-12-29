@@ -148,6 +148,7 @@ export interface IncidentHost {
   ignite: (spawn: SpawnPoint) => void;
   /** Manda a los vecinos a apagar lo que siga ardiendo. */
   help: () => void;
+  tempo?: () => number;
   /** Lo comenta quien esté más cerca del sitio. */
   murmur: (x: number, z: number, text: string) => void;
   smoke: (x: number, z: number, strength: number) => void;
@@ -190,6 +191,8 @@ export class Incidents {
   }
 
   private get pace() { return this.host.sky?.()?.weather.fire ?? 1; }
+  /** Lo que tarda en prender: con más confianza en la zona, menos. */
+  private get tempo() { return this.pace * (this.host.tempo?.() ?? 1); }
   /** Lo que puede pasar ahora: a veces lo propio de la zona; otras, lo que trae el momento. */
   private pool(): readonly Incident[] {
     const now = this.host.sky?.();
@@ -205,7 +208,7 @@ export class Incidents {
     // Lo que ya arde no espera a nadie; lo que está por arder, sí.
     if (!calm && live.stage === "brewing") return;
     // Con aire seco o viento todo corre más; con lluvia, casi nada.
-    live.age += live.def.fire ? dt * this.pace : dt;
+    live.age += live.def.fire ? dt * (live.stage === "brewing" ? this.tempo : this.pace) : dt;
     const { def, x, z } = live;
     if (live.stage === "brewing") {
       const k = live.age / PACE.brew;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { Builder } from "../src/game/render/builder";
-import { BEDS, Expedition, ExpeditionBook, gardenPlot, TREK, TREKS, trekMedal, trekSpots, TREK_SUITS, warmth } from "../src/game/rules/expeditions";
+import { BEDS, Expedition, ExpeditionBook, gardenPlot, TREK, TREKS, trekMedal, trekSize, trekSpots, TREK_SUITS, warmth } from "../src/game/rules/expeditions";
 import { levelColliders, northEdge, southEdge } from "../src/game/world/level";
 import { NavGrid } from "../src/game/world/navgrid";
 import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
@@ -48,5 +48,7 @@ it("sin moverse no hay premio, y el detector avisa según la distancia", () => {
   expect(medals).toEqual([0, 0]);
   expect([warmth(2), warmth(10), warmth(40)]).toEqual(["¡quema!", "tibio", "frío"]);
   expect(trekMedal("gather", 9, 0)).toBe(2);
+  expect([0, 2, 4].map((l) => trekSize("gather", l))).toEqual([7, 12, 16]); expect(trekSize("dig", 0)).toBe(TREK.dig.spots);
+  expect(trekSpots(level, nav, 16)).toHaveLength(16); expect(trekMedal("embers", 4, 40, trekSize("embers", 0))).toBe(3);
   for (const id of Object.values(TREK_SUITS)) expect(findSuit(id)?.rack).toBe("brigada");
 });

@@ -1,3 +1,4 @@
+import { ZONE_LEVELS, zoneLevel } from "../rules/zoneLevel";
 import * as THREE from "three";
 import type { ArcadeId } from "../arcade";
 import type { JobEvent } from "../rules/agenda";
@@ -10,7 +11,7 @@ import { ESTATES, estates } from "../rules/estate";
 import { GAMES_HOSTS } from "../sites/gamesHouse";
 import { MEDALS, TOKENS, amount, findOffer, offersOf, tokensOf } from "../rules/tokens";
 import { MOVIES } from "../arcade/flat";
-import { agenda } from "../rules/agenda";
+import { agenda, ZONE_LABEL } from "../rules/agenda";
 import { audio } from "../audio/audio";
 import { buildPin } from "../actors/pins";
 import { COIN_HOW } from "./constants";
@@ -36,7 +37,9 @@ export class Shops extends System {
   /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
   jot(event: JobEvent) {
     const zone = this.g.reserve.doom ? null : this.g.scenarioId;
+    const level = zone ? zoneLevel(zone) : 0;
     for (const text of estates.note({ zone, ...event })) this.g.callbacks.onToast(text, "good");
+    if (zone && zoneLevel(zone) > level) { const { title, news } = ZONE_LEVELS[zoneLevel(zone)]; this.g.triumph.win({ title: `${ZONE_LABEL[zone]}: ${title.toLowerCase()}`, say: news }); }
     for (const { text, coins } of agenda.note({ zone, ...event })) {
       this.g.coins.add(coins);
       this.g.triumph.win({ title: "¡Encargo del día cumplido!", say: `${text}.`, coins });
