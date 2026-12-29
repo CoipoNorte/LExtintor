@@ -22,24 +22,16 @@ Meta: publicarlo y reunir dinero para la operación de un familiar.
 El juego se ve sobre todo en teléfonos: los menús se diseñan y se miran primero ahí.
 - [ ] Repasar en teléfono vertical y horizontal lo que falta: mochila, agenda, récords, ajustes, tiendas y Mapa de la ciudad tumbado.
 
-## Control táctil: tocar para ir (pedido del 29-12-2026)
-- [ ] Mejorar el modo sin joystick: se toca o se mantiene el dedo en la pantalla y el personaje va solo hasta ahí, rodeando obstáculos.
+## Tutorial guiado (pedido del 29-12-2026)
+- [ ] Añadir a «Primeros pasos» las tiendas y decorar la casa.
 
-## Tutorial guiado de todo (pedido del 29-12-2026)
-El juego es complejo: guiar fuertemente al principio, haciendo cada cosa, no leyéndola.
-- [ ] Moverse (tocar y joystick), hablar e interactuar con vecinos.
-- [ ] Entrar y salir de edificios.
-- [ ] Usar el metro y los buses.
-- [ ] Mapa, mochila, agenda, encargos, tiendas, decorar y demás sistemas.
-
-## Decorar y coleccionar (pedido del 29-12-2026)
-- [ ] Objetos decorativos únicos que regala cada vecino especial.
-- [ ] Más objetos decorativos generales.
-- [ ] Más cosas para coleccionar.
-
-## Personajes y trajes (pedido del 29-12-2026)
-- [ ] Más personajes jugables.
-- [ ] Más trajes geniales.
+## Arquitectura del proyecto (pedido del 29-12-2026)
+Segmentar el proyecto en archivos con una sola responsabilidad, para mantenerlo mejor. Sin cambiar el juego ni las claves de guardado.
+- [ ] Documento `ARQUITECTURA.md`: capas, carpetas, qué puede importar a qué y dónde va cada cosa nueva.
+- [ ] Ordenar `src/game` en carpetas por tema (motor, mundo, personajes, muebles, audio, guardado, interfaz).
+- [ ] Partir `engine.ts` por sistemas (control táctil, curso, diálogos, tiendas, brigada, cuidados, HUD…), de a uno y con pruebas.
+- [ ] Partir `App.tsx` e `index.css` por pantallas.
+- [ ] Prueba que vigile las reglas: sin ciclos nuevos y sin archivos gigantes.
 
 ## Difusión
 - [ ] Botón discreto de «Apoyar» en la portada y al terminar una partida. Falta que se decida el medio de pago y qué se cuenta.

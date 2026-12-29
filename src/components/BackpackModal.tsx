@@ -7,6 +7,7 @@ import { CATCHES, loadCatches } from "@/game/catch";
 import { CoinBag } from "@/game/casino";
 import { BIRD_KINDS, BUG_KINDS } from "@/game/fieldLines";
 import { loadField } from "@/game/fieldSave";
+import { FriendBook, FRIENDS, TALKS } from "@/game/friends";
 import { STATUES } from "@/game/haloStatues";
 import { BAG_ROOM } from "@/game/larder";
 import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } from "@/game/tokens";
@@ -38,7 +39,7 @@ export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud
   const [tab, setTab] = useState<Pocket>("bag");
   const [all, setAll] = useState(false);
   // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
-  const saved = useMemo(() => ({ purse: Purse.load(), coins: CoinBag.load().left, trail: loadTrail(), field: loadField(), catches: loadCatches(), guides: [...learnt()] as GuideId[] }), []);
+  const saved = useMemo(() => ({ purse: Purse.load(), coins: CoinBag.load().left, trail: loadTrail(), field: loadField(), catches: loadCatches(), guides: [...learnt()] as GuideId[], friends: new FriendBook() }), []);
   const { purse, trail, field, catches } = saved;
   const items = bagItems(hud);
   const held = new Map(hud.tokens.map(({ id, count }) => [id, count]));
@@ -94,6 +95,8 @@ export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud
       )}
       {tab === "album" && (
         <div className="space-y-2">
+          <Album tone="#d9577a" title="Recuerdos de amistad" total={FRIENDS.length} found={saved.friends.keepsakes.map((f) => f.keepsake)} hint="Conversa con un vecino especial en tres días distintos y te regalará algo único." />
+          <details className="bag-friends"><summary>¿A quién visitar?</summary><ul>{FRIENDS.map(({ name, where }) => <li key={name}><b>{name}</b><small>{where}</small><i aria-label={`${saved.friends.of(name)} de ${TALKS} charlas`}>{"♥".repeat(saved.friends.of(name))}{"♡".repeat(TALKS - saved.friends.of(name))}</i></li>)}</ul></details>
           <Album tone="#ed6a36" title="Guías de prevención" total={Object.keys(GUIDES).length} found={saved.guides.map((id) => GUIDES[id].title)} hint="La gente que pasea por cada mapa sabe qué hacer. Pregúntale." />
           <Album tone="#5fa3cf" title="Aves fotografiadas" total={BIRD_KINDS.length} found={[...field.birds].map((i) => BIRD_KINDS[i].name)} hint="Pídele a Lola o a Anya salir a hacer fotos." />
           <Album tone="#5f9a5a" title="Bichitos curados" total={BUG_KINDS.length} found={[...field.bugs].map((i) => BUG_KINDS[i].name)} hint="Caléndula necesita ayuda con los heridos." />

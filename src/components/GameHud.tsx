@@ -37,7 +37,10 @@ interface GameHudProps {
   onDialogueAdvance: () => void;
   onDialogueChoose: (id: string) => void;
   activity: ActivityControls;
+  /** Curso «Primeros pasos». */
+  lesson: LessonControls;
 }
+export interface LessonControls { tap: boolean; onMode: (tap: boolean) => void; onLead: () => void; onStop: () => void }
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -141,6 +144,29 @@ function GoalCard({ goal }: { goal: Goal }) {
   );
 }
 
+/** Paso del curso: qué hacer ahora, con ayuda para llegar. Se queda a la vista hasta que se hace. */
+function LessonCard({ step, isTouch, controls }: { step: NonNullable<HudState["lesson"]>; isTouch: boolean; controls: LessonControls }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <section className="lesson-card" aria-label="Primeros pasos">
+      <header><i>{step.n} de {step.total}</i><b>{step.title}</b>{!asking && <button type="button" onClick={() => setAsking(true)}>Saltar</button>}</header>
+      <div className="lesson-bar" aria-hidden="true"><span style={{ width: `${((step.n - 1) / step.total) * 100}%` }} /></div>
+      <p>{asking ? "¿Dejar el curso? Se retoma en Pausa, Ayuda." : step.text}</p>
+      {asking ? (
+        <footer><button type="button" className="is-main" onClick={() => setAsking(false)}>Seguir</button><button type="button" onClick={controls.onStop}>Dejarlo</button></footer>
+      ) : (
+        <footer>
+          {step.id === "walk" && isTouch && <>
+            <button type="button" aria-pressed={controls.tap} onClick={() => controls.onMode(true)}>Tocar el suelo</button>
+            <button type="button" aria-pressed={!controls.tap} onClick={() => controls.onMode(false)}>Joystick</button>
+          </>}
+          {step.lead && <button type="button" className="is-main" onClick={controls.onLead}>Llévame</button>}
+        </footer>
+      )}
+    </section>
+  );
+}
+
 /** Una frase corta con lo siguiente que hay que hacer. */
 export function objective(hud: HudState): string | null {
   const { tutorial, scenario } = hud;
@@ -184,7 +210,7 @@ const pinned = ({ x, y }: { x: number; y: number }) => ({
 
 export default function GameHud({
   hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, onOpenBag, fullscreenSupported, isFullscreen, onToggleFullscreen,
-  debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity,
+  debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity, lesson,
 }: GameHudProps) {
   const goalText = objective(hud);
   const goalInfo = goalOf(hud);
@@ -224,12 +250,12 @@ export default function GameHud({
         </button>
       )}
       {scenario && !scenario.duel && (level?.landmarks || level?.zoned) && (
-        <button type="button" className="hud-btn" onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
+        <button type="button" className={cn("hud-btn", ["map"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
       )}
       {scenario && !scenario.duel && (
-        <button type="button" className="hud-btn" onClick={onOpenBag} aria-label="Abrir mochila" title="Abrir mochila (I)"><BackpackIcon className="h-3.5 w-3.5" /></button>
+        <button type="button" className={cn("hud-btn", ["bag", "photo"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onOpenBag} aria-label="Abrir mochila" title="Abrir mochila (I)"><BackpackIcon className="h-3.5 w-3.5" /></button>
       )}
-      <button type="button" className="hud-btn" onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
+      <button type="button" className={cn("hud-btn", ["agenda"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
     </div>
   );
 
@@ -263,9 +289,10 @@ export default function GameHud({
           </div>
         )}
         <div className="hud-line" aria-live="polite">
-          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
+          {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : hud.lesson ? null : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
             : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>{goalInfo?.total !== undefined && <span className="goal-count">{goalInfo.done}/{goalInfo.total}</span>}</button> : null}
         </div>
+        {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
       </div>
 
       {(scenario || loose) && <div className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}

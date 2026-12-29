@@ -1,3 +1,4 @@
+import { firstSteps } from "@/game/firstSteps";
 import { readAloud } from "@/game/readAloud";
 import { chapter, reach } from "@/game/story";
 import { saveClock } from "@/game/dayLight";
@@ -96,7 +97,7 @@ const DEFAULT_HUD: HudState = {
   lolaLeft: 0,
   picnics: [],
   goal: null,
-  goalName: null,
+  goalName: null, lesson: null,
   playerFacing: 0,
   viewFacing: 0,
   people: [],
@@ -764,6 +765,7 @@ export default function App() {
     if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
     setMapOpen(sheet);
+    engineRef.current?.lessonDone(sheet);
   }, [screen]);
   const openMap = useCallback(() => openSheet("map"), [openSheet]);
   const openBag = useCallback(() => openSheet("bag"), [openSheet]);
@@ -1044,6 +1046,12 @@ export default function App() {
               onPause={pauseGame}
               onOpenMap={openMap}
               onOpenBag={openBag}
+              lesson={{
+                tap: controls.joystickMode === "tap",
+                onMode: (tap) => setControls((old) => ({ ...old, joystick: true, joystickMode: tap ? "tap" : "free" })),
+                onLead: () => engineRef.current?.leadLesson(),
+                onStop: () => { firstSteps.stop(); addToast("Curso guardado. Está en Pausa, Ayuda.", "info"); },
+              }}
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => void toggleFullscreen()}
@@ -1125,7 +1133,7 @@ export default function App() {
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               onHelp={() => setHelpOpen(true)}
-              onAgenda={() => setAgendaOpen(true)}
+              onAgenda={() => { setAgendaOpen(true); engineRef.current?.lessonDone("agenda"); }}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
               onMap={openMap}
               saveStatus={saveStatus}
@@ -1246,7 +1254,7 @@ export default function App() {
           {heroOpen && (
             <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={() => setHeroOpen(false)} />
           )}
-          {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onClose={() => setHelpOpen(false)} />}
+          {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onSteps={hud.scenario ? () => { firstSteps.restart(); setHelpOpen(false); resumeGame(); } : undefined} onClose={() => setHelpOpen(false)} />}
 
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 

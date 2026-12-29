@@ -1,11 +1,12 @@
 import { HEADS, wardrobe, type Bottle, type Dress } from "./wardrobe";
-import { MERKEN_LOOK } from "./sites/downtownCast";
+import { DOWNTOWN_FOLK, DOWNTOWN_HOST, MERKEN_LOOK } from "./sites/downtownCast";
 import { MAREJADA_LOOK } from "./sites/beachCast";
 import { NEVADA_LOOK } from "./sites/damCast";
 import { NEBULA_LOOK } from "./sites/labCast";
 import * as THREE from "three";
 import { EXTINGUISHER_VISUALS, type ExtinguisherType } from "./extinguishers";
 import { FELIPE, FUTURE_CAST } from "./futureCast";
+import { suitFlair } from "./suitFlair";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitCostume } from "./npc";
 import { BUU_FLORAL, BUU_LOOK, BUU_SHEET, CLASSIC, FLORA_GARDEN, FLORA_LOOK, CREW_LOOKS, FOX_LOOKS, type RabbitLook } from "./rabbitCast";
 import { PEPINO_LOOK } from "./sites/kitchenOutskirts";
@@ -19,10 +20,10 @@ import { animateRat, createOutline, createRat, geo, Kit, spin, paintBottle, type
  * Personajes jugables. Los tres primeros son pelajes de Momo; los demás son
  * personajes distintos, con su modelo, sus andares y su propio final.
  */
-export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "felipe-taller" | "chispin"
+export type HeroId = MouseColorId | "scientist" | "scientist-fire" | "fox" | "fox-casual" | "buu" | "buu-plumas" | "buu-floral" | "wood" | "flora" | "flora-garden" | "chispita" | "canela" | "tronco" | "chispita-campo" | "totora" | "canela-huerto" | "pepino" | "tronco-campo" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "felipe-taller" | "chispin" | "copihue" | "bidon" | "anya" | "rauli"
   | "fox-clasico" | "scientist-clasico" | "flora-clasico" | "canela-clasico" | "totora-clasico" | "pepino-clasico" | "tronco-clasico";
 /** Personaje, sin contar la ropa. Los trajes se ganan con su dueño. */
-export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "chispin";
+export type WhoId = "momo" | "scientist" | "fox" | "buu" | "flora" | "chispita" | "canela" | "tronco" | "totora" | "pepino" | "cometa" | "merken" | "nebula" | "marejada" | "nevada" | "pehuen" | "felipe" | "chispin" | "copihue" | "bidon" | "anya" | "rauli";
 /** El protagonista mide como sus vecinos: un metro escaso, orejas incluidas. */
 export const HERO_SCALE = 1;
 /** En retratos, cinemáticas y escenas de cerca, con su propio encuadre. */
@@ -166,6 +167,17 @@ HEROES.push({
   id: "chispin", who: "chispin", outfit: "Peto de campanero", kind: "fox", name: "Chispín", title: "Aprendiz de todo lo bueno",
   about: "Casco, careta, guantes, delantal, botas y merienda. Nunca se deja la merienda.", unlock: "Completa los cinco cuidados alrededor de la Fundidora y habla con Tenaza.", from: { map: "Fundidora", how: "Al completar los cinco cuidados del Barrio Yunque." },
   treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "¡La sexta cosa de la lista!" }, color: "#e8a04a",
+});
+// Vecinos que se suman por amistad: ver `friends.ts`.
+for (const [id, name, outfit, title, about, need, color, sub] of [
+  ["copihue", "Copihue", "Abrigo rojo", "Administradora del centro", "Vizcacha que revisa puertas con una regla. Si no cabe una camilla, se mueve la maceta.", 3, "#b5414f", "La midió. Cabe por la puerta."],
+  ["bidon", "Bidón", "Overol de estación", "Encargado de la bencinera", "Perro de costumbres: motor apagado, teléfono guardado y siesta a las tres.", 8, "#3f7f9e", "Sin plomo. Con chispas de chocolate, de las buenas."],
+  ["anya", "Anya", "Chaleco campero", "Líder campista", "Zorra chilla que conoce el bosque de memoria. Apaga la fogata tres veces antes de dormir.", 12, "#4f7f5e", "La compartió con todo el campamento. Quedó el palito."],
+  ["rauli", "Capitana Raulí", "Uniforme de la 19", "Capitana de la Compañía 19", "Saluda al miedo, le abrocha el cinturón y sale igual. Voz de sirena, corazón de sopa.", 16, "#c9473a", "¡VOLUNTARIOS, A FORMAR! Hay para todos."],
+] as const) HEROES.push({
+  id, who: id, outfit, kind: "fox", name, title, about, color, unlock: `Junta ${need} recuerdos de amistad: conversa con los vecinos especiales en días distintos.`,
+  from: { map: "Todos los mapas", how: `Al juntar ${need} recuerdos de amistad.` },
+  treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: sub },
 });
 
 HEROES.push({ ...suit("cream", { id: "degu", outfit: "Pelaje de degú", title: "Vigía de la colonia", about: "Café, de ojos grandes y siempre atento. Ha conocido a toda la fauna de Chile, y se le nota." }),
@@ -358,7 +370,14 @@ let dressed: Dress | null = null;
 /** Con la ropa del armario; con `null`, tal cual es (retratos del menú). */
 export function createHero(mobile: boolean, id: HeroId, dress: Dress | null = wardrobe.dress): HeroRig {
   dressed = dress;
-  try { return makeHero(mobile, id); } finally { dressed = null; }
+  try {
+    const rig = makeHero(mobile, id), shape = dress?.suit ? suitFlair(dress.suit) : null;
+    if (!shape) return rig;
+    const paint = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide }), flair = new THREE.Mesh(shape, paint);
+    flair.castShadow = !mobile;
+    rig.body.add(flair);
+    return { ...rig, dispose: () => { rig.dispose(); shape.dispose(); paint.dispose(); } };
+  } finally { dressed = null; }
 }
 function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "fox-clasico") return createCritterHero(mobile, id, { ...FOX_LOOKS.nickolai, ...CLASSIC.fox }, "overol");
@@ -389,6 +408,10 @@ function makeHero(mobile: boolean, id: HeroId): HeroRig {
   if (id === "cometa") return createCritterHero(mobile, id, COMETA_LOOK);
   if (id === "felipe") return createCritterHero(mobile, id, FELIPE.look);
   if (id === "felipe-taller") return createCritterHero(mobile, id, { ...FELIPE.look, outfit: "jumpsuit", cloth: "#c9573f", trim: "#f0c419", gear: ["badge"], head: "cap", headColor: "#3f4a5a" });
+  if (id === "copihue") return createCritterHero(mobile, id, DOWNTOWN_HOST.look);
+  if (id === "bidon") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "perro-gasolinera")!.look);
+  if (id === "anya") return createCritterHero(mobile, id, FOX_LOOKS.anya);
+  if (id === "rauli") return createCritterHero(mobile, id, DOWNTOWN_FOLK.find((f) => f.name === "Capitana Raulí")!.look, "overol");
   if (id === "chispin") return createCritterHero(mobile, id, CHISPIN_LOOK);
   if (id === "tronco") return createCritterHero(mobile, id, FUTURE_CAST.find((c) => c.id === "castor-sistemas")!.look);
   if (id === "flora") return createCritterHero(mobile, id, FLORA_LOOK);

@@ -1,3 +1,4 @@
+import { FRIENDS, keepsakeId } from "./friends";
 import type { FurnitureKind } from "./level";
 import type { TokenId } from "./tokens";
 
@@ -113,6 +114,23 @@ export const DECOR: readonly Decor[] = [
   goods("Tía Rayuela", "pantalla-rayuela", "bigscreen", "Pantalla grande", 40, [2.8, 0.3, 1.8], 0),
   goods("Don Dominó", "mesa-domino", "longtable", "Mesa de dominó", 24, [2.4, 1, 0.75], 0),
   goods("Don Dominó", "copas-domino", "trophies", "Copas prestadas", 18, [1.15, 0.45, 1.05], 0),
+  // Adornos con gracia.
+  goods("Tía Rayuela", "lava", "trinket", "Lámpara de lava", 24, [0.45, 0.45, 1.05], 0),
+  goods("Marcapáginas", "globo", "trinket", "Globo terráqueo", 20, [0.7, 0.7, 1.2], 1),
+  goods("Don Dominó", "tocadiscos", "trinket", "Tocadiscos", 28, [0.8, 0.6, 0.8], 2),
+  goods("Coral", "pecera", "trinket", "Pecera con tres peces", 30, [0.9, 0.5, 1.05], 3),
+  goods("Pétalo", "cactus", "trinket", "Cactus con flor", 12, [0.65, 0.5, 1.1], 4),
+  goods("Percala", "reloj-pie", "trinket", "Reloj de pie", 32, [0.55, 0.4, 1.75], 5),
+  goods("Cromo", "semaforo", "trinket", "Semáforo jubilado", 26, [0.5, 0.5, 1.7], 6),
+  goods("Pancho Tuercas", "robot", "trinket", "Robot de lata", 28, [0.75, 0.45, 1.25], 7),
+  goods("Hilacha", "pudu", "trinket", "Pudú de peluche", 22, [0.7, 0.7, 1.1], 8),
+  goods("Tía Rayuela", "neon-patita", "trinket", "Letrero de patita", 36, [0.95, 0.35, 1.6], 9),
+  goods("Orégano", "cajas-pizza", "trinket", "Torre de cajas de pizza", 10, [0.65, 0.65, 0.7], 10),
+  goods("Coral", "velero", "trinket", "Velero de repisa", 26, [0.9, 0.45, 1.45], 11),
+  goods("Cabo Pellín", "letrero-salida", "trinket", "Letrero de salida", 16, [0.9, 0.45, 1.35], 12),
+  goods("Doña Melisa", "fuente", "trinket", "Fuente que calma", 30, [0.8, 0.8, 1.05], 13),
+  // Recuerdos de amistad: cada vecino especial regala el suyo, y no hay otro igual.
+  ...FRIENDS.map((f, i) => goods(f.name, keepsakeId(f.name), "keepsake", f.keepsake, 0, [0.7, 0.6, 1.15], i)),
   // Recuerdos de la brigada: no se venden, se ganan con la última misión de cada zona.
   goods("Brigada", "premio-forest", "campmap", "Mapa de la brigada forestal", 0, [1.4, 0.5, 1.5], 0),
   goods("Brigada", "premio-gasolinera", "extrack", "Extintores de colección", 0, [1.8, 0.6, 1.6], 0),
@@ -142,7 +160,7 @@ export const PAPERS: readonly Paper[] = [
 ];
 export const findPaper = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 /** Lo que vende cada quien para la casa: con su emblema o con monedas. */
-export const soldBy = <T extends { token?: TokenId; seller?: string }>(list: readonly T[], mine: readonly TokenId[], name: string) => list.filter((d) => d.token ? mine.includes(d.token) : d.seller === name);
+export const soldBy = <T extends { token?: TokenId; seller?: string; price: number }>(list: readonly T[], mine: readonly TokenId[], name: string) => list.filter((d) => d.token ? mine.includes(d.token) : d.seller === name && d.price > 0);
 
 export const WINDOW_STYLES = ["Clásica", "Cortinas rojas", "Cortinas verdes", "Redonda", "Con flores", "Postigos cerrados"] as const;
 

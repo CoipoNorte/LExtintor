@@ -13,6 +13,8 @@ export class TapWalk<T = unknown> {
   goal: Spot | null = null;
   /** Lo que se quería tocar, para hacerlo al llegar. */
   aim: T | null = null;
+  /** Lo último que se pidió, por si hay que buscar otra ruta. */
+  last: { goal: Spot; aim: T | null } | null = null;
   private path: Spot[] = [];
   private k = 0;
   private still = 0;
@@ -23,7 +25,7 @@ export class TapWalk<T = unknown> {
   go(from: Spot, to: Spot, aim: T | null = null): boolean {
     const path = this.route(from, to);
     if (!path?.length) { this.stop(); return false; }
-    this.path = path; this.k = 0; this.goal = path[path.length - 1]; this.aim = aim; this.still = 0; this.best = Infinity;
+    this.path = path; this.k = 0; this.goal = path[path.length - 1]; this.aim = aim; this.still = 0; this.best = Infinity; this.last = { goal: this.goal, aim };
     return true;
   }
   stop() { this.goal = null; this.aim = null; this.path = []; }

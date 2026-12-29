@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createHero, type HeroRig } from "../hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../npc";
 import { BASE_LOOK, COATS, type RabbitLook } from "../rabbitCast";
+import { firstSteps } from "../firstSteps";
 import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
 
 /** La línea circular: se sale del Forestal y se vuelve al Forestal. */
@@ -100,12 +101,16 @@ export class MetroRide extends Arcade {
   private stripe: THREE.MeshLambertMaterial;
   private dressed = -1;
   private sent = false;
+  /** Primer viaje: se guía paso a paso desde el andén hasta la calle. */
+  private readonly learning = firstSteps.pending("metro");
+  private from = 0;
   private cast: Rider[];
 
   constructor(host: ArcadeHost) {
     super(host, "#2a2c34", [22, 60]);
     this.frame = { v: 40, h: 50 };
     this.line = new MetroLine(STATIONS[host.subject ?? 0]?.id ?? "forest");
+    this.from = this.line.at;
     const { builder: b } = host;
     this.canvas.width = 1024; this.canvas.height = 160;
     this.sign = this.keep(new THREE.CanvasTexture(this.canvas)); this.sign.colorSpace = THREE.SRGBColorSpace;
@@ -239,6 +244,14 @@ export class MetroRide extends Arcade {
     this.rule.needsUpdate = true;
   }
 
+  /** Qué hacer ahora mismo, en el primer viaje. */
+  private lesson(): string {
+    const { line, within } = this, away = line.at !== this.from;
+    if (within) return line.phase === "ride" ? `Vas a ${STATIONS[line.next].name}. Espera a que abran las puertas.` : away ? `¿Te bajas en ${this.here.name}? Usa el botón, o sigue a la próxima.` : "¡Ya estás dentro! El tren sale enseguida.";
+    if (away) return "¡Llegaste! Toca «Salir a la calle» y sube la escalera.";
+    return line.phase === "doors" ? "Puertas abiertas: ¡sube al tren!" : "Espera aquí. El tren ya viene.";
+  }
+
   // ------------------------------------------------------------- mandos
   tap() { this.queued = true; }
   /** Lo que hay a mano, de lo más cercano a lo más lejano. */
@@ -250,6 +263,11 @@ export class MetroRide extends Arcade {
       return [{ id: "stand", label: "Ponerse de pie", d: 0, run: () => this.stand() }, ...beside && Math.abs(beside.x - me.x) < 3 ? [{ id: "talk", label: `Hablar con ${beside.rider.name}`, d: 1, run: () => this.talk(beside) }] : []];
     }
     const list: Array<{ id: string; label: string; d: number; run: () => void }> = [];
+    // Con las puertas abiertas, un botón basta para subir o bajar.
+    if (line.phase === "doors" && line.left > 1.6) {
+      const riding = this.within, leaving = riding && line.hops > 0;
+      if (!riding || leaving) list.push({ id: "door", label: riding ? `Bajar en ${this.here.name}` : "Subir al tren", d: -1, run: () => { me.path = riding ? [[0, -1.5], [0, 1.2]] : [[0, 1.2], [0, -1.5]]; this.host.sfx("click", 0.4); } });
+    }
     const add = (id: string, label: string, x: number, z: number, reach: number, run: () => void) => { const d = Math.hypot(me.x - x, me.z - z); if (d < reach) list.push({ id, label, d, run }); };
     if (this.within) {
       for (const [i, x] of SEATS.entries()) if (!this.riders.some((r) => !r.going && r.seat === i)) add("sit", "Sentarse", x, CAR.far + 0.75, 1.15, () => this.sit(x, CAR.far + 0.5, "car"));
@@ -284,7 +302,7 @@ export class MetroRide extends Arcade {
   protected action() { return this.near()[0]?.label ?? null; }
   hud() {
     const rest = this.near().slice(1, 3);
-    return { ...super.hud(), stick: true, action: this.action(), leave: this.within || this.sent ? null : "Volver a la calle", extras: rest.length ? rest.map(({ id, label }) => ({ id, label })) : null };
+    return { ...super.hud(), stick: true, action: this.action(), leave: this.within || this.sent ? null : this.line.at !== this.from ? "Salir a la calle" : "Volver a la calle", extras: rest.length ? rest.map(({ id, label }) => ({ id, label })) : null };
   }
   protected stats() {
     const { line } = this, time = `${Math.max(0, Math.ceil(line.left))} s`;
@@ -305,7 +323,7 @@ export class MetroRide extends Arcade {
     else if (event === "stop") { host.bell(); host.sfx("thud", 0.4); this.tell("Altavoz", `Estación ${this.here.name}. ${this.here.hello}`); this.exchange(); }
     else if (event === "depart") { host.nature("gust", 0.5); this.told = false; this.tell("Altavoz", `Cierre de puertas. Próxima estación: ${STATIONS[line.next].name}.`); }
     if (line.phase === "ride" && !this.told && line.left < 3.2) { this.told = true; this.tell("Altavoz", `Llegamos a ${STATIONS[line.next].name}. Las puertas abren por este lado.`); }
-    if (this.time > 9) this.hint = null;
+    this.hint = this.learning ? this.lesson() : this.time > 9 ? null : this.hint;
     this.drawRule();
     if ((this.queued || this.input.pressed && !this.input.at) && this.time > 0.4) this.near()[0]?.run();
     this.queued = false;

@@ -1565,3 +1565,32 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
   .pause-menu .nav-card { min-height: 78px; padding: 8px 2px 6px; }
   .pause-menu .nav-card b { font-size: 13px; }
 }
+
+/* --- Primeros pasos: la tarjeta del curso --- */
+.lesson-card { pointer-events: auto; width: min(290px, 74vw); padding: 9px 12px 10px; border-radius: 6px 18px 18px 18px; background: #fffaf0; color: var(--color-ink); box-shadow: var(--shade); }
+.lesson-card header { display: flex; align-items: baseline; gap: 8px; }
+.lesson-card header i { flex: none; font-size: 12px; font-style: normal; font-weight: 700; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+.lesson-card header b { font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1.1; color: #a33d17; }
+.lesson-bar { height: 5px; margin: 7px 0; border-radius: 3px; background: rgba(58, 44, 33, 0.12); overflow: hidden; }
+.lesson-bar span { display: block; height: 100%; border-radius: 3px; background: #5d9b4c; }
+.lesson-card p { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.lesson-card footer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lesson-card footer button { min-height: 40px; padding: 0 13px; border-radius: 999px; background: rgba(58, 44, 33, 0.09); font-size: 14px; font-weight: 700; cursor: pointer; }
+.lesson-card footer button[aria-pressed="true"] { background: #ffd27a; }
+.lesson-card footer .is-main { background: var(--color-fire); color: #fffaf0; }
+.lesson-card footer:empty { display: none; }
+.lesson-card header button { align-self: center; flex: none; margin: -8px -8px -8px auto; padding: 12px 10px; font-size: 13px; font-weight: 700; color: var(--color-ink-soft); cursor: pointer; }
+.steps-start { display: block; width: 100%; margin-bottom: 10px; padding: 13px 16px; border-radius: 20px; background: var(--color-fire); color: #fffaf0; text-align: left; cursor: pointer; }
+.steps-start b { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 800; }
+.steps-start small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; }
+@media (max-height: 480px) { .lesson-card { padding: 7px 11px 8px; } .lesson-card p { font-size: 13px; } .lesson-bar { margin: 5px 0; } .lesson-card footer { margin-top: 6px; } .lesson-card footer button { min-height: 36px; } }
+.hud-btn.is-lit { background: #ffd27a; color: var(--color-ink); opacity: 1; animation: litUp 1.1s ease-in-out infinite; }
+@keyframes litUp { 50% { box-shadow: 0 0 0 9px rgba(255, 210, 122, 0.35); transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .hud-btn.is-lit { animation: none; } }
+
+/* Mochila: a quién visitar para juntar recuerdos de amistad. */
+.bag-friends { border-radius: 16px; background: rgb(255 255 255 / 0.6); padding: 4px 14px; }
+.bag-friends summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.bag-friends li { display: grid; grid-template-columns: 1fr auto; padding: 7px 0; border-top: 1px solid rgb(58 44 33 / 0.1); }
+.bag-friends small { grid-row: 2; font-size: 13px; }
+.bag-friends i { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; color: #d9577a; letter-spacing: 2px; }

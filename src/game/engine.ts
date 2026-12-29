@@ -122,6 +122,8 @@ import { BRIGADE, BrigadeBook, brigadeSpot, GEAR, type GearId } from "./brigade"
 import { BUS_STOPS, hasBus, readWays, wayGoals, wayName, type WayTo } from "./sites/wayfinding";
 import { ARRIVAL, type Beat, BRIEFING, CAPTAIN, DEBRIEF, reach, STATION } from "./story";
 import { TapWalk } from "./tapWalk";
+import { FRIEND_GIFTS, FriendBook, keepsakeId, TALKS } from "./friends";
+import { ALL_COINS, firstSteps, STEP_COINS, STEPS, type Step, type StepId } from "./firstSteps";
 import { Ladder, tallyOf } from "./arcade/ladder";
 import { type Sitter, sittersOf } from "./sites/sitters";
 import { HOME_GUEST_SPOT, HOME_PLANS, homeGuest, turned } from "./homeLevel";
@@ -394,6 +396,8 @@ export interface HudState {
   people: KeyFolk[];
   /** Señal puesta por quien juega en el mapa, y el camino hasta ella. */
   waypoint: Waypoint | null;
+  /** Paso del curso «Primeros pasos», si está en marcha. */
+  lesson: { id: StepId; n: number; total: number; title: string; text: string; /** Hay a dónde llevar. */ lead: boolean } | null;
   /** Emblemas ganados. */
   tokens: Array<{ id: TokenId; count: number }>;
   /** Monedas del casino; null donde no pintan nada. */
@@ -1299,13 +1303,12 @@ export class GameEngine {
       }
     }, { signal: this.pinchAbort.signal });
     // Tocar el suelo camina hasta ahí; con el dedo apoyado, se va detrás.
-    canvas.addEventListener("pointerdown", (e) => { this.tapDown = e.isPrimary && e.button === 0 && this.tapReady ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() } : null; }, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointerdown", (e) => { this.tapDown = e.isPrimary && e.button === 0 && this.tapReady ? { id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, at: performance.now() } : null; }, { signal: this.pinchAbort.signal });
     canvas.addEventListener("pointermove", (e) => {
-      const from = this.tapDown, at = performance.now();
-      if (!from || from.id !== e.pointerId || this.chasing || !this.tapReady || at - from.at < 260 || at - this.tapAgain < 220) return;
-      this.tapAgain = at;
-      this.tapTo(e.clientX, e.clientY, true);
+      const from = this.tapDown;
+      if (from?.id === e.pointerId) { from.cx = e.clientX; from.cy = e.clientY; }
     }, { signal: this.pinchAbort.signal });
+    canvas.addEventListener("pointercancel", (e) => { if (this.tapDown?.id === e.pointerId) this.tapDown = null; }, { signal: this.pinchAbort.signal });
     canvas.addEventListener("pointerup", (e) => {
       const from = this.tapDown;
       this.tapDown = null;
@@ -4836,6 +4839,87 @@ export class GameEngine {
       end: (kind, medal, text) => this.endTrek(kind, medal, text),
     });
   }
+  // ------------------------------------------------------- primeros pasos
+  private lessonWait = 0;
+  private lessonWalked = 0;
+  private lessonWay = "";
+  /** Se puede atender al curso: en un mapa abierto y sin emergencias. */
+  private get lessonOpen() { return !!this.scenarioId && this.phase === "playing" && !this.demo && !this.duel && !this.drill && !this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0 && !this.flight && !this.arcade && !this.trek?.kind && !this.intro && !this.lounge?.held; }
+  private get lesson(): Step | null { return this.lessonOpen ? firstSteps.current((id) => this.lessonFits(id)) : null; }
+  private lessonFits(id: StepId): boolean {
+    const outside = this.place === this.home && !this.level.wing;
+    if (id === "enter") return !outside || this.lessonDoors().length > 0;
+    if (id === "use" || id === "leave") return !outside;
+    if (id === "task") return outside && !!this.care && this.keyFolk().some((n) => n.role === "mission" || n.role === "active");
+    if (id === "metro") return outside && !!gateFront(this.scenarioId!);
+    if (id === "bus") return outside && !!this.lessonStop();
+    return true;
+  }
+  private lessonStop() { return this.scenarioId ? wayGoals(this.scenarioId).find((g) => g.to === "bus") ?? null : null; }
+  /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
+  private lessonDoors(): Array<{ x: number; z: number }> {
+    const doors = this.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")), cabin = doors.length ? null : this.place === "camp" ? this.cabinDoor() : null;
+    return cabin ? [cabin] : doors;
+  }
+  private lessonGoal(step: Step): { x: number; z: number } | null {
+    const { player } = this, closest = <T extends { x: number; z: number }>(list: readonly T[]) => list.reduce<T | null>((best, o) => !best || Math.hypot(o.x - player.x, o.z - player.z) < Math.hypot(best.x - player.x, best.z - player.z) ? o : best, null);
+    switch (step.id) {
+      case "talk": return closest(this.npcs.filter((n) => n.state !== "panic" && !/Campista|^Bombero/.test(n.name)));
+      case "enter": return closest(this.lessonDoors());
+      case "leave": return this.place === "site" ? closest(this.passages()) : this.cabinDoor();
+      case "task": return closest(this.keyFolk().filter((n) => n.role === "mission"));
+      case "metro": return gateFront(this.scenarioId!);
+      case "bus": return this.lessonStop();
+      default: return null;
+    }
+  }
+  private lessonHud(): HudState["lesson"] {
+    const step = this.lesson;
+    return step && { id: step.id, n: STEPS.indexOf(step) + 1, total: STEPS.length, title: step.title, text: step.how(keyNames()), lead: !!this.lessonGoal(step) };
+  }
+  /** Algo del curso se hizo, le tocara o no. */
+  lessonDone(id: StepId) {
+    if (!this.scenarioId || !firstSteps.finish(id)) return;
+    const step = STEPS.find((s) => s.id === id)!;
+    if (this.waypoint && this.waypoint.name === this.lessonWay) this.waypoint = null;
+    this.lessonWait = 0;
+    this.coins.add(STEP_COINS);
+    audio.sfx("pickup", 0.8);
+    this.callbacks.onToast(`${step.done} +${STEP_COINS} monedas.`, "good");
+    if (firstSteps.complete) {
+      this.coins.add(ALL_COINS);
+      if (!wardrobe.owned.has("egresado")) { wardrobe.gain("egresado"); this.redress(); }
+      this.burstConfetti(this.player.x, 1.2, this.player.z, 50);
+      this.callbacks.onToast(`¡Primeros pasos completos! +${ALL_COINS} monedas y un traje. Lo demás se aprende curioseando.`, "good");
+    }
+    this.emitHud();
+  }
+  /** Lleva andando hasta lo que pide el paso, y lo hace al llegar. */
+  leadLesson() {
+    const step = this.lesson, goal = step && this.lessonGoal(step);
+    if (!goal || !step) return;
+    this.tapWho = step.id === "talk" || step.id === "task" ? this.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null : null;
+    this.tapNear(goal, step.id === "metro" || step.id === "bus" ? 0 : 0.95);
+  }
+  private updateLesson(dt: number) {
+    if (!firstSteps.on) return;
+    if (this.lessonOpen && !this.inDialogue) this.lessonWalked += Math.hypot(this.player.vx, this.player.vz) * dt;
+    if ((this.lessonWait -= dt) > 0) return;
+    this.lessonWait = 0.5;
+    const step = this.lesson;
+    if (!step) return;
+    const outside = this.place === this.home && !this.level.wing;
+    if (step.id === "walk" && this.lessonWalked > 5) return this.lessonDone("walk");
+    if (step.id === "enter" && !outside) return this.lessonDone("enter");
+    if (step.id === "leave" && outside) return this.lessonDone("leave");
+    if (step.id === "task" && this.care?.task) return this.lessonDone("task");
+    // La flecha del paso cede ante la que haya puesto quien juega.
+    const goal = this.lessonGoal(step), mine = !this.waypoint || this.waypoint.name === this.lessonWay;
+    if (goal && mine && Math.hypot(goal.x - this.player.x, goal.z - this.player.z) > 3.2 && (!this.waypoint || Math.hypot(goal.x - this.waypoint.x, goal.z - this.waypoint.z) > 1.5)) {
+      this.lessonWay = step.title;
+      this.setWaypoint({ name: step.title, x: goal.x, z: goal.z });
+    }
+  }
   // ------------------------------------------------------------ guía sutil
   private nudge: Nudge | null = null;
   /** Pistas a quien se atasca. */
@@ -5414,7 +5498,28 @@ export class GameEngine {
     }
     return best;
   }
-  private talkTo(npc: GameNpc) { if (this.scenarioId) this.talkToScenarioRabbit(npc); else this.talkToRescued(npc); }
+  private talkTo(npc: GameNpc) { if (!this.scenarioId) this.talkToRescued(npc); else if (!this.befriend(npc)) this.talkToScenarioRabbit(npc); }
+  /** Amistad con los vecinos especiales: a la tercera charla, en días distintos, regalan su recuerdo. */
+  readonly friends = new FriendBook();
+  private befriend(npc: GameNpc): boolean {
+    if (this.scenarioWaveActive || this.scenarioTimedOut || this.fires.length > 0) return false;
+    const met = this.friends.greet(npc.name, this.climate.now.day);
+    if (!met) return false;
+    if (met.kind === "new") { this.callbacks.onToast(`Amistad con ${npc.name}: ${met.talks} de ${TALKS}. Vuelve a verle otro día.`, "good"); return false; }
+    const { friend, count } = met, gift = FRIEND_GIFTS.find((g) => g.at === count), next = FRIEND_GIFTS.find((g) => g.at > count), suit = findSuit(gift?.suit ?? null);
+    this.actionCooldown = 0.4;
+    this.resetInput();
+    npc.vx = npc.vz = 0;
+    home.gain(keepsakeId(friend.name));
+    if (suit && !wardrobe.owned.has(suit.id)) { wardrobe.gain(suit.id); this.redress(); }
+    if (gift?.hero) this.callbacks.onUnlock(gift.hero);
+    npc.habit?.play("dance"); audio.sfx("clear"); this.cheer = Math.max(this.cheer, 1.4);
+    this.burstConfetti(this.player.x, 1, this.player.z, gift ? 60 : 34);
+    this.callbacks.onToast([`${friend.keepsake}, en tu caja de mudanza`, suit && `Traje nuevo: ${suit.label}`, next && `Recuerdos: ${count}. Con ${next.at} hay sorpresa`].filter(Boolean).join(" · "), "good");
+    this.openScenarioDialogue(npc, npc.name, `Toma, esto es para ti: ${friend.keepsake}. ${friend.words}`, [{ id: "close", label: "¡Lo pondré en casa!" }]);
+    this.emitHud();
+    return true;
+  }
   /** Lo que se puede hacer sin dejar el asiento: hablar con quien está al lado o levantarse. */
   private restingChoices(rise: () => void): PromptOption[] {
     const { player } = this, npc = this.ride ? null : this.neighbour(), sitting = this.seated, label = this.ride ? "Bajarse" : sitting ? "Levantarse" : "Dejarlo";
@@ -6036,7 +6141,7 @@ export class GameEngine {
     if (what === "brew") { this.playArcade(arg as ArcadeId); return; }
     if (what === "bus") {
       const def = this.scenarioId ? getScenario(this.scenarioId) : undefined;
-      if (def) this.metroOut(arg);
+      if (def) { this.lessonDone("bus"); this.metroOut(arg); }
       return;
     }
     if (what === "tower") {
@@ -6147,7 +6252,14 @@ export class GameEngine {
 
   // --------------------------------------------------- caminar tocando el suelo
   private tapMode = false;
-  private tapDown: { id: number; x: number; y: number; at: number } | null = null;
+  /** Dedo apoyado: dónde empezó y dónde está. */
+  private tapDown: { id: number; x: number; y: number; cx: number; cy: number; at: number } | null = null;
+  /** Vecino al que se va: si se mueve, se le sigue. */
+  private tapWho: GameNpc | null = null;
+  /** Foco al que se va: al llegar se le mira de frente. */
+  private tapFire: { x: number; z: number } | null = null;
+  private tapTries = 0;
+  private tapMark: THREE.Mesh | null = null;
   private tapAgain = 0;
   private readonly tap = new TapWalk<"act">((from, to) => { const wet = this.bathing?.route(from, to, (a, b) => { const stop = this.nav?.nearestFree(b.x, b.z); return stop ? this.nav!.path(a, stop) : null; }); if (wet) return wet; const end = this.nav?.nearestFree(to.x, to.z); return end ? this.nav!.path(from, end) : null; });
   setTapMode(on: boolean) { this.tapMode = on; if (!on) this.tap.stop(); }
@@ -6172,13 +6284,80 @@ export class GameEngine {
   private tapTo(clientX: number, clientY: number, held: boolean) {
     const at = this.groundAt(clientX, clientY);
     if (!at) return;
-    // Tocar a alguien, o una puerta, es ir hasta allí y hablar o entrar.
-    const things = held ? [] : [...this.npcs, ...(this.level.doors ?? []), ...this.level.extinguisherStations];
+    if (!held) { this.tapWho = null; this.tapFire = null; this.tapTries = 0; }
+    // Se elige por lo que se ve: tocar la cabeza de alguien es tocarle, aunque el suelo de detrás quede lejos.
+    const box = this.renderer.domElement.getBoundingClientRect(), eye = new THREE.Vector3();
+    const reach = (o: { x: number; z: number }, tall: number) => {
+      let best = Infinity;
+      for (const y of [0.1, tall / 2, tall]) {
+        eye.set(o.x, y + this.floorAt(o.x, o.z) + (this.level.relief ? liftAt(o.x, o.z) : 0), o.z).project(this.camera);
+        if (eye.z < 1) best = Math.min(best, Math.hypot((eye.x + 1) / 2 * box.width + box.left - clientX, (1 - eye.y) / 2 * box.height + box.top - clientY));
+      }
+      return best;
+    };
+    if (held) {
+      if (Math.hypot(at.x - this.player.x, at.z - this.player.z) > 0.5) { this.tapWho = null; this.tapFire = null; if (!this.tap.go(this.player, at)) this.tap.stop(); } else this.tap.stop();
+      return;
+    }
+    const pick = <T extends { x: number; z: number }>(list: readonly T[], tall: number, px: number) => list.map((o) => ({ o, d: Math.hypot(o.x - at.x, o.z - at.z) < 14 ? reach(o, tall) : Infinity })).filter((e) => e.d < px).sort((a, b) => a.d - b.d)[0]?.o;
+    const fire = pick(this.fires.map((f) => f.spawn), 0.9, 40);
+    if (fire) {
+      // Junto a un foco se para a la distancia buena, sin quemarse.
+      const d = Math.hypot(this.player.x - fire.x, this.player.z - fire.z);
+      this.tapFire = { x: fire.x, z: fire.z };
+      if (d > 1.9 && d < 3) { this.player.facing = Math.atan2(fire.x - this.player.x, fire.z - this.player.z); this.tap.stop(); } else this.tapNear(fire, 2.3, null);
+      return;
+    }
+    const who = pick(this.npcs, 1, 36);
+    if (who) { this.tapWho = who; this.tapNear(who, 0.95); return; }
+    const gate = this.scenarioId && this.place === this.home && !this.level.wing ? wayGoals(this.scenarioId) : [];
+    const way = pick([...gate, ...this.passages()], 1.3, 44);
+    if (way) { this.tapNear(way, 0.3); return; }
+    // Un mueble: se va a su lado y, si ofrece algo, se usa.
+    const thing = usableFurniture(this.level).find((f) => Math.abs(f.x - at.x) < f.w / 2 + 0.15 && Math.abs(f.z - at.z) < f.d / 2 + 0.15);
+    if (thing) { this.tapNear(at, 0.2); return; }
+    // Tocar una puerta o un extintor es ir hasta allí y usarlo.
+    const things = [...(this.level.doors ?? []), ...this.level.extinguisherStations];
     const near = things.map((o) => ({ x: o.x, z: o.z, d: Math.hypot(o.x - at.x, o.z - at.z) })).filter((o) => o.d < 1.1).sort((a, b) => a.d - b.d)[0];
-    if (!near) { if (this.tap.go(this.player, at) && !held) this.puffs.spawn(at.x, 0.08, at.z, 0, 0.4, 0, 0.5, 0xfff0c0, 0.22, 0.5, 0.45); return; }
-    const d = Math.hypot(this.player.x - near.x, this.player.z - near.z) || 1, reachOut = Math.min(d, 0.95);
-    if (d < 1.2) { this.interactQueued = true; return; }
-    this.tap.go(this.player, { x: near.x + ((this.player.x - near.x) / d) * reachOut, z: near.z + ((this.player.z - near.z) / d) * reachOut }, "act");
+    if (near) { this.tapNear(near, 0.95); return; }
+    if (!this.tap.go(this.player, at)) this.tapNo(at);
+  }
+  /** Por ahí no se llega: una nubecita gris lo dice sin parar el juego. */
+  private tapNo(at: { x: number; z: number }) { this.puffs.spawn(at.x, 0.1, at.z, 0, 0.5, 0, 0.5, 0xa09a90, 0.24, 0.5, 0.45); audio.sfx("thud", 0.25); }
+  /** Va hasta quedar a `gap` metros y, con `aim`, lo usa. */
+  private tapNear(to: { x: number; z: number }, gap: number, aim: "act" | null = "act") {
+    const { player } = this, d = Math.hypot(player.x - to.x, player.z - to.z);
+    if (aim && d < Math.max(gap, 0.5) + 0.25) { this.tap.stop(); player.facing = Math.atan2(to.x - player.x, to.z - player.z); this.interactQueued = true; return; }
+    const k = d > 0.01 ? gap / d : 0;
+    if (!this.tap.go(player, { x: to.x + (player.x - to.x) * k, z: to.z + (player.z - to.z) * k }, aim)) this.tapNo(to);
+  }
+  /** Rumbo de este instante: sigue al dedo apoyado y al vecino que se mueve, y busca otra ruta si algo estorba. */
+  private steerTap(dt: number) {
+    const { tapDown: finger, player, tapWho: who } = this, now = performance.now();
+    if (finger && !this.chasing && this.tapReady && now - finger.at > 240 && now - this.tapAgain > 150) { this.tapAgain = now; this.tapTo(finger.cx, finger.cy, true); }
+    if (!this.tap.active) return null;
+    if (who && this.tap.goal && now - this.tapAgain > 400) {
+      this.tapAgain = now;
+      if (Math.hypot(who.x - this.tap.goal.x, who.z - this.tap.goal.z) > 1.7) { this.tapNear(who, 0.95); if (!this.tap.active) return null; }
+    }
+    const way = this.tap.steer(player, dt);
+    if (way.arrived) {
+      const face = this.tapFire ?? who;
+      if (face) player.facing = Math.atan2(face.x - player.x, face.z - player.z);
+      if (way.arrived === "act") this.interactQueued = true;
+      this.tapWho = null; this.tapFire = null;
+    } else if (way.lost && this.tap.last && this.tapTries++ < 2) this.tap.go(player, this.tap.last.goal, this.tap.last.aim);
+    return way;
+  }
+  /** Aro en el suelo que enseña a dónde se va. */
+  private updateTapMark() {
+    const { goal } = this.tap, show = !!goal && this.phase === "playing" && !this.paused;
+    if (!show) { if (this.tapMark) this.tapMark.visible = false; return; }
+    this.tapMark ??= new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.85, depthWrite: false }));
+    if (this.tapMark.parent !== this.scene) this.scene.add(this.tapMark);
+    this.tapMark.visible = true;
+    this.tapMark.position.set(goal!.x, this.floorAt(goal!.x, goal!.z) + (this.level.relief ? liftAt(goal!.x, goal!.z) : 0) + 0.05, goal!.z);
+    this.tapMark.scale.setScalar(1 + Math.sin(this.simTime * 7) * 0.14);
   }
 
   /** La puerta de la plaza: con la alarma sonando o con la carpeta de mantenimiento. */
@@ -7069,7 +7248,7 @@ export class GameEngine {
   }
   /** Ropa de Dedal y botellas de Pitón. */
   private chooseWear(action: string, arg: string, npc: GameNpc) {
-    const label = (item: { id: string; label: string; price: number }) => ({ id: `wear:take:${item.id}`, label: wardrobe.owned.has(item.id) ? `${item.label} · ${wardrobe.suit === item.id || wardrobe.bottle === item.id ? "quitar" : "poner"}` : `${item.label} · ${findSuit(item.id)?.rack === "brigada" ? "se gana" : coinsText(item.price)}` });
+    const label = (item: { id: string; label: string; price: number }) => ({ id: `wear:take:${item.id}`, label: wardrobe.owned.has(item.id) ? `${item.label} · ${wardrobe.suit === item.id || wardrobe.bottle === item.id ? "quitar" : "poner"}` : `${item.label} · ${item.price === 0 ? "se gana" : coinsText(item.price)}` });
     const show = (rack: Rack | null, text: string) => this.openScenarioDialogue(npc, npc.name, text, [
       ...(rack ? SUITS.filter((s) => s.rack === rack) : BOTTLES).map(label), ...(rack ? [{ id: "wear:racks", label: "Otra percha" }] : []), { id: "close", label: "¡Gracias!" },
     ]);
@@ -7081,6 +7260,7 @@ export class GameEngine {
     if (!item) return;
     const rack = suit?.rack ?? null;
     if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
+    else if (rack === "amistad") { show(rack, `${item.note} ${item.id === "egresado" ? "Se gana al completar los Primeros pasos, desde Ayuda." : "Lo traen los recuerdos de amistad: conversa con los vecinos en días distintos."}`); return; }
     else if (rack === "cine") { show(rack, `${item.note} Lo regala su película en el Cine Halo, con medalla de plata.`); return; }
     else if (rack === "mar") { show(rack, `${item.note} Se gana en la Playa: buceo, travesía en kayak o cruce a nado, con medalla de plata.`); return; }
     else if (rack === "brigada") { show(rack, `${item.note} Este se gana: pregunta por la brigada en cada zona, o por la Tía Rayuela en la Casa de Juegos.`); return; }
@@ -7462,7 +7642,7 @@ export class GameEngine {
       mode: modeOf(id, bindings.games, this.gyroOn),
       cook: this.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.coins,
-      travel: (station) => this.metroOut(station),
+      travel: (station) => { if (station !== this.scenarioId) this.lessonDone("metro"); this.metroOut(station); },
       shot: (scene, camera, half, species) => this.callbacks.onPhoto({ shot: this.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       zone: this.scenarioId ?? undefined,
       flora: this.who !== "flora" && this.npcs.some((n) => n.id === "flora" && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 9),
@@ -9542,6 +9722,7 @@ export class GameEngine {
   shootCamera(): Snapshot | null {
     const { snap } = this;
     if (!snap) return null;
+    this.lessonDone("photo");
     audio.sfx("click", 0.9);
     buzz(14);
     const hero = heroInfo(this.heroId).name;
@@ -10939,11 +11120,9 @@ export class GameEngine {
     if (this.lounge) { this.updateLounge(dt); return; }
     let { x, y } = this.readInput();
     if (x || y || this.inDialogue) this.tap.stop();
-    else if (this.tap.active) {
-      const way = this.tap.steer(this.player, dt);
-      if (way.arrived === "act") this.interactQueued = true;
-      x = way.x * this.cameraRight.x + way.z * this.cameraRight.z;
-      y = way.x * this.cameraUp.x + way.z * this.cameraUp.z;
+    else {
+      const way = this.steerTap(dt);
+      if (way) { x = way.x * this.cameraRight.x + way.z * this.cameraRight.z; y = way.x * this.cameraUp.x + way.z * this.cameraUp.z; }
     }
     const ki = 1 - Math.exp(-18 * dt);
     this.input.x += (x - this.input.x) * ki;
@@ -11640,7 +11819,8 @@ export class GameEngine {
     if (running) this.bathing?.update(dt);
     if (running && !this.scenarioWaveActive) this.trek?.update(dt);
     this.trek?.draw(t);
-    if (running) this.updateCoach(dt);
+    if (running) { this.updateCoach(dt); this.updateLesson(dt); }
+    this.updateTapMark();
     if (this.nudge) { this.nudge.on = bindings.guide; if (running) this.nudge.update(dt); this.nudge.draw(t, dt); }
     this.bathing?.draw(dt, t);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
@@ -11948,7 +12128,7 @@ export class GameEngine {
       if (Math.hypot(way.x - this.player.x, way.z - this.player.z) < 2.6) {
         this.waypoint = null;
         audio.sfx("pickup", 0.6);
-        this.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
+        if (way.name !== this.lessonWay) this.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
       } else if (this.simTime - this.wayAt > 0.7) this.traceWay();
     }
     const step = this.waypoint?.path.find((p) => Math.hypot(p.x - this.player.x, p.z - this.player.z) > 3) ?? this.waypoint;
@@ -12910,6 +13090,10 @@ export class GameEngine {
     const current = this.showPrompt();
     this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };
+    if (current && this.interactQueued && this.actionCooldown === 0) {
+      if (kind === "talk" && this.scenarioId) this.lessonDone("talk");
+      if (kind !== "door" && kind !== "exit" && (this.place !== this.home || this.level.wing)) this.lessonDone("use");
+    }
     if (current?.actions && this.interactQueued && this.actionCooldown === 0) {
       this.interactQueued = false;
       this.askWhat(current);
@@ -13112,6 +13296,7 @@ export class GameEngine {
       lolaLeft: this.lolaMap.left,
       picnics: this.picnics(),
       waypoint: this.waypoint,
+      lesson: this.lessonHud(),
       goal: this.site ? this.blaze ? this.blaze.beacon : this.site.beacon() ?? (this.scenarioWaveActive ? null : (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.care?.beacon() ?? null) : this.scenarioId ? (this.incidents?.tracker ? this.incidents.beacon : null) ?? this.field.beacon ?? this.quests.beacon ?? null : null,
       goalName: this.goalName(),
       playerFacing: this.player.facing,

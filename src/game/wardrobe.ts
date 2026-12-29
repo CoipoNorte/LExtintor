@@ -1,4 +1,5 @@
 import type { Gear, Headgear, Outfit } from "./rabbitCast";
+import type { Flair } from "./suitFlair";
 
 /**
  * El armario: ropa de la modista y diseños de botella de ExtintoresXL. Se paga
@@ -6,7 +7,7 @@ import type { Gear, Headgear, Outfit } from "./rabbitCast";
  * hacer, y el color de la botella sigue diciendo qué fuego apaga.
  */
 export const WARDROBE_KEY = "raton-bombero:wardrobe:v1";
-export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo" | "brigada" | "cine" | "mar";
+export type Rack = "verano" | "invierno" | "elegante" | "calle" | "mundo" | "brigada" | "cine" | "mar" | "fantasia" | "amistad";
 export const RACKS: Record<Rack, { label: string; note: string }> = {
   verano: { label: "Verano", note: "Tela clara, sombrero y agua a mano. El sol de mediodía también quema." },
   invierno: { label: "Invierno", note: "Abriga por capas y seca la ropa lejos de la estufa: a un metro, como mínimo." },
@@ -15,6 +16,8 @@ export const RACKS: Record<Rack, { label: string; note: string }> = {
   brigada: { label: "Trajes de la brigada", note: "No se venden: se ganan con las misiones de cada zona y en la Casa de Juegos." },
   mar: { label: "Percha del mar", note: "No se vende: se gana en el agua, con medalla de plata." },
   cine: { label: "Vestuario del Cine Halo", note: "No se vende: cada película regala el suyo con medalla de plata." },
+  fantasia: { label: "Fantasía", note: "Para salvar el día sin dejar de jugar. Ninguno da superpoderes, pero la capa ayuda." },
+  amistad: { label: "Percha de la amistad", note: "No se vende: la dan los vecinos cuando ya son amigos, y el curso de Primeros pasos." },
   mundo: { label: "Bomberos del mundo", note: "Cada país tiene su uniforme. Lo de dentro es igual: gente que va cuando los demás salen." },
 };
 export type Hat = "casco" | "paja" | "gorro" | "jockey" | "boina" | "copa";
@@ -25,9 +28,11 @@ export interface Suit {
   hat: Hat; hatColor: string; hatDark: string;
   /** Corte en personajes que no son Momo. */
   cut: Outfit; gear?: Gear[];
+  /** Capa, alas, cola o propulsores. */
+  flair?: Flair;
 }
-const suit = (rack: Rack, id: string, label: string, price: number, cut: Outfit, [cloth, dark, trim, scarf]: [string, string, string, string], hat: Hat, [hatColor, hatDark]: [string, string], note: string, gear?: Gear[]): Suit =>
-  ({ rack, id, label, price, cut, cloth, dark, trim, scarf, hat, hatColor, hatDark, note, gear });
+const suit = (rack: Rack, id: string, label: string, price: number, cut: Outfit, [cloth, dark, trim, scarf]: [string, string, string, string], hat: Hat, [hatColor, hatDark]: [string, string], note: string, gear?: Gear[], flair?: Flair): Suit =>
+  ({ rack, id, label, price, cut, cloth, dark, trim, scarf, hat, hatColor, hatDark, note, gear, flair });
 export const SUITS: readonly Suit[] = [
   suit("verano", "palmeras", "Camisa de palmeras", 20, "tropic", ["#3fb8a8", "#2c8f84", "#fff3b8", "#f2705a"], "paja", ["#f0d28a", "#c65f3f"], "Huele a protector solar y a vacaciones."),
   suit("verano", "marinero", "Marinero de costa", 24, "stripes", ["#f7f4ea", "#3f6fa8", "#3f6fa8", "#d9483b"], "boina", ["#3f6fa8", "#2c5486"], "Con esto dan ganas de recoger redes y botellas de la playa."),
@@ -80,6 +85,22 @@ export const SUITS: readonly Suit[] = [
   suit("cine", "linterna", "Orden de la Linterna", 0, "coat", ["#d9c8a4", "#a8906a", "#7a5638", "#6fd0ff"], "gorro", ["#7a5638", "#d9c8a4"], "Que las pilas te acompañen."),
   suit("cine", "patrulla", "Patrulla de Pudúpolis", 0, "turnout", ["#2f4f8f", "#1f3768", "#ffd24a", "#7ab0e8"], "jockey", ["#1f3768", "#ffd24a"], "Placa de cartón, honor de verdad."),
   suit("cine", "torre", "Vestido de la torre", 0, "dress", ["#a87ac8", "#7f54a0", "#f7d9f0", "#f2c14e"], "paja", ["#f2c14e", "#e88aa8"], "Trae una flor en el pelo y un sartén imaginario."),
+  suit("fantasia", "astronauta", "Astronauta de azotea", 60, "jumpsuit", ["#eef1f5", "#b9c2cc", "#f2803a", "#3f6fd0"], "casco", ["#ffffff", "#3f6fd0"], "Un pequeño paso para ti, un gran salto si hay escalera.", undefined, "propulsor"),
+  suit("fantasia", "dragon", "Dragón arrepentido", 65, "jumpsuit", ["#3f9a5a", "#2a6f3f", "#f2c14e", "#e8543f"], "gorro", ["#3f9a5a", "#f2c14e"], "Antes echaba fuego. Ahora lo apaga. La gente cambia.", undefined, "dragon"),
+  suit("fantasia", "mago", "Mago del agua", 55, "coat", ["#4a3f9a", "#32296f", "#ffd95a", "#7ad0f2"], "copa", ["#4a3f9a", "#ffd95a"], "Hace desaparecer focos. Necesita extintor, eso sí.", undefined, "capa"),
+  suit("fantasia", "samurai", "Samurái de papel", 60, "turnout", ["#a82f35", "#6f1c22", "#e8c25a", "#2b2a30"], "casco", ["#2b2a30", "#e8c25a"], "Armadura doblada en casa. No la mojes. Uy.", undefined, "capa"),
+  suit("fantasia", "pirata", "Pirata sin barco", 50, "stripes", ["#f2ece0", "#b8343f", "#2b2a30", "#b8343f"], "copa", ["#2b2a30", "#f2ece0"], "Busca tesoros. Encuentra salidas de emergencia, que valen más.", undefined, "capa"),
+  suit("fantasia", "abeja", "Abeja obrera", 45, "stripes", ["#f7c62f", "#33302e", "#33302e", "#ffffff"], "gorro", ["#33302e", "#f7c62f"], "Zumba bajito y nunca llega tarde.", undefined, "alas"),
+  suit("fantasia", "detective", "Detective del humo", 50, "coat", ["#b08a5c", "#7f6240", "#f2e4c4", "#7a3b4a"], "boina", ["#7f6240", "#b08a5c"], "El culpable siempre es el enchufe triple.", ["glasses"]),
+  suit("fantasia", "heroina", "Capa de las tres", 60, "jumpsuit", ["#2f6fd0", "#1f4c94", "#ffd24a", "#e2354a"], "gorro", ["#e2354a", "#ffd24a"], "Se llama así porque a las tres hay siesta.", undefined, "capa"),
+  suit("fantasia", "galactico", "Piloto galáctico", 70, "jumpsuit", ["#2a2750", "#191736", "#6ff0ff", "#ff6fc0"], "casco", ["#6ff0ff", "#2a2750"], "Brilla en los pasillos y en las cumbres.", undefined, "propulsor"),
+  suit("fantasia", "helado", "Copa de tres bolas", 45, "dress", ["#f7b8cc", "#a8705a", "#c4f0dc", "#fff1c4"], "gorro", ["#fff1c4", "#e2435a"], "Se derrite por ayudar. Con cereza."),
+  suit("fantasia", "dinosaurio", "Dinosaurio de recreo", 55, "sweater", ["#7a5fc0", "#55409a", "#a8f07a", "#a8f07a"], "gorro", ["#7a5fc0", "#a8f07a"], "Brazos cortos, abrazos largos.", undefined, "dino"),
+  suit("fantasia", "realeza", "Realeza del barrio", 80, "coat", ["#b8303f", "#7f1c2a", "#f2d27a", "#ffffff"], "copa", ["#f2c62f", "#b8303f"], "Su reino mide una cuadra y ya tiene plan de evacuación.", undefined, "capa"),
+  suit("fantasia", "volantinero", "Dieciocho en el cerro", 40, "vest", ["#2f4f8f", "#1f3768", "#ffffff", "#d9302f"], "paja", ["#e8d08a", "#d9302f"], "Para encumbrar volantines lejos de los cables."),
+  suit("amistad", "egresado", "Primeros pasos", 0, "shirt", ["#ffe08a", "#d9a83a", "#ffffff", "#5f9ad0"], "jockey", ["#5f9ad0", "#ffffff"], "Todavía huele a nuevo. Tú, ya no."),
+  suit("amistad", "vecino", "Vecino del barrio", 0, "sweater", ["#e88a5a", "#b5603a", "#fff1d8", "#5f9a8a"], "boina", ["#5f9a8a", "#fff1d8"], "Con este puesto te saludan desde la otra vereda."),
+  suit("amistad", "abrazo", "Abrazo tejido", 0, "sweater", ["#f29ab0", "#c96a84", "#fff6e4", "#8a6ad0"], "gorro", ["#8a6ad0", "#fff6e4"], "Cada vecino puso un punto. Algunos, dos."),
 ];
 
 export type Sticker = "raya" | "estrella" | "copihue" | "huella" | "lunar" | "copo" | "hoja" | "ola";

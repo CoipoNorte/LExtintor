@@ -18,6 +18,7 @@ import { SITE_FURNITURE } from "./sites/siteFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildHop, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
 import { buildFruit, LAND_FURNITURE, treeFruit } from "./landFurniture";
+import { KEEPSAKE_FURNITURE } from "./keepsakeFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
@@ -45,7 +46,7 @@ function makeFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed
     return;
   }
   const { roll, pick } = dice;
-  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? HOME_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? OUT_FURNITURE[f.kind] ?? WALL_FURNITURE[f.kind] ?? LANDMARK_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind] ?? FOUNDRY_FURNITURE[f.kind];
+  const trail = TRAIL_FURNITURE[f.kind] ?? LAND_FURNITURE[f.kind] ?? HOME_FURNITURE[f.kind] ?? KEEPSAKE_FURNITURE[f.kind] ?? SITE_FURNITURE[f.kind] ?? OUT_FURNITURE[f.kind] ?? WALL_FURNITURE[f.kind] ?? LANDMARK_FURNITURE[f.kind] ?? KITCHEN_FURNITURE[f.kind] ?? SERVER_FURNITURE[f.kind] ?? FOUNDRY_FURNITURE[f.kind];
   if (trail) { trail(b, g, f); return; }
   const tower = TOWER_FURNITURE[f.kind] ?? LUXURY_FURNITURE[f.kind];
   if (tower) { tower(b, g, f, dice); return; }
