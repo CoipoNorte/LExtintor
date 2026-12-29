@@ -20,6 +20,8 @@ export function reach(next: Chapter) {
 }
 /** Pruebas: la historia vuelve a empezar. */
 export function rewind() { now = "nuevo"; try { localStorage.removeItem(KEY); localStorage.removeItem("raton-bombero:zones:v1"); } catch { /* sin almacenamiento */ } }
+/** Pruebas: salta a un capítulo, también hacia atrás. */
+export function jumpTo(next: Chapter) { now = next; try { localStorage.setItem(KEY, next); } catch { /* sin almacenamiento */ } }
 export const resetStory = () => { now = null; };
 
 export const CAPTAIN = "Capitana Raulí", STATION = "bomberos19";

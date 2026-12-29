@@ -57,6 +57,8 @@ export class ErrandBook {
   take(e: Errand) { this.carry = e; this.store(); }
   /** Entregado. Devuelve true si era el último. */
   deliver(): boolean { if (this.carry) this.done.add(this.carry.id); this.carry = null; this.store(); return this.done.size >= ERRANDS.length; }
+  /** Pruebas: entregados los primeros `n`, sin nada entre las patas. */
+  rig(n: number) { this.carry = null; this.done.clear(); for (const e of ERRANDS.slice(0, n)) this.done.add(e.id); this.store(); }
   get tracker() { const { carry } = this; return carry ? `Llevas ${carry.item} para ${carry.to.who}, en ${carry.to.place}.` : null; }
   private store() { try { localStorage.setItem(ERRANDS_KEY, JSON.stringify({ carry: this.carry?.id ?? null, done: [...this.done] } satisfies Saved)); } catch { /* En memoria. */ } }
 }

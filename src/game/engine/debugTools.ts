@@ -120,6 +120,15 @@ export class DebugTools extends System {
     if (near) Object.assign(this.g.pal!.npc, near);
     this.g.camera3d.updateCamera(0, true);
   }
+  /** Monta de nuevo el sitio en que se está, para que se vea lo que se acaba de cambiar. */
+  debugRemount() {
+    const { g } = this;
+    if (!g.scenarioId || g.scenarioWaveActive || g.fires.length || g.demo) return;
+    const { x, z } = g.player;
+    if (g.place === "site") g.trips.changePlace("site", null, g.level.wing ?? null); else if (g.place === "camp") g.trips.changePlace("camp");
+    else return;
+    Object.assign(g.player, { x, z }); g.camera3d.updateCamera(0, true);
+  }
   debugNight() { this.g.day.sleep(); this.g.light.followClock(true); }
   /** Debug: emblemas de todas las clases, para probar las tiendas. */
   debugTokens(count: number) { for (const id of TOKEN_IDS) this.g.purse.earn(id, count); this.g.coins.add(count * 5); this.g.report.emitHud(); }

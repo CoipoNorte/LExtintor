@@ -140,7 +140,7 @@ export class StoneSkip extends Arcade {
   }
   private end() {
     const record = this.host.keep("skip", this.total);
-    this.finish(`${this.total} saltos en total; el mejor tiro, ${this.best}.${record && this.total ? " ¡Récord del arroyo!" : ""}`, this.total >= 8);
+    this.finish(`${this.total} ${this.total === 1 ? "salto" : "saltos"} en total; el mejor tiro, ${this.best}.${record && this.total ? " ¡Récord del arroyo!" : ""}`, this.total >= 8);
     this.tell("Membrillo", this.total >= 16 ? "Mi padre hizo once una vez. Se lo contó a todo el mundo durante años." : "El arroyo devuelve las piedras. Tarda, pero las devuelve.");
   }
   protected stats() { return [{ label: "Piedras", value: String(this.left) }, { label: "Saltos", value: String(this.hops) }, { label: "Total", value: String(this.total + (this.phase === "fly" ? this.hops : 0)) }]; }

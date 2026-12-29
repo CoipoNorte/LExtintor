@@ -6,9 +6,11 @@ import { ARCADE_NAMES } from "@/game/arcade";
 import {
   EXTINGUISHER_NAMES, EXTINGUISHER_TYPES, EXTINGUISHER_VISUALS, FIRE_NAMES, FIRE_TYPES, FIRE_VISUALS, type ExtinguisherType, type FireType,
 } from "@/game/rules/extinguishers";
-import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, GearIcon, MapIcon, PlayIcon, RabbitIcon, StairsIcon, TreeIcon, TrophyIcon } from "../ui/Icons";
-import { MenuAction, MenuHeader, MenuSection, Modal, Tabs } from "../ui/Menu";
+import { BugIcon, ClockIcon, ExtinguisherIcon, FlameIcon, FoxIcon, GearIcon, MapIcon, MusicIcon, PlayIcon, RabbitIcon, StairsIcon, TreeIcon, TrophyIcon } from "../ui/Icons";
+import { MenuAction, MenuHeader, MenuSection, Modal } from "../ui/Menu";
 import DebugWorld from "./DebugWorld";
+import DebugProgress from "./DebugProgress";
+import DebugMusic from "./DebugMusic";
 import ResetData from "./ResetData";
 import { TOP_FLOOR } from "@/game/tower/tower";
 import type { ArcadeId } from "@/game/arcade";
@@ -46,9 +48,9 @@ interface DebugMenuProps {
 
 const clock = (seconds: number) => `${Math.floor(Math.ceil(seconds) / 60)}:${String(Math.ceil(seconds) % 60).padStart(2, "0")}`;
 
-type Part = "world" | "go" | "hero" | "fire" | "games" | "data";
+type Part = "progress" | "music" | "world" | "go" | "hero" | "fire" | "games" | "data";
 const PARTS: Array<{ id: Part; label: string; icon: typeof BugIcon }> = [
-  { id: "world", label: "Mundo", icon: TreeIcon }, { id: "go", label: "Ir a", icon: MapIcon }, { id: "fire", label: "Fuego", icon: FlameIcon }, { id: "hero", label: "Personaje", icon: RabbitIcon }, { id: "games", label: "Juegos", icon: TrophyIcon }, { id: "data", label: "Datos", icon: GearIcon },
+  { id: "progress", label: "Progreso", icon: PlayIcon }, { id: "music", label: "Música", icon: MusicIcon }, { id: "world", label: "Mundo", icon: TreeIcon }, { id: "go", label: "Ir a", icon: MapIcon }, { id: "fire", label: "Fuego", icon: FlameIcon }, { id: "hero", label: "Personaje", icon: RabbitIcon }, { id: "games", label: "Juegos", icon: TrophyIcon }, { id: "data", label: "Datos", icon: GearIcon },
 ];
 /** Se vuelve a abrir por donde se dejó. */
 let lastPart: Part = "go";
@@ -78,8 +80,12 @@ export default function DebugMenu({ engine, hud, xUnlocked, onClose, onFloor, on
         <li><b>{clock(time)}</b><small>tiempo</small></li>
         <li><b>{hud.extinguisher}</b><small>extintor</small></li>
       </ul>
-      <div className="bag-tabs"><Tabs label="Secciones de pruebas" value={part} onChange={show} items={PARTS} /></div>
+      <nav className="knob-tabs" aria-label="Secciones de pruebas">
+        {PARTS.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={part === id} onClick={() => show(id)}><Icon className="h-4 w-4" />{label}</button>)}
+      </nav>
       <div className="space-y-2.5">
+        {part === "progress" && engine && <DebugProgress engine={engine} onNote={(text) => setMessage({ ok: true, message: text })} />}
+        {part === "music" && <DebugMusic onNote={(text) => setMessage({ ok: true, message: text })} />}
         {part === "world" && engine && <DebugWorld engine={engine} onNote={(text) => setMessage({ ok: true, message: text })} />}
         {part === "go" && <>
         {building && (

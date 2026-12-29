@@ -3,6 +3,8 @@ import type { Chart } from "../src/game/audio/bandSongs";
 import { PAWS } from "../src/game/audio/calmBand";
 import { CALM_SONGS } from "../src/game/audio/calmSongs";
 import { TOWN_SONGS } from "../src/game/audio/townSongs";
+import { NEW_TOWN_SONGS } from "../src/game/audio/newTownSongs";
+import { SONG_BRIDGES } from "../src/game/audio/bridges";
 import { MusicTransport } from "../src/game/audio/music";
 import { cueFor, everyCue, PACE, scoreOf, SECTOR_SONGS, sectorAt, ZONE_THEME, type Zone } from "../src/game/audio/musicPlan";
 import { nearest, type Recorded, type SampleBank } from "../src/game/audio/samples";
@@ -12,7 +14,7 @@ import { LANDMARKS, MEADOW_MARKS } from "../src/game/world/campLands";
 
 const marks = (zone: Zone) => zone === "forest" ? [...LANDMARKS, ...MEADOW_MARKS] : siteOf(zone)!.out!.marks;
 it("las canciones nuevas cuadran: compases llenos y tiempos fuertes dentro del acorde", () => {
-  for (const s of [...CALM_SONGS, ...TOWN_SONGS]) {
+  for (const s of [...CALM_SONGS, ...TOWN_SONGS, ...NEW_TOWN_SONGS]) {
     expect(s.melody, s.id).toHaveLength(16); expect(s.chords, s.id).toHaveLength(16);
     let good = 0;
     s.melody.forEach((line, n) => {
@@ -20,6 +22,26 @@ it("las canciones nuevas cuadran: compases llenos y tiempos fuertes dentro del a
       if (chordOf(s.chords[n].split(",")[0]).some((c) => (c - midiOf(line.split(":")[0])) % 12 === 0)) good++;
     });
     expect(good, s.id).toBeGreaterThanOrEqual(12);
+  }
+});
+it("los puentes cuadran, salen de casa y terminan pidiendo volver", () => {
+  const all = [...CALM_SONGS, ...TOWN_SONGS, ...NEW_TOWN_SONGS];
+  for (const [id, [chords, ...lines]] of Object.entries(SONG_BRIDGES)) {
+    const own = all.find((s) => s.id === id)!, list = chords.split(" "); expect(own, id).toBeTruthy();
+    expect([list.length, lines.length], id).toEqual([8, 8]);
+    lines.forEach((line, n) => {
+      expect(line.split(" ").reduce((sum, w) => sum + Number(w.split(":")[1]), 0), `${id} ${n + 1}: ${line}`).toBe(own.bar);
+      expect(chordOf(list[n]).some((c) => (c - midiOf(line.split(":")[0])) % 12 === 0), `${id} ${n + 1}: ${line} sobre ${list[n]}`).toBe(true);
+    });
+    expect(list[0], id).not.toBe(own.chords[0]); expect(list[7], id).toMatch(/7$/);
+  }
+  for (const s of [...TOWN_SONGS, ...NEW_TOWN_SONGS]) expect(SONG_BRIDGES[s.id], s.id).toBeTruthy();
+});
+it("ninguna escena con música depende de una sola pieza, y dan para rato", () => {
+  for (const c of everyCue()) {
+    if (c.theme === "calle:reserva") continue;
+    expect(new Set(c.program.songs).size, c.theme).toBeGreaterThanOrEqual(2);
+    if (c.program.songs[0].includes("~")) expect(c.program.songs.reduce((n, k) => n + scoreOf(k).beats * scoreOf(k).beat, 0), c.theme).toBeGreaterThan(240);
   }
 });
 it("cada mapa tiene su tema, cada sector su canción y la Reserva solo naturaleza", () => {
@@ -74,12 +96,12 @@ it("pasear nunca corta una canción; una escena nueva o un incendio sí", () => 
   const { music, run, log } = player(), city = (sector: string) => cueFor({ zone: "centro", sector });
   // Un paseo inquieto: un sector distinto cada veinte segundos, durante quince minutos.
   for (let n = 0; n < 45; n++) { music.setCue(city(["Plaza de la Fuente", "Plaza de los Juegos", "Plaza de la Lectura"][n % 3])); run(20); }
-  const long = new Map(SECTOR_SONGS.centro.flatMap(([, ...songs]) => songs.flatMap((id) => ["paseo", "plaza"].map((m) => scoreOf(`${id}~${m}`)))).map((c) => [c.title, c.beats * c.beat]));
+  const long = new Map(SECTOR_SONGS.centro.flatMap(([sector]) => city(sector).program.songs.map(scoreOf)).map((c) => [c.title, c.beats * c.beat]));
   const turns = log.slice(0, -1).map((l, i) => ({ ...l, lasted: log[i + 1].at - l.at })).filter((l) => l.song);
   expect(turns.length).toBeGreaterThan(3);
   for (const [i, t] of turns.entries()) { expect(t.lasted, t.song!).toBeGreaterThan(Math.min(long.get(t.song!)!, 90)); if (i) expect(t.song).not.toBe(turns[i - 1].song); }
   // Al Metro: cambia ya. Y al volver, sigue lo que quedó a medias.
-  music.setCue(city("Plaza de la Fuente")); run(260); while (!music.playing) run(1); run(5);
+  music.setCue(city("Plaza de la Fuente")); run(200); while (music.playing) run(1); while (!music.playing) run(1); run(5);
   const before = music.playing; music.setCue(cueFor({ zone: "centro", arcade: "metro" })); run(4); expect(music.playing).toBe("Próxima estación"); run(30);
   music.setCue(city("Plaza de la Fuente")); run(4); expect(music.playing).toBe(before);
   music.setCue(cueFor({ zone: "centro", fire: true })); run(2); expect(music.playing).toBe("Todos a la manguera"); run(20); music.setCue(city("Plaza de la Fuente")); run(4); expect(music.playing).toBe(before);
@@ -87,8 +109,8 @@ it("pasear nunca corta una canción; una escena nueva o un incendio sí", () => 
   music.setCue(city("Plaza de la Fuente")); run(5); expect(music.playing).not.toBeNull();
 });
 it("sin moverse, al acabar una canción viene otra", () => {
-  const { music, run, log } = player(); music.setCue(cueFor({ zone: "centro", sector: "Plaza de la Fuente" })); run(500);
-  expect(new Set(log.map((l) => l.song).filter(Boolean))).toEqual(new Set(["Donde se cruzan todos", "Treinta pisos"]));
+  const { music, run, log } = player(); music.setCue(cueFor({ zone: "centro", sector: "Plaza de la Fuente" })); run(650);
+  expect(new Set(log.map((l) => l.song).filter(Boolean))).toEqual(new Set(["Donde se cruzan todos", "Semáforo en verde", "Treinta pisos"]));
 });
 it("cada lugar suena a lo suyo y la pena se queda en lo silvestre", () => {
   const style = (cue: ReturnType<typeof cueFor>) => new Set(cue.program.songs.map((k) => k.split("~")[1]));

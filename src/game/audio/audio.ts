@@ -226,7 +226,18 @@ export class AudioEngine {
     }
   }
 
+  /** Pruebas: una canción elegida a mano manda sobre el lugar hasta que se suelte. */
+  private pinned: string | null = null;
+  get pinnedSong() { return this.pinned; }
+  get nowPlaying(): string | null { return this.music?.playing ?? null; }
+  pinSong(key: string | null) {
+    this.pinned = null;
+    if (key) this.setCue({ scene: `prueba:${key}`, theme: `prueba:${key}`, program: { songs: [key], base: "main" } });
+    this.pinned = key;
+  }
+
   setCue(cue: Cue) {
+    if (this.pinned) return;
     this.cue = cue;
     this.music?.setCue(cue);
   }

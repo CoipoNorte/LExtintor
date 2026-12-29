@@ -194,5 +194,7 @@ export class Purse {
     this.store();
     return true;
   }
+  /** Pruebas: deja justo esa cantidad. */
+  rig(id: TokenId, n: number) { this.count[id] = Math.min(999, n); this.store(); }
   wear(id: TokenId | null) { this.pin = id && this.owned.has(`${id}-pin`) ? id : null; this.store(); }
 }

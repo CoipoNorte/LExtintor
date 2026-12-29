@@ -100,6 +100,12 @@ export class EstateBook {
   accept(e: Estate) { if (this.index(e) < 0 && this.known(e) >= e.deeds) { this.at.set(e.id, 0); this.store(); } }
   /** Pasa al siguiente encargo. Devuelve true si era el último. */
   advance(e: Estate): boolean { this.at.set(e.id, this.index(e) + 1); this.got.delete(e.id); this.store(); return this.owns(e); }
+  /** Pruebas: fija lo hecho en una zona o el encargo por el que va una propiedad (-1, sin aceptar). */
+  rig(what: { zone: string; deeds: number } | { estate: Estate; step: number }) {
+    if ("zone" in what) this.deeds.set(what.zone, what.deeds);
+    else { this.got.delete(what.estate.id); if (what.step < 0) this.at.delete(what.estate.id); else this.at.set(what.estate.id, what.step); }
+    this.store();
+  }
   find(n: number): boolean { if (this.found.has(n) || !BODEGAS.some((b) => b.n === n)) return false; this.found.add(n); this.store(); return true; }
   /** Apunta lo que pasa. Devuelve avisos: confianza ganada o encargo listo. */
   note({ kind, id, zone, n = 1 }: JobEvent): string[] {

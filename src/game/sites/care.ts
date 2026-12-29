@@ -47,6 +47,8 @@ export class CareBook {
   has(set: CareSet, i: number) { return !!this.spots.get(set.id)?.has(i); }
   full(set: CareSet) { return this.count(set) === set.spots.length; }
   mark(set: CareSet, i: number) { this.spots.set(set.id, (this.spots.get(set.id) ?? new Set<number>()).add(i)); this.store(); }
+  /** Pruebas: hechos los primeros `n` puntos; uno más, y además agradecido. */
+  rig(set: CareSet, n: number) { this.spots.set(set.id, new Set(set.spots.map((_, i) => i).slice(0, n))); if (n > set.spots.length) this.thanked.add(set.id); else this.thanked.delete(set.id); this.store(); }
   thank(id: string) { this.thanked.add(id); this.store(); }
   secret(id: string): boolean { if (this.secrets.has(id)) return false; this.secrets.add(id); this.store(); return true; }
   private store() {

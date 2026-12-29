@@ -141,6 +141,8 @@ export class Wardrobe {
   }
   private store() { try { localStorage.setItem(WARDROBE_KEY, JSON.stringify({ owned: [...this.owned], suit: this.suit, bottle: this.bottle })); } catch { /* sin almacenamiento */ } }
   gain(id: string) { this.owned.add(id); this.wear(id); }
+  /** Pruebas: se pierde. */
+  lose(id: string) { this.owned.delete(id); if (this.suit === id) this.suit = null; if (this.bottle === id) this.bottle = null; this.store(); }
   /** Se pone lo que se tiene; si ya estaba puesto, se guarda. */
   wear(id: string) {
     if (!this.owned.has(id)) return;

@@ -1,5 +1,5 @@
 import { close, dice, second, type Bar, type Chart, type DrumName, type Hit, type PartName, type Section, type Voice } from "./bandSongs";
-import { PAWS, scoreBook } from "./calmBand";
+import { PAWS, scoreBook, varied } from "./calmBand";
 import type { Recorded } from "./samples";
 
 /**
@@ -54,7 +54,7 @@ export const isStyle = (name: string): name is Style => name in STYLES;
 const RANGE: Partial<Record<Recorded, readonly [number, number]>> = { flute: [62, 92], vibes: [58, 90], marimba: [55, 90], accordion: [55, 86], steel: [40, 84], epiano: [48, 88], trumpet: [45, 74] };
 
 export function townChart(id: string, style: Style): Chart {
-  const way: Way = STYLES[style], { title, bar, bpm, bars } = scoreBook(id), half = Math.floor(bars.length / 2);
+  const way: Way = STYLES[style], { title, bar, bpm, bars, bridge } = scoreBook(id), half = Math.floor(bars.length / 2);
   const verse = bars.slice(0, half), chorus = bars.slice(half), 
     // Un vals corre más con el mismo pulso: se le pone tope.
     beat = 60 / Math.max(Math.min(way.bpm[0], 112), Math.min(bpm, way.bpm[1], bar === 3 ? 112 : 999));
@@ -111,6 +111,13 @@ export function townChart(id: string, style: Style): Chart {
   part("verse", verse, () => { comp(verse, 0.16); low(verse, 0.5); drums(verse, 0.3); sing(way.lead, verse, top, -0.08); });
   part("chorus", chorus, () => { comp(chorus, 0.19); low(chorus, 0.55); drums(chorus, 0.38); sing(way.lead, chorus, top * 1.05, -0.08); sing(way.guest, chorus, side * 0.42, 0.3, true); });
   part("verse2", verse, () => { comp(verse, 0.17); low(verse, 0.52); drums(verse, 0.34); sing(way.guest, verse, side, 0.12); });
+  // El puente de verdad: otra armonía y la voz invitada al frente, con quien canta por debajo.
+  if (bridge.length) part("bridge", bridge, () => { comp(bridge, 0.15); low(bridge, 0.5); drums(bridge, 0.24); sing(way.guest, bridge, side, 0.12); sing(way.lead, bridge, top * 0.3, -0.2, true); });
+  // Pregunta uno y contesta el otro, dos compases cada cual y con adornos nuevos.
+  if (half <= 8) part("solo", verse, () => {
+    const turn = varied(verse); comp(verse, 0.17); low(verse, 0.52); drums(verse, 0.34);
+    for (let n = 0; n < half; n += 2) sing(n % 4 ? way.guest : way.lead, turn.map((b, k) => k === n || k === n + 1 ? b : { ...b, tune: [] }), n % 4 ? side : top, n % 4 ? 0.14 : -0.1);
+  });
   // Un respiro: se quedan el bajo y quien canta, y la frase se contesta sola.
   part("bridge", chorus, () => { low(chorus, 0.48); sing(way.comp === way.lead ? way.guest : way.comp, chorus, way.comp === "accordion" ? 0.32 : 0.46, 0); drums(chorus.slice(4).length ? chorus : [], 0.16); });
   part("last", chorus, () => { comp(chorus, 0.2); low(chorus, 0.56); drums(chorus, 0.42); sing(way.lead, chorus, top * 1.08, -0.1); sing(way.guest, chorus, side * 0.5, 0.3, true); });

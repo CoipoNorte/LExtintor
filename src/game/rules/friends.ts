@@ -43,6 +43,8 @@ export class FriendBook {
     } catch { /* sin guardado o dañado: amistades por hacer */ }
   }
   of(name: string) { return this.talks[name]?.n ?? 0; }
+  /** Pruebas: charlas que se llevan con alguien. La siguiente cuenta hoy mismo. */
+  rig(name: string, n: number) { if (n) this.talks[name] = { n, day: -1 }; else delete this.talks[name]; try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(this.talks)); } catch { /* sin almacenamiento */ } }
   get keepsakes(): Friend[] { return FRIENDS.filter((f) => this.of(f.name) >= TALKS); }
   /** Una charla. Solo cuenta la primera de cada día. */
   greet(name: string, day: number): Greeting {

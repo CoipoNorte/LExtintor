@@ -147,5 +147,14 @@ export class Agenda {
     if (changed) this.store();
     return news;
   }
+  /** Pruebas: cumplidos los primeros `n` encargos de hoy o de la semana, sin pagar. */
+  rig(which: "day" | "week", n: number) {
+    this.turn();
+    const page = this[which], jobs = (which === "day" ? dailyJobs : weeklyJobs)(page.at, page.reach).slice(0, n);
+    page.paid = jobs.map((job) => job.id);
+    page.got = Object.fromEntries(jobs.map((job) => [job.id, job.distinct ? Array.from({ length: job.goal }, (_, i) => `prueba-${i}`) : job.goal]));
+    if (which === "day") { if (n) this.stamps.set(page.at, n); else this.stamps.delete(page.at); }
+    this.store();
+  }
 }
 export const agenda = new Agenda();

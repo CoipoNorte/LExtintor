@@ -271,6 +271,9 @@ export function markZone(id: string) {
   try { localStorage.setItem(ZONES_KEY, JSON.stringify([...new Set([...seenZones(), id])])); } catch { /* sin almacenamiento */ }
 }
 
+/** Pruebas: olvida que se conoció. */
+export function forgetZone(id: string) { try { localStorage.setItem(ZONES_KEY, JSON.stringify(seenZones().filter((z) => z !== id))); } catch { /* sin almacenamiento */ } }
+
 const HUD_KEY = "raton-bombero:hud:v1";
 
 export function loadHudPrefs(): HudPrefs {

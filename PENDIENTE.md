@@ -16,30 +16,17 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 ## Retomar aquí
 
-- [ ] La 0.122.0 sí está publicada. De ella falta mirar en pantalla el final nuevo de Piedras saltarinas.
 - [ ] Preguntar qué era «Revisión de escena»: no existe un minijuego con ese nombre y se entendió como la escena de Piedras saltarinas.
 
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
 
-## Música (pedido 29-12-2026, con énfasis)
+## Música
 
-- [ ] Adecuada a cada escena: zonas, interiores, minijuegos, focos y menú.
-- [ ] Piezas largas y al menos dos por escena, que se alternen para no repetirse. Primero, tabla de escena → piezas, duración y qué falta.
-- [ ] Referencia de ánimo: Animal Crossing, principal inspiración. Solo el espíritu (cálida, juguetona, con aire): ninguna melodía, arreglo ni grabación suya.
-- [ ] Nada propietario. Compuesta a mano, con oficio: círculo armónico claro, frases que preguntan y responden, puente, variaciones y un cierre que enlace bien al repetir.
-- Carácter ya pedido por lugar:
-  - Edificio X: abajo, calmado y juguetón; en medio, apurado; arriba, trombones desafinados. Nunca deprimente.
-  - Zonas silvestres: las únicas con música sentimental, para contemplar.
-  - Zonas tecnológicas y Gasolinera: acorde con cada una. Restaurante: de restaurante fino. Vertedero: estridente.
-  - Laboratorio y tutorial: de científicos. Playa: veraniega. Represa: de vacaciones. Reserva: sin música.
-  - Todo, agradable: el juego debe divertir.
-- [ ] Oírla entera en el juego, no solo pasar `music.test.ts`. Archivos en `src/game/audio/`: `zoneMusic.ts`, `musicPlan.ts`, `music.ts`, `townSongs.ts`, `townBand.ts`, `calmSongs.ts`, `calmBand.ts`, `bandSongs.ts`, `songs.ts`.
+Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 canciones nuevas, 27 puentes y una vuelta de pregunta y respuesta; las propias duran unos dos minutos y medio. La tabla de escena → piezas está en `musicPlan.ts`, y en el panel de debug (Música) se elige qué suena.
 
-## Panel de debug (pedido 29-12-2026)
-
-- [ ] Actualizarlo para controlar cada aspecto de la progresión. Ya hay: clima, hora, estación, capítulo de la historia, monedas y emblemas, zonas, misión de brigada, equipo, estado de la Reserva, focos, oleadas y viajes. Revisar uno por uno que sigan funcionando.
-- [ ] Añadir lo que falte. Candidatos: paso de «Primeros pasos», cuidados y encargos, piezas del pícnic y mochila, cabaña y casas de barrio, tareas del día, medallas de minijuegos, trajes, amistad, hallazgos (escúter, patito, buceo) y elegir qué canción suena.
-- [ ] Poder avanzar, retroceder y reiniciar cada cosa por separado. Archivos: `engine/debugTools.ts`, `DebugMenu.tsx`, `DebugWorld.tsx`.
+- [ ] Oírla de verdad y decir cuáles gustan y cuáles no: aquí solo se han medido volumen, afinación y duración, no se han escuchado con oídos.
+- [ ] Las bandas de los minijuegos (`bandSongs.ts`) siguen siendo las de antes.
+- Carácter pedido, para lo que venga: Animal Crossing solo en espíritu, nada ajeno; lo sentimental, solo en lo silvestre; Reserva, sin música; nunca deprimente.
 
 ## Prueba a mano (pedido 29-12-2026)
 
@@ -69,7 +56,6 @@ Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y sigue
 ## Minijuegos
 - [ ] «¡Comedor lleno!»: dos jugadores en el mismo equipo y reto del día con tarjeta para compartir.
 - [ ] Escondidas: actividad completa en 3D dentro del mapa.
-- [ ] Lista `DEBTS` de la auditoría: Piedras del río y Escondidas (pantalla congelada), Cálculo e Inglés (dibujo pobre), La cuadrilla del cerro (oro a ciegas), las dos charlas y la excursión.
 - [ ] La misma auditoría para los minijuegos 3D. Repasar en imágenes cada paso: nada flotante, atravesado o descolocado.
 
 ## Mundo

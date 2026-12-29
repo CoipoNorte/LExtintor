@@ -67,6 +67,8 @@ export class Skills {
   /** Sube un nivel. Falso si ya no queda. */
   raise(bottle: Bottle): boolean { const now = this.level(bottle); if (now >= BOTTLE_TOP) return false; this.bottles[bottle] = now + 1; this.store(); return true; }
   train(id: Craft): boolean { const now = this.craft(id); if (now >= CRAFT_TOP) return false; this.crafts[id] = now + 1; this.store(); return true; }
+  /** Pruebas: fija un nivel. */
+  rig(id: Bottle | Craft, level: number) { if (id === "control" || id === "heat") this.crafts[id] = level; else this.bottles[id] = level; this.store(); }
   /** Cuántas veces más rápido que sin mejoras se apaga con este extintor. */
   speed(type: ExtinguisherType) { const b = bottleFor(type); return (1 + (b ? this.level(b) * GAIN.bottle : 0)) * (1 + this.craft("control") * GAIN.control); }
   /** Por cuánto se multiplica el alcance del chorro. */

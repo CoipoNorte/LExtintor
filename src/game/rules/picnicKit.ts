@@ -17,6 +17,8 @@ export class PicnicKit {
   get ready() { return this.held.size === PIECES.length; }
   get missing() { return PIECES.filter((id) => !this.held.has(id)); }
   take(id: KitPiece) { this.held.add(id); this.store(); }
+  /** Pruebas: solo las primeras `n` piezas. */
+  rig(n: number) { this.held.clear(); for (const id of PIECES.slice(0, n)) this.held.add(id); this.store(); }
   /** Se armó: las piezas quedan en el pasto. */
   spend(): boolean { if (!this.ready) return false; this.held.clear(); this.store(); return true; }
 }

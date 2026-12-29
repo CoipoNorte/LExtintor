@@ -63,6 +63,8 @@ export class FirstSteps {
   get complete() { return this.count >= STEPS.length; }
   stop() { this.load().on = false; this.store(); }
   restart() { this.saved = { on: true, at: [] }; this.store(); }
+  /** Pruebas: los primeros `n` pasos hechos y el curso en marcha si queda alguno. */
+  jump(n: number) { this.saved = { on: n < STEPS.length, at: STEPS.slice(0, n).map((s) => s.id) }; this.store(); }
   /** Olvida lo leído: tras borrar los datos se vuelve a mirar el guardado. */
   forget() { this.saved = null; }
 }

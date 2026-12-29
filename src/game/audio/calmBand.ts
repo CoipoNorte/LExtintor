@@ -1,6 +1,8 @@
 import { barsOf, close, dice, FOLK_BOOK, second, songOf, type Bar, type Chart, type Hit, type PartName, type Section, type Voice } from "./bandSongs";
 import { CALM_SONGS } from "./calmSongs";
 import { TOWN_SONGS } from "./townSongs";
+import { NEW_TOWN_SONGS } from "./newTownSongs";
+import { SONG_BRIDGES } from "./bridges";
 import type { Recorded } from "./samples";
 import type { Song } from "./songs";
 
@@ -37,16 +39,26 @@ const shift = (voice: Recorded, bars: readonly Bar[]) => {
 };
 
 /** La canción por compases, venga del cancionero o del folclor. */
-export function scoreBook(id: string): { title: string; bar: number; bpm: number; bars: Bar[] } {
-  const folk = FOLK_BOOK(id), found: Song | undefined = [...CALM_SONGS, ...TOWN_SONGS].find((s) => s.id === id) ?? (folk ? undefined : songOf(id));
+export function scoreBook(id: string): { title: string; bar: number; bpm: number; bars: Bar[]; /** Puente propio, si lo tiene. */ bridge: Bar[] } {
+  const folk = FOLK_BOOK(id), found: Song | undefined = [...CALM_SONGS, ...TOWN_SONGS, ...NEW_TOWN_SONGS].find((s) => s.id === id) ?? (folk ? undefined : songOf(id));
   if (!folk && !found) throw new Error(`Canción sin conjunto: ${id}`);
   const raw = folk ? folk.bars : barsOf(found!);
   // La anacrusa no trae acorde: se apoya en el del compás siguiente.
   const all = raw.map((b, n) => { const from = b.chords[0].length ? b : raw.slice(n).find((o) => o.chords[0].length) ?? raw.find((o) => o.chords[0].length)!; return from === b ? b : { ...b, chords: from.chords, low: from.low }; }), bar = folk ? folk.bar : found!.bar;
-  return { title: folk?.title ?? found!.title, bar, bpm: folk ? folk.bpm : found!.bpm, bars: all };
+  const own = SONG_BRIDGES[id], bridge = own && found ? barsOf({ ...found, chords: own[0].split(" "), melody: own.slice(1) }) : [];
+  return { title: folk?.title ?? found!.title, bar, bpm: folk ? folk.bpm : found!.bpm, bars: all, bridge };
+}
+/** Una vuelta más, con adornos: las notas largas se parten y la segunda mitad trepa por el acorde. */
+export function varied(bars: readonly Bar[]): Bar[] {
+  return bars.map((b, n) => n % 4 === 3 ? b : { ...b, tune: b.tune.flatMap(([at, midi, length]) => {
+    if (length !== 1 || at % 2 !== 1) return [[at, midi, length] as const];
+    const span = b.chords.length, chord = b.chords[Math.min(span - 1, Math.floor(at / 4 * span))];
+    let up = midi + 3; while (up < midi + 9 && !chord.some((c) => (up - c) % 12 === 0)) up++;
+    return [[at, midi, 0.5] as const, [at + 0.5, up, 0.5] as const];
+  }) });
 }
 export function calmChart(id: string, manner: Manner): Chart {
-  const { title, bar, bpm, bars: all } = scoreBook(id), half = Math.floor(all.length / 2);
+  const { title, bar, bpm, bars: all, bridge } = scoreBook(id), half = Math.floor(all.length / 2);
   const verse = all.slice(0, half), chorus = all.slice(half);
   const mood = MOODS[manner], guest = manner === "paseo" ? GUEST[id] ?? mood.guest : mood.guest;
   // Nunca más rápido que un paseo.
@@ -98,7 +110,10 @@ export function calmChart(id: string, manner: Manner): Chart {
   part("chorus", chorus, () => { ripple(chorus, 0.25, tight); root(chorus, 0.46); hold(chorus, 0.1); sing("piano", chorus, 0.6, -0.08); sing("vibes", chorus, 0.17, 0.3, "under"); pulse(chorus, 0.32); });
   part("verse2", verse, () => { ripple(verse, 0.24, tight); root(verse, 0.42); hold(verse, 0.09, "piano"); sing(guest, verse, guest === "accordion" ? 0.3 : 0.42, 0.12); pulse(verse, 0.24); });
   // Un claro antes del final: la guitarra canta sola y luego vuelve todo el mundo.
-  if (half <= 8) part("bridge", verse.slice(-4), () => { const four = verse.slice(-4); hold(four, 0.16); sing("nylon", four, 0.5, 0); root(four, 0.26); });
+  if (bridge.length) part("bridge", bridge, () => { ripple(bridge, 0.24, tight, true); root(bridge, 0.4); hold(bridge, 0.1); sing("nylon", bridge, 0.5, 0); pulse(bridge, 0.16); });
+  else if (half <= 8) part("bridge", verse.slice(-4), () => { const four = verse.slice(-4); hold(four, 0.16); sing("nylon", four, 0.5, 0); root(four, 0.26); });
+  // Pregunta el piano y contesta la voz invitada, dos compases cada uno.
+  if (half <= 8) part("solo", verse, () => { const turn = varied(verse); ripple(verse, 0.23, tight, true); root(verse, 0.42); pulse(verse, 0.26); for (let n = 0; n < half; n += 2) sing(n % 4 ? guest : "piano", turn.map((b, k) => k === n || k === n + 1 ? b : { ...b, tune: [] }), n % 4 ? guest === "accordion" ? 0.3 : 0.42 : 0.54, n % 4 ? 0.14 : -0.08); });
   part("last", chorus, () => {
     ripple(chorus, 0.26, tight); root(chorus, 0.5); hold(chorus, 0.13); sing("piano", chorus, 0.62, -0.12); sing(guest, chorus, 0.2, 0.28, "under"); pulse(chorus, 0.38);
   });

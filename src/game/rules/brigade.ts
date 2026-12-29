@@ -114,6 +114,11 @@ export class BrigadeBook {
   level(id: GearId) { return this.gear[id] ?? 0; }
   price(id: GearId): number | null { return GEAR_PRICES[this.level(id)] ?? null; }
   upgrade(id: GearId) { if (this.price(id) !== null) { this.gear[id] = this.level(id) + 1; this.store(); } }
+  /** Pruebas: misiones entregadas en una zona, o nivel de un equipo. */
+  rig(what: { zone: ScenarioId; done: number } | { gear: GearId; level: number }) {
+    if ("zone" in what) { this.done[what.zone] = what.done; this.count[what.zone] = 0; this.on.delete(what.zone); } else this.gear[what.gear] = what.level;
+    this.store();
+  }
   bonus(id: GearId) { return this.level(id) * GEAR[id].step; }
   tracker(zone: ScenarioId | null): string | null {
     const now = zone && this.active(zone) ? this.mission(zone) : null;
