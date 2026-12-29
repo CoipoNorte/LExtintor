@@ -73,6 +73,7 @@ import { answers, GUIDES, learn, learnt, lessonOf, moreLines, type GuideId } fro
 import { ZONE_INTROS } from "./zoneIntro";
 import { markZone, zoneSeen } from "./storage";
 import { SiteLife, type LoungePose } from "./sites/siteLife";
+import { Ride } from "./ride";
 import { VEHICLES, type VehicleKind } from "./sites/vehicles";
 import { SCARES, Traffic, ZEBRA_THANKS } from "./sites/traffic";
 import { Incidents, INCIDENTS, ROOM_INCIDENTS } from "./sites/incidents";
@@ -1547,6 +1548,8 @@ export class GameEngine {
     this.care = this.buddy = null;
     this.cast = null;
     this.spinners = [];
+    this.ride?.end();
+    this.ride = null;
     this.riverPaint = [];
     this.hasWater = false;
     this.flight = null;
@@ -5350,7 +5353,8 @@ export class GameEngine {
     lounge.time += dt;
     if (lounge.held) { player.vx = player.vz = 0; if (this.scenarioDialogue) return; lounge.held = false; }
     const { x, y } = this.readInput();
-    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.mustRise || lounge.seat === null && (!!this.scenarioDialogue || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180 })[lounge.pose])) { this.endLounge(); return; }
+    if (this.ride && !this.mustRise) { player.vx = player.vz = 0; if (Math.hypot(x, y) > 0.25 && lounge.time > 0.8) this.leaveLounge(); return; }
+    if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.mustRise || lounge.seat === null && (!!this.scenarioDialogue || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180, ride: Infinity })[lounge.pose])) { this.endLounge(); return; }
     player.vx = player.vz = 0;
     // Quien comió sentado sigue sentado al terminar.
     if (lounge.pose === "eat" && !this.meal) { if (lounge.seat === null) this.endLounge(); else lounge.pose = "sit"; return; }
@@ -5391,7 +5395,7 @@ export class GameEngine {
   private talkTo(npc: GameNpc) { if (this.scenarioId) this.talkToScenarioRabbit(npc); else this.talkToRescued(npc); }
   /** Lo que se puede hacer sin dejar el asiento: hablar con quien está al lado o levantarse. */
   private restingChoices(rise: () => void): PromptOption[] {
-    const { player } = this, npc = this.neighbour(), sitting = this.seated, label = sitting ? "Levantarse" : "Dejarlo";
+    const { player } = this, npc = this.ride ? null : this.neighbour(), sitting = this.seated, label = this.ride ? "Bajarse" : sitting ? "Levantarse" : "Dejarlo";
     return [
       ...(npc ? [{ id: npc.id, kind: "talk" as const, label: npc.name, name: npc.name.replace(/^Conejo /, ""), target: npc, npc, run: () => { if (!sitting) rise(); this.talkTo(npc); } }] : []),
       { id: "rise", kind: "office", label, name: label, target: { x: player.x, z: player.z }, run: rise },
@@ -5405,6 +5409,7 @@ export class GameEngine {
     if (this.lounge) this.endLounge();
     if (this.office?.playing) this.office.stop();
     if (this.camp?.active) this.camp.finish();
+    if (pose === "ride") return this.board(f);
     // Sentarse es donde el mueble tenga una tabla para ello, a su altura y mirando hacia su lado. Lo demás se mira de pie.
     const rests = pose === "sit" || pose === "watch" && RESTS.has(f.kind);
     let spot: { x: number; y: number; z: number; facing: number } | null = null;
@@ -5427,10 +5432,49 @@ export class GameEngine {
     player.vx = player.vz = 0;
     return true;
   }
+  /** Paseo en marcha: noria o carrusel. */
+  private ride: Ride | null = null;
+  private board(f: { x: number; z: number }): boolean {
+    const { player } = this, at = new THREE.Vector3();
+    const group = this.spinners.find((o) => o.userData.ride && Math.hypot(o.getWorldPosition(at).x - f.x, at.z - f.z) < 0.4);
+    if (!group) return false;
+    this.ride = new Ride(group, player);
+    const spot = this.ride.at();
+    this.lounge = { pose: "ride", time: 0, seat: spot.y + SEAT_RISE, back: { x: player.x, z: player.z }, tally: new Map(), seen: new Set(), x: f.x };
+    this.hopTo(spot.x, spot.z, spot.y + SEAT_RISE);
+    player.facing = spot.facing; player.vx = player.vz = 0;
+    return true;
+  }
+  /** Quien va montado va donde va su asiento. */
+  private followRide(dt: number) {
+    const { ride, lounge, player } = this;
+    if (!ride || !lounge) return;
+    const laps = ride.laps, down = ride.update(dt), spot = ride.at();
+    player.x = spot.x; player.z = spot.z; player.facing = spot.facing; lounge.seat = spot.y + SEAT_RISE;
+    if (ride.laps > laps) { this.emitPopup(`${ride.laps}`, spot.x, spot.y + 1.5, spot.z, ride.laps === 1 ? "¡Una vuelta!" : "vueltas", "score"); audio.sfx("clear", 0.35); this.cheer = Math.max(this.cheer, 1); }
+    if (down) this.endLounge();
+  }
+  /** Bajarse cuando se pide: de la noria, solo al llegar abajo. */
+  private leaveLounge() {
+    const { ride } = this;
+    if (!ride) { this.endLounge(); return; }
+    if (ride.leaving) return;
+    ride.leaving = true;
+    if (ride.tall) this.callbacks.onToast("Ya va: la noria te deja abajo.", "info");
+  }
   private endLounge() {
-    const { lounge } = this;
+    const { lounge, ride } = this;
     if (!lounge) return;
     this.lounge = null;
+    if (ride) {
+      this.ride = null; ride.end();
+      // El carrusel deja en otro lado del que se subió: se baja hacia fuera, donde haya hueco.
+      const mid = ride.group.getWorldPosition(new THREE.Vector3()), { player } = this, out = Math.atan2(player.x - mid.x, player.z - mid.z);
+      if (!ride.tall) for (let i = 0; i < 16; i++) {
+        const a = out + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, at = { x: mid.x + Math.sin(a) * 2.15, z: mid.z + Math.cos(a) * 2.15 };
+        if (!this.blocked(at.x, at.z, 0.3) && isFree(at, this.folkAround())) { lounge.back = at; break; }
+      }
+    }
     // Se baja donde se subió; si alguien se puso ahí, al hueco de al lado.
     const bodies = this.folkAround();
     let { back } = lounge;
@@ -8746,7 +8790,8 @@ export class GameEngine {
   /** Globo que brota sobre lo que se va a tocar, y salta de una cosa a otra. */
   private placeBubble(running: boolean) {
     const option = this.promptOptions.find((o) => o.id === this.promptChoice) ?? this.promptOptions[0];
-    if (!running || !option || !option.kind || this.inDialogue || this.winding || this.arcade) { if (this.bubble?.id) { this.bubble.id = ""; this.bubble.el.classList.remove("on"); } return; }
+    // «Levantarse» o «Bajarse» no señalan nada: el globo solo taparía la cara de quien juega.
+    if (!running || !option || !option.kind || option.id === "rise" || this.inDialogue || this.winding || this.arcade) { if (this.bubble?.id) { this.bubble.id = ""; this.bubble.el.classList.remove("on"); } return; }
     if (!this.bubble) { const el = document.createElement("div"), icon = document.createElement("i"); el.className = "touch-bubble"; el.appendChild(icon); this.overlay.appendChild(el); this.bubble = { el, icon, id: "" }; }
     const { bubble } = this, { npc, target } = option;
     if (bubble.id !== option.id) { bubble.id = option.id; bubble.icon.textContent = BUBBLES[option.kind] ?? "✦"; bubble.el.classList.remove("on"); void bubble.el.offsetWidth; bubble.el.classList.add("on"); }
@@ -10243,7 +10288,7 @@ export class GameEngine {
     if ((hit("y") || hit("lb")) && this.ghost) this.turnGhost(); else if ((hit("y") || hit("lb")) && !this.isNearExtinguisher()) this.cycleExtinguisher();
     if (hit("rb")) this.swapPrompt();
     if (hit("b") && this.office?.playing) this.office.leave();
-    if (hit("b") && this.lounge && !this.lounge.held && !this.inDialogue) this.endLounge();
+    if (hit("b") && this.lounge && !this.lounge.held && !this.inDialogue) this.leaveLounge();
     if (hit("a")) {
       this.interactQueued = true;
     }
@@ -11251,6 +11296,7 @@ export class GameEngine {
     /** Sin fuego cerca se pueden llevar cosas en las patas. */
     const calmHands = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0;
     const deed = this.office?.pose() ?? null;
+    if (running) this.followRide(dt);
     this.rig.root.position.set(this.player.x, this.playerFallY + this.playerHeight, this.player.z);
     if (this.hopping) {
       const hop = this.hopping, k = Math.min(1, (hop.t += dt) / 0.34), left = 1 - k * k * (3 - 2 * k);
@@ -11258,9 +11304,9 @@ export class GameEngine {
       if (k >= 1) { this.hopping = null; if (this.lounge) audio.sfx("thud", 0.25); }
     }
     this.rig.root.visible = !free?.hidden && !this.demo && !(this.snap && !this.snap.selfie) && !(this.chasing && this.viewCam.mode === "first");
-    if (this.snap) this.rig.marker.visible = false;
+    if (this.snap || this.ride) this.rig.marker.visible = false;
     else if (this.ringOff) this.rig.marker.visible = true;
-    this.ringOff = !!this.snap;
+    this.ringOff = !!this.snap || !!this.ride;
     this.rig.root.rotation.y = this.angleLerp(this.rig.root.rotation.y, this.player.facing, dt * 14);
     this.recline(this.rig.root, !!free?.lie || !!deed?.lie, dt);
     if (this.cheer > 0) this.cheer -= dt;
@@ -12629,7 +12675,7 @@ export class GameEngine {
   private promptChoices(): PromptOption[] {
     // Con la boca llena no se habla.
     if (this.meal && !this.meal.quick) return [];
-    if (this.lounge) return this.lounge.held ? [] : this.restingChoices(() => this.endLounge());
+    if (this.lounge) return this.lounge.held ? [] : this.restingChoices(() => this.leaveLounge());
     const { player, promptNpc } = this;
     const list: PromptOption[] = [];
     const s = this.level.stairs;

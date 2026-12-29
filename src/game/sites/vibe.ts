@@ -9,7 +9,7 @@ import { blockText } from "./downtownFurniture";
  * el terreno, un estilo para las casas del barrio y un horizonte.
  */
 type Draw = (b: Builder, g: THREE.Object3D, f: FurnitureDef, n: number) => void;
-export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string }
+export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string; /** Se sube uno de verdad (ride.ts). */ ride?: true }
 
 const [INK, STEEL, PALE, CREAM, WOOD, GLOW] = ["#33343a", "#9aa4ab", "#e9edef", "#fff6e4", "#a8744a", "#ffe2a0"];
 const PI = Math.PI;
@@ -227,24 +227,33 @@ const CITY: Omit<VibePiece, "zone">[] = [
 const FAIR = ["#ef5f45", "#f7b52e", "#2fa8c0", "#f48fb0", "#8fc45a", "#a98cc9"];
 /** Lo que gira va suelto: no se funde con lo quieto. */
 const turning = (parent: THREE.Object3D, spin: number, draw: (o: THREE.Object3D) => void) => { const o = new THREE.Group(); o.userData.spin = spin; draw(o); o.traverse((n) => { n.userData.dynamic = true; }); parent.add(o); };
+/** Sitio de pasajero, mirando a su +z. */
+const seatAt = (parent: THREE.Object3D, x: number, y: number, z: number, turn = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); o.rotation.y = turn; o.userData.seat = true; parent.add(o); };
 const awning = (b: Builder, g: THREE.Object3D, w: number, d: number, y: number, color: string) => { const n = Math.round(w / 0.3); for (let i = 0; i < n; i++) { const c = i % 2 ? CREAM : color; b.box(g, (i + 0.5) * w / n - w / 2, y, 0, w / n, 0.08, d, c).rotation.x = 0.18; b.box(g, (i + 0.5) * w / n - w / 2, y - d * 0.09 - 0.1, d / 2, w / n, 0.2, 0.05, c, false); } };
 const FAIRGROUND: Omit<VibePiece, "zone">[] = [
-  { label: "Noria", ask: "Subir a la noria", scene: "feria-noria", w: 5, d: 1.8, h: 6.4, lines: ["Desde arriba se ve el mar por un lado y la cordillera por el otro.", "Se detuvo justo en lo más alto. Dicen que lo hace siempre que hay buena vista.", "Barra abajo, manos adentro y ni un fuego en todo el horizonte."], draw: (b, g) => {
-    b.soft(g, 0, 0.12, 0, 4.4, 0.24, 1.7, "#a98cc9", 0.06); for (const z of [-0.66, 0.66]) { for (const k of [-1, 1]) b.box(g, k * 0.82, 1.75, z, 0.18, 3.5, 0.16, CREAM).rotation.z = k * 0.46; b.cylinder(g, 0, 3.3, z, 0.24, 0.16, "#f7b52e").rotation.x = PI / 2; }
+  { label: "Noria", ask: "Subir a la noria", scene: "feria-noria", ride: true, w: 5, d: 1.8, h: 6.4, lines: ["Desde arriba se ve el mar por un lado y la cordillera por el otro.", "Se detuvo justo en lo más alto. Dicen que lo hace siempre que hay buena vista.", "Barra abajo, manos adentro y ni un fuego en todo el horizonte."], draw: (b, g) => {
+    b.soft(g, 0, 0.12, 0, 4.4, 0.24, 1.7, "#a98cc9", 0.06); for (const z of [-0.78, 0.78]) { for (const k of [-1, 1]) b.box(g, k * 0.82, 1.75, z, 0.18, 3.5, 0.16, CREAM).rotation.z = k * 0.46; b.cylinder(g, 0, 3.3, z, 0.24, 0.16, "#f7b52e").rotation.x = PI / 2; }
     const hub = new THREE.Group(); hub.position.y = 3.3; g.add(hub);
     turning(hub, 0.22, (o) => {
-      b.cylinder(o, 0, 0, 0, 0.16, 1.4, STEEL).rotation.x = PI / 2; for (const z of [-0.4, 0.4]) { b.hoop(o, 0, 0, z, 2.3, 0.07, "#ef5f45"); b.hoop(o, 0, 0, z, 1.2, 0.045, "#f7b52e"); for (let i = 0; i < 4; i++) b.box(o, 0, 0, z, 0.07, 4.6, 0.06, CREAM).rotation.z = i * PI / 4; }
-      for (let i = 0; i < 8; i++) { const a = i * PI / 4, [x, y] = [Math.sin(a) * 2.3, Math.cos(a) * 2.3]; b.sphere(o, x, y, 0, 0.42, FAIR[i % 6]); b.cylinder(o, x, y, 0, 0.27, 0.86, GLOW).rotation.x = PI / 2; for (const z of [-0.45, 0.45]) b.sphere(o, Math.sin(a + PI / 8) * 2.3, Math.cos(a + PI / 8) * 2.3, z, 0.09, GLOW); }
+      o.userData.ride = "tall"; o.userData.reach = 2.62;
+      b.cylinder(o, 0, 0, 0, 0.16, 1.7, STEEL).rotation.x = PI / 2; for (const z of [-0.52, 0.52]) { b.hoop(o, 0, 0, z, 2.3, 0.07, "#ef5f45"); b.hoop(o, 0, 0, z, 1.2, 0.045, "#f7b52e"); for (let i = 0; i < 4; i++) b.box(o, 0, 0, z, 0.07, 4.6, 0.06, CREAM).rotation.z = i * PI / 4; }
+      for (let i = 0; i < 8; i++) { const a = i * PI / 4, [x, y] = [Math.sin(a) * 2.3, Math.cos(a) * 2.3]; b.cylinder(o, x, y, 0, 0.05, 1.16, STEEL).rotation.x = PI / 2;
+        // Góndola abierta: gira al revés que la rueda, así que va siempre derecha.
+        const cab = new THREE.Group(); cab.position.set(x, y, 0); o.add(cab);
+        turning(cab, -0.22, (c) => { const color = FAIR[i % 6]; b.soft(c, 0, -0.5, 0, 0.86, 0.12, 0.8, color, 0.05); b.soft(c, 0, -0.32, -0.36, 0.86, 0.46, 0.1, color, 0.05); b.soft(c, 0, -0.38, 0.37, 0.86, 0.26, 0.08, color, 0.04); for (const k of [-1, 1]) { b.soft(c, k * 0.4, -0.36, 0, 0.08, 0.32, 0.78, color, 0.04); b.cylinder(c, k * 0.4, -0.08, -0.36, 0.03, 0.5, CREAM); b.cylinder(c, k * 0.4, -0.08, 0.36, 0.03, 0.34, CREAM); } b.soft(c, 0, -0.36, -0.12, 0.7, 0.12, 0.36, CREAM, 0.04); seatAt(c, 0, -0.32, -0.08); });
+        for (const z of [-0.58, 0.58]) b.sphere(o, Math.sin(a + PI / 8) * 2.3, Math.cos(a + PI / 8) * 2.3, z, 0.09, GLOW); }
     });
   } },
-  { label: "Carrusel", ask: "Dar una vuelta en el carrusel", scene: "feria-carrusel", w: 3.4, d: 3.4, h: 3.6, lines: ["El caballo celeste se llama Relámpago. Va a tres kilómetros por hora.", "Una vuelta más. Y otra. Los bomberos también tienen cinco años a ratos.", "Suena un vals, un poquito desafinado. Así es mejor."], draw: (b, g) => {
+  { label: "Carrusel", ask: "Dar una vuelta en el carrusel", scene: "feria-carrusel", ride: true, w: 3.4, d: 3.4, h: 3.6, lines: ["El caballo celeste se llama Relámpago. Va a tres kilómetros por hora.", "Una vuelta más. Y otra. Los bomberos también tienen cinco años a ratos.", "Suena un vals, un poquito desafinado. Así es mejor."], draw: (b, g) => {
     b.cylinder(g, 0, 0.12, 0, 1.68, 0.24, "#f48fb0"); b.cylinder(g, 0, 0.26, 0, 1.56, 0.06, CREAM); b.cylinder(g, 0, 1.3, 0, 0.3, 2.1, "#f7b52e"); const lie = new THREE.Group(); lie.rotation.x = -PI / 2; g.add(lie);
     turning(lie, 0.5, (o) => {
+      o.userData.ride = "round";
       const up = new THREE.Group(); up.rotation.x = PI / 2; o.add(up);
-      for (let i = 0; i < 6; i++) { const a = i * PI / 3, h = new THREE.Group(); h.position.set(Math.sin(a) * 1.12, 0, Math.cos(a) * 1.12); h.rotation.y = a; up.add(h); const c = ["#8fd0dc", "#fffaf0", "#f7cf5b", "#f4a6b8", "#fffaf0", "#b9a0d8"][i], y = 0.82 + (i % 2) * 0.24;
+      for (let i = 0; i < 6; i++) { const a = i * PI / 3, h = new THREE.Group(); h.position.set(Math.sin(a) * 1.12, 0, Math.cos(a) * 1.12); h.rotation.y = a; h.scale.setScalar(1.14); up.add(h); seatAt(h, -0.06, (i % 2 ? 1.06 : 0.82) + 0.2, 0, PI / 2); const c = ["#8fd0dc", "#fffaf0", "#f7cf5b", "#f4a6b8", "#fffaf0", "#b9a0d8"][i], y = 0.82 + (i % 2) * 0.24;
         b.cylinder(h, 0, 1.3, 0, 0.035, 2.1, "#f7b52e"); b.soft(h, 0, y, 0, 0.62, 0.28, 0.26, c, 0.1); b.soft(h, 0.32, y + 0.26, 0, 0.18, 0.36, 0.18, c, 0.06); b.soft(h, 0.44, y + 0.4, 0, 0.28, 0.17, 0.17, c, 0.05); b.soft(h, 0.2, y + 0.32, 0, 0.09, 0.34, 0.1, FAIR[i], 0.03); b.soft(h, -0.04, y + 0.16, 0, 0.24, 0.07, 0.3, FAIR[i], 0.03); b.soft(h, -0.36, y, 0, 0.1, 0.28, 0.1, FAIR[i], 0.04); for (const [x, z] of [[0.22, 0.08], [0.22, -0.08], [-0.22, 0.08], [-0.22, -0.08]]) b.box(h, x, y - 0.24, z, 0.07, 0.26, 0.07, c); }
-      for (let i = 0; i < 12; i++) { const a = i * PI / 6, p = new THREE.Group(); p.rotation.y = a; up.add(p); b.box(p, 0, 2.38, 1.6, 0.86, 0.32, 0.07, i % 2 ? CREAM : "#ef5f45", false); b.sphere(p, 0, 2.2, 1.64, 0.07, GLOW); }
-      b.cylinder(up, 0, 2.42, 0, 1.62, 0.12, CREAM); b.taper(up, 0, 2.84, 0, 1.68, 0.1, 0.8, "#ef5f45", 12); b.sphere(up, 0, 3.34, 0, 0.17, "#f7b52e"); 
+      const roof = new THREE.Group(); roof.userData.canopy = true; up.add(roof);
+      for (let i = 0; i < 12; i++) { const a = i * PI / 6, p = new THREE.Group(); p.rotation.y = a; roof.add(p); b.box(p, 0, 2.38, 1.6, 0.86, 0.32, 0.07, i % 2 ? CREAM : "#ef5f45", false); b.sphere(p, 0, 2.2, 1.64, 0.07, GLOW); }
+      b.cylinder(roof, 0, 2.42, 0, 1.62, 0.12, CREAM); b.taper(roof, 0, 2.84, 0, 1.68, 0.1, 0.8, "#ef5f45", 12); b.sphere(roof, 0, 3.34, 0, 0.17, "#f7b52e"); 
     });
   } },
   { label: "Pesca de patitos", ask: "Pescar un patito", scene: "feria-patos", w: 2.6, d: 1.4, h: 2.5, lines: ["¡Pescaste uno! Premio: otro patito. Para que no se sienta solo.", "Todos los patitos ganan. El dueño nunca entendió bien el negocio."], draw: (b, g) => {

@@ -39,7 +39,7 @@ export interface SitePlan {
   uses?: Partial<Record<FurnitureKind, { label: string; name: string; lines: string[]; /** Lo que hace el cuerpo mientras tanto. */ pose?: LoungePose }>>;
 }
 /** Descansos de verdad: sentarse, comer, estirarse o ver pasar vehículos. */
-export type LoungePose = "sit" | "eat" | "stretch" | "watch";
+export type LoungePose = "sit" | "eat" | "stretch" | "watch" | "ride";
 interface Lane { x0: number; x1: number; z0: number; z1: number }
 interface Burning { id: string; age: number; spawn: { x: number; z: number } }
 export interface SiteHost {
@@ -228,7 +228,7 @@ export class SiteLife {
     for (const f of this.host.level.furniture) {
       const unit = f.kind === "bodega" ? BODEGAS.find((b) => b.n === f.variant) : undefined;
       const vibe = f.kind === "vibe" ? vibeOf(f) : undefined;
-      const use = vibe ? { label: vibe.ask ?? `Mirar: ${vibe.label.toLowerCase()}`, name: vibe.ask ? vibe.label : "Mirar", lines: vibe.lines, pose: undefined } : unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
+      const use = vibe ? { label: vibe.ask ?? `Mirar: ${vibe.label.toLowerCase()}`, name: vibe.ask ? vibe.label : "Mirar", lines: vibe.lines, pose: vibe.ride ? "ride" as const : undefined } : unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
       if (!use && !COUNTERS.has(f.kind) || vibe && !vibe.lines.length) continue;
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];

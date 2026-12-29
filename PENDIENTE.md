@@ -29,6 +29,7 @@ Ejemplo a seguir: el Forestal, donde todo grita campamento y naturaleza. En TODO
 
 ## Feria del Centro (pedido del 28-12-2026)
 - [x] (0.112) Feria en el borde oriente: noria, carrusel, pesca de patitos, algodón de azúcar y boletería.
+- [x] (0.113) Subirse de verdad a la noria y al carrusel, y dar la vuelta con ellos.
 
 ## Retoques de Centro y Reserva (0.111.1)
 - [x] (0.111.1) Bicicletas más grandes y coloridas.
