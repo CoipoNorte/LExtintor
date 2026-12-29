@@ -7,6 +7,7 @@ import { VIBES, vibeOf } from "../src/game/sites/vibe";
 const ZONES = ["fundidora", "gasolinera", "cocina", "servidores", "playa", "represa", "laboratorio", "centro", "reserva"] as const;
 it("cada pieza cuenta algo y su zona responde al tocarla", () => {
   for (const p of VIBES) if (!p.far) expect(p.lines.length, p.label).toBeGreaterThan(1);
+  for (const p of VIBES) if (p.scene) expect(SCENES[p.scene]?.length, p.label).toBeGreaterThan(0);
   for (const z of ZONES) expect(SCENES[`vibe-${z}`]?.length, z).toBeGreaterThan(0);
 });
 it.each(ZONES)("%s: lo suyo está por todo el mapa y no estorba", (id) => {

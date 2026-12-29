@@ -228,7 +228,7 @@ export class SiteLife {
     for (const f of this.host.level.furniture) {
       const unit = f.kind === "bodega" ? BODEGAS.find((b) => b.n === f.variant) : undefined;
       const vibe = f.kind === "vibe" ? vibeOf(f) : undefined;
-      const use = vibe ? { label: `Mirar: ${vibe.label.toLowerCase()}`, name: "Mirar", lines: vibe.lines, pose: undefined } : unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
+      const use = vibe ? { label: vibe.ask ?? `Mirar: ${vibe.label.toLowerCase()}`, name: vibe.ask ? vibe.label : "Mirar", lines: vibe.lines, pose: undefined } : unit ? { label: `Mirar la bodega ${unit.n}`, name: "Mirar", lines: unit.lines, pose: undefined } : this.plan.uses?.[f.kind];
       if (!use && !COUNTERS.has(f.kind) || vibe && !vibe.lines.length) continue;
       const turned = Math.abs(Math.sin(f.rot)) > 0.7;
       const [w, d] = turned ? [f.d, f.w] : [f.w, f.d];
@@ -246,7 +246,7 @@ export class SiteLife {
       const served = COUNTERS.has(f.kind) ? this.host.attend?.(f) : null;
       if (served) { out.push({ id: `use-${f.id}`, ...served, x: f.x, z: f.z }); continue; }
       if (!use) continue;
-      const key = vibe ? `vibe-${vibe.label}` : f.kind, n = this.used.get(key) ?? 0, scene = sceneOf(vibe ? `vibe-${vibe.zone}` : f.kind, n);
+      const key = vibe ? `vibe-${vibe.label}` : f.kind, n = this.used.get(key) ?? 0, scene = sceneOf(vibe ? vibe.scene ?? `vibe-${vibe.zone}` : f.kind, n);
       out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, verb: scene?.verb, run: () => {
         if (use.pose && this.host.lounge?.(use.pose, f) === false) return;
         this.used.set(key, n + 1);

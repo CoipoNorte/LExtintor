@@ -15,7 +15,7 @@ import { PLOT, VENUES } from "./venueLooks";
 const Q = Math.PI / 2;
 const W = 162;
 /** Edificios de la ciudad nueva: sus portales no se abren, pero hacen calle. */
-const BLOCKS: ReadonlyArray<readonly [x: number, z: number, h: number, variant: number]> = [[71.8, 3.2, 8, 0], [-71.8, 3.2, 9.4, 2], [71.8, 23.4, 7, 3], [-71.8, 23.4, 7.6, 1]];
+const BLOCKS: ReadonlyArray<readonly [x: number, z: number, h: number, variant: number]> = [[-71.8, 3.2, 9.4, 2], [71.8, 23.4, 7, 3], [-71.8, 23.4, 7.6, 1]];
 const HIGH = { shop: 3, civic: 4.4, tall: 6 } as const;
 const SHOP_PIECES: OutPiece[] = VENUES.map(({ at: [x, z], style }, i): OutPiece => ["storefront", x, z, PLOT.w, PLOT.d, HIGH[style], { variant: i }]);
 /** La puerta de cada local, mirando al sur. */
@@ -24,14 +24,17 @@ const beds = (list: Array<[number, number, number, number]>): OutPiece[] => list
 const lamps = (list: Array<[number, number]>): OutPiece[] => list.map(([x, z], i) => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3, rot: i % 2 ? Math.PI : 0 }]);
 
 const CITY_LIFE = [
-  ["Quiosco de diarios", -38, -10], ["Cabina telefónica", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 75, -3],
+  ["Quiosco de diarios", -38, -10], ["Cabina telefónica", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 54.6, -12],
   ["Cabina telefónica", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Reloj de la esquina", -10, 7],
   // El extremo oriente, que quedaba vacío.
   ["Bicicletas compartidas", 61.5, -3], ["Reloj de la esquina", 64, -7.5], ["Quiosco de diarios", 60, -11], ["Cabina telefónica", 55, 8.5],
   // Al sur de la avenida, entre los locales y el parque.
   ["Quiosco de diarios", -66.5, 28], ["Reloj de la esquina", -52.5, 29], ["Quiosco de diarios", -42, 28.5], ["Cabina telefónica", -31, 28.5], ["Bicicletas compartidas", -11.5, 20.5], ["Quiosco de diarios", 28, 28.5], ["Reloj de la esquina", 41.5, 29], ["Estatua del bombero", 55.5, 28.5], ["Cabina telefónica", 66.5, 28.5],
+  // La feria, donde había un bloque de departamentos: noria y carrusel al fondo, puestos por delante.
+  ["Noria", 72.4, 0], ["Carrusel", 76.6, 3.4], ["Pesca de patitos", 69.4, 4.4], ["Algodón de azúcar", 72.8, 4.8], ["Boletería de la feria", 76.4, -2.4],
 ] as const;
 const PIECES: OutPiece[] = [
+  ["bunting", 72.4, -4, 7, 0.3, 3, { variant: 1 }],
   ["streetpiano", 5, 9.4, 1.8, 1.5, 1.5, { variant: 5 }],
   ["xtower", 0, -17, 17, 8, 13],
   // Vecinos altos, al fondo.
@@ -55,7 +58,7 @@ const PIECES: OutPiece[] = [
   ["parasol", -23.2, -6, 1.7, 1.7, 2.6, { variant: 3 }], ["parasol", 23.2, -6, 1.7, 1.7, 2.6, { variant: 1, fire: "A", name: "mesa con periódicos" }], ["fruittree", -34.6, -7.4, 1, 1, 2.7, { variant: 1 }], ["fruittree", 34.6, -7.4, 1, 1, 2.7, { variant: 2 }],
   ["vending", -11.4, -13.8, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de aperitivos" }], ["dumpster", 23.2, -21, 2, 1.1, 1.15, { fire: "A", name: "contenedor de cartón" }], ["panel", -23.2, -20.4, 1, 0.5, 1.6, { fire: "C", name: "tablero del paseo" }],
   ...lamps([[-12.2, -9.8], [12.2, -9.8], [-23.2, -10.4], [23.2, -10.4], [-12.2, 9], [12.4, 9.4], [-23.2, 9.2], [23.2, 9.2], [-23.2, 18.8], [-10.8, 18.8], [4, 18.8], [27, 18.8]]),
-  ...beds([[-78, 0, 1.4, 2], [78, 0, 1.4, 2], [-66.4, 21.6, 1.4, 2], [66.4, 21.6, 1.4, 2]]), ...lamps([[-62, 9.4], [-78, 9.4], [70.6, 9.4], [78.6, 9.4], [-78, -11], [78, -11], [-66.4, 18.8], [66.4, 18.8], [-78, 18.8], [78, 18.8]]),
+  ...beds([[-78, 0, 1.4, 2], [-66.4, 21.6, 1.4, 2], [66.4, 21.6, 1.4, 2]]), ...lamps([[-62, 9.4], [-78, 9.4], [70.6, 9.4], [78.6, 9.4], [-78, -11], [78, -11], [-66.4, 18.8], [66.4, 18.8], [-78, 18.8], [78, 18.8]]),
   // --- las dos plazas de los barrios: juegos al poniente, lectura al oriente
   ["playground", -45, -6.4, 3.4, 2, 2.4], ["fountain", 45, -6.2, 2.2, 2.2, 2, { variant: 1 }], ["parasol", -50.6, -7, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con manteles" }], ["parasol", 50.6, -7, 1.7, 1.7, 2.6, { variant: 0, fire: "A", name: "mesa con diarios" }],
   ["seat", -40.6, -5.4, 1.6, 0.6, 0.8], ["seat", 40.6, -5.4, 1.6, 0.6, 0.8], ["bunting", -45, -10.6, 7, 0.3, 2.8, { variant: 1 }], ["bunting", 45, -10.6, 7, 0.3, 2.8, { variant: 2 }],
@@ -78,7 +81,7 @@ export const DOWNTOWN_TRAFFIC: TrafficPlan = {
     { id: "oriente", share: 1, kinds: KINDS, points: [[-118, 15.2], [-62, 15.2], [-48, 15.2], [-22, 15.2], [0, 15.2], [22, 15.2], [48, 15.2], [62, 15.2], [118, 15.2]] },
   ],
 };
-const SPOTS: Array<[number, number]> = [[-63, -9.2], [-69.6, -8.8], [63.4, -9.4], [69.4, -9], [-58, 9], [70, 6.8], [-3.4, -9.2], [3.6, -9], [-8.4, -5], [8.8, -0.4], [-15, -10.6], [-21.4, -4], [15, -4], [21, -9.6], [-31.6, -10.4], [31.6, -4.4], [-20, 8.8], [16, 8.8], [30, 9], [-6.6, 22.4], [-1.6, 23], [-23.2, 22], [-47.6, -9.6], [-42, -2.4], [42, -9.4], [48, -2.6], [-44, 9], [39, 9], [-44.8, 28], [31, 20.4]];
+const SPOTS: Array<[number, number]> = [[-63, -9.2], [-69.6, -8.8], [63.4, -9.4], [74.2, 2], [-58, 9], [70, 6.8], [-3.4, -9.2], [3.6, -9], [-8.4, -5], [8.8, -0.4], [-15, -10.6], [-21.4, -4], [15, -4], [21, -9.6], [-31.6, -10.4], [31.6, -4.4], [-20, 8.8], [16, 8.8], [30, 9], [-6.6, 22.4], [-1.6, 23], [-23.2, 22], [-47.6, -9.6], [-42, -2.4], [42, -9.4], [48, -2.6], [-44, 9], [39, 9], [-44.8, 28], [31, 20.4]];
 
 export function generateDowntown(def: ScenarioDef) {
   return openWorld(def, {
@@ -99,6 +102,8 @@ export const DOWNTOWN_GROUND: Patch[] = [
   // Plaza de los juegos y plaza de la lectura.
   [-45, -6.4, 9, 7.4, "#a9d67e", true], [-45, -6.4, 7.4, 5.8, "#f6dc9a", true], [45, -6.4, 9, 7.4, "#a9d67e", true], [45, -6.4, 7, 5.6, "#f2c9d2", true],
   [-66.4, -6.4, 9, 7.4, "#e8b45a", true], [-66.4, -6.4, 7.6, 6, "#fbeac4", true], [66.4, -6.4, 9, 7.4, "#a98cc9", true], [66.4, -6.4, 7.6, 6, "#efe2f4", true],
+  // La feria.
+  [73.4, 2, 13, 12.4, "#f0b85a"], ...Array.from({ length: 12 }, (_, i): Patch => [67.67 + i * 1.042, 2, 1.036, 11.9, i % 2 ? "#f8d9c4" : "#fbeac4"]),
   // La avenida.
   [0, 13.9, W, 6.4, "#d9cfba"], [0, 13.9, W, 5.2, ROAD],
   ...Array.from({ length: 41 }, (_, i): Patch => [-80 + i * 4, 13.9, 1.7, 0.16, "#ffe08e"]).filter(([x]) => CROSSINGS.every((c) => Math.abs(c.x - x) > 2.6)),
