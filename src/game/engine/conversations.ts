@@ -1,5 +1,5 @@
+import { CAPTAIN } from "../dialogue/story";
 import type { ArcadeId } from "../arcade";
-import type { FireType } from "../rules/extinguishers";
 import type { GuideId } from "../sites/lessons";
 import type { NatureTopic } from "../dialogue/natureLines";
 import { ANYA_CHAT, COSPLAY_CHAT, COSPLAY_HELLO, DUEL_LEVELS, FOX_CHAT, FOX_TIPS } from "../dialogue/campLines";
@@ -62,11 +62,10 @@ export class Conversations extends System {
     this.g.talk.openScenarioDialogue(
       npc,
       npc.name,
-      "¡Hola! ¿Quieres cambiar de extintor o mejorar tu habilidad Control Contra Focos?",
+      "¡Hola! ¿Quieres cambiar de extintor o mejorar?",
       [
         { id: "bombero-ext", label: "Cambiar extintor" },
-        { id: "bombero-upgrade", label: "Mejorar habilidad" },
-        { id: "bombero-mastery", label: "Maestría por tipo de fuego" },
+        { id: "bombero-upgrade", label: "Mejorar" },
         { id: "bombero-chat", label: "Hablar" },
         { id: "close", label: "No, gracias" },
       ],
@@ -104,6 +103,9 @@ export class Conversations extends System {
       this.g.report.emitHud();
       return;
     }
+    if (optionId.startsWith("find:") && npc) { this.g.gadgets.choose(optionId, npc); return; }
+    if (optionId.startsWith("trial:")) { this.g.trial.choose(optionId); this.g.report.emitHud(); return; }
+    if (optionId.startsWith("train:")) { this.g.upgrades.choose(optionId, npc); this.g.report.emitHud(); return; }
     if (optionId.startsWith("eat:")) { if (npc) this.g.seats.serve(npc, Number(optionId.slice(4))); return; }
     if (optionId.startsWith("learn:")) { if (npc) this.teach(npc, optionId); this.g.report.emitHud(); return; }
     if (optionId.startsWith("reserve:")) { const next = this.g.reserve.reserveNext; this.g.reserve.reserveNext = null; this.g.talk.closeScenarioDialogue(); next?.(); this.g.report.emitHud(); return; }
@@ -162,12 +164,7 @@ export class Conversations extends System {
       this.openExtinguisherList(npc);
       return;
     }
-    if (optionId === "bombero-mastery") { this.g.cares.openMastery(npc); return; }
-    if (optionId.startsWith("train:")) { this.g.cares.trainMastery(npc, optionId.slice(6) as FireType); return; }
-    if (optionId === "bombero-upgrade") {
-      this.g.waves.tryUpgradeFireControl(def, npc);
-      return;
-    }
+    if (optionId === "bombero-upgrade") { this.g.upgrades.open(npc, "", "bombero-menu"); return; }
     if (optionId.startsWith("ext:")) {
       const type = parseExtinguisherType(optionId.slice(4));
       if (!type) return;
@@ -653,10 +650,11 @@ export class Conversations extends System {
       if (card) this.g.talk.talkCounts.set(`carta-${npc.name}`, asked ? 1 : 0);
       this.g.talk.openScenarioDialogue(npc, npc.name, asked ? this.nextLine(`carta-${npc.name}`, [...card.ask]) : this.nextLine(npc.name, npc.lines ?? []), [
         ...this.g.seats.menuOptions(npc.name),
-        ...this.g.cares.careOptions(npc.name), ...this.g.cares.errandOptions(npc.name), ...this.g.cares.windOptions(npc.name),
+        ...this.g.cares.careOptions(npc.name), ...this.g.cares.errandOptions(npc.name), ...this.g.cares.windOptions(npc.name), ...this.g.gadgets.talkOptions(npc.name),
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
-        ...this.g.shops.shopOptions(npc.name), ...this.lessonOption(npc.name), { id: "wild-more", label: "Cuéntame más" },
+        ...this.g.shops.shopOptions(npc.name), ...this.lessonOption(npc.name),
+        ...(npc.name === CAPTAIN ? [{ id: "train:lesson", label: "¿Cómo mejoro?" }] : []), { id: "wild-more", label: "Cuéntame más" },
         ...(npc.name === this.g.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
       return;

@@ -13,6 +13,12 @@ export const DAM_HOST: SiteFolk = { name: "Cuesta", job: "Chofer del bus del caj
   "Subo gente con botellas llenas y las bajo vacías. Las botellas, digo. Ninguna se queda en el cerro.",
 ] };
 export const DAM_FOLK: SiteFolk[] = [
+  { name: "Flotador", job: "Acampa y arregla inflables", x: 27.4, z: -40.4, look: look({ species: "beaver", ...COATS.coipo, eyes: "happy", outfit: "stripes", cloth: "#f0803c", trim: "#fff8ea", head: "cap", headColor: "#ffd24a" }), lines: [
+    "Tengo flamencos, donas y un tiburón que se cree delfín. Todos con parche. Yo también, en la rodilla.",
+    "Un inflable no es un salvavidas. Es un amigo. El salvavidas es el chaleco.",
+    "Vine por un fin de semana. Los inflables no preguntan qué día es.",
+    "La gente bota lo que se pincha. Con un parche dura diez veranos más.",
+  ] },
   { name: "Don Canelo", job: "Regante del cajón", x: -40.6, z: 21.4, look: look({ species: "goat", fur: "#d8c4a4", light: "#fff8ea", mark: "#a5835a", eyes: "sleepy", outfit: "sweater", cloth: "#b5503f", trim: "#f2d58a", head: "straw", headColor: "#d9b56a", gear: ["scarf"], tempo: 0.8 }), lines: [
     "Mi abuelo regaba con este río. Yo riego con lo que sobra. Mi nieta pregunta cuánto va a sobrar.",
     "Riego de noche y por goteo. A mediodía el sol se toma la mitad y no da ni las gracias.",

@@ -138,11 +138,6 @@ export interface ScenarioHud {
   activeFires: number;
   /** Puntos canjeables en el instructor. */
   points: number;
-  /** Nivel de la mejora Control Contra Focos. */
-  upgradeLevel: number;
-  upgradeMax: number;
-  /** Coste del siguiente nivel, o null si ya está al máximo. */
-  upgradeCost: number | null;
   duel: DuelHud | null;
   /** Dentro de la casona de Anya. */
   indoors: boolean;

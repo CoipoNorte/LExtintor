@@ -11,8 +11,8 @@ import { System } from "./system";
  * frena, nadie mira atrás. Se puede recoger; al rato pasará otro.
  */
 export const TOSS = { every: [16, 34] as const, most: 7, see: 17, reach: 1.3, points: 5, dirt: 0.03 } as const;
-type Junk = "cup" | "bag" | "bottle" | "can" | "wrap";
-const JUNK: Record<Junk, { name: string; build: (b: Builder, g: THREE.Object3D) => void }> = {
+export type Junk = "cup" | "bag" | "bottle" | "can" | "wrap";
+export const JUNK: Record<Junk, { name: string; build: (b: Builder, g: THREE.Object3D) => void }> = {
   cup: { name: "el vaso", build: (b, g) => { b.taper(g, 0, 0.09, 0, 0.075, 0.055, 0.18, "#fff6e4").rotation.z = 1.35; b.cylinder(g, 0.1, 0.08, 0, 0.08, 0.02, "#e8584a").rotation.z = 1.35; } },
   bag: { name: "la bolsa", build: (b, g) => { b.soft(g, 0, 0.09, 0, 0.3, 0.18, 0.24, "#c9a46a", 0.05); b.soft(g, 0.06, 0.2, 0, 0.14, 0.08, 0.14, "#b58f58", 0.03).rotation.z = 0.4; } },
   bottle: { name: "la botella", build: (b, g) => { b.cylinder(g, 0, 0.06, 0, 0.06, 0.24, "#7fc4b4").rotation.z = Math.PI / 2; b.cylinder(g, 0.17, 0.06, 0, 0.026, 0.1, "#7fc4b4").rotation.z = Math.PI / 2; b.cylinder(g, 0.23, 0.06, 0, 0.032, 0.03, "#2f6fae").rotation.z = Math.PI / 2; } },

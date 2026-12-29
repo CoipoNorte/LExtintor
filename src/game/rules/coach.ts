@@ -78,7 +78,7 @@ export class Coach {
       mismatch: !!fire && !fits && !m.tutorial && near < REACH + 1,
       far: m.wants && !m.busy && near > REACH && near < 9,
       tap: this.taps.length >= 4,
-      rooms: m.rooms > 2 && (m.burning < m.rooms && m.burning >= m.rooms * 0.6 || m.fires >= m.limit - 4),
+      rooms: m.rooms > 2 && (m.burning < m.rooms && m.burning >= m.rooms * 0.6 || m.fires >= Math.ceil(m.limit * 0.7)),
       calm: m.scared && near > REACH,
       wave: m.wave,
       ride: m.ride,
@@ -109,7 +109,7 @@ export class Coach {
       case "mismatch": return `Ojo: ese fuego es de ${FIRE_WORDS[m.fire!.type]}. El ${m.held} no sirve; busca ${serves(m.fire!.type)}.`;
       case "lost": return `¿No ves el fuego? Las llamas del mapa marcan cada foco. Se abre con ${k.map}.`;
       case "calm": return `Alguien se asustó. Acércate y pulsa ${k.act} para calmarlo.`;
-      case "rooms": return m.fires >= m.limit - 4 ? `Ya hay ${m.fires} focos, y con ${m.limit} se acaba el turno. Apaga primero los más cercanos.` : `Arden ${m.burning} de ${m.rooms} salas. Si arden todas, se acaba el turno: apaga una entera.`;
+      case "rooms": return m.fires >= Math.ceil(m.limit * 0.7) ? `Ya hay ${m.fires} focos, y con ${m.limit} se acaba el turno. Apaga primero los más cercanos.` : `Arden ${m.burning} de ${m.rooms} salas. Si arden todas, se acaba el turno: apaga una entera.`;
       case "wave": return "La oleada va con reloj. Apaga todo antes de cero; calmar a alguien te da 5 segundos más.";
       case "ride": return "¡A disfrutar! Para bajarte, muévete o elige «Bajarse».";
     }

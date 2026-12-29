@@ -32,13 +32,13 @@ export const BRIEFING: Beat = {
     "Somos una empresa de bomberos que recién parte. El ayuntamiento nos llamó porque los focos no paran, ni en la ciudad ni en los bosques.",
     "Todo empezó cuando llegó Nube Oscura. No sigue ninguna regulación: ni salidas, ni detectores, ni cortafuegos. Donde se instala, algo se calienta.",
     "Estas son tus zonas. Ciudad: el Centro, la Gasolinera, el Restaurante, el Centro de Datos, la Fundidora y el Laboratorio.",
-    "Y naturaleza: el Forestal, la Playa, la Represa y la Reserva. Diez lugares, muchos vecinos y un solo termo de café.",
+    "Y naturaleza: el Forestal, la Playa, la Represa y la Reserva. Más el Basural, que nadie pone en la lista. Once lugares, muchos vecinos y un solo termo de café.",
     "Ahora estamos en el Centro, así que partimos por lo más cercano: el Edificio X.",
     "Es una instalación logística de Nube Oscura. Quieren vender un extintor nuevo que, según ellos, sirve para todo.",
     "Y cada día, a toda hora, se les incendia la oficina. La misma donde lo venden. No me río porque soy capitana.",
-    "Recorre el edificio, apaga los focos y ayuda a salir a quien esté dentro. Mira siempre la letra del fuego antes de elegir extintor. ¿Vamos?",
+    "Recorre el edificio, apaga los focos y ayuda a salir a quien esté dentro. Mira siempre la letra del fuego antes de elegir extintor. Y pregúntame cómo se mejora: al principio cada foco cuesta. ¿Vamos?",
   ].join("\n"),
-  options: [{ id: "story:tower", label: "¡Al Edificio X!" }, { id: "story:look", label: "Primero miro la estación" }, { id: "story:again", label: "Repetir la reunión" }],
+  options: [{ id: "story:tower", label: "¡Al Edificio X!" }, { id: "train:lesson", label: "¿Cómo mejoro?" }, { id: "story:look", label: "Primero miro la estación" }, { id: "story:again", label: "Repetir la reunión" }],
 };
 /** De vuelta en la plaza, después de la primera vuelta al edificio. */
 export const DEBRIEF: Beat = {
@@ -47,6 +47,7 @@ export const DEBRIEF: Beat = {
     "El Edificio X va a seguir dando trabajo: mientras Nube Oscura no lo arregle, volveremos. Nadie apaga treinta pisos en una mañana.",
     "Ahora toca conocer el resto, de a poco. A cada lugar se llega, se saluda y se echa una mano. Con eso ya te abren la puerta siempre.",
     "Y todas las zonas nos necesitan, todo el tiempo. Date una vuelta seguido, corrige riesgos y conversa. Prevenir también es turno.",
+    "Cada zona enseña a usar su extintor, y cualquier bombero te entrena el control de focos y el aguante al calor. Mejora seguido: se nota.",
     "Te encomiendo la primera: el Forestal. El Metro ya te lleva. Conócelo bien, sus senderos, su agua y su gente.",
     "Allá vas a capacitarte para incendios forestales grandes. Con viento y calor, el bosque no espera a que uno aprenda.",
   ].join("\n"),

@@ -4,6 +4,7 @@ import { SEASONS, WEATHER, type WeatherId } from "@/game/world/climate";
 import { ZONE_LABEL, ZONES } from "@/game/rules/agenda";
 import { found, freeWorld, help, HELP, isOpen, worldFreed } from "@/game/rules/journey";
 import { GEAR, type GearId } from "@/game/rules/brigade";
+import { BOTTLES, CRAFTS } from "@/game/rules/skills";
 import { chapter } from "@/game/dialogue/story";
 import { MenuSection } from "../ui/Menu";
 
@@ -47,6 +48,9 @@ export default function DebugWorld({ engine, onNote }: { engine: GameEngine; onN
           <button type="button" className="pill" onClick={run(() => debug.debugCoins(200), "+200 monedas.")}>+200 monedas</button>
           <button type="button" className="pill" onClick={run(() => debug.debugCoins(-1e6), "Bolsa vacía.")}>Vaciar bolsa</button>
           {(Object.keys(GEAR) as GearId[]).map((g) => <button key={g} type="button" className="pill" onClick={run(() => debug.debugGear(g), `${GEAR[g].label}: nivel ${engine.missions.squad.level(g)}.`)}>{GEAR[g].label} · {engine.missions.squad.level(g)}</button>)}
+          {(["control", "heat"] as const).map((c) => <button key={c} type="button" className="pill" onClick={run(() => engine.upgrades.skills.train(c), `${CRAFTS[c].label}: nivel ${engine.upgrades.skills.craft(c)}.`)}>{CRAFTS[c].label} · {engine.upgrades.skills.craft(c)}</button>)}
+          {BOTTLES.map((b) => <button key={b} type="button" className="pill" onClick={run(() => engine.upgrades.skills.raise(b), `Extintor ${b}: nivel ${engine.upgrades.skills.level(b)}.`)}>Extintor {b} · {engine.upgrades.skills.level(b)}</button>)}
+          <button type="button" className="pill" onClick={run(() => engine.trial.enter(), "Sala de pruebas: solo desde el Laboratorio.")}>Sala de pruebas</button>
           <button type="button" className="pill" onClick={run(() => debug.debugMission(), "Misión de la zona, lista para entregar.")}>Misión lista</button>
         </div>
       </MenuSection>

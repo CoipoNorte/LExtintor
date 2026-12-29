@@ -26,7 +26,7 @@ export class Course extends System {
     if (id === "bus") return outside && !!this.lessonStop();
     return true;
   }
-  private lessonStop() { return this.g.scenarioId ? wayGoals(this.g.scenarioId).find((g) => g.to === "bus") ?? null : null; }
+  private lessonStop() { return this.g.scenarioId ? wayGoals(this.g.scenarioId).find((g) => g.to !== "metro") ?? null : null; }
   /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
   private lessonDoors(): Array<{ x: number; z: number }> {
     const doors = this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")), cabin = doors.length ? null : this.g.place === "camp" ? this.g.trips.cabinDoor() : null;

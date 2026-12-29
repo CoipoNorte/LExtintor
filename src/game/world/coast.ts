@@ -30,7 +30,7 @@ function strip(from: Edge, to: Edge, half: number, y: number, grain = 4.5): THRE
 }
 
 const SAND = "#f0d9a4", DRY = "#e6ca8c", WET = "#d3b176", FOAM = "#ffffff";
-const MUD = new THREE.Color("#a8683a");
+const MUD = new THREE.Color("#7a4526");
 /** Del agua clara de la orilla al azul de más allá. */
 const DEPTHS: ReadonlyArray<readonly [out: number, color: string]> = [[0, "#8fdcd6"], [2.4, "#5fc6cd"], [6.5, "#3fa9c4"], [13, "#3190b6"]];
 
@@ -40,7 +40,7 @@ export class Coast {
   private junk: Array<{ dispose(): void }> = [];
   private depths: Array<{ mat: THREE.MeshLambertMaterial; clear: THREE.Color }> = [];
   /** De 0 a 1: cuánto tiñe el mar lo que baja por el río. Junto a la orilla se nota más. */
-  stain(k: number) { this.depths.forEach(({ mat, clear }, i) => mat.color.copy(clear).lerp(MUD, k * (0.8 - i * 0.16))); }
+  stain(k: number) { this.depths.forEach(({ mat, clear }, i) => mat.color.copy(clear).lerp(MUD, k * (0.96 - i * 0.1))); }
   private waves: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phase: number }> = [];
 
   constructor(sea: SeaDef, half: number, far: number) {

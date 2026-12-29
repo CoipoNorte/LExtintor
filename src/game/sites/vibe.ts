@@ -143,6 +143,11 @@ const FOOD: Omit<VibePiece, "zone">[] = [
   } },
   { label: "Olla del pueblo", w: 4, d: 4, h: 7, far: true, lines: [], draw: (b, g) => { for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(g, x, 1.6, z, 0.22, 3.2, 0.22, "#8a6a5c"); b.cylinder(g, 0, 4.3, 0, 1.7, 2.4, "#c9473a"); b.cylinder(g, 0, 5.5, 0, 1.82, 0.2, "#e8745a"); b.sphere(g, 0, 5.55, 0, 1.7, "#d5dade", 0.45); b.sphere(g, 0, 6.45, 0, 0.26, INK); for (const s of [-1, 1]) b.hoop(g, s * 1.85, 4.8, 0, 0.34, 0.1, INK); for (let i = 0; i < 3; i++) b.sphere(g, 0.3 + i * 0.5, 7 + i * 0.6, 0, 0.4 + i * 0.15, "#fffdf6", 0.8); } },
   { label: "Bistró de la loma", w: 5, d: 4, h: 7, far: true, lines: [], draw: (b, g) => { b.soft(g, 0, 2.2, 0, 5, 4.4, 4, "#f4dfc0", 0.08); const roof = b.taper(g, 0, 5.2, 0, 3.4, 1.8, 1.7, "#5f7f9c", 4); roof.rotation.y = PI / 4; for (let i = 0; i < 3; i++) for (const y of [1.3, 3.2]) { b.soft(g, -1.5 + i * 1.5, y, 2.02, 0.8, 1.1, 0.08, GLOW, 0.05); b.box(g, -1.5 + i * 1.5, y - 0.66, 2.16, 1, 0.18, 0.24, "#c9473a"); } b.cylinder(g, 1.3, 6.4, 0, 0.3, 1.4, "#b9735a"); } },
+  { label: "Tocón de los cien anillos", w: 1.5, d: 1.5, h: 0.9, lines: ["Alguien contó los anillos con alfileres. Llegó a ciento doce.", "Un alfiler dice «nació el abuelo». Otro dice «terremoto». El último dice «estacionamiento».", "Al lado salió un brote. Nadie lo plantó."], draw: (b, g) => {
+    b.taper(g, 0, 0.27, 0, 0.72, 0.58, 0.54, "#6f5238", 14); b.cylinder(g, 0, 0.55, 0, 0.57, 0.03, "#d9b884"); for (const r of [0.13, 0.24, 0.35, 0.46]) b.hoop(g, 0, 0.568, 0, r, 0.009, "#a87f4e").rotation.x = PI / 2;
+    [["#e2574a", 0.18], ["#5fa3cf", 0.33], ["#ffd24a", 0.5]].forEach(([c, r], i) => { const a = i * 0.5 + 0.4; b.cylinder(g, Math.sin(a) * Number(r), 0.63, Math.cos(a) * Number(r), 0.008, 0.14, "#d9dde0"); b.sphere(g, Math.sin(a) * Number(r), 0.71, Math.cos(a) * Number(r), 0.032, String(c)); });
+    b.cylinder(g, 0.62, 0.3, 0.42, 0.022, 0.6, "#6f8f4a"); for (const k of [-1, 1]) b.sphere(g, 0.62 + k * 0.09, 0.62, 0.42, 0.09, "#7fae5a", 0.45);
+  } },
 ];
 
 // ------------------------------------------------------------ Centro de datos: ciudad del mañana
@@ -192,6 +197,17 @@ const LAKE: Omit<VibePiece, "zone">[] = [
   { label: "Boya del lago", w: 1.1, d: 1.1, h: 2, lines: ["Marca hasta dónde llega el nadar tranquilo.", "Se vino a tierra a secarse. Le gustó."], draw: (b, g) => { b.cylinder(g, 0, 0.26, 0, 0.5, 0.36, "#d9402f"); b.cylinder(g, 0, 0.46, 0, 0.52, 0.1, "#fbf3df"); for (let i = 0; i < 3; i++) { const a = i * 2.1; b.box(g, Math.sin(a) * 0.2, 1.05, Math.cos(a) * 0.2, 0.06, 1.1, 0.06, "#d9402f"); } b.cylinder(g, 0, 1.6, 0, 0.24, 0.08, "#fbf3df"); b.sphere(g, 0, 1.78, 0, 0.16, "#ffd98a"); } },
   { label: "Gota de la represa", w: 1.4, d: 1.4, h: 2.4, lines: ["Monumento a la gota que faltaba. Llegó un martes.", "Un baño corto deja llena esta gota cien veces."], draw: (b, g) => { base(b, g, 1.4, 1.4, "#8fa3ae"); b.sphere(g, 0, 1.05, 0, 0.58, "#5fb0dc"); b.taper(g, 0, 1.78, 0, 0.46, 0.03, 1, "#5fb0dc", 16); b.sphere(g, -0.2, 1.24, 0.42, 0.13, "#d9f0fa", 1.4); for (const s of [-1, 1]) b.sphere(g, s * 0.16, 1.06, 0.54, 0.055, INK); b.hoop(g, 0, 0.98, 0.53, 0.12, 0.025, INK, PI).rotation.z = PI; } },
   { label: "Casa de botes", w: 5, d: 3.4, h: 4, far: true, lines: [], draw: (b, g) => { b.soft(g, 0, 1.3, 0, 5, 2.6, 3.4, "#7f9f8a", 0.06); b.gable(g, 0, 2.6, 1.7, 5.2, 1.4, 0.12, "#8fae98"); for (const s of [-1, 1]) b.box(g, s * 1.32, 3.32, 0, 3, 0.16, 3.8, "#5a6f7a").rotation.z = -s * 0.49; b.box(g, 0, 1, 1.74, 2.4, 1.9, 0.06, "#4a3b30"); const o = b.sphere(g, 0, 0.5, 2, 0.9, "#c9573f", 0.4); o.scale.x = 1.2; } },
+  { label: "Nido de colores", w: 1, d: 1, h: 2.3, lines: ["Está hecho con bombillas, cordel y una bolsa. De lejos parece un adorno.", "Los huevos son de verdad. Lo demás, no.", "Usó lo que encontró. Buscó ramas primero."], draw: (b, g) => {
+    b.cylinder(g, 0, 0.9, 0, 0.12, 1.8, WOOD); for (const [k, h] of [[1, 1.5], [-1, 1.2]]) b.cylinder(g, k * 0.24, h, 0, 0.05, 0.56, WOOD).rotation.z = -k * 0.9;
+    b.hoop(g, 0, 1.86, 0, 0.27, 0.09, "#a98a5a").rotation.x = PI / 2; b.cylinder(g, 0, 1.8, 0, 0.26, 0.06, "#8a6f48");
+    ["#e2574a", "#5fa3cf", "#ffd24a", "#fffdf6", "#7fc4b4", "#e58fb0"].forEach((c, i) => { const a = i * 1.05, o = b.cylinder(g, Math.sin(a) * 0.27, 1.9, Math.cos(a) * 0.27, 0.018, 0.44, c); o.rotation.set(1.3, a + 1.2, 0.3); });
+    for (const [x, z] of [[-0.07, 0.03], [0.08, 0.05], [0, -0.08]]) b.sphere(g, x, 1.91, z, 0.075, "#e6efe9", 1.25);
+  } },
+  { label: "Columpio vacío", w: 2, d: 1.2, h: 2.4, lines: ["El árbol se quemó por un lado. La rama del columpio aguantó.", "Las cuerdas las cambiaron este año. Todavía no viene nadie.", "Se mueve un poco. Hoy no hay viento."], draw: (b, g) => {
+    b.taper(g, -0.7, 1.1, 0, 0.24, 0.15, 2.2, "#2f2a28"); b.cylinder(g, 0.05, 2.1, 0, 0.09, 1.6, "#4a4038").rotation.z = PI / 2 - 0.08; b.cylinder(g, -0.95, 1.9, 0, 0.05, 0.6, "#2f2a28").rotation.z = 0.8;
+    for (const k of [-1, 1]) b.cylinder(g, 0.35 + k * 0.22, 1.28, 0, 0.018, 1.56, "#c9b48a"); b.soft(g, 0.35, 0.5, 0, 0.56, 0.06, 0.24, "#a9794c", 0.02);
+    b.cylinder(g, -0.42, 0.14, 0.32, 0.03, 0.28, "#6f8f4a"); for (const k of [-1, 1]) b.sphere(g, -0.42 + k * 0.07, 0.3, 0.32, 0.07, "#7fae5a", 0.5);
+  } },
 ];
 
 // ------------------------------------------------------------ Laboratorio: ciencia curiosa
@@ -222,6 +238,11 @@ const CITY: Omit<VibePiece, "zone">[] = [
     });
   } },
   { label: "Estatua del bombero", w: 1.3, d: 1.3, h: 2.6, lines: ["«A quien llegó primero y salió último».", "Las palomas lo respetan. A su manera."], draw: (b, g) => { base(b, g, 1.3, 1.3); const c = "#7f9a86"; b.soft(g, 0, 0.6, 0, 0.8, 0.56, 0.8, "#c9c2b2", 0.04); b.taper(g, 0, 1.36, 0, 0.36, 0.24, 0.96, c, 12); b.sphere(g, 0, 2.02, 0, 0.3, c); b.cylinder(g, 0, 2.18, 0, 0.42, 0.06, c); b.sphere(g, 0, 2.2, 0, 0.29, c, 0.8); b.sphere(g, 0, 1.96, 0.26, 0.12, c); for (const s of [-1, 1]) b.sphere(g, s * 0.28, 2.3, -0.04, 0.14, c); b.cylinder(g, 0.42, 1.36, 0.14, 0.13, 0.5, "#8fae98"); } },
+  { label: "Perro que espera", w: 1.2, d: 1, h: 0.9, lines: ["Viene todos los días a la misma hora. El bus llega. Él mira bajar a todos.", "Alguien le deja agua. Alguien más, una manta. Él sigue mirando la calle.", "Tiene collar. El teléfono ya no existe."], draw: (b, g) => {
+    b.soft(g, 0, 0.04, 0, 1.1, 0.07, 0.8, "#7f6a8a", 0.03); b.sphere(g, 0, 0.3, -0.08, 0.25, "#b08a5e", 1.15); b.sphere(g, 0, 0.62, 0.1, 0.19, "#b08a5e"); b.sphere(g, 0, 0.56, 0.27, 0.09, "#e8d2b0"); b.sphere(g, 0, 0.59, 0.35, 0.035, INK);
+    for (const k of [-1, 1]) { b.sphere(g, k * 0.08, 0.66, 0.26, 0.025, INK); b.soft(g, k * 0.18, 0.6, 0.06, 0.07, 0.22, 0.13, "#7f5f3f", 0.03).rotation.z = k * 0.25; b.cylinder(g, k * 0.1, 0.16, 0.16, 0.05, 0.26, "#e8d2b0"); }
+    b.hoop(g, 0, 0.47, 0.06, 0.15, 0.025, "#c9473a").rotation.x = PI / 2; b.cylinder(g, 0.42, 0.11, 0.2, 0.12, 0.09, "#6fa8c9");
+  } },
 ];
 
 // ------------------------------------------------------------ Feria del Centro

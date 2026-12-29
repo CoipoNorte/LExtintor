@@ -67,7 +67,7 @@ const FLIGHTS = {
   fundidora: { chip: "Evilla · Fundidora", title: "El metal no espera. Tú, mejor sí.", steps: ["Vístete", "Mira la luz", "Polvo D"] },
   servidores: { chip: "Nube Oscura · Centro de datos", title: "Mil lucecitas. Que ninguna sea una llama.", steps: ["Previene", "Corta la fila", "Apaga"] },
   basural: { chip: "Basural · río abajo", title: "Todo esto lo quiso alguien. Un rato.", steps: ["Mira", "Recoge", "Vuelve"] },
-  bus: { chip: "Línea Costanera", title: "Patas sacudidas y cinturón puesto.", steps: [] as string[] },
+  bus: { chip: "En el bus", title: "Patas sacudidas y cinturón puesto.", steps: [] as string[] },
   ancient: { chip: "Bosque antiguo", title: "Mira hacia arriba. Aquí nadie tiene prisa.", steps: [] as string[] },
   home: { chip: "Centro del Forestal", title: "Una casa vieja, muchas manos.", steps: [] as string[] },
   tutorial: { chip: "Experiencia guiada", title: "El Profesor Mara te acompaña paso a paso", steps: ["Mira", "Prueba", "Aprende"] },

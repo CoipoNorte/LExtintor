@@ -2,7 +2,9 @@ import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import { BOTTLE_TOP } from "../rules/skills";
 import type { LevelDef, WallDef } from "../world/level";
 import type { ScenarioDef } from "../world/scenarios";
+import type { Wing } from "./index";
 import type { SiteFolk } from "./gasCast";
+import type { SitePlan } from "./siteLife";
 import { hallLevel, type OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 
@@ -11,7 +13,8 @@ import type { Patch } from "./patch";
  * computadora, y un vidrio de doble fondo desde el que miran los de Nube
  * Oscura. Cada nivel del extintor ABC trae más focos y una sala más grande.
  */
-export const TRIAL_WING = "pruebas";
+export const trialWing = (level: number) => `pruebas-${level}`;
+export const trialLevel = (wing: string | null | undefined) => Number(/^pruebas-(\d+)$/.exec(wing ?? "")?.[1] ?? 0);
 /** Fondo del cuarto de observación, detrás del vidrio. */
 const BOOTH = 2.6, HALL = 3.4;
 export interface TrialSpec { /** Nivel que se gana, de 1 a 10. */ level: number; fires: number; /** Segundos entre un foco y el siguiente. */ every: number; /** Cuántos prenden de entrada. */ start: number; w: number; d: number; rooms: number }
@@ -28,7 +31,7 @@ const CELLS: Cell[] = [
     ["counter", x - w / 2 + 1.5, z - d / 2 + 0.6, 2.3, 0.8, 0.9, { fire: "A", name: "paños de cocina" }], ["fridge", x + w / 2 - 0.8, z - d / 2 + 0.7, 0.8, 0.8, 1.5, { fire: "C", name: "refrigerador" }],
     ["table", x + 0.2, z + 0.7, 1.2, 1, 0.5, { fire: "B", name: "botella de alcohol" }], ...(more ? [["bin", x - w / 2 + 0.6, z + d / 2 - 0.9, 0.6, 0.6, 0.8, { fire: "A", name: "basurero de papel" }] as OutPiece] : [])] },
   { name: "Living", tint: "#d9b8a4", pieces: (x, z, w, d, more) => [
-    ["sofa", x, z - d / 2 + 0.7, 2.2, 0.9, 0.85, { fire: "A", name: "sillón del living" }], ["screen", x, z + d / 2 - 1.1, 1.4, 0.4, 1.1, { rot: PI, fire: "C", name: "televisor" }],
+    ["sofa", x, z - d / 2 + 0.7, 2.2, 0.9, 0.85, { fire: "A", name: "sillón del living" }], ["screen", x - w / 2 + 1, z + d / 2 - 0.9, 1.3, 0.4, 1.1, { rot: PI, fire: "C", name: "televisor" }],
     ["shelf", x + w / 2 - 0.9, z - d / 2 + 0.6, 1.1, 0.4, 1.6, { fire: "A", name: "estante de libros" }], ...(more ? [["lamp", x - w / 2 + 0.6, z - d / 2 + 0.6, 0.45, 0.45, 1.25, { fire: "C", name: "lámpara" }] as OutPiece] : [])] },
   { name: "Computadora", tint: "#b9cde0", pieces: (x, z, w, d, more) => [
     ["pcdesk", x - 0.2, z - d / 2 + 0.7, 1.6, 0.8, 1.2, { fire: "C", name: "computadora" }], ["printer", x + w / 2 - 0.8, z + 0.2, 0.7, 0.6, 1, { fire: "C", name: "impresora" }],
@@ -58,7 +61,7 @@ export function generateTrial(def: ScenarioDef, level: number): LevelDef {
     walls.push({ x: x - w / 2 + side / 2, z: back, w: side, d: 0.2, h: 0.9 }, { x: x + w / 2 - side / 2, z: back, w: side, d: 0.2, h: 0.9 });
   });
   return hallLevel(def, {
-    wing: TRIAL_WING, name: `Sala de pruebas ${spec.level}`, seed: 0x7e57 + spec.level, w: spec.w, d: depth, walls,
+    wing: trialWing(spec.level), name: `Sala de pruebas ${spec.level}`, seed: 0x7e57 + spec.level, w: spec.w, d: depth, walls,
     zones: [["Observación", -spec.w / 2, spec.w / 2, north, glass, "#3f4652"], ...cells.map(({ cell, x, z, w, d }) => [cell.name, x - w / 2, x + w / 2, z - d / 2, z + d / 2, cell.tint] as const), ["Pasillo", -spec.w / 2, spec.w / 2, back, south, "#c9d2d6"]],
     pieces: cells.flatMap(({ cell, x, z, w, d }) => cell.pieces(x, z, w, d, spec.level >= 5)),
     spots: [], stations: [["ABC", -spec.w / 2 + 0.8, back + 1]], start: { x: 0, z: south - 1.6 },
@@ -71,7 +74,15 @@ export function trialGround(level: number): Patch[] {
 const look = (part: Partial<RabbitLook>): RabbitLook => ({ ...BASE_LOOK, outfit: "coat", cloth: "#e4e6ea", trim: "#5a4a78", gear: ["clipboard"], ...part });
 /** Quienes miran. No es que quieran mal: es que miden todo, menos lo que importa. */
 export const WATCHERS: readonly SiteFolk[] = [
-  { name: "Doctora Estrato", job: "Pruebas de Nube Oscura", x: -1.6, z: 0, look: look({ ...COATS.chinchilla, species: "chinchilla", eyes: "stern", gear: ["clipboard", "badge"] }), lines: ["Aquí nadie te ve. Es un espejo. Haz como si nada.", "Anoto: «parpadea». Interesante."] },
+  { name: "Doctora Estrato", job: "Pruebas de Nube Oscura", x: -2.4, z: 0, look: look({ ...COATS.chinchilla, species: "chinchilla", eyes: "stern", gear: ["clipboard", "badge"] }), lines: ["Aquí nadie te ve. Es un espejo. Haz como si nada.", "Anoto: «parpadea». Interesante."] },
   { name: "Practicante Niebla", job: "Botón rojo", x: 0, z: 0, look: look({ eyes: "round" }), lines: ["Yo solo aprieto el botón. Me dijeron que era el de la luz.", "¿Puedo apretar otro? ¿No? Bueno."] },
-  { name: "Doctor Cirro", job: "Estadística", x: 1.6, z: 0, look: look({ ...COATS.mara, species: "mara", eyes: "sleepy", gear: ["glasses", "clipboard"] }), lines: ["Según mis cálculos, el sillón se quema el ochenta por ciento de las veces. Es un buen sillón.", "El café está incluido en el experimento."] },
+  { name: "Doctor Cirro", job: "Estadística", x: 2.4, z: 0, look: look({ ...COATS.mara, species: "mara", eyes: "sleepy", gear: ["glasses", "clipboard"] }), lines: ["Según mis cálculos, el sillón se quema el ochenta por ciento de las veces. Es un buen sillón.", "El café está incluido en el experimento."] },
 ];
+/** Quienes miran, detrás del vidrio de esa sala. */
+const watching = (level: number): SiteFolk[] => { const { north } = trialPlan(trialSpec(level)); return WATCHERS.map((w) => ({ ...w, z: north + BOOTH / 2 })); };
+const PLAN: SitePlan = {
+  open: "Aquí no hay oleadas: hay pruebas.", perRound: 0, hazards: [], spills: [], cut: { kinds: [], label: "", done: "", lesson: "" },
+  lessons: ["El polvo ABC sirve para sólidos, líquidos y corriente. Para aceite de cocina, no: ahí va el K."],
+};
+/** Las diez salas, como cualquier otra puerta del Laboratorio. */
+export const TRIAL_WINGS: Record<string, Wing> = Object.fromEntries(Array.from({ length: BOTTLE_TOP }, (_, i): [string, Wing] => [trialWing(i + 1), { name: `Sala de pruebas ${i + 1}`, generate: (def) => generateTrial(def, i + 1), ground: trialGround(i + 1), plan: PLAN, folk: watching(i + 1), visitors: [] }]));

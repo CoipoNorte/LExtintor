@@ -35,7 +35,7 @@ const CITY_LIFE = [
 ] as const;
 const PIECES: OutPiece[] = [
   ["bunting", 72.4, -4, 7, 0.3, 3, { variant: 1 }],
-  ["streetpiano", 5, 9.4, 1.8, 1.5, 1.5, { variant: 5 }],
+  ["streetpiano", -8.7, 9.2, 1.8, 1.5, 1.5, { variant: 5 }],
   ["xtower", 0, -17, 17, 8, 13],
   // Vecinos altos, al fondo.
   ...([[-53, 9, 10], [-42, 9, 12.5], [42, 9, 11.5], [53, 9, 9.5], [-31, 9, 9], [-20, 8, 11.5], [-9.6, 8, 8.6], [9.6, 8, 10], [20, 8, 8.8], [31, 9, 11], [-64, 9, 11.4], [-75, 9, 8.8], [64, 9, 10.4], [75, 9, 12]] as const).map(([x, w, h], i): OutPiece => ["cityblock", x, -28.6, w, 5, h, { variant: i % 4 }]),
@@ -46,12 +46,12 @@ const PIECES: OutPiece[] = [
   // --- las dos plazuelas nuevas: la feria al poniente, los artistas al oriente
   ["fountain", -66.4, -6.4, 2, 2, 1.8, { variant: 0 }], ["market", -73, -7, 3, 1.4, 2.2, { variant: 1 }], ["flowerstand", -60.4, -7.2, 1.8, 0.8, 1.1], ["parasol", -70, -3.6, 1.7, 1.7, 2.6, { variant: 1, fire: "A", name: "mesa con servilletas" }], ["bunting", -66.4, -10.6, 7, 0.3, 2.8, { variant: 0 }],
   ["streetpiano", 72.6, -6.4, 1.8, 1.5, 1.5, { variant: 1 }], ["mural", 78.4, -6.4, 0.5, 2.6, 2.2], ["belltower", 66.4, -6.4, 1.6, 1.6, 3], ["parasol", 61, -7, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con afiches" }], ["bunting", 66.4, -10.6, 7, 0.3, 2.8, { variant: 2 }],
-  ["recyclebins", -63.2, 8.9, 4, 0.9, 1.2, { play: "sort" }], ["recyclebins", 69.4, 8.9, 4, 0.9, 1.2, { play: "belt" }], ["busstop", 58, 8.8, 2.2, 1, 2.1], ["car", -74.4, 8.7, 2.9, 1.4, 1.1, { variant: 3, fire: "B", name: "auto en doble fila" }], ["tunedcar", 74.6, 8.8, 3.2, 1.5, 1.1, { variant: 3 }],
+  ["recyclebins", -64.6, 8.9, 4, 0.9, 1.2, { play: "sort" }], ["recyclebins", 69.4, 8.9, 4, 0.9, 1.2, { play: "belt" }], ["car", -74.4, 8.7, 2.9, 1.4, 1.1, { variant: 3, fire: "B", name: "auto en doble fila" }], ["tunedcar", 74.6, 8.8, 3.2, 1.5, 1.1, { variant: 3 }],
   ["seat", -66.4, -2.8, 1.6, 0.6, 0.8], ["seat", 66.4, -2.4, 1.6, 0.6, 0.8], ["vending", -58.6, -12.9, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de jugos" }], ["panel", 57.6, -21.4, 1, 0.5, 1.6, { fire: "C", name: "tablero de la cuadra" }], ["fruittree", -78.6, -7, 1, 1, 2.7, { variant: 3 }], ["fruittree", -69.2, 8.6, 1, 1, 2.7, { variant: 1 }], ["fruittree", 63.4, 9.2, 1, 1, 2.7, { variant: 0 }],
   // --- la plaza de la fuente
   ["fountain", 0, -4.6, 2.6, 2.6, 2, { variant: 2 }],
   ["parasol", -5.6, -7.4, 1.7, 1.7, 2.6, { variant: 0 }], ["parasol", 5.6, -7.4, 1.7, 1.7, 2.6, { variant: 3 }], ["parasol", -6.8, -2.4, 1.7, 1.7, 2.6, { variant: 1, fire: "A", name: "mesa con servilletas" }], ["parasol", 6.8, -2.8, 1.7, 1.7, 2.6, { variant: 2 }],
-  ["snackcart", -9.8, 3.4, 1.9, 1, 2.3, { fire: "B", name: "aceite del carrito" }], ["menuboard", -5.4, 2.6, 1.4, 0.4, 1.45], ["busstop", -6, 8.8, 2.2, 1, 2.1], ["bunting", 0, -9.8, 8, 0.3, 2.8, { variant: 0 }],
+  ["snackcart", -9.8, 3.4, 1.9, 1, 2.3, { fire: "B", name: "aceite del carrito" }], ["menuboard", -5.4, 2.6, 1.4, 0.4, 1.45], ["busstop", -6, 8.8, 2.2, 1, 2.1], ["busstop", 6.4, 8.8, 2.2, 1, 2.1, { variant: 1 }], ["bunting", 0, -9.8, 8, 0.3, 2.8, { variant: 0 }],
   ["seat", -10.6, -5, 1.6, 0.6, 0.8, { rot: Q }], ["seat", 10.6, -5, 1.6, 0.6, 0.8, { rot: -Q }], ["seat", 5, 7.4, 1.6, 0.6, 0.8],
   // --- el paseo entre las dos hileras
   ...beds([[-28.6, -7.4, 3.4, 1.4], [-17.8, -7.4, 3.4, 1.4], [17.8, -7.4, 3.4, 1.4], [28.6, -7.4, 3.4, 1.4], [-11, 0.4, 1.4, 2], [11, 0.4, 1.4, 2], [-2.8, 8.8, 1.6, 1.1], [2.4, 8.8, 1.6, 1.1]]),
@@ -62,7 +62,7 @@ const PIECES: OutPiece[] = [
   // --- las dos plazas de los barrios: juegos al poniente, lectura al oriente
   ["playground", -45, -6.4, 3.4, 2, 2.4], ["fountain", 45, -6.2, 2.2, 2.2, 2, { variant: 1 }], ["parasol", -50.6, -7, 1.7, 1.7, 2.6, { variant: 2, fire: "A", name: "mesa con manteles" }], ["parasol", 50.6, -7, 1.7, 1.7, 2.6, { variant: 0, fire: "A", name: "mesa con diarios" }],
   ["seat", -40.6, -5.4, 1.6, 0.6, 0.8], ["seat", 40.6, -5.4, 1.6, 0.6, 0.8], ["bunting", -45, -10.6, 7, 0.3, 2.8, { variant: 1 }], ["bunting", 45, -10.6, 7, 0.3, 2.8, { variant: 2 }],
-  ["car", -50.6, 8.9, 2.9, 1.4, 1.1, { variant: 1, fire: "B", name: "auto estacionado" }], ["car", 42, 8.9, 2.9, 1.4, 1.1, { variant: 2, fire: "B", name: "auto mal estacionado" }], ["panel", 36.4, -21.4, 1, 0.5, 1.6, { fire: "C", name: "tablero del barrio" }], ["dumpster", -36.8, -21.6, 2, 1.1, 1.15, { fire: "A", name: "contenedor del barrio" }],
+  ["car", -54, 8.9, 2.9, 1.4, 1.1, { variant: 1, fire: "B", name: "auto estacionado" }], ["car", 42, 8.9, 2.9, 1.4, 1.1, { variant: 2, fire: "B", name: "auto mal estacionado" }], ["panel", 36.4, -21.4, 1, 0.5, 1.6, { fire: "C", name: "tablero del barrio" }], ["dumpster", -36.8, -21.6, 2, 1.1, 1.15, { fire: "A", name: "contenedor del barrio" }],
   ["snackcart", 36.8, 8.6, 1.9, 1, 2.3, { variant: 1, fire: "B", name: "aceite del carrito" }], ["vending", -36.6, -12.9, 0.8, 0.75, 1.75, { fire: "C", name: "máquina de jugos" }],
   ...beds([[-56.4, -8, 1.8, 1.4], [56.4, -8, 1.8, 1.4], [-34, 28.8, 1.8, 1], [47.6, 28.4, 1.8, 1.1], [-47.6, 28.4, 1.8, 1], [36.6, 28.4, 1.8, 1]]),
   ["fruittree", -49, 8.6, 1, 1, 2.7, { variant: 0 }], ["fruittree", 48.6, 8.8, 1, 1, 2.7, { variant: 3 }], ["fruittree", 53.4, -2, 1, 1, 2.7, { variant: 1 }], ["fruittree", -53.4, -2, 1, 1, 2.7, { variant: 2 }],
@@ -96,7 +96,7 @@ export function generateDowntown(def: ScenarioDef) {
   return openWorld(def, {
     seed: 0x19c1, pieces: PIECES, spots: SPOTS, start: { x: 0, z: 5.4 }, keep: [...DOWNTOWN_PLAN.hazards, ...ALLEYS.flatMap(({ x, from, to }) => Array.from({ length: Math.ceil((to - from) / 1.4) + 1 }, (_, i) => ({ x, z: Math.min(to, from + i * 1.4) })))],
     stations: [
-      ["ABC", -4, -11], ["BC", 4, -11], ["K", 21, -14.2], ["A", -21, -14.4], ["ABC", -12.2, 5.6], ["BC", 21, 7.2], ["B", -21, 27.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12],
+      ["ABC", -4, -11], ["BC", 4, -11], ["K", 17, -10.4], ["A", -17.5, -10.2], ["ABC", -12.2, 5.6], ["BC", 21, 7.2], ["B", -21, 27.4], ["A", 12.2, 5.4], ["BC", -12, 24], ["K", 13.2, -12],
       ["ABC", -47, -12.8], ["BC", 47, -12.8], ["B", -47.4, 7.2], ["A", 47.4, 7.2], ["ABC", 31.8, 7.2], ["B", 36.4, 27.2], ["ABC", -36.2, 27.4], ["B", 16.6, 28.8], ["ABC", -64, -13], ["B", -64, 7.2], ["BC", 64, -13], ["A", 64, 7.2]],
     doors: [...DOORS, { x: 0, z: -11.4, label: "Entrar al Edificio X", to: "edificio" }],
   }, DOWNTOWN_OUT);
@@ -107,20 +107,20 @@ export const DOWNTOWN_GROUND: Patch[] = [
   // Baldosas del paseo, con su dibujo.
   [0, -10.5, W, 43, SLAB], [0, -4.6, 24, 25, BRICK], [0, -7, W, 3.2, BRICK2],
   [0, -4.6, 13, 13, "#f0cfac", true], [0, -4.6, 10.6, 10.6, "#d99a7c", true], [0, -4.6, 8.4, 8.4, "#f8e4c8", true], [0, -4.6, 4.6, 4.6, "#96cfc6", true],
-  ...Array.from({ length: 25 }, (_, i): Patch => [-76.3 + i * 6.36, -7, 0.24, 3.2, SLAB]),
-  // Sendero entre edificios: una huella clara con su borde, de la calle de atrás a la avenida.
-  ...LANES.flatMap((x): Patch[] => [[x, -5.2, 1.5, 32.6, BRICK2], [x, -5.2, 1.1, 32.6, "#f8e4c8"], ...Array.from({ length: 11 }, (_, i): Patch => [x, -20 + i * 2.9, 0.62, 0.62, "#d99a7c", true])]),
-  // Plaza de los juegos y plaza de la lectura.
-  [-45, -6.4, 9, 7.4, "#a9d67e", true], [-45, -6.4, 7.4, 5.8, "#f6dc9a", true], [45, -6.4, 9, 7.4, "#a9d67e", true], [45, -6.4, 7, 5.6, "#f2c9d2", true],
-  [-66.4, -6.4, 9, 7.4, "#e8b45a", true], [-66.4, -6.4, 7.6, 6, "#fbeac4", true], [66.4, -6.4, 9, 7.4, "#a98cc9", true], [66.4, -6.4, 7.6, 6, "#efe2f4", true],
-  // La feria.
-  [73.4, 2, 13, 12.4, "#f0b85a"], ...Array.from({ length: 12 }, (_, i): Patch => [67.67 + i * 1.042, 2, 1.036, 11.9, i % 2 ? "#f8d9c4" : "#fbeac4"]),
+  ...Array.from({ length: 25 }, (_, i): Patch => [-76.3 + i * 6.36, -7, 0.24, 3.2, SLAB]).filter(([x]) => LANES.every((l) => Math.abs(l - x) > 0.9)),
   // La avenida.
   [0, 13.9, W, 6.4, "#d9cfba"], [0, 13.9, W, 5.2, ROAD],
   ...Array.from({ length: 41 }, (_, i): Patch => [-80 + i * 4, 13.9, 1.7, 0.16, "#ffe08e"]).filter(([x]) => CROSSINGS.every((c) => Math.abs(c.x - x) > 2.6)),
   ...CROSSINGS.flatMap(({ x, w }): Patch[] => Array.from({ length: 6 }, (_, i): Patch => [x, 11.75 + i * 0.86, w, 0.44, "#fffaf0"])),
   // Al sur: vereda, locales y senderos del parque.
   [0, 18.4, W, 2.6, SLAB], [-34, 23.8, 45, 8.6, SLAB], [17.4, 23.8, 20.6, 8.6, SLAB], [44.8, 23.8, 20.4, 8.6, SLAB], [-68, 23.8, 23, 8.6, SLAB], [67.6, 23.8, 25.2, 8.6, SLAB],
+  // Sendero entre edificios: una huella clara con su borde, de la calle de atrás a la avenida.
+  ...LANES.flatMap((x): Patch[] => [[x, -5.45, 1.5, 32.1, BRICK2], [x, -5.45, 1.1, 32.1, "#f8e4c8"], ...Array.from({ length: 11 }, (_, i): Patch => [x, -20 + i * 2.9, 0.62, 0.62, "#d99a7c", true])]),
+  // Plaza de los juegos y plaza de la lectura.
+  [-45, -6.4, 9, 7.4, "#a9d67e", true], [-45, -6.4, 7.4, 5.8, "#f6dc9a", true], [45, -6.4, 9, 7.4, "#a9d67e", true], [45, -6.4, 7, 5.6, "#f2c9d2", true],
+  [-66.4, -6.4, 9, 7.4, "#e8b45a", true], [-66.4, -6.4, 7.6, 6, "#fbeac4", true], [66.4, -6.4, 9, 7.4, "#a98cc9", true], [66.4, -6.4, 7.6, 6, "#efe2f4", true],
+  // La feria.
+  [73.4, 2.8, 13, 10.8, "#f0b85a"], ...Array.from({ length: 12 }, (_, i): Patch => [67.67 + i * 1.042, 2.8, 1.036, 10.3, i % 2 ? "#f8d9c4" : "#fbeac4"]),
   ...LANES.filter((x) => x !== 23.2 && x !== 34).concat(17.4).flatMap((x): Patch[] => [[x, 23.6, 1.5, 9, BRICK2], [x, 23.6, 1.1, 9, "#f8e4c8"], ...Array.from({ length: 4 }, (_, i): Patch => [x, 20 + i * 2.4, 0.62, 0.62, "#d99a7c", true])]),
   ...VENUES.map(({ at: [x, z], board }): Patch => [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]),
 ];

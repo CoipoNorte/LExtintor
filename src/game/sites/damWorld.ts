@@ -101,7 +101,7 @@ export const DAM_OUT: Outskirts = withShops<Outskirts>({
   finale: { who: "Don Canelo", hero: "nevada", scene: "El río es de quien lo cuida. Hoy, eso somos todos.", text: "Mira para arriba. Prado verde, canal sin fugas, nidos ocupados. Nube Oscura sigue ahí, pero ahora la miramos muchos. Nevada quiere bajar contigo a la brigada: dice que la nieve, el agua y el fuego son la misma historia." },
 }, "represa");
 const PIECES: OutPiece[] = [
-  ["fountain", -14, 53, 2.4, 2.4, 2, { variant: 1 }], ["busstop", -20.6, 52.6, 2.2, 1, 2.1], ["seat", -17.6, 46.4, 1.6, 0.6, 0.8, { rot: Math.PI }], ["menuboard", -8, 55, 1.4, 0.4, 1.45], ["bin", -10.4, 46, 0.7, 0.6, 1],
+  ["fountain", -14, 53, 2.4, 2.4, 2, { variant: 1 }], ["busstop", -20.6, 52.6, 2.2, 1, 2.1, { variant: 1 }], ["seat", -17.6, 46.4, 1.6, 0.6, 0.8, { rot: Math.PI }], ["menuboard", -8, 55, 1.4, 0.4, 1.45], ["bin", -10.4, 46, 0.7, 0.6, 1],
   ["snackcart", -6.6, 49, 2, 1.2, 2.2, { variant: 2, fire: "K", name: "carrito de mote con huesillo" }], ["flowerbed", -22.4, 47.4, 1.5, 1.4, 0.7, { variant: 2 }], ["parasol", -21.6, 56, 1.7, 1.7, 2.6, { variant: 3, fire: "A", name: "mesa con servilletas" }],
   ...[[-23.4, 51], [-5, 53.4], [-18.6, 56.4]].map(([x, z], i): OutPiece => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3 }]),
 ];

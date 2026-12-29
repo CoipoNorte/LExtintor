@@ -79,45 +79,6 @@ export class Waves extends System {
     this.g.report.emitHud();
   }
 
-  tryUpgradeFireControl(def: ScenarioDef, npc: GameNpc) {
-    const back: ScenarioDialogueOption[] = [{ id: "bombero-menu", label: "Volver" }];
-    const cost = this.g.scenarioUpgradeCost(def);
-    if (cost === null) {
-      this.g.talk.openScenarioDialogue(
-        npc,
-        npc.name,
-        `Ya tienes mi mayor mejora: Control Contra Focos nivel ${def.fireControlMaxLevel} de ${def.fireControlMaxLevel}.`,
-        back,
-      );
-      return;
-    }
-    if (this.g.scenarioPoints < cost) {
-      this.g.talk.openScenarioDialogue(
-        npc,
-        npc.name,
-        `Para subir tu Control Contra Focos necesitas ${cost} puntos y tienes ${this.g.scenarioPoints}. Apaga focos en las oleadas para ganar puntos.`,
-        back,
-      );
-      return;
-    }
-    this.g.scenarioPoints -= cost;
-    this.g.scenarioUpgrade += 1;
-    this.g.globalExtinguishSpeed += def.fireControlReduction;
-    this.g.saves.saveScenarioProgress();
-    void this.g.saves.refreshGlobalExtinguishSpeed();
-    const pct = Math.round(this.g.scenarioUpgrade * def.fireControlReduction * 100);
-    this.g.score += 25;
-    audio.sfx("pickup");
-    this.g.marks.emitPopup(`+25`, npc.x, 1.6, npc.z, `CONTROL CONTRA FOCOS Nv. ${this.g.scenarioUpgrade}`, "score");
-    this.g.callbacks.onToast(`CONTROL CONTRA FOCOS Nv. ${this.g.scenarioUpgrade} · -${pct}% TIEMPO${this.g.site ? "" : " EN FUEGOS A"}`, "good");
-    this.g.talk.openScenarioDialogue(
-      npc,
-      npc.name,
-      `¡Listo! Subí tu Control Contra Focos a nivel ${this.g.scenarioUpgrade} de ${def.fireControlMaxLevel}. Ahora apagas los fuegos${this.g.site ? "" : " tipo A"} un ${pct}% más rápido. Te quedan ${this.g.scenarioPoints} puntos.`,
-      back,
-    );
-  }
-
   openWaveMenu(npc: GameNpc) {
     const options: ScenarioDialogueOption[] = [
       ...(this.g.level.spawns.some((s) => !s.out) ? [{ id: "wave-yes", label: this.g.level.outside ? "Sí, aquí al lado" : "Sí" }] : []),
@@ -164,7 +125,7 @@ export class Waves extends System {
     this.g.scenarioRemaining = size;
     this.g.scenarioSpawnTimer = 0.4;
     this.g.scenarioRabbitTimer = 12 + Math.random() * 6;
-    this.g.scenarioTime = def.startTime + (this.g.waveOut ? 25 : 0) + (this.g.purse.has("araucaria") ? 20 : 0);
+    this.g.scenarioTime = def.startTime + 20 + (this.g.waveOut ? 25 : 0) + (this.g.purse.has("araucaria") ? 20 : 0);
     this.g.scenarioTimedOut = false;
     this.g.scenarioIntensity = clamp(1 + this.g.scenarioWave * 0.6, 1, 5);
     this.g.scenarioTick = -1;
@@ -226,7 +187,7 @@ export class Waves extends System {
       this.g.talk.openScenarioDialogue(
         instructor,
         instructor.name,
-        "Se acabó el tiempo de la oleada. Mis conejos bomberos apagaron los focos. La oleada no cuenta; habla conmigo cuando quieras intentarlo otra vez.",
+        "Esta vez no se pudo. Mis conejos bomberos apagaron los focos. La oleada no cuenta; habla conmigo cuando quieras intentarlo otra vez.",
       );
     }
     this.g.report.emitHud();
@@ -344,7 +305,9 @@ export class Waves extends System {
     }
   }
 
-  private timeoutScenarioWave(def: ScenarioDef) {
+  /** Cuánto falta para que prenda uno más aunque no se haya apagado ninguno. */
+  private surge = 20;
+  private timeoutScenarioWave(def: ScenarioDef, why = "SE ACABÓ EL TIEMPO") {
     this.g.scenarioTime = 0;
     this.g.scenarioWaveActive = false;
     this.g.scenarioRemaining = 0;
@@ -352,13 +315,13 @@ export class Waves extends System {
     const active = [...this.g.fires];
     audio.sfx("thud", 0.6);
     if (!active.length) {
-      this.g.callbacks.onToast("SE ACABÓ EL TIEMPO · LA OLEADA NO CUENTA", "fire");
+      this.g.callbacks.onToast(`${why} · LA OLEADA NO CUENTA`, "fire");
       this.g.report.emitHud();
       return;
     }
     for (const fire of active) this.spawnScenarioHelper(fire);
     this.g.scenarioTimedOut = true;
-    this.g.callbacks.onToast(`¡SE ACABÓ EL TIEMPO! ${def.fireType === "A" ? "LOS CONEJOS BOMBEROS APAGAN LOS FOCOS" : "LA OLEADA NO CUENTA"}`, "fire");
+    this.g.callbacks.onToast(`¡${why}! ${def.fireType === "A" ? "LOS CONEJOS BOMBEROS APAGAN LOS FOCOS" : "LA OLEADA NO CUENTA"}`, "fire");
     this.g.report.emitHud();
   }
 
@@ -371,7 +334,10 @@ export class Waves extends System {
     this.g.updateIncidents(dt);
     this.g.aid.update(dt);
     this.g.roadside.update(dt);
+    this.g.rivers.update(dt);
     this.g.dump.update(dt);
+    this.g.gadgets.update(dt);
+    if (this.g.trial.update(dt)) { this.updateScenarioHelpers(dt); return; }
     this.g.cares.updateSpill(dt);
     this.g.cares.updateDelivery(dt);
     if (this.g.scenarioId === "reserva") this.g.reserve.updateReserve(dt);
@@ -406,7 +372,14 @@ export class Waves extends System {
     }
     this.g.scenarioIntensity = clamp(1 + this.g.scenarioWave * 0.6 + Math.min(1.4, this.g.fires.length * 0.2), 1, 5);
     this.g.scenarioSpawnTimer -= dt;
-    if (this.g.scenarioRemaining > 0 && this.g.fires.length < def.maxFires) {
+    // El calor también gana: demasiados focos a la vez y hay que retirarse.
+    const { limit } = this.g.upgrades.skills;
+    if (this.g.fires.length >= limit) { this.timeoutScenarioWave(def, `DEMASIADO CALOR: ${limit} FOCOS A LA VEZ`); return; }
+    // Siempre hay unos pocos ardiendo; si se tarda, cada tanto prende uno más.
+    this.surge = this.g.fires.length ? this.surge - dt : 0;
+    const target = Math.min(limit - 2, def.maxFires - 1 + Math.floor(this.g.scenarioWave / 2)), push = this.g.fires.length >= target && this.surge <= 0;
+    if (push || this.g.fires.length < target) this.surge = Math.max(9, 24 - this.g.scenarioWave * 2) / this.g.fireWeather;
+    if (this.g.scenarioRemaining > 0 && (push || this.g.fires.length < target)) {
       if (this.g.scenarioSpawnTimer <= 0) {
         this.spawnScenarioFire();
         this.g.scenarioRemaining -= 1;

@@ -3,10 +3,10 @@ import type { Beat } from "../dialogue/story";
 import type { FurnitureDef } from "../world/level";
 import type { RiserKind } from "../rules/visit";
 import type { ScenarioDef, ScenarioId } from "../world/scenarios";
-import type { WayTo } from "../sites/wayfinding";
+import type { BusLine, WayTo } from "../sites/wayfinding";
 import { ANCIENT_RING, TRAIL_RING, generateAncientLevel } from "../world/wildPlaces";
 import { ARRIVAL, BRIEFING, CAPTAIN, DEBRIEF, STATION, reach } from "../dialogue/story";
-import { BUS_STOPS, wayGoals, wayName } from "../sites/wayfinding";
+import { BUS_LINES, lineTo, wayGoals, wayName } from "../sites/wayfinding";
 import { CABIN_DOOR, generateCabinLevel } from "../world/cabinLevel";
 import { DRILLS, DRILL_MEDALS, DRILL_POINTS, Drill, DrillBook, drillMedal } from "../rules/drill";
 import { ERA_INTRO, TOP_FLOOR, eraOf } from "../tower/tower";
@@ -35,16 +35,16 @@ import { System } from "./system";
 /** Ir de un sitio a otro: Metro, bus, edificios, visitas y simulacros. */
 export class Trips extends System {
   /** Baja del tren: si es otro mapa, se cambia tras el telón; si es el mismo, se sube a la calle. */
-  /** La parada: a la playa desde cualquier mapa; desde la playa, a donde se quiera. */
-  takeBus() {
+  /** Cada paradero lleva a las zonas de su línea; en el Centro se cambia de una a otra. */
+  takeBus(line: BusLine) {
     if (this.g.scenarioWaveActive || this.g.scenarioTimedOut || this.g.fires.length > 0) { this.g.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire"); return; }
-    const far = this.g.scenarioId === "playa" || this.g.scenarioId === "represa" || this.g.scenarioId === "reserva" || this.g.scenarioId === "basural";
-    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa", represa: "Al cerro: la Represa", basural: "Río abajo: el Basural", reserva: "Bus azul: la Reserva" };
-    this.g.talk.openScenarioDialogue(null, "Parada de bus", far ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche. El azul llega a la Reserva, y el de la ciudad une Centro, Gasolinera, Fundidora y Centro de datos. ¿Subes?", [
-      ...BUS_STOPS.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: `${about[id] ?? getScenario(id)!.name}${isOpen(id) ? "" : " · aún cerrada"}` })),
+    const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "La Playa (cerrada por derrame)" : "La Playa, al mar", represa: "La Represa, al cerro", basural: "El Basural, río abajo", reserva: "La Reserva, hasta el final", forest: "El Forestal, al parque" };
+    const say = line === "roja" ? "Línea Roja, la de la ciudad: Centro, Gasolinera, Centro de datos y Fundidora." : "Línea Azul, la de la naturaleza: Playa, Represa, Reserva, Basural y Forestal.";
+    this.g.talk.openScenarioDialogue(null, "Parada de bus", `${say} ${this.g.scenarioId === "centro" ? "La otra línea para aquí cerca." : "Para cambiar de línea, bájate en el Centro."}`, [
+      ...BUS_LINES[line].stops.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: `${about[id] ?? getScenario(id)!.name}${isOpen(id) ? "" : " · aún sin abrir"}` })),
       { id: "close", label: "Ahora no" },
     ]);
-    this.g.talk.scenarioDialogue!.role = "Línea Costanera";
+    this.g.talk.scenarioDialogue!.role = BUS_LINES[line].name;
   }
   metroOut(station: string) {
     const def = this.g.scenarioId ? getScenario(this.g.scenarioId) : undefined;
@@ -166,7 +166,7 @@ export class Trips extends System {
     if (what === "bus") {
       const def = this.g.scenarioId ? getScenario(this.g.scenarioId) : undefined;
       // Solo se sube quien puede bajarse al otro lado.
-      if (def && this.g.triumph.allow(arg)) { this.g.course.lessonDone("bus"); this.g.bus.leave(() => { this.g.bus.coming = true; this.metroOut(arg); }); }
+      if (def && this.g.triumph.allow(arg)) { this.g.course.lessonDone("bus"); const line = lineTo(def.id, arg as ScenarioId) ?? "roja"; this.g.bus.leave(line, () => { this.g.bus.coming = line; this.metroOut(arg); }); }
       return;
     }
     if (what === "tower") {
@@ -326,7 +326,7 @@ export class Trips extends System {
         intensity: this.g.scenarioIntensity,
         waves: this.g.scenarioWave,
         points: this.g.scenarioPoints,
-        upgrade: this.g.scenarioUpgrade,
+        upgrade: this.g.upgrades.skills.craft("control"),
       },
     };
   }
@@ -336,7 +336,7 @@ export class Trips extends System {
     const id = this.g.scenarioId;
     if (!id) return;
     const keep = {
-      points: this.g.scenarioPoints, upgrade: this.g.scenarioUpgrade, wave: this.g.scenarioWave, calmed: this.g.scenarioCalmed,
+      points: this.g.scenarioPoints, wave: this.g.scenarioWave, calmed: this.g.scenarioCalmed,
       elapsed: this.g.elapsed, type: this.g.extinguisherType,
     };
     const from = this.g.place;
@@ -350,7 +350,6 @@ export class Trips extends System {
     this.g.tent = tent;
     if (tent && from !== "tent") { this.g.tentFrom = from; this.g.tentWing = oldWing; }
     this.g.scenarioPoints = keep.points;
-    this.g.scenarioUpgrade = keep.upgrade;
     this.g.scenarioWave = keep.wave;
     this.g.scenarioCalmed = keep.calmed;
     this.g.elapsed = keep.elapsed;

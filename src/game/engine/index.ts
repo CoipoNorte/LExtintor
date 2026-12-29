@@ -16,7 +16,7 @@ import type { PadState } from "../input/pad";
 import type { PlayId } from "../input/gameControls";
 import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";
-import type { ScenarioDef, ScenarioId } from "../world/scenarios";
+import type { ScenarioId } from "../world/scenarios";
 import type { SnackId } from "../actors/snack";
 import type { Weather, WeatherId } from "../world/climate";
 import { ANCIENT_RING, TRAIL_RING } from "../world/wildPlaces";
@@ -42,6 +42,10 @@ import { Finish } from "../look/finish";
 import { BusRide } from "./busRide";
 import { DumpLife } from "./dumpLife";
 import { FireAid } from "./fireAid";
+import { Gadgets } from "./gadgets";
+import { Trial } from "./trial";
+import { Upgrades } from "./upgrades";
+import { RiverTrash } from "./riverTrash";
 import { Roadside } from "./roadside";
 import { Flight } from "../render/flight";
 import { FloraBook, floraKind } from "../world/nativeFlora";
@@ -366,9 +370,7 @@ export class GameEngine {
   scenarioWaveActive = false;
   scenarioRemaining = 0;
   scenarioPoints = 0;
-  scenarioUpgrade = 0;
   /** Velocidad global de apagado, mejorada con los puntos de cada modo. */
-  globalExtinguishSpeed = 1;
   readonly talk = new Dialogues(this);
   place: Place = "camp";
   /** Carpa en la que se está, para salir por su puerta. */
@@ -657,7 +659,7 @@ export class GameEngine {
     const warm = () => { this.games.warming = false; };
     this.renderer.compileAsync(this.scene, this.camera).then(warm, warm);
     window.setTimeout(warm, 3000);
-    void this.saves.refreshGlobalExtinguishSpeed();
+    void this.saves.moveOldUpgrades();
 
     this.resizeObserver = new ResizeObserver(() => {
       if (this.resizePending) return;
@@ -1135,9 +1137,13 @@ export class GameEngine {
   readonly shows = new Shows(this);
   readonly reserve = new ReserveBlaze(this);
   readonly aid = new FireAid(this);
+  readonly gadgets = new Gadgets(this);
+  readonly upgrades = new Upgrades(this);
+  readonly trial = new Trial(this);
   readonly dump = new DumpLife(this);
   readonly bus = new BusRide(this);
   readonly roadside = new Roadside(this);
+  readonly rivers = new RiverTrash(this);
   /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   incidents: Incidents | null = null;
   updateIncidents(dt: number) {
@@ -1176,8 +1182,8 @@ export class GameEngine {
   /** Cuanto más se cuida, más claro baja el arroyo. */
   tintWater() {
     if (this.cares.spillZone && this.cares.spill.phase() !== "clear") {
-      const stain = this.cares.spill.phase() === "healing" ? this.cares.spill.healing() * 0.45 : 0.35 + 0.65 * stainOf(this.cares.spillBook), mud = new THREE.Color("#a8683a");
-      for (const { mat, clear } of this.riverPaint) mat.color.copy(clear).lerp(mud, stain * 0.85);
+      const stain = this.cares.spill.phase() === "healing" ? this.cares.spill.healing() * 0.45 : 0.55 + 0.45 * stainOf(this.cares.spillBook), mud = new THREE.Color("#7a4526");
+      for (const { mat, clear } of this.riverPaint) mat.color.copy(clear).lerp(mud, stain * 0.96);
       this.terrain.coast?.stain(stain);
       return;
     }
@@ -1203,7 +1209,7 @@ export class GameEngine {
       wants: this.sprayHeld || this.sprayButton || this.pad.x || this.pad.rt,
       fire: targetFire ? { type: targetFire.fireType, distance: Math.hypot(player.x - targetFire.spawn.x, player.z - targetFire.spawn.z) } : null,
       held: this.extinguisherType, busy: !!this.firefight.soakAt,
-      fires: this.fires.length, ...alight, limit: MAX_FIRES,
+      fires: this.fires.length, ...alight, limit: this.upgrades.skills.limit,
       scared: this.npcs.some((n) => n.state === "panic" && Math.hypot(n.x - player.x, n.z - player.z) < 3),
       wave: this.scenarioWaveActive && !!this.scenarioId, tutorial: this.tutorial, ride: !!this.roads.ride,
     });
@@ -1241,10 +1247,6 @@ export class GameEngine {
   readonly trips = new Trips(this);
   readonly touch = new TouchWalk(this);
 
-  scenarioUpgradeCost(def: ScenarioDef): number | null {
-    if (this.scenarioUpgrade >= def.fireControlMaxLevel) return null;
-    return def.fireControlBaseCost + def.fireControlCostStep * this.scenarioUpgrade;
-  }
 
   gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro" || f.kind === "busstop").map(({ kind, x, z }) => ({ name: kind === "metro" ? "Metro" : "Parada de bus", x, z })); }
 
@@ -1773,12 +1775,12 @@ export class GameEngine {
   }
 
   /**
-   * Regla de derrota: 12 focos activos en el piso, o 1 foco en cada una de las
+   * Regla de derrota: tantos focos activos como marque la resistencia al calor en el piso, o 1 foco en cada una de las
    * 11 habitaciones que no son la escalera.
    */
   private allRoomsBurning(): boolean {
     if (this.demo || this.tutorial || this.scenarioId) return false;
-    if (this.fires.length >= MAX_FIRES) return true;
+    if (this.fires.length >= this.upgrades.skills.limit) return true;
     const { burning, rooms } = this.roomsAlight();
     return rooms > 0 && burning === rooms;
   }
@@ -1929,7 +1931,7 @@ export class GameEngine {
       this.photos.photoCall.step(dt, this.photos.snap.eye.position);
       if (this.photos.photoCall.over) this.photos.endPose();
     }
-    this.motion.animate(dt, running);
+    this.motion.animate(dt, running); this.gadgets.place(dt);
     this.bus.place();
     this.camera3d.updateCamera(dt);
     this.camera3d.updateView(running ? dt : 0);
@@ -2036,7 +2038,7 @@ export class GameEngine {
     this.training.updateTutorialRescueTimers(dt);
 
     if (!this.demo && !this.tutorial && this.allRoomsBurning()) {
-      this.endGame(this.fires.length >= MAX_FIRES ? `Se juntaron ${MAX_FIRES} focos a la vez.` : "El fuego alcanzó todas las salas de la planta.");
+      this.endGame(this.fires.length >= this.upgrades.skills.limit ? `Demasiado calor: ${this.upgrades.skills.limit} focos a la vez. La resistencia se entrena.` : "El fuego alcanzó todas las salas de la planta.");
       return;
     }
 
@@ -2045,7 +2047,7 @@ export class GameEngine {
       if (this.spreadRemaining > limit) this.spreadRemaining = limit;
       this.spreadRemaining -= dt;
       if (this.spreadRemaining <= 0) {
-        if (this.fires.length >= MAX_FIRES) {
+        if (this.fires.length >= this.upgrades.skills.limit) {
           this.panic = Math.min(100, this.panic + 16);
           this.spreadRemaining = spreadDelayForFireCount(this.fires.length);
           this.shake = Math.max(this.shake, 0.5);

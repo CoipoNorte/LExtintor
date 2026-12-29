@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { RunSave } from "@/game/save/progress";
 import type { ScenarioId } from "@/game/world/scenarios";
-import { hasBus } from "@/game/sites/wayfinding";
 import { found, isOpen, needs, nextStep, progress } from "@/game/rules/journey";
 import { formatScore, loadScenarioRecord } from "@/game/save/storage";
 import { MenuAction, MenuHeader, Modal } from "../ui/Menu";
@@ -32,7 +31,7 @@ export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onSc
   const known = PLACES.filter((p) => found(p.id)), rest = PLACES.filter((p) => !found(p.id));
   const last = known.find((p) => p.id === lastPlace()) ?? known[0], { found: seen, total } = progress();
   const visit = (id: ScenarioId) => () => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onClose(); onScenario(id); };
-  const about = (id: ScenarioId, name: string) => () => setTip(isOpen(id) ? `${name}: ya puedes ir. Toma ${hasBus(id) && ["playa", "represa", "reserva", "basural"].includes(id) ? "el bus" : "el Metro"} y saluda al llegar.` : `${name}: ${needs(id)}`);
+  const about = (id: ScenarioId, name: string) => () => setTip(isOpen(id) ? `${name}: ya puedes ir. Toma ${["playa", "represa", "reserva", "basural"].includes(id) ? "el bus, Línea Azul," : id === "forest" ? "el Metro o la Línea Azul" : "el Metro"} y saluda al llegar.` : `${name}: ${needs(id)}`);
   return (
     <Modal label="Elegir lugar" wide>
       <MenuHeader icon={MapIcon} title="¿A dónde vamos?" subtitle={`${seen} de ${total} lugares descubiertos`} onClose={onClose} />

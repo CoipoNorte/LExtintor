@@ -18,6 +18,6 @@ it.each(["cocina", "laboratorio"] as const)("%s: por dentro, pasto sin árboles"
   expect(furniture.filter((f) => ["tree", "fruittree", "pine"].includes(f.kind) && Math.min(width / 2 - Math.abs(f.x), depth / 2 - Math.abs(f.z - centerZ)) > 16).map((f) => [f.kind, f.x, f.z])).toEqual([]);
 });
 it("el bus para donde pasa, y nadie se queda sin transporte", () => {
-  for (const id of ["forest", "cocina", "laboratorio"] as const) expect(wayGoals(id).map((g) => g.to)).toEqual(["metro"]);
-  for (const id of BUS_STOPS) expect(wayGoals(id).some((g) => g.to === "bus"), id).toBe(true);
+  for (const id of ["cocina", "laboratorio"] as const) expect(wayGoals(id).map((g) => g.to)).toEqual(["metro"]);
+  for (const id of BUS_STOPS) expect(wayGoals(id).some((g) => g.to !== "metro"), id).toBe(true);
 });

@@ -120,7 +120,7 @@ export class HeroMotion extends System {
     const ki = 1 - Math.exp(-18 * dt);
     this.g.input.x += (x - this.g.input.x) * ki;
     this.g.input.y += (y - this.g.input.y) * ki;
-    const speed = 3.9 * (this.g.cares.bathing?.pace ?? 1) * (this.g.photos.snap ? 0.62 : 1) * this.g.field.pace * (this.g.scenarioId && this.g.purse.has("volantin") ? 1.08 : 1);
+    const speed = 3.9 * (this.g.cares.bathing?.pace ?? 1) * this.g.gadgets.pace * (this.g.photos.snap ? 0.62 : 1) * this.g.field.pace * (this.g.scenarioId && this.g.purse.has("volantin") ? 1.08 : 1);
     this.g.sowSteps(dt);
     if (this.g.photos.snap) this.g.camera3d.syncAxes();
     else if (this.g.camera3d.chasing) { this.g.viewCam.steer(this.g.input.x, dt); this.g.camera3d.syncAxes(); }

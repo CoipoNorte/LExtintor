@@ -2,7 +2,8 @@ import type { Song } from "./songs";
 
 /**
  * Canciones escritas para acompañar sin mandar: melodías cortas y claras, con
- * aire entre frase y frase. La primera mitad es la estrofa; la segunda se abre.
+ * aire entre frase y frase. Lo sentimental se queda aquí y suena en lo silvestre;
+ * los barrios tienen sus propios temas en `townSongs.ts`. La primera mitad es la estrofa; la segunda se abre.
  */
 const song = (id: string, title: string, bpm: number, bar: number, mood: string, chords: string, ...melody: string[]): Song => ({ id, title, by: "Patitas al Rescate", bpm, bar, mood, chords: chords.split(" "), melody });
 export const CALM_SONGS: readonly Song[] = [
@@ -62,21 +63,4 @@ export const CALM_SONGS: readonly Song[] = [
     "Em C G D Em C Am7 B7 C D G Em Am7 D Em,D Em",
     "E5:0.5 G5:0.5 B5:1 G5:0.5 E5:0.5 B4:1", "C5:0.5 E5:0.5 G5:1 E5:2", "D5:0.5 G5:0.5 B5:1 A5:0.5 G5:0.5 D5:1", "F#5:1.5 E5:0.5 D5:2", "E5:0.5 G5:0.5 B5:1 G5:0.5 E5:0.5 B5:1", "G5:1 E5:1 C5:1 E5:1", "A5:1 G5:0.5 E5:0.5 C5:1 E5:1", "D#5:1.5 F#5:0.5 B4:2",
     "G5:1.5 E5:0.5 G5:1 C6:1", "A5:1.5 F#5:0.5 D5:2", "B5:1.5 A5:0.5 G5:1 D5:1", "E5:1 G5:1 B5:2", "C6:1 A5:1 E5:1 G5:1", "F#5:1 A5:1 D5:2", "G5:1 E5:1 F#5:1 D5:1", "E5:4"),
-  // El Edificio X. Aquí la música no acompaña: cuenta lo que se perdió.
-  song("peso", "El peso del aire", 58, 4, "Aquí había un estero. Todavía se le oye, si uno se calla.",
-    "Cm Ab/C Fm/C G7/B Cm Eb/Bb Abmaj7 G Ab Bb Gm Cm Fm Cm/G G7 Cm",
-    "G4:2 C5:1 D5:1", "Eb5:3 C5:1", "Ab4:1 C5:1 F5:2", "D5:3 B4:1", "G4:2 C5:1 D5:1", "Eb5:1 G5:2 F5:1", "Eb5:1.5 C5:0.5 G4:2", "D5:4",
-    "C5:1 Eb5:1 Ab5:2", "F5:1.5 D5:0.5 Bb4:2", "D5:1 G5:1 Bb5:2", "G5:2 Eb5:2", "F5:1 Ab5:1 C6:2", "G5:1 Eb5:1 C5:2", "B4:1 D5:1 F5:1 D5:1", "C5:4"),
-  song("oficina", "Nadie abre la ventana", 80, 4, "Mil escritorios encendidos y ninguna voz.",
-    "Am Am/G Fmaj7 E Am C/G F E7 Dm Am E Am F C Dm,E Am",
-    "E5:1 E5:1 D5:0.5 C5:1.5", "E5:1 E5:1 D5:0.5 C5:0.5 A4:1", "A4:1 C5:1 E5:2", "G#4:3 B4:1", "E5:1 E5:1 F5:0.5 E5:1.5", "G5:1 E5:1 C5:2", "A4:1 C5:1 F5:1.5 E5:0.5", "D5:1 B4:1 G#4:2",
-    "F5:1.5 E5:0.5 D5:1 A5:1", "E5:3 C5:1", "B4:1 E5:1 G#5:1.5 B5:0.5", "A5:3 E5:1", "F5:1 A5:1 C6:2", "G5:1 E5:1 C5:2", "D5:1 F5:1 E5:1 G#4:1", "A4:4"),
-  song("sobras", "Lo que queda", 54, 4, "Una banda vieja que no tuvo quién le afinara. Toca igual.",
-    "Dm Gm/D A7 Dm Bb Gm C/E A7 F C/E Dm Bb Gm Dm/A A7 Dm",
-    "D4:2 F4:1 E4:1", "D4:1.5 Bb3:0.5 G4:2", "E4:2 C#4:2", "D4:4", "F4:2 D4:1 Bb3:1", "D4:1.5 G4:0.5 Bb4:2", "G4:2 E4:2", "A4:3 -:1",
-    "A4:2 F4:1 C5:1", "G4:3 E4:1", "F4:1.5 E4:0.5 D4:2", "D4:1 F4:1 Bb4:2", "A4:1 G4:1 D4:2", "F4:2 D4:2", "E4:1.5 G4:0.5 C#4:2", "D4:4"),
-  song("cima", "Lo que tapa el sol", 56, 4, "Desde aquí arriba se ve todo lo que falta. Y también por dónde empezar.",
-    "Dm Bb/D Gm/D A7/C# Dm F/C Bbmaj7 A Bb C F Dm Gm Dm/A A7 D",
-    "A4:3 D5:1", "F5:2 D5:2", "G5:1.5 F5:0.5 D5:2", "E5:3 C#5:1", "D5:1 E5:1 F5:2", "A5:2 F5:1 C5:1", "D5:1 A4:1 Bb4:2", "A4:4",
-    "D5:1 F5:1 Bb5:2", "G5:1 E5:1 C5:2", "A5:1.5 G5:0.5 F5:2", "F5:1 E5:0.5 D5:0.5 A4:2", "Bb4:1 D5:1 G5:1.5 Bb5:0.5", "A5:2 F5:1 D5:1", "E5:1 C#5:1 G5:1 E5:1", "D5:4"),
 ];

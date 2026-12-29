@@ -93,8 +93,11 @@ export class GameHall extends System {
     // Primero se corre el telón; el cambio de escena y de botones ocurre detrás.
     this.g.veil.cover(ARCADE_NAMES[id], () => this.raiseArcade(id, subject));
   }
+  /** Bucear por mirar: sin puntos ni marcas. Se consume al empezar. */
+  calmDive: "sea" | "lake" | null = null;
   private raiseArcade(id: ArcadeId, subject?: number) {
-    const { pal } = this.g;
+    const { pal } = this.g, { calmDive } = this;
+    this.calmDive = null;
     this.g.arcade?.dispose();
     this.g.controls.resetInput();
     // Las frases al vuelo del campamento no entran en el minijuego.
@@ -113,6 +116,7 @@ export class GameHall extends System {
       speak: (ch) => this.g.talk.speak(ch),
       fx: (name, volume) => audio.action(name, volume),
       subject,
+      calm: calmDive ?? undefined,
       mode: modeOf(id, bindings.games, this.g.gyroOn),
       cook: this.g.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.g.coins,

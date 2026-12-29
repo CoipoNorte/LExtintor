@@ -187,8 +187,11 @@ export class WorldBuilder extends System {
     this.g.scenarioHelpers = [];
     this.g.aid.clear();
     this.g.dump.clear();
+    this.g.trial.clear();
+    this.g.gadgets.clear();
     this.g.bus.clear();
     this.g.roadside.clear();
+    this.g.rivers.clear();
     this.g.talk.closeScenarioDialogue();
     this.g.safeTalk = null;
     for (const { kit } of this.g.helpers) kit?.dispose();
@@ -428,6 +431,9 @@ export class WorldBuilder extends System {
     this.mergeStaticLevel();
     this.g.air.build();
     this.g.dump.build();
+    this.g.trial.build();
+    this.g.gadgets.build();
+    this.g.rivers.build();
     if (feast) {
       this.g.party = new ForestParty(b, this.g.levelGroup, feast);
       if (this.g.proofs.stage === 1) this.g.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");
@@ -572,7 +578,6 @@ export class WorldBuilder extends System {
       this.g.scenarioWaveActive = false;
       this.g.scenarioRemaining = 0;
       this.g.scenarioPoints = 0;
-      this.g.scenarioUpgrade = 0;
       this.g.scenarioTimedOut = false;
       this.g.scenarioHelpers = [];
       this.g.scenarioTipIndex = 0;
@@ -583,7 +588,7 @@ export class WorldBuilder extends System {
       this.g.spreadRemaining = 999;
       this.g.cleared = false;
     } else {
-      const fireCount = this.g.trips.visit ? 0 : demo ? (this.g.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5);
+      const fireCount = this.g.trips.visit ? 0 : demo ? (this.g.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5, this.g.upgrades.skills.limit - 2);
       this.g.initialFires = fireCount;
       this.g.pickInitialSpawns(fireCount).forEach((spawn, i) => this.g.firefight.addFire(spawn, -0.25 - i * 0.16));
       this.g.spreadTotal = 75; // máximo de referencia (1 foco)

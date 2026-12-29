@@ -42,9 +42,9 @@ it("misión: se acepta, se cuenta, se entrega y se recuerda", () => {
   expect(b.claim("forest")?.coins).toBe(12); expect(b.claim("forest")).toBeNull();
   b.accept("forest"); b.note("forest", "talk", "Ana"); b.note("forest", "talk", "Ana");
   expect(b.got("forest")).toBe(1);
-  for (const _ of GEAR_PRICES) b.upgrade("reach");
-  b.upgrade("reach");
-  expect([new BrigadeBook().level("reach"), b.price("reach")]).toEqual([3, null]);
+  for (const _ of GEAR_PRICES) b.upgrade("clock");
+  b.upgrade("clock");
+  expect([new BrigadeBook().level("clock"), b.price("clock")]).toEqual([3, null]);
   saved.set("raton-bombero:brigada:v1", '{"done":{"forest":"x"},"on":5}');
   expect(new BrigadeBook().finished("forest")).toBe(0);
 });

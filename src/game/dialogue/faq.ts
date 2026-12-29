@@ -14,7 +14,7 @@ export const TOPICS: ReadonlyArray<{ title: string; list: readonly Question[] }>
   ] },
   { title: "El Edificio X", list: [
     { id: "stairs", at: ["tower"], q: "¿Por qué no se abre la escalera?", words: "subir piso puerta cerrada", a: "Quedan focos encendidos. Apágalos todos y se abre sola." },
-    { id: "lose", at: ["tower"], q: "¿Cómo se pierde?", words: "game over fin turno", a: "Si arden todas las salas de la planta o se juntan 12 focos. Mantén siempre alguna sala limpia." },
+    { id: "lose", at: ["tower"], q: "¿Cómo se pierde?", words: "game over fin turno", a: "Si arden todas las salas o se juntan más focos de los que aguantas: 5 al empezar, hasta 12 con resistencia al calor. Mantén alguna sala limpia." },
     { id: "spread", at: ["tower"], q: "¿Por qué aparecen focos nuevos?", words: "extiende propaga", a: "El fuego se extiende con el tiempo, y más deprisa cuantos más focos hay. Insistir con el extintor equivocado también enciende otro." },
     { id: "scared", at: ["tower", "zone"], q: "¿Qué hago con quien se asusta?", words: "conejo pánico calmar rescatar", a: (k) => `Acércate y pulsa ${k.act}. Ganas puntos y, en las oleadas, 5 segundos.` },
     { id: "save", at: ["tower"], q: "¿Se guarda mi turno?", words: "guardar partida continuar", a: "Sí, solo. En el menú verás «Continuar turno»." },
@@ -25,7 +25,7 @@ export const TOPICS: ReadonlyArray<{ title: string; list: readonly Question[] }>
     { id: "coin", at: ["zone"], q: "¿Qué es la moneda sobre algunas cabezas?", words: "fichas minijuego dinero", a: "Quien la lleva propone actividades. Cada zona paga con sus propias fichas, y se cambian por cosas de allí." },
     { id: "badge", at: ["zone"], q: "¿Y esas insignias redondas de colores?", words: "icono círculo guía sutil", a: "Ideas cercanas: verde, cuidar el ambiente; naranja, prevenir; morado, un minijuego; azul, conversar. Se quitan en Ajustes › Juego." },
     { id: "sit", at: ["zone"], q: "¿Cómo me levanto o me bajo?", words: "sentado banco noria carrusel atrapado", a: "Muévete. En la noria, espera un momento: te deja abajo, nunca en el aire." },
-    { id: "more", q: "¿Hay más zonas de las que veo?", words: "playa represa bus desbloquear", a: "Sí, once en total, y se descubren de a poco. Un lugar sale en el menú cuando llegas y saludas. Primero el Centro y el Edificio X; luego el Forestal, los cuatro barrios del Metro y el Laboratorio. A la Playa y la Represa se va en bus cuando quieras. La Reserva se abre al final, cuando ayudaste en todas." },
+    { id: "more", q: "¿Hay más zonas de las que veo?", words: "playa represa bus desbloquear", a: "Once en total. Salen en el menú cuando llegas y saludas. Empieza en el Centro; sigue en Metro o en bus. La Línea Azul va a la naturaleza. La Reserva se abre al final." },
     { id: "keep", at: ["zone"], q: "Si salgo, ¿pierdo lo conseguido?", words: "guardar salir puntos", a: "No. Tus puntos y mejoras se conservan. La oleada a medias, sí se pierde." },
   ] },
   { title: "Controles y comodidad", list: [

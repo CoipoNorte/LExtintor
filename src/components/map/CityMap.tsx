@@ -1,4 +1,4 @@
-import { hasBus } from "@/game/sites/wayfinding";
+import { BUS_LINES, hasBus, lineTo, type BusLine } from "@/game/sites/wayfinding";
 import { useState } from "react";
 import { STATIONS } from "@/game/arcade/metro";
 import type { ScenarioId } from "@/game/world/scenarios";
@@ -23,16 +23,21 @@ const PLACES: readonly Place[] = [
 ];
 const spot = (id: string) => PLACES.find((p) => p.id === id)!;
 const RING = [...STATIONS, STATIONS[0]].map(({ id }) => { const { x, y } = spot(id); return `${x},${y}`; }).join(" ");
-/** Los buses que salen de la ciudad: a la costa, al cajón y a la Reserva. */
-const BUSES = [["gasolinera", "centro", "servidores", "fundidora"].map((id) => [spot(id).x, spot(id).y]), [[17, 40], [17, 20], [66, 20]], [[50, 40], [66, 32], [66, 20], [83, 20]], [[66, 32], [83, 40]], [[66, 32], [66, 104], [83, 104]]];
+/** La Roja une la ciudad; la Azul sale del Centro a la costa, al cajón, a la Reserva y al parque. */
+const BUSES: ReadonlyArray<{ line: BusLine; path: ReadonlyArray<readonly [number, number]> }> = [
+  { line: "roja", path: [[17, 40], [48.6, 40], [48.6, 52], [17, 66]] }, { line: "roja", path: [[48.6, 52], [83, 82]] },
+  { line: "azul", path: [[17, 20], [66, 20], [83, 20]] }, { line: "azul", path: [[50, 40], [66, 32], [66, 20]] }, { line: "azul", path: [[66, 32], [83, 40]] },
+  { line: "azul", path: [[66, 32], [66, 104], [83, 104]] }, { line: "azul", path: [[66, 92], [50, 92]] },
+];
 
 /** Cómo se llega de una zona a otra. */
 export function wayTo(from: string | null, to: string): string {
   if (from === to) return "Estás aquí.";
+  const line = from && lineTo(from as ScenarioId, to as ScenarioId);
   const a = STATIONS.findIndex((s) => s.id === from), b = STATIONS.findIndex((s) => s.id === to);
   if (b < 0 && a >= 0 && !hasBus(from as ScenarioId)) return "Aquí no pasa el bus: ve en Metro al Centro y tómalo allí.";
-  if (b < 0) return "Se llega en bus: busca la flecha azul y la parada.";
-  if (a < 0) return hasBus(to as ScenarioId) ? "Toma el bus en la parada: te deja allí mismo." : "Toma el bus hasta el Centro y sigue en Metro.";
+  if (b < 0) return line ? "Bus de la Línea Azul: sigue la flecha azul." : "Ve al Centro y toma ahí la Línea Azul.";
+  if (a < 0) return line ? "Toma la Línea Azul en la parada: te deja allí mismo." : hasBus(to as ScenarioId) ? "Línea Azul hasta el Centro y allí cambia a la Roja." : "Toma la Línea Azul hasta el Centro y sigue en Metro.";
   const hops = (b - a + STATIONS.length) % STATIONS.length;
   return `Metro, ${hops} ${hops === 1 ? "estación" : "estaciones"}: sigue la flecha roja con la M.`;
 }
@@ -52,7 +57,7 @@ export default function CityMap({ here, onClose }: { here: ScenarioId | null; on
         <path d="M0 122V117L8 110L15 117L24 108L33 117L43 111L52 118L61 110L70 118L78 112L88 118L95 111L100 116V122Z" fill="#9a958a" /><path d="M8 110L11 113H5ZM24 108L27.5 111.500H20.500ZM61 110L64 113H58Z" fill="#fff" />
         <text x="50" y="121" className="is-sea">CORDILLERA DE LOS ANDES · ESTE</text>
         <path d="M0 45H64" stroke="#8d8a86" strokeWidth="3.2" /><path d="M0 45H64" stroke="#f4e9c8" strokeWidth="0.35" strokeDasharray="1.6 1.2" />
-        {BUSES.map((line, i) => <polyline key={i} points={line.map((p) => p.join(",")).join(" ")} fill="none" stroke="#2f6fae" strokeWidth="1.1" strokeDasharray="2.2 1.3" strokeLinejoin="round" />)}
+        {BUSES.map(({ line, path }, i) => <polyline key={i} points={path.map((p) => p.join(",")).join(" ")} fill="none" stroke={BUS_LINES[line].color} strokeWidth="1.1" strokeDasharray="2.2 1.3" strokeLinejoin="round" />)}
         <polyline points={RING} fill="none" stroke="#fff9ec" strokeWidth="2.6" strokeLinejoin="round" /><polyline points={RING} fill="none" stroke="#c9473a" strokeWidth="1.6" strokeLinejoin="round" />
         {PLACES.map((p) => {
           const metro = STATIONS.some((s) => s.id === p.id), on = picked.id === p.id;

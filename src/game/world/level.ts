@@ -59,7 +59,7 @@ export interface FurnitureDef {
   /** Actividad propia de este mueble; sin ella, la de su tipo. */
   play?: ArcadeId;
   /** Destinos de una señal de caminos. */
-  ways?: Array<{ to: "metro" | "bus"; dir: number; far: number }>;
+  ways?: Array<{ to: "metro" | "roja" | "azul"; dir: number; far: number }>;
 }
 
 /** `h`: alto propio del muro; sin él, el del resto del nivel. */

@@ -4,7 +4,6 @@ import type { ScenarioId } from "../world/scenarios";
 import { EXTINGUISHER_ORDER } from "../rules/extinguishers";
 import { GENERATOR_VERSION, findPath, generateLevel, levelColliders, xStationForLevel } from "../world/level";
 import { blocksPoint } from "../world/geometry";
-import { getScenario } from "../world/scenarios";
 import { loadAllModeProgress, loadModeProgress, saveModeProgress } from "../save/modeProgress";
 import { validSave } from "../save/progress";
 import { System } from "./system";
@@ -23,7 +22,6 @@ export class RunSaves extends System {
         if (this.modeEntry !== entry || this.g.scenarioId !== id) return;
         // Lo ganado mientras se leía se suma a lo guardado.
         this.g.scenarioPoints += progress?.points ?? 0;
-        this.g.scenarioUpgrade += progress?.upgradeLevel ?? 0;
         break;
       } catch {
         if (this.modeEntry !== entry || this.g.scenarioId !== id) return;
@@ -33,25 +31,13 @@ export class RunSaves extends System {
     }
     entry.ready = true;
     if (this.g.scenarioPoints) this.saveScenarioProgress();
-    const def = getScenario(id);
-    if (def) this.g.globalExtinguishSpeed = Math.max(this.g.globalExtinguishSpeed, 1 + this.g.scenarioUpgrade * def.fireControlReduction);
-    await this.refreshGlobalExtinguishSpeed();
+    await this.moveOldUpgrades();
     this.g.report.emitHud();
   }
 
-  /** Recalcula la velocidad global de apagado a partir de todos los modos. */
-  async refreshGlobalExtinguishSpeed() {
-    try {
-      const all = await loadAllModeProgress();
-      let speed = 1;
-      for (const progress of all) {
-        const def = getScenario(progress.id);
-        if (def) speed += progress.upgradeLevel * def.fireControlReduction;
-      }
-      this.g.globalExtinguishSpeed = Math.max(this.g.globalExtinguishSpeed, speed);
-    } catch {
-      /* Si falla el guardado, se sigue jugando con la velocidad actual. */
-    }
+  /** El Control Contra Focos de antes, tres niveles por zona, pasa una sola vez al control de focos de ahora. */
+  async moveOldUpgrades() {
+    try { const all = await loadAllModeProgress(); this.g.upgrades.skills.inherit(all.reduce((sum, p) => sum + (p.upgradeLevel || 0), 0)); } catch { /* si falla la lectura, se intenta la próxima vez */ }
   }
 
   /** Guarda los puntos y mejoras del modo actual. */
@@ -61,7 +47,7 @@ export class RunSaves extends System {
     void saveModeProgress({
       id: this.g.scenarioId,
       points: this.g.scenarioPoints,
-      upgradeLevel: this.g.scenarioUpgrade,
+      upgradeLevel: 0,
       updatedAt: Date.now(),
     });
   }

@@ -8,18 +8,34 @@ import { gateFront } from "./metroGate";
 
 /**
  * Señales de la ciudad: en cada cruce de senderos, un poste con flechas al Metro
- * (rojo, con la M) y a la parada de bus (azul). La misma señal en las diez zonas,
+ * (rojo, con la M) y a los buses (roja la de la ciudad, azul la de la naturaleza). La misma señal en todas las zonas,
  * como en una ciudad de verdad: se aprende una vez y sirve para todas.
  */
-export type WayTo = "metro" | "bus";
-/** Por dónde pasa el bus: cuatro zonas de la ciudad y las tres de fuera, que no tienen Metro. */
-export const BUS_STOPS: readonly ScenarioId[] = ["centro", "gasolinera", "fundidora", "servidores", "playa", "represa", "reserva", "basural"];
+export type BusLine = "roja" | "azul";
+export type WayTo = "metro" | BusLine;
+/** Dos líneas que se cruzan en el Centro: la Roja recorre la ciudad y la Azul sale a la naturaleza. */
+export const BUS_LINES: Record<BusLine, { name: string; color: string; stops: readonly ScenarioId[] }> = {
+  roja: { name: "Línea Roja", color: "#d8362f", stops: ["centro", "gasolinera", "servidores", "fundidora"] },
+  azul: { name: "Línea Azul", color: "#2f6fae", stops: ["centro", "playa", "represa", "reserva", "basural", "forest"] },
+};
+/** Paraderos que no están junto a la salida de la zona. */
+const APART_STOPS: Partial<Record<ScenarioId, { x: number; z: number }>> = { centro: { x: 6.4, z: 8.8 }, forest: { x: 12, z: 12 } };
+export interface BusStop { line: BusLine; x: number; z: number }
+/** Dónde se toma cada línea en esta zona. */
+export function busStops(id: ScenarioId | null | undefined): BusStop[] {
+  const def = id && getScenario(id);
+  if (!def) return [];
+  return (Object.keys(BUS_LINES) as BusLine[]).filter((line) => BUS_LINES[line].stops.includes(def.id)).map((line) => ({ line, ...((line === "azul" && APART_STOPS[def.id]) || { x: def.exitTent.x, z: def.exitTent.z }) }));
+}
+export const BUS_STOPS: readonly ScenarioId[] = [...new Set(Object.values(BUS_LINES).flatMap((l) => l.stops))];
 export const hasBus = (id: ScenarioId | null | undefined) => !!id && BUS_STOPS.includes(id);
+/** La línea que une dos zonas sin transbordo. */
+export const lineTo = (from: ScenarioId, to: ScenarioId) => (Object.keys(BUS_LINES) as BusLine[]).find((line) => BUS_LINES[line].stops.includes(from) && BUS_LINES[line].stops.includes(to)) ?? null;
 export interface Way { to: WayTo; /** Hacia dónde apunta, como `rot`. */ dir: number; /** Metros en línea recta. */ far: number }
 /** Hasta dónde hay que llegar para tomar cada uno. */
 export function wayGoals(id: ScenarioId): Array<{ to: WayTo; x: number; z: number }> {
-  const gate = gateFront(id), stop = hasBus(id) ? getScenario(id)?.exitTent : undefined;
-  return [...(gate ? [{ to: "metro" as const, x: gate.x, z: gate.z }] : []), ...(stop ? [{ to: "bus" as const, x: stop.x + Math.sin(stop.rot) * 0.8 + Math.cos(stop.rot) * 1.1, z: stop.z + Math.cos(stop.rot) * 0.8 - Math.sin(stop.rot) * 1.1 }] : [])];
+  const gate = gateFront(id);
+  return [...(gate ? [{ to: "metro" as const, x: gate.x, z: gate.z }] : []), ...busStops(id).map(({ line, x, z }) => ({ to: line, x: x + 1.1, z: z + 0.8 }))];
 }
 /** Una señal cada tanto: que siempre haya otra a la vista, sin llenar el prado de postes. */
 export const APART = 17;
@@ -63,7 +79,7 @@ function off(x: number, z: number, [ax, az]: readonly [number, number], [bx, bz]
   return Math.hypot(ax + dx * t - x, az + dz * t - z);
 }
 
-export const METRO_RED = "#c9473a", BUS_BLUE = "#2f6fae";
+export const METRO_RED = "#c9473a", BUS_BLUE = BUS_LINES.azul.color;
 const CREAM = "#fff6e4", POST = "#3d5a5e";
 /** La M y el bus, dibujados con piezas planas sobre un tablero que mira a +z. */
 export function buildPictogram(b: Builder, g: THREE.Object3D, to: WayTo, x: number, y: number, z: number, s: number) {
@@ -72,14 +88,14 @@ export function buildPictogram(b: Builder, g: THREE.Object3D, to: WayTo, x: numb
     return;
   }
   b.box(g, x, y + 0.05 * s, z, 0.92 * s, 0.6 * s, 0.012, CREAM, false);
-  for (const k of [-1, 0, 1]) b.box(g, x + k * 0.28 * s, y + 0.15 * s, z + 0.008, 0.21 * s, 0.22 * s, 0.01, BUS_BLUE, false);
+  for (const k of [-1, 0, 1]) b.box(g, x + k * 0.28 * s, y + 0.15 * s, z + 0.008, 0.21 * s, 0.22 * s, 0.01, to === "roja" ? BUS_LINES.roja.color : BUS_BLUE, false);
   for (const k of [-1, 1]) { const w = b.cylinder(g, x + k * 0.26 * s, y - 0.28 * s, z + 0.002, 0.12 * s, 0.014, CREAM); w.rotation.x = Math.PI / 2; w.castShadow = false; }
 }
 /** Poste con una flecha por destino, legible por las dos caras. */
 export function buildWayfinder(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
   b.cylinder(g, 0, 0.05, 0, 0.19, 0.1, "#b9b2a4"); b.cylinder(g, 0, 1.3, 0, 0.05, 2.5, POST); b.sphere(g, 0, 2.6, 0, 0.1, "#f0c419");
   (f.ways ?? []).forEach(({ to, dir }, i) => {
-    const arm = new THREE.Group(), color = to === "metro" ? METRO_RED : BUS_BLUE;
+    const arm = new THREE.Group(), color = to === "metro" ? METRO_RED : BUS_LINES[to].color;
     // El tablero crece hacia +x: girado, apunta a `dir`.
     arm.position.y = 2.2 - i * 0.48; arm.rotation.y = dir - Math.PI / 2; g.add(arm);
     b.box(arm, 0.5, 0, 0, 0.96, 0.38, 0.07, color); b.box(arm, 0.5, 0.17, 0, 0.965, 0.03, 0.078, CREAM, false); b.box(arm, 0.5, -0.17, 0, 0.965, 0.03, 0.078, CREAM, false);
@@ -99,15 +115,16 @@ function tipShape() {
   return g;
 }
 /** Disco alto de la parada, hermano del de la M: se ve desde lejos. */
-export function buildStopFlag(b: Builder, g: THREE.Object3D, x: number, z: number) {
+export function buildStopFlag(b: Builder, g: THREE.Object3D, x: number, z: number, line: BusLine = "roja") {
+  const { color } = BUS_LINES[line];
   b.cylinder(g, x, 1.4, z, 0.055, 2.8, "#8f979c"); b.cylinder(g, x, 0.08, z, 0.16, 0.16, "#6a6f74");
-  b.cylinder(g, x, 2.8, z, 0.42, 0.14, CREAM).rotation.x = Math.PI / 2; b.cylinder(g, x, 2.8, z, 0.37, 0.17, BUS_BLUE).rotation.x = Math.PI / 2;
-  for (const face of [0, Math.PI]) { const side = new THREE.Group(); side.position.set(x, 2.8, z); side.rotation.y = face; g.add(side); buildPictogram(b, side, "bus", 0, 0.01, 0.092, 0.46); }
+  b.cylinder(g, x, 2.8, z, 0.42, 0.14, CREAM).rotation.x = Math.PI / 2; b.cylinder(g, x, 2.8, z, 0.37, 0.17, color).rotation.x = Math.PI / 2;
+  for (const face of [0, Math.PI]) { const side = new THREE.Group(); side.position.set(x, 2.8, z); side.rotation.y = face; g.add(side); buildPictogram(b, side, line, 0, 0.01, 0.092, 0.46); }
   // Recorrido: la línea con sus paradas, y esta marcada.
-  b.soft(g, x, 1.45, z + 0.07, 0.34, 0.72, 0.04, CREAM, 0.03); b.box(g, x, 1.45, z + 0.095, 0.035, 0.56, 0.01, BUS_BLUE, false);
-  for (let i = 0; i < 5; i++) { const d = b.cylinder(g, x, 1.21 + i * 0.12, z + 0.1, i === 2 ? 0.045 : 0.03, 0.012, i === 2 ? "#e2574a" : BUS_BLUE); d.rotation.x = Math.PI / 2; d.castShadow = false; }
+  b.soft(g, x, 1.45, z + 0.07, 0.34, 0.72, 0.04, CREAM, 0.03); b.box(g, x, 1.45, z + 0.095, 0.035, 0.56, 0.01, color, false);
+  for (let i = 0; i < 5; i++) { const d = b.cylinder(g, x, 1.21 + i * 0.12, z + 0.1, i === 2 ? 0.045 : 0.03, 0.012, i === 2 ? "#ffd24a" : color); d.rotation.x = Math.PI / 2; d.castShadow = false; }
 }
-const NAME: Record<WayTo, string> = { metro: "Metro", bus: "Parada de bus" };
+const NAME: Record<WayTo, string> = { metro: "Metro", roja: "Bus, Línea Roja", azul: "Bus, Línea Azul" };
 const ROSE = ["sur", "sureste", "este", "noreste", "norte", "noroeste", "oeste", "suroeste"];
 /** Lo que se lee de cerca. */
 export const readWays = (ways: readonly Way[]) => ways.map(({ to, far, dir }) => `${NAME[to]}: ${far} m, al ${ROSE[Math.round(((dir + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]}.`).join(" ");

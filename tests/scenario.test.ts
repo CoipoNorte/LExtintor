@@ -92,7 +92,6 @@ test("el escenario Forestal es grande, abierto y con todos los focos alcanzables
   assert.equal(level.furniture.filter((f) => f.id.startsWith("forest-center-tent-")).length, 2, "dos carpas en el centro");
   assert.equal(level.furniture.some((f) => f.id === "forest-center-cabin"), true, "casona de madera en el centro");
   assert.equal(level.furniture.some((f) => f.id === "forest-exit-tent"), true, "carpa EXIT en el centro");
-  assert.equal(def.fireControlMaxLevel, 3, "tres niveles de mejora");
   assert.equal(center.rabbits.length, 6, "conejos del centro, incluidos tres niños campistas");
   assert.equal(center.rabbits.filter((r) => r.role === "nino").length, 3, "tres conejitos niños campistas");
   for (const rabbit of center.rabbits) {

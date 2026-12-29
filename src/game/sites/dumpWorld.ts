@@ -72,7 +72,7 @@ export const DUMP_OUT: Outskirts = {
   finale: { who: "Don Jote", hero: "jote", scene: "Mañana llega otro camión. Mañana estarán ellos.", text: "No quedó limpio. No va a quedar. Pero hoy pasó un pejerrey, comió un perro y nadie se tapó la nariz. Llevo treinta años esperando un día así. Si no le molesta el olor, voy con usted." },
 };
 const PIECES: OutPiece[] = [
-  ["busstop", -5.6, 32.6, 2.2, 1, 2.1], ["menuboard", 1.6, 25.8, 1.4, 0.4, 1.45], ["signpost", -13, 26.4, 0.8, 0.6, 2], ["seat", -11.4, 32.6, 1.6, 0.6, 0.8],
+  ["busstop", -5.6, 32.6, 2.2, 1, 2.1, { variant: 1 }], ["menuboard", 1.6, 25.8, 1.4, 0.4, 1.45], ["signpost", -13, 26.4, 0.8, 0.6, 2], ["seat", -11.4, 32.6, 1.6, 0.6, 0.8],
 ];
 export const generateDump = (def: ScenarioDef) => openWorld(def, {
   seed: 0xba5, pieces: PIECES, start: { x: -5, z: 28.6 }, keep: DUMP_YARD.hazards, doors: [],

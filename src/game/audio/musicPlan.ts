@@ -1,4 +1,5 @@
 import { calmChart, type Manner } from "./calmBand";
+import { isStyle, townChart, type Style } from "./townBand";
 import { chartOf, type Chart } from "./bandSongs";
 import type { ScenarioId } from "../world/scenarios";
 
@@ -11,40 +12,44 @@ import type { ScenarioId } from "../world/scenarios";
  */
 export type Zone = ScenarioId;
 type Song = string;
-/** El tema propio de cada mapa. Sus interiores lo tocan bajito, con guitarra o vibráfono. */
+/** Cómo se toca en cada mapa. El bosque, al paso y contemplando; la Reserva, en silencio. */
+export const ZONE_STYLE: Record<Zone, Style | "paseo"> = {
+  forest: "paseo", gasolinera: "ruta", cocina: "fino", servidores: "digital", fundidora: "martillo", centro: "plaza", laboratorio: "ciencia", playa: "verano", represa: "vacaciones", basural: "estridente", reserva: "paseo",
+};
+/** El tema propio de cada mapa. Suena también en sus interiores. */
 export const ZONE_THEME: Record<Zone, Song> = {
-  forest: "araucaria", gasolinera: "carretera", cocina: "sofrito", servidores: "lucecitas", fundidora: "yunque", centro: "fuente", laboratorio: "conejos", playa: "marea", represa: "puelche", basural: "sobras", reserva: "",
+  forest: "araucaria", gasolinera: "bencina", cocina: "mantel", servidores: "paquetitos", fundidora: "remaches", centro: "fuente", laboratorio: "probeta", playa: "chala", represa: "maletas", basural: "chatarra", reserva: "",
 };
 /** Sectores: el lugar con nombre más cercano manda, así el mapa entero queda repartido. El primero lleva el tema del mapa. */
 export const SECTOR_SONGS: Record<Zone, ReadonlyArray<readonly [place: string, ...songs: Song[]]>> = {
   forest: [["Campamento", "araucaria", "sendero"], ["Viñedo", "tonada", "araucaria"], ["Cabaña de Nickolai", "arpillera", "araucaria"], ["Huerta", "rocio", "araucaria"], ["Prado", "surco", "araucaria"], ["Pradera", "surco", "claro"], ["Laguna", "claro", "surco"]],
-  gasolinera: [["Surtidores", "carretera", "surco"], ["Villa Retén", "pueblito", "carretera"], ["Loma del Viento", "quebrada", "carretera"], ["Explanada de los Bajitos", "medianoche", "carretera"], ["Bosque Quemado", "nieve", "carretera"], ["Humedal", "claro", "carretera"]],
-  cocina: [["Terraza", "sofrito", "molino"], ["Mercado", "molino", "sofrito"], ["La Caleta", "vals", "sofrito"], ["Monte de las Castañas", "arpillera", "sofrito"], ["Patio de los Food Trucks", "vitrinas", "sofrito"]],
-  servidores: [["Plaza de Fibra", "lucecitas", "medianoche"], ["Colonia Antena", "nave", "lucecitas"], ["Observatorio", "faro", "lucecitas"], ["Laguna Espejo", "rocio", "lucecitas"], ["Pasaje de los Faroles", "medianoche", "lucecitas"], ["Embalse", "claro", "lucecitas"]],
-  fundidora: [["Plaza del Engranaje", "yunque", "engranajes"], ["Barrio Yunque", "arpillera", "yunque"], ["Lomas de Cobre", "dunas", "yunque"], ["Patio de Separación", "engranajes", "yunque"], ["Cerros de Escoria", "cumbre", "yunque"]],
-  centro: [["Plaza de la Fuente", "fuente", "treinta"], ["Plaza de los Juegos", "vitrinas", "fuente"], ["Plaza de la Lectura", "hojas", "fuente"], ["Parque del Canal", "rocio", "fuente"]],
-  laboratorio: [["Plaza del Matraz", "conejos", "rocio"], ["Gran Madriguera", "cristales", "conejos"], ["Laguna Clara", "rocio", "conejos"], ["Cerro Nuevo", "claro", "conejos"], ["Frutales", "molino", "conejos"]],
-  playa: [["Plaza de la Costanera", "marea", "dunas"], ["Caleta", "vals", "marea"], ["Dunas", "dunas", "marea"], ["Puerto Puelche", "palafito", "marea"], ["Faro", "faro", "marea"]],
-  represa: [["Planta de Agua", "puelche", "surco"], ["Refugio", "nieve", "puelche"], ["Prado Nuevo", "surco", "puelche"], ["Parque Eólico", "quebrada", "puelche"], ["Lago Embalsado", "cumbre", "puelche"]],
-  basural: [["Entrada", "sobras", "cima"], ["Las Torres", "cima", "sobras"], ["Río Revuelto", "sobras"], ["Rincón de la Sopa", "sobras", "nieve"], ["La Orilla Negra", "cima", "sobras"]],
+  gasolinera: [["Surtidores", "bencina", "carretera"], ["Villa Retén", "pueblito", "bencina"], ["Loma del Viento", "carretera", "bencina"], ["Explanada de los Bajitos", "colina", "bencina"], ["Bosque Quemado", "carretera", "bencina"], ["Humedal", "pueblito", "carretera"]],
+  cocina: [["Terraza", "mantel", "sofrito"], ["Mercado", "molino", "mantel"], ["La Caleta", "sofrito", "mantel"], ["Monte de las Castañas", "mostrador", "mantel"], ["Patio de los Food Trucks", "vitrinas", "mantel"]],
+  servidores: [["Plaza de Fibra", "paquetitos", "nave"], ["Colonia Antena", "nave", "paquetitos"], ["Observatorio", "lucecitas", "paquetitos"], ["Laguna Espejo", "vagon", "paquetitos"], ["Pasaje de los Faroles", "lucecitas", "nave"], ["Embalse", "vagon", "paquetitos"]],
+  fundidora: [["Plaza del Engranaje", "remaches", "engranajes"], ["Barrio Yunque", "conejos", "remaches"], ["Lomas de Cobre", "sendero", "remaches"], ["Patio de Separación", "engranajes", "remaches"], ["Cerros de Escoria", "colina", "remaches"]],
+  centro: [["Plaza de la Fuente", "fuente", "treinta"], ["Plaza de los Juegos", "vitrinas", "fuente"], ["Plaza de la Lectura", "mostrador", "fuente"], ["Parque del Canal", "molino", "fuente"]],
+  laboratorio: [["Plaza del Matraz", "probeta", "conejos"], ["Gran Madriguera", "conejos", "probeta"], ["Laguna Clara", "mostrador", "probeta"], ["Cerro Nuevo", "nave", "probeta"], ["Frutales", "molino", "probeta"]],
+  playa: [["Plaza de la Costanera", "chala", "marea"], ["Caleta", "marea", "chala"], ["Dunas", "conejos", "chala"], ["Puerto Puelche", "palafito", "chala"], ["Faro", "sendero", "chala"]],
+  represa: [["Planta de Agua", "maletas", "puelche"], ["Refugio", "hogar", "maletas"], ["Prado Nuevo", "puelche", "maletas"], ["Parque Eólico", "sendero", "maletas"], ["Lago Embalsado", "pueblito", "maletas"]],
+  basural: [["Entrada", "chatarra", "engranajes"], ["Las Torres", "engranajes", "chatarra"], ["Río Revuelto", "colina", "chatarra"], ["Rincón de la Sopa", "mostrador", "chatarra"], ["La Orilla Negra", "chatarra", "colina"]],
   // Aquí no toca nadie: suenan el viento, el agua y las aves (natureVoices.ts).
   reserva: [],
 };
-/** Lo que duele se cuenta con cuerdas graves: las instalaciones que secan, queman o ensucian. */
-const HARMFUL: Readonly<Record<string, Song>> = { sala: "lucecitas", nave: "yunque", atrio: "conejos" };
+/** El Edificio X, por tramos: juguetón abajo, apurado en medio y un desfile de trombones arriba. */
+export const TOWER_SONGS = { classic: ["jugueton", "ascensor", "mostrador"], corporate: ["apurado", "fotocopias", "engranajes"], executive: ["trombones", "gerencia", "vitrinas"] } as const satisfies Record<string, readonly [Style, ...Song[]]>;
 /** Canción propia de cada local; el resto, la campanita de la puerta. Siempre se turna con el tema de su mapa. */
 const ROOM_SONGS: Readonly<Record<string, Song>> = {
-  hospital: "nieve", farmacia: "nieve", residencial: "hogar", posada: "hogar", pension: "hogar", miralagos: "hogar", biblioteca: "hojas", colegio: "molino", galeria: "claro", museo: "claro", errores: "claro",
-  teatro: "vitrinas", corchea: "fuente", jugueteria: "vitrinas", floreria: "rocio", semilla: "rocio", joyeria: "cristales", ciencia: "cristales", quimica: "rocio", conejario: "conejos", veterinaria: "dunas", rescate: "dunas",
-  cafeteria: "hojas", panaderia: "molino", pizzeria: "sofrito", burger: "pueblito", helados: "vitrinas", especias: "arpillera", fideos: "pueblito", cocina: "sofrito", grulla: "dunas", dragon: "medianoche", ciber: "nave", arcadia: "nave", tecno: "lucecitas",
-  cine: "medianoche", correo: "sendero", mercado: "molino", caleta: "marea", puerto: "palafito", monono: "vitrinas", bajitos: "medianoche", karts: "carretera", autos: "carretera", repuestos: "engranajes", taller: "engranajes", cobres: "yunque", reciclaje: "engranajes", potable: "puelche",
+  hospital: "hogar", farmacia: "mostrador", residencial: "hogar", posada: "hogar", pension: "hogar", miralagos: "hogar", biblioteca: "molino", colegio: "molino", galeria: "fuente", museo: "fuente", errores: "vitrinas",
+  teatro: "vitrinas", corchea: "fuente", jugueteria: "vitrinas", floreria: "pueblito", semilla: "molino", joyeria: "vitrinas", ciencia: "probeta", quimica: "probeta", conejario: "conejos", veterinaria: "conejos", rescate: "conejos",
+  cafeteria: "mantel", panaderia: "molino", pizzeria: "sofrito", burger: "pueblito", helados: "vitrinas", especias: "sofrito", fideos: "pueblito", cocina: "sofrito", grulla: "mantel", dragon: "sofrito", ciber: "nave", arcadia: "nave", tecno: "paquetitos",
+  cine: "treinta", correo: "sendero", mercado: "molino", caleta: "marea", puerto: "palafito", monono: "vitrinas", bajitos: "colina", karts: "carretera", autos: "carretera", repuestos: "engranajes", taller: "engranajes", cobres: "remaches", reciclaje: "engranajes", potable: "puelche",
 };
 /** Minijuegos: aquí sí, la banda entera. */
 const PARTY: readonly Song[] = ["himno", "conejos", "carnaval", "engranajes", "sofrito", "cueca"];
 
 export interface Program { songs: readonly string[]; /** Sin grabaciones a mano, qué sintetizador suple. */ base: "main" | "forest" | "ancient" | "road" | "diner" | "servers" | "foundry" | "vals" | "quebrada" | "corporate" | "executive" | "tonada" }
-const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", basural: "executive", reserva: "ancient" };
-const as = (manner: Manner, ...songs: string[]) => songs.filter(Boolean).map((s) => `${s}~${manner}`);
+const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", basural: "foundry", reserva: "ancient" };
+const as = (manner: Manner | Style, ...songs: string[]) => songs.filter(Boolean).map((s) => `${s}~${manner}`);
 
 /** Dónde se está, con lo justo para elegir música. */
 export interface Whereabouts {
@@ -62,26 +67,23 @@ export interface Whereabouts {
 export interface Cue { scene: string; theme: string; program: Program }
 export function cueFor(w: Whereabouts): Cue {
   const cue = (scene: string, theme: string, base: Program["base"], songs: readonly string[]): Cue => ({ scene, theme, program: { songs, base } });
-  if (w.menu) return cue("portada", "portada", "tonada", as("paseo", "invitacion"));
+  if (w.menu) return cue("portada", "portada", "tonada", as("plaza", "invitacion"));
   const base = w.zone ? BASE[w.zone] : "main";
-  if (w.arcade === "metro") return cue("metro", "metro", base, as("paseo", "vagon", "medianoche"));
+  if (w.arcade === "metro") return cue("metro", "metro", base, as("plaza", "vagon", "treinta"));
   if (w.arcade) { const k = [...w.arcade].reduce((n, c) => n + c.charCodeAt(0), 0) % PARTY.length; return cue(`juego:${w.arcade}`, `juego:${w.arcade}`, "main", [...PARTY.slice(k), ...PARTY.slice(0, k)]); }
-  if (w.tutorial) return cue("simulacro", "simulacro", "main", as("paseo", "sendero", "molino"));
-  if (!w.zone) {
-    const era = w.era ?? "classic", own = { classic: "peso", corporate: "oficina", executive: "cima" }[era];
-    return cue(`edificio:${era}`, `edificio:${era}`, era === "classic" ? "ancient" : era, as("drama", own, era === "classic" ? "nieve" : "peso"));
-  }
+  // El Profesor Mara también es de bata: ciencia con ritmo.
+  if (w.tutorial) return cue("simulacro", "simulacro", "main", as("ciencia", "probeta", "molino"));
+  if (!w.zone) { const era = w.era ?? "classic", [style, ...songs] = TOWER_SONGS[era]; return cue(`edificio:${era}`, `edificio:${era}`, era === "corporate" ? "corporate" : "main", as(style, ...songs)); }
   if (w.fire) return cue("foco", "foco", "main", as("foco", "brigada"));
-  const theme = ZONE_THEME[w.zone];
-  if (w.home) return cue(`casa:${w.zone}`, `casa:${w.zone}`, base, [...as("casa", theme), ...as("paseo", "hogar")]);
-  if (w.games) return cue(`salon:${w.zone}`, `salon:${w.zone}`, "main", [...as("plaza", "nave", "conejos"), ...as("paseo", "mostrador")]);
-  if (w.room && HARMFUL[w.room]) return cue(`dentro:${w.room}`, `dentro:${w.room}`, base, as("drama", HARMFUL[w.room], "oficina"));
-  if (w.room) return cue(`dentro:${w.room}`, `dentro:${w.room}`, base, as("casa", ROOM_SONGS[w.room] ?? "mostrador", theme || "hogar"));
+  const theme = ZONE_THEME[w.zone], style = ZONE_STYLE[w.zone];
+  if (w.home) return cue(`casa:${w.zone}`, `casa:${w.zone}`, base, as("casa", "hogar", w.zone === "forest" ? theme : "mostrador"));
+  if (w.games) return cue(`salon:${w.zone}`, `salon:${w.zone}`, "main", as("digital", "nave", "conejos", "mostrador"));
+  if (w.room) return cue(`dentro:${w.room}`, `dentro:${w.room}`, base, as(w.zone === "reserva" ? "plaza" : style, ROOM_SONGS[w.room] ?? "mostrador", theme || "hogar"));
   if (w.ancient) return cue("bosque-antiguo", "bosque-antiguo", "ancient", as("paseo", "pehuenal", "claro"));
   const list = SECTOR_SONGS[w.zone];
   if (!list.length) return cue(`calle:${w.zone}`, `calle:${w.zone}`, base, []);
   const [place, ...songs] = list.find(([name]) => name === w.sector) ?? list[0];
-  return cue(`calle:${w.zone}`, `calle:${w.zone}:${place}`, base, as(w.zone === "centro" && place === "Plaza de la Fuente" ? "plaza" : w.zone === "basural" ? "escombro" : "paseo", ...songs));
+  return cue(`calle:${w.zone}`, `calle:${w.zone}:${place}`, base, as(style, ...songs));
 }
 
 /** Metros de más que hay que acercarse a otro sector para que cuente: en la frontera no se duda. */
@@ -110,10 +112,10 @@ export const PACE = {
 } as const;
 
 const made = new Map<string, Chart>();
-/** «canción~manera» para el conjunto tranquilo; a secas, la banda entera. */
+/** «canción~manera» para el fondo, tranquilo o de barrio; a secas, la banda entera. */
 export function scoreOf(key: string): Chart {
   let chart = made.get(key);
-  if (!chart) { const [id, manner] = key.split("~"); chart = manner ? calmChart(id, manner as Manner) : chartOf(id); made.set(key, chart); }
+  if (!chart) { const [id, manner] = key.split("~"); chart = manner ? isStyle(manner) ? townChart(id, manner) : calmChart(id, manner as Manner) : chartOf(id); made.set(key, chart); }
   return chart;
 }
 /** Todo lo que puede llegar a sonar, para las pruebas. */
@@ -123,7 +125,7 @@ export function everyCue(): Cue[] {
   for (const zone of Object.keys(ZONE_THEME) as Zone[]) {
     out.push(cueFor({ zone, home: true }), cueFor({ zone, games: true }), cueFor({ zone, ancient: true }));
     for (const [sector] of SECTOR_SONGS[zone]) out.push(cueFor({ zone, sector }));
-    for (const room of [...Object.keys(ROOM_SONGS), ...Object.keys(HARMFUL), "otro"]) out.push(cueFor({ zone, room }));
+    for (const room of [...Object.keys(ROOM_SONGS), "otro"]) out.push(cueFor({ zone, room }));
   }
   return out;
 }

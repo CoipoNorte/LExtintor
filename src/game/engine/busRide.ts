@@ -2,13 +2,12 @@ import * as THREE from "three";
 import { audio } from "../audio/audio";
 import { Flight } from "../render/flight";
 import { vehicleGeometry } from "../sites/vehicles";
-import { getScenario } from "../world/scenarios";
+import { BUS_LINES, busStops, type BusLine } from "../sites/wayfinding";
 import { clamp, rand } from "./constants";
 import { System } from "./system";
 
 /** Segundos de cada escena. El bus entra por el oriente y se va hacia el poniente, con las puertas hacia la parada. */
 export const BUS = { from: 17, to: -19, lane: 2.55, door: -2.72, wait: 1.15, stop: 1.7, hop: 2.15, in: 2.75, go: 3.15, span: 5 } as const;
-const PAINT = { blue: "#2f6fae", coast: "#e0a23a" };
 const soft = (k: number) => k * k * (3 - 2 * k);
 /** Dónde va el bus en cada instante: llega frenando, espera y arranca de a poco. */
 export function busAt(t: number): number {
@@ -21,20 +20,20 @@ export function busAt(t: number): number {
 /** Tomar el bus se ve: llega, se sube y se va. Y al otro lado llega, se baja y sigue. */
 export class BusRide extends System {
   /** Se viene en bus: al montar la zona, la escena de bajada. */
-  coming = false;
+  coming: BusLine | null = null;
   private scene: { way: "leave" | "arrive"; x: number; z: number; bus: THREE.Group; body: THREE.Mesh; paint: THREE.Material; hidden: THREE.Object3D[]; /** 0 en la vereda, 1 dentro del bus. */ inside: number; done: () => void } | null = null;
   get riding() { return !!this.scene; }
 
-  leave(done: () => void) { this.start("leave", done); }
-  arrive() { this.coming = false; this.start("arrive", () => undefined); }
+  leave(line: BusLine, done: () => void) { this.start("leave", line, done); }
+  arrive() { const line = this.coming ?? "roja"; this.coming = null; this.start("arrive", line, () => undefined); }
 
-  private start(way: "leave" | "arrive", done: () => void) {
-    const { g } = this, stop = g.scenarioId && getScenario(g.scenarioId)?.exitTent;
+  private start(way: "leave" | "arrive", line: BusLine, done: () => void) {
+    const { g } = this, stops = busStops(g.scenarioId), stop = stops.find((s) => s.line === line) ?? stops[0];
     this.clear();
     g.triumph.now = null;
     if (!stop) { done(); return; }
     const { x, z } = stop, bus = new THREE.Group(), paint = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const body = new THREE.Mesh(vehicleGeometry(g.builder, "micro", g.scenarioId === "reserva" ? PAINT.blue : PAINT.coast), paint);
+    const body = new THREE.Mesh(vehicleGeometry(g.builder, "micro", BUS_LINES[line].color), paint);
     body.castShadow = !g.mobile;
     bus.add(body);
     // El morro mira al poniente: así las puertas quedan hacia la parada.

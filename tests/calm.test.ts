@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Chart } from "../src/game/audio/bandSongs";
 import { PAWS } from "../src/game/audio/calmBand";
 import { CALM_SONGS } from "../src/game/audio/calmSongs";
+import { TOWN_SONGS } from "../src/game/audio/townSongs";
 import { MusicTransport } from "../src/game/audio/music";
 import { cueFor, everyCue, PACE, scoreOf, SECTOR_SONGS, sectorAt, ZONE_THEME, type Zone } from "../src/game/audio/musicPlan";
 import { nearest, type Recorded, type SampleBank } from "../src/game/audio/samples";
@@ -11,7 +12,7 @@ import { LANDMARKS, MEADOW_MARKS } from "../src/game/world/campLands";
 
 const marks = (zone: Zone) => zone === "forest" ? [...LANDMARKS, ...MEADOW_MARKS] : siteOf(zone)!.out!.marks;
 it("las canciones nuevas cuadran: compases llenos y tiempos fuertes dentro del acorde", () => {
-  for (const s of CALM_SONGS) {
+  for (const s of [...CALM_SONGS, ...TOWN_SONGS]) {
     expect(s.melody, s.id).toHaveLength(16); expect(s.chords, s.id).toHaveLength(16);
     let good = 0;
     s.melody.forEach((line, n) => {
@@ -30,16 +31,16 @@ it("cada mapa tiene su tema, cada sector su canción y la Reserva solo naturalez
     for (const [name] of list) { const at = marks(zone).find((m) => m.name === name)!; expect(at, `${zone}: ${name}`).toBeTruthy(); expect(sectorAt(zone, marks(zone), at, null)).toBe(name); }
   }
 });
-it("todo lo que puede sonar es sereno, dura lo suyo y cabe en un teléfono", () => {
+it("todo lo que puede sonar es amable, dura lo suyo y cabe en un teléfono", () => {
   const keys = new Set(everyCue().flatMap((c) => c.program.songs)); expect(keys.size).toBeGreaterThan(60);
   for (const key of keys) {
     const c: Chart = scoreOf(key), long = c.beats * c.beat;
     expect(long, key).toBeGreaterThan(70); expect(long, key).toBeLessThan(330);
     if (!key.includes("~")) continue;
-    // El metal viejo y desafinado es cosa del Basural, y de nadie más.
-    const rust = key.endsWith("~escombro");
-    const LOUD = ["snare", "open", "crash", "hat", "clap", "trumpet", "tom", "strings", "cello", "choir"];
-    const bad = c.hits.filter((h) => !Number.isFinite(h.at + h.length + h.midi + h.loud) || h.at >= c.beats || h.loud >= 0.85 || LOUD.includes(h.voice) && !(rust && h.voice === "trumpet") || !["bombo", "shaker", "kick", "rim"].includes(h.voice) && Math.abs(h.midi - nearest(h.voice as Recorded, h.midi)) > (rust ? 13 : 8));
+    // El metal desafinado es cosa del Basural y de la gerencia del Edificio X, y de nadie más.
+    const rust = /~(estridente|trombones)$/.test(key);
+    const LOUD = ["snare", "open", "crash", "clap", "trumpet", "strings", "cello", "choir"];
+    const bad = c.hits.filter((h) => !Number.isFinite(h.at + h.length + h.midi + h.loud) || h.at >= c.beats || h.loud >= 0.85 || LOUD.includes(h.voice) && !(rust && h.voice === "trumpet") || !["bombo", "shaker", "kick", "rim", "hat", "tom"].includes(h.voice) && Math.abs(h.midi - nearest(h.voice as Recorded, h.midi)) > (rust ? 13 : 8));
     expect(bad.slice(0, 3), key).toEqual([]);
     // Cuántas voces suenan a la vez, contando entradas y salidas.
     const steps = c.hits.flatMap((h) => [[h.at, 1], [h.at + h.length + 0.5 / c.beat, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -88,4 +89,12 @@ it("pasear nunca corta una canción; una escena nueva o un incendio sí", () => 
 it("sin moverse, al acabar una canción viene otra", () => {
   const { music, run, log } = player(); music.setCue(cueFor({ zone: "centro", sector: "Plaza de la Fuente" })); run(500);
   expect(new Set(log.map((l) => l.song).filter(Boolean))).toEqual(new Set(["Donde se cruzan todos", "Treinta pisos"]));
+});
+it("cada lugar suena a lo suyo y la pena se queda en lo silvestre", () => {
+  const style = (cue: ReturnType<typeof cueFor>) => new Set(cue.program.songs.map((k) => k.split("~")[1]));
+  expect((["classic", "corporate", "executive"] as const).map((era) => [...style(cueFor({ zone: null, era }))])).toEqual([["jugueton"], ["apurado"], ["trombones"]]);
+  expect([...style(cueFor({ zone: null, tutorial: true }))]).toEqual(["ciencia"]);
+  const zones = ["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "basural"] as const;
+  expect(new Set(zones.flatMap((zone) => [...style(cueFor({ zone }))])).size).toBe(zones.length);
+  for (const key of new Set(everyCue().flatMap((c) => c.program.songs))) if (/~(?!paseo|casa|foco)/.test(key)) expect(60 / scoreOf(key).beat, key).toBeGreaterThanOrEqual(92);
 });

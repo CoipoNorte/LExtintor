@@ -24,6 +24,7 @@ export class HudReport extends System {
     return list;
   }
   private goalName(): string | null {
+    if (this.g.trial.active) return this.g.trial.tracker;
     if (this.g.site?.beacon()) return "Hay una avería: arréglala antes de que crezca.";
     if (this.g.reserve.blaze) return this.g.reserve.blaze.tracker;
     if (this.g.incidents?.tracker && !this.g.missions.engaged) return this.g.incidents.tracker;
@@ -214,15 +215,12 @@ export class HudReport extends System {
             maxRabbits: scenarioDef.maxRabbits,
             extinguisher: this.g.extinguisherType,
             fireType: scenarioDef.fireType,
-            maxFires: scenarioDef.maxFires,
+            maxFires: this.g.upgrades.skills.limit,
             wave: this.g.scenarioWave,
             waveActive: this.g.scenarioWaveActive,
             remaining: this.g.scenarioRemaining,
             activeFires: this.g.fires.length,
             points: this.g.scenarioPoints,
-            upgradeLevel: this.g.scenarioUpgrade,
-            upgradeMax: scenarioDef.fireControlMaxLevel,
-            upgradeCost: this.g.scenarioUpgradeCost(scenarioDef),
             duel: this.g.duel ? {
               rival: this.g.fox?.npc.name ?? "Nickolai", level: this.g.duel.level.name, fires: this.g.duel.level.fires, rabbits: this.g.duel.level.rabbits,
               me: { ...this.g.duel.me }, them: { ...this.g.duel.them }, countdown: this.g.duel.countdown,

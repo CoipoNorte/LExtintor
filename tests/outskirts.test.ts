@@ -7,7 +7,6 @@ import { alive, DRIFT_POINTS, driftSpeed, nextDrift, STREAM } from "../src/game/
 import { Builder } from "../src/game/render/builder";
 import { blocksPoint } from "../src/game/world/geometry";
 import { levelColliders } from "../src/game/world/level";
-import { Mastery, STEPS } from "../src/game/rules/mastery";
 import { checkScenarioNavigation, generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { getScenario } from "../src/game/world/scenarios";
 import { canExtinguish } from "../src/game/rules/extinguishers";
@@ -15,6 +14,7 @@ import { LANDMARK_FURNITURE } from "../src/game/sites/landmarks";
 import { groundLayers, siteOf } from "../src/game/sites";
 import { CareBook, CareLife } from "../src/game/sites/care";
 import { isGames } from "../src/game/sites/gamesHouse";
+import { trialLevel } from "../src/game/sites/trialRoom";
 import { isUpper } from "../src/game/sites/upstairs";
 import { OUT_FURNITURE } from "../src/game/sites/outFurniture";
 import { medal } from "../src/game/rules/tokens";
@@ -48,15 +48,17 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
       const site = siteOf(id, wing)!;
       const walls = levelColliders(hall);
       const go = wildReach(hall);
-      const crew = getScenario(id)!.center.rabbits.map((r, i) => ({ name: r.name, x: site.crew?.[i][0] ?? r.x, z: site.crew?.[i][1] ?? r.z }));
-      for (const p of [...crew, ...site.folk, ...hall.npcSpots, ...hall.extinguisherStations, hall.playerStart]) { expect(blocksPoint(walls, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(go(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
+      // A la Sala de pruebas no entra la cuadrilla, y se llega hablando, no por una puerta de la calle. Quienes miran están detrás del vidrio.
+      const trial = trialLevel(wing) > 0;
+      const crew = trial ? [] : getScenario(id)!.center.rabbits.map((r, i) => ({ name: r.name, x: site.crew?.[i][0] ?? r.x, z: site.crew?.[i][1] ?? r.z }));
+      for (const p of [...crew, ...(trial ? [] : site.folk), ...hall.npcSpots, ...hall.extinguisherStations, hall.playerStart]) { expect(blocksPoint(walls, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(go(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
       const door = hall.doors![0];
       expect([door.to, go(door.x, door.z), blocksPoint(walls, door.x, door.z - 1.3, 0.34)]).toEqual([null, true, false]);
       expect(hall.outside).toBeUndefined();
       expect(checkScenarioNavigation(hall).unreachableSpawns).toEqual([]);
       for (const s of hall.spawns) expect(hall.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
       for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(walls, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
-      expect(level.doors!.some((d) => d.to === wing)).toBe(true);
+      if (!trial) expect(level.doors!.some((d) => d.to === wing)).toBe(true);
       // La puerta de una propiedad: existe, se alcanza y se sale sin chocar.
       for (const d of hall.doors!.slice(1)) { expect(d.to!.startsWith("casa-") || isUpper(d.to) || isGames(d.to) || ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
     }
@@ -85,15 +87,6 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
     expect(life.complete).toBe(true);
     expect(CareBook.load().full(out.care[0])).toBe(true);
   });
-});
-
-it("la maestría sube con la práctica y con el entrenamiento", () => {
-  const m = new Mastery();
-  for (let i = 1; i < STEPS[0]; i++) expect(m.gain("B")).toBeNull();
-  expect(m.gain("B")).toBe(1);
-  expect(m.speed("B")).toBeGreaterThan(m.speed("A"));
-  while (m.price("B") !== null) m.train("B");
-  expect(m.level("B")).toBe(STEPS.length);
 });
 
 it("arroyo limpio: jugar bien da medalla y quedarse quieto, no", () => {

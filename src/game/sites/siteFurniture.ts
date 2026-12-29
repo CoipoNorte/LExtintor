@@ -1,4 +1,4 @@
-import { buildStopFlag } from "./wayfinding";
+import { BUS_LINES, buildStopFlag } from "./wayfinding";
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
 import type { FurnitureDef, FurnitureKind } from "../world/level";
@@ -209,11 +209,12 @@ export const SITE_FURNITURE: Partial<Record<FurnitureKind, Build>> = {
     for (const s of [-1, 1]) { b.box(g, -f.w * 0.12, 1.5, s * f.d * 0.475, f.w * 0.6, 0.5, 0.02, "#e8873a", false); b.sphere(g, -f.w * 0.12, 1.5, s * f.d * 0.48, 0.32, "#f0c419").scale.z = 0.04; }
   },
   busstop: (b, g, f) => {
+    const line = f.variant === 1 ? "azul" as const : "roja" as const;
     for (const s of [-1, 1]) b.box(g, s * f.w * 0.46, 1, -f.d * 0.3, 0.08, 2, 0.08, "#3f7f6a");
-    b.soft(g, 0, 2.02, -0.05, f.w, 0.1, f.d, "#4fa88a", 0.04); b.box(g, 0, 1.2, -f.d * 0.34, f.w * 0.88, 1.2, 0.04, "#cfe8ee"); b.soft(g, 0, 0.44, -0.12, f.w * 0.74, 0.08, 0.36, "#c99a5e", 0.03);
+    b.soft(g, 0, 2.02, -0.05, f.w, 0.1, f.d, BUS_LINES[line].color, 0.04); b.box(g, 0, 1.2, -f.d * 0.34, f.w * 0.88, 1.2, 0.04, "#cfe8ee"); b.soft(g, 0, 0.44, -0.12, f.w * 0.74, 0.08, 0.36, "#c99a5e", 0.03);
     for (const s of [-1, 1]) b.box(g, s * 0.6, 0.22, -0.12, 0.08, 0.42, 0.28, DARK);
-    b.soft(g, 0, 1.76, -f.d * 0.3, 0.8, 0.24, 0.05, "#2f9e5b", 0.03);
-    buildStopFlag(b, g, f.w / 2 + 0.25, 0);
+    b.soft(g, 0, 1.76, -f.d * 0.3, 0.8, 0.24, 0.05, BUS_LINES[line].color, 0.03);
+    buildStopFlag(b, g, f.w / 2 + 0.25, 0, line);
   },
   totem: (b, g, f) => {
     b.soft(g, 0, f.h / 2, 0, f.w, f.h, f.d * 0.7, CREAM, 0.08); b.soft(g, 0, f.h - 0.42, 0, f.w * 1.12, 0.7, f.d * 0.86, RED, 0.1);

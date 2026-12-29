@@ -13,7 +13,7 @@ import { clearLine } from "../world/geometry";
 import { floraKind } from "../world/nativeFlora";
 import { gateFront } from "../sites/metroGate";
 import { getScenario } from "../world/scenarios";
-import { hasBus, readWays, wayName } from "../sites/wayfinding";
+import { BUS_LINES, busStops, readWays, wayName } from "../sites/wayfinding";
 import { inMeadow } from "../world/campLands";
 import { usableFurniture } from "../world/level";
 import { CHEESE_RANGE, rand } from "./constants";
@@ -94,15 +94,18 @@ export class Interactions extends System {
     if (scenarioDef && exit && exit.front < 0.95 && exit.front > 0 && Math.abs(exit.side) < 0.55 && !this.g.duel) {
       list.push({ id: "exit", kind: "exit", label: scenarioDef.exitLabel, name: "Salir", target: { x: scenarioDef.exitTent.x, z: scenarioDef.exitTent.z }, run: () => this.g.trips.exitScenario() });
     }
-    // Al lado de la salida, en la misma parada: el bus a otro mapa.
-    if (scenarioDef && exit && exit.front < 1.3 && exit.front > 0 && exit.side >= 0.55 && exit.side < 1.9 && !this.g.duel && hasBus(this.g.scenarioId)) {
+    if (scenarioDef && !this.g.duel && !this.g.scenarioWaveActive) {
       const post = this.g.level.furniture.find((f) => f.ways && Math.hypot(f.x - this.g.player.x, f.z - this.g.player.z) < 1.35);
       if (post) list.push({ id: post.id, kind: "office", label: "Leer la señal", name: "Señal", target: post, run: () => {
         this.g.talk.openScenarioDialogue(null, "Señal de caminos", readWays(post.ways!), [...post.ways!.map(({ to }) => ({ id: `go:${to}`, label: `Ir: ${wayName(to)}` })), { id: "close", label: "Seguir paseando" }]);
-        this.g.talk.scenarioDialogue!.role = "Rojo, Metro. Azul, bus";
+        this.g.talk.scenarioDialogue!.role = "La M es el Metro; el bus, Roja o Azul";
         this.g.signLook = { x: post.x, z: post.z };
       } });
-      list.push({ id: "bus", kind: "office", label: "Tomar el bus a otra zona", name: "Bus", target: { x: scenarioDef.exitTent.x + 1.1, z: scenarioDef.exitTent.z }, run: () => this.g.trips.takeBus() });
+    }
+    // El bus a otra zona. Donde la salida comparte paradero, el bus va a un lado.
+    const stop = scenarioDef && !this.g.duel ? busStops(this.g.scenarioId).find((s) => { const dx = player.x - s.x, dz = player.z - s.z, shared = s.x === scenarioDef.exitTent.x && s.z === scenarioDef.exitTent.z; return dz > 0 && dz < 1.5 && dx < 1.9 && dx >= (shared ? 0.55 : -1.3); }) : undefined;
+    if (scenarioDef && stop) {
+      list.push({ id: "bus", kind: "office", label: `Tomar el bus, ${BUS_LINES[stop.line].name}`, name: "Bus", target: { x: stop.x + 1.1, z: stop.z }, run: () => this.g.trips.takeBus(stop.line) });
     }
     const gate = scenarioDef && this.g.scenarioId && !this.g.duel ? gateFront(this.g.scenarioId) : null;
     if (gate) {
@@ -119,11 +122,12 @@ export class Interactions extends System {
     }
     if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 || this.g.cares.bathing?.mode === "kayak") for (const { id, label, name, x, z, run } of this.g.cares.bathing?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
     if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0) for (const { id, label, name, x, z, run } of this.g.missions.trek?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
+    if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0) list.push(...this.g.gadgets.options());
     const hop = this.g.motion.leapSpot();
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.g.motion.startLeap(hop.to) });
     const calmLand = !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.g.lab?.options(this.g.training.tutorialDone) ?? []), ...this.g.quests.options(), ...(calmLand && this.g.field.pace === 1 ? [...this.g.field.options(), ...this.g.larder.options(), ...this.g.cares.secretOptions(), ...(this.g.cares.care?.options() ?? []), ...(this.g.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; } });
-    for (const { id, label, name, x, z, run } of this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops(), ...this.g.roadside.options(), ...this.g.dump.options()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
+    for (const { id, label, name, x, z, run } of this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops(), ...this.g.roadside.options(), ...this.g.rivers.options(), ...this.g.dump.options()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run, verb } of this.g.scenarioTimedOut ? [] : this.g.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, verb, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.g.camp && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;

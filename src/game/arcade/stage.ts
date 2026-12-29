@@ -42,6 +42,8 @@ export interface ArcadeHost {
   shut?: readonly string[];
   /** Quien manda en los fogones cuando se cocina en el restaurante y no en el campamento. */
   cook?: string;
+  /** Bucear por gusto, en el mar o en un lago: nada se cuenta ni se paga. */
+  calm?: "sea" | "lake";
   /** Qué se fotografía. */
   subject?: number;
   /** Captura el centro de la escena; `half` es medio lado, en medias alturas de pantalla. */

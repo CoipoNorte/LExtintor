@@ -18,8 +18,8 @@ export const CRAFTS: Readonly<Record<Craft, { label: string; note: string }>> = 
   control: { label: "Control de focos", note: "Apagas antes con cualquier extintor y el chorro llega más lejos." },
   heat: { label: "Resistencia al calor", note: "Aguantas más focos encendidos a la vez." },
 };
-/** Un foco sin mejoras cuesta un 50 % más de tiempo que antes de que existieran. */
-export const SLOWER = 1.5;
+/** Se empieza con casco prestado: un foco sin mejoras cuesta el triple que antes de que existieran. */
+export const SLOWER = 3;
 /** Lo que suma cada nivel. Con todo al máximo se apaga cinco veces más rápido. */
 export const GAIN = { bottle: 0.1, control: 0.075, reach: 0.3 / CRAFT_TOP } as const;
 export const HEAT = { from: 5, to: 12 } as const;
@@ -36,17 +36,19 @@ export const craftPrice = (level: number) => 10 + level * 6;
 /** Misiones de brigada, en cualquier parte del mundo, que piden los científicos para cada prueba del ABC. */
 export const trialNeeds = (level: number) => 2 * (level + 1);
 
-interface Saved { bottles: Partial<Record<Bottle, number>>; crafts: Partial<Record<Craft, number>>; moved: boolean }
+interface Saved { bottles: Partial<Record<Bottle, number>>; crafts: Partial<Record<Craft, number>>; moved: boolean; old: boolean }
 const whole = (v: unknown, max: number) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
 const read = (key: string): Record<string, unknown> => { try { const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "{}"); return raw && typeof raw === "object" ? raw as Record<string, unknown> : {}; } catch { return {}; } };
 
 export class Skills {
   private bottles: Partial<Record<Bottle, number>> = {};
   private crafts: Partial<Record<Craft, number>> = {};
+  private old = false;
   constructor() {
     const raw = read(SKILLS_KEY) as Partial<Saved>;
     for (const b of BOTTLES) this.bottles[b] = whole(raw.bottles?.[b], BOTTLE_TOP);
     for (const c of ["control", "heat"] as const) this.crafts[c] = whole(raw.crafts?.[c], CRAFT_TOP);
+    this.old = raw.old === true;
     if (!raw.moved) this.move();
   }
   /** Lo ganado con la maestría y el equipo de antes no se pierde: vale niveles aquí. */
@@ -57,7 +59,9 @@ export class Skills {
     this.crafts.control = Math.max(this.craft("control"), Math.min(CRAFT_TOP, 2 * (whole(gear.reach, 3) + whole(gear.flow, 3))));
     this.store();
   }
-  private store() { try { localStorage.setItem(SKILLS_KEY, JSON.stringify({ bottles: this.bottles, crafts: this.crafts, moved: true } satisfies Saved)); } catch { /* sin almacenamiento: en memoria */ } }
+  /** Niveles comprados zona por zona antes de que todo esto fuera uno solo. */
+  inherit(levels: number) { if (this.old) return; this.old = true; this.crafts.control = Math.min(CRAFT_TOP, this.craft("control") + Math.max(0, Math.floor(levels))); this.store(); }
+  private store() { try { localStorage.setItem(SKILLS_KEY, JSON.stringify({ bottles: this.bottles, crafts: this.crafts, moved: true, old: this.old } satisfies Saved)); } catch { /* sin almacenamiento: en memoria */ } }
   level(bottle: Bottle) { return this.bottles[bottle] ?? 0; }
   craft(id: Craft) { return this.crafts[id] ?? 0; }
   /** Sube un nivel. Falso si ya no queda. */

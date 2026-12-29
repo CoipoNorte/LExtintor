@@ -57,7 +57,7 @@ export class OneTouch extends System {
   }
   private good() {
     const { g } = this, { x, z } = this.fire!.spawn, d = Math.hypot(g.player.x - x, g.player.z - z);
-    return !g.nearHeat && d > DANGER_RADIUS && d <= SPRAY_RANGE && clearLine(g.level.walls, g.player.x, g.player.z, x, z);
+    return !g.nearHeat && d > DANGER_RADIUS && d <= g.firefight.reach && clearLine(g.level.walls, g.player.x, g.player.z, x, z);
   }
   update(dt: number) {
     const { g } = this;

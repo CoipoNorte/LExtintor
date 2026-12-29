@@ -1,4 +1,3 @@
-import type { FireType } from "../rules/extinguishers";
 import type { FurnitureDef } from "../world/level";
 import type { HeroId } from "../actors/hero";
 import type { ScenarioId } from "../world/scenarios";
@@ -6,7 +5,6 @@ import type { TokenId } from "../rules/tokens";
 import { CareBook, CareLife } from "../sites/care";
 import { Delivery } from "../sites/delivery";
 import { ErrandBook } from "../sites/errands";
-import { FIRE_KINDS, GAIN, Mastery } from "../rules/mastery";
 import { HEALED_LINES, Patients, SPILL_ARRIVAL, SPILL_CARE, SPILL_CARE_KEY, SPILL_NEWS, SPILL_OVER, SpillClock, stainOf } from "../sites/spill";
 import { MEDALS, amount } from "../rules/tokens";
 import { WIND_QUIZ, WIND_STOPS, WindBook } from "../sites/windFarm";
@@ -26,7 +24,6 @@ export class ZoneCare extends System {
   spillBook = CareBook.load(SPILL_CARE_KEY);
   /** Mientras dura un derrame, la faena es otra y se anota aparte. */
   get careBook() { return this.spilled ? this.spillBook : this.careStore; }
-  readonly mastery = Mastery.load();
   care: CareLife | null = null;
   /** Nadar, remar y todo lo que pasa en el agua del mapa. */
   bathing: WaterPlay | null = null;
@@ -236,23 +233,5 @@ export class ZoneCare extends System {
         if (this.careBook.secret(s.id)) { this.g.callbacks.onToast(s.found, "good"); audio.sfx("clear"); }
         this.g.games.playArcade(s.game, undefined, true);
       } }));
-  }
-  /** Tipos de fuego que puede haber en este mapa. */
-  private fireKinds() { return [...new Set(this.g.level.spawns.map((s) => s.fireType))].sort(); }
-  openMastery(npc: GameNpc, text = "") {
-    const { mastery } = this;
-    this.g.talk.openScenarioDialogue(npc, npc.name, `${text || "Cada foco que apagas te enseña. Si tienes prisa, te entreno yo."} Tienes ${this.g.scenarioPoints} puntos.`, [
-      ...this.fireKinds().map((type) => { const price = mastery.price(type); return { id: `train:${type}`, label: `${type}, ${FIRE_KINDS[type]}: nivel ${mastery.level(type)}${price === null ? " (máximo)" : ` · subir por ${price}`}` }; }),
-      { id: "bombero-menu", label: "Volver" },
-    ]);
-  }
-  trainMastery(npc: GameNpc, type: FireType) {
-    const price = this.mastery.price(type);
-    if (price === null) { this.openMastery(npc, `De ${FIRE_KINDS[type]} ya sabes más que yo.`); return; }
-    if (this.g.scenarioPoints < price) { this.openMastery(npc, `Para entrenar ${FIRE_KINDS[type]} hacen falta ${price} puntos.`); return; }
-    this.g.scenarioPoints -= price;
-    this.g.saves.saveScenarioProgress();
-    const level = this.mastery.train(type) ?? 0;
-    this.openMastery(npc, `¡Bien! Ahora apagas ${FIRE_KINDS[type]} un ${Math.round(level * GAIN * 100)} % más rápido.`);
   }
 }

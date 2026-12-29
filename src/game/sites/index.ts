@@ -37,6 +37,7 @@ import { homeWing } from "./homes";
 import { GAMES_VIA, gamesWing } from "./gamesHouse";
 import { lowerOf, upperWing } from "./upstairs";
 import type { Outskirts } from "./outskirts";
+import { TRIAL_WINGS } from "./trialRoom";
 import { DUMP_HOST, DUMP_VISITORS } from "./dumpCast";
 import { DUMP_GROUND, DUMP_OUT, DUMP_YARD, generateDump } from "./dumpWorld";
 import type { SitePlan } from "./siteLife";
@@ -104,7 +105,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   },
   laboratorio: {
     generate: generateLabWorld, ground: LAB_YARD_GROUND, plan: LAB_YARD, folk: [LAB_HOST], visitors: LAB_VISITORS, music: "servers", out: LAB_OUT,
-    wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS) },
+    wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS), ...TRIAL_WINGS },
   },
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
   represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: shops("represa", DAM_VISITORS) },

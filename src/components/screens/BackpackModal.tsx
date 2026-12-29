@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { cn } from "@/utils/cn";
-import type { HudState } from "@/game/engine";
+import type { GameEngine, HudState } from "@/game/engine";
 import { ARCADE_NAMES, type ArcadeId } from "@/game/arcade";
 import { formatScore } from "@/game/save/storage";
 import { CATCHES, loadCatches } from "@/game/rules/catch";
@@ -34,8 +34,27 @@ function Album({ title, found, total, hint, tone }: { title: string; found: stri
   );
 }
 
+/** Lo encontrado: se usa o se guarda desde aquí. */
+function Finds({ engine }: { engine: GameEngine | null }) {
+  const [, redraw] = useState(0);
+  if (!engine) return null;
+  const { gadgets } = engine, { finds, battery } = gadgets, again = () => redraw((n) => n + 1);
+  if (finds.scooter === "none" && finds.duck === "none" && !finds.kits) return null;
+  const no = finds.scooter === "ready" && !gadgets.riding ? gadgets.refuses() : null;
+  return (
+    <MenuSection title="Tus cosas">
+      <ul className="bag-list">
+        {finds.scooter !== "none" && <li>Escúter eléctrico<small className="ml-2 opacity-75">{finds.scooter === "broken" ? "Roto: llévalo donde Chispita, en la Gasolinera" : no ?? (finds.endless ? "Sol y viento: sin límite" : `Batería: ${Math.ceil(battery.left)} s`)}</small>
+          {finds.scooter === "ready" && <button type="button" className="pill ml-auto" disabled={!!no} onClick={() => { gadgets.toggle(); again(); }}>{gadgets.riding ? "Guardar" : "Subirse"}</button>}</li>}
+        {finds.duck !== "none" && <li>Patito inflable<small className="ml-2 opacity-75">{finds.duck === "broken" ? "Pinchado: Flotador vende parches en el lago de la Represa" : "Al nadar se pone solo"}</small>
+          {finds.duck === "ready" && <button type="button" className="pill ml-auto" aria-pressed={finds.worn} onClick={() => { gadgets.wear(); again(); }}>{finds.worn ? "Equipado" : "Equipar"}</button>}</li>}
+        {finds.kits > 0 && <li>Equipo de buceo<small className="ml-2 opacity-75">Nada a lo hondo, en mar o lago, y baja a mirar</small></li>}
+      </ul>
+    </MenuSection>
+  );
+}
 /** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
-export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud: HudState; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
+export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum }: { hud: HudState; engine: GameEngine | null; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
   const [tab, setTab] = useState<Pocket>("bag");
   const [all, setAll] = useState(false);
   // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
@@ -63,6 +82,11 @@ export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud
       </div>
       {tab === "bag" && (
         <div className="space-y-3">
+          <div className="nav-cards">
+            <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
+            <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
+          </div>
+          <Finds engine={engine} />
           <MenuSection title="Lo que llevas" label="Bolsillo" action={<b className="set-name">{hud.bag.length} de {room}</b>}>
             <ul className="bag-grid">
               {items.map(({ kind, count, name }) => <li key={kind} className="bag-card"><HaulIcon kind={kind} className="h-12 w-12" /><b>{capital(name)}{kind !== "apple" && count > 1 && <span className="sr-only"> × {count}</span>}</b>{kind !== "apple" && count > 1 && <em aria-hidden="true">× {count}</em>}</li>)}
@@ -71,10 +95,6 @@ export default function BackpackModal({ hud, onClose, onCamera, onAlbum }: { hud
             <p className="set-note px-1">{items.length ? "Se deja en un mantel de pícnic." : "Vacío. Cosecha, cocina o visita el viñedo para llenarlo."}</p>
           </MenuSection>
           {scenario?.companion && <p className="px-1.5 text-[14px] font-bold">{scenario.companion} te acompaña.</p>}
-          <div className="nav-cards">
-            <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
-            <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
-          </div>
         </div>
       )}
       {tab === "tokens" && (

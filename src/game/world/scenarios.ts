@@ -73,11 +73,6 @@ export interface ScenarioDef {
   waves: number[];
   /** Carpa pequeña para salir del modo (EXIT). `rot` orienta la puerta y el cartel. */
   exitTent: { x: number; z: number; rot: number };
-  /** Mejora Control Contra Focos: niveles, coste base y reducción por nivel. */
-  fireControlMaxLevel: number;
-  fireControlBaseCost: number;
-  fireControlCostStep: number;
-  fireControlReduction: number;
   palette: Palette;
   ground: ScenarioGround;
 }
@@ -112,10 +107,6 @@ export const SCENARIO_FOREST: ScenarioDef = {
   },
   waves: [10, 20, 30, 40],
   exitTent: { x: 3.2, z: -6.4, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: {
     wall: "#4e6b3f",
     wallTrim: "#6f8a4f",
@@ -159,10 +150,6 @@ export const SCENARIO_GAS: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.4, z: 11.2, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#e9dcc3", wallTrim: "#c9473a", floor: "#6c7788", corridor: "#a9a69d", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#8f8d88", dirtDark: "#7d7b77", grass: "#9fb36c", grassDark: "#879a58", path: "#a9a69d" },
 };
@@ -193,10 +180,6 @@ export const SCENARIO_KITCHEN: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -4.8, z: 13.2, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#f0e2c8", wallTrim: "#b5452f", floor: "#a8754c", corridor: "#c9a878", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#a8754c", dirtDark: "#8d5f3e", grass: "#c9a878", grassDark: "#b08d5e", path: "#c9a878" },
 };
@@ -227,10 +210,6 @@ export const SCENARIO_SERVERS: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.6, z: 13.2, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#d7e0ea", wallTrim: "#4f7fae", floor: "#8d98a6", corridor: "#a9b4c0", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#8d98a6", dirtDark: "#76818f", grass: "#a9b4c0", grassDark: "#939eab", path: "#a9b4c0" },
 };
@@ -261,10 +240,6 @@ export const SCENARIO_FOUNDRY: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.6, z: 13.2, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#8a5f52", wallTrim: "#e0a23a", floor: "#6b5f5c", corridor: "#7d6f69", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#6b5f5c", dirtDark: "#574c4a", grass: "#7d6f69", grassDark: "#695c58", path: "#7d6f69" },
 };
@@ -295,10 +270,6 @@ export const SCENARIO_DOWNTOWN: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -6, z: 8.8, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#e9d3b0", wallTrim: "#c98f74", floor: "#e2d6c0", corridor: "#d9b79a", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#8fae5c", grassDark: "#7a9a4c", path: "#d9c49a" },
 };
@@ -329,10 +300,6 @@ export const SCENARIO_LAB: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.6, z: 13.2, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#eae4f8", wallTrim: "#6a55b8", floor: "#efeafa", corridor: "#d9cdb4", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#93bb5e", grassDark: "#7ea54e", path: "#dcc79a" },
 };
@@ -363,10 +330,6 @@ export const SCENARIO_BEACH: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.6, z: 15.4, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#fdf3dc", wallTrim: "#4fb0c9", floor: "#f0d9a4", corridor: "#d9b98a", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#93bb5e", grassDark: "#7ea54e", path: "#dcc79a" },
 };
@@ -397,10 +360,6 @@ export const SCENARIO_DAM: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -20.6, z: 52.6, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#fdf3dc", wallTrim: "#5f8f5a", floor: "#dfe0c4", corridor: "#b9b48a", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#8fae5c", grassDark: "#7a9a4c", path: "#d3bd90" },
 };
@@ -431,10 +390,6 @@ export const SCENARIO_DUMP: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: -5.6, z: 32.6, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#c9c2ae", wallTrim: "#6b6a4f", floor: "#a59d88", corridor: "#8f8571", stair: "#b89a5c", ink: "#2a2119" },
   ground: { dirt: "#7d725c", dirtDark: "#665d4b", grass: "#7f7f55", grassDark: "#6a6b46", path: "#8f8571" },
 };
@@ -465,10 +420,6 @@ export const SCENARIO_RESERVE: ScenarioDef = {
   },
   waves: [10, 15, 20, 30],
   exitTent: { x: 9, z: 57.4, rot: 0 },
-  fireControlMaxLevel: 3,
-  fireControlBaseCost: 100,
-  fireControlCostStep: 80,
-  fireControlReduction: 0.12,
   palette: { wall: "#fdf3dc", wallTrim: "#5f8f5a", floor: "#dfe0c4", corridor: "#b9b48a", stair: "#f2b968", ink: "#2a2119" },
   ground: { dirt: "#c9b08a", dirtDark: "#a98f6a", grass: "#7fa352", grassDark: "#6a8f44", path: "#d3bd90" },
 };

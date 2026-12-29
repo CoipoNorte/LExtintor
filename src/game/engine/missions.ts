@@ -1,12 +1,11 @@
-import type { GearId } from "../rules/brigade";
 import type { TrekKind } from "../rules/expeditions";
-import { BRIGADE, BrigadeBook, GEAR, brigadeSpot } from "../rules/brigade";
+import { BRIGADE, BrigadeBook, brigadeSpot } from "../rules/brigade";
 import { Expedition, ExpeditionBook, TREKS, TREK_SUITS, TREK_ZONES, trekHow, trekLabel } from "../rules/expeditions";
 import { MEDALS } from "../rules/tokens";
 import { audio } from "../audio/audio";
 import { coinsText, findSuit, wardrobe } from "../actors/wardrobe";
 import { findDecor, home } from "../rules/home";
-import { COIN_HOW, rand } from "./constants";
+import { rand } from "./constants";
 import type { GameNpc } from "./types";
 import { System } from "./system";
 
@@ -90,7 +89,7 @@ export class Missions extends System {
     this.g.talk.openScenarioDialogue(npc, npc.name, text ?? (first ? this.g.chats.nextLine(`brigada-${zone}`, [card.hello]) : this.g.chats.nextLine(npc.name, [...card.lines])), [
       ...(now ? [brigade.ready(zone) ? { id: "brigada:claim", label: `Entregar: ${now.title}` } : brigade.active(zone) ? { id: "brigada:how", label: `${now.title}: ${brigade.got(zone)} de ${now.goal}` } : { id: "brigada:ask", label: `Misión ${brigade.finished(zone) + 1} de 3` }] : []),
       ...(this.trek ? [{ id: "brigada:trek", label: "Salir de expedición" }] : []),
-      { id: "brigada:gear", label: "Mejorar mi equipo" },
+      { id: "brigada:gear", label: "Mejorar" },
       ...(card.missions.some((o) => o.suit && wardrobe.owned.has(o.suit)) ? [{ id: "brigada:suits", label: "Mis trajes de esta zona" }] : []),
       { id: "brigada:more", label: "Cuéntame más" }, { id: "close", label: "¡A trabajar!" },
     ]);
@@ -100,9 +99,6 @@ export class Missions extends System {
     if (!zone) return;
     const [action, arg] = id.split(":"), now = brigade.mission(zone);
     if (action === "trek") { if (arg) this.chooseTrek(arg, npc); else this.openTreks(npc); return; }
-    const gear = (text: string) => this.g.talk.openScenarioDialogue(npc, npc.name, text, [
-      ...(Object.keys(GEAR) as GearId[]).map((g) => { const price = brigade.price(g); return { id: `brigada:up:${g}`, label: `${GEAR[g].label}, nivel ${brigade.level(g)}${price === null ? " (máximo)" : ` · ${coinsText(price)}`}` }; }), { id: "brigada:menu", label: "Volver" },
-    ]);
     if (action === "ask" && now) {
       const suit = findSuit(now.suit ?? null);
       this.g.talk.openScenarioDialogue(npc, npc.name, `${now.ask} Premio: ${coinsText(now.coins)}${suit ? ` y el traje «${suit.label}»` : ""}${now.prize ? ", más un recuerdo para tu casa" : ""}.`, [{ id: "brigada:accept", label: "¡Acepto!" }, { id: "brigada:menu", label: "Todavía no" }]);
@@ -119,13 +115,8 @@ export class Missions extends System {
       this.g.scenarioPoints += MISSION_POINTS; this.g.score += MISSION_POINTS; this.g.saves.saveScenarioProgress();
       this.g.talk.closeScenarioDialogue();
       this.g.triumph.win({ title: `¡Misión cumplida! ${paid.title}`, who: npc.name, say: paid.done, coins: paid.coins, points: MISSION_POINTS, extra: [suit && `Traje: ${suit.label}`, prize && `Para tu casa: ${prize.label}`].filter((x): x is string => !!x) });
-    } else if (action === "gear") gear(`Sirve en todas las zonas. Llevas ${coinsText(this.g.coins.left)}.`);
-    else if (action === "up" && arg && arg in GEAR) {
-      const g = arg as GearId, price = brigade.price(g);
-      if (price === null) gear(`${GEAR[g].label}: ya no da más. Tú sí.`);
-      else if (!this.g.coins.spend(price)) gear(`Te faltan ${coinsText(price - this.g.coins.left)}. ${COIN_HOW}`);
-      else { brigade.upgrade(g); audio.sfx("clear", 0.5); this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 24); gear(GEAR[g].note); }
-    } else if (action === "suits" || action === "wear") {
+    } else if (action === "gear") this.g.upgrades.open(npc, "", "brigada:menu");
+    else if (action === "suits" || action === "wear") {
       if (action === "wear" && arg && wardrobe.owned.has(arg)) { wardrobe.wear(arg); this.g.redress(); this.g.cheer = Math.max(this.g.cheer, 1); }
       const mine = BRIGADE[zone].missions.flatMap((o) => findSuit(o.suit ?? null) ?? []).filter((s) => wardrobe.owned.has(s.id));
       this.g.talk.openScenarioDialogue(npc, npc.name, action === "wear" ? findSuit(arg)?.note ?? "" : "Te los ganaste. Dedal, en el Centro, también te los guarda.", [...mine.map((s) => ({ id: `brigada:wear:${s.id}`, label: `${s.label} · ${wardrobe.suit === s.id ? "quitar" : "poner"}` })), { id: "brigada:menu", label: "Volver" }]);

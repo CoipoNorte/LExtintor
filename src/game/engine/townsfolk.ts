@@ -1,3 +1,4 @@
+import { trialLevel } from "../sites/trialRoom";
 import * as THREE from "three";
 import type { Errand } from "../actors/habits";
 import type { LandFolk } from "../world/campLands";
@@ -80,7 +81,9 @@ export class Townsfolk extends System {
     }
     const site = this.g.siteDef;
     if (def && site) {
-      this.spawnCrew(def);
+      // En la Sala de pruebas no entra nadie más que quien la rinde: el resto mira.
+      const trial = trialLevel(this.g.level.wing) > 0;
+      if (!trial) this.spawnCrew(def);
       for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? [])].filter((f) => !this.g.cares.shut || BEACH_CREW.includes(f.name))) {
         const npc = this.makeNpc({ id: `site-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0.4 }, look);
         npc.job = job;
@@ -92,7 +95,7 @@ export class Townsfolk extends System {
       if (this.g.cares.shut) return;
       if (!this.g.level.wing) this.g.missions.spawnBrigade();
       if (this.g.level.wing === "cocina") this.g.seats.openKitchen();
-      else if (this.g.level.wing && !isHome(this.g.level.wing) && !isUpper(this.g.level.wing)) for (const who of sittersOf(this.g.level, this.g.level.seed & 63)) this.g.seats.seatNpc(who);
+      else if (!trial && this.g.level.wing && !isHome(this.g.level.wing) && !isUpper(this.g.level.wing)) for (const who of sittersOf(this.g.level, this.g.level.seed & 63)) this.g.seats.seatNpc(who);
       const spots = this.g.level.npcSpots;
       const count = Math.min(this.g.level.wing ? 9 : def.maxRabbits, site.visitors.length);
       for (let i = 0; i < count; i++) this.g.npcs.push(this.makeVisitor(spots[Math.floor((i * spots.length) / count)], i));

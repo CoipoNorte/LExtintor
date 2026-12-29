@@ -1,7 +1,7 @@
 import type { SpawnPoint } from "../world/level";
 import { DANGER_RADIUS, SPRAY_RANGE } from "../rules/balance";
 import { DRILL_FINE } from "../rules/drill";
-import { FIRE_KINDS, GAIN } from "../rules/mastery";
+import { SLOWER } from "../rules/skills";
 import { WRONG_AGAIN, WRONG_JOKES } from "../sites/moments";
 import { audio } from "../audio/audio";
 import { buzz } from "../input/pad";
@@ -9,7 +9,7 @@ import { canExtinguish, idealExtinguisherForFireType, misuseOf } from "../rules/
 import { clearLine } from "../world/geometry";
 import { fireCoins, paysCoins } from "../rules/casino";
 import { getScenario } from "../world/scenarios";
-import { GRAVITY, MAX_FIRES, clamp, liquidDropColors, rand, sprayAgent, spreadDelayForFireCount } from "./constants";
+import { GRAVITY, clamp, liquidDropColors, rand, sprayAgent, spreadDelayForFireCount } from "./constants";
 import type { ActiveFire } from "./types";
 import { System } from "./system";
 
@@ -104,10 +104,6 @@ export class Firefight extends System {
       const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
       this.g.score += points;
       this.g.extinguished += 1;
-      if (!this.g.tutorial && !this.g.demo) {
-        const level = this.g.cares.mastery.gain(fire.fireType);
-        if (level) this.g.callbacks.onToast(`¡MAESTRÍA EN ${FIRE_KINDS[fire.fireType].toUpperCase()}, NIVEL ${level}! LOS APAGAS UN ${Math.round(level * GAIN * 100)} % MÁS RÁPIDO`, "good");
-      }
       if (this.g.scenarioId && !this.g.duel && !this.g.trips.drill) {
         const bonus = (getScenario(this.g.scenarioId)?.bonusTime ?? 15) + (this.g.waveOut ? 8 : 0) + this.g.missions.squad.bonus("clock");
         this.g.scenarioTime += bonus;
@@ -334,6 +330,8 @@ export class Firefight extends System {
     this.updateCombat(dt);
   }
 
+  /** Hasta dónde llega el chorro: crece con el control de focos. */
+  get reach() { return SPRAY_RANGE * this.g.upgrades.skills.reach; }
   updateCombat(dt: number) {
     if (this.g.training.playerFallPhase !== "none" || (this.g.duel !== null && this.g.duel.countdown > 0)) {
       this.g.spraying = false;
@@ -354,7 +352,7 @@ export class Firefight extends System {
       }
     }
     this.g.targetFire = target;
-    this.g.targetInRange = !!target && best <= SPRAY_RANGE + this.g.missions.squad.bonus("reach");
+    this.g.targetInRange = !!target && best <= this.reach;
     this.g.nearHeat = best < DANGER_RADIUS;
     const wants = this.g.sprayHeld || this.g.sprayButton || this.g.pad.x || this.g.pad.rt || this.g.auto.wants;
     // Con la pala en la pata no hay extintor: el mismo botón cava.
@@ -374,7 +372,7 @@ export class Firefight extends System {
     this.g.spraying = true;
     // Con agua y sin foco a tiro, el chorro busca una raíz sedienta o una fogata encendida.
     this.soakAt = null;
-    if (this.g.extinguisherType === "A" && !(target && best <= SPRAY_RANGE + this.g.missions.squad.bonus("reach"))) {
+    if (this.g.extinguisherType === "A" && !(target && best <= this.reach)) {
       const { x, z, facing } = this.g.player;
       const fire = this.g.camp?.litNear(x, z, facing);
       const tree = fire ? null : this.g.larder.aim(x, z, facing);
@@ -383,7 +381,7 @@ export class Firefight extends System {
       if (this.soakAt) this.g.player.facing = this.g.angleLerp(facing, Math.atan2(this.soakAt.x - x, this.soakAt.z - z), dt * 8);
     }
     // Agua tranquila sobre el pasto: al rato, algo brota.
-    const still = !this.soakAt && Math.hypot(this.g.player.vx, this.g.player.vz) < 0.25 && !(target && best <= SPRAY_RANGE + this.g.missions.squad.bonus("reach"));
+    const still = !this.soakAt && Math.hypot(this.g.player.vx, this.g.player.vz) < 0.25 && !(target && best <= this.reach);
     if (this.g.bloom && this.g.extinguisherType === "A" && still) {
       const x = this.g.player.x + Math.sin(this.g.player.facing) * 1.7;
       const z = this.g.player.z + Math.cos(this.g.player.facing) * 1.7;
@@ -397,10 +395,9 @@ export class Firefight extends System {
       const face = Math.atan2(target.spawn.x - this.g.player.x, target.spawn.z - this.g.player.z);
       this.g.player.facing = this.g.angleLerp(this.g.player.facing, face, dt * 12);
       if (canPutOut) {
-        const speed = this.g.globalExtinguishSpeed > 1
-          ? this.g.globalExtinguishSpeed
-          : 1;
-        target.hp -= (56 + this.g.floor * 4.5) * speed * this.g.cares.mastery.speed(fireType) * (1 + this.g.missions.squad.bonus("flow")) * dt;
+        // Los focos de verdad cuestan; los de duelos y simulacros son de práctica, y el gran incendio lleva su propia cuenta.
+        const slow = this.g.duel || this.g.trips.drill || this.g.reserve.blaze || this.g.demo ? 1 : SLOWER;
+        target.hp -= ((56 + this.g.floor * 4.5) / slow) * this.g.upgrades.skills.speed(this.g.extinguisherType) * dt;
         target.hit = 1;
         if (target.hp <= 0) this.extinguishFire(target);
       } else if (this.g.simTime - this.g.lastWrongExtinguisherAt > 1.6) {
@@ -449,7 +446,7 @@ export class Firefight extends System {
     }
     if (this.g.tutorial || this.g.scenarioId) return;
     this.g.panic = Math.min(100, this.g.panic + (effect === "useless" ? 2 : 5));
-    if (!spreads || this.g.misuse.count < 2 || this.g.fires.length >= MAX_FIRES) return;
+    if (!spreads || this.g.misuse.count < 2 || this.g.fires.length >= this.g.upgrades.skills.limit) return;
     // Segundo aviso sin cambiar de extintor: prende el mueble más cercano.
     const burning = new Set(this.g.fires.map((f) => f.id));
     const next = this.g.level.spawns.filter((spawn) => !burning.has(spawn.furnitureId))
@@ -473,9 +470,9 @@ export class Firefight extends System {
       target.set(this.g.targetFire.spawn.x, this.g.targetFire.spawn.y + 0.35, this.g.targetFire.spawn.z);
     } else {
       target.set(
-        this.g.player.x + Math.sin(this.g.player.facing) * (SPRAY_RANGE * 0.8),
+        this.g.player.x + Math.sin(this.g.player.facing) * (this.reach * 0.8),
         0.02,
-        this.g.player.z + Math.cos(this.g.player.facing) * (SPRAY_RANGE * 0.8)
+        this.g.player.z + Math.cos(this.g.player.facing) * (this.reach * 0.8)
       );
       if (!clearLine(this.g.level.walls, tip.x, tip.z, target.x, target.z)) {
         let clearDistance = 0;

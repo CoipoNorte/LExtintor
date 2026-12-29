@@ -55,6 +55,11 @@ const SEA_FACTS: Record<Sea, string> = {
   tortuga: "Come medusas. Una bolsa flotando se parece demasiado.", pulpo: "Tres corazones y ninguna prisa.", congrio: "El del caldillo. Shhh, que no sepa.",
   lobo: "Se acerca a mirar. Aquí la foto rara eres tú.", pinguino: "En tierra tropieza. Aquí vuela.", chungungo: "La nutria marina más chica. Usa su panza de mesa.",
 };
+/** Quienes viven en el lago, con los mismos cuerpos y otro nombre. */
+const LAKE_LIFE: Partial<Record<Sea, [name: string, fact: string]>> = {
+  corvina: ["Trucha", "Trajeron a su abuela en un balde, hace un siglo. Se quedó."], jurel: ["Cardumen de pejerreyes", "Van juntos hasta para dar la vuelta."],
+  chungungo: ["Huillín", "Nutria de río. Queda tan poca que verla ya es noticia."], congrio: ["Bagre", "Bigotes de sobra y ningún apuro."],
+};
 const RIGS: ReadonlySet<Sea> = new Set(["lobo", "pinguino", "chungungo"]);
 interface Swimmer { kind: Sea | "medusa" | "botella" | "bolsa" | "aire"; x: number; y: number; at: number; mesh: THREE.Object3D; rig?: FaunaRig; phase: number; done: boolean }
 const REEF = 40;
@@ -85,8 +90,11 @@ export class ReefDive extends SeaGame {
   private flashed = 0;
   private roof: THREE.Mesh;
 
+  /** Sin misión: se mira y ya. */
+  private get calm() { return this.host.calm; }
+  private named(kind: Sea) { return this.calm === "lake" ? LAKE_LIFE[kind]?.[0] ?? SEA_NAMES[kind] : SEA_NAMES[kind]; }
   constructor(host: ArcadeHost) {
-    super(host, "#2f8fae", [7, 44]);
+    super(host, host.calm === "lake" ? "#3f8f86" : "#2f8fae", [7, 44]);
     this.frame = { v: 50, h: 46 };
     const { builder: b } = host;
     for (let k = 0; k < 3; k++) this.reefs.push(this.bake((g) => this.reef(g, k)));
@@ -103,8 +111,8 @@ export class ReefDive extends SeaGame {
     // Botella, visor y aletas.
     this.bake((g) => { b.cylinder(g, 0, 0.36, -0.36, 0.12, 0.42, "#f2b53a"); b.sphere(g, 0, 0.58, -0.36, 0.12, "#f2b53a", 0.6); b.cylinder(g, 0, 0.66, -0.36, 0.035, 0.1, "#4b5158"); b.box(g, 0, 0.36, -0.36, 0.26, 0.05, 0.26, "#2f3f4a"); }, this.hero.body);
     for (const foot of [this.hero.footL, this.hero.footR]) this.bake((g) => { b.soft(g, 0, 0, 0.2, 0.17, 0.035, 0.4, "#2fb0a0", 0.015); }, foot);
-    this.hint = "Palanca: nadar. Botón: foto cuando el marco lo encuadre.";
-    this.say("Nunca se bucea a solas y nunca se aguanta la respiración. Lo demás es mirar.", true);
+    this.hint = host.calm ? "Palanca: nadar. Botón: saber quién es." : "Palanca: nadar. Botón: foto cuando el marco lo encuadre.";
+    this.say(host.calm ? "Sin apuro y sin puntos. Nunca a solas, nunca aguantando la respiración." : "Nunca se bucea a solas y nunca se aguanta la respiración. Lo demás es mirar.", true);
     this.pose();
   }
 
@@ -180,10 +188,10 @@ export class ReefDive extends SeaGame {
       if (n % 5 === 3) this.put("aire", x(), rand(2.4, 4.4), at);
       else if (n % 5 === 1) this.put(pick(["botella", "bolsa"] as const), x(), y(), at);
       else {
-        if (!this.deck.length) this.deck = (Object.keys(SEA_NAMES) as Sea[]).sort(() => Math.random() - 0.5);
+        if (!this.deck.length) this.deck = (Object.keys(this.calm === "lake" ? LAKE_LIFE : SEA_NAMES) as Sea[]).sort(() => Math.random() - 0.5);
         const kind = this.deck.pop()!;
         this.put(kind, x(), kind === "pulpo" || kind === "congrio" || kind === "raya" ? rand(0.8, 1.6) : y(), at);
-        if (this.at > 60 && Math.random() < 0.6) this.put("medusa", x(), y(), at + 2.6);
+        if (!this.calm && this.at > 60 && Math.random() < 0.6) this.put("medusa", x(), y(), at + 2.6);
       }
       this.next += rand(4.6, 6);
     }
@@ -202,11 +210,11 @@ export class ReefDive extends SeaGame {
     if (!target) { this.note("Nada en el marco. Acércate un poco.", false, 0.9); return; }
     const kind = target.kind as Sea, fresh = !this.book.has(kind);
     target.done = true; this.book.add(kind); this.photos++;
-    this.points += fresh ? DIVE.fresh : DIVE.again;
-    this.note(`${SEA_NAMES[kind]} · +${fresh ? DIVE.fresh : DIVE.again}`, true, 1.2);
+    if (!this.calm) this.points += fresh ? DIVE.fresh : DIVE.again;
+    this.note(this.calm ? this.named(kind) : `${SEA_NAMES[kind]} · +${fresh ? DIVE.fresh : DIVE.again}`, true, 1.2);
     this.burst(target.x, target.y, -target.at, ["#fff3a8", "#ffffff"], 10, 1.6, 0.06, 0);
     host.sfx("pickup", 0.6); host.buzz(14);
-    if (fresh) this.say(SEA_FACTS[kind], true);
+    if (fresh) this.say((this.calm === "lake" && LAKE_LIFE[kind]?.[1]) || SEA_FACTS[kind], true);
   }
 
   protected play(dt: number) {
@@ -219,7 +227,7 @@ export class ReefDive extends SeaGame {
     this.vy += (clamp(input.move.y, -1, 1) * 3.4 - this.vy) * k;
     this.x = clamp(this.x + this.vx * dt + input.drag.x * 9, -DIVE.wide, DIVE.wide);
     this.y = clamp(this.y + this.vy * dt - input.drag.y * 8, DIVE.low, DIVE.high);
-    this.at += DIVE.speed * (this.sting > 0 ? 0.5 : 1) * dt;
+    this.at += DIVE.speed * (this.calm ? 0.62 : 1) * (this.sting > 0 ? 0.5 : 1) * dt;
     this.stock();
     this.target = null;
     let best: number = DIVE.frame;
@@ -237,12 +245,12 @@ export class ReefDive extends SeaGame {
       } else {
         thing.mesh.visible = false;
         if (thing.kind === "aire") { this.air = Math.min(1, this.air + DIVE.bubble); host.nature("plop", 0.8); this.note("¡Aire!", true, 0.7); }
-        else { this.litter++; this.points += DIVE.litter; host.sfx("pickup", 0.5); this.note(`Basura fuera del mar · +${DIVE.litter}`, true, 0.9); }
+        else { this.litter++; if (!this.calm) this.points += DIVE.litter; host.sfx("pickup", 0.5); this.note(this.calm ? "Una menos aquí abajo" : `Basura fuera del mar · +${DIVE.litter}`, true, 0.9); }
         this.burst(thing.x, thing.y, -thing.at, FOAM, 12, 1.6, 0.07, -2.4);
       }
     }
     if (input.pressed) this.snap();
-    this.air -= DIVE.drain * (1 + this.time / 80) * dt;
+    this.air -= this.calm ? DIVE.drain * 0.3 * dt : DIVE.drain * (1 + this.time / 80) * dt;
     if ((this.puff -= dt) <= 0) { this.puff = 1.5; this.burst(this.x, this.y + 0.3, -this.at - 0.8, ["#ffffff", "#dff7fb"], 5, 0.5, 0.06, -3.4); }
     if (this.air < 0.25 && this.air + dt * 0.03 >= 0.25) { host.bell(); this.note("Reserva de aire: busca burbujas.", false, 1.6); }
     if (this.air <= 0) this.surface();
@@ -250,6 +258,12 @@ export class ReefDive extends SeaGame {
   }
   private surface() {
     this.air = 0;
+    if (this.calm) {
+      const seen = this.book.size;
+      this.finish(seen ? `Viste ${[...this.book].map((k) => this.named(k)).join(", ")}.` : "Agua, luz y silencio.", true);
+      this.say("Arriba despacio, sin adelantar a tus burbujas.", true);
+      return;
+    }
     const record = this.host.keep("dive", this.points);
     this.finish(`${this.points} puntos · ${this.book.size} especies · ${this.litter} basuras${record ? " · ¡Récord!" : ""}`, this.points >= 30);
     this.say("Arriba despacio, sin adelantar a tus burbujas.", true);

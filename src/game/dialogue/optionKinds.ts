@@ -24,7 +24,7 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^(buy:|wine-buy|cabin:buy|deco:buy)/, "buy"],
   [/^(do:(play|race|terrarium|camp-(archery|gallery|race|paddles|birds|bees|arcade))|play:|land-play:|mate-play|farm-play|wine-catch|anya-duel|duel|act-derby)/, "play"],
   [/^(bombero-ext|ext:)/, "gear"],
-  [/^(bombero-upgrade|bombero-mastery|train:)/, "train"],
+  [/^(bombero-upgrade|brigada:gear|train:)/, "train"],
   [/^(wave|do:douse)/, "fire"],
   [/^(tent-enter|do:(door|way|camp-(tent|tower)))/, "enter"],
   [/^(camp-sleep|act-solo|do:camp-(sit|clouds|picnic))/, "rest"],

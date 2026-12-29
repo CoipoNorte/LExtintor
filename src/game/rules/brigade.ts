@@ -62,10 +62,8 @@ export const BRIGADE: Record<ScenarioId, Brigadier> = {
 };
 
 /** Mejoras del equipo: valen en todos los mapas y se pagan con monedas. */
-export type GearId = "reach" | "flow" | "clock";
+export type GearId = "clock";
 export const GEAR: Record<GearId, { label: string; note: string; step: number }> = {
-  reach: { label: "Lanza larga", note: "El chorro llega más lejos: menos calor en la nariz.", step: 0.2 },
-  flow: { label: "Válvula afinada", note: "Sale parejo y apaga antes, con cualquier letra.", step: 0.06 },
   clock: { label: "Radio de brigada", note: "Con aviso temprano, cada foco apagado regala más segundos.", step: 2 },
 };
 export const GEAR_PRICES = [40, 90, 160] as const;
