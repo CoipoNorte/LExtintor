@@ -13,15 +13,16 @@ import { pathDistance } from "../world/wildPlaces";
  * plantar, buscar a alguien escondido, recolectar y apagar brasas. Las propone
  * quien dirige la brigada. Lo hallado y lo plantado se queda guardado.
  */
-export type TrekKind = "dig" | "garden" | "seek" | "gather" | "embers";
+export type TrekKind = "dig" | "garden" | "seek" | "gather" | "embers" | "hide";
 export const EXPEDITION_KEY = "raton-bombero:expediciones:v1";
 export const BEDS = 8, RELICS = 4;
 export const TREK = {
   dig: { spots: 5, limit: 0, work: 1.7, see: 3.4 }, garden: { spots: 4, limit: 0, work: 1.1, see: 99 }, seek: { spots: 3, limit: 0, work: 0.9, see: 2.4 },
   gather: { spots: 12, limit: 80, work: 0, see: 99 }, embers: { spots: 8, limit: 85, work: 0.8, see: 99 },
+  hide: { spots: 5, limit: 100, work: 0.5, see: 4.2 },
 } as const;
 /** Las salidas con reloj crecen con la confianza de la zona; el tiempo es el mismo. */
-const CROWD: Partial<Record<TrekKind, readonly number[]>> = { gather: [7, 10, 12, 14, 16], embers: [4, 6, 8, 9, 10] };
+const CROWD: Partial<Record<TrekKind, readonly number[]>> = { gather: [7, 10, 12, 14, 16], embers: [4, 6, 8, 9, 10], hide: [3, 4, 5, 6, 6] };
 export const trekSize = (kind: TrekKind, level = 2): number => CROWD[kind]?.[level] ?? TREK[kind].spots;
 /** Riego del jardín ya completo. */
 export const WATERING = 60;
@@ -50,10 +51,10 @@ export const TREKS: Record<ScenarioId, ZoneTrek> = {
   reserva: { relics: [r("Semilla de mil años", "No está muerta. Está pensando."), r("Cántaro de lluvia", "Suena a agua aunque esté seco."), r("Cinta de telar", "El dibujo es el río, visto de arriba."), r("Escama de araucaria", "Más vieja que el nombre del cerro.")], plant: "Brote de pehuén", petals: ["#4f8a4a", "#a8c86a"], hidden: "Un pudú con vergüenza", found: ["Se tapa con una hoja. Se le ve todo.", "Avanzó diez centímetros. Escondite nuevo.", "Te da la nariz. Honor máximo."], shell: "#a5683a", fruit: "Piñón", fruitColor: "#b0703a", leaf: "#d9a86a", ember: "Raíz humeante" },
 };
 /** El Forestal ya tiene la excavación y el huerto de Flora. */
-export const treksOf = (zone: ScenarioId): TrekKind[] => zone === "forest" ? ["seek", "gather", "embers"] : ["dig", "garden", "seek", "gather", "embers"];
+export const treksOf = (zone: ScenarioId): TrekKind[] => zone === "forest" ? ["hide", "seek", "gather", "embers"] : ["dig", "garden", "hide", "seek", "gather", "embers"];
 export const trekLabel = (zone: ScenarioId, kind: TrekKind, full = false): string => ({
   dig: "Excavación con detector", garden: full ? `Regar el jardín de ${TREKS[zone].plant.toLowerCase()}` : `Jardín: plantar ${TREKS[zone].plant.toLowerCase()}`,
-  seek: `Búsqueda: ${TREKS[zone].hidden.toLowerCase()}`, gather: `Recolectar: ${TREKS[zone].fruit.toLowerCase()}`, embers: "Ronda de brasas",
+  seek: `Búsqueda: ${TREKS[zone].hidden.toLowerCase()}`, gather: `Recolectar: ${TREKS[zone].fruit.toLowerCase()}`, embers: "Ronda de brasas", hide: "Escondidas con la pandilla",
 })[kind];
 export const trekHow = (kind: TrekKind, full = false, size = trekSize(kind)): string => ({
   dig: "Hay cinco puntos enterrados. El detector dice frío, tibio o caliente. Cava cuando veas el montículo.",
@@ -61,6 +62,7 @@ export const trekHow = (kind: TrekKind, full = false, size = trekSize(kind)): st
   seek: "Se escondió, y se va a esconder tres veces. Guíate por el frío y el calor.",
   gather: `${size} por el mapa y ochenta segundos. Con pasar por encima basta.`,
   embers: `${size} brasas que nadie apagó. Agua o pala, y antes de que prendan.`,
+  hide: `Se esconden ${size}, detrás de lo que pillen, y hay cien segundos. Se asoman, se ríen y no saben quedarse quietos.`,
 })[kind];
 /** Frío o caliente, según los metros que faltan. */
 export const warmth = (d: number) => d < 4 ? "¡quema!" : d < 8 ? "caliente" : d < 15 ? "tibio" : d < 24 ? "fresco" : "frío";
@@ -117,6 +119,17 @@ export function trekSpots(level: LevelDef, nav: Free, count: number, random = Ma
   }
   return list;
 }
+/** Detrás de algo que tape, visto desde donde se empieza, y sin quedar nadie encerrado. */
+export function hideSpots(level: LevelDef, nav: Free, count: number, random = Math.random): Spot[] {
+  const from = level.playerStart, list: Spot[] = [];
+  const covers = level.furniture.filter((f) => f.h >= 0.7 && Math.max(f.w, f.d) < 6 && Math.max(f.w, f.d) > 0.6 && !f.elevation).map((f) => ({ f, d: Math.hypot(f.x - from.x, f.z - from.z), k: random() })).filter(({ d }) => d > 7 && d < 36).sort((a, b) => a.k - b.k);
+  for (const room of [7, 4.5]) for (const { f, d } of covers) {
+    if (list.length >= count) return list;
+    const away = Math.max(f.w, f.d) / 2 + 0.5, x = f.x + (f.x - from.x) / d * away, z = f.z + (f.z - from.z) / d * away, at = nav.nearestFree(x, z);
+    if (at && Math.hypot(at.x - x, at.z - z) < 0.7 && list.every((s) => Math.hypot(s.x - at.x, s.z - at.z) > room) && nav.path(from, at)) list.push(at);
+  }
+  return list;
+}
 /** Sitio fijo de los ocho maceteros: a la vista, sin pisar sendero, calle ni nada puesto. */
 export function gardenPlot(level: LevelDef, nav: Free, busy: readonly Spot[] = [], roads: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = []): Spot[] | null {
   const s = level.playerStart, taken = [...busy, ...level.npcSpots, ...level.extinguisherStations, ...(level.doors ?? [])], map = level.outside;
@@ -150,9 +163,12 @@ export interface TrekHost {
   random?: () => number;
   /** Confianza en la zona, de 0 a 4. */
   trust?: () => number;
+  /** La pandilla que se esconde. Sin ella, no se ofrece jugar. */
+  kids?: Gang;
 }
+export interface Gang { make: (i: number) => THREE.Group; /** Lo que dice al ser descubierto. */ line: (i: number) => string; animate: (i: number, walk: number, found: boolean, t: number) => void; clear: () => void }
 export interface TrekOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
-interface Mark extends Spot { mesh: THREE.Group; done: boolean; seen: boolean; heat: number; bed?: boolean }
+interface Mark extends Spot { mesh: THREE.Group; done: boolean; seen: boolean; heat: number; bed?: boolean; /** Puesto en la fila de descubiertos. */ order?: number }
 
 export class Expedition {
   kind: TrekKind | null = null;
@@ -168,6 +184,8 @@ export class Expedition {
   private work: { time: number; total: number; mark: Mark; run: () => void } | null = null;
   private beep = 0;
   private step = 0;
+  /** Por dónde ha pasado quien busca: la fila de descubiertos va por ahí. */
+  private trail: Spot[] = [];
   private card: ZoneTrek;
 
   constructor(private host: TrekHost) {
@@ -181,12 +199,12 @@ export class Expedition {
   get doing() {
     const { work, kind } = this;
     if (!work || !kind) return null;
-    const verb: Verb = this.thirsty ? "water" : ({ dig: "dig", garden: work.mark.bed === false ? "plant" : "pick", seek: "wave", gather: "pick", embers: "pour" } as const)[kind];
+    const verb: Verb = this.thirsty ? "water" : ({ dig: "dig", garden: work.mark.bed === false ? "plant" : "pick", seek: "wave", gather: "pick", embers: "pour", hide: "wave" } as const)[kind];
     return { verb, time: work.time, span: work.total };
   }
   get pose() { return this.work ? { hold: true, dip: 0.14 + Math.sin(this.work.time * 9) * 0.09 } : null; }
   /** Qué se puede proponer aquí: sin sitio para el jardín, no se ofrece. */
-  get kinds() { return treksOf(this.host.zone).filter((k) => k !== "garden" || this.plot); }
+  get kinds() { return treksOf(this.host.zone).filter((k) => (k !== "garden" || this.plot) && (k !== "hide" || this.host.kids)); }
   get full() { return this.host.book.planted(this.host.zone) >= BEDS; }
   private make(build: (g: THREE.Group) => void, list = this.trash) { const mesh = bakeProp(build, !this.host.mobile, (item) => list.push(item)); this.group.add(mesh); return mesh; }
 
@@ -212,12 +230,13 @@ export class Expedition {
     this.stop();
     const { host } = this, { limit } = TREK[kind], spots = trekSize(kind, host.trust?.());
     this.thirsty = kind === "garden" && this.full;
-    const places = this.thirsty ? this.plot! : trekSpots(host.level, host.nav, spots, host.random);
+    const places = this.thirsty ? this.plot! : (kind === "hide" ? hideSpots : trekSpots)(host.level, host.nav, spots, host.random);
     if (places.length < (this.thirsty ? BEDS : spots)) return false;
     this.kind = kind; this.left = this.thirsty ? WATERING : limit; this.seeds = 0; this.step = 0;
     this.marks = places.map(({ x, z }, i) => {
-      const mesh = this.make((g) => this.prop(g, kind, i)); mesh.position.set(x, 0, z);
-      const seen = TREK[kind].see > 50; mesh.visible = seen;
+      const mesh = kind === "hide" ? host.kids!.make(i) : this.make((g) => this.prop(g, kind, i)); mesh.position.set(x, 0, z);
+      if (kind === "hide") this.group.add(mesh);
+      const seen = TREK[kind].see > 50; mesh.visible = seen || kind === "hide";
       return { x, z, mesh, done: false, seen, heat: 0, bed: true };
     });
     host.toast(trekHow(kind, this.thirsty, spots), "info");
@@ -225,7 +244,8 @@ export class Expedition {
   }
   stop() {
     this.marks.forEach((m) => m.mesh.removeFromParent()); this.trash.forEach((t) => t.dispose());
-    this.marks = []; this.trash = []; this.work = null; this.kind = null;
+    if (this.kind === "hide") this.host.kids?.clear();
+    this.marks = []; this.trash = []; this.trail = []; this.work = null; this.kind = null;
   }
   private prop(g: THREE.Group, kind: TrekKind, i: number) {
     const { builder: b } = this.host, { shell, fruitColor, leaf, petals } = this.card;
@@ -240,7 +260,7 @@ export class Expedition {
   private get done() { return this.marks.filter((m) => m.done).length; }
   /** Dónde está lo que falta, para la flecha: en lo escondido no hay ayuda. */
   get beacon(): Spot | null {
-    if (!this.kind || this.kind === "dig" || this.kind === "seek") return null;
+    if (!this.kind || this.kind === "dig" || this.kind === "seek" || this.kind === "hide") return null;
     if (this.kind === "garden" && !this.thirsty && this.marks.every((m) => m.done)) return this.plot![Math.min(BEDS - 1, this.host.book.planted(this.host.zone))];
     return this.nearest(this.marks.filter((m) => !m.done));
   }
@@ -254,6 +274,7 @@ export class Expedition {
     if (kind === "dig") return `Excavación ${this.done} de ${TREK.dig.spots}. Detector: ${warmth(far)}`;
     if (kind === "garden") return this.done < TREK.garden.spots ? `Semillas: ${this.done} de ${TREK.garden.spots}` : `A plantar en los maceteros: quedan ${this.seeds}`;
     if (kind === "seek") return `${card.hidden}, escondite ${this.step + 1} de ${TREK.seek.spots}: ${warmth(far)}`;
+    if (kind === "hide") return `Escondidas: ${this.done} de ${this.marks.length}${clock}. Se oye reír: ${warmth(far)}`;
     return kind === "gather" ? `${card.fruit}: ${this.done} de ${this.marks.length}${clock}` : `Brasas: ${this.done} de ${this.marks.length}${clock}`;
   }
 
@@ -268,7 +289,7 @@ export class Expedition {
     }
     const mark = this.nearest(this.marks.filter((m) => !m.done && m.seen && (kind !== "seek" || m === this.marks[this.step])));
     if (!mark || !near(mark) || kind === "gather") return [];
-    const [label, name] = this.thirsty ? ["Regar", "Regar"] : { dig: ["Excavar", "Cavar"], garden: ["Recoger las semillas", "Semillas"], seek: ["¡Te encontré!", "Encontrar"], embers: [`Apagar: ${this.card.ember.toLowerCase()}`, "Apagar"] }[kind];
+    const [label, name] = this.thirsty ? ["Regar", "Regar"] : { dig: ["Excavar", "Cavar"], garden: ["Recoger las semillas", "Semillas"], seek: ["¡Te encontré!", "Encontrar"], embers: [`Apagar: ${this.card.ember.toLowerCase()}`, "Apagar"], hide: ["¡Te vi!", "¡Te vi!"] }[kind];
     return at(label, name, mark, () => this.toil(mark, () => this.finish(mark)));
   }
   private toil(mark: Mark, run: () => void) {
@@ -284,20 +305,21 @@ export class Expedition {
   }
   private finish(mark: Mark) {
     const { host, kind, card } = this;
-    mark.done = true; mark.mesh.visible = false;
+    mark.done = true; mark.mesh.visible = kind === "hide"; mark.order = this.done;
     if (kind === "dig") {
       const { id, fresh } = host.book.unearth(host.zone), relic = card.relics[id];
       host.sfx("pickup", 0.8); host.puff(mark.x, 0.4, mark.z, 0xcbb089, 12);
       host.toast(`${fresh ? "¡Pieza nueva! " : ""}${relic.name}. ${relic.line}`, "good");
     } else if (kind === "seek") {
       host.sfx("pickup", 0.8); host.puff(mark.x, 0.5, mark.z, 0xfff0c0, 12); host.toast(card.found[this.step % 3], "good"); this.step++;
+    } else if (kind === "hide") { host.sfx("pickup", 0.8); host.puff(mark.x, 0.7, mark.z, 0xffd27a, 14); if (!this.marks.every((m) => m.done)) host.toast(host.kids!.line(this.marks.indexOf(mark)), "good");
     } else if (kind === "embers" || this.thirsty) { host.sfx("splash", 0.5); host.puff(mark.x, 0.4, mark.z, this.thirsty ? 0x8fd0f0 : 0xd8d4cc, 12); }
     else { host.sfx("pickup", 0.6); this.seeds++; host.puff(mark.x, 0.4, mark.z, 0xfff0c0, 8); if (this.marks.every((m) => m.done)) host.toast("Semillas listas. A los maceteros.", "info"); }
     if (kind !== "garden" || this.thirsty) if (this.marks.every((m) => m.done)) this.close(this.thirsty ? 3 : trekMedal(kind!, this.done, this.left, this.marks.length));
   }
   private close(medal: 0 | 1 | 2 | 3, text?: string) {
     const { kind, host, card } = this, done = this.done;
-    const line = text ?? (this.thirsty ? "Jardín regado. Hasta las abejas saludan." : { dig: `Cinco puntos excavados. Colección: ${host.book.found(host.zone).length} de ${RELICS}.`, garden: "", seek: `${card.hidden}: tres escondites, tres veces descubierto.`, gather: `${card.fruit}: ${done} de ${this.marks.length}.`, embers: `Brasas apagadas: ${done} de ${this.marks.length}.` }[kind!]);
+    const line = text ?? (this.thirsty ? "Jardín regado. Hasta las abejas saludan." : { dig: `Cinco puntos excavados. Colección: ${host.book.found(host.zone).length} de ${RELICS}.`, garden: "", seek: `${card.hidden}: tres escondites, tres veces descubierto.`, gather: `${card.fruit}: ${done} de ${this.marks.length}.`, embers: `Brasas apagadas: ${done} de ${this.marks.length}.`, hide: done === this.marks.length ? "¡Toda la pandilla en fila!" : `Descubriste a ${done} de ${this.marks.length}. El resto sale a cantar victoria.` }[kind!]);
     this.stop();
     host.end(kind!, medal, line);
   }
@@ -319,6 +341,13 @@ export class Expedition {
       if (kind === "embers" && d < 2.6 && host.spraying()) { const aim = Math.atan2(m.x - player.x, m.z - player.z) - player.facing; if (Math.cos(aim) > 0.6 && (m.heat += dt) > 0.7) { this.finish(m); if (!this.kind) return; } }
     }
     // El detector pita más seguido cuanto más cerca.
+    if (kind === "hide") {
+      const last = this.trail[0];
+      if (!last || Math.hypot(last.x - player.x, last.z - player.z) > 0.25) { this.trail.unshift({ x: player.x, z: player.z }); this.trail.length = Math.min(this.trail.length, 40); }
+      for (const m of this.marks) if (m.done) { const to = this.trail[Math.min(this.trail.length - 1, 3 * (m.order ?? 1))], d = Math.hypot(to.x - m.x, to.z - m.z), k = d > 0.05 ? Math.min(1, dt * 5.5 / Math.max(0.4, d)) : 0; m.x += (to.x - m.x) * k; m.z += (to.z - m.z) * k; m.heat = Math.min(1, d); }
+      // La risa los delata: más seguida cuanto más cerca.
+      const next = this.next; if (next && (this.beep -= dt) <= 0) { const d = Math.hypot(next.x - player.x, next.z - player.z); this.beep = Math.max(1.1, Math.min(4, d * 0.2)); if (d < 20) { host.sfx("click", Math.max(0.12, 0.5 - d * 0.02)); host.puff(next.x, 0.9, next.z, 0xffe7a8, 3); } }
+    }
     if (kind === "dig" || kind === "seek") { const next = this.next; if (next && (this.beep -= dt) <= 0) { const d = Math.hypot(next.x - player.x, next.z - player.z); this.beep = Math.max(0.28, Math.min(2.6, d * 0.11)); if (d < 24) host.sfx("click", Math.max(0.1, 0.5 - d * 0.016)); } }
     if (this.left > 0 && (this.left -= dt) <= 0) { this.left = 0; const n = this.done; this.close(this.thirsty ? n >= 5 ? 2 : n >= 3 ? 1 : 0 : trekMedal(kind, n, 0, this.marks.length)); }
   }
@@ -326,7 +355,14 @@ export class Expedition {
     for (const m of this.marks) if (m.mesh.visible) {
       if (this.kind === "gather" || this.kind === "garden") { m.mesh.position.y = 0.08 + Math.sin(t * 2.6 + m.x) * 0.05; if (!this.thirsty) m.mesh.rotation.y = t * 0.8 + m.z; }
       else if (this.kind === "seek") { m.mesh.rotation.y = Math.atan2(this.host.player.x - m.x, this.host.player.z - m.z); m.mesh.position.y = Math.abs(Math.sin(t * 5)) * 0.08; }
-      else if (this.kind === "embers") { m.mesh.scale.setScalar(1 - Math.min(0.5, m.heat)); if (Math.random() < 0.05) this.host.puff(m.x, 0.3, m.z, 0x9a938c, 1); }
+      else if (this.kind === "hide") {
+        const { player } = this.host, dx = player.x - m.x, dz = player.z - m.z, d = Math.hypot(dx, dz) || 1;
+        // Se asoma de lado cada pocos segundos, y vuelve a esconderse.
+        const peek = m.done ? 0 : Math.max(0, Math.sin(t * 1.5 + m.x * 3)) ** 6 * 0.5;
+        m.mesh.position.set(m.x - dz / d * peek, 0, m.z + dx / d * peek);
+        m.mesh.rotation.y = Math.atan2(dx, dz);
+        this.host.kids?.animate(this.marks.indexOf(m), m.done ? m.heat * 4 : 0, m.done, t);
+      } else if (this.kind === "embers") { m.mesh.scale.setScalar(1 - Math.min(0.5, m.heat)); if (Math.random() < 0.05) this.host.puff(m.x, 0.3, m.z, 0x9a938c, 1); }
     }
   }
   dispose() { this.stop(); this.junk.forEach((j) => j.dispose()); this.junk = []; this.group.removeFromParent(); }

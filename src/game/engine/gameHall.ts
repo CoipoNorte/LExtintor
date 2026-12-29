@@ -1,4 +1,5 @@
 import { isOpen } from "../rules/journey";
+import { gamePace } from "../rules/zoneLevel";
 import { STATIONS } from "../arcade/metro";
 import type { ActivityHud, CampSpotKind } from "../rules/campActivities";
 import type { Arcade, ArcadeId } from "../arcade";
@@ -95,6 +96,8 @@ export class GameHall extends System {
   }
   /** Bucear por mirar: sin puntos ni marcas. Se consume al empezar. */
   calmDive: "sea" | "lake" | null = null;
+  /** Se fija al empezar: subir de nivel a media partida no la acelera. */
+  private pace = 1;
   private raiseArcade(id: ArcadeId, subject?: number) {
     const { pal } = this.g, { calmDive } = this;
     this.calmDive = null;
@@ -133,6 +136,7 @@ export class GameHall extends System {
         else if (game === "photo") { this.g.photos.photoTaken(); this.g.shops.pay("caracol", 2); }
       },
     });
+    this.pace = calmDive ? 1 : gamePace(id, this.g.scenarioId);
     this.g.subject = subject;
     this.g.syncMotion();
     this.g.arcade.resize(this.g.viewW / this.g.viewH);
@@ -173,7 +177,7 @@ export class GameHall extends System {
     game.input.move.y = move.y;
     this.steerGame(game, dt);
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
-    for (let i = 0; i < steps; i++) game.update(dt / steps);
+    for (let i = 0; i < steps; i++) game.update(dt * this.pace / steps);
     if (!game.over && this.g.ladder?.game === game) { const won = this.g.ladder.steps.step(tallyOf(game)); if (won) game.praise(won.text, won.level); }
     if (game.again) this.playArcade(game.id, this.g.subject, true);
   }

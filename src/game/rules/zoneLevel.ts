@@ -24,6 +24,11 @@ export const waveSizes = (id: ScenarioId, waves: readonly number[]): number[] =>
   const at = zoneLevel(id), open = waves.slice(0, ZONE_LEVELS[at].sizes);
   return at ? open : [FIRST_WAVE, ...open];
 };
+/** Juegos a paso fijo: con música, de mirar, de charla, de azar o con un reto igual para todos. */
+const STEADY = new Set("piano metro vista stars photo birds coffee cocoa matcha herbal frenzy roulette slots talk19 talk33 tour pet".split(" "));
+const PACES = [0.86, 0.93, 1, 1.05, 1.1] as const;
+/** A qué paso corre un minijuego: despacio donde no te conocen, más vivo donde ya eres de la casa. */
+export const gamePace = (game: string, zone: ScenarioId | null | undefined): number => (!zone || STEADY.has(game) ? 1 : PACES[zoneLevel(zone)]);
 /** Para la agenda: cuánto falta para el siguiente nivel. */
 export function trustRow(id: ScenarioId) {
   const at = zoneLevel(id), next = ZONE_LEVELS[at + 1], have = deedsIn(id);

@@ -25,7 +25,7 @@ Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el 
 Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 canciones nuevas, 27 puentes y una vuelta de pregunta y respuesta; las propias duran unos dos minutos y medio. La tabla de escena → piezas está en `musicPlan.ts`, y en el panel de debug (Música) se elige qué suena.
 
 - [ ] Oírla de verdad y decir cuáles gustan y cuáles no: aquí solo se han medido volumen, afinación y duración, no se han escuchado con oídos.
-- [ ] Las bandas de los minijuegos (`bandSongs.ts`) siguen siendo las de antes.
+- [ ] Minijuegos (0.129.0): cada clase (fiesta, carrera, cocina, calma) tiene su lista en `musicPlan.ts` y hay cuatro arreglos nuevos (nave, molino, colina, torre). Falta que los oiga una persona.
 - Carácter pedido, para lo que venga: Animal Crossing solo en espíritu, nada ajeno; lo sentimental, solo en lo silvestre; Reserva, sin música; nunca deprimente.
 
 ## Prueba a mano (pedido 29-12-2026)
@@ -50,12 +50,12 @@ Hecho en la 0.125.0: el aro de la Reserva está roto en siete piedras (cuatro po
 
 Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas, 7 temas), 14 labores de casa que abren los muebles, tres muebles nuevos y cinco niveles de confianza por zona (`rules/zoneLevel.ts`).
 
-- [ ] Los niveles de zona cambian focos, incidentes y oleadas; también las salidas con reloj de la brigada (recolectar y brasas). Los minijuegos aún no los miran.
+- [ ] Los niveles de zona cambian focos, incidentes y oleadas; también las salidas con reloj de la brigada (recolectar y brasas). Los minijuegos de reflejos corren un poco más lentos o más vivos según el nivel (`gamePace`). Falta notarlo jugando.
 - [ ] Ajustar jugando los umbrales de confianza (8, 25, 60 y 120) y lo que paga la racha.
 
 ## Minijuegos
 - [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
-- [ ] Escondidas: actividad completa en 3D dentro del mapa.
+- [ ] Escondidas con la pandilla (0.129.0): ya se juega en el mapa, la propone la brigada de cada zona. Falta jugarla entera con los dedos y ajustar tiempo y escondites (`hide` en `rules/expeditions.ts`).
 - [ ] La misma auditoría para los minijuegos 3D. Repasar en imágenes cada paso: nada flotante, atravesado o descolocado.
 
 ## Mundo

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { Builder } from "../src/game/render/builder";
-import { BEDS, Expedition, ExpeditionBook, gardenPlot, TREK, TREKS, trekMedal, trekSize, trekSpots, TREK_SUITS, warmth } from "../src/game/rules/expeditions";
+import { BEDS, Expedition, ExpeditionBook, gardenPlot, hideSpots, TREK, TREKS, trekMedal, trekSize, trekSpots, TREK_SUITS, warmth } from "../src/game/rules/expeditions";
 import { levelColliders, northEdge, southEdge } from "../src/game/world/level";
 import { NavGrid } from "../src/game/world/navgrid";
 import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
@@ -51,4 +51,19 @@ it("sin moverse no hay premio, y el detector avisa según la distancia", () => {
   expect([0, 2, 4].map((l) => trekSize("gather", l))).toEqual([7, 12, 16]); expect(trekSize("dig", 0)).toBe(TREK.dig.spots);
   expect(trekSpots(level, nav, 16)).toHaveLength(16); expect(trekMedal("embers", 4, 40, trekSize("embers", 0))).toBe(3);
   for (const id of Object.values(TREK_SUITS)) expect(findSuit(id)?.rack).toBe("brigada");
+});
+
+it.each(Object.keys(TREKS) as ScenarioId[])("%s: la pandilla cabe escondida, se la encuentra andando y sigue en fila", (zone) => {
+  const level = generateScenarioLevel(zone), nav = new NavGrid(level.width, level.depth, levelColliders(level), undefined, level.centerZ);
+  expect(hideSpots(level, nav, 6), zone).toHaveLength(6);
+  const player = { ...level.playerStart, facing: 0 }, ends: string[] = []; let gone = 0;
+  const kids = { make: () => new THREE.Group(), line: () => "", animate: nothing, clear: () => { gone++; } };
+  const trek = new Expedition({ zone, level, nav, world: new THREE.Group(), builder: new Builder(true), mobile: true, player, book: new ExpeditionBook(), busy: [], kids, trust: () => 0, spraying: () => false, puff: nothing, sfx: nothing, toast: nothing, end: (kind, medal) => ends.push(`${kind} ${medal}`) });
+  expect(trek.kinds).toContain("hide"); expect(trek.start("hide")).toBe(true);
+  const { marks } = trek as unknown as { marks: Array<{ x: number; z: number; done: boolean }> }; expect(marks).toHaveLength(3);
+  for (const m of [...marks]) {
+    player.x = m.x + 0.8; player.z = m.z; trek.update(0.02); trek.draw(1); const [o] = trek.options(); expect(o?.label).toBe("¡Te vi!"); o.run(); for (let i = 0; i < 60; i++) trek.update(0.02);
+    if (trek.kind) { for (let i = 0; i < 90; i++) { player.x += 0.1; trek.update(0.05); } expect(Math.hypot(m.x - player.x, m.z - player.z)).toBeLessThan(4); }
+  }
+  expect(ends).toEqual(["hide 3"]); expect(gone).toBeGreaterThan(0); trek.dispose();
 });
