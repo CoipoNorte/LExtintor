@@ -10,7 +10,7 @@ import SaveIndicator from "./SaveIndicator";
 import MapView from "./MapView";
 import { objective } from "./GameHud";
 import { KeyHint, MenuAction, MenuHeader, Modal, StatGrid, NavCard } from "./Menu";
-import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, RabbitIcon, BackpackIcon, MapIcon } from "./Icons";
+import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, HelpIcon, RabbitIcon, BackpackIcon, MapIcon } from "./Icons";
 import { TOP_FLOOR } from "@/game/tower";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -164,6 +164,7 @@ interface PauseProps {
   onMenu: () => void;
   onRecords: () => void;
   onSettings: () => void;
+  onHelp: () => void;
   onAgenda: () => void;
   onBag?: () => void;
   onMap: () => void;
@@ -175,7 +176,7 @@ interface PauseProps {
 }
 
 export function PauseOverlay({
-  hud, onResume, onRestart, onMenu, onRecords, onSettings, onAgenda, onBag, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onBag, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   const goal = objective(hud);
@@ -210,6 +211,7 @@ export function PauseOverlay({
           {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}
           <NavCard title="Récords" note="Tus marcas" icon={TrophyIcon} tone="#e3c14e" onClick={onRecords} />
           <NavCard title="Ajustes" note="A tu gusto" icon={GearIcon} tone="#9fc2b5" onClick={onSettings} />
+          <NavCard title="Ayuda" note="Dudas y fuegos" icon={HelpIcon} tone="#b9c9e6" onClick={onHelp} />
         </div>
         <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
         <MenuAction
@@ -386,6 +388,7 @@ export function GameOverOverlay({
         </div>
       </div>
 
+      {result.advice && <p className="advice"><b>Para la próxima</b>{result.advice}</p>}
       <div className="mt-3 grid grid-cols-[1.15fr_1fr] gap-2">
         <div className="relative overflow-hidden rounded-2xl border-2 border-ink bg-ink px-3 py-3 text-cream">
           <p className="eyebrow !text-cream/55">Puntuación final</p>
@@ -437,9 +440,6 @@ export function GameOverOverlay({
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] font-medium text-ink-soft/55">
-        <span className="flex items-center gap-1.5">
-          <SmokeIcon className="h-3 w-3" /> El humo frena a Momo; aléjate para recuperarte.
-        </span>
         <KeyHint keys={["Enter"]}>otro turno</KeyHint>
       </div>
     </Modal>

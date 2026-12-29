@@ -25,7 +25,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
       "¡Hola! Soy el Profesor Mara. ¿Para qué sirve un extintor? Sirve para apagar un fuego pequeño antes de que crezca.",
       "El fuego clase A es de madera, papel o tela, como este escritorio.",
       "El extintor A es de agua a presión. El extintor ABC es de polvo químico seco. Los dos sirven para el fuego clase A.",
-      "Elige el extintor A o ABC y apaga el foco que acaba de aparecer.",
+      "Elige el extintor A o ABC. Ponte a un par de pasos del foco y mantén el botón hasta que se apague.",
     ],
     guide: "¡Muy bien! Sígueme al siguiente cuarto.",
   },
@@ -38,6 +38,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
     pages: [
       "Fuego clase B: líquidos inflamables, como la gasolina de este tanque.",
       "El extintor B es de espuma. El BC es de dióxido de carbono (CO2). El ABC es de polvo químico. Los tres sirven para clase B.",
+      "Fíjate siempre en la letra del foco antes de acercarte. El agua, aquí, esparce las llamas.",
       "Elige B, BC o ABC y apaga el foco.",
     ],
     guide: "¡Bien hecho! Sígueme al siguiente cuarto.",
@@ -76,7 +77,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
     covers: ["K"],
     pages: [
       "Fuego clase K: aceites y grasas de cocina, como esta cocina.",
-      "Solo sirve el extintor K, de químico húmedo.",
+      "Solo sirve el extintor K, de químico húmedo. Nunca eches agua al aceite: salta una llamarada.",
       "Elige el extintor K y apaga el foco.",
     ],
     guide: "¡Lo lograste!",
@@ -84,7 +85,7 @@ export const TUTORIAL_STAGES: TutorialStage[] = [
 ];
 
 export const TUTORIAL_COMPLETE_MESSAGE =
-  "¡Lo lograste! Ya conoces los 5 tipos de fuego. Sal por la puerta de Momo para volver al menú de niveles.";
+  "¡Lo lograste! Ya conoces los 5 tipos de fuego. Sal por la puerta de Momo para volver al menú de niveles. Si te queda una duda, en la pausa tienes «Ayuda».";
 
 /** Salas amplias para que la fila de extintores y el foco se lean bien. */
 export const TUTORIAL_ROOM_W = 7.4;

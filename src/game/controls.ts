@@ -75,6 +75,8 @@ export interface ControlBindings {
   padSpeed: number;
   /** Se juega con mando: los carteles enseñan sus botones. No se guarda. */
   pad?: boolean;
+  /** Se juega tocando la pantalla. No se guarda. */
+  touch?: boolean;
   /** Target frame rate cap (60, 40, 30, 24). Lower values save battery. */
   fps: number;
   /** Insignias e ideas de la guía sutil. */
@@ -179,6 +181,11 @@ export function applyControls(controls: ControlBindings) {
 /** Rótulo del botón de interactuar, según con qué se juegue. */
 export const actLabel = () => (bindings.pad ? "A" : keyLabel(bindings.interact));
 export const swapLabel = () => (bindings.pad ? "RB" : "Q");
+
+/** Cómo se nombra cada botón en las explicaciones, según con qué se juegue. */
+export const keyNames = () => bindings.pad ? { move: "la palanca izquierda", spray: "X", act: "A", swap: "Y", map: "el botón del mapa" }
+  : bindings.touch ? { move: bindings.joystickMode === "tap" ? "un toque donde quieras ir" : "el joystick de la pantalla", spray: "el botón del extintor", act: "el botón de acción", swap: "el botón de acción", map: "un toque en el mapa pequeño" }
+    : { move: "WASD o las flechas", spray: keyLabel(bindings.spray), act: keyLabel(bindings.interact), swap: keyLabel(bindings.switchExtinguisher), map: "Tab" };
 
 export function keyLabel(code: string): string {
   if (code === "Space") return "Espacio";

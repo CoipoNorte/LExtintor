@@ -1,16 +1,13 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { RunSave } from "@/game/progress";
 import type { SaveStatus } from "@/hooks/useProgress";
-import type { InstallOptions } from "@/pwa";
 import type { HeroInfo } from "@/game/hero";
 import type { ScenarioId } from "@/game/scenarios";
 import { formatScore, loadScenarioRecord, zoneSeen } from "@/game/storage";
-import InstallButton from "./InstallButton";
-import ResetData from "./ResetData";
 import SaveIndicator from "./SaveIndicator";
 import { MenuAction, MenuHeader, Modal } from "./Menu";
 import {
-  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlameIcon, FlaskIcon, GearIcon, HelpIcon, JoystickIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, RabbitIcon, AnvilIcon, BuildingIcon, ServerIcon,
+  ArrowRightIcon, ExitIcon, ExtinguisherIcon, FlaskIcon, GearIcon, HelpIcon, MomoMark, PanIcon, PlayIcon, PumpIcon, AnvilIcon, BuildingIcon, ServerIcon,
   StairsIcon, TreeIcon, TrophyIcon,
 } from "./Icons";
 
@@ -90,36 +87,6 @@ function Tile({ icon, label, note, onClick, tone }: { icon: ReactNode; label: st
       <b>{label}</b>
       {note && <small className="tabular">{note}</small>}
     </button>
-  );
-}
-
-const STEPS = [
-  { title: "Muévete", body: "WASD, flechas, joystick en pantalla o mando.", icon: JoystickIcon, tone: "#cfe0d2" },
-  { title: "Rocía de cerca", body: "Acércate al foco y mantén pulsado. Si te quema, da un paso atrás.", icon: ExtinguisherIcon, tone: "#f7cdb8" },
-  { title: "Elige bien", body: "Cada fuego tiene su letra. Llevas un solo extintor: al coger otro, el tuyo se queda en su sitio.", icon: FlameIcon, tone: "#f9deab" },
-  { title: "Rescata y habla", body: "Calma a los conejos. Ya a salvo junto a la escalera, cuentan cosas.", icon: RabbitIcon, tone: "#d8d3ec" },
-  { title: "Sube", body: "Sin focos, la escalera se abre. Quedan noventa y nueve pisos.", icon: StairsIcon, tone: "#e8d8b8" },
-];
-
-export function HelpModal({ install, onClose }: { install: InstallOptions; onClose: () => void }) {
-  // Para pruebas: cinco toques fuera del instalador descubren el borrado de datos.
-  const [taps, setTaps] = useState(0);
-  return (
-    <Modal label="Cómo jugar">
-      <div onClick={() => setTaps((n) => n + 1)}>
-      <MenuHeader icon={HelpIcon} tone="bg-[#b9c9e6]" title="Cómo jugar" subtitle="Lo justo para tu primer turno." onClose={onClose} />
-      <ol className="mt-4 space-y-2">
-        {STEPS.map((step) => (
-          <li key={step.title} className="list-card">
-            <span className="list-icon" style={{ background: step.tone }}><step.icon className="h-5 w-5" /></span>
-            <span><b>{step.title}</b><small>{step.body}</small></span>
-          </li>
-        ))}
-      </ol>
-      </div>
-      <InstallButton state={install.state} onInstall={() => void install.install()} onHelp={() => {}} />
-      {taps >= 5 && <ResetData />}
-    </Modal>
   );
 }
 

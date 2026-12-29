@@ -119,7 +119,8 @@ test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de
   expect(await savedRun(page)).not.toBeNull();
   await erase.click();
   await button(page, "BORRAR").click();
-  await expect(button(page, "Iniciar turno")).toBeEnabled();
+  // De cero de verdad: vuelve a ser la primera visita.
+  await expect(button(page, "Empezar por el tutorial")).toBeEnabled();
   expect(await savedRun(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toBeNull();
 });

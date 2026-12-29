@@ -94,7 +94,7 @@ export default function SettingsModal(props: SettingsProps) {
           {props.xUnlocked && (
             <ToggleRow icon={ExtinguisherIcon} title="Extintor Tipo X" subtitle="Apaga cualquier fuego. Si lo usas, ese turno no cuenta para los récords." checked={props.xEnabled} onChange={props.onToggleXEnabled} />
           )}
-          <ToggleRow icon={SparkIcon} title="Guía sutil" subtitle="Insignias sobre lo que puedes hacer y, de vez en cuando, una idea." checked={controls.guide} onChange={() => onChange({ ...controls, guide: !controls.guide })} />
+          <ToggleRow icon={SparkIcon} title="Guía sutil" subtitle="Insignias, ideas y una pista cuando algo no sale." checked={controls.guide} onChange={() => onChange({ ...controls, guide: !controls.guide })} />
           <ToggleRow icon={BugIcon} title="Modo debug" subtitle="Botón extra en la partida para hacer pruebas." checked={props.debugMode} onChange={props.onToggleDebug} />
         </div>
       )}

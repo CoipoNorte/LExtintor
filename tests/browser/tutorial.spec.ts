@@ -37,6 +37,8 @@ async function expectLevelsMenu(page: Page) {
 }
 
 test("salir por la puerta con el teclado abre el menú de niveles", { tag: "@clave" }, async ({ page }) => {
+  // La primera vez, tras el tutorial empieza la historia: aquí ya se vio.
+  await page.addInitScript(() => localStorage.setItem("patitas-historia:v1", "libre"));
   await startTutorial(page);
   await goToDoor(page);
   await page.keyboard.press("KeyE", { delay: 200 });

@@ -17,7 +17,7 @@ import {
 import { audio } from "@/game/audio";
 import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
-import { applyControls, loadControls, saveControls, type ControlBindings } from "@/game/controls";
+import { applyControls, bindings, loadControls, saveControls, type ControlBindings } from "@/game/controls";
 import { useInstall } from "@/pwa";
 import {
   clearScores,
@@ -54,7 +54,8 @@ import {
   saveScenarioRecord,
 } from "@/game/storage";
 import type { ScenarioId } from "@/game/scenarios";
-import StartScreen, { HelpModal, LevelsModal } from "@/components/StartScreen";
+import HelpModal from "@/components/HelpModal";
+import StartScreen, { LevelsModal } from "@/components/StartScreen";
 import { BUU_GOAL, buuPrize, countBuu } from "@/game/buu";
 import { HeroModal, RewardModal } from "@/components/HeroModal";
 import PolaroidCamera from "@/components/Polaroid";
@@ -218,7 +219,7 @@ export default function App() {
     setToasts((prev) => [...prev.slice(-1), { id, message, kind }]);
     const timer = window.setTimeout(() => {
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    }, 2600);
+    }, Math.max(2600, 1200 + message.length * 48));
     timersRef.current.push(timer);
   }, []);
 
@@ -472,6 +473,7 @@ export default function App() {
       const touchLike =
         window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
       setIsTouch(touchLike);
+      bindings.touch = touchLike;
       setCanTilt(touchLike && "DeviceOrientationEvent" in window);
     };
     detect();
@@ -1122,6 +1124,7 @@ export default function App() {
               onMenu={activeScenario || inTutorial || hud.visit ? returnToLevels : goMenu}
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
+              onHelp={() => setHelpOpen(true)}
               onAgenda={() => setAgendaOpen(true)}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
               onMap={openMap}
@@ -1243,7 +1246,7 @@ export default function App() {
           {heroOpen && (
             <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={() => setHeroOpen(false)} />
           )}
-          {helpOpen && <HelpModal install={install} onClose={() => setHelpOpen(false)} />}
+          {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onClose={() => setHelpOpen(false)} />}
 
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 

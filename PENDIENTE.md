@@ -27,6 +27,13 @@ Ejemplo a seguir: el Forestal, donde todo grita campamento y naturaleza. En TODO
 - [x] (0.111) Hidroeléctrica: lagos y agua.
 - [x] (0.111) Los demás (Centro, Laboratorio, Reserva…): cada uno con su propia vibra.
 
+## Tutoriales y guías (pedido del 28-12-2026)
+Anticiparse al jugador: resolver preguntas y dudas antes de que se atasque.
+- [x] (0.114) Revisar qué enseñan hoy el tutorial, «Cómo jugar», los avisos y las bienvenidas de cada zona.
+- [x] (0.114) Guía de preguntas y respuestas, fácil de consultar y también en plena partida.
+- [x] (0.114) Ayuda que se adelanta: detectar cuándo alguien se atasca o repite un error y dar la pista justa.
+- [x] (0.114) Enseñar lo nuevo la primera vez que aparece, sin insistir.
+
 ## Feria del Centro (pedido del 28-12-2026)
 - [x] (0.112) Feria en el borde oriente: noria, carrusel, pesca de patitos, algodón de azúcar y boletería.
 - [x] (0.113) Subirse de verdad a la noria y al carrusel, y dar la vuelta con ellos.

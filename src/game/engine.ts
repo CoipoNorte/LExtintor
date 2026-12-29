@@ -35,7 +35,7 @@ import { ELBOW, slide, stepAside, YIELD } from "./bodies";
 import { DEBRIS_CLEAR_TIME, DANGER_RADIUS, INTERACT_RANGE, RESCUE_RANGE, SCENARIO_CALM_BONUS_TIME, SPRAY_RANGE } from "./balance";
 import { canExtinguish, EXTINGUISHER_NAMES, EXTINGUISHER_VISUALS, FIRE_VISUALS, idealExtinguisherForFireType, parseExtinguisherType, type ExtinguisherType, type FireType } from "./extinguishers";
 
-import { actLabel, bindings } from "./controls";
+import { actLabel, bindings, keyNames } from "./controls";
 import { GAME_CONTROLS, GRIPS, modeOf, needsMotion, type PlayId } from "./gameControls";
 import { validSave, type RunSave } from "./progress";
 import { ParticlePool } from "./particles";
@@ -168,6 +168,7 @@ import { gateFront } from "./sites/metroGate";
 import { Coast, shoreAt } from "./coast";
 import { openWater, WaterPlay } from "./waterPlay";
 import { Nudge, type Invite } from "./nudge";
+import { Coach } from "./coach";
 import { Expedition, ExpeditionBook, TREK_SUITS, TREK_ZONES, TREKS, trekHow, trekLabel, type TrekKind } from "./expeditions";
 import { ARCADE_NAMES, SEA_GAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, GAZED, GUIDED, openArcade, type Arcade, type ArcadeId } from "./arcade";
 import { buildStatue, shownStatues, statueTier } from "./haloStatues";
@@ -452,6 +453,8 @@ export interface GameOverInfo {
   floor: number;
   extinguished: number;
   cause: string;
+  /** Qué probar la próxima vez. */
+  advice?: string;
   /** Presente solo en una partida de supervivencia. */
   scenario?: {
     id: ScenarioId;
@@ -1730,6 +1733,7 @@ export class GameEngine {
     this.tutorial = tutorial;
     this.scenarioId = scenario;
     this.floor = floor;
+    if (floor <= 1) this.coach.start();
     const level = restoredLevel ?? (tutorial
       ? generateTutorialLevel()
       : scenario
@@ -4834,6 +4838,23 @@ export class GameEngine {
   }
   // ------------------------------------------------------------ guía sutil
   private nudge: Nudge | null = null;
+  /** Pistas a quien se atasca. */
+  private readonly coach = new Coach((text) => this.callbacks.onToast(text, "info"), keyNames);
+  private updateCoach(dt: number) {
+    const { player, targetFire } = this;
+    this.coach.on = bindings.guide;
+    const alight = !this.scenarioId && !this.tutorial && !this.visit ? this.roomsAlight() : { burning: 0, rooms: 0 };
+    this.coach.update(dt, {
+      free: this.phase === "playing" && !this.demo && !this.duel && !this.drill && !this.inDialogue && !this.camp?.active && !this.snap && !this.quests.armed && !this.arcade && !this.flight && !this.meal && (!this.lounge || !!this.ride),
+      moving: Math.hypot(player.vx, player.vz) > 0.4,
+      wants: this.sprayHeld || this.sprayButton || this.pad.x || this.pad.rt,
+      fire: targetFire ? { type: targetFire.fireType, distance: Math.hypot(player.x - targetFire.spawn.x, player.z - targetFire.spawn.z) } : null,
+      held: this.extinguisherType, busy: !!this.soakAt,
+      fires: this.fires.length, ...alight, limit: MAX_FIRES,
+      scared: this.npcs.some((n) => n.state === "panic" && Math.hypot(n.x - player.x, n.z - player.z) < 3),
+      wave: this.scenarioWaveActive && !!this.scenarioId, tutorial: this.tutorial, ride: !!this.ride,
+    });
+  }
   private createNudge(): Nudge {
     return new Nudge({
       player: this.player, world: this.levelGroup,
@@ -5353,7 +5374,8 @@ export class GameEngine {
     lounge.time += dt;
     if (lounge.held) { player.vx = player.vz = 0; if (this.scenarioDialogue) return; lounge.held = false; }
     const { x, y } = this.readInput();
-    if (this.ride && !this.mustRise) { player.vx = player.vz = 0; if (Math.hypot(x, y) > 0.25 && lounge.time > 0.8) this.leaveLounge(); return; }
+    // Ni con un incendio se salta desde lo alto: la noria baja a toda prisa.
+    if (this.ride) { player.vx = player.vz = 0; if (this.mustRise || Math.hypot(x, y) > 0.25 && lounge.time > 0.8) this.leaveLounge(); return; }
     if (Math.hypot(x, y) > 0.25 && lounge.time > 0.35 || this.mustRise || lounge.seat === null && (!!this.scenarioDialogue || lounge.time > ({ eat: 12, stretch: 7, sit: 60, watch: 180, ride: Infinity })[lounge.pose])) { this.endLounge(); return; }
     player.vx = player.vz = 0;
     // Quien comió sentado sigue sentado al terminar.
@@ -9750,16 +9772,21 @@ export class GameEngine {
   private allRoomsBurning(): boolean {
     if (this.demo || this.tutorial || this.scenarioId) return false;
     if (this.fires.length >= MAX_FIRES) return true;
+    const { burning, rooms } = this.roomsAlight();
+    return rooms > 0 && burning === rooms;
+  }
+  /** Salas que cuentan para perder (todas menos la de la escalera) y cuántas arden. */
+  private roomsAlight(): { burning: number; rooms: number } {
     const stairs = this.level.stairs;
     const burningRooms = new Set(this.fires.map((f) => f.spawn.room));
-    let requiredRooms = 0;
+    let requiredRooms = 0, burning = 0;
     for (const room of this.level.rooms) {
       const isStairsRoom = stairs.x >= room.x0 && stairs.x <= room.x1 && stairs.z >= room.z0 && stairs.z <= room.z1;
       if (isStairsRoom) continue;
       requiredRooms++;
-      if (!burningRooms.has(room.id)) return false;
+      if (burningRooms.has(room.id)) burning++;
     }
-    return requiredRooms > 0;
+    return { burning, rooms: requiredRooms };
   }
 
   private endGame(cause: string) {
@@ -9771,7 +9798,7 @@ export class GameEngine {
     this.spraying = false;
     audio.sfx("gameover");
     buzz([80, 40, 120]);
-    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause });
+    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.coach.advice() });
     this.emitHud();
   }
 
@@ -10185,7 +10212,7 @@ export class GameEngine {
     this.updateTutorialRescueTimers(dt);
 
     if (!this.demo && !this.tutorial && this.allRoomsBurning()) {
-      this.endGame("El fuego alcanzó todas las salas de la planta.");
+      this.endGame(this.fires.length >= MAX_FIRES ? `Se juntaron ${MAX_FIRES} focos a la vez.` : "El fuego alcanzó todas las salas de la planta.");
       return;
     }
 
@@ -11612,6 +11639,7 @@ export class GameEngine {
     if (running) this.bathing?.update(dt);
     if (running && !this.scenarioWaveActive) this.trek?.update(dt);
     this.trek?.draw(t);
+    if (running) this.updateCoach(dt);
     if (this.nudge) { this.nudge.on = bindings.guide; if (running) this.nudge.update(dt); this.nudge.draw(t, dt); }
     this.bathing?.draw(dt, t);
     if (running) this.larder.update(dt, !calmHands || !!this.camp?.active || !!this.field.rescue);
