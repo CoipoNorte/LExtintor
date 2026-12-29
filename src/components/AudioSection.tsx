@@ -40,7 +40,7 @@ export default function AudioSection({
           <ToggleRow
             icon={MusicIcon}
             title="Música"
-            subtitle={muted ? "Silenciada por el sonido general." : music.enabled ? "Banda sonora arcade original." : "Música desactivada."}
+            subtitle={muted ? "Silenciada por el sonido general." : music.enabled ? "Canciones originales. Piano: Salamander, de A. Holm; banda: FluidR3, de F. Wen (CC BY 3.0)." : "Música desactivada."}
             checked={music.enabled}
             onChange={onToggleMusic}
             extra={

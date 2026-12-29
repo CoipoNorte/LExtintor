@@ -21,7 +21,8 @@ test("el mapa del Forestal es en directo: iconos, canastas que se quitan y el Ma
   const from = await engine(page, (e) => ({ ...e.player }));
   await page.keyboard.press("Tab");
   const map = page.getByRole("dialog");
-  await expect(map.getByText("Pasea con Lola 2:00 más", { exact: false })).toBeVisible();
+  await expect(map.getByRole("region", { name: "Dónde estoy" })).toContainText("Campamento");
+  for (const name of ["Actividades", "Comida"]) await map.getByRole("button", { name, exact: true }).click();
   await map.getByRole("button", { name: "Ver todo el mapa" }).click();
   for (const name of ["Mirador", "Pesca", "Cosecha de zanahorias", "Casona de Anya"]) expect(await map.locator("svg title", { hasText: name }).count(), name).toBeGreaterThan(0);
   // El mundo sigue, pero quien juega no se mueve con el mapa delante.
@@ -52,6 +53,7 @@ test("el mapa del Forestal es en directo: iconos, canastas que se quitan y el Ma
   expect(await view()).toEqual(whole);
   await engine(page, (e) => { e.mate = "lola"; e.lolaMap.time = 119.5; });
   await expect(map.getByText("Mapa de Lola")).toBeVisible();
+  await map.getByRole("button", { name: "Vecinos", exact: true }).click();
   for (const name of ["Lola", "Olmo", "Anya"]) expect(await map.locator("svg title", { hasText: name }).count(), name).toBeGreaterThan(0);
   // Se elige un vecino de la lista y su flecha lleva hasta él.
   await map.getByRole("button", { name: "Buscar" }).click();

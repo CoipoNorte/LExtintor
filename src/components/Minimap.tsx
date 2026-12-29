@@ -107,8 +107,11 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
   const at = (x: number, z: number, scale = u) => `translate(${X(x).toFixed(1)} ${Y(z).toFixed(1)}) scale(${scale})`;
 
   // Solo se dibuja lo que cabe sin amontonarse; al acercar va apareciendo el resto.
-  const pins = items.filter((item) => item.icon || item.folk).map((item): Pin => ({ key: item.key, x: X(item.x) / dot, y: Y(item.z) / dot, r: item.who ? icon * 1.05 : item.folk ? icon * 0.9 : icon * 0.86, label: nameless(item.name) ? undefined : item.name, always: item.key === chosen || !!item.who && item.who.role !== "trade", soft: item.key !== chosen }));
-  pins.sort((a, b) => Number(b.key === chosen) - Number(a.key === chosen) || Number(!!b.always) - Number(!!a.always));
+  const pins = items.filter((item) => item.icon || item.folk).map((item): Pin => ({ key: item.key, x: X(item.x) / dot, y: Y(item.z) / dot, r: item.who ? icon * 1.05 : item.folk ? icon * 0.9 : icon * 0.86, label: nameless(item.name) ? undefined : item.name, always: item.key === chosen, soft: item.key !== chosen }));
+  // Mandan lo elegido, quien juega y quien tiene algo que pedir; lo que no cabe está en la lista y sale al acercar.
+  const urgent = new Set(items.filter((item) => item.who && item.who.role !== "trade").map((item) => item.key));
+  pins.sort((a, b) => Number(b.key === chosen) - Number(a.key === chosen) || Number(urgent.has(b.key)) - Number(urgent.has(a.key)));
+  if (view) pins.splice(pins[0]?.key === chosen && chosen ? 1 : 0, 0, { key: "me", x: X(hud.playerX) / dot, y: Y(hud.playerZ) / dot, r: icon, always: true });
   const zones = view ? items.filter((item) => item.layer === "zone" && item.key !== "spot") : [];
   // De los nombres de zona que se pisan queda el primero.
   const roof = (item: { name: string; built?: number }) => {
@@ -121,6 +124,9 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
   const high = (item: (typeof zones)[number]) => (item.built ? roof(item).lines.length * roof(item).size : 17);
   const named = zones.filter((item, i) => !zones.slice(0, i).some((other) => Math.abs(X(other.x) - X(item.x)) / dot < (wide(other) + wide(item)) / 2 && Math.abs(Y(other.z) - Y(item.z)) / dot < (high(other) + high(item)) / 2));
   const free = declutter(pins, outdoors ? [...named.map((item) => ({ x: X(item.x) / dot, y: Y(item.z) / dot - (item.built ? 0 : 5), w: wide(item), h: high(item) + 1 })), { x: X(hud.playerX) / dot, y: Y(hud.playerZ) / dot + 12, w: 86, h: 52 }] : []);
+  // El nombre de una zona cede ante quien juega y ante quien tiene algo que decir.
+  const faces = pins.filter((pin) => free.icons.has(pin.key) && (pin.key === "me" || pin.key === chosen || urgent.has(pin.key)));
+  const signs = named.filter((item) => item.built || !faces.some((pin) => Math.abs(pin.x - X(item.x) / dot) < wide(item) / 2 + pin.r && Math.abs(pin.y - (Y(item.z) / dot - 5)) < pin.r + 8));
   const words = (text: string, y: number) => <text y={y} textAnchor="middle" fontSize={12 * dot} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={4 * dot} strokeLinejoin="round" paintOrder="stroke">{text}</text>;
 
   return (
@@ -212,7 +218,7 @@ export default function Minimap({ hud, level, heroColor, expanded = false, items
           </>}
         </g>
       ))}
-      {outdoors && named.map((item) => item.built ? (() => { const { lines, size: px } = roof(item); return (
+      {outdoors && signs.map((item) => item.built ? (() => { const { lines, size: px } = roof(item); return (
         <text key={item.key} textAnchor="middle" fontSize={px * dot} fontWeight="800" fill={INK} stroke="#fbf3e0" strokeWidth={3.4 * dot} strokeLinejoin="round" paintOrder="stroke">
           {lines.map((l, i) => <tspan key={i} x={X(item.x)} y={Y(item.z) + ((i - (lines.length - 1) / 2) * 1.02 + 0.34) * px * dot}>{l}</tspan>)}
         </text>); })() : (

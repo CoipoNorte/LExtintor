@@ -7604,7 +7604,7 @@ export class GameEngine {
     if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
     const place = this.place === "tent" ? this.tentFrom : this.place;
     if (place === "ancient") return "ancient";
-    if (place === "site") return this.siteDef?.music ?? "road";
+    if (place === "site") return this.scenarioId === "forest" ? "road" : this.scenarioId;
     // El prado del oeste también es pradera. Se sale con margen, para que la música no baile en el borde.
     const { x, z } = this.player;
     const edge = this.inMeadow ? 4 : 0;

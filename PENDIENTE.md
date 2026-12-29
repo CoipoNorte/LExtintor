@@ -15,6 +15,32 @@ Meta: publicarlo y reunir dinero para la operación de un familiar.
 - [ ] Dos jugadores en el mismo equipo.
 - [ ] Reto del día con tarjeta de resultado para compartir.
 
+## Sonido y música (pedido del 29-12-2026)
+- [ ] Oír en celular las canciones nuevas y el piano grabado, y ajustar volúmenes y arreglos según lo que se diga.
+
+## Móvil primero (pedido del 29-12-2026)
+El juego se ve sobre todo en teléfonos: los menús se diseñan y se miran primero ahí.
+- [ ] Repasar en teléfono vertical y horizontal lo que falta: mochila, agenda, récords, ajustes, tiendas y Mapa de la ciudad tumbado.
+
+## Control táctil: tocar para ir (pedido del 29-12-2026)
+- [ ] Mejorar el modo sin joystick: se toca o se mantiene el dedo en la pantalla y el personaje va solo hasta ahí, rodeando obstáculos.
+
+## Tutorial guiado de todo (pedido del 29-12-2026)
+El juego es complejo: guiar fuertemente al principio, haciendo cada cosa, no leyéndola.
+- [ ] Moverse (tocar y joystick), hablar e interactuar con vecinos.
+- [ ] Entrar y salir de edificios.
+- [ ] Usar el metro y los buses.
+- [ ] Mapa, mochila, agenda, encargos, tiendas, decorar y demás sistemas.
+
+## Decorar y coleccionar (pedido del 29-12-2026)
+- [ ] Objetos decorativos únicos que regala cada vecino especial.
+- [ ] Más objetos decorativos generales.
+- [ ] Más cosas para coleccionar.
+
+## Personajes y trajes (pedido del 29-12-2026)
+- [ ] Más personajes jugables.
+- [ ] Más trajes geniales.
+
 ## Difusión
 - [ ] Botón discreto de «Apoyar» en la portada y al terminar una partida. Falta que se decida el medio de pago y qué se cuenta.
 

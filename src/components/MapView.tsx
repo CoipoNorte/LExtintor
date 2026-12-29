@@ -53,7 +53,9 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
   // Entero cabe siempre, sea cual sea la forma de la pantalla.
   // Se deja aire arriba y abajo para que los botones no tapen nada.
   const low = area.h <= 480;
-  const [top, bottom] = low ? [58, 8] : [112, 66];
+  /** En el teléfono el mapa manda: lo demás vive en una hoja que se despliega desde abajo. */
+  const phone = low || area.w <= 640;
+  const [top, bottom] = low ? [58, 8] : phone ? [64, 132] : [112, 66];
   const whole = Math.min(area.w / W, (area.h - top - bottom) / H);
   const max = Math.max(1, Math.min(area.w, area.h) / (CLOSE * k) / whole);
   const fit = ({ x, y, z }: MapWindow): MapWindow => {
@@ -67,6 +69,8 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
   const [view, setView] = useState<MapWindow>(() => ({ ...me, z: clamp(Math.min(area.w, area.h) / (OPEN * k) / whole, 1, max) }));
   const [layers, setLayers] = useState<ReadonlySet<MapLayer>>(() => new Set(FIRST));
   const [listing, setListing] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const pull = useRef<number | null>(null);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<{ key: string; spot?: { x: number; z: number } } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -167,12 +171,12 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
   /** El sitio con nombre más cercano: dónde se está. */
   const near = plan ? every.filter((item) => item.layer === "zone").sort((a, b) => away(a) - away(b))[0] : null;
   const goal = every.find((item) => item.layer === "goal");
-  const missions = every.filter((item) => item.who?.role === "mission").sort((a, b) => away(a) - away(b)).slice(0, low ? 2 : 3);
+  const missions = every.filter((item) => item.who?.role === "mission").sort((a, b) => away(a) - away(b)).slice(0, phone ? 12 : 3);
   const guided = !!chosen && hud.waypoint?.x === chosen.x && hud.waypoint?.z === chosen.z;
 
   return (
-    <div className="map-screen overlay-in" role="dialog" aria-modal="true" aria-label={title}>
-      {hud.scenario && !city && <p className="map-sky"><SkyIcon id={hud.scenario.sky.id} dark={hud.scenario.sky.part === "noche" || hud.scenario.sky.part === "madrugada"} className="h-5 w-5" /><span><b>{hud.scenario.sky.clock} · {hud.scenario.sky.name}</b><br />{hud.scenario.sky.date}. Agua {hud.scenario.sky.waterWord}. {hud.scenario.sky.litter >= 70 ? "Mucha basura: puede arder." : hud.scenario.sky.litter >= 40 ? "Se junta basura." : "Zona limpia."}{hud.scenario.sky.fire > 1.3 ? " Riesgo de fuego alto." : hud.scenario.sky.fire < 0.6 ? " Riesgo de fuego bajo." : ""}</span></p>}
+    <div className={cn("map-screen overlay-in", phone && "is-phone")} role="dialog" aria-modal="true" aria-label={title}>
+      {hud.scenario && !city && !phone && <p className="map-sky"><SkyIcon id={hud.scenario.sky.id} dark={hud.scenario.sky.part === "noche" || hud.scenario.sky.part === "madrugada"} className="h-5 w-5" /><span><b>{hud.scenario.sky.clock} · {hud.scenario.sky.name}</b><br />{hud.scenario.sky.date}. Agua {hud.scenario.sky.waterWord}. {hud.scenario.sky.litter >= 70 ? "Mucha basura: puede arder." : hud.scenario.sky.litter >= 40 ? "Se junta basura." : "Zona limpia."}{hud.scenario.sky.fire > 1.3 ? " Riesgo de fuego alto." : hud.scenario.sky.fire < 0.6 ? " Riesgo de fuego bajo." : ""}</span></p>}
       {city && <CityMap here={hud.scenario?.id ?? null} onClose={() => setCity(false)} />}
       <div ref={box} className="map-window" data-map tabIndex={0} role="group" aria-label="Mapa: arrastra para moverlo, pellizca o usa la rueda para acercar, toca un sitio para saber qué es"
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
@@ -184,15 +188,15 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
         <button type="button" className={cn("map-find", listing && "is-on")} aria-expanded={listing} onClick={() => { setListing((on) => !on); setPicked(null); }}>Buscar</button>
         <button type="button" className="map-round" aria-label="Volver al juego" onClick={onClose}><CloseIcon className="h-5 w-5" /></button>
       </header>
-      {shown.length > 1 && (
+      {!phone && shown.length > 1 && (
         <div className="map-filters" role="group" aria-label="Qué se ve en el mapa">
           {shown.map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}
         </div>
       )}
 
       <div className="map-tools" role="group" aria-label="Aumento del mapa">
-        <button type="button" className="map-round" aria-label="Acercar" disabled={seen.z >= max - 0.001} onClick={() => press(STEP)}>+</button>
-        <button type="button" className="map-round" aria-label="Alejar" disabled={seen.z <= 1.001} onClick={() => press(1 / STEP)}>−</button>
+        {!phone && <><button type="button" className="map-round" aria-label="Acercar" disabled={seen.z >= max - 0.001} onClick={() => press(STEP)}>+</button>
+        <button type="button" className="map-round" aria-label="Alejar" disabled={seen.z <= 1.001} onClick={() => press(1 / STEP)}>−</button></>}
         <button type="button" className="map-round" aria-label="Ir a donde estoy" onClick={() => { setPicked(null); go({ x: hud.playerX, z: hud.playerZ }); }}><LocateIcon className="h-5 w-5" /></button>
         <button type="button" className="map-round is-word" aria-label="Ver todo el mapa" onClick={() => setView(fit({ x: 100, y: H / 2, z: 1 }))}>Todo</button>
         {hud.scenario && <button type="button" className="map-round is-word" onClick={() => setCity(true)}>Ciudad</button>}
@@ -223,6 +227,31 @@ export default function MapView({ hud, level, heroColor, title, note, foot, onCl
         <section className="map-card" aria-label="Guía en marcha">
           <div><small>Vas hacia</small><b>{hud.waypoint.name}</b></div>
           <div className="map-card-go"><button type="button" onClick={() => onGuide(null)}>Quitar guía</button></div>
+        </section>
+      ) : plan && phone ? (
+        <section className={cn("map-sheet", sheet && "is-open")} aria-label="Dónde estoy">
+          <button type="button" className="map-sheet-head" aria-expanded={sheet}
+            onPointerDown={(event) => { pull.current = event.clientY; }}
+            onClick={(event) => { const from = pull.current; pull.current = null; const far = from === null || !event.detail ? 0 : event.clientY - from; setSheet(Math.abs(far) > 14 ? far < 0 : !sheet); }}>
+            <span>Estás {near && away(near) < 7 ? "en" : "cerca de"} <b>{near?.name ?? title}</b></span>
+            <em>{sheet ? "Cerrar" : missions.length ? `Misiones · ${missions.length}` : "Ver más"}</em>
+          </button>
+          {goal && <button type="button" className="map-sheet-goal" onClick={() => lead(goal)}>Llévame al encargo · {away(goal)} m</button>}
+          {sheet && (
+            <div className="map-sheet-body scroll-thin">
+              {goal?.note && <p>{goal.note}</p>}
+              {missions.length > 0 && <ul>{missions.map((item) => (
+                <li key={item.key}>
+                  <button type="button" onClick={() => { setSheet(false); setPicked({ key: item.key }); go(item); }}><Badge item={item} /><span>{item.name}<small>{item.note} · {away(item)} m</small></span></button>
+                  <button type="button" className="is-go" aria-label={`Llévame con ${item.name}`} onClick={() => lead(item)}>Llévame</button>
+                </li>
+              ))}</ul>}
+              {note && <p>{note}</p>}
+              {shown.length > 1 && <><h3>Qué se ve en el mapa</h3><div className="map-sheet-layers">{shown.map(([id, name]) => <button key={id} type="button" aria-pressed={layers.has(id)} onClick={() => toggle(id)}>{name}</button>)}</div></>}
+              {hud.scenario && <p className="map-sheet-sky"><SkyIcon id={hud.scenario.sky.id} dark={hud.scenario.sky.part === "noche" || hud.scenario.sky.part === "madrugada"} className="h-6 w-6" /><span>{hud.scenario.sky.clock} · {hud.scenario.sky.name}. {hud.scenario.sky.date}. Agua {hud.scenario.sky.waterWord}.</span></p>}
+              {foot}
+            </div>
+          )}
         </section>
       ) : plan ? (
         <section className="map-now" aria-label="Dónde estoy">

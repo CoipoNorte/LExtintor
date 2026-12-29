@@ -110,7 +110,7 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
   return (
     <Modal label="Elegir nivel" wide>
       <MenuHeader icon={PlayIcon} title="¿A dónde vamos?" onClose={onClose} />
-      <div className="mt-4 space-y-3">
+      <div className="mode-list mt-4">
         {savedRun && (
           <MenuAction
             variant="primary"

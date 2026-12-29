@@ -185,7 +185,7 @@ export function PauseOverlay({
   return (
     <Modal label="Pausa">
       <MenuHeader icon={PauseIcon} title="Pausa" subtitle="El fuego te espera quietecito." />
-      <div className="mt-4">
+      <div className="pause-top mt-4">
         <StatGrid
           items={[
             hud.tutorial ? { label: "Sala", value: `${hud.tutorial.room}/${hud.tutorial.total}` }
@@ -204,7 +204,7 @@ export function PauseOverlay({
           </ul>
         )}
       </div>
-      <div className="mt-4 space-y-3">
+      <div className="pause-menu mt-4 space-y-3">
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
         <div className="nav-cards">
           <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />

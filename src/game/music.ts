@@ -1,7 +1,28 @@
+import { chartOf, DRUMS, type Chart, type DrumName, type Hit } from "./bandSongs";
+import { drumHit } from "./drums";
+import { SampleBank, type Recorded } from "./samples";
+import type { ScenarioId } from "./scenarios";
 import { ZONE_SCORES, type Band, type ToneShape, type ZoneScore } from "./zoneMusic";
 
 export type MusicScene = "menu" | "playing" | "paused" | "floorclear" | "gameover";
-export type MusicTheme = "main" | "forest" | keyof typeof ZONE_SCORES;
+/** Lo que suena de fondo sin grabaciones: se escribió para sintetizador. */
+type Classic = "main" | "forest" | keyof typeof ZONE_SCORES;
+export type MusicTheme = Classic | Exclude<ScenarioId, "forest">;
+/** Programa de cada lugar, en orden. «*» es su tema de sintetizador, que da variedad y suple a la banda sin conexión. */
+export const PROGRAMS: Record<MusicTheme, { base: Classic; list: readonly string[] }> = {
+  main: { base: "main", list: ["himno", "*", "sendero"] },
+  corporate: { base: "corporate", list: ["engranajes", "*", "treinta"] }, executive: { base: "executive", list: ["medianoche", "*"] },
+  forest: { base: "forest", list: ["araucaria", "*", "arpillera", "sendero"] }, meadow: { base: "meadow", list: ["surco", "*", "tonada"] }, ancient: { base: "ancient", list: ["*", "pehuenal"] },
+  gasolinera: { base: "road", list: ["carretera", "*", "surco"] }, cocina: { base: "diner", list: ["sofrito", "*", "vals"] }, servidores: { base: "servers", list: ["lucecitas", "*", "medianoche"] },
+  fundidora: { base: "foundry", list: ["yunque", "*", "engranajes"] }, centro: { base: "diner", list: ["treinta", "himno", "*"] }, laboratorio: { base: "servers", list: ["conejos", "*", "carnaval"] },
+  playa: { base: "vals", list: ["marea", "vals", "tonada"] }, represa: { base: "quebrada", list: ["puelche", "quebrada", "sendero"] }, reserva: { base: "ancient", list: ["pehuenal", "araucaria", "*"] },
+  road: { base: "road", list: ["carretera", "*"] }, diner: { base: "diner", list: ["sofrito", "*"] }, servers: { base: "servers", list: ["lucecitas", "*"] }, foundry: { base: "foundry", list: ["yunque", "*"] },
+  quebrada: { base: "quebrada", list: ["quebrada", "puelche"] }, cueca: { base: "cueca", list: ["cueca"] }, tonada: { base: "tonada", list: ["tonada", "arpillera"] }, vals: { base: "vals", list: ["vals", "marea"] }, carnaval: { base: "carnaval", list: ["carnaval"] },
+};
+/** Fuerza de cada instrumento grabado en la mezcla. */
+const LEVEL: Partial<Record<Recorded, number>> = { bass: 1.15, ebass: 1, strings: 0.8, choir: 0.9, oohs: 0.95, trumpet: 0.72, accordion: 0.7, marimba: 1.05, steel: 0.95 };
+/** Los que se apagan solos: se dejan sonar un poco más allá de su nota. */
+const RINGS: ReadonlySet<Recorded> = new Set<Recorded>(["piano", "nylon", "steel", "bass", "ebass", "epiano", "vibes", "marimba"]);
 type Instrument = "mallet" | "bass" | "chord" | "hat" | "snare" | "kick";
 
 const MELODY = [
@@ -70,11 +91,22 @@ export class MusicTransport {
   private scene: MusicScene = "menu";
   private intensity = 0;
   private theme: MusicTheme = "main";
+  /** Canción en curso, por dónde va, y desde cuándo se la espera. */
+  private chart: Chart | null = null;
+  private cursor = 0;
+  private started = 0;
+  private waiting = 0;
+  /** Por qué número del programa va cada lugar: al volver, sigue la siguiente. */
+  private turn = new Map<MusicTheme, number>();
+  private picked = false;
+  /** Canción que aún se está bajando mientras suena el tema de siempre. */
+  private late: Chart | null = null;
+  private drums = new Map<DrumName, AudioBuffer>();
   private readonly band: Band;
   /** Eco amplio del bosque; se crea la primera vez que suena. */
   private hall: AudioNode | null = null;
 
-  constructor(private context: AudioContext, destination: AudioNode) {
+  constructor(private context: AudioContext, destination: AudioNode, private bank = new SampleBank(context)) {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const music = this;
     this.band = {
@@ -105,6 +137,9 @@ export class MusicTransport {
   setTheme(theme: MusicTheme) {
     if (theme === this.theme) return;
     this.theme = theme;
+    // Se elige canción al sonar: con la música apagada no se baja nada.
+    this.picked = false;
+    this.chart = null;
     this.step = 0;
     // El tema anterior se apaga y el nuevo entra desde el principio.
     this.output.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
@@ -121,14 +156,83 @@ export class MusicTransport {
     this.intensity = Math.max(0, Math.min(1, value));
   }
 
-  private get score(): ZoneScore | null { return this.theme === "main" || this.theme === "forest" ? null : ZONE_SCORES[this.theme]; }
+  private get classic(): Classic { return PROGRAMS[this.theme].base; }
+  private get score(): ZoneScore | null { const { classic } = this; return classic === "main" || classic === "forest" ? null : ZONE_SCORES[classic]; }
+  /** Nombre de lo que suena, para enseñarlo. */
+  get playing(): string | null { return this.chart?.title ?? null; }
+  /** Pasa al número siguiente del programa y va bajando lo que necesita. */
+  private next() {
+    const { list } = PROGRAMS[this.theme], n = this.turn.get(this.theme) ?? 0, id = list[n % list.length];
+    this.turn.set(this.theme, n + 1);
+    this.picked = true;
+    this.late = null;
+    this.step = this.cursor = this.started = this.waiting = 0;
+    this.chart = id === "*" ? null : chartOf(id);
+    for (const voice of this.chart?.voices ?? []) void this.bank.load(voice);
+  }
+  private get mix() { return this.chart ? 0.92 : this.score?.mix ?? (this.classic === "forest" ? 0.62 : 0.85); }
+  private get cutoff() { return this.chart ? 15000 : this.score?.cutoff ?? (this.classic === "forest" ? 7500 : 5200); }
+  /** Toca la canción. Si las grabaciones tardan, suena el sintetizador hasta que lleguen. */
+  private playChart(chart: Chart, now: number) {
+    if (!this.started) {
+      if (!this.bank.ready(chart.voices)) {
+        this.waiting ||= now;
+        if (this.bank.failed(chart.voices) || now - this.waiting > 4) { this.late = chart; this.chart = null; this.nextTime = now + 0.05; this.sync(); }
+        return;
+      }
+      this.started = now + 0.12;
+      this.cursor = 0;
+    }
+    // Tras una pausa larga del navegador se sigue desde donde iba, sin ráfaga.
+    const behind = now - this.started - (chart.hits[this.cursor]?.at ?? 0) * chart.beat;
+    if (behind > 0.25) this.started += behind + 0.05;
+    while (this.cursor < chart.hits.length) {
+      const hit = chart.hits[this.cursor], at = this.started + hit.at * chart.beat;
+      if (at > now + 0.2) break;
+      this.cursor++;
+      this.sound(hit, at, chart.beat);
+      // Con fuego cerca, el bombo dobla los golpes del bajo.
+      if (hit.voice === "bass" || hit.voice === "ebass") if (this.intensity > 0.15 && this.scene === "playing") this.sound({ ...hit, voice: "bombo", loud: 0.3 + this.intensity * 0.45, pan: 0 }, at, chart.beat);
+    }
+    // Un respiro entre canción y canción.
+    if (now > this.started + chart.beats * chart.beat + 2.2) { this.next(); this.nextTime = now + 0.1; this.sync(); }
+  }
+  private sound(hit: Hit, at: number, beat: number) {
+    const ctx = this.context, source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner(), send = ctx.createGain(), time = Math.max(at, ctx.currentTime);
+    let level = hit.loud * 0.6, end = time + 2.5;
+    if (DRUMS.has(hit.voice as DrumName)) {
+      const name = hit.voice as DrumName;
+      let buffer = this.drums.get(name);
+      if (!buffer) { const wave = drumHit(name, 32000); buffer = ctx.createBuffer(1, wave.length, 32000); buffer.copyToChannel(wave, 0); this.drums.set(name, buffer); }
+      source.buffer = buffer;
+      source.playbackRate.value = 0.98 + (Math.sin(hit.at * 91.7) + 1) * 0.02;
+      gain.gain.value = level;
+    } else {
+      const voice = hit.voice as Recorded, take = this.bank.take(voice, hit.midi);
+      if (!take) return;
+      source.buffer = take.buffer; source.playbackRate.value = take.rate;
+      level *= take.gain * (LEVEL[voice] ?? 1);
+      const long = hit.length * beat, rings = RINGS.has(voice), soft = voice === "strings" || voice === "choir" || voice === "oohs", rise = soft ? Math.min(0.12, long * 0.3) : voice === "cello" ? 0.05 : 0.004;
+      const off = time + Math.max(rise + 0.02, long), fall = rings ? 0.16 : soft ? 0.14 : 0.06;
+      gain.gain.setValueAtTime(0.0001, time); gain.gain.linearRampToValueAtTime(level, time + rise);
+      gain.gain.setValueAtTime(level, off); gain.gain.setTargetAtTime(0, off, fall);
+      end = off + fall * 6;
+    }
+    side.pan.value = hit.pan; send.gain.value = hit.wet;
+    source.connect(gain).connect(side).connect(this.filter);
+    side.connect(send).connect(this.getHall());
+    this.voices.add(source);
+    source.onended = () => { this.voices.delete(source); for (const node of [source, gain, side, send]) node.disconnect(); };
+    source.start(time); source.stop(end);
+  }
 
   private sync(delay = 0) {
     const active = this.enabled && this.foreground && this.volume > 0 && this.scene !== "gameover";
+    if (active && !this.picked) this.next();
     const t = this.context.currentTime + delay;
-    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? 0.58 : this.score?.mix ?? (this.theme === "forest" ? 0.62 : 0.85);
+    const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? (this.chart ? 0.8 : 0.58) : this.mix;
     this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, delay ? 0.35 : 0.08);
-    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.score?.cutoff ?? (this.theme === "forest" ? 7500 : 5200), t, 0.2);
+    this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.cutoff, t, 0.2);
     if (active && this.timer === null) {
       this.nextTime = t + 0.06;
       this.schedule();
@@ -141,6 +245,7 @@ export class MusicTransport {
   private stop(fade = 0.02) {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
+    this.waiting = 0;
     for (const voice of this.voices) {
       try { voice.stop(this.context.currentTime + fade); } catch { /* already ended */ }
     }
@@ -152,12 +257,20 @@ export class MusicTransport {
     const now = this.context.currentTime;
     // Skip stale beats instead of emitting a burst after a busy frame or tab restore.
     if (this.nextTime < now - 0.15) this.nextTime = now + 0.025;
+    if (this.chart) { this.playChart(this.chart, now); return; }
+    // Llegó lo que faltaba: la canción entra al empezar una frase.
+    if (this.late && this.step % 16 === 0 && this.bank.ready(this.late.voices)) {
+      this.chart = this.late; this.late = null;
+      this.cursor = this.started = this.waiting = 0;
+      this.sync();
+      return;
+    }
     while (this.nextTime < now + 0.14) {
       const { score } = this;
       if (score) {
         score.play(this.band, this.step, this.nextTime);
         this.nextTime += score.step;
-      } else if (this.theme === "forest") {
+      } else if (this.classic === "forest") {
         this.playForestStep(this.step, this.nextTime);
         this.nextTime += EIGHTH;
       } else {
@@ -165,6 +278,8 @@ export class MusicTransport {
         this.nextTime += SIXTEENTH;
       }
       this.step = (this.step + 1) % (score?.loop ?? 256);
+      // Acabada la vuelta, siguiente número del programa.
+      if (!this.step && PROGRAMS[this.theme].list.some((id) => id !== "*")) { this.next(); this.sync(); return; }
     }
   };
 

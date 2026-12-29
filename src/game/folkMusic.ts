@@ -9,7 +9,7 @@ type Chord = readonly [root: number, ...notes: number[]];
 type Note = readonly [at: number, midi: number, length: number];
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-interface Folk {
+export interface Folk {
   /** Segundos por paso, pasos por compás. */
   step: number; bar: number; mix: number;
   chords: readonly Chord[]; tune: readonly (readonly Note[])[]; chorus: readonly (readonly Note[])[];
@@ -39,10 +39,10 @@ const LEADS: Record<Folk["lead"], (band: Band, note: number, time: number, long:
 };
 
 /** Cuatro vueltas: guitarra sola, melodía, estribillo y todo junto con el sintetizador. */
-function folk(o: Folk): ZoneScore {
+function folk(o: Folk): ZoneScore & { folk: Folk } {
   const bars = o.chords.length;
   return {
-    step: o.step, mix: o.mix, cutoff: 7000, loop: bars * 4 * o.bar,
+    folk: o, step: o.step, mix: o.mix, cutoff: 7000, loop: bars * 4 * o.bar,
     play(band, step, time) {
       const beat = step % o.bar, n = Math.floor(step / o.bar), bar = n % bars, part = Math.floor(n / bars);
       const [root, ...notes] = o.chords[bar];

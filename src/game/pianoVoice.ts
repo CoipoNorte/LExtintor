@@ -1,5 +1,8 @@
+import type { SampleBank } from "./samples";
+
 /**
- * Piano por modelado aditivo. Cada nota se calcula una vez: parciales algo
+ * El piano es un Yamaha C5 grabado (ver `samples.ts`). Mientras bajan sus notas,
+ * o sin conexión, suple este otro, calculado por modelado aditivo. Cada nota se calcula una vez: parciales algo
  * desafinados hacia arriba (la rigidez de la cuerda), tres cuerdas que laten
  * entre sí, un apagado en dos tiempos y el golpe del martillo en la madera.
  * Se guarda una muestra cada tres semitonos; las vecinas la estiran un poco.
@@ -43,7 +46,7 @@ export class PianoVoice {
   private notes = new Map<number, AudioBuffer>();
   private queue: number[] = [];
   private busy = false;
-  constructor(private ctx: AudioContext, private out: AudioNode) {}
+  constructor(private ctx: AudioContext, private out: AudioNode, private bank: SampleBank) {}
   private note(midi: number): AudioBuffer {
     const root = sampleOf(midi), kept = this.notes.get(root);
     if (kept) return kept;
@@ -55,6 +58,10 @@ export class PianoVoice {
   }
   /** Prepara las notas de una canción de a una, sin frenar el dibujo. */
   warm(midis: Iterable<number>) {
+    const wanted = [...midis];
+    void this.bank.load("piano", wanted).then(() => { if (this.bank.failed(["piano"])) this.model(wanted); });
+  }
+  private model(midis: readonly number[]) {
     for (const midi of midis) { const root = sampleOf(midi); if (!this.notes.has(root) && !this.queue.includes(root)) this.queue.push(root); }
     if (this.busy) return;
     this.busy = true;
@@ -62,13 +69,15 @@ export class PianoVoice {
     setTimeout(next, 60);
   }
   play(midi: number, seconds: number, loud: number, pan: number) {
-    const { ctx } = this, root = sampleOf(midi), t = ctx.currentTime;
+    const { ctx } = this, t = ctx.currentTime, real = this.bank.take("piano", midi);
+    if (!real) void this.bank.load("piano", [midi]);
+    const root = sampleOf(midi);
     const source = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), gain = ctx.createGain(), side = ctx.createStereoPanner();
-    source.buffer = this.note(root); source.playbackRate.value = 2 ** ((midi - root) / 12);
+    source.buffer = real?.buffer ?? this.note(root); source.playbackRate.value = real?.rate ?? 2 ** ((midi - root) / 12);
     // Tocar suave no es solo más bajo: también es más oscuro.
     const hz = 440 * 2 ** ((midi - 69) / 12);
     tone.type = "lowpass"; tone.Q.value = 0.3; tone.frequency.value = Math.min(12000, 700 + hz * 1.5 + 6200 * Math.min(1.2, loud) ** 1.7);
-    const level = 0.3 * Math.max(0.05, loud) ** 1.25, held = Math.max(0.18, seconds) + 0.22;
+    const level = (real ? 0.5 * real.gain : 0.3) * Math.max(0.05, loud) ** 1.25, held = Math.max(0.18, seconds) + 0.22;
     gain.gain.setValueAtTime(level, t); gain.gain.setValueAtTime(level, t + held); gain.gain.setTargetAtTime(0, t + held, midi > 84 ? 0.5 : 0.2);
     side.pan.value = Math.max(-0.6, Math.min(0.6, pan + (midi - 66) / 70));
     source.connect(tone).connect(gain).connect(side).connect(this.out);

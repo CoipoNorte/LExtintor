@@ -1,3 +1,4 @@
+import { SampleBank } from "./samples";
 import { babble } from "./babble";
 import { PianoVoice } from "./pianoVoice";
 import { FireSound } from "./fireSound";
@@ -89,7 +90,8 @@ export class AudioEngine {
     gain.connect(soften).connect(master);
     soften.connect(echo).connect(echoGain).connect(master);
     this.sprayGain = gain;
-    this.music = new MusicTransport(ctx, master);
+    this.bank = new SampleBank(ctx);
+    this.music = new MusicTransport(ctx, master, this.bank);
     this.music.setTheme(this.theme);
     this.music.setScene(this.scene);
     this.music.setForeground(this.foreground);
@@ -129,14 +131,15 @@ export class AudioEngine {
     input.connect(this.master!); input.connect(echo).connect(wet).connect(this.master!);
     return this.room = input;
   }
+  private bank: SampleBank | null = null;
   private piano: PianoVoice | null = null;
   /** Una tecla del piano. */
   pianoNote(midi: number, seconds: number, loud = 1, pan = 0) {
     if (!this.ctx || !this.master || this.muted) return;
-    (this.piano ??= new PianoVoice(this.ctx, this.hall)).play(midi, seconds, loud, pan);
+    (this.piano ??= new PianoVoice(this.ctx, this.hall, this.bank!)).play(midi, seconds, loud, pan);
   }
   /** Afina de antemano las notas que va a pedir una canción. */
-  pianoWarm(midis: Iterable<number>) { if (this.ctx && this.master) (this.piano ??= new PianoVoice(this.ctx, this.hall)).warm(midis); }
+  pianoWarm(midis: Iterable<number>) { if (this.ctx && this.master) (this.piano ??= new PianoVoice(this.ctx, this.hall, this.bank!)).warm(midis); }
   /** Alguien canta una vocal: garganta, dos resonancias y un vibrato que llega tarde. */
   singNote(midi: number, seconds: number, who = 0, loud = 1) {
     const { ctx } = this;
