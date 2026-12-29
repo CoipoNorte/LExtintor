@@ -58,3 +58,7 @@
   .bag-sum li { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 3px 4px; }
   .bag-tabs .tabs button { min-height: 40px; }
 }
+@media (max-height: 480px) {
+  /* Con una lista a la derecha, la frase de ayuda va a la izquierda y no se pisan. */
+  .side-list ~ .act-low .act-hint { position: absolute; left: 0; bottom: 0; max-width: calc(100% - 420px); text-align: left; }
+}

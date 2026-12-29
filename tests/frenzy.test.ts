@@ -3,6 +3,7 @@ import { Builder } from "../src/game/render/builder";
 import { openArcade, type ArcadeHost } from "../src/game/arcade";
 import { orderScore, ready, useStation, type Held, type Order, type Station } from "../src/game/arcade/frenzy";
 import { bestOf, isOpen, KITCHENS, STAR_MARKS, STEPS, type Food } from "../src/game/arcade/kitchens";
+import { DayChallenge, dayKitchen, dayRoll } from "../src/game/arcade/kitchenDay";
 import { GOALS, medal } from "../src/game/rules/tokens";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) });
@@ -150,3 +151,29 @@ it.each(KITCHENS.map((k, i) => [k.name, i] as const))("%s: con orden se ganan es
   expect(Math.abs(idle.me.x)).toBeLessThan(4.2);
   expect(Math.abs(idle.me.z)).toBeLessThan(2.6);
 }, 60000);
+
+it("el reto del día da la misma cocina y los mismos pedidos a todos, y recorre las ocho", () => {
+  expect(new Set(Array.from({ length: 8 }, (_, d) => dayKitchen(20000 + d))).size).toBe(8);
+  const take = (day: number) => { const roll = dayRoll(day); return Array.from({ length: 20 }, roll); };
+  expect(take(20001)).toEqual(take(20001)); expect(take(20001)).not.toEqual(take(20002));
+  const saved = new Map<string, string>(); vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
+  let day = 20000; const book = new DayChallenge(() => day);
+  expect([book.keep(80), book.keep(60), book.best]).toEqual([true, false, 80]); day++; expect(book.best).toBe(0);
+});
+
+it("de a dos, cada quien camina y carga lo suyo; a solas, la segunda persona no está", () => {
+  const host = { mobile: true, builder: new Builder(true), heroId: "cream", heroKind: "mouse", heroName: "Momo", pal: null, best: {}, keep: () => false, sfx() {}, nature() {}, bell() {}, buzz() {}, speak() {} } as unknown as ArcadeHost;
+  const kept: Record<string, number> = {}; Object.assign(host, { keep: (id: string, v: number) => { kept[id] = v; return false; } });
+  const g = openArcade("frenzy", host) as unknown as Loose;
+  g.choose("team:2"); expect(g.mate).toBeTruthy(); expect(g.cooks).toHaveLength(2);
+  expect(Math.hypot(g.cooks[0].x - g.cooks[1].x, g.cooks[0].z - g.cooks[1].z)).toBeGreaterThan(0.5);
+  g.tap(); const [a, b] = g.cooks, was = { ax: a.x, bx: b.x };
+  g.mate.move = { x: 1, y: 0 }; for (let i = 0; i < 6; i++) g.update(0.05);
+  expect(a.x).toBe(was.ax); expect(b.x).toBeGreaterThan(was.bx + 0.5);
+  const crate = g.spots.find((s: Loose) => s.kind === "crate" && s.x < -4); Object.assign(b, { x: crate.x + 0.9, z: crate.z, angle: -Math.PI / 2, vx: 0, vz: 0 });
+  g.mate.move = { x: 0, y: 0 }; g.mate.pressed = true; g.update(0.02);
+  expect(b.held?.food).toBe(crate.food); expect(a.held).toBeNull();
+  g.dispose();
+  const again = openArcade("frenzy", host) as unknown as Loose; expect(again.mate).toBeTruthy(); again.choose("team:1"); expect(again.mate).toBeNull(); expect(again.team).toHaveLength(1);
+  again.choose("day"); expect(again.daily).toBe(true); again.tap(); again.update(1); expect(again.orders).toHaveLength(1); again.score = 130; again.left = 0.01; again.update(0.1); expect(again.over).toBe(true); expect(kept).toEqual({ frenzy: 130, "frenzy-comedor": 1 }); again.dispose();
+});

@@ -47,7 +47,19 @@ const ROOM_SONGS: Readonly<Record<string, Song>> = {
   cine: "treinta", correo: "sendero", mercado: "molino", caleta: "marea", puerto: "palafito", monono: "vitrinas", bajitos: "colina", karts: "carretera", autos: "carretera", repuestos: "engranajes", taller: "engranajes", cobres: "remaches", reciclaje: "engranajes", potable: "puelche",
 };
 /** Minijuegos: aquí sí, la banda entera. */
-const PARTY: readonly Song[] = ["himno", "conejos", "carnaval", "engranajes", "sofrito", "cueca"];
+const PARTY = {
+  fiesta: ["himno", "conejos", "carnaval", "colina", "molino", "cueca"],
+  carrera: ["colina", "engranajes", "torre", "sendero", "himno"],
+  cocina: ["sofrito", "molino", "conejos", "cueca", "treinta"],
+  calma: ["nave", "lucecitas", "molino", "carretera", "medianoche"],
+} as const satisfies Record<string, readonly Song[]>;
+/** Qué ánimo pide cada juego; los que no están, fiesta. */
+const MOOD: Record<Exclude<keyof typeof PARTY, "fiesta">, string> = {
+  carrera: "kart maze rally run jumper chase dune saber brawl royale squad quarter cup tennis pingpong volley swim olympic kayak crossing flag dogs gym forge belt retro",
+  cocina: "frenzy pans rush hood pizza tray chop stack cafe burger sushi bento coffee matcha cocoa herbal pantry",
+  calma: "stars kite falcon stream pairs words sums english blocks sweets dig tides skip vista dive water snails ants pet",
+};
+export const partyOf = (id: string): readonly Song[] => PARTY[(Object.keys(MOOD) as Array<keyof typeof MOOD>).find((m) => MOOD[m].split(" ").includes(id)) ?? "fiesta"];
 
 export interface Program { songs: readonly string[]; /** Sin grabaciones a mano, qué sintetizador suple. */ base: "main" | "forest" | "ancient" | "road" | "diner" | "servers" | "foundry" | "vals" | "quebrada" | "corporate" | "executive" | "tonada" }
 const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", basural: "foundry", reserva: "ancient" };
@@ -72,7 +84,7 @@ export function cueFor(w: Whereabouts): Cue {
   if (w.menu) return cue("portada", "portada", "tonada", as("plaza", "invitacion", "postigo"));
   const base = w.zone ? BASE[w.zone] : "main";
   if (w.arcade === "metro") return cue("metro", "metro", base, as("plaza", "vagon", "treinta", "semaforo"));
-  if (w.arcade) { const k = [...w.arcade].reduce((n, c) => n + c.charCodeAt(0), 0) % PARTY.length; return cue(`juego:${w.arcade}`, `juego:${w.arcade}`, "main", [...PARTY.slice(k), ...PARTY.slice(0, k)]); }
+  if (w.arcade) { const k = [...w.arcade].reduce((n, c) => n + c.charCodeAt(0), 0) % partyOf(w.arcade).length, list = partyOf(w.arcade); return cue(`juego:${w.arcade}`, `juego:${w.arcade}`, "main", [...list.slice(k), ...list.slice(0, k)]); }
   // El Profesor Mara también es de bata: ciencia con ritmo.
   if (w.tutorial) return cue("simulacro", "simulacro", "main", as("ciencia", "probeta", "molino", "pizarra"));
   if (!w.zone) { const era = w.era ?? "classic", [style, ...songs] = TOWER_SONGS[era]; return cue(`edificio:${era}`, `edificio:${era}`, era === "corporate" ? "corporate" : "main", as(style, ...songs)); }

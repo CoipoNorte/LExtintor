@@ -51,3 +51,9 @@ it("la percusión no satura y se apaga; el recorte iguala volúmenes", () => {
   const a = trim([wave(0.1)], 32000, 3), b = trim([wave(0.4)], 32000, 3);
   expect(a.gain / b.gain).toBeCloseTo(4, 1); expect(a.data[0].length).toBeLessThan(28400);
 });
+it("cada clase de minijuego tiene su música, y todas las piezas existen con banda", async () => {
+  const { partyOf } = await import("../src/game/audio/musicPlan");
+  const { ARCADE_NAMES } = await import("../src/game/arcade");
+  for (const id of Object.keys(ARCADE_NAMES)) { const list = partyOf(id); expect(new Set(list).size, id).toBeGreaterThanOrEqual(5); for (const song of list) expect(BAND_SONGS, song).toContain(song); }
+  expect(partyOf("kart")).not.toEqual(partyOf("frenzy")); expect(partyOf("stars")).not.toEqual(partyOf("bow"));
+});

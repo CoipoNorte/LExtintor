@@ -54,7 +54,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - [ ] Ajustar jugando los umbrales de confianza (8, 25, 60 y 120) y lo que paga la racha.
 
 ## Minijuegos
-- [ ] «¡Comedor lleno!»: dos jugadores en el mismo equipo y reto del día con tarjeta para compartir.
+- [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
 - [ ] Escondidas: actividad completa en 3D dentro del mapa.
 - [ ] La misma auditoría para los minijuegos 3D. Repasar en imágenes cada paso: nada flotante, atravesado o descolocado.
 
