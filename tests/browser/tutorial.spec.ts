@@ -8,7 +8,7 @@ const levels = (page: Page) => page.getByRole("dialog", { name: "Elegir nivel" }
 async function startTutorial(page: Page) {
   await openMenu(page);
   await button(page, /^(Iniciar|Continuar) turno/).click();
-  await enterMode(page, /^Tipos de Extintores/);
+  await enterMode(page, /^Aprender/);
   await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
 }
 
@@ -75,13 +75,13 @@ test.describe("táctil", () => {
   test("soltar el dedo sobre el menú recién abierto no vuelve a entrar en el tutorial", async ({ page }) => {
     await openMenu(page);
     await button(page, /^(Iniciar|Continuar) turno/).click();
-    const target = (await button(page, /^Tipos de Extintores/).boundingBox())!;
+    const target = (await button(page, /^Aprender/).boundingBox())!;
     const finger = { x: target.x + 50, y: target.y + target.height / 2 };
-    await enterMode(page, /^Tipos de Extintores/);
+    await enterMode(page, /^Aprender/);
     await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
     await goToDoor(page);
     await page.waitForTimeout(500); // fin de la animación de entrada del botón
-    // Pone el botón de acción justo donde aparecerá «Tipos de Extintores».
+    // Pone el botón de acción justo donde aparecerá «Aprender».
     await page.getByTestId("rescue").evaluate((el, p) => {
       Object.assign(el.style, { position: "fixed", left: "0", top: "0" });
       const r = el.getBoundingClientRect();
@@ -93,7 +93,7 @@ test.describe("táctil", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expectLevelsMenu(page);
     // El siguiente toque sí funciona.
-    await button(page, /^Tipos de Extintores/).tap();
+    await button(page, /^Aprender/).tap();
     await expect.poll(() => inTutorial(page)).toBe(true);
   });
 });

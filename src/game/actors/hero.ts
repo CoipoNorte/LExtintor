@@ -66,7 +66,7 @@ export const HEROES: HeroInfo[] = [
     treat: { one: "¡Paleta helada!", eaten: "¡Paleta comida!", finale: "¡Paleta gigante!", finaleSub: "Fría, roja y toda suya. Bueno, igual comparte." }, color: "#e2743a",
   },
   {
-    id: "buu", who: "buu", outfit: "Sábana de fantasma", kind: "rabbit", name: "Buu", title: "Fantasma del Edificio X",
+    id: "buu", who: "buu", outfit: "Sábana de fantasma", kind: "rabbit", name: "Sabanita", title: "Fantasma del Edificio X",
     about: "Una sábana con un remiendo y dos ojos enormes. Asusta poco y ayuda mucho. Se le ven los pies.", unlock: "Quédate un rato en un piso ya despejado, sin subir. Alguien aparece.", from: { map: "Edificio X", how: "Al conocer al fantasma de los pisos despejados." },
     treat: { one: "¡Zanahoria!", eaten: "¡Zanahoria comida!", finale: "¡Zanahorias gigantes!", finaleSub: "¿Una lechuza que come zanahorias? Buu. Digo… sí." }, color: "#a99bd0",
   },
@@ -77,9 +77,9 @@ HEROES.splice(HEROES.length - 1, 0, suit("fox", { id: "fox-casual", outfit: "Tar
 
 // Se quita la sábana cuando hay confianza: hay que seguir haciéndole caso.
 HEROES.push({ ...suit("buu", { id: "buu-plumas", outfit: "Sin la sábana", title: "Lechuza blanca", about: "Debajo de la sábana había una lechuza. Vuela sin ruido y mira fijo. Solo se la quita con amistades." }),
-  key: "buu-plumas", unlock: "Consigue a Buu y sigue conversando con él, hasta el final, en los pisos despejados.", from: { map: "Edificio X", how: "Al conversar seis veces con Buu." } });
+  key: "buu-plumas", unlock: "Consigue a Sabanita y sigue conversando con él, hasta el final, en los pisos despejados.", from: { map: "Edificio X", how: "Al conversar seis veces con Buu." } });
 HEROES.push({ ...suit("buu", { id: "buu-floral", outfit: "Corona de flores", title: "Fantasma de primavera", about: "Corona de flores y bufanda. Así no asusta ni queriendo." }),
-  key: "buu-floral", unlock: "Cuando Buu se quite la sábana, conversa todavía más con él. Guarda una corona para alguien.", from: { map: "Edificio X", how: "Al conversar diez veces con Buu." } });
+  key: "buu-floral", unlock: "Cuando Sabanita se quite la sábana, conversa todavía más con él. Guarda una corona para alguien.", from: { map: "Edificio X", how: "Al conversar diez veces con Buu." } });
 
 HEROES.splice(3, 0, suit("cream", { id: "wood", outfit: "Madera del Halo", title: "Tallado en madera de rayo", about: "Cruje un poco al andar y huele a bosque. La veta le brilla cuando está contento." }));
 Object.assign(HEROES[3], { unlock: "Reúne las diecinueve tallas del Halo con Flora, en el sendero del Forestal.", from: { map: "Forestal", how: "Al reunir las diecinueve tallas del Halo con Flora." }, key: "wood", color: "#b5824f" });

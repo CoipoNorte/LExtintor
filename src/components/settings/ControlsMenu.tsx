@@ -133,7 +133,7 @@ export default function ControlsMenu({
               <p className="set-note">
                 {controls.joystickMode === "fixed"
                   ? "Fijo: siempre visible en el mismo lugar."
-                  : controls.joystickMode === "tap" ? "Tocar: caminas hasta donde toques. Toca a alguien para ir a hablarle." : "Libre: aparece donde tocas y sigue tu dedo."}
+                  : controls.joystickMode === "tap" ? "Tocar: un toque basta. En el suelo, camina; en una persona u objeto, lo usa; en un foco, busca el extintor y lo apaga." : "Libre: aparece donde tocas y sigue tu dedo."}
               </p>
               <Choices label="Joystick táctil" columns={3} value={controls.joystickMode} onChange={(joystickMode) => onChange({ ...controls, joystick: true, joystickMode })}
                 options={[{ id: "fixed", label: "Fijo", hint: "Siempre visible" }, { id: "free", label: "Libre", hint: "Aparece al tocar" }, { id: "tap", label: "Tocar", hint: "Sin joystick" }]} />

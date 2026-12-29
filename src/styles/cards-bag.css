@@ -36,6 +36,11 @@
 .nav-card > span { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 3px; border-radius: 15px; }
 .nav-card b { font-family: var(--font-display); font-size: 14.5px; font-weight: 800; line-height: 1.15; }
 .nav-card small { font-size: 12px; line-height: 1.2; color: var(--color-ink-soft); }
+.pause-menu .nav-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 440px) { .pause-menu .nav-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.nav-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.nav-more button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 15px; border-radius: 999px; background: rgba(58, 44, 33, 0.08); font-size: 14px; font-weight: 700; cursor: pointer; }
+.nav-more button:disabled { opacity: 0.5; }
 .bag-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 14px; }
 .bag-sum li { display: grid; justify-items: center; align-content: center; min-height: 54px; padding: 6px 4px; border-radius: 15px; background: rgba(255, 255, 255, 0.55); }
 .bag-sum li:has(.hud-coins) { grid-template-columns: auto auto; justify-content: center; column-gap: 5px; }

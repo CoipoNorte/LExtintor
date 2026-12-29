@@ -32,16 +32,8 @@
 }
 
 /* --- lista de lugares: que quepan más de un vistazo --- */
-.mode-list { display: grid; gap: 12px; }
-@media (max-width: 520px), (max-height: 480px) {
-  .mode-list { gap: 8px; }
-  .mode-list .mode-card { position: relative; gap: 11px; padding: 9px 12px; border-radius: 19px; }
-  .mode-list .mode-icon { width: 46px; height: 46px; border-radius: 15px; }
-  .mode-list .mode-card b { padding-right: 84px; font-size: 16px; }
-  .mode-list .mode-card small { font-size: 13.5px; line-height: 1.25; }
-  .mode-list .mode-tags { position: absolute; top: 8px; right: 11px; margin: 0; }
-}
-@media (max-height: 480px) and (min-width: 600px) { .mode-list { grid-template-columns: 1fr 1fr; } .mode-list .mode-card small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } }
+@media (max-width: 420px) { .place-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .place-card { min-height: 112px; padding: 11px 4px 9px; } .place-card > span { width: 50px; height: 50px; } .place-card b { font-size: 14px; } .place-card small { font-size: 12px; } }
+@media (max-height: 480px) and (min-width: 600px) { .place-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .city-map text:not(.is-mark) { font-size: 3.6px; } }
 @media (max-height: 480px) and (min-width: 600px) {
   /* Pausa tumbada: los seis accesos en una fila y las salidas lado a lado, sin tener que bajar tanto. */
@@ -50,8 +42,8 @@
   .pause-top { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; margin-top: 8px; }
   .pause-top .pause-notes { margin: 0; }
   .pause-top .eyebrow { font-size: 10px !important; letter-spacing: 0; }
-  .pause-menu > :first-child, .pause-menu > .nav-cards { grid-column: 1 / -1; }
-  .pause-menu .nav-cards { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .pause-menu > :first-child, .pause-menu > .nav-cards, .pause-menu > .menu-action, .pause-menu > .nav-more { grid-column: 1 / -1; }
+  .pause-menu .nav-cards { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pause-menu .nav-cards small { display: none; }
   .pause-menu .nav-card { min-height: 78px; padding: 8px 2px 6px; }
   .pause-menu .nav-card b { font-size: 13px; }

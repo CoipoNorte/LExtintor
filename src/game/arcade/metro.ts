@@ -28,8 +28,11 @@ export class MetroLine {
   at: number;
   /** Paradas hechas desde que se subió. */
   hops = 0;
-  constructor(from: StationId) { this.at = Math.max(0, STATIONS.findIndex((s) => s.id === from)); }
-  get next() { return (this.at + 1) % STATIONS.length; }
+  constructor(from: StationId, /** Cerradas: el tren pasa de largo. */ private shut: readonly string[] = []) { this.at = Math.max(0, STATIONS.findIndex((s) => s.id === from)); }
+  get next() {
+    for (let i = 1; i <= STATIONS.length; i++) { const n = (this.at + i) % STATIONS.length; if (!this.shut.includes(STATIONS[n].id)) return n; }
+    return (this.at + 1) % STATIONS.length;
+  }
   /** Avanza el reloj; `aboard` dice si alguien viaja. Devuelve lo que acaba de pasar. */
   tick(dt: number, aboard: boolean): "arrive" | "doors" | "gone" | "stop" | "depart" | null {
     if ((this.left -= dt) > 0) return null;
@@ -109,7 +112,7 @@ export class MetroRide extends Arcade {
   constructor(host: ArcadeHost) {
     super(host, "#2a2c34", [22, 60]);
     this.frame = { v: 40, h: 50 };
-    this.line = new MetroLine(STATIONS[host.subject ?? 0]?.id ?? "forest");
+    this.line = new MetroLine(STATIONS[host.subject ?? 0]?.id ?? "forest", host.shut);
     this.from = this.line.at;
     const { builder: b } = host;
     this.canvas.width = 1024; this.canvas.height = 160;

@@ -216,3 +216,6 @@ export const easeOutBack = (x: number) => {
 export const SEAT_RISE = 0.03;
 
 export const RESTS: ReadonlySet<string> = new Set(["lookout", "quilt", "beachspot", "blanket", "seat"]);
+
+/** Monedas que deja una partida del modo Arcade, según el puntaje. */
+export const arcadeCoins = (score: number) => Math.min(120, Math.floor(score / 250));

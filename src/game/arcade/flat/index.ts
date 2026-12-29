@@ -13,7 +13,7 @@ const talk = (t: Talk) => new Quiz({ title: `${t.title} · ${t.by}`, color: t.co
 /** Título, juego, insignia que paga y marcas de bronce, plata y oro. */
 export const FLAT = {
   blocks: { name: "Mudanza perfecta", make: () => new Blocks(), token: "clavo", marks: [30, 90, 180] },
-  sweets: { name: "Gemas de soda", make: () => new Sweets(), token: "gema", marks: [60, 90, 130] },
+  sweets: { name: "Piedras del río", make: () => new Sweets(), token: "gema", marks: [60, 90, 130] },
   pairs: { name: "Calcetines perdidos", make: () => new Pairs(), token: "burbuja", marks: [35, 62, 78] },
   sums: { name: "Cálculo relámpago", make: () => new Quiz({ title: "¿Cuánto es?", color: "#f7e3b0", help: "Contesta antes que Tito Tiza.", time: 60, duel: "Tito Tiza", next: sums }), token: "estrella", marks: [40, 100, 170] },
   english: { name: "English time!", make: () => new Quiz({ title: "¿Cómo se dice en inglés?", color: "#cfe3e8", help: "Contesta antes que Miss Paws.", time: 60, duel: "Miss Paws", next: (n, r) => english(n, r) }), token: "estrella", marks: [40, 100, 170] },
@@ -22,7 +22,7 @@ export const FLAT = {
   dash: { name: "Coipo saltarín", make: () => new Dash(), token: "ficha", marks: [25, 70, 150] },
   lanes: { name: "Ruta de emergencia", make: () => new Lanes(), token: "venda", marks: [20, 50, 100] },
   jumper: { name: "Semillas al viento", make: () => new Side("jumper"), token: "entrada", marks: [20, 50, 90] },
-  sonic: { name: "Liebre turbo", make: () => new Side("sonic"), token: "ficha", marks: [20, 45, 80] },
+  sonic: { name: "Liebre con prisa", make: () => new Side("sonic"), token: "ficha", marks: [20, 45, 80] },
   castle: { name: "El castillo de ceniza", make: () => new Side("castle"), token: "ficha", marks: [20, 45, 80] },
   slug: { name: "Brigada de espuma", make: () => new Side("slug"), token: "ficha", marks: [20, 50, 90] },
   bridge: { name: "Puente de los cristales", make: () => new Bridge(), token: "ficha", marks: [15, 40, 70] },
@@ -42,10 +42,10 @@ export const FLAT = {
   volley: { name: "Vóley en la arena", make: () => new Volley(), token: "perla", marks: [25, 45, 75] },
   tour: { name: "Excursión: lo que no se hace", make: () => talk(talkOfWeek("nube")), token: "circuito", marks: [6, 18, 30] },
   // La cartelera del Cine Halo.
-  brawl: { name: "Los Reunidos", make: () => new Brawl(), token: "entrada", marks: [15, 40, 62] },
-  dune: { name: "Arenas de canela", make: () => new Dune(), token: "entrada", marks: [25, 55, 90] },
-  saber: { name: "Guerra de linternas", make: () => new Saber(), token: "entrada", marks: [15, 40, 85] },
-  chase: { name: "Pudúpolis: persecución", make: () => new Chase(), token: "entrada", marks: [20, 60, 100] },
+  brawl: { name: "La cuadrilla del cerro", make: () => new Brawl(), token: "entrada", marks: [15, 40, 62] },
+  dune: { name: "El culebrón", make: () => new Dune(), token: "entrada", marks: [25, 55, 90] },
+  saber: { name: "Duelo de faroleros", make: () => new Saber(), token: "entrada", marks: [15, 40, 85] },
+  chase: { name: "Cabritas a la fuga", make: () => new Chase(), token: "entrada", marks: [20, 60, 100] },
   braid: { name: "La trenza infinita", make: () => new Braid(), token: "entrada", marks: [35, 70, 110] },
   // Cuidar lo que se usa.
   belt: { name: "Cinta verde", make: () => new Belt(), token: "lingote", marks: [40, 90, 150] },

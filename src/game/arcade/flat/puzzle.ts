@@ -58,7 +58,7 @@ export class Blocks extends Flat {
 }
 
 const SWEETS = ["#e8745a", "#f2c14e", "#6fae5c", "#5fa3cf", "#9b7fc9", "#e58fb0"];
-/** «Gemas de soda»: intercambiar vecinas para juntar tres. */
+/** «Piedras del río»: intercambiar vecinas para juntar tres. */
 export class Sweets extends Flat {
   readonly help = "Toca una gema y luego su vecina. Junta tres.";
   points = true;

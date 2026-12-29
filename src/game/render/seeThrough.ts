@@ -16,6 +16,10 @@ const MARGIN = 0.02;
 const HOLD = { hide: 0.14, show: 0.3 };
 /** Farolas, letreros y troncos sueltos: finos, no llegan a esconder a nadie. */
 const THIN = 0.34;
+/** En una charla o al enfocar algo, casi invisible: ahí lo que importa es la cara de quien habla. */
+export const CLEAR_ALPHA = 0.1;
+/** Algo que hay que ver: desde dónde y hacia qué cámara. */
+export interface Sight { from: Point; dir: Point; reach: number }
 export interface Tall { boxes: THREE.Box3[]; bound: THREE.Box3 }
 /** Vista de binoculares: desde dónde, hacia dónde, cuánto abarca y hasta dónde estorba un árbol. */
 export interface Spy { from: Point; rays: Point[]; reach: number }
@@ -75,12 +79,14 @@ export class SeeThrough {
   }
 
   /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. Con `spy`, los árboles que estorban desaparecen del todo. */
-  update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null) {
+  update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null, watch: readonly Sight[] = []) {
+    // Con alguien en foco, estorba cualquier cosa que lo roce, también lo fino.
+    const strict = watch.length > 0;
     for (const item of this.items) {
-      const over = !spy && on && !item.thin && covers(item, from, dir, reach, SIGHT, HIDDEN);
+      const over = !spy && on && (strict ? covers(item, from, dir, reach) || watch.some((w) => covers(item, w.from, w.dir, w.reach)) : !item.thin && covers(item, from, dir, reach, SIGHT, HIDDEN));
       // Aguanta un instante en cada sentido antes de cambiar de idea.
       item.wait = over ? Math.min(HOLD.hide, Math.max(0, item.wait) + dt) : item.wait > 0 && item.alpha < 1 ? item.wait - dt * (HOLD.hide / HOLD.show) : 0;
-      const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : over ? item.wait >= HOLD.hide || item.alpha < 1 ? GHOST_ALPHA : 1 : item.wait > 0 ? GHOST_ALPHA : 1;
+      const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : over ? item.wait >= HOLD.hide || item.alpha < 1 ? strict ? CLEAR_ALPHA : GHOST_ALPHA : 1 : item.wait > 0 ? Math.min(GHOST_ALPHA, item.alpha) : 1;
       if (goal === 1 && item.alpha === 1) continue;
       item.alpha += (goal - item.alpha) * Math.min(1, dt * 7);
       if (goal === 1 && item.alpha > 0.97) item.alpha = 1;

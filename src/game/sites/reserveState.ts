@@ -13,7 +13,10 @@ let memory = 0;
 export function lostAt(): number {
   try { return Number(localStorage.getItem(RESERVE_KEY)) || memory; } catch { return memory; }
 }
-export const reserveSeason = (now = Date.now()): Season => seasonAt(lostAt(), now);
+let forced: Season | null = null;
+/** «Reserva en apuros» y las pruebas la quieren de un modo concreto, sin tocar lo guardado. */
+export const forceSeason = (season: Season | null) => { forced = season; };
+export const reserveSeason = (now = Date.now()): Season => forced ?? seasonAt(lostAt(), now);
 export function loseReserve(at = Date.now()) {
   memory = at;
   try { localStorage.setItem(RESERVE_KEY, String(at)); } catch { /* Sin guardado, vale la memoria. */ }

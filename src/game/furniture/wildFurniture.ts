@@ -268,19 +268,19 @@ export class Giants {
   }
 
   /** `dir` apunta de la escena a la cámara. Con `open`, la cámara va a ras de suelo y no estorba nadie; con `close`, está encima de una charla. */
-  update(dt: number, t: number, player: { x: number; z: number }, dir: THREE.Vector3, sway: number, open: boolean, close: boolean) {
+  update(dt: number, t: number, player: { x: number; z: number }, dir: THREE.Vector3, sway: number, open: boolean, close: boolean, watch: ReadonlyArray<{ x: number; z: number }> = []) {
     const flat = Math.hypot(dir.x, dir.z);
     const [ux, uz] = [dir.x / flat, dir.z / flat];
     const slope = dir.y / flat;
+    const block = (tree: Giant, to: { x: number; z: number }) => {
+      const dx = tree.f.x - to.x, dz = tree.f.z - to.z, along = dx * ux + dz * uz, side = Math.abs(dx * uz - dz * ux);
+      // Altura a la que la vista de quien se mira cruzaría este árbol.
+      const cross = along * slope, crown = cross > tree.f.h * 0.38;
+      return { crown, side, hides: !open && along > -0.6 && cross < tree.f.h * 1.1 + 2 && side < (crown ? 5 : 1.7) };
+    };
     for (const tree of this.trees) {
-      const dx = tree.f.x - player.x;
-      const dz = tree.f.z - player.z;
-      const along = dx * ux + dz * uz;
-      const side = Math.abs(dx * uz - dz * ux);
-      // Altura a la que la vista de quien juega cruzaría este árbol.
-      const cross = along * slope;
-      const crown = cross > tree.f.h * 0.38;
-      const hides = !open && along > -0.6 && cross < tree.f.h * 1.1 + 2 && side < (crown ? 5 : 1.7);
+      let { crown, side, hides } = block(tree, player);
+      for (const other of watch) { const more = block(tree, other); if (more.hides) { hides = true; crown &&= more.crown; side = Math.min(side, more.side); } }
       const ease = Math.min(1, dt * 5);
       tree.alpha += ((hides ? 0 : 1) - tree.alpha) * ease;
       // El tronco solo estorba si queda justo delante, o en plena charla.

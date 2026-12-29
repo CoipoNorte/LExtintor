@@ -69,6 +69,8 @@ export class SkyAndLight extends System {
     this.g.ambientLight.intensity = light.ambient;
     this.g.dirLight.color.copy(light.sun);
     this.g.dirLight.intensity = light.beam * (1 - cloud * 0.6);
+    // Bajo las araucarias el sol casi no llega, y lo que llega viene verde.
+    if (this.g.air.deep) { this.g.dirLight.intensity *= 0.42; this.g.hemiLight.color.lerp(this.moodTint.set(0xb6d6a4), 0.5 * lit); this.g.hemiLight.intensity *= 0.82; this.g.ambientLight.color.lerp(this.moodTint.set(0x9cc4a0), 0.5 * lit); }
     if (this.g.skyPaint && this.g.scene.background === this.g.skyPaint.texture) { this.g.skyPaint.paint(light.top, light.low); this.g.scene.fog?.color.copy(light.low); }
     for (const npc of [...this.g.npcs, ...this.g.rangers.map((r) => r.npc)]) this.setLantern(npc, night && !indoors && !this.g.lit);
   }

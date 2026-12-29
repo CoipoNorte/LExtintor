@@ -1,10 +1,12 @@
 import { SampleBank } from "./samples";
 import { babble } from "./babble";
+import { call, type Voice } from "./natureVoices";
 import { PianoVoice } from "./pianoVoice";
 import { FireSound } from "./fireSound";
 import type { Surface } from "../world/surfaces";
 import type { NatureSfx } from "../actors/wildlife";
-import { MusicTransport, type MusicScene, type MusicTheme } from "./music";
+import { MusicTransport, type MusicScene } from "./music";
+import type { Cue } from "./musicPlan";
 
 // Synthesised sound effects and original music, with no external audio assets.
 type Sfx = "click" | "sizzle" | "spread" | "clear" | "gameover" | "pow" | "step" | "pickup" | "rescue" | "rubble" | "thud" | "rabbit-chatter" | "eat" | "cheese" | "bow" | "hit" | "splash" | "boom" | "honk";
@@ -47,7 +49,7 @@ export class AudioEngine {
   private fireVolume = 1;
   private voiceVolume = 0.5;
   private scene: MusicScene = "menu";
-  private theme: MusicTheme = "main";
+  private cue: Cue | null = null;
   private foreground = true;
   muted = false;
   private currentSfx: ExtinguisherSfx = "water";
@@ -92,7 +94,7 @@ export class AudioEngine {
     this.sprayGain = gain;
     this.bank = new SampleBank(ctx);
     this.music = new MusicTransport(ctx, master, this.bank);
-    this.music.setTheme(this.theme);
+    if (this.cue) this.music.setCue(this.cue);
     this.music.setScene(this.scene);
     this.music.setForeground(this.foreground);
     this.music.configure(this.musicEnabled && !this.muted && !this.hushed, this.musicVolume);
@@ -200,7 +202,7 @@ export class AudioEngine {
   // Cama del lugar: brisa grave de día, grillos de noche y, a veces, un móvil de viento.
   private bed: { gain: GainNode; tone: BiquadFilterNode } | null = null;
   private lull = { chime: 12, cricket: 2, time: 0 };
-  cozy(dt: number, place: { rain?: number; wind?: number; outdoors: boolean; night: boolean; calm: boolean }) {
+  cozy(dt: number, place: { rain?: number; wind?: number; outdoors: boolean; night: boolean; calm: boolean; wild?: boolean }) {
     const { ctx, noise, lull } = this;
     if (!ctx || !this.master || !noise) return;
     if (!this.bed) {
@@ -216,16 +218,17 @@ export class AudioEngine {
     this.bed.tone.frequency.setTargetAtTime(240 + puff * 260 + (place.rain ?? 0) * 2600 + (place.wind ?? 0) * 240, ctx.currentTime, 0.8);
     if (!place.outdoors || !place.calm) return;
     if (place.night && !place.rain && (lull.cricket -= dt) < 0) { lull.cricket = 1.6 + Math.random() * 4; this.nature("cricket", 0.5 + Math.random() * 0.4); }
-    if ((lull.chime -= dt) < 0) {
+    // El móvil de viento es cosa de casas: en el monte no cuelga nada.
+    if (!place.wild && (lull.chime -= dt) < 0) {
       lull.chime = 26 + Math.random() * 40;
       let step = Math.floor(Math.random() * 5);
       for (let i = 0, at = 0; i < 3 + Math.floor(Math.random() * 4); i++) { this.chime(step, 0.16 + Math.random() * 0.14, at); at += 0.12 + Math.random() * 0.4; step = Math.max(0, Math.min(9, step + Math.floor(Math.random() * 5) - 2)); }
     }
   }
 
-  setTheme(theme: MusicTheme) {
-    this.theme = theme;
-    this.music?.setTheme(theme);
+  setCue(cue: Cue) {
+    this.cue = cue;
+    this.music?.setCue(cue);
   }
 
   setScene(scene: MusicScene) {
@@ -333,7 +336,7 @@ export class AudioEngine {
     src.stop(time + dur + 0.02);
   }
 
-  /** Animal Crossing-style gibberish: one short blip per character, no real words. */
+  /** Playful gibberish: one short blip per character, no real words. */
   speech(text: string) {
     if (!this.ctx || !this.master || this.voiceVolume <= 0) return;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
@@ -485,6 +488,8 @@ export class AudioEngine {
     this.burst(0.09, 1500 + Math.random() * 500, "bandpass", 0.03 * v, -700);
   }
 
+  /** Un canto o un crujido del bosque, desde un lado y a una distancia. */
+  voice(name: Voice, pan = 0, far = 0.5) { if (this.ctx && this.master && this.noise && !this.muted) call(this.ctx, this.master, this.hall, this.noise, name, pan, far); }
   nature(name: NatureSfx, v = 1) {
     if (!this.ctx || v < 0.02) return;
     const now = this.ctx.currentTime;

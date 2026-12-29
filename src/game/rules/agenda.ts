@@ -45,12 +45,13 @@ const VISITS: ReadonlyArray<readonly [zone: ScenarioId, wing: string, place: str
 const dice = (seed: number) => { let s = (seed * 2654435761) >>> 0; return (n: number) => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }; };
 const of = <T,>(list: readonly T[], roll: (n: number) => number) => list[roll(list.length)];
 
-export function dailyJobs(day = today()): Job[] {
-  const roll = dice(day + 77);
-  const [game, zone, , place] = of(PLAYS, roll);
-  const [where, wing, shop] = of(VISITS, roll);
-  const hot = of(ZONES, roll);
-  const cared = of(ZONES.filter((z) => z !== hot), roll);
+/** `reach`: zonas a las que ya se puede ir; no se encarga nada fuera de ellas. */
+export function dailyJobs(day = today(), reach: readonly ScenarioId[] = ZONES): Job[] {
+  const roll = dice(day + 77), near = (z: ScenarioId) => reach.includes(z);
+  const [game, zone, , place] = of(PLAYS.filter((p) => near(p[1])), roll);
+  const [where, wing, shop] = of(VISITS.filter((v) => near(v[0])), roll);
+  const hot = of(ZONES.filter(near), roll);
+  const cared = of(ZONES.filter((z) => near(z) && z !== hot), roll);
   const extra: Job[] = [
     { id: "charlas", kind: "talk", text: "Conversa con 6 vecinos distintos", hint: "Con cualquiera, en cualquier zona. Muchos cuentan secretos.", goal: 6, coins: 8, distinct: true },
     { id: "insignias", kind: "token", text: `Gana 4 emblemas ${inZone(cared)}`, hint: "Cuidados y juegos pagan emblemas de quien los propone.", goal: 4, coins: 10, zone: cared },
@@ -63,12 +64,12 @@ export function dailyJobs(day = today()): Job[] {
     of(extra, roll),
   ].map((job) => job.goal ? job : { ...job, goal: Number(/\d+/.exec(job.text)![0]) }) as Job[];
 }
-export function weeklyJobs(week = weekOf(today())): Job[] {
+export function weeklyJobs(week = weekOf(today()), reach: readonly ScenarioId[] = ZONES): Job[] {
   const roll = dice(week * 131 + 5);
   return [
     { id: "s19", kind: "play", text: flatName("talk19"), hint: "Sala de conferencias de la Compañía 19, en el Centro. Diapositivas y preguntas.", goal: 1, coins: 25, want: "talk19" },
     { id: "s33", kind: "play", text: flatName("talk33"), hint: "La 33 recibe a la 19 en su cuartel del Centro.", goal: 1, coins: 25, want: "talk33" },
-    { id: "nube", kind: "play", text: "Excursión a Nube Oscura: lo que no se hace", hint: "En el Museo de los Errores del Laboratorio. Hay que hacer justo lo contrario.", goal: 1, coins: 25, want: "tour" },
+    !reach.includes("laboratorio") ? { id: "nube", kind: "fire", text: "Apaga 12 focos en el Centro o en el Edificio X", hint: "Nube Oscura sigue sin arreglar sus enchufes.", goal: 12, coins: 25 } : { id: "nube", kind: "play", text: "Excursión a Nube Oscura: lo que no se hace", hint: "En el Museo de los Errores del Laboratorio. Hay que hacer justo lo contrario.", goal: 1, coins: 25, want: "tour" },
     { id: "evilla", kind: "riser", text: "Excursión a la multinacional: revisa 4 líneas de agua", hint: "Edificio X en visita de mantenimiento. Es de Evilla Corporativa y nadie las había revisado.", goal: 4, coins: 30 },
     of<Job>([
       { id: "tiendas", kind: "venue", text: "Entra en 8 locales distintos", hint: "En el Centro hay veinticuatro puertas; en cada barrio, dos más.", goal: 8, coins: 25, distinct: true },
@@ -80,9 +81,11 @@ export function weeklyJobs(week = weekOf(today())): Job[] {
 export const DAY_BONUS = 15;
 export const WEEK_BONUS = 60;
 
-interface Page { at: number; got: Record<string, number | string[]>; paid: string[] }
+interface Page { at: number; got: Record<string, number | string[]>; paid: string[]; /** Zonas abiertas al pasar la hoja: así la lista no cambia a mitad del día. */ reach?: ScenarioId[] }
 const blank = (at: number): Page => ({ at, got: {}, paid: [] });
 export class Agenda {
+  /** Adónde se puede ir hoy. Lo dice `journey.ts`. */
+  reach: () => ScenarioId[] = () => ZONES;
   private day = blank(0);
   private week = blank(0);
   /** Encargos cumplidos cada día, para el calendario. */
@@ -95,6 +98,7 @@ export class Agenda {
       const page = (value: unknown): Page => {
         const p = (value ?? {}) as Partial<Page>, clean = blank(Number.isInteger(p.at) ? p.at! : 0);
         for (const [id, got] of Object.entries(p.got ?? {})) if (typeof got === "number" && got > 0) clean.got[id] = Math.floor(got); else if (Array.isArray(got)) clean.got[id] = got.filter((x) => typeof x === "string").slice(0, 60);
+        if (Array.isArray(p.reach)) { const list = p.reach.filter((z) => ZONES.includes(z)); if (list.length > 1) clean.reach = list; }
         if (Array.isArray(p.paid)) clean.paid = p.paid.filter((x) => typeof x === "string");
         return clean;
       };
@@ -110,20 +114,20 @@ export class Agenda {
   /** Página en curso: al cambiar de día o de semana se pasa la hoja. */
   private turn() {
     const now = this.clock(), week = weekOf(now);
-    if (this.day.at !== now) this.day = blank(now);
-    if (this.week.at !== week) this.week = blank(week);
+    if (this.day.at !== now) this.day = { ...blank(now), reach: this.reach() };
+    if (this.week.at !== week) this.week = { ...blank(week), reach: this.reach() };
   }
   private read(page: Page, jobs: Job[]) {
     return jobs.map((job) => { const got = page.got[job.id]; const n = Math.min(job.goal, Array.isArray(got) ? got.length : got ?? 0); return { job, n, done: n >= job.goal }; });
   }
-  get daily() { this.turn(); return this.read(this.day, dailyJobs(this.day.at)); }
-  get weekly() { this.turn(); return this.read(this.week, weeklyJobs(this.week.at)); }
+  get daily() { this.turn(); return this.read(this.day, dailyJobs(this.day.at, this.day.reach)); }
+  get weekly() { this.turn(); return this.read(this.week, weeklyJobs(this.week.at, this.week.reach)); }
   /** Apunta lo que acaba de pasar. Devuelve lo recién cumplido y lo que paga. */
   note(event: JobEvent): Array<{ text: string; coins: number }> {
     this.turn();
     const news: Array<{ text: string; coins: number }> = [];
     let changed = false;
-    for (const [page, jobs, bonus, all] of [[this.day, dailyJobs(this.day.at), DAY_BONUS, "Todo lo de hoy, hecho"], [this.week, weeklyJobs(this.week.at), WEEK_BONUS, "La semana completa"]] as const) {
+    for (const [page, jobs, bonus, all] of [[this.day, dailyJobs(this.day.at, this.day.reach), DAY_BONUS, "Todo lo de hoy, hecho"], [this.week, weeklyJobs(this.week.at, this.week.reach), WEEK_BONUS, "La semana completa"]] as const) {
       for (const job of jobs) {
         if (job.kind !== event.kind || page.paid.includes(job.id) || job.want && job.want !== event.id || job.zone && job.zone !== event.zone) continue;
         if (job.distinct) {

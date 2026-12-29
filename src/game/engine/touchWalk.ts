@@ -44,6 +44,7 @@ export class TouchWalk extends System {
     const at = this.groundAt(clientX, clientY);
     if (!at) return;
     if (!held) { this.tapWho = null; this.tapFire = null; this.tapTries = 0; }
+    this.g.auto.stop(); this.g.auto.aimAt(held ? null : at);
     // Se elige por lo que se ve: tocar la cabeza de alguien es tocarle, aunque el suelo de detrás quede lejos.
     const box = this.g.renderer.domElement.getBoundingClientRect(), eye = new THREE.Vector3();
     const reach = (o: { x: number; z: number }, tall: number) => {
@@ -59,16 +60,16 @@ export class TouchWalk extends System {
       return;
     }
     const pick = <T extends { x: number; z: number }>(list: readonly T[], tall: number, px: number) => list.map((o) => ({ o, d: Math.hypot(o.x - at.x, o.z - at.z) < 14 ? reach(o, tall) : Infinity })).filter((e) => e.d < px).sort((a, b) => a.d - b.d)[0]?.o;
-    const fire = pick(this.g.fires.map((f) => f.spawn), 0.9, 40);
+    const fire = pick(this.g.fires.map((f) => f.spawn), 0.9, 48);
     if (fire) {
-      // Junto a un foco se para a la distancia buena, sin quemarse.
-      const d = Math.hypot(this.g.player.x - fire.x, this.g.player.z - fire.z);
+      // Un toque basta: va con el extintor que sirve, se planta a distancia y apaga.
       this.tapFire = { x: fire.x, z: fire.z };
-      if (d > 1.9 && d < 3) { this.g.player.facing = Math.atan2(fire.x - this.g.player.x, fire.z - this.g.player.z); this.tap.stop(); } else this.tapNear(fire, 2.3, null);
+      this.g.auto.douse(this.g.fires.find((f) => f.spawn === fire)!);
       return;
     }
     const who = pick(this.g.npcs, 1, 36);
     if (who) { this.tapWho = who; this.tapNear(who, 0.95); return; }
+    if (this.g.auto.useHere(at)) { this.tap.stop(); return; }
     const gate = this.g.scenarioId && this.g.place === this.g.home && !this.g.level.wing ? wayGoals(this.g.scenarioId) : [];
     const way = pick([...gate, ...this.g.trips.passages()], 1.3, 44);
     if (way) { this.tapNear(way, 0.3); return; }
@@ -103,7 +104,7 @@ export class TouchWalk extends System {
     if (way.arrived) {
       const face = this.tapFire ?? who;
       if (face) player.facing = Math.atan2(face.x - player.x, face.z - player.z);
-      if (way.arrived === "act") this.g.interactQueued = true;
+      if (!this.g.auto.busy && !this.g.auto.arrived() && way.arrived === "act") this.g.interactQueued = true;
       this.tapWho = null; this.tapFire = null;
     } else if (way.lost && this.tap.last && this.tapTries++ < 2) this.tap.go(player, this.tap.last.goal, this.tap.last.aim);
     return way;

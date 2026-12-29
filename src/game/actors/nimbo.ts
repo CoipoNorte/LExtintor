@@ -64,7 +64,7 @@ export const NIMBO_CHAT: readonly string[] = [
   "Las polillas creen que soy la luna. No las corrijo; bajo el brillo para que sigan su camino.",
   "Me pidieron un eslogan. Propuse «Menos». Se rieron. Lo decía en serio.",
   "¿Sabes cuál es mi sonido favorito? Tus pasos. Suenan a que alguien va, no a que alguien huye.",
-  "Si Buu te pregunta, yo no he visto a nadie atravesar ese muro. Doce veces. Con sábana.",
+  "Si Sabanita te pregunta, yo no he visto a nadie atravesar ese muro. Doce veces. Con sábana.",
   "Copié el canto de un chercán para ponerlo de alarma. La gente se detuvo a escuchar. Luego evacuó. Todo en orden.",
   "Don Cabrales me pregunta cada lunes si va a ganar. Cada lunes le pregunto a qué está jugando.",
   "Los sueños de una máquina se llaman «mantenimiento programado». Anoche soñé con hojas.",

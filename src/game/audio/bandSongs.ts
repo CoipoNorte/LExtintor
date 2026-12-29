@@ -92,8 +92,8 @@ const RECIPES: Record<string, Recipe> = {
 };
 
 /** Azar fijo: la misma canción suena igual siempre, con pulso de persona. */
-const dice = (n: number) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-interface Bar { chords: number[][]; low: number[]; tune: Array<readonly [at: number, midi: number, length: number]> }
+export const dice = (n: number) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+export interface Bar { chords: number[][]; low: number[]; tune: Array<readonly [at: number, midi: number, length: number]> }
 const lowOf = (name: string) => { const slash = name.split("/")[1]; return slash ? chordOf(slash)[0] : chordOf(name)[0]; };
 export function barsOf({ chords, melody }: Lines): Bar[] {
   return melody.map((line, n) => {
@@ -105,12 +105,12 @@ export function barsOf({ chords, melody }: Lines): Bar[] {
   });
 }
 /** La nota del acorde por debajo de la melodía, para la segunda voz. */
-function second(midi: number, chord: readonly number[]): number {
+export function second(midi: number, chord: readonly number[]): number {
   for (let n = midi - 3; n > midi - 10; n--) if (chord.some((c) => (n - c) % 12 === 0)) return n;
   return midi - 12;
 }
 /** Acorde en el centro del teclado, con las notas juntas. */
-const close = (chord: readonly number[], from: number) => chord.map((n) => { while (n < from) n += 12; while (n >= from + 12) n -= 12; return n; }).sort((a, b) => a - b);
+export const close = (chord: readonly number[], from: number) => chord.map((n) => { while (n < from) n += 12; while (n >= from + 12) n -= 12; return n; }).sort((a, b) => a - b);
 /** Cada instrumento, en su registro cómodo. */
 const RANGE: Partial<Record<Recorded, readonly [number, number]>> = { cello: [43, 74], trumpet: [55, 84], pan: [60, 91], flute: [62, 96], choir: [53, 81], oohs: [53, 79], vibes: [58, 90], marimba: [55, 91], accordion: [55, 88] };
 function fit(voice: Recorded, midis: readonly number[]): number {
@@ -224,9 +224,11 @@ const FOLK_BANDS: Record<keyof typeof FOLK_SCORES, Band> = {
   vals: { lead: "accordion", answer: "flute", comp: "nylon", bass: "bass", pad: "strings" },
   carnaval: { lead: "pan", answer: "trumpet", comp: "steel", bass: "ebass", pad: "strings" },
 };
+/** El folclor, de pasos a pulsos: dos pasos son uno. */
+const folkBars = (o: Folk, tune: Folk["tune"]): Bar[] => tune.map((notes, n) => { const [root, ...up] = o.chords[n]; return { chords: [up.map((m) => m - 12)], low: [root], tune: notes.map(([at, midi, length]) => [at / 2, midi, length / 2] as const) }; });
 function fromFolk(id: keyof typeof FOLK_SCORES, title: string, o: Folk): Chart {
   // Dos pasos son un pulso, salvo en los de cuatro por pulso, que se cuentan a la mitad.
-  const k = 0.5, bars = (tune: Folk["tune"]): Bar[] => tune.map((notes, n) => { const [root, ...up] = o.chords[n]; return { chords: [up.map((m) => m - 12)], low: [root], tune: notes.map(([at, midi, length]) => [at * k, midi, length * k] as const) }; });
+  const k = 0.5, bars = (tune: Folk["tune"]) => folkBars(o, tune);
   const beats = (list: readonly number[]) => list.map((at) => at * k);
   // Los de ocho compases son muy cortos: cada parte se canta dos veces.
   const whole = (tune: Folk["tune"]) => { const once = bars(tune); return once.length > 8 ? once : [...once, ...once]; };
@@ -237,6 +239,13 @@ function fromFolk(id: keyof typeof FOLK_SCORES, title: string, o: Folk): Chart {
 }
 const FOLK_TITLES: Record<keyof typeof FOLK_SCORES, string> = { quebrada: "Neón en la quebrada", cueca: "Pañuelo de neón", tonada: "Tonada del agua libre", vals: "Palafitos en technicolor", carnaval: "Carnaval de barro y brillo" };
 
+/** Letra pequeña para otros conjuntos: una canción del libro, o una del folclor ya por compases. */
+export const songOf = (id: string): Song | undefined => BOOK.get(id);
+export function FOLK_BOOK(id: string): { title: string; bar: number; bpm: number; bars: Bar[] } | null {
+  if (!(id in FOLK_TITLES)) return null;
+  const key = id as keyof typeof FOLK_SCORES, o = FOLK_SCORES[key].folk!;
+  return { title: FOLK_TITLES[key], bar: o.bar / 2, bpm: 60 / (o.step * 2), bars: folkBars(o, o.tune.slice(0, 8)).concat(folkBars(o, o.chorus.slice(0, 8))) };
+}
 export const BAND_SONGS: readonly string[] = [...Object.keys(RECIPES), ...Object.keys(FOLK_TITLES)];
 const made = new Map<string, Chart>();
 /** Arreglo completo de una canción. Se escribe la primera vez que se pide. */

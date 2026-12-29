@@ -12,7 +12,7 @@ import { LOOKS, PLOT, PLOT_H } from "./venueLooks";
 
 /**
  * La Casa de Juegos: un solo lugar para todos los minijuegos. Está en cada zona
- * y por dentro es la misma. Abajo, las máquinas y las mesas; arriba, los oficios.
+ * y por dentro es la misma. En la Reserva no: allí no se construye nada. Abajo, las máquinas y las mesas; arriba, los oficios.
  * En el Forestal, la lista entera la guarda Anya en su casona.
  */
 export const GAMES_WING = "juegos";
@@ -37,7 +37,7 @@ export const PASSPORT: ReadonlyArray<{ need: number; coins: number; suit?: strin
 
 /** Solar de la casa en cada zona. En el Centro no queda ninguno: se entra por el Cibercafé. */
 export const GAMES_PLOTS: Readonly<Partial<Record<ScenarioId, readonly [x: number, z: number]>>> = {
-  gasolinera: [40, 12], cocina: [0, -22.6], servidores: [-8, 45], fundidora: [5, -22.8], laboratorio: [26, -1.2], playa: [6, 23], represa: [-31, 49], reserva: [-18, 52],
+  gasolinera: [40, 12], cocina: [0, -22.6], servidores: [-8, 45], fundidora: [5, -22.8], laboratorio: [26, -1.2], playa: [6, 23], represa: [-31, 49],
 };
 export const GAMES_VIA: Readonly<Partial<Record<ScenarioId, string>>> = { centro: "ciber" };
 export const gamesDoor = (id: ScenarioId) => { const at = GAMES_PLOTS[id]; return at ? { x: at[0], z: at[1] + PLOT.d / 2 + 0.65 } : null; };

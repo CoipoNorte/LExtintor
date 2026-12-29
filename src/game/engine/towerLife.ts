@@ -126,7 +126,7 @@ export class TowerLife extends System {
     this.g.lingerTime = (buuCount() >= BUU_GOAL ? BUU_FRIEND_AFTER : BUU_AFTER) - 8;
     if (!spot) return;
     this.g.buuSeen = true;
-    const npc = this.g.people.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Buu", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.g.who === "buu" ? BUU_COSPLAY : BUU_SHEET);
+    const npc = this.g.people.makeNpc({ id: "buu", roomId: 0, x: spot.x, z: spot.z }, undefined, { role: "nino", name: "Sabanita", homeX: spot.x, homeZ: spot.z, homeRadius: 0 }, this.g.who === "buu" ? BUU_COSPLAY : BUU_SHEET);
     npc.role = null;
     npc.job = this.g.who === "buu" ? "Fantasma suplente" : "Fantasma del Edificio X";
     this.g.buu = { npc, outX: spot.outX, outZ: spot.outZ, age: 0, leaving: false, talks: 0 };
@@ -178,7 +178,7 @@ export class TowerLife extends System {
     const talk = buuTalk(buuCount(), this.g.who === "buu");
     const at = Math.min(buu.talks, talk.lines.length - 1);
     const last = at === talk.lines.length - 1;
-    this.g.talk.openScenarioDialogue(buu.npc, "Buu", talk.lines[at], last
+    this.g.talk.openScenarioDialogue(buu.npc, "Sabanita", talk.lines[at], last
       ? [{ id: "close", label: talk.bye }]
       : [{ id: "buu-more", label: talk.asks[at] }, { id: "close", label: "Dejarlo tranquilo" }]);
     buu.talks += 1;

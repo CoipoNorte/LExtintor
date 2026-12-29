@@ -7,12 +7,10 @@ import type { ExtinguisherStation, FurnitureDef, LevelDef, SpawnPoint } from "..
 import type { ExtinguisherType } from "../rules/extinguishers";
 import type { FaunaKind } from "../actors/chileFauna";
 import type { FloraId } from "../world/nativeFlora";
-import type { FolkTheme } from "../audio/folkMusic";
 import type { HeroId, HeroRig } from "../actors/hero";
 import type { Invite } from "../rules/nudge";
 import type { Mark } from "../sites/ending";
 import type { MenuScene } from "../render/menuScene";
-import type { MusicTheme } from "../audio/music";
 import type { OfficeSpot } from "../tower/officeLife";
 import type { PadState } from "../input/pad";
 import type { PlayId } from "../input/gameControls";
@@ -35,7 +33,7 @@ import { CoinFx } from "../render/coinFx";
 import { Culprit } from "../sites/causes";
 import { DANGER_RADIUS } from "../rules/balance";
 import { DayClock, SkyGradient } from "../world/dayLight";
-import { ERA_INTRO, eraOf } from "../tower/tower";
+import { ERA_INTRO } from "../tower/tower";
 import { EXTINGUISHER_NAMES } from "../rules/extinguishers";
 import { Ending } from "../sites/ending";
 import { FaunaBook, FaunaLife, faunaPlaces } from "../actors/faunaLife";
@@ -59,7 +57,7 @@ import { Holograms } from "../render/holograms";
 import { INCIDENTS, Incidents, ROOM_INCIDENTS } from "../sites/incidents";
 import { Inertia } from "../look/body";
 import { KidRange } from "../actors/campKids";
-import { LANDMARKS, MEADOW_MARKS, MEADOW_Z, inMeadow } from "../world/campLands";
+import { inMeadow } from "../world/campLands";
 import { Ladder } from "../arcade/ladder";
 import { Larder } from "../rules/larder";
 import { LolaMap } from "../world/worldMap";
@@ -107,10 +105,9 @@ import { keepBest, loadTrail, storeTrail } from "../save/trailSave";
 import { lifeVest } from "../actors/critterShapes";
 import { liftAt, seat, standAt, withRelief } from "../look/relief";
 import { loadField } from "../save/fieldSave";
-import { markZone, zoneSeen } from "../save/storage";
+import { zoneSeen } from "../save/storage";
 import { measure } from "../render/thrift";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { nookAt } from "../audio/folkMusic";
 import { pickMenuScene } from "../render/menuScene";
 import { plantFeet } from "../actors/footing";
 import { playOf } from "../furniture/playables";
@@ -150,6 +147,10 @@ import { Interactions } from "./interactions";
 import { HeroMotion } from "./heroMotion";
 import { InputControls } from "./inputControls";
 import { Trips } from "./trips";
+import { Tunes } from "./tunes";
+import { WildAir } from "./wildAir";
+import { Triumph } from "./triumph";
+import { OneTouch } from "./oneTouch";
 import { Duels } from "./duels";
 import { SkyAndLight } from "./skyAndLight";
 import { RunSaves } from "./runSaves";
@@ -1307,30 +1308,13 @@ export class GameEngine {
   subject: number | undefined;
   readonly games = new GameHall(this);
 
-  private inMeadow = false;
   /** Quien juega está en la Pradera, al sur del arroyo. */
   get onMeadow() { return this.place === "camp" && !!this.level.meadow && inMeadow(this.player.z); }
-  /** Cada zona, su música. */
-  private nook: FolkTheme | null = null;
-  /** Folclor pop en los rincones con nombre, solo con todo en calma. */
-  private nookTheme(): FolkTheme | null {
-    const open = this.place === "camp" || this.place === "site" && !!this.level.outside;
-    const quiet = open && !this.scenarioWaveActive && !this.level.wing;
-    return (this.nook = quiet ? nookAt(this.scenarioId!, this.place === "camp" ? [...LANDMARKS, ...MEADOW_MARKS] : this.siteDef?.out?.marks ?? [], this.player, this.nook) : null);
-  }
-  private zoneTheme(): MusicTheme {
-    if (this.demo || this.tutorial) return "main";
-    if (this.scenarioId) { const nook = this.nookTheme(); if (nook) return nook; }
-    if (!this.scenarioId) return ({ classic: "main", corporate: "corporate", executive: "executive" } as const)[eraOf(this.floor)];
-    const place = this.place === "tent" ? this.tentFrom : this.place;
-    if (place === "ancient") return "ancient";
-    if (place === "site") return this.scenarioId === "forest" ? "road" : this.scenarioId;
-    // El prado del oeste también es pradera. Se sale con margen, para que la música no baile en el borde.
-    const { x, z } = this.player;
-    const edge = this.inMeadow ? 4 : 0;
-    this.inMeadow = this.place === "camp" && !this.scenarioWaveActive && (z > MEADOW_Z - edge || x < -33 + edge && z > -6 - edge && z < 31 + edge);
-    return this.inMeadow ? "meadow" : "forest";
-  }
+  /** Cada lugar, su música. */
+  readonly tunes = new Tunes(this);
+  readonly air = new WildAir(this);
+  readonly triumph = new Triumph(this);
+  readonly auto = new OneTouch(this);
 
   ladder: { game: Arcade; steps: Ladder } | null = null;
   ladderHud(game: Arcade) {
@@ -1606,7 +1590,7 @@ export class GameEngine {
   startIntro() {
     const npc = this.introHost();
     if (!npc || !this.introDef || !this.scenarioId) return;
-    markZone(this.scenarioId);
+    this.triumph.discover(this.scenarioId);
     this.intro = { npc, step: 0, from: { x: npc.x, z: npc.z } };
     const at = this.nav?.nearestFree(this.player.x + 1.2, this.player.z + 0.5);
     if (at) { npc.x = at.x; npc.z = at.z; }
@@ -1631,7 +1615,9 @@ export class GameEngine {
   }
 
   /** Inicia un escenario de supervivencia (no se guarda la partida). */
-  startScenario(id: ScenarioId) {
+  startScenario(id: ScenarioId, doom = false) {
+    this.reserve.setDoom(doom);
+    this.triumph.clear();
     audio.init();
     this.mate = null;
     this.ancientSeen = false;
@@ -1657,6 +1643,7 @@ export class GameEngine {
     this.world.buildLevel(0, false, generateScenarioLevel(id), false, id, siteOf(id) ? "site" : "camp");
     this.flight = new Flight(id === "gasolinera" || id === "cocina" || id === "servidores" || id === "fundidora" || id === "centro" || id === "laboratorio" || id === "playa" || id === "represa" || id === "reserva" ? id : "forest");
     this.report.emitHud();
+    if (doom) { this.reserve.beginDoom(); return; }
     void this.saves.loadScenarioProgress(id);
     this.shops.jot({ kind: "zone", id });
   }
@@ -1809,7 +1796,7 @@ export class GameEngine {
     this.spraying = false;
     audio.sfx("gameover");
     buzz([80, 40, 120]);
-    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.coach.advice() });
+    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.coach.advice(), coins });
     this.report.emitHud();
   }
 
@@ -1894,7 +1881,7 @@ export class GameEngine {
 
     const running = this.phase === "playing" && !this.paused && !this.veil.busy && !this.veil.waiting;
     standAt(this.player.x, this.player.z);
-    audio.setTheme(this.zoneTheme());
+    this.tunes.update(now);
     this.gyro?.step(dt, running && !this.talk.inDialogue && this.gyroLook);
     if (this.arcade) {
       if (running) this.games.updateArcade(dt);
@@ -2003,6 +1990,8 @@ export class GameEngine {
     if (this.gameOverSent || this.phase !== "playing") return;
     this.motion.updateMovement(dt);
     const wasNearHeat = this.nearHeat;
+    this.auto.update(dt);
+    this.triumph.update(dt);
     this.firefight.updateCombat(dt);
     this.people.updateNpcs(dt);
     this.motion.keepApart(dt);
@@ -2433,7 +2422,7 @@ export class GameEngine {
   animateWild(t: number, dt: number, running: boolean) {
     if (this.giants) {
       const giantsView = this.camera3d.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
-      this.giants.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.camera3d.lens && giantsView === this.cameraDir, this.talk.talkFocus > 0.3 || !!this.guide?.awe);
+      this.giants.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.camera3d.lens && giantsView === this.cameraDir, this.talk.talkFocus > 0.3 || !!this.guide?.awe, this.camera3d.watched());
     }
     const { wild, meadow } = this.level;
     if (!wild && !meadow) return;

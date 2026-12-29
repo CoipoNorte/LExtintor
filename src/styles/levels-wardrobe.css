@@ -1,15 +1,12 @@
 /* --- niveles --- */
-.mode-card {
-  display: flex; width: 100%; align-items: center; gap: 14px; padding: 14px; border-radius: 24px; background: #fffaf0; text-align: left;
+.place-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 30%), 1fr)); gap: 10px; }
+.place-card {
+  display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 124px; padding: 14px 8px 11px; border-radius: 24px; background: #fffaf0; text-align: center;
   box-shadow: var(--shade); cursor: pointer; transition: transform 110ms, box-shadow 110ms;
 }
-.mode-icon { display: grid; place-items: center; width: 60px; height: 60px; flex: none; border-radius: 20px; }
-.mode-card b { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.1; }
-.mode-card small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--color-ink-soft); }
-.mode-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.mode-tags i { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: rgba(58, 44, 33, 0.09); font-size: 12px; font-style: normal; font-weight: 700; }
-.mode-tags .is-prize { background: #fbe2ae; }
-.mode-tags .is-won { background: #cfe5c4; }
+.place-card > span { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 4px; border-radius: 20px; }
+.place-card b { font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1.1; }
+.place-card small { font-size: 13px; line-height: 1.2; color: var(--color-ink-soft); }
 
 /* --- vestuario --- */
 .reward i { font-size: 14px; font-style: normal; font-weight: 700; color: var(--color-fire-deep); }

@@ -130,6 +130,7 @@ export class WorldBuilder extends System {
     this.g.promptSpot = null;
     this.g.climbY = 0;
     this.g.light.setHorizon(false);
+    this.g.air.clear();
     this.g.seeThrough?.dispose();
     this.g.seeThrough = null;
     this.g.ceiling?.dispose();
@@ -421,6 +422,7 @@ export class WorldBuilder extends System {
     }
     if (!this.g.swaps) this.buildExtinguisherStations();
     this.mergeStaticLevel();
+    this.g.air.build();
     if (feast) {
       this.g.party = new ForestParty(b, this.g.levelGroup, feast);
       if (this.g.proofs.stage === 1) this.g.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");

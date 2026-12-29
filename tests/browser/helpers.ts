@@ -68,7 +68,7 @@ export async function skipScene(page: Page) {
 export async function startRun(page: Page) {
   await openMenu(page);
   await button(page, "Iniciar turno").click();
-  await button(page, /^Turno (nuevo|del)/).click();
+  await button(page, /^Edificio X/).click();
   await skipScene(page);
   await expect(pauseButton(page)).toBeVisible();
   await expect.poll(async () => !!await savedRun(page)).toBe(true);

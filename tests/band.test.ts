@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { BAND_SONGS, chartOf, DRUMS } from "../src/game/audio/bandSongs";
 import { drumHit } from "../src/game/audio/drums";
-import { PROGRAMS } from "../src/game/audio/music";
 import { nearest, RECORDED, trim, type Recorded } from "../src/game/audio/samples";
 
 it("cada grabación que se pide está en la carpeta", () => {
@@ -45,10 +44,6 @@ it("los compases cuadran y los tiempos fuertes van con el acorde", async () => {
     }
     expect(good / all, id).toBeGreaterThanOrEqual(0.75);
   }
-});
-it("todo lugar tiene programa, y hay variedad", () => {
-  for (const { list } of Object.values(PROGRAMS)) for (const id of list) if (id !== "*") expect(BAND_SONGS).toContain(id);
-  expect(new Set(Object.values(PROGRAMS).flatMap((p) => p.list)).size).toBeGreaterThan(18);
 });
 it("la percusión no satura y se apaga; el recorte iguala volúmenes", () => {
   for (const name of DRUMS) { const w = drumHit(name, 32000); expect(Math.max(...w)).toBeLessThanOrEqual(1); expect(Math.abs(w.at(-1)!)).toBeLessThan(0.01); }

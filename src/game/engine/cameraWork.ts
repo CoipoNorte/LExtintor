@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Sight } from "../render/seeThrough";
 import type { ViewMode } from "../render/viewCam";
 import { northEdge, southEdge } from "../world/level";
 import { clamp } from "./constants";
@@ -39,11 +40,20 @@ export class CameraWork extends System {
     if (this.g.ceiling) this.g.ceiling.group.visible = this.chasing || !!this.g.photos.snap;
     this.g.world.turnSigns();
     this.syncAxes();
-    const from = { x: this.g.player.x, y: this.g.playerHeight, z: this.g.player.z };
-    const { eye } = this.g.viewCam;
-    const sight = this.chasing ? this.g.tmpV2.set(eye.position.x - from.x, eye.position.y - from.y - 0.8, eye.position.z - from.z) : this.g.tmpV2.copy(this.g.viewDir).multiplyScalar(40);
-    const reach = Math.max(0.01, sight.length());
-    this.g.seeThrough?.update(dt, from, sight.divideScalar(reach), reach, !this.g.demo && (this.chasing ? this.g.viewCam.mode !== "first" : !this.lens), this.g.camp?.spy ?? null);
+    const { eye } = this.g.viewCam, { chasing } = this;
+    const sightOf = (x: number, y: number, z: number): Sight => {
+      const to = chasing ? new THREE.Vector3(eye.position.x - x, eye.position.y - y - 0.8, eye.position.z - z) : this.g.viewDir.clone().multiplyScalar(40), reach = Math.max(0.01, to.length());
+      return { from: { x, y, z }, dir: to.divideScalar(reach), reach };
+    };
+    const me = sightOf(this.g.player.x, this.g.playerHeight, this.g.player.z);
+    this.g.seeThrough?.update(dt, me.from, me.dir, me.reach, !this.g.demo && (chasing ? this.g.viewCam.mode !== "first" : !this.lens), this.g.camp?.spy ?? null, this.watched().map((p) => sightOf(p.x, p.y ?? 0, p.z)));
+  }
+
+  /** Lo que la cámara enfoca ahora: quien habla o lo señalado. Nada debe ponerse delante. */
+  private focus: { x: number; z: number } | null = null;
+  watched(): Array<{ x: number; y?: number; z: number }> {
+    const { speakingActor } = this.g.talk, seen = speakingActor ?? this.focus;
+    return seen && Math.hypot(seen.x - this.g.player.x, seen.z - this.g.player.z) > 0.05 ? [seen] : speakingActor || this.focus ? [this.g.player] : [];
   }
 
   updateCamera(dt: number, snap = false) {
@@ -102,6 +112,7 @@ export class CameraWork extends System {
       const awe = this.g.guide?.awe;
       if (this.g.signLook && !this.g.talk.scenarioDialogue) this.g.signLook = null;
       const scene = this.g.signLook ?? this.g.camp?.focus ?? this.g.quests.focus ?? this.g.larder.focus ?? this.g.cares.care?.focus ?? (this.g.seats.meal && !this.g.seats.meal.quick ? { x: this.g.player.x, z: this.g.player.z } : null) ?? (awe ? this.g.sighting ? { x: this.g.sighting.at.x * 0.72 + this.g.player.x * 0.28, z: this.g.sighting.at.z * 0.72 + this.g.player.z * 0.28 } : { x: (this.g.player.x + awe.subject.x) / 2, z: (this.g.player.z + awe.subject.z) / 2 } : null);
+      this.focus = scene ?? null;
       const goalX = actor ? this.g.talk.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.g.talk.talkPoint.z : scene?.z ?? tz;
       this.g.cameraTarget.x += (goalX - this.g.cameraTarget.x) * k;

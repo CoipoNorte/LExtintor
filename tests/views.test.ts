@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { mergeSolid } from "../src/game/render/mergeSolid";
-import { covers, GHOST_ALPHA, SeeThrough, spied, spyRays } from "../src/game/render/seeThrough";
+import { CLEAR_ALPHA, covers, GHOST_ALPHA, SeeThrough, spied, spyRays } from "../src/game/render/seeThrough";
 import { signAlpha, ViewCam } from "../src/game/render/viewCam";
 
 const ISO = new THREE.Vector3(1.18, 1.62, 1.18).normalize();
@@ -42,6 +42,19 @@ describe("ver a través de lo que tapa", () => {
     expect(group.children).toHaveLength(0);
     expect([...merged.index!.array]).toEqual(before);
   });
+});
+
+it("al hablar, tampoco se tapa a quien habla; al terminar todo vuelve", () => {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(2, 3, 0.2), new THREE.MeshLambertMaterial({ color: "#884422" })); wall.position.set(0, 1.5, 0); wall.updateMatrixWorld();
+  const merged = mergeSolid([wall])!, group = new THREE.Group(), see = new SeeThrough(group, false);
+  see.add(merged, 0, 36, [new THREE.Box3().setFromObject(wall)]);
+  const me = { x: 8, y: 0, z: 8 }, other = { from: { x: -0.6, y: 0, z: -0.6 }, dir: ISO, reach: 40 };
+  for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true);
+  expect(group.children).toHaveLength(0);
+  for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true, null, [other]);
+  expect((group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>).material.opacity).toBeCloseTo(CLEAR_ALPHA, 1);
+  for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true);
+  expect(group.children).toHaveLength(0);
 });
 
 describe("vistas", () => {

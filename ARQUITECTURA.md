@@ -80,6 +80,9 @@ export class Course extends System {
 | `photos` | `photoMode.ts` | Cámara Polaroid, poses y álbum. |
 | `people` | `townsfolk.ts` | Vecinos: aparecen, pasean, trabajan y conversan entre ellos. |
 | `tower` | `towerLife.ts` | Vida del Edificio X en calma, con Buu y Nimbo. |
+| `tunes` | `tunes.ts` | Avisa a la música de dónde se está. |
+| `auto` | `oneTouch.ts` | Modo Tocar: un toque busca el extintor, apaga o usa. |
+| `air` | `wildAir.ts` | Aves de paso, techo de copas y voces de la Reserva. |
 | `prompts` | `interactions.ts` | Qué se puede hacer aquí y el botón de acción. |
 | `motion` | `heroMotion.ts` | El cuerpo de quien juega: andar, saltar, trepar y animarse. |
 | `controls` | `inputControls.ts` | Teclado, mando y pantalla convertidos en intención. |

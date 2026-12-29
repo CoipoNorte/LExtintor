@@ -21,7 +21,7 @@ export const HABITATS: Record<FaunaPlace, FaunaId[]> = {
   cocina: ["culpeo", "zorrillo", "lechuza"],
   servidores: ["condor", "andino", "chinchilla", "puma"],
   fundidora: ["lobo", "elefante", "pinguino", "chungungo"],
-  centro: ["queltehue", "loica", "tiuque"], laboratorio: ["choroy", "picaflor", "lagartija"], playa: ["pelicano", "pilpilen", "jaiba"], represa: ["guanaco", "vizcacha", "flamenco", "garza"], reserva: ["pudu", "monito", "condor", "puma"],
+  centro: ["queltehue", "loica", "tiuque"], laboratorio: ["choroy", "picaflor", "lagartija"], playa: ["pelicano", "pilpilen", "jaiba"], represa: ["guanaco", "vizcacha", "flamenco", "garza"], reserva: ["pudu", "monito", "condor", "puma", "carpintero", "darwin", "guina", "huemul", "picaflor", "chilla", "rana", "huillin", "choroy", "lechuza"],
 };
 const PLACE_NAMES: Record<FaunaPlace, string> = {
   camp: "el Forestal", meadow: "la Pradera del Forestal", ancient: "el bosque antiguo", gasolinera: "los alrededores de la Gasolinera",

@@ -90,7 +90,24 @@ function Tile({ icon, label, note, onClick, tone }: { icon: ReactNode; label: st
   );
 }
 
-/** Elección de modo. Cada tarjeta dice qué te espera y qué se gana. */
+type Icon = (props: { className?: string }) => ReactNode;
+/** Los lugares, con lo justo: dibujo, nombre y una idea de qué hay. */
+const PLACES: ReadonlyArray<{ id: ScenarioId; name: string; idea: string; icon: Icon; tone: string; found?: boolean }> = [
+  { id: "forest", name: "Forestal", idea: "Bosque y campamento", icon: TreeIcon, tone: "#bcd9a4" },
+  { id: "centro", name: "Centro", idea: "La gran ciudad", icon: BuildingIcon, tone: "#e9c0b0" },
+  { id: "gasolinera", name: "Gasolinera", idea: "Pueblo y arroyo", icon: PumpIcon, tone: "#f3b9a2" },
+  { id: "cocina", name: "Restaurante", idea: "Fogones y mercado", icon: PanIcon, tone: "#f2d58a" },
+  { id: "servidores", name: "Centro de datos", idea: "Antenas y embalse", icon: ServerIcon, tone: "#b9cdea" },
+  { id: "fundidora", name: "Fundidora", idea: "Metal y campanario", icon: AnvilIcon, tone: "#f0b48a" },
+  { id: "laboratorio", name: "Laboratorio", idea: "Cuarenta conejos", icon: FlaskIcon, tone: "#cdbff0" },
+  { id: "playa", name: "Playa", idea: "Mar y pozas", icon: TreeIcon, tone: "#a9dfe4", found: true },
+  { id: "represa", name: "Represa", idea: "Río arriba", icon: TreeIcon, tone: "#c4d8a8", found: true },
+  { id: "reserva", name: "Reserva", idea: "Mil años de bosque", icon: TreeIcon, tone: "#b6cf9c", found: true },
+];
+const LAST = "patitas:ultimo-lugar";
+const lastPlace = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
+
+/** ¿A dónde vamos? Primero, seguir donde quedó; después, un dibujo por lugar. */
 export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial, onScenario }: {
   savedRun: RunSave | null;
   onClose: () => void;
@@ -103,75 +120,41 @@ export function LevelsModal({ savedRun, onClose, onContinue, onStart, onTutorial
     onClose();
     action();
   };
-  const record = (id: ScenarioId) => {
-    const best = loadScenarioRecord(id)?.score;
-    return best === undefined ? "Explorar" : `Récord ${formatScore(best)}`;
-  };
+  const visit = (id: ScenarioId) => go(() => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onScenario(id); });
+  const open = PLACES.filter((p) => !p.found || zoneSeen(p.id)), last = open.find((p) => p.id === lastPlace());
   return (
     <Modal label="Elegir nivel" wide>
       <MenuHeader icon={PlayIcon} title="¿A dónde vamos?" onClose={onClose} />
-      <div className="mode-list mt-4">
+      <div className="mt-4 space-y-3">
         {savedRun && (
           <MenuAction
             variant="primary"
             title="Continuar turno"
-            subtitle={`Piso ${String(savedRun.floor).padStart(2, "0")} · ${formatScore(savedRun.score)} pts`}
+            subtitle={`Edificio X, piso ${String(savedRun.floor).padStart(2, "0")} · ${formatScore(savedRun.score)} pts`}
             icon={PlayIcon}
             onClick={go(onContinue)}
           />
         )}
-        <Mode icon={<StairsIcon className="h-7 w-7" />} tone="#f9c9a4" title={savedRun ? "Turno nuevo en el Edificio X" : "Turno del Edificio X"}
-          body="Hay fuego dentro: piso a piso, hasta la azotea." tag="Emergencia" onClick={go(onStart)} />
-        <Mode icon={<BuildingIcon className="h-7 w-7" />} tone="#e9c0b0" title="Centro"
-          body="La ciudad entera: hospital, colegio, cine, dos compañías y tiendas donde entrar."
-          tag={record("centro")} onClick={go(() => onScenario("centro"))} />
-        <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#bcd9a4" title="Forestal"
-          body="Oleadas de focos, un zorro con experiencia y una casona que visitar."
-          tag={record("forest")} onClick={go(() => onScenario("forest"))} />
-        <Mode icon={<PumpIcon className="h-7 w-7" />} tone="#f3b9a2" title="Gasolinera"
-          body="Surtidores, un pueblo con encargos y un arroyo que cuidar."
-          tag={record("gasolinera")} onClick={go(() => onScenario("gasolinera"))} />
-        <Mode icon={<PanIcon className="h-7 w-7" />} tone="#f2d58a" title="Restaurante"
-          body="Fogones, un mercado con vecinos, huertas y un río que cuidar."
-          tag={record("cocina")} onClick={go(() => onScenario("cocina"))} />
-        <Mode icon={<ServerIcon className="h-7 w-7" />} tone="#b9cdea" title="Centro de datos"
-          body="Mil servidores, una colonia con antenas, un embalse y un observatorio."
-          tag={record("servidores")} onClick={go(() => onScenario("servidores"))} />
-        <Mode icon={<AnvilIcon className="h-7 w-7" />} tone="#f0b48a" title="Fundidora"
-          body="Metal en llamas, un barrio con campanario y un río que era azul."
-          tag={record("fundidora")} onClick={go(() => onScenario("fundidora"))} />
-        <Mode icon={<FlaskIcon className="h-7 w-7" />} tone="#cdbff0" title="Laboratorio"
-          body="Nube Oscura por dentro: cuarenta conejos, un museo de errores y un cerro que replantar."
-          tag={record("laboratorio")} onClick={go(() => onScenario("laboratorio"))} />
-        {zoneSeen("reserva") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#b6cf9c" title="Reserva"
-          body="Araucarias de mil años y un desafío: que nunca ardan nueve focos a la vez."
-          tag={record("reserva")} onClick={go(() => onScenario("reserva"))} />}
-        {zoneSeen("represa") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#c4d8a8" title="Represa"
-          body="Sube el río: prado, molinos de viento, una presa y su lago. Se llega en bus."
-          tag={record("represa")} onClick={go(() => onScenario("represa"))} />}
-        {zoneSeen("playa") && <Mode icon={<TreeIcon className="h-7 w-7" />} tone="#a9dfe4" title="Playa"
-          body="Mar, pozas, vóley y una excavación. Se llega en bus desde la ciudad."
-          tag={record("playa")} onClick={go(() => onScenario("playa"))} />}
-        <Mode icon={<ExtinguisherIcon className="h-7 w-7" />} tone="#b9d3e2" title="Tipos de Extintores"
-          body="El Profesor Mara te enseña qué extintor va con cada fuego." tag="Tutorial" onClick={go(onTutorial)} />
+        {last && <MenuAction variant={savedRun ? "secondary" : "primary"} icon={last.icon} title={`Volver a: ${last.name}`} onClick={visit(last.id)} />}
+        <div className="place-grid">
+          {open.map(({ id, name, idea, icon, tone }) => {
+            const best = loadScenarioRecord(id)?.score;
+            return <Place key={id} icon={icon} tone={tone} name={name} idea={best === undefined ? idea : `Récord ${formatScore(best)}`} onClick={visit(id)} />;
+          })}
+          <Place icon={StairsIcon} tone="#f9c9a4" name={savedRun ? "Edificio X, de nuevo" : "Edificio X"} idea="Piso a piso, con fuego" onClick={go(onStart)} />
+          <Place icon={ExtinguisherIcon} tone="#b9d3e2" name="Aprender" idea="Qué extintor va con cada fuego" onClick={go(onTutorial)} />
+        </div>
       </div>
     </Modal>
   );
 }
 
-function Mode({ icon, tone, title, body, tag, onClick }: {
-  icon: ReactNode; tone: string; title: string; body: string; tag: string; onClick: () => void;
-}) {
+function Place({ icon: Drawing, tone, name, idea, onClick }: { icon: Icon; tone: string; name: string; idea: string; onClick: () => void }) {
   return (
-    <button type="button" className="mode-card" onClick={onClick}>
-      <span className="mode-icon" style={{ background: tone }}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <b>{title}</b>
-        <small>{body}</small>
-        <span className="mode-tags">
-          <i>{tag}</i>
-        </span>
-      </span>
+    <button type="button" className="place-card" onClick={onClick}>
+      <span style={{ background: tone }}><Drawing className="h-8 w-8" /></span>
+      <b>{name}</b>
+      <small>{idea}</small>
     </button>
   );
 }

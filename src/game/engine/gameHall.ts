@@ -117,6 +117,7 @@ export class GameHall extends System {
       travel: (station) => { if (station !== this.g.scenarioId) this.g.course.lessonDone("metro"); this.g.trips.metroOut(station); },
       shot: (scene, camera, half, species) => this.g.callbacks.onPhoto({ shot: this.g.photos.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       zone: this.g.scenarioId ?? undefined,
+      shut: STATIONS.filter((s) => !isOpen(s.id)).map((s) => s.id),
       flora: this.g.who !== "flora" && this.g.npcs.some((n) => n.id === "flora" && Math.hypot(n.x - this.g.player.x, n.z - this.g.player.z) < 9),
       crowd: id === "piano" ? this.g.npcs.filter((n) => n.name && n.rig.look && Math.hypot(n.x - this.g.player.x, n.z - this.g.player.z) < 16).sort((a, b) => Math.hypot(a.x - this.g.player.x, a.z - this.g.player.z) - Math.hypot(b.x - this.g.player.x, b.z - this.g.player.z)).slice(0, 4).map((n) => ({ name: n.name, look: n.rig.look })) : undefined,
       music: { key: (midi, seconds, loud, pan) => audio.pianoNote(midi, seconds, loud, pan), sing: (midi, seconds, who, loud) => audio.singNote(midi, seconds, who, loud), hush: (on) => audio.hush(on), warm: (midis) => audio.pianoWarm(midis) },

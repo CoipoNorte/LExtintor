@@ -7,6 +7,7 @@ import type { SpawnPoint } from "../src/game/world/level";
 import { Blaze, BLAZE, Brigade, pace, type BlazeHost } from "../src/game/sites/reserveBlaze";
 import { CLOSED, REGROW, seasonAt } from "../src/game/sites/reserveState";
 import { generateReserve, GIANTS, TINDER } from "../src/game/sites/reserveWorld";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { getScenario } from "../src/game/world/scenarios";
 
 const spawns = TINDER.map(([x, z], i): SpawnPoint => ({ x, y: 0.5, z, room: 0, roomName: "", objectName: "", furnitureId: `s${i}`, fireType: "A" }));
@@ -50,6 +51,11 @@ describe("un lugar sagrado", () => {
     expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k) && k !== "vibe")).toEqual([]);
     // Lo propio de la zona, aquí, es solo piedra y madera.
     expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^((Puma|Pudú|Cóndor) de madera|Mojón de piedras|Tronco milenario)$/.test(l))).toEqual([]);
+  });
+  it("tampoco se cuela nada al montar el mapa completo: ni fachadas ni puertas", () => {
+    const whole = generateScenarioLevel("reserva");
+    expect(whole.doors ?? []).toEqual([]);
+    expect(whole.furniture.filter((f) => ["storefront", "cityblock", "home", "house", "shop", "booth", "xtower", "streetpiano", "stall"].includes(f.kind))).toEqual([]);
   });
   it("el bosque es cerrado: desde cualquier sendero hay árboles grandes por todos lados", () => {
     const trees = level.furniture.filter((f) => f.kind === "araucaria" || f.kind === "bigpine" || f.kind === "oak" || f.kind === "tree" || f.kind === "pine");

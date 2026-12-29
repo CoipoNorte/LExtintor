@@ -64,7 +64,7 @@ export const GAZED: Partial<Record<ArcadeId, readonly [number, number]>> = { vis
 export const ARCADE_NAMES: Record<ArcadeId, string> = {
   ...(Object.fromEntries(Object.entries(FLAT).map(([id, game]) => [id, game.name])) as Record<FlatId, string>),
   metro: "Metro", hide: "Escondidas",
-  dive: "Bosque de huiros", kayak: "Travesía en kayak", crossing: "Cruce a nado", olympic: "Cien metros olímpicos",
+  dive: "Bosque de huiros", kayak: "Travesía en kayak", crossing: "Cruce a nado", olympic: "Cien metros en piscina",
   vista: "Desde la ventana",
   dress: "Vístete para el calor", cast: "Colada perfecta", crane: "Grúa puente", powder: "Manto de polvo",
   stream: "Arroyo limpio", sort: "Cada cosa a su cubo", stars: "El cielo de Cometa", wires: "Cables en orden", breakers: "Corta la fila correcta", air: "Aire frío", thermal: "Cámara térmica",

@@ -167,6 +167,7 @@ export interface ScenarioHud {
 export type PromptKind = "rescue" | "debris" | "stairs" | "cheese" | "talk" | "exit" | "door" | "camp" | "office" | "quest";
 
 export interface HudState {
+  triumph: TriumphHud | null;
   floor: number;
   score: number;
   activeFires: number;
@@ -290,6 +291,9 @@ export interface FloorClearInfo {
   extinguished: number;
 }
 
+/** Algo que celebrar: misión entregada, encargo cumplido o lugar descubierto. */
+export interface TriumphHud { key: number; title: string; who?: string; say?: string; coins?: number; points?: number; places?: string[]; extra?: string[] }
+
 export interface GameOverInfo {
   score: number;
   floor: number;
@@ -297,6 +301,11 @@ export interface GameOverInfo {
   cause: string;
   /** Qué probar la próxima vez. */
   advice?: string;
+  /** Monedas ganadas con el puntaje. */
+  coins?: number;
+  /** «Reserva en apuros»: a cuántos se puso a salvo. */
+  arcade?: "apuros";
+  saved?: number;
   /** Presente solo en una partida de supervivencia. */
   scenario?: {
     id: ScenarioId;

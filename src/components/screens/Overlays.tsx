@@ -210,11 +210,8 @@ export function PauseOverlay({
           <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />
           {onBag && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
           {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}
-          <NavCard title="Récords" note="Tus marcas" icon={TrophyIcon} tone="#e3c14e" onClick={onRecords} />
           <NavCard title="Ajustes" note="A tu gusto" icon={GearIcon} tone="#9fc2b5" onClick={onSettings} />
-          <NavCard title="Ayuda" note="Dudas y fuegos" icon={HelpIcon} tone="#b9c9e6" onClick={onHelp} />
         </div>
-        <MenuAction title={hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"} icon={RestartIcon} onClick={onRestart} disabled={leaving} />
         <MenuAction
           icon={HomeIcon}
           title={unsaved ? "Salir al menú de niveles" : leaving ? "Guardando..." : "Guardar y salir"}
@@ -222,6 +219,11 @@ export function PauseOverlay({
           onClick={unsaved ? onExitWithoutSaving : onMenu}
           disabled={leaving}
         />
+        <div className="nav-more">
+          <button type="button" onClick={onHelp}><HelpIcon className="h-4 w-4" />Ayuda</button>
+          <button type="button" onClick={onRecords}><TrophyIcon className="h-4 w-4" />Récords</button>
+          <button type="button" onClick={onRestart} disabled={leaving}><RestartIcon className="h-4 w-4" />{hud.tutorial ? "Reiniciar tutorial" : "Reiniciar turno"}</button>
+        </div>
       </div>
       {!unsaved && (
         <div className="mt-4">

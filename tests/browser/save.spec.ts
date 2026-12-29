@@ -33,7 +33,7 @@ test("un turno nuevo pide confirmación antes de reemplazar el guardado", async 
   await saveAndExit(page);
   const askNew = async () => {
     await button(page, "Continuar turno").click();
-    await button(page, /^Turno nuevo/).click();
+    await button(page, /^Edificio X/).click();
   };
   await askNew();
   await button(page, "Conservar turno").click();

@@ -174,6 +174,7 @@ export class HudReport extends System {
       promptCamp: this.g.promptSpot?.kind ?? null,
       promptLabel: this.g.promptLabel,
       promptAlt: this.g.prompts.promptAlt,
+      triumph: this.g.triumph.now,
       flight: this.g.flight?.kind ?? null,
       ending: this.g.flight instanceof Ending ? this.g.flight.hud : null,
       promptAt: this.g.promptTarget,

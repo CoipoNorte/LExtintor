@@ -3,7 +3,7 @@ import type { Band, ZoneScore } from "./zoneMusic";
 /**
  * Folclor con pintura fresca: ritmos de Chile y los Andes tocados con charango,
  * guitarra, quena y acordeón, sobre bajo sintetizado y palmas de disco pop.
- * Son piezas propias. Suenan en rincones concretos de cada mapa (ver `NOOKS`).
+ * Son piezas propias. Dónde suenan lo dice `musicPlan.ts`.
  */
 type Chord = readonly [root: number, ...notes: number[]];
 type Note = readonly [at: number, midi: number, length: number];
@@ -120,26 +120,3 @@ const carnaval = folk({
 });
 export const FOLK_SCORES = { quebrada, cueca, tonada, vals, carnaval };
 export type FolkTheme = keyof typeof FOLK_SCORES;
-
-/** Dónde suena cada una: el lugar con nombre del mapa y su alcance en metros. */
-export const NOOKS: Record<string, ReadonlyArray<readonly [place: string, radius: number, theme: FolkTheme]>> = {
-  forest: [["Viñedo", 11, "tonada"], ["Laguna", 12, "quebrada"]],
-  centro: [["Plaza de los Juegos", 11, "cueca"], ["Plaza de la Lectura", 11, "tonada"], ["Parque del Canal", 9, "carnaval"]],
-  gasolinera: [["Villa Retén", 12, "cueca"], ["Loma del Viento", 11, "quebrada"]],
-  cocina: [["Mercado", 11, "cueca"], ["La Caleta", 11, "vals"], ["Monte de las Castañas", 11, "tonada"]],
-  laboratorio: [["Gran Madriguera", 11, "carnaval"], ["Laguna Clara", 10, "tonada"]],
-  servidores: [["Colonia Antena", 12, "carnaval"], ["Observatorio", 11, "quebrada"]],
-  fundidora: [["Barrio Yunque", 12, "cueca"], ["Lomas de Cobre", 12, "quebrada"]],
-  represa: [["Prado Nuevo", 14, "carnaval"], ["Orilla de las Taguas", 12, "tonada"], ["Refugio", 12, "quebrada"], ["Parque Eólico", 11, "quebrada"]],
-  reserva: [["Los Mil Años", 13, "quebrada"], ["Claro de los Piñones", 11, "tonada"], ["Laguna Espejo", 11, "carnaval"]],
-  playa: [["Caleta", 11, "vals"], ["Dunas", 11, "tonada"]],
-};
-type Place = { name: string; x: number; z: number };
-/** Tema del rincón en que se está, o null. Se sale con margen: la música no baila en el borde. */
-export function nookAt(zone: string, places: ReadonlyArray<Place>, at: { x: number; z: number }, now: FolkTheme | null): FolkTheme | null {
-  for (const [name, radius, theme] of NOOKS[zone] ?? []) {
-    const spot = places.find((p) => p.name === name);
-    if (spot && Math.hypot(spot.x - at.x, spot.z - at.z) < radius + (now === theme ? 4 : 0)) return theme;
-  }
-  return null;
-}

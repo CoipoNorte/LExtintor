@@ -312,8 +312,8 @@ export default function App() {
         const seen = countBuu();
         const prize = buuPrize(seen, loadUnlockedHeroes());
         if (prize) unlockHero(prize);
-        addToast(prize === "buu" ? "Buu quiere venir contigo." : prize === "buu-plumas" ? "Buu se quitó la sábana. Eso es confianza." : prize ? "Buu estrena una corona de flores."
-          : seen < BUU_GOAL ? `Buu atravesó el muro… (${seen} de ${BUU_GOAL})` : "Buu atravesó el muro. Le gusta conversar contigo.", "good");
+        addToast(prize === "buu" ? "Sabanita quiere venir contigo." : prize === "buu-plumas" ? "Sabanita se quitó la sábana. Eso es confianza." : prize ? "Sabanita estrena una corona de flores."
+          : seen < BUU_GOAL ? `Sabanita atravesó el muro… (${seen} de ${BUU_GOAL})` : "Sabanita atravesó el muro. Le gusta conversar contigo.", "good");
       },
       onTutorialFall: () => {
         engineRef.current?.toMenu();

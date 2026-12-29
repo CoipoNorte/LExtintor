@@ -10,6 +10,9 @@ import { COIN_HOW, rand } from "./constants";
 import type { GameNpc } from "./types";
 import { System } from "./system";
 
+/** Puntos por misión entregada. */
+const MISSION_POINTS = 60;
+
 /** Misiones de la brigada, mejoras de equipo y expediciones. */
 export class Missions extends System {
   // ------------------------------------------------------------ la brigada
@@ -107,10 +110,10 @@ export class Missions extends System {
       const suit = findSuit(paid.suit ?? null), prize = findDecor(paid.prize ?? "");
       if (suit && !wardrobe.owned.has(suit.id)) { wardrobe.gain(suit.id); this.g.redress(); }
       if (prize) home.gain(prize.id);
-      npc.habit?.play("dance"); audio.sfx("clear"); this.g.cheer = Math.max(this.g.cheer, 1.4);
-      this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, paid.prize ? 60 : 30);
-      this.g.callbacks.onToast([`+${coinsText(paid.coins)}`, suit && `Traje nuevo: ${suit.label}`, prize && `${prize.label}, en tu caja de mudanza`].filter(Boolean).join(" · "), "good");
-      this.openBrigade(npc, paid.done);
+      npc.habit?.play("dance");
+      this.g.scenarioPoints += MISSION_POINTS; this.g.score += MISSION_POINTS; this.g.saves.saveScenarioProgress();
+      this.g.talk.closeScenarioDialogue();
+      this.g.triumph.win({ title: `¡Misión cumplida! ${paid.title}`, who: npc.name, say: paid.done, coins: paid.coins, points: MISSION_POINTS, extra: [suit && `Traje: ${suit.label}`, prize && `Para tu casa: ${prize.label}`].filter((x): x is string => !!x) });
     } else if (action === "gear") gear(`Sirve en todas las zonas. Llevas ${coinsText(this.g.coins.left)}.`);
     else if (action === "up" && arg && arg in GEAR) {
       const g = arg as GearId, price = brigade.price(g);

@@ -35,12 +35,13 @@ export class Shops extends System {
   hostHere(): TokenId | null { return this.g.siteDef?.folk && this.g.level.wing ? this.g.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
   /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
   jot(event: JobEvent) {
-    for (const text of estates.note({ zone: this.g.scenarioId, ...event })) this.g.callbacks.onToast(text, "good");
-    for (const { text, coins } of agenda.note({ zone: this.g.scenarioId, ...event })) {
+    const zone = this.g.reserve.doom ? null : this.g.scenarioId;
+    for (const text of estates.note({ zone, ...event })) this.g.callbacks.onToast(text, "good");
+    for (const { text, coins } of agenda.note({ zone, ...event })) {
       this.g.coins.add(coins);
-      this.g.callbacks.onToast(`Agenda: ${text}. +${coinsText(coins)}.`, "good");
-      audio.sfx("clear", 0.6);
+      this.g.triumph.win({ title: "¡Encargo del día cumplido!", say: `${text}.`, coins });
     }
+    this.g.triumph.look();
   }
   payRound(game: string, value: number) {
     const { medal, token, count } = this.g.purse.award(game, value, this.host);

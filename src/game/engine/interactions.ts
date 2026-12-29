@@ -186,7 +186,7 @@ export class Interactions extends System {
         const turned = Math.abs(Math.sin(item.rot)) > 0.7;
         const far = Math.hypot(Math.max(0, Math.abs(player.x - item.x) - (turned ? item.d : item.w) / 2), Math.max(0, Math.abs(player.z - item.z) - (turned ? item.w : item.d) / 2));
         if (far < PLAY_REACH) list.push({ id: `play-${play.game}-${item.id}`, kind: "office", label: play.label, name: play.name, owner: item, target: { x: item.x, z: item.z }, run: () => (item.kind === "bigscreen" && item.play === "jumper" ? this.g.games.showBill() : play.game === "coffee" || play.game === "matcha" ? this.g.trips.brewMenu() : this.g.games.playArcade(play.game)) });
-        if (far < PLAY_REACH && play.game === "swim") list.push({ id: `play-olympic-${item.id}`, kind: "office", label: "Cien metros olímpicos", name: "Olímpica", owner: item, target: { x: item.x, z: item.z }, run: () => this.g.games.playArcade("olympic") });
+        if (far < PLAY_REACH && play.game === "swim") list.push({ id: `play-olympic-${item.id}`, kind: "office", label: "Cien metros en piscina", name: "Cien metros", owner: item, target: { x: item.x, z: item.z }, run: () => this.g.games.playArcade("olympic") });
       }
     }
     if (this.g.office && (this.g.cleared || this.g.place !== "camp") && this.g.fires.length === 0 && this.g.climbY === 0) {

@@ -356,7 +356,7 @@ export class Firefight extends System {
     this.g.targetFire = target;
     this.g.targetInRange = !!target && best <= SPRAY_RANGE + this.g.missions.squad.bonus("reach");
     this.g.nearHeat = best < DANGER_RADIUS;
-    const wants = this.g.sprayHeld || this.g.sprayButton || this.g.pad.x || this.g.pad.rt;
+    const wants = this.g.sprayHeld || this.g.sprayButton || this.g.pad.x || this.g.pad.rt || this.g.auto.wants;
     // Con la pala en la pata no hay extintor: el mismo botón cava.
     if (this.g.quests.armed) {
       if (wants && !this.g.shovelHeld) this.g.quests.strike();

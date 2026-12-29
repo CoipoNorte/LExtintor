@@ -138,7 +138,7 @@ test("el mapa pausa la partida y se cierra con Tab", { tag: "@clave" }, async ({
   await expect(pauseButton(page)).toBeVisible();
 });
 
-for (const mode of [/^Forestal/, /^Tipos de Extintores/]) {
+for (const mode of [/^Forestal/, /^Aprender/]) {
   test(`el modo ${mode.source.slice(1)} arranca sin crear una partida guardada`, async ({ page }) => {
     await openMenu(page);
     await button(page, "Iniciar turno").click();
@@ -183,23 +183,23 @@ test.describe("con dibujo real", () => {
   });
 });
 
-test("Ajustes se reparte en siete apartados y cada cosa está en el suyo", async ({ page }) => {
+test("Ajustes se reparte en cuatro apartados y cada cosa está en el suyo", async ({ page }) => {
   await openMenu(page);
   await button(page, "Ajustes").click();
   const box = page.getByRole("dialog", { name: "Ajustes" });
-  await expect(box.getByRole("tab")).toHaveText(["Sonido", "Pantalla", "Juego", "Controles", "HUD", "Vista", "Ambientación"]);
+  await expect(box.getByRole("tab")).toHaveText(["Sonido", "Pantalla", "Controles", "Más"]);
   const open = (name: string) => box.getByRole("tab", { name, exact: true }).click();
   await expect(box.getByRole("switch", { name: "Música" })).toBeVisible();
   await open("Pantalla");
   await box.getByRole("button", { name: /^30 fps/ }).click();
-  await open("Juego");
+  await open("Más");
   await expect(box.getByRole("switch", { name: /Modo debug/ })).toBeVisible();
   // Restaurar los controles no toca lo que se ajusta en otro apartado.
   await open("Controles");
-  await box.getByRole("button", { name: "Restaurar valores" }).click();
+  await box.getByRole("button", { name: "Restaurar valores" }).first().click();
   await open("Pantalla");
   await expect(box.getByRole("button", { name: /^30 fps/ })).toHaveAttribute("aria-pressed", "true");
-  await open("HUD");
+  await open("Controles");
   await expect(box.getByRole("slider", { name: "Tamaño barra" })).toBeVisible();
   await box.getByRole("button", { name: /^Mover botones y mapa/ }).click();
   await expect(page.getByRole("dialog", { name: "Mover botones y mapa" })).toBeVisible();
@@ -208,6 +208,6 @@ test("Ajustes se reparte en siete apartados y cada cosa está en el suyo", async
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Mover botones y mapa" })).toHaveCount(0);
   await expect(box).toBeVisible();
-  await open("Vista");
-  await expect(box.getByRole("radio")).toHaveCount(5);
+  await open("Pantalla");
+  await expect(box.getByRole("radiogroup", { name: "Vista" }).getByRole("radio")).toHaveCount(5);
 });

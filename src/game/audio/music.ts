@@ -1,24 +1,13 @@
-import { chartOf, DRUMS, type Chart, type DrumName, type Hit } from "./bandSongs";
+import { DRUMS, type Chart, type DrumName, type Hit } from "./bandSongs";
 import { drumHit } from "./drums";
 import { SampleBank, type Recorded } from "./samples";
-import type { ScenarioId } from "../world/scenarios";
+import { PACE, scoreOf, type Cue } from "./musicPlan";
 import { ZONE_SCORES, type Band, type ToneShape, type ZoneScore } from "./zoneMusic";
 
 export type MusicScene = "menu" | "playing" | "paused" | "floorclear" | "gameover";
 /** Lo que suena de fondo sin grabaciones: se escribió para sintetizador. */
 type Classic = "main" | "forest" | keyof typeof ZONE_SCORES;
-export type MusicTheme = Classic | Exclude<ScenarioId, "forest">;
-/** Programa de cada lugar, en orden. «*» es su tema de sintetizador, que da variedad y suple a la banda sin conexión. */
-export const PROGRAMS: Record<MusicTheme, { base: Classic; list: readonly string[] }> = {
-  main: { base: "main", list: ["himno", "*", "sendero"] },
-  corporate: { base: "corporate", list: ["engranajes", "*", "treinta"] }, executive: { base: "executive", list: ["medianoche", "*"] },
-  forest: { base: "forest", list: ["araucaria", "*", "arpillera", "sendero"] }, meadow: { base: "meadow", list: ["surco", "*", "tonada"] }, ancient: { base: "ancient", list: ["*", "pehuenal"] },
-  gasolinera: { base: "road", list: ["carretera", "*", "surco"] }, cocina: { base: "diner", list: ["sofrito", "*", "vals"] }, servidores: { base: "servers", list: ["lucecitas", "*", "medianoche"] },
-  fundidora: { base: "foundry", list: ["yunque", "*", "engranajes"] }, centro: { base: "diner", list: ["treinta", "himno", "*"] }, laboratorio: { base: "servers", list: ["conejos", "*", "carnaval"] },
-  playa: { base: "vals", list: ["marea", "vals", "tonada"] }, represa: { base: "quebrada", list: ["puelche", "quebrada", "sendero"] }, reserva: { base: "ancient", list: ["pehuenal", "araucaria", "*"] },
-  road: { base: "road", list: ["carretera", "*"] }, diner: { base: "diner", list: ["sofrito", "*"] }, servers: { base: "servers", list: ["lucecitas", "*"] }, foundry: { base: "foundry", list: ["yunque", "*"] },
-  quebrada: { base: "quebrada", list: ["quebrada", "puelche"] }, cueca: { base: "cueca", list: ["cueca"] }, tonada: { base: "tonada", list: ["tonada", "arpillera"] }, vals: { base: "vals", list: ["vals", "marea"] }, carnaval: { base: "carnaval", list: ["carnaval"] },
-};
+const SILENCE: Cue = { scene: "", theme: "", program: { songs: [], base: "main" } };
 /** Fuerza de cada instrumento grabado en la mezcla. */
 const LEVEL: Partial<Record<Recorded, number>> = { bass: 1.15, ebass: 1, strings: 0.8, choir: 0.9, oohs: 0.95, trumpet: 0.72, accordion: 0.7, marimba: 1.05, steel: 0.95 };
 /** Los que se apagan solos: se dejan sonar un poco más allá de su nota. */
@@ -90,16 +79,27 @@ export class MusicTransport {
   private volume = 0.4;
   private scene: MusicScene = "menu";
   private intensity = 0;
-  private theme: MusicTheme = "main";
-  /** Canción en curso, por dónde va, y desde cuándo se la espera. */
+  private cue: Cue = SILENCE;
+  /** Sector en que se está ahora: manda cuando la canción termine. */
+  private wish: Cue | null = null;
+  /** Canal de la escena: al cambiar, el viejo se va apagando mientras entra el nuevo. */
+  private lane!: { dry: GainNode; wet: GainNode };
+  /** Última canción que sonó, para no repetirla seguida. */
+  private last = "";
+  /** Hasta cuándo se calla: entre canciones y al cambiar de escena. */
+  private restUntil = 0;
+  /** Lo que quedó a medias en cada escena, para seguirlo al volver. */
+  private kept = new Map<string, { cue: Cue; chart: Chart; beat: number; at: number }>();
+  /** Canción en curso, por dónde va, en qué pulso entró y desde cuándo se la espera. */
   private chart: Chart | null = null;
   private cursor = 0;
   private started = 0;
+  private entry = 0;
   private waiting = 0;
   /** Por qué número del programa va cada lugar: al volver, sigue la siguiente. */
-  private turn = new Map<MusicTheme, number>();
+  private turn = new Map<string, number>();
   private picked = false;
-  /** Canción que aún se está bajando mientras suena el tema de siempre. */
+  /** Canción que aún se está bajando mientras suena el sintetizador. */
   private late: Chart | null = null;
   private drums = new Map<DrumName, AudioBuffer>();
   private readonly band: Band;
@@ -121,7 +121,15 @@ export class MusicTransport {
     this.filter.type = "lowpass";
     this.filter.frequency.value = 5200;
     this.filter.connect(this.output).connect(destination);
+    this.lane = this.openLane();
   }
+  private openLane() {
+    const dry = this.context.createGain(), wet = this.context.createGain();
+    dry.connect(this.filter);
+    return { dry, wet };
+  }
+  private get send(): AudioNode { const hall = this.getHall(); if (this.wired !== this.lane) { this.wired = this.lane; this.lane.wet.connect(hall); } return this.lane.wet; }
+  private wired: unknown = null;
 
   configure(enabled: boolean, volume: number) {
     this.enabled = enabled;
@@ -134,17 +142,31 @@ export class MusicTransport {
     this.sync();
   }
 
-  setTheme(theme: MusicTheme) {
-    if (theme === this.theme) return;
-    this.theme = theme;
-    // Se elige canción al sonar: con la música apagada no se baja nada.
-    this.picked = false;
-    this.chart = null;
-    this.step = 0;
-    // El tema anterior se apaga y el nuevo entra desde el principio.
-    this.output.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
-    this.stop(0.2);
-    this.sync(0.3);
+  /** Dónde se está. Otro sector espera a que acabe la canción; otra escena entra cruzándose con lo que suena. */
+  setCue(cue: Cue) {
+    const now = this.context.currentTime;
+    if (cue.scene === this.cue.scene) { this.wish = cue.theme === this.cue.theme ? null : cue; return; }
+    if (this.chart && this.started) this.kept.set(this.cue.scene, { cue: this.cue, chart: this.chart, beat: (now - this.started) / this.chart.beat, at: now });
+    const was = this.cue.scene !== "", back = this.kept.get(cue.scene), pace = cue.scene === "foco" ? PACE.alarm : PACE;
+    this.cue = cue; this.wish = null; this.picked = false; this.chart = this.late = null;
+    this.step = this.cursor = this.started = this.entry = this.waiting = 0;
+    if (back && now - back.at < PACE.recall && back.beat < back.chart.beats * 0.85) {
+      // Se retoma desde el comienzo de la parte en que iba.
+      const part = [...back.chart.sections].reverse().find((s) => s.from <= back.beat);
+      this.cue = back.cue; this.picked = true; this.chart = back.chart; this.entry = part?.from ?? 0;
+      if (back.cue.theme !== cue.theme) this.wish = cue;
+      for (const voice of back.chart.voices) void this.bank.load(voice);
+    }
+    if (!was) { this.sync(); return; }
+    const old = this.lane;
+    for (const { gain } of [old.dry, old.wet]) { gain.cancelScheduledValues(now); gain.setTargetAtTime(0, now, pace.fade / 4); }
+    for (const voice of this.voices) try { voice.stop(now + pace.fade); } catch { /* ya terminó */ }
+    this.voices.clear();
+    globalThis.setTimeout?.(() => { old.dry.disconnect(); old.wet.disconnect(); }, (pace.fade + 1) * 1000);
+    this.lane = this.openLane();
+    this.restUntil = now + pace.enter;
+    for (const { gain } of [this.lane.dry, this.lane.wet]) { gain.setValueAtTime(0.0001, now); gain.setValueAtTime(0.0001, this.restUntil); gain.linearRampToValueAtTime(1, this.restUntil + pace.rise); }
+    this.sync();
   }
 
   setForeground(visible: boolean) {
@@ -156,19 +178,29 @@ export class MusicTransport {
     this.intensity = Math.max(0, Math.min(1, value));
   }
 
-  private get classic(): Classic { return PROGRAMS[this.theme].base; }
+  private get classic(): Classic { return this.cue.program.base; }
   private get score(): ZoneScore | null { const { classic } = this; return classic === "main" || classic === "forest" ? null : ZONE_SCORES[classic]; }
   /** Nombre de lo que suena, para enseñarlo. */
   get playing(): string | null { return this.chart?.title ?? null; }
   /** Pasa al número siguiente del programa y va bajando lo que necesita. */
   private next() {
-    const { list } = PROGRAMS[this.theme], n = this.turn.get(this.theme) ?? 0, id = list[n % list.length];
-    this.turn.set(this.theme, n + 1);
+    const { theme, program: { songs } } = this.cue;
+    let n = this.turn.get(theme) ?? 0;
+    // Dos sectores pueden compartir canción: no se oye dos veces seguidas.
+    if (songs.length > 1 && songs[n % songs.length] === this.last) n++;
+    this.turn.set(theme, n + 1); this.last = songs[n % songs.length] ?? "";
     this.picked = true;
     this.late = null;
-    this.step = this.cursor = this.started = this.waiting = 0;
-    this.chart = id === "*" ? null : chartOf(id);
+    this.step = this.cursor = this.started = this.entry = this.waiting = 0;
+    this.chart = songs.length ? scoreOf(songs[n % songs.length]) : null;
     for (const voice of this.chart?.voices ?? []) void this.bank.load(voice);
+  }
+  /** Acabó la canción: tras un silencio viene otra, ya del sector en que se esté. */
+  private turnPage(now: number) {
+    if (this.wish) { this.cue = this.wish; this.wish = null; }
+    this.picked = false; this.chart = this.late = null; this.started = 0; this.step = 0;
+    const [a, b] = PACE.rest;
+    this.restUntil = now + a + Math.random() * (b - a);
   }
   private get mix() { return this.chart ? 0.92 : this.score?.mix ?? (this.classic === "forest" ? 0.62 : 0.85); }
   private get cutoff() { return this.chart ? 15000 : this.score?.cutoff ?? (this.classic === "forest" ? 7500 : 5200); }
@@ -180,11 +212,12 @@ export class MusicTransport {
         if (this.bank.failed(chart.voices) || now - this.waiting > 4) { this.late = chart; this.chart = null; this.nextTime = now + 0.05; this.sync(); }
         return;
       }
-      this.started = now + 0.12;
-      this.cursor = 0;
+      this.started = now + 0.12 - this.entry * chart.beat;
+      this.cursor = chart.hits.findIndex((h) => h.at >= this.entry - 0.05);
     }
+    const coming = chart.hits[this.cursor];
     // Tras una pausa larga del navegador se sigue desde donde iba, sin ráfaga.
-    const behind = now - this.started - (chart.hits[this.cursor]?.at ?? 0) * chart.beat;
+    const behind = coming ? now - this.started - coming.at * chart.beat : 0;
     if (behind > 0.25) this.started += behind + 0.05;
     while (this.cursor < chart.hits.length) {
       const hit = chart.hits[this.cursor], at = this.started + hit.at * chart.beat;
@@ -192,10 +225,9 @@ export class MusicTransport {
       this.cursor++;
       this.sound(hit, at, chart.beat);
       // Con fuego cerca, el bombo dobla los golpes del bajo.
-      if (hit.voice === "bass" || hit.voice === "ebass") if (this.intensity > 0.15 && this.scene === "playing") this.sound({ ...hit, voice: "bombo", loud: 0.3 + this.intensity * 0.45, pan: 0 }, at, chart.beat);
+      if (hit.voice === "bass" || hit.voice === "ebass") if (this.intensity > 0.15 && this.scene === "playing") this.sound({ ...hit, voice: "bombo", loud: 0.2 + this.intensity * 0.35, pan: 0 }, at, chart.beat);
     }
-    // Un respiro entre canción y canción.
-    if (now > this.started + chart.beats * chart.beat + 2.2) { this.next(); this.nextTime = now + 0.1; this.sync(); }
+    if (now > this.started + chart.beats * chart.beat + 2.6) this.turnPage(now);
   }
   private sound(hit: Hit, at: number, beat: number) {
     const ctx = this.context, source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner(), send = ctx.createGain(), time = Math.max(at, ctx.currentTime);
@@ -219,19 +251,18 @@ export class MusicTransport {
       end = off + fall * 6;
     }
     side.pan.value = hit.pan; send.gain.value = hit.wet;
-    source.connect(gain).connect(side).connect(this.filter);
-    side.connect(send).connect(this.getHall());
+    source.connect(gain).connect(side).connect(this.lane.dry);
+    side.connect(send).connect(this.send);
     this.voices.add(source);
     source.onended = () => { this.voices.delete(source); for (const node of [source, gain, side, send]) node.disconnect(); };
     source.start(time); source.stop(end);
   }
 
-  private sync(delay = 0) {
+  private sync() {
     const active = this.enabled && this.foreground && this.volume > 0 && this.scene !== "gameover";
-    if (active && !this.picked) this.next();
-    const t = this.context.currentTime + delay;
+    const t = this.context.currentTime;
     const mix = this.scene === "paused" ? 0.27 : this.scene === "menu" ? (this.chart ? 0.8 : 0.58) : this.mix;
-    this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, delay ? 0.35 : 0.08);
+    this.output.gain.setTargetAtTime(active ? this.volume * mix : 0, t, 0.12);
     this.filter.frequency.setTargetAtTime(this.scene === "paused" ? 1200 : this.cutoff, t, 0.2);
     if (active && this.timer === null) {
       this.nextTime = t + 0.06;
@@ -255,6 +286,10 @@ export class MusicTransport {
   private schedule = () => {
     if (this.context.state !== "running") return;
     const now = this.context.currentTime;
+    if (now < this.restUntil) return;
+    if (!this.picked) { this.next(); this.nextTime = now + 0.06; this.sync(); }
+    // Lugares sin música: solo se espera a que se pida otra cosa.
+    if (!this.cue.program.songs.length) { if (this.wish) this.turnPage(now); return; }
     // Skip stale beats instead of emitting a burst after a busy frame or tab restore.
     if (this.nextTime < now - 0.15) this.nextTime = now + 0.025;
     if (this.chart) { this.playChart(this.chart, now); return; }
@@ -278,8 +313,8 @@ export class MusicTransport {
         this.nextTime += SIXTEENTH;
       }
       this.step = (this.step + 1) % (score?.loop ?? 256);
-      // Acabada la vuelta, siguiente número del programa.
-      if (!this.step && PROGRAMS[this.theme].list.some((id) => id !== "*")) { this.next(); this.sync(); return; }
+      // Acabada la vuelta, un respiro y otra vez a buscar la canción.
+      if (!this.step) { this.turnPage(now); return; }
     }
   };
 
@@ -421,8 +456,8 @@ export class MusicTransport {
       nodes.push(tone);
       input = tone;
     }
-    gain.connect(stereo).connect(this.filter);
-    stereo.connect(send).connect(this.getHall());
+    gain.connect(stereo).connect(this.lane.dry);
+    stereo.connect(send).connect(this.send);
     const sources: OscillatorNode[] = [];
     for (const cents of o.spread ? [-o.spread, o.spread] : [0]) {
       const osc = ctx.createOscillator();
@@ -499,7 +534,7 @@ export class MusicTransport {
     source.buffer = this.sample(instrument, midi);
     gain.gain.value = volume;
     stereo.pan.value = pan;
-    source.connect(gain).connect(stereo).connect(this.filter);
+    source.connect(gain).connect(stereo).connect(this.lane.dry);
     this.voices.add(source);
     source.onended = () => {
       this.voices.delete(source);

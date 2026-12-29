@@ -5,11 +5,12 @@ import { VIEWS, type ViewMode } from "@/game/render/viewCam";
 import type { Ambience } from "@/game/look/prefs";
 import type { LayoutProfile, Orientation } from "@/game/input/controls";
 import AmbienceSection from "./AmbienceSection";
+import CreditsSection from "./CreditsSection";
 import AudioSection from "./AudioSection";
 import ControlsMenu, { type ControlsProps } from "./ControlsMenu";
 import LayoutEditor from "../hud/LayoutEditor";
 import { Choices, MenuAction, MenuHeader, MenuSection, Modal, SliderRow, Tabs, ToggleRow, useEscape } from "../ui/Menu";
-import { BugIcon, CameraIcon, ClockIcon, ExitFullscreenIcon, ExtinguisherIcon, FlameIcon, FullscreenIcon, GearIcon, JoystickIcon, MapIcon, RestartIcon, SoundOnIcon, SparkIcon, TrophyIcon } from "../ui/Icons";
+import { BugIcon, ClockIcon, ExitFullscreenIcon, ExtinguisherIcon, FlameIcon, FullscreenIcon, GearIcon, JoystickIcon, MapIcon, RestartIcon, SoundOnIcon, SparkIcon } from "../ui/Icons";
 
 export interface SettingsProps {
   muted: boolean;
@@ -54,10 +55,10 @@ const HUD_PRESETS: Array<{ id: string; label: string; hint: string; prefs: Parti
   { id: "tablet", label: "Tableta", hint: "Más grande", prefs: { size: 1.2, opacity: 0.55, mapSize: 1.2, mapOpacity: 0.5, padOpacity: 0.7 }, scale: 1.4 },
 ];
 let lastTab: SettingsTab = "sound";
-type SettingsTab = "sound" | "screen" | "game" | "controls" | "hud" | "view" | "look";
+type SettingsTab = "sound" | "screen" | "controls" | "more";
 const TABS: Array<{ id: SettingsTab; label: string; icon: typeof GearIcon }> = [
-  { id: "sound", label: "Sonido", icon: SoundOnIcon }, { id: "screen", label: "Pantalla", icon: FullscreenIcon }, { id: "game", label: "Juego", icon: TrophyIcon },
-  { id: "controls", label: "Controles", icon: JoystickIcon }, { id: "hud", label: "HUD", icon: MapIcon }, { id: "view", label: "Vista", icon: CameraIcon }, { id: "look", label: "Ambientación", icon: SparkIcon },
+  { id: "sound", label: "Sonido", icon: SoundOnIcon }, { id: "screen", label: "Pantalla", icon: FullscreenIcon },
+  { id: "controls", label: "Controles", icon: JoystickIcon }, { id: "more", label: "Más", icon: GearIcon },
 ];
 
 export default function SettingsModal(props: SettingsProps) {
@@ -89,7 +90,7 @@ export default function SettingsModal(props: SettingsProps) {
           </MenuSection>
         </div>
       )}
-      {tab === "game" && (
+      {tab === "more" && (
         <div className="set-group">
           {props.xUnlocked && (
             <ToggleRow icon={ExtinguisherIcon} title="Extintor Tipo X" subtitle="Apaga cualquier fuego. Si lo usas, ese turno no cuenta para los récords." checked={props.xEnabled} onChange={props.onToggleXEnabled} />
@@ -99,7 +100,7 @@ export default function SettingsModal(props: SettingsProps) {
         </div>
       )}
       {tab === "controls" && <ControlsMenu {...props.controls} />}
-      {tab === "hud" && (
+      {tab === "controls" && (
         <div className="space-y-2">
           <MenuSection title="Estilo">
             <Choices label="Estilo del HUD" columns={3} value={HUD_PRESETS.find(({ prefs }) => (Object.keys(prefs) as Array<keyof HudPrefs>).every((key) => key === "zoom" || prefs[key] === props.hudPrefs[key]))?.id ?? null} options={HUD_PRESETS}
@@ -122,8 +123,8 @@ export default function SettingsModal(props: SettingsProps) {
           </div>
         </div>
       )}
-      {tab === "view" && (
-        <div className="set-group">
+      {tab === "screen" && (
+        <MenuSection title="Vista"><div className="set-group">
           <div className="choices" role="radiogroup" aria-label="Vista">
             {VIEWS.map(({ id, label }) => (
               <button key={id} type="button" role="radio" aria-checked={props.view === id} onClick={() => props.onView(id)}>{label}</button>
@@ -132,9 +133,10 @@ export default function SettingsModal(props: SettingsProps) {
           <p className="set-note px-1.5">{props.view === "iso" ? "La cámara de siempre, desde arriba." : props.view === "andes" ? "Más baja y mirando siempre al oriente, con la cordillera al fondo. Arrastra para asomarte a los lados." : "Arrastra la pantalla para mirar alrededor."}</p>
           {props.view === "iso" && <SliderRow label="Cercanía" min={HUD_LIMITS.zoom[0]} max={HUD_LIMITS.zoom[1]} value={props.hudPrefs.zoom} onChange={(zoom) => props.onHudPrefs({ ...props.hudPrefs, zoom })} />}
           {props.view === "iso" && <p className="set-note px-1.5">Al 100 % se ve una habitación completa.</p>}
-        </div>
+        </div></MenuSection>
       )}
-      {tab === "look" && <AmbienceSection value={props.ambience} onChange={props.onAmbience} onSky={props.onSky} />}
+      {tab === "screen" && <MenuSection title="Cielo y detalle"><AmbienceSection value={props.ambience} onChange={props.onAmbience} onSky={props.onSky} /></MenuSection>}
+      {tab === "more" && <CreditsSection />}
       {layoutOpen && <LayoutEditor layout={controls.layout} initialOrientation={props.orientation} onChange={(layout) => onChange({ ...controls, layout })} onClose={() => setLayoutOpen(false)} />}
     </Modal>
   );

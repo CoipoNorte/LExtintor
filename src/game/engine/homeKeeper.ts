@@ -91,7 +91,7 @@ export class HomeKeeper extends System {
     this.g.cheer = Math.max(this.g.cheer, last ? 2 : 1);
     this.g.burstConfetti(this.g.player.x, 1.2, this.g.player.z, last ? 60 : 24);
     this.g.report.emitHud();
-    if (last) { say(`${step.done} ${estate.keys} Está en ${estate.where}.`, [{ id: "close", label: "¡Gracias!" }]); this.g.callbacks.onToast(`${estate.name} ya es tuyo.`, "good"); }
+    if (last) { say(`${step.done} ${estate.keys} Está en ${estate.where}.`, [{ id: "close", label: "¡Gracias!" }]); this.g.triumph.win({ title: `¡${estate.name}, a tu nombre!`, who: estate.boss, say: "La llave es tuya. Decórala como quieras: te la ganaste." }); }
     else say(`${step.done} ${estates.step(estate)!.ask}`);
   }
   chooseHome(id: string, npc: GameNpc | null) {

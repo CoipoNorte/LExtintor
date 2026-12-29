@@ -138,12 +138,12 @@ button:focus-visible { outline: 3px solid #e98a4f; outline-offset: 2px; }
   border-radius: 20px; text-align: left; font-size: 15px; cursor: pointer; box-shadow: var(--shade); transition: transform 110ms, box-shadow 110ms;
 }
 .menu-action.bg-cream { background: #fffaf0; }
-.menu-action:active, .mode-card:active, .home-tile:active, .home-play:active, .pill:active, .home-hero:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(58, 44, 33, 0.18); }
+.menu-action:active, .place-card:active, .home-tile:active, .home-play:active, .pill:active, .home-hero:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(58, 44, 33, 0.18); }
 .set-group { border-radius: 22px; background: rgba(255, 255, 255, 0.55); padding: 12px; }
 .set-group button[role="switch"] { min-height: 48px; }
 .tabs { display: flex; gap: 6px; margin: 16px 0 12px; padding: 5px; border-radius: 999px; background: rgba(58, 44, 33, 0.09); }
 .tabs button { flex: 1; min-height: 42px; border-radius: 999px; font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; }
-.set-tabs .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 24px; }
+.set-tabs .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 24px; }
 .set-tabs .tabs button { min-width: 0; min-height: 40px; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .choices button { flex: 1 1 30%; min-width: 0; min-height: 44px; padding: 6px 8px; border-radius: 16px; background: rgba(58, 44, 33, 0.09); font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; }

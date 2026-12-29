@@ -38,6 +38,8 @@ export interface ArcadeHost {
   fx?: (name: ActionSfx, volume?: number) => void;
   /** Control elegido para este juego. */
   mode?: GameMode;
+  /** Estaciones donde el Metro aún no para. */
+  shut?: readonly string[];
   /** Quien manda en los fogones cuando se cocina en el restaurante y no en el campamento. */
   cook?: string;
   /** Qué se fotografía. */

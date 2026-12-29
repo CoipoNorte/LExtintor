@@ -1,8 +1,8 @@
 import { andes, bar, box, cloud, CREAM, critter, type Cue, dot, flame, Flat, type FlatInput, H, INK, near, type Pen, text, W } from "./base";
 
 /**
- * La cartelera del Cine Halo: escenas que todo el mundo reconoce, contadas a
- * nuestra manera, con vecinos de la zona y villanos de hollín.
+ * La cartelera del Cine Halo: historias propias, con vecinos de la zona, cuentos
+ * de acá y villanos de hollín.
  */
 type Ears = "long" | "round" | "point";
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -11,6 +11,12 @@ function beam(c: Pen, x0: number, y0: number, x1: number, y1: number, color: str
   c.lineCap = "round";
   for (const [w, a, ink] of [[wide * 3.4, 0.2, color], [wide * 1.9, 0.45, color], [wide * 0.8, 1, "#fff"]] as const) { c.globalAlpha = a; c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
   c.globalAlpha = 1;
+}
+/** Palo de farolero: madera y, en la punta, el farol encendido. */
+function pole(c: Pen, x0: number, y0: number, x1: number, y1: number, color: string, big = 1) {
+  c.lineCap = "round"; c.strokeStyle = "#7a5638"; c.lineWidth = 5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  c.globalAlpha = 0.3; dot(c, x1, y1, 24 * big, color); c.globalAlpha = 1;
+  box(c, x1 - 9 * big, y1 - 11 * big, 18 * big, 22 * big, "#2c2a33", 4); box(c, x1 - 6 * big, y1 - 7 * big, 12 * big, 14 * big, color, 3); dot(c, x1, y1, 3.4 * big, "#fffbe0", 1.4);
 }
 const shade = (c: Pen, x: number, y: number, r: number) => dot(c, x, y, r, "rgba(40,28,20,.22)", 0.24);
 
@@ -39,9 +45,9 @@ abstract class Movie extends Flat {
 
 interface Fighter { x: number; y: number; vy: number; hp: number; stun: number; swing: number; cool: number }
 const HEROES: ReadonlyArray<{ name: string; fur: string; cloth: string; ears: Ears; tool: string }> = [
-  { name: "Coipo Escudo", fur: "#a9784f", cloth: "#2f6fae", ears: "round", tool: "#d9483b" },
-  { name: "Huemul Trueno", fur: "#b99468", cloth: "#6a4fa0", ears: "point", tool: "#9fd8ff" },
-  { name: "Gata Flecha", fur: "#8a8078", cloth: "#3f8a5a", ears: "point", tool: "#8fe0a0" },
+  { name: "Coipo Paila", fur: "#a9784f", cloth: "#5f8a4a", ears: "round", tool: "#c9743f" },
+  { name: "Huemul Campana", fur: "#b99468", cloth: "#6a4fa0", ears: "point", tool: "#e0b04a" },
+  { name: "Gata Soga", fur: "#8a8078", cloth: "#3f8a5a", ears: "point", tool: "#d9c19a" },
 ];
 const VILLAINS = [
   { name: "Carboncillo", hp: 60, pace: 62, hit: 15, wait: 0.95, size: 30, cloth: "#5a4a44", ears: "round" },
@@ -49,9 +55,9 @@ const VILLAINS = [
   { name: "El Gran Ceniza", hp: 126, pace: 58, hit: 26, wait: 0.7, size: 46, cloth: "#3a3448", ears: "round" },
 ] as const;
 const GROUND = 236;
-/** «Los Reunidos»: pelea de a uno, con todo el equipo esperando su momento. */
+/** «La cuadrilla del cerro»: pelea de a uno, con todo el equipo esperando su momento. */
 export class Brawl extends Movie {
-  readonly title = "LOS REUNIDOS"; readonly line = "Tres villanos. Un equipo. Cero siestas.";
+  readonly title = "LA CUADRILLA DEL CERRO"; readonly line = "Una paila, una campana, una soga y mucho barrio.";
   readonly help = "Golpea de cerca. Palanca abajo: cubrirse. Con la barra llena, golpe de equipo."; action = "Golpe";
   round = 0; power = 0; wind = 0; wave: { x: number; dir: number } | null = null; blows = 0; team = 0; grit = 0; rest0 = 1; guard = false;
   me: Fighter = { x: 120, y: 0, vy: 0, hp: 100, stun: 0, swing: 0, cool: 0 };
@@ -86,7 +92,7 @@ export class Brawl extends Movie {
     if (this.wave) { this.wave.x += this.wave.dir * 250 * dt; if (Math.abs(this.wave.x - me.x) < 16 && me.y < 20) { this.wave = null; cue = this.hurt(20); } else if (this.wave.x < -20 || this.wave.x > W + 20) this.wave = null; }
     if (foe.hp <= 0) {
       this.score += 8 + Math.round(me.hp / 5); this.round++; this.wave = null; this.wind = 0;
-      if (this.round >= VILLAINS.length) { this.round = 2; this.over = true; this.ending = "¡Reunidos y a tiempo para la once!"; return "good"; }
+      if (this.round >= VILLAINS.length) { this.round = 2; this.over = true; this.ending = "¡El cerro a salvo y a tiempo para la once!"; return "good"; }
       Object.assign(foe, { x: 380, hp: VILLAINS[this.round].hp, stun: 0, swing: 0, cool: 1.2 }); Object.assign(me, { x: 110, y: 0, vy: 0, hp: Math.min(100, me.hp + 30), stun: 0 }); this.rest0 = 1.3; return "good";
     }
     if (me.hp <= 0) { this.over = true; this.ending = "Continuará…"; return "bad"; }
@@ -109,7 +115,7 @@ export class Brawl extends Movie {
     if (this.wind > 0) { text(c, "!", foe.x, fy - bad.size * 1.35, 28, "#ffef9a"); beam(c, fx - side * bad.size * 0.5, fy, fx - side * bad.size * 0.8, fy - 12, "#ff7a3a", 5); }
     if (foe.swing > 0) dot(c, fx - side * bad.size, fy + 2, bad.size * 0.3, "#7d7782");
     const mx = me.x + shove(me, side), my = GROUND - me.y - 28; shade(c, me.x, GROUND + 4, 26); critter(c, mx, my + (this.guard ? 5 : 0), 32, hero.fur, hero.cloth, hero.ears);
-    if (this.round === 0) { const sx = mx + side * (this.guard ? 24 : me.swing > 0 ? 40 : 18); dot(c, sx, my + 8, 15, "#d9483b"); dot(c, sx, my + 8, 10, "#fff8e8"); dot(c, sx, my + 8, 5, "#2f6fae"); }
+    if (this.round === 0) { const sx = mx + side * (this.guard ? 24 : me.swing > 0 ? 40 : 18); box(c, sx - 3, my + 8, 6, 26, "#6a4a34", 3); dot(c, sx, my + 4, 15, "#a85a2f"); dot(c, sx, my + 4, 11, "#d9864f"); dot(c, sx - 4, my, 3, "#f7c9a0"); }
     else if (this.guard) { c.globalAlpha = 0.45; dot(c, mx + side * 8, my, 40, hero.tool); c.globalAlpha = 1; }
     else if (me.swing > 0) beam(c, mx + side * 14, my + 6, mx + side * 58, my + (this.round === 1 ? -10 : 6), hero.tool, 4);
     if (me.swing > 0.12 && Math.abs(foe.x - me.x) < 44 + bad.size * 0.8) text(c, ["¡PAF!", "¡ZAS!", "¡PUM!"][Math.floor(t * 3) % 3], (me.x + foe.x) / 2, my - 40, 22, "#fff3a0");
@@ -120,16 +126,16 @@ export class Brawl extends Movie {
 }
 
 const SAND = 160;
-/** «Arenas de canela»: montar al gusano más grande del desierto y no comerse las rocas. */
+/** «El culebrón de las dunas»: el del cuento del norte, con crines y todo. Guarda semillas, no oro. */
 export class Dune extends Movie {
-  readonly title = "ARENAS DE CANELA"; readonly line = "Quien doma al gusano, domina la merienda.";
+  readonly title = "EL CULEBRÓN"; readonly line = "Dicen que cuida un tesoro. Es verdad: son semillas.";
   readonly help = "Sube y baja con la palanca. Salta de la arena para puntos extra. Botón: rugido que parte rocas."; action = "Rugido";
   y = SAND + 20; vy = 0; speed = 175; lives = 3; safe = 0; roar = 0; left = 65; top = 0; far = 0; trail: number[] = Array(60).fill(SAND + 20);
-  things: Array<{ x: number; y: number; r: number; kind: "spice" | "rock" }> = []; private gap = 0.6; private beat = 0; bonus = 0;
+  things: Array<{ x: number; y: number; r: number; kind: "seed" | "rock" }> = []; private gap = 0.6; private beat = 0; bonus = 0;
   override get rest() { return Math.max(0, this.roar) / 5; }
   protected scene(dt: number, i: FlatInput): Cue {
     let cue: Cue = null; this.safe -= dt; this.roar -= dt; this.bonus -= dt; this.speed = Math.min(290, 175 + this.t * 2); this.far += this.speed * dt;
-    if ((this.left -= dt) <= 0) { this.over = true; this.ending = "¡El desierto huele a canela!"; return "good"; }
+    if ((this.left -= dt) <= 0) { this.over = true; this.ending = "¡Con la primera lluvia, desierto florido!"; return "good"; }
     // Bajo la arena se nada; fuera, manda la gravedad.
     const buried = this.y > SAND;
     if (buried) { this.vy += (-i.y * 900 - this.vy * 2.6 - (this.y - SAND - 34) * (Math.abs(i.y) > 0.2 ? 0 : 3)) * dt; if (this.top > 46) { this.score += 4; this.bonus = 0.9; cue = "good"; } this.top = 0; }
@@ -139,13 +145,13 @@ export class Dune extends Movie {
     if ((this.gap -= dt) <= 0) {
       this.gap = 0.62 + this.random() * 0.4; const r = this.random();
       if (r < 0.46) this.things.push({ x: W + 40, y: this.random() < 0.72 ? SAND + 26 + this.random() * 84 : SAND - 6, r: 19 + this.random() * 9, kind: "rock" });
-      else { const high = this.random() < 0.45, base = high ? SAND - 62 : SAND + 24 + this.random() * 70; for (let k = 0; k < 3; k++) this.things.push({ x: W + 30 + k * 30, y: base - (high ? Math.sin((k + 0.5) / 3 * Math.PI) * 20 : 0), r: 9, kind: "spice" }); }
+      else { const high = this.random() < 0.45, base = high ? SAND - 62 : SAND + 24 + this.random() * 70; for (let k = 0; k < 3; k++) this.things.push({ x: W + 30 + k * 30, y: base - (high ? Math.sin((k + 0.5) / 3 * Math.PI) * 20 : 0), r: 9, kind: "seed" }); }
     }
     if (i.tap && this.roar <= 0) { this.roar = 5; const before = this.things.length; this.things = this.things.filter((o) => o.kind !== "rock" || o.x > 400 || o.x < 130); this.score += (before - this.things.length); cue = "good"; }
     for (const o of this.things) {
       o.x -= this.speed * dt; if (!near(o.x, o.y, 150, this.y, o.r + 17)) continue;
-      if (o.kind === "spice") { o.x = -99; this.score += 1; cue ??= "good"; }
-      else if (this.safe <= 0) { o.x = -99; this.lives--; this.safe = 1.4; cue = "bad"; if (this.lives <= 0) { this.over = true; this.ending = "El gusano pidió un descanso."; } }
+      if (o.kind === "seed") { o.x = -99; this.score += 1; cue ??= "good"; }
+      else if (this.safe <= 0) { o.x = -99; this.lives--; this.safe = 1.4; cue = "bad"; if (this.lives <= 0) { this.over = true; this.ending = "El culebrón pidió un descanso."; } }
     }
     this.things = this.things.filter((o) => o.x > -40);
     return cue;
@@ -155,9 +161,9 @@ export class Dune extends Movie {
     andes(c, SAND, 74, this.far * 0.05, "#d98f58", "#f7cf94");
     for (const [amp, y, k, color] of [[10, SAND - 16, 0.25, "#e8a05a"], [7, SAND - 5, 0.55, "#dd9048"]] as const) { c.fillStyle = color; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 12) c.lineTo(x, y + Math.sin((x + this.far * k) * 0.021) * amp); c.lineTo(W, H); c.fill(); }
     box(c, 0, SAND, W, H - SAND, "#c97f3e", 0); for (let k = 0; k < 26; k++) dot(c, ((k * 83 - this.far) % 520 + 520) % 520 - 20, SAND + 16 + (k * 47) % 116, 2 + k % 3, "rgba(255,214,150,.4)", 0.5);
-    for (const o of this.things) if (o.kind === "spice") { dot(c, o.x, o.y, 11, "rgba(255,236,170,.45)"); dot(c, o.x, o.y, 7, "#a8481f"); dot(c, o.x - 2, o.y - 2, 2.4, "#ffd9a0"); } else { dot(c, o.x, o.y, o.r, "#6e4a34", 0.9); dot(c, o.x - o.r * 0.25, o.y - o.r * 0.25, o.r * 0.6, "#8a6146", 0.8); }
-    for (let k = 26; k > 0; k--) { const y = this.trail[Math.min(59, k * 2)], x = 150 - k * 11, r = 19 - k * 0.4; dot(c, x, y, r, k % 2 ? "#b98a6a" : "#a57656"); dot(c, x, y - r * 0.35, r * 0.6, "rgba(255,226,180,.25)", 0.5); }
-    if (this.safe <= 0 || Math.sin(t * 30) > -0.2) { const y = this.y; dot(c, 152, y, 23, "#c49775"); dot(c, 164, y + 2, 14, "#5a2f2a"); for (let k = 0; k < 7; k++) { const a = k * 0.9; dot(c, 164 + Math.cos(a) * 11, y + 2 + Math.sin(a) * 11, 2.6, CREAM); } critter(c, 140, y - 33, 17, "#c3ae90", "#4a5f7a"); beam(c, 146, y - 26, 162, y - 12, "#fff0c0", 1.4); }
+    for (const o of this.things) if (o.kind === "seed") { dot(c, o.x, o.y, 11, "rgba(255,236,170,.45)"); dot(c, o.x, o.y, 7, "#c9508a"); dot(c, o.x - 2, o.y - 2, 2.4, "#ffd9a0"); } else { dot(c, o.x, o.y, o.r, "#6e4a34", 0.9); dot(c, o.x - o.r * 0.25, o.y - o.r * 0.25, o.r * 0.6, "#8a6146", 0.8); }
+    for (let k = 26; k > 0; k--) { const y = this.trail[Math.min(59, k * 2)], x = 150 - k * 11, r = 19 - k * 0.4; dot(c, x, y, r, k % 3 ? "#5f8f6a" : "#d9b45a"); dot(c, x + 3, y - r * 0.95, r * 0.42, "#8a3f2f", 1.5); }
+    if (this.safe <= 0 || Math.sin(t * 30) > -0.2) { const y = this.y; for (const k of [0, 1, 2, 3]) dot(c, 136 - k * 5, y - 18 + k * 7, 9, "#8a3f2f"); dot(c, 154, y, 23, "#6a9d75"); dot(c, 172, y + 6, 14, "#7fb08a", 0.7); dot(c, 162, y - 8, 6, CREAM); dot(c, 164, y - 8, 3, INK); dot(c, 180, y + 3, 1.8, INK); c.strokeStyle = "#3f5f4a"; c.lineWidth = 2.4; c.beginPath(); c.arc(168, y + 6, 10, 0.3, 1.8); c.stroke(); critter(c, 140, y - 33, 17, "#c3ae90", "#4a5f7a"); beam(c, 146, y - 26, 162, y - 12, "#fff0c0", 1.4); }
     if (Math.abs(this.y - SAND) < 20) for (let k = 0; k < 7; k++) dot(c, 140 - k * 9 + Math.sin(t * 20 + k) * 4, SAND - 4 - Math.abs(Math.sin(t * 11 + k)) * 20, 4, "rgba(255,222,160,.75)");
     if (this.roar > 4.6) for (const r of [60, 120, 180]) { c.strokeStyle = "rgba(255,248,220,.7)"; c.lineWidth = 5; c.beginPath(); c.arc(160, this.y, r * (1.3 - (this.roar - 4.6)), -0.6, 0.6); c.stroke(); }
     if (this.bonus > 0) text(c, "¡Saltazo! +4", 170, 60, 20, "#fff8e0");
@@ -165,21 +171,21 @@ export class Dune extends Movie {
   }
 }
 
-const RIVALS = [{ name: "Aprendiz Hollín", hp: 5, wind: 0.95, color: "#ff5a4a" }, { name: "Capitana Humareda", hp: 7, wind: 0.74, color: "#ff8a3a" }, { name: "Lord Tizne", hp: 9, wind: 0.6, color: "#e03a5a" }] as const;
-/** «Guerra de linternas»: leer el golpe, pararlo a su altura y responder. */
+const RIVALS = [{ name: "Aprendiz Hollín", hp: 5, wind: 0.95, color: "#ff5a4a" }, { name: "Capitana Humareda", hp: 7, wind: 0.74, color: "#ff8a3a" }, { name: "Don Tizne", hp: 9, wind: 0.6, color: "#e03a5a" }] as const;
+/** «Duelo de faroleros»: leer el golpe, pararlo a su altura y responder. */
 export class Saber extends Movie {
-  readonly title = "GUERRA DE LINTERNAS"; readonly line = "Hace muchas lunas, en un galpón muy, muy lejano…";
-  readonly help = "Pon tu luz a la altura de la suya: palanca arriba, al medio o abajo. Tras parar, ¡golpea!"; action = "Golpe";
+  readonly title = "DUELO DE FAROLEROS"; readonly line = "Puerto sin luz, noche cerrada. Alguien tiene que encenderlo.";
+  readonly help = "Pon tu farol a la altura de la suya: palanca arriba, al medio o abajo. Tras parar, ¡golpea!"; action = "Golpe";
   duel = 0; hp: number = RIVALS[0].hp; lives = 5; state: "wait" | "wind" | "open" = "wait"; clock = 1.1; high = 1; guard = 1; slip = 0; spark = 0; swing = 0; left = 90; feint = false; pause = 0.8;
   protected scene(dt: number, i: FlatInput): Cue {
-    if ((this.left -= dt) <= 0) { this.over = true; this.ending = "Se acabaron las pilas."; return "bad"; }
+    if ((this.left -= dt) <= 0) { this.over = true; this.ending = "Se acabó la parafina."; return "bad"; }
     this.slip -= dt; this.spark -= dt; this.swing -= dt; if (this.pause > 0) { this.pause -= dt; return null; }
     const foe = RIVALS[this.duel]; let cue: Cue = null; this.guard = i.y > 0.4 ? 2 : i.y < -0.4 ? 0 : 1; this.clock -= dt;
     if (i.tap) {
       this.swing = 0.2;
       if (this.state === "open") {
         this.hp--; this.score += 3; this.spark = 0.25; cue = "good"; this.state = "wait"; this.clock = 0.45 + this.random() * 0.4;
-        if (this.hp <= 0) { this.score += 5; this.duel++; if (this.duel >= RIVALS.length) { this.duel = 2; this.over = true; this.score += this.lives * 2; this.ending = "La luz vuelve al galpón."; return "good"; } this.hp = RIVALS[this.duel].hp; this.lives = Math.min(5, this.lives + 1); this.pause = 1.4; this.clock = 1; }
+        if (this.hp <= 0) { this.score += 5; this.duel++; if (this.duel >= RIVALS.length) { this.duel = 2; this.over = true; this.score += this.lives * 2; this.ending = "El puerto vuelve a tener luz."; return "good"; } this.hp = RIVALS[this.duel].hp; this.lives = Math.min(5, this.lives + 1); this.pause = 1.4; this.clock = 1; }
         return cue;
       }
       this.slip = 0.42;
@@ -201,19 +207,19 @@ export class Saber extends Movie {
     const foe = RIVALS[this.duel]; box(c, 0, 0, W, H, "#1c2140", 0); for (let k = 0; k < 46; k++) dot(c, (k * 97) % W, (k * k * 31) % 170, k % 5 ? 1 : 2, "#dfe6ff"); dot(c, 392, 70, 34, "#8a93b8"); dot(c, 380, 60, 8, "#747da3"); dot(c, 404, 82, 5, "#747da3");
     for (let k = 0; k < 6; k++) { box(c, k * 92 - 14, 96, 14, 130, "#39406a", 3); box(c, k * 92 - 11, 104, 3, 112, k % 2 ? "#7fd8e8" : "#59618f", 1); } box(c, 0, 220, W, 80, "#2b3054", 0); box(c, 0, 220, W, 4, "#7fd8e8", 0); for (let k = 0; k < 7; k++) { c.strokeStyle = "rgba(127,216,232,.22)"; c.lineWidth = 2; c.beginPath(); c.moveTo(240 + (k - 3) * 40, 224); c.lineTo(240 + (k - 3) * 130, H); c.stroke(); }
     const tip = (line: number) => [-58, -16, 30][2 - line], hot = this.state === "wind" ? 1 - this.clock / foe.wind : 0;
-    const ax = 176 + (this.swing > 0 ? 34 : 0), ay = 196; shade(c, ax, 236, 34); critter(c, ax, ay, 40, "#c3ae90", "#7a5f45"); const down = this.slip > 0 && this.state !== "open"; if (this.swing > 0) beam(c, ax + 26, ay + 6, ax + 92, ay - 6, "#6fd0ff", 6); else beam(c, ax + 26, ay + 8, ax + 58, ay + (down ? 34 : tip(this.guard)), "#6fd0ff", 6);
+    const ax = 176 + (this.swing > 0 ? 34 : 0), ay = 196; shade(c, ax, 236, 34); critter(c, ax, ay, 40, "#c3ae90", "#7a5f45"); const down = this.slip > 0 && this.state !== "open"; if (this.swing > 0) pole(c, ax + 26, ay + 6, ax + 92, ay - 6, "#ffd27a"); else pole(c, ax + 26, ay + 8, ax + 58, ay + (down ? 34 : tip(this.guard)), "#ffd27a");
     const lunge = this.state === "wind" ? -10 + hot * 10 : this.state === "open" ? 16 : 0, bx = 312 + lunge; shade(c, bx, 236, 38); box(c, bx - 28, ay - 6, 56, 52, "#14121e", 16); critter(c, bx, ay - 4, 44, "#5e5866", "#231f30", "point"); for (const s of [-1, 1]) dot(c, bx + s * 11, ay - 20, 4, foe.color);
-    if (this.state === "open") beam(c, bx - 28, ay + 14, bx - 6, ay + 46, foe.color, 6); else beam(c, bx - 28, ay + 8, bx - 62 - hot * 8, ay + (this.state === "wind" ? tip(this.high) : -2), foe.color, 5 + hot * 3);
+    if (this.state === "open") pole(c, bx - 28, ay + 14, bx - 6, ay + 46, foe.color); else pole(c, bx - 28, ay + 8, bx - 62 - hot * 8, ay + (this.state === "wind" ? tip(this.high) : -2), foe.color, 1 + hot * 0.35);
     if (this.state === "open") text(c, "¡AHORA!", bx, ay - 74, 22, "#ffef9a"); if (this.spark > 0) for (let k = 0; k < 9; k++) dot(c, 244 + Math.cos(k * 0.7) * (0.3 - this.spark) * 190, ay - 6 + Math.sin(k * 0.7) * (0.3 - this.spark) * 190, 3, "#fff8c0");
-    for (const k of [0, 1, 2]) { dot(c, 30, 214 - k * 34, 12, k === this.guard ? "#6fd0ff" : "rgba(255,255,255,.16)"); if (this.state === "wind" && k === this.high) { c.strokeStyle = foe.color; c.lineWidth = 4; c.beginPath(); c.arc(30, 214 - k * 34, 16, 0, 6.3); c.stroke(); } }
+    for (const k of [0, 1, 2]) { dot(c, 30, 214 - k * 34, 12, k === this.guard ? "#ffd27a" : "rgba(255,255,255,.16)"); if (this.state === "wind" && k === this.high) { c.strokeStyle = foe.color; c.lineWidth = 4; c.beginPath(); c.arc(30, 214 - k * 34, 16, 0, 6.3); c.stroke(); } }
     text(c, "♥".repeat(Math.max(0, this.lives)), 14, 20, 18, "#ff7a6a", "left"); text(c, foe.name, 330, 16, 14, CREAM); bar(c, 250, 28, 160, 8, this.hp / foe.hp, foe.color); text(c, `${this.score}`, 466, 20, 21, CREAM, "right"); if (this.pause > 0) text(c, `Duelo ${this.duel + 1}`, 240, 110, 32, "#ffef9a");
   }
 }
 
 const LANES = [148, 182, 216, 250];
-/** «Pudúpolis»: persecución por la avenida, con sirena y mucho tráfico. */
+/** «Cabritas a la fuga»: persecución por la avenida, con sirena y mucho tráfico. */
 export class Chase extends Movie {
-  readonly title = "PUDÚPOLIS"; readonly line = "Se robaron las cabritas. Nadie roba las cabritas.";
+  readonly title = "CABRITAS A LA FUGA"; readonly line = "Se robaron las cabritas. Nadie roba las cabritas.";
   readonly help = "Palanca: acelera y esquiva. Alcanza la furgoneta en su misma pista. Botón: sirena que abre paso."; action = "Sirena";
   y = LANES[2]; gap = 290; van = { y: LANES[1], to: LANES[1], think: 1 }; stun = 0; siren = 0; left = 75; far = 0; caught = 0; glad = 0;
   cars: Array<{ x: number; y: number; v: number; tone: string; kind: "car" | "peel"; off: number }> = []; private next = 0.8; private drop = 3;

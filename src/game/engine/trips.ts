@@ -22,6 +22,7 @@ import { generateLevel } from "../world/level";
 import { generateLodgeLevel, lodgeName } from "../world/lodgeLevel";
 import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
+import { isOpen } from "../rules/journey";
 import { isEntry } from "../rules/home";
 import { isHome } from "../sites/homes";
 import { isUpper } from "../sites/upstairs";
@@ -40,7 +41,7 @@ export class Trips extends System {
     const far = this.g.scenarioId === "playa" || this.g.scenarioId === "represa" || this.g.scenarioId === "reserva";
     const about: Partial<Record<ScenarioId, string>> = { playa: this.g.cares.spill.phase() === "spill" ? "Al mar: la Playa (cerrada por derrame)" : "Al mar: la Playa", represa: "Al cerro: la Represa", reserva: "Bus azul: la Reserva" };
     this.g.talk.openScenarioDialogue(null, "Parada de bus", far ? "¿Adónde vas? Cinturón puesto y patas sacudidas." : "Un bus baja al mar, a Caleta Pilpilén. Otro sube al cajón del Puelche. El azul llega a la Reserva, y el de la ciudad une Centro, Gasolinera, Fundidora y Centro de datos. ¿Subes?", [
-      ...BUS_STOPS.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: about[id] ?? getScenario(id)!.name })),
+      ...BUS_STOPS.filter((id) => id !== this.g.scenarioId).map((id) => ({ id: `bus:${id}`, label: `${about[id] ?? getScenario(id)!.name}${isOpen(id) ? "" : " · aún cerrada"}` })),
       { id: "close", label: "Ahora no" },
     ]);
     this.g.talk.scenarioDialogue!.role = "Línea Costanera";
@@ -49,6 +50,7 @@ export class Trips extends System {
     const def = this.g.scenarioId ? getScenario(this.g.scenarioId) : undefined;
     if (!def) return;
     if (station === def.id) { this.g.games.closeArcade(); return; }
+    if (!this.g.triumph.allow(station)) return;
     this.g.veil.cover(getScenario(station as ScenarioId)?.name ?? null, () => {
       this.g.saves.saveScenarioProgress();
       this.g.arcade?.dispose();

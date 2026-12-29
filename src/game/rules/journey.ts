@@ -1,0 +1,69 @@
+import type { ScenarioId } from "../world/scenarios";
+import { chapter } from "../dialogue/story";
+import { zoneSeen } from "../save/storage";
+import { agenda, ZONE_LABEL, ZONES } from "./agenda";
+import { estates } from "./estate";
+
+/**
+ * El viaje: el mundo se descubre de a poco. Se parte en el Centro; tras el
+ * Edificio X se abre el Forestal; al conocerlo, los cuatro barrios del Metro; con
+ * los cuatro, el Laboratorio; y la Reserva cuando todas las demás se han visitado
+ * y ayudado. La Playa y la Represa siempre están: basta con tomar el bus.
+ *
+ * - Abierta: se puede viajar hasta allí.
+ * - Descubierta: ya se llegó y se habló con quien recibe. Recién ahí sale en el menú.
+ */
+export const QUARTERS: readonly ScenarioId[] = ["fundidora", "cocina", "servidores", "gasolinera"];
+/** Cuánto hay que ayudar para que una zona cuente: un juego vale dos; un foco o un cuidado, uno. */
+export const HELP = 3;
+const ALL_OPEN = "patitas:mundo-abierto";
+
+export const found = (id: ScenarioId) => zoneSeen(id);
+export const help = (id: ScenarioId) => Math.min(HELP, estates.deeds.get(id) ?? 0);
+/** Lo que cuenta para la Reserva: visitada y con una mano echada. */
+export const settled = (id: ScenarioId) => found(id) && help(id) >= HELP;
+export const others = ZONES.filter((id) => id !== "reserva");
+
+const freed = () => { try { return localStorage.getItem(ALL_OPEN) === "1"; } catch { return false; } };
+/** Pruebas: abre o cierra el mundo entero sin tocar lo jugado. */
+export function freeWorld(on: boolean) { try { if (on) localStorage.setItem(ALL_OPEN, "1"); else localStorage.removeItem(ALL_OPEN); } catch { /* sin almacenamiento */ } }
+export const worldFreed = freed;
+
+export function isOpen(id: ScenarioId): boolean {
+  if (id === "centro" || id === "playa" || id === "represa" || found(id) || freed()) return true;
+  if (id === "forest") return chapter() === "forestal" || chapter() === "libre";
+  if (QUARTERS.includes(id)) return found("forest");
+  if (id === "laboratorio") return QUARTERS.every(found);
+  return others.every(settled);
+}
+export const openZones = () => ZONES.filter(isOpen);
+
+/** Qué falta para poder ir, en una frase corta. */
+export function needs(id: ScenarioId): string {
+  if (isOpen(id)) return "";
+  const list = (ids: readonly ScenarioId[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(ids.map((z) => ZONE_LABEL[z]));
+  if (id === "forest") return "Primero, tu turno en el Edificio X.";
+  if (QUARTERS.includes(id)) return "Primero hay que conocer el Forestal.";
+  if (id === "laboratorio") return `Falta conocer: ${list(QUARTERS.filter((z) => !found(z)))}.`;
+  const unseen = others.filter((z) => !found(z));
+  return unseen.length ? `Falta conocer: ${list(unseen)}.` : `Falta ayudar en: ${list(others.filter((z) => !settled(z)))}.`;
+}
+
+/** Lo siguiente que conviene hacer, para quien no sabe adónde ir. */
+export function nextStep(): string {
+  if (chapter() === "nuevo" && !found("centro")) return "Empieza en el Centro.";
+  if (!isOpen("forest")) return "Haz tu turno en el Edificio X.";
+  if (!found("forest")) return "Toma el Metro al Forestal.";
+  const quarter = QUARTERS.find((z) => !found(z));
+  if (quarter) return `Conoce los barrios del Metro: falta ${ZONE_LABEL[quarter]}.`;
+  if (!found("laboratorio")) return "Se abrió el Laboratorio: llega en Metro.";
+  const coast = (["playa", "represa"] as const).find((z) => !found(z));
+  if (coast) return `Toma el bus: falta conocer la ${ZONE_LABEL[coast]}.`;
+  const idle = others.find((z) => !settled(z));
+  if (idle) return `${ZONE_LABEL[idle]}: echa una mano (${help(idle)} de ${HELP}).`;
+  return found("reserva") ? "El mundo entero te conoce." : "Se abrió la Reserva: toma el bus azul.";
+}
+export const progress = () => ({ found: ZONES.filter(found).length, total: ZONES.length });
+
+// Los encargos del día se sortean solo entre lugares a los que se puede ir.
+agenda.reach = openZones;

@@ -112,7 +112,7 @@ export class HeroMotion extends System {
     if (this.leap) { this.updateLeap(dt); return; }
     if (this.g.seats.lounge) { this.g.seats.updateLounge(dt); return; }
     let { x, y } = this.readInput();
-    if (x || y || this.g.talk.inDialogue) this.g.touch.tap.stop();
+    if (x || y || this.g.talk.inDialogue) { this.g.touch.tap.stop(); this.g.auto.stop(); }
     else {
       const way = this.g.touch.steerTap(dt);
       if (way) { x = way.x * this.g.cameraRight.x + way.z * this.g.cameraRight.z; y = way.x * this.g.cameraUp.x + way.z * this.g.cameraUp.z; }
@@ -682,7 +682,8 @@ export class HeroMotion extends System {
     const { eye } = this.g.viewCam;
     this.g.holograms?.update(t, (x, z) => (this.g.camera3d.chasing ? Math.atan2(eye.position.x - x, eye.position.z - z) : Math.PI / 4), (id) => this.g.fires.some((f) => f.id === id));
     this.g.light.followClock(); this.g.light.updateSky(dt, running);
-    audio.cozy(dt, { rain: this.g.skyFx?.group.visible ? this.g.skyFx.feel.rain : 0, wind: this.g.underSky ? this.g.skyFx?.feel.wind ?? 0 : 0, outdoors: !this.g.indoors && !!this.g.scenarioId, night: this.g.night, calm: running && this.g.fires.length === 0 && !this.g.talk.inDialogue });
+    audio.cozy(dt, { rain: this.g.skyFx?.group.visible ? this.g.skyFx.feel.rain : 0, wind: this.g.underSky ? this.g.skyFx?.feel.wind ?? 0 : 0, outdoors: !this.g.indoors && !!this.g.scenarioId, night: this.g.night, calm: running && this.g.fires.length === 0 && !this.g.talk.inDialogue, wild: this.g.deepWoods });
+    if (running) this.g.air.update(dt, t);
     if (this.g.night && !this.g.sky) this.g.light.animateNight(t);
 
     // --- water stream
