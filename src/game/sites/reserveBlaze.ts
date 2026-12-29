@@ -13,8 +13,15 @@ import { DOWNTOWN_FURNITURE } from "./downtownFurniture";
  * de Nube Oscura con bidones que conviene mojar. Con nueve focos, se pierde.
  */
 export const BLAZE = { limit: 9, span: 200, first: 9, last: 3.4, guests: 11 } as const;
+export interface TrialPlan { name: string; /** Lo que se dice al empezar. */ call: string; /** Con tantos focos, se acabó. */ limit: number; span: number; first: number; last: number; guests: number; /** Vienen empleados de Nube Oscura con bidones. */ set: boolean }
+/** Los tres desafíos, de menos a más: chispas sueltas, viento y el incendio que alguien provoca. */
+export const TRIALS: readonly TrialPlan[] = [
+  { name: "Chispas", call: "Agua lista. Un minuto de chispas: que nunca haya cinco focos.", limit: 5, span: 60, first: 10, last: 7, guests: 24, set: false },
+  { name: "Viento puelche", call: "Se levantó el puelche. Dos minutos: que nunca haya siete focos.", limit: 7, span: 115, first: 9, last: 4.8, guests: 16, set: false },
+  { name: "El gran incendio", call: "Esto no es el viento: Nube Oscura quiere el terreno vacío. Moja los bidones y que nunca haya nueve focos.", ...BLAZE, set: true },
+];
 /** Segundos hasta el foco siguiente, según lo que se lleva jugado. */
-export const pace = (time: number) => BLAZE.first + (BLAZE.last - BLAZE.first) * Math.min(1, time / BLAZE.span) ** 0.8;
+export const pace = (time: number, plan: Pick<TrialPlan, "first" | "last" | "span"> = BLAZE) => plan.first + (plan.last - plan.first) * Math.min(1, time / plan.span) ** 0.8;
 
 /** «Reserva en apuros»: no se gana. Los focos llegan cada vez más seguidos, hasta que no alcanzan las patas. */
 export const DOOM = { first: 7, last: 0.9, span: 210, guests: 7, points: { animal: 250, person: 250, worker: 350 } } as const;
@@ -68,12 +75,12 @@ export class Blaze {
   private guests: Guest[] = [];
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });
   private warned = 0;
-  constructor(private host: BlazeHost, private random: () => number = Math.random, private endless = false) {}
+  constructor(private host: BlazeHost, private random: () => number = Math.random, private endless = false, private plan: TrialPlan = TRIALS[2]) {}
 
   get tracker() {
-    if (this.endless) return `Aguanta ${Math.floor(this.time / 60)}:${String(Math.floor(this.time % 60)).padStart(2, "0")} · Focos ${this.host.fires()} de ${BLAZE.limit} · A salvo ${this.saved}`;
-    const left = Math.max(0, BLAZE.span - this.time), fires = this.host.fires();
-    return left > 0 ? `Focos: ${fires} de ${BLAZE.limit}. Resiste ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}` : `¡Ya no nacen más! Quedan ${fires}.`;
+    if (this.endless) return `Aguanta ${Math.floor(this.time / 60)}:${String(Math.floor(this.time % 60)).padStart(2, "0")} · Focos ${this.host.fires()} de ${this.plan.limit} · A salvo ${this.saved}`;
+    const left = Math.max(0, this.plan.span - this.time), fires = this.host.fires();
+    return left > 0 ? `Focos: ${fires} de ${this.plan.limit}. Resiste ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}` : `¡Ya no nacen más! Quedan ${fires}.`;
   }
   /** Lo más urgente que no es fuego. */
   get beacon() { const g = this.guests.find((q) => !q.gone && q.role === "worker") ?? this.guests.find((q) => !q.gone); return g ? { x: g.x, z: g.z } : null; }
@@ -99,15 +106,16 @@ export class Blaze {
   /** Falso cuando el desafío terminó. */
   update(dt: number, t: number): boolean {
     if (this.over) return false;
-    const { host, random } = this;
+    const { host, random, plan } = this;
     this.time += dt;
     const fires = host.fires();
-    if (fires >= BLAZE.limit) { this.over = true; host.lose(); return false; }
-    if (!this.endless && this.time >= BLAZE.span && fires === 0) { this.over = true; host.win(this.saved, this.points); return false; }
-    if (fires >= 6 && this.warned < fires) host.toast(fires >= 8 ? "¡Ocho focos! ¡Uno más y se pierde el bosque!" : `${fires} focos. Con nueve no hay brigada que alcance.`, "fire");
-    this.warned = Math.max(6, fires) === 6 && fires < 6 ? 0 : fires;
-    if ((this.endless || this.time < BLAZE.span) && (this.next -= dt) <= 0) { this.next = this.endless ? doomPace(this.time) : pace(this.time); this.spark(host.player, 8); }
-    if ((this.endless || this.time < BLAZE.span - 15) && (this.call -= dt) <= 0) { this.call = this.endless ? DOOM.guests : BLAZE.guests + random() * 5; if (this.guests.length < 3) this.invite(); }
+    if (fires >= plan.limit) { this.over = true; host.lose(); return false; }
+    if (!this.endless && this.time >= plan.span && fires === 0) { this.over = true; host.win(this.saved, this.points); return false; }
+    const tight = plan.limit - 3;
+    if (fires >= tight && this.warned < fires) host.toast(fires >= plan.limit - 1 ? `¡${fires} focos! ¡Uno más y se pierde!` : `${fires} focos. Con ${plan.limit} no hay brigada que alcance.`, "fire");
+    this.warned = fires < tight ? 0 : fires;
+    if ((this.endless || this.time < plan.span) && (this.next -= dt) <= 0) { this.next = this.endless ? doomPace(this.time) : pace(this.time, plan); this.spark(host.player, 8); }
+    if ((this.endless || this.time < plan.span - 15) && (this.call -= dt) <= 0) { this.call = this.endless ? DOOM.guests : plan.guests + random() * 5; if (this.guests.length < 3) this.invite(); }
     this.guests = this.guests.filter((g, i) => this.live(g, i, dt, t));
     return true;
   }
@@ -121,7 +129,7 @@ export class Blaze {
   }
   private invite() {
     const { host, random } = this;
-    const role = (["person", "worker", "animal"] as const)[this.turn++ % 3];
+    const roles = this.plan.set ? ["person", "worker", "animal"] as const : ["person", "animal"] as const, role = roles[this.turn++ % roles.length];
     const near = host.spawns().filter((s) => s.fireType === "A").map((s) => ({ s, d: Math.hypot(s.x - host.player.x, s.z - host.player.z) })).filter(({ d }) => d > 6 && d < 22);
     if (!near.length) return;
     const { s } = near[Math.floor(random() * near.length)], at = host.free(s.x + 1.8, s.z + 1.4);

@@ -254,6 +254,8 @@ export default function GameHud({
     hurry = scenario.waveActive && !scenario.duel && scenario.time <= 5;
   }
 
+  // En el tutorial guían la flecha y Mara: seis salas en fila no caben en un minimapa.
+  const mapless = !!scenario || !!hud.tutorial;
   const mapWidth = `min(45vw, calc(clamp(112px, 15vw, 140px) * ${(layout.minimapScale * prefs.mapSize).toFixed(3)}))`;
   // En el edificio van bajo el mapa, salvo que se les haya dado otro sitio.
   const loose = layout.buttons.x !== BUTTONS_AT.x || layout.buttons.y !== BUTTONS_AT.y;
@@ -287,7 +289,7 @@ export default function GameHud({
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
       <div className={cn("hud-column", layout.bar.x > 0.5 && "is-right")} style={{
         ...pinned(layout.bar), transformOrigin: `${layout.bar.x * 100}% ${layout.bar.y * 100}%`,
-        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : `${mapWidth} - 28px`}) / ${(prefs.size * layout.sizes.bar).toFixed(3)})`,
+        maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : hud.tutorial ? "108px" : `${mapWidth} - 28px`}) / ${(prefs.size * layout.sizes.bar).toFixed(3)})`,
         transform: `${pinned(layout.bar).transform} scale(${(prefs.size * layout.sizes.bar).toFixed(3)})`, ["--hud-alpha" as string]: prefs.opacity,
       }}>
         {scenario?.duel ? <DuelScore duel={scenario.duel} /> : (!scenario?.indoors || bagItems(hud).length > 0) && (
@@ -314,8 +316,8 @@ export default function GameHud({
         {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
       </div>
 
-      {(scenario || loose) && <div data-hud className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
-      {!scenario && (
+      {(mapless || loose) && <div data-hud className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
+      {!mapless && (
         <div
           data-hud
           className="hud-map"

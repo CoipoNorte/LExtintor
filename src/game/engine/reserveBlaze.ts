@@ -1,16 +1,21 @@
 import type { Season } from "../sites/reserveState";
-import { AFTER_LOSS, Blaze, Brigade, GATE_Z, WHILE_CLOSED } from "../sites/reserveBlaze";
+import { AFTER_LOSS, Blaze, Brigade, GATE_Z, TRIALS, WHILE_CLOSED } from "../sites/reserveBlaze";
 import { Flight } from "../render/flight";
 import { audio } from "../audio/audio";
 import { getScenario } from "../world/scenarios";
 import { forceSeason, loseReserve, reserveSeason } from "../sites/reserveState";
 import { arcadeCoins, rand } from "./constants";
+import { stoneRing } from "../rules/stoneRing";
+import { RingKeeper } from "./ringKeeper";
 import { System } from "./system";
 
 /** El gran incendio de la Reserva. */
 export class ReserveBlaze extends System {
   /** La Reserva: el desafío de los nueve focos y lo que pasa después de perder. */
   blaze: Blaze | null = null;
+  readonly ring = new RingKeeper(this.g);
+  /** Desafío en juego. */
+  private trial = TRIALS.length - 1;
   brigade: Brigade | null = null;
   season: Season | null = null;
   retreat: "none" | "scene" | "talk" = "none";
@@ -43,13 +48,17 @@ export class ReserveBlaze extends System {
   }
   reserveOptions() {
     if (this.g.scenarioId !== "reserva" || this.season !== "green" || this.g.fires.length || this.g.scenarioTimedOut || Math.hypot(this.g.player.x - 3.8, this.g.player.z - 51) > 2.2) return [];
-    return [{ id: "blaze-start", label: "Desafío: nueve focos", name: "Desafío", x: 3.8, z: 51, run: () => this.startBlaze() }];
+    const { next, ready } = stoneRing, { name } = TRIALS[next];
+    return [{ id: "blaze-start", label: `Desafío: ${name}`, name: "Desafío", x: 3.8, z: 51, run: () => {
+      if (ready) this.startBlaze(next); else this.g.callbacks.onToast("Falta cuidar el lugar: basura, piñones, nidos y agua. Sin eso, el gran incendio no se resiste.", "info");
+    } }];
   }
-  private startBlaze() {
+  private startBlaze(trial = TRIALS.length - 1) {
     if (this.blaze) return;
+    this.trial = trial;
     this.g.shows.gag?.dispose(); this.g.shows.gag = null; this.g.shows.tale = null;
     this.g.setExtinguisher("A");
-    this.g.callbacks.onToast("Agua lista. Los focos nacen de uno en uno: que nunca haya nueve.", "fire");
+    this.g.callbacks.onToast(TRIALS[trial].call, "fire");
     this.blaze = new Blaze({
       ...this.reserveKit, spawns: () => this.g.level.spawns, burning: (id) => this.g.fires.some((f) => f.id === id), fires: () => this.g.fires.length,
       ignite: (spawn) => { this.g.firefight.addFire(spawn, -0.3); this.g.report.emitHud(); },
@@ -60,14 +69,20 @@ export class ReserveBlaze extends System {
       sound: (name, volume) => audio.sfx(name, volume),
       lose: () => this.loseBlaze(),
       win: (saved, points) => {
+        stoneRing.pass(this.trial);
         this.g.scenarioPoints += 150; this.g.score += 150; this.g.saves.saveScenarioProgress();
         audio.sfx("clear");
         this.g.talk.openScenarioDialogue(this.g.npcs.find((n) => n.name === "Pehuén") ?? null, "Pehuén", `Se acabó. El bosque está en pie. ${saved ? `Ayudaste a ${saved} y sumaste ${points + 150} puntos.` : "Sumaste 150 puntos."} Voy a tocar el silbato una vez, de pura alegría.`, [{ id: "close", label: "¡Lo logramos!" }]);
       },
-    }, Math.random, this.doom);
+    }, Math.random, this.doom, TRIALS[trial]);
   }
   /** Se perdió: retirada, carros de la 19 y la 33, y la Reserva cerrada. */
   private loseBlaze() {
+    // En los dos primeros, la brigada llega a tiempo: se vuelve a la entrada y se intenta otra vez.
+    if (!this.doom && this.trial < TRIALS.length - 1) {
+      this.g.veil.cover("La brigada alcanzó a llegar", () => { this.g.fires = []; this.g.targetFire = null; this.g.trips.changePlace("site"); this.g.callbacks.onToast("La 19 apagó lo que quedaba. Respira, toma agua y prueba otra vez.", "info"); });
+      return;
+    }
     if (this.doom) this.lasted = { time: this.blaze?.time ?? 0, saved: this.blaze?.saved ?? 0 }; else loseReserve();
     this.g.fires = []; this.g.targetFire = null;
     this.g.controls.resetInput();
@@ -86,6 +101,7 @@ export class ReserveBlaze extends System {
   updateReserve(dt: number) {
     if (this.blaze && !this.blaze.update(dt, this.g.simTime)) { this.blaze.dispose(); this.blaze = null; }
     if (this.blaze) return;
+    if (this.retreat === "none") this.ring.update(dt);
     if (this.retreat === "scene" && !this.g.flight) {
       this.retreat = "talk";
       const [[nurse, care], [captain, words]] = AFTER_LOSS;

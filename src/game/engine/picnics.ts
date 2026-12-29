@@ -64,6 +64,8 @@ export class Picnics extends System {
       this.scatter();
     }
   }
+  /** La manta armada, si la hay. */
+  get mat() { return this.spread?.item ?? null; }
   /** Se comió lo de esa manta. */
   eaten(item: FurnitureDef) { if (this.spread?.item === item) this.spread.used = true; }
 

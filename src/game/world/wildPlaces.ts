@@ -4,6 +4,8 @@ import { blocksPoint, type Rect } from "./geometry";
 import { brookDistance, CROSSING, LAND, landPathDistance, MEADOW, MEADOW_Z } from "./campLands";
 import { levelColliders, northEdge, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
 import { CARVED, FLORAL } from "../furniture/furniture";
+import { stoneRing } from "../rules/stoneRing";
+import { brokenRing } from "../furniture/wildFurniture";
 import { Stream, type Line, type StreamDef } from "./waterways";
 
 /**
@@ -20,6 +22,8 @@ const SHIFT = 59.5;
 export const TRAIL_RING = { x: 1.5, z: 14.6 + SHIFT };
 export const ANCIENT_R = 19;
 export const ANCIENT_RING = { x: 0, z: -17.2 };
+/** El otro extremo: el aro que da a la Reserva. */
+export const FAR_RING = { x: 6.6, z: 15.4 };
 export const LAKE_R = 4;
 /** Rumbo de los tres ríos que salen del lago. */
 const RIVER_ANGLES = [-0.17, 1.75, 3.84];
@@ -264,11 +268,13 @@ export function generateAncientLevel(): LevelDef {
     kind: "ancient",
     streams: RIVER_ANGLES.map((a, i) => ({ points: [3.6, 7, 10.5, 15, 20, 25].map((r, k) => polar(a + Math.sin(k * 1.4 + i) * 0.09, r)), width: 1.15 })),
     lake: { x: 0, z: 0, r: LAKE_R },
-    paths: [circle, [[0, ANCIENT_RING.z + 1.2], [0.5, -13], polar(-Math.PI / 2, WALK_R)], [polar(-Math.PI / 2, WALK_R), [0.2, -5.6]], [polar(0.75, WALK_R), polar(0.8, 5.6)], [polar(2.7, WALK_R), polar(2.7, 5.6)]],
+    paths: [circle, [[0, ANCIENT_RING.z + 1.2], [0.5, -13], polar(-Math.PI / 2, WALK_R)], [polar(-Math.PI / 2, WALK_R), [0.2, -5.6]], [polar(0.75, WALK_R), polar(0.8, 5.6)], [polar(2.7, WALK_R), polar(2.7, 5.6)], [[FAR_RING.x, FAR_RING.z - 1.2], [5.6, 11.6], polar(1.12, WALK_R)]],
   };
   const plant = new Planter(map, seeded(0xa27c1e), (x, z) => Math.hypot(x, z) < ANCIENT_R - 0.7);
   plant.add("ring", ANCIENT_RING.x, ANCIENT_RING.z, 4.6, 0.7, 4.2, { variant: 1 });
   for (const side of [-1, 1]) plant.add("barrier", ANCIENT_RING.x + side * 1.9, ANCIENT_RING.z, 0.9, 0.8, 1);
+  plant.add("ring", FAR_RING.x, FAR_RING.z, 4.6, 0.7, 4.2, { variant: brokenRing(stoneRing.laid) });
+  for (const side of [-1, 1]) plant.add("barrier", FAR_RING.x + side * 1.9, FAR_RING.z, 0.9, 0.8, 1);
   // El borde del claro: raíces y troncos tan juntos que nadie pasa.
   const edge = 92;
   for (let i = 0; i < edge; i++) plant.add("barrier", ...polar((i / edge) * Math.PI * 2, ANCIENT_R + 0.7), 1.7, 1.7, 1);
@@ -278,7 +284,7 @@ export function generateAncientLevel(): LevelDef {
     plant.add("stones", p.x, p.z, 2.4, 2.2, 0.16, { rot: p.facing });
     return { x: p.x, z: p.z, r: 1.25 };
   });
-  plant.solids.push({ ...ANCIENT_RING, r: 3 }, ...fords.map((f) => ({ ...f, r: 1.6 })), ...ANCIENT_SPOTS.map((s) => ({ x: s.x, z: s.z, r: 1.1 })));
+  plant.solids.push({ ...ANCIENT_RING, r: 3 }, { ...FAR_RING, r: 3 }, ...fords.map((f) => ({ ...f, r: 1.6 })), ...ANCIENT_SPOTS.map((s) => ({ x: s.x, z: s.z, r: 1.1 })));
   plant.flood(fords);
   // Gigantes: dos anillos desordenados, las tres especies bien mezcladas.
   const kinds: FurnitureKind[] = ["araucaria", "bigpine", "oak"];

@@ -267,7 +267,7 @@ function TouchControls({
     nearExtinguisher && !promptKind
       ? "Extintor"
       : promptKind === "stairs"
-        ? "Subir"
+        ? promptLabel ?? "Subir"
         : promptKind === "debris"
           ? "Limpiar"
           : promptKind === "cheese"
@@ -484,7 +484,7 @@ function TouchControls({
               nearExtinguisher && !promptKind
                 ? "Cambiar extintor"
                 : promptKind === "stairs"
-                  ? "Subir al siguiente piso"
+                  ? promptLabel ?? "Subir al siguiente piso"
                   : promptKind === "debris"
                     ? "Apartar escombros"
                     : promptKind === "cheese"

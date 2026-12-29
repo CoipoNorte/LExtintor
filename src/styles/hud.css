@@ -140,7 +140,9 @@
 .triumph-chips .is-points { background: #bfe3b4; }
 .triumph-chips .is-place { background: #f6b98c; }
 @keyframes triumph-in { from { opacity: 0; transform: translateX(-50%) translateY(-26px) scale(0.9); } }
-@media (max-height: 480px) { .triumph { top: calc(var(--safe-t, 0px) + 58px); padding: 10px 14px; } .triumph > b { font-size: 19px; } }
+/* El aviso cae donde está la tarjeta del curso: esta espera a que se vaya. */
+body:has(.triumph) .lesson-card { visibility: hidden; }
+@media (max-height: 480px) { .triumph { top: calc(var(--safe-t, 0px) + 58px); padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; } .triumph > b { font-size: 19px; } .triumph p { order: 1; flex-basis: 100%; margin: 0; } .triumph-chips { margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .triumph { animation: none; } }
 
 /* --- avisos de la esquina: aparecen y se van en su sitio, sin moverse --- */

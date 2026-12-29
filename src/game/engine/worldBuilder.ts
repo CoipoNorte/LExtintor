@@ -107,7 +107,7 @@ export class WorldBuilder extends System {
     this.g.cares.care?.dispose();
     this.g.incidents?.dispose(); this.g.incidents = null; this.g.culprit?.dispose(); this.g.culprit = null;
     this.g.cares.delivery?.dispose(); this.g.cares.delivery = null; this.g.cares.patients?.dispose(); this.g.cares.patients = null; this.g.company.outing = null;
-    this.g.reserve.blaze?.dispose(); this.g.reserve.blaze = null; this.g.reserve.brigade?.dispose(); this.g.reserve.brigade = null; this.g.reserve.season = null;
+    this.g.reserve.blaze?.dispose(); this.g.reserve.blaze = null; this.g.reserve.brigade?.dispose(); this.g.reserve.brigade = null; this.g.reserve.season = null; this.g.reserve.ring.mounted();
     this.g.shows.gag?.dispose(); this.g.shows.gag = null;
     if (this.g.cares.bathing?.active) { this.g.rig.gear(true); this.g.rig.root.rotation.x = 0; }
     this.g.cares.bathing?.dispose(); this.g.cares.bathing = null;

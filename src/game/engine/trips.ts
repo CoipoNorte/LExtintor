@@ -232,7 +232,7 @@ export class Trips extends System {
     if (this.g.scenarioId !== "centro") return;
     this.g.flight = null;
     Object.assign(this.g.player, { x: 0, z: -9.6, facing: 0, vx: 0, vz: 0 });
-    const spot = this.g.nav?.nearestFree(1.2, -8.8) ?? { x: 1.2, z: -8.8 }, who = siteOf("centro", STATION)?.folk.find((f) => f.name === CAPTAIN);
+    const spot = this.g.nav?.nearestFree(1.7, -8.3) ?? { x: 1.7, z: -8.3 }, who = siteOf("centro", STATION)?.folk.find((f) => f.name === CAPTAIN);
     const captain = who ? this.g.people.makeNpc({ id: "capitana-plaza", roomId: 0, ...spot }, undefined, { role: "paseante", name: who.name, homeX: spot.x, homeZ: spot.z, homeRadius: 0.6 }, who.look) : null;
     if (captain && who) { Object.assign(captain, { job: who.job, lines: who.lines }); this.g.npcs.push(captain); }
     reach("forestal");

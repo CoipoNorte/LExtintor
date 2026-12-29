@@ -1,8 +1,10 @@
 import type { ScenarioDef } from "../world/scenarios";
 import { Stream } from "../world/waterways";
+import { brokenRing } from "../furniture/wildFurniture";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 import { RESERVE_FOLK, RESERVE_HOST } from "./reserveCast";
+import { stoneRing } from "../rules/stoneRing";
 import { reserveSeason } from "./reserveState";
 import type { SitePlan } from "./siteLife";
 
@@ -13,6 +15,7 @@ import type { SitePlan } from "./siteLife";
  * viene a mirarlo; se entra por un aro de piedra, como al bosque antiguo.
  */
 type Spot = [number, number];
+export const RESERVE_RING = { x: 0, z: 45.6 };
 const PATHS: Spot[][] = [
   [[0, 56], [0, 46], [-4, 37], [-2, 27], [3, 18], [1, 8], [-5, -2], [-3, -13], [4, -23], [2, -34], [-6, -44], [-4, -54]],
   // Vuelta del poniente.
@@ -42,7 +45,7 @@ const trailGap = (x: number, z: number) => {
   return best;
 };
 const fixed: OutPiece[] = [
-  ["ring", 0, 45.6, 4.6, 0.7, 4.2, { variant: 1 }], ["lookout", 38, -13.6, 1.8, 0.7, 0.9], ["lookout", -52, -24, 1.8, 0.7, 0.9], ["birdhouse", -30, -12.6, 0.5, 0.5, 2.2], ["birdhouse", 8, 23, 0.5, 0.5, 2.2, { variant: 1 }],
+  ["ring", RESERVE_RING.x, RESERVE_RING.z, 4.6, 0.7, 4.2, { variant: 1 }], ["lookout", 38, -13.6, 1.8, 0.7, 0.9], ["lookout", -52, -24, 1.8, 0.7, 0.9], ["birdhouse", -30, -12.6, 0.5, 0.5, 2.2], ["birdhouse", 8, 23, 0.5, 0.5, 2.2, { variant: 1 }],
   ["log", -22, 21, 2.4, 0.66, 0.5], ["log", -13.6, 26.6, 2.2, 0.66, 0.5, { variant: 1 }], ["compost", 11, 19.6, 2.1, 1.1, 1.1],
   ["blanket", 29, 20, 2.2, 1.9, 0.1], ["blanket", 27.6, -4, 2.2, 1.9, 0.1, { variant: 1 }], ["telescope", -41, -24, 1.2, 1.2, 1.7], ["fishing", 9.4, -9.4, 0.5, 1.2, 1.1, { rot: Math.PI / 2 }],
   ["bigpine", -56, 30, 1.6, 1.6, 12], ["oak", 54, 40, 1.8, 1.8, 7],
@@ -129,8 +132,10 @@ export function generateReserve(def: ScenarioDef) {
   const season = reserveSeason();
   const burnt = season !== "green";
   // Los gigantes más viejos aguantan: tres de cada cuatro quedan negros, no caídos.
-  const out: Outskirts = !burnt ? RESERVE_OUT : { ...RESERVE_OUT, grow: { tree: season === "closed" ? 0 : 6, rock: 60, undergrowth: season === "closed" ? 20 : 240, flower: season === "closed" ? 0 : 120 },
+  const out: Outskirts = !burnt ? { ...RESERVE_OUT } : { ...RESERVE_OUT, grow: { tree: season === "closed" ? 0 : 6, rock: 60, undergrowth: season === "closed" ? 20 : 240, flower: season === "closed" ? 0 : 120 },
     pieces: RESERVE_OUT.pieces.filter(([kind], i) => kind !== "oak" && kind !== "bigpine" || i % 3 === 0 && season !== "closed").map((p, i): OutPiece => p[0] === "araucaria" && i % 4 ? [p[0], p[1], p[2], p[3], p[4], p[5], { variant: 9 }] : p) };
+  const ring = brokenRing(stoneRing.laid);
+  out.pieces = out.pieces.map((p): OutPiece => p[0] === "ring" ? ["ring", p[1], p[2], p[3], p[4], p[5], { variant: ring }] : p);
   return openWorld(def, {
     seed: 0xa7a, pieces: PIECES, spots: season === "closed" ? [[-8.4, 53.6], [2.4, 57.6], [12, 54]] : VISITS, start: { x: 0, z: 53 }, keep: RESERVE_YARD.hazards,
     stations: [["A", -3, 53.6], ["A", -8.4, 58.4], ["ABC", 6.4, 51.6], ["A", 9.4, 36.4], ["A", -18.6, 24.4], ["A", -36.4, 1], ["A", -30.6, -32.6], ["A", 1, -18], ["A", 40.6, 10], ["A", 41, -20], ["A", 10.8, -36.6]],
@@ -158,7 +163,6 @@ export const RESERVE_YARD: SitePlan = {
     menuboard: { label: "Leer el tablero", name: "Leer", lines: ["«Focos hoy: 0». Alguien dibujó una carita feliz al lado."] },
     log: { label: "Mirar el tronco", name: "Mirar", lines: ["Musgo, hongos y un escarabajo con mucha prisa. Un tronco caído es un barrio."] },
     seat: { label: "Sentarse un rato", name: "Sentarse", pose: "sit", lines: ["Si te quedas quieto, el bosque se olvida de ti y sigue con lo suyo."] },
-    ring: { label: "Tocar el aro de piedra", name: "Tocar", lines: ["Tibio. Quien pasa por aquí baja la voz sin que se lo pidan.", "Alguien talló: «Entras tú. La prisa, no»."] },
     lookout: { label: "Mirar el valle", name: "Mirar", pose: "watch", lines: ["Al oriente, la nieve. Al poniente, lejísimos, una raya brillante: el mar."] },
   },
 };

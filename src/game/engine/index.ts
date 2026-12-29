@@ -2445,6 +2445,7 @@ export class GameEngine {
       const giantsView = this.camera3d.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
       this.giants.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.camera3d.lens && giantsView === this.cameraDir, this.talk.talkFocus > 0.3 || !!this.guide?.awe, this.camera3d.watched());
     }
+    this.reserve.ring.glow(t);
     const { wild, meadow } = this.level;
     if (!wild && !meadow) return;
     const ring = wild ? ANCIENT_RING : TRAIL_RING;

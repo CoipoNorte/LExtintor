@@ -117,7 +117,7 @@ export class Interactions extends System {
       } });
     }
     if (!this.g.scenarioId && this.g.cleared && (this.g.tutorial ? Math.hypot(player.x - s.x, player.z - s.z) < 0.95 : this.g.climbY > 1.7)) {
-      list.push({ id: "stairs", kind: "stairs", label: null, name: "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
+      list.push({ id: "stairs", kind: "stairs", label: this.g.tutorial ? "Salir" : null, name: this.g.tutorial ? "Salir" : "Subir", target: { x: s.x, z: s.z }, run: () => this.enterStairs() });
       return list;
     }
     if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 || this.g.cares.bathing?.mode === "kayak") for (const { id, label, name, x, z, run } of this.g.cares.bathing?.options() ?? []) list.push({ id, kind: "quest", label, name, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
@@ -127,7 +127,7 @@ export class Interactions extends System {
     if (hop) list.push({ id: `hop-${hop.hop.id}`, kind: "quest", label: "Saltar el arroyo", name: "Saltar", target: hop.to, run: () => this.g.motion.startLeap(hop.to) });
     const calmLand = !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;
     for (const { id, label, x, z, run, owner } of [...(this.g.lab?.options(this.g.training.tutorialDone) ?? []), ...this.g.quests.options(), ...(calmLand && this.g.field.pace === 1 ? [...this.g.field.options(), ...this.g.larder.options(), ...this.g.cares.secretOptions(), ...(this.g.cares.care?.options() ?? []), ...(this.g.fauna?.options() ?? [])] : [])] as Array<{ id: string; label: string; x: number; z: number; run: () => void; owner?: FurnitureDef }>) list.push({ id, kind: "quest", label, name: label, owner, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; } });
-    for (const { id, label, name, x, z, run } of this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops(), ...this.g.roadside.options(), ...this.g.rivers.options(), ...this.g.picnicKit.options(), ...this.g.dump.options()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
+    for (const { id, label, name, x, z, run } of this.g.place === "ancient" ? this.g.reserve.ring.options() : this.g.scenarioWaveActive || this.g.place !== this.g.home ? [] : this.g.reserve.blaze ? this.g.reserve.blaze.options() : [...this.g.incidents?.options() ?? [], ...this.g.reserve.reserveOptions(), ...this.g.reserve.ring.options(), ...this.g.cares.delivery?.options() ?? [], ...this.g.cares.windStops(), ...this.g.roadside.options(), ...this.g.rivers.options(), ...this.g.picnicKit.options(), ...this.g.dump.options()]) list.push({ id, kind: "quest", label, name, target: { x, z }, run });
     for (const { id, label, name, x, z, run, verb } of this.g.scenarioTimedOut ? [] : this.g.site?.options(calmLand) ?? []) list.push({ id, kind: "quest", label, name, verb, target: { x, z }, run: () => { run(); this.g.actionCooldown = 0.35; this.g.report.emitHud(); } });
     // Los ratos libres solo existen cuando no arde nada.
     const calm = !!this.g.camp && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && !this.g.duel && this.g.fires.length === 0;
@@ -265,6 +265,9 @@ export class Interactions extends System {
       return;
     }
     this.g.promptOptions = gatherThings(this.g.cares.shut ? this.promptChoices().filter((o) => o.kind === "talk" || o.kind === "exit" || /^(care-|bus|flora-|fauna)/.test(o.id)) : this.promptChoices());
+    // La manta recién puesta manda sobre quien pase por al lado: se armó para sentarse.
+    const { mat } = this.g.picnicKit, at = mat ? this.g.promptOptions.findIndex((o) => o.target.x === mat.x && o.target.z === mat.z) : -1;
+    if (at > 0) this.g.promptOptions.unshift(...this.g.promptOptions.splice(at, 1));
     const current = this.showPrompt();
     this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };

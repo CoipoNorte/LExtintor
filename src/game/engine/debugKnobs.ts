@@ -11,6 +11,7 @@ import { BOTTLES, BOTTLE_TOP, CRAFTS, CRAFT_TOP } from "../rules/skills";
 import { KIT, PIECES } from "../rules/picnicKit";
 import { STATUES } from "../furniture/haloStatues";
 import { STEPS, firstSteps } from "../rules/firstSteps";
+import { RING_TRIALS, stoneRing } from "../rules/stoneRing";
 import { SUITS, wardrobe } from "../actors/wardrobe";
 import { ZONES, ZONE_LABEL, agenda } from "../rules/agenda";
 import { forgetZone, markZone, zoneSeen } from "../save/storage";
@@ -41,6 +42,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
     { id: "vista", label: "Descubierta", top: 1, at: () => Number(zoneSeen(id)), set: (n) => n ? markZone(id) : forgetZone(id), show: yes },
     { id: "ayuda", label: "Ayuda dada", top: 30, at: () => Math.min(30, estates.deeds.get(id) ?? 0), set: (n) => estates.rig({ zone: id, deeds: n }) },
     { id: "brigada", label: "Misiones de brigada", top: 3, at: () => squad.finished(id), set: (n) => squad.rig({ zone: id, done: n }) },
+    ...(id === "reserva" ? [{ id: "aro", label: "Aro: desafíos superados", top: RING_TRIALS, at: () => stoneRing.trials, set: (n: number) => stoneRing.rig(n) }] : []),
     ...ESTATES.filter((e) => e.zone === id).map((e): Knob => ({ id: `casa-${e.id}`, label: e.name, top: e.steps.length + 1, at: () => estates.index(e) + 1, set: (n) => estates.rig({ estate: e, step: n - 1 }), show: (n) => !n ? "Sin aceptar" : n > e.steps.length ? "Tuya" : `Encargo ${n} de ${e.steps.length}` })),
   ] });
   return [

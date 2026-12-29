@@ -40,7 +40,7 @@ export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onSc
         {last && known.length > 1 && <MenuAction variant="primary" icon={last.icon} title={`Volver a: ${last.name}`} onClick={visit(last.id)} />}
         <div className="place-grid">
           {known.map(({ id, name, idea, icon, tone }) => <Place key={id} icon={icon} tone={tone} name={name} idea={record(id) ?? idea} onClick={visit(id)} />)}
-          {rest.map(({ id, name, icon }) => <Place key={id} icon={icon} tone="#ddd2bd" name={name} idea={isOpen(id) ? "Ya puedes llegar" : "Por descubrir"} state={isOpen(id) ? "open" : "shut"} onClick={about(id, name)} />)}
+          {rest.map(({ id, name, icon }) => <Place key={id} icon={icon} tone="#ddd2bd" name={name} idea={isOpen(id) ? "Puedes ir" : "Por descubrir"} state={isOpen(id) ? "open" : "shut"} onClick={about(id, name)} />)}
         </div>
       </div>
     </Modal>

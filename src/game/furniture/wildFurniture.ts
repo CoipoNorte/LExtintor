@@ -33,7 +33,11 @@ export function buildCrossing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
 }
 
 /** Aro gigante de piedra, con grecas talladas, musgo y cintas de quien lo visitó. */
-export function buildRing(b: Builder, g: THREE.Object3D, _f: FurnitureDef) {
+/** Aspecto del aro con `laid` piedras puestas; las siete, entero. */
+export const brokenRing = (laid: number) => laid >= 7 ? 1 : 10 + laid;
+export function buildRing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
+  // De las 22 del dibujo, cinco nunca se cayeron; las otras 17 van subiendo por los dos lados hasta la clave.
+  const laid = f.variant >= 10 ? f.variant - 10 : 7, up = Math.floor(laid * 17 / 7);
   const cy = 1.78;
   const radius = 1.92;
   const stones = 22;
@@ -41,6 +45,14 @@ export function buildRing(b: Builder, g: THREE.Object3D, _f: FurnitureDef) {
     const a = (i / stones) * Math.PI * 2;
     const x = Math.cos(a) * radius;
     const y = cy + Math.sin(a) * radius;
+    // Cuánto dista de la clave: 0 en la clave, 11 abajo.
+    const climb = Math.abs(((i + 5.5) % 22 + 22) % 22 - 11), order = Math.round((11 - climb) * 2) + (Math.cos(a) > 0 ? 0 : 1) - 6;
+    if (order >= up && laid < 7) {
+      const side = i % 2 ? 1 : -1, stone = b.soft(g, side * (1.5 + (i * 7 % 10) * 0.17), 0.2, 0.75 + (i * 3 % 7) * 0.24, 0.5, 0.42, 0.52, ["#8d8f86", "#9b9c90", "#7f827b"][i % 3], 0.07);
+      stone.rotation.set(0, i * 1.3, (i % 3 - 1) * 0.22);
+      if (i % 3 === 0) b.sphere(g, stone.position.x, 0.4, stone.position.z, 0.16, "#6f9a4c", 0.5);
+      continue;
+    }
     const block = b.soft(g, x, y, 0, 0.5, 0.56, 0.52 + (i % 3) * 0.05, ["#8d8f86", "#9b9c90", "#7f827b"][i % 3], 0.07);
     block.rotation.z = a;
     // Greca en zigzag por las dos caras.
@@ -51,6 +63,7 @@ export function buildRing(b: Builder, g: THREE.Object3D, _f: FurnitureDef) {
     if (Math.sin(a) > 0.25 && i % 2) b.sphere(g, Math.cos(a) * (radius + 0.24), cy + Math.sin(a) * (radius + 0.24), 0.05, 0.2, i % 4 === 1 ? "#6f9a4c" : "#8bb060", 0.5);
   }
   for (const [x, z, s] of [[-1.7, 0.4, 0.34], [-2.15, -0.1, 0.3], [1.8, 0.35, 0.36], [2.2, -0.2, 0.28], [-1.5, -0.45, 0.24], [1.45, -0.42, 0.26]]) b.taper(g, x, s * 0.42, z, s, s * 0.65, s * 0.9, "#8a8c83", 7).rotation.y = x;
+  if (laid < 7) return;
   // Cintas y plumas que cuelgan por dentro.
   for (const [i, a] of [0.75, 1.15, 1.57, 1.99, 2.39].entries()) {
     const x = Math.cos(a) * 1.62;

@@ -20,7 +20,7 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^(mate-join|buddy-go|fox-help|act-guest)$/, "join"],
   [/^(mate-bye|buddy-bye|fox-bye|(flora|photo|bug)-stop)$/, "bye"],
   [/^eat:/, "buy"],
-  [/^(shop:|deco:shop)/, "shop"],
+  [/^(shop:|deco:(shop|papers))/, "shop"],
   [/^(buy:|wine-buy|cabin:buy|deco:buy)/, "buy"],
   [/^(do:(play|race|terrarium|camp-(archery|gallery|race|paddles|birds|bees|arcade))|play:|land-play:|mate-play|farm-play|wine-catch|anya-duel|duel|act-derby)/, "play"],
   [/^(bombero-ext|ext:)/, "gear"],
@@ -30,7 +30,8 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^(camp-sleep|act-solo|do:camp-(sit|clouds|picnic))/, "rest"],
   [/^do:/, "use"],
   [/^(intro:again|bug-tip|nature|flora-halo|how:|ranger-smoke)/, "help"],
-  [/^(intro:next|wave-yes)$/, "ok"],
+  [/^(intro:next|wave-yes|story:(tower|forest))$/, "ok"],
+  [/^story:look$/, "use"],
   [/^cabin:(take|put|turn|stow|win|arrange|more)/, "use"],
   [/^(care|proofs:(ask|give)|relic-clean|photo-(go|suit)|bug-(go|ask)|flora-(dig|garden|unlock|wood)|ranger-go|wine-help|tower-watch|lab:|cabin:)/, "task"],
 ];
@@ -44,6 +45,9 @@ const SAME: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(mate|flora|ranger)-life$/, "¿Qué tal te va?"],
 ];
 export function dressOptions<T extends { id: string; label: string }>(options: readonly T[]): Array<T & { kind: OptionKind }> {
-  return options.map((o) => ({ ...o, label: SAME.find(([rule]) => rule.test(o.id))?.[1] ?? o.label, kind: optionKind(o.id) }))
-    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  return options.map((o) => ({
+    ...o, label: SAME.find(([rule]) => rule.test(o.id))?.[1] ?? o.label,
+    // Si solo se puede seguir, seguir no es una salida: «¡Voy!» no lleva una equis.
+    kind: options.length === 1 && optionKind(o.id) === "close" ? "ok" as const : optionKind(o.id),
+  })).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }

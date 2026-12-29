@@ -30,8 +30,9 @@ Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 cancio
 
 ## Prueba a mano (pedido 29-12-2026)
 
-- [ ] Jugar de verdad la progresión de principio a fin, con ayuda del debug: inicio, Primeros pasos, cada zona y su misión, casa, minijuegos y final. Mirar la pantalla en teléfono vertical y horizontal, y anotar aquí cada fallo.
-- [ ] De lo nuevo: cruce a nado y piscina con los dedos, tarjeta de misión y «Llévame», losas en los ríos, transporte, mochila con objetos de misión y pícnic a solas y acompañado.
+Recorrido y arreglado (0.124.1), en teléfono vertical y tumbado: partida nueva, tutorial, reunión, Edificio X, vuelta a la plaza, llegada a las once zonas, misión con «Llévame», mochila, nado y pícnic a solas.
+
+- [ ] Falta: pícnic acompañado hasta el final, piscina, cruce de ríos, bus y Metro con los dedos, y un turno completo del Edificio X.
 
 ## La pena del mundo (pedido del usuario)
 
@@ -40,8 +41,10 @@ Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y sigue
 - [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos y el columpio vacío.
 
 ## La Reserva y los aros
-- [ ] La Reserva se ve como el área que hay dentro del aro del Forestal. El aro de la Reserva lleva a la misma área, por el otro extremo.
-- [ ] El aro está roto: se repara con cuidados del lugar y superando los desafíos de focos, hasta el gran incendio provocado (quieren erradicar el lugar). Mucho empeño aquí.
+
+Hecho en la 0.125.0: el aro de la Reserva está roto en siete piedras (cuatro por los cuidados del lugar, tres por los desafíos Chispas, Viento puelche y El gran incendio). Entero, cruza al bosque antiguo por su otro extremo, y de vuelta.
+
+- [ ] Jugar los tres desafíos con las patas, en teléfono, y ajustar cuánto cuestan (`TRIALS` en `sites/reserveBlaze.ts`).
 
 ## Círculo de juego: hacer → ganar → casa → hacer más
 - [ ] Tareas diarias ampliadas, con recompensas y razones para volver.

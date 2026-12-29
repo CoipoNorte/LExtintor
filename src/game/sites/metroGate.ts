@@ -17,7 +17,10 @@ export function addMetroGate(level: LevelDef, id: ScenarioId): LevelDef {
   const at = METRO_GATES[id];
   if (!at) return level;
   const [x, z] = at;
+  const front = gateFront(id)!;
   level.furniture = level.furniture.filter((f) => {
+    // Ninguna escultura delante de quien sale: lo primero que se ve es a uno mismo.
+    if (f.kind === "vibe" && f.id.startsWith("out-")) return Math.hypot(f.x - front.x, f.z - front.z) > 1.8 + Math.max(f.w, f.d) / 2 || f.h < 0.8;
     if (!LOOSE.has(f.kind) || f.burnable) return true;
     const c = furnitureCollider(f);
     const [w, d, room] = c ? [c.w, c.d, 1.5] : [f.w, f.d, 0.1];

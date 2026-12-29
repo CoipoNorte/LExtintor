@@ -318,7 +318,7 @@ export class Training extends System {
       this.tutorialDone = true;
       this.g.cleared = true;
       this.tutorialPhase = "done";
-      this.g.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE MOMO", "good");
+      this.g.callbacks.onToast("¡TUTORIAL COMPLETO! SAL POR LA PUERTA DE MADERA", "good");
       audio.sfx("clear");
       this.setTutorialSpeech(TUTORIAL_COMPLETE_MESSAGE);
       this.g.burstConfetti(this.g.level.stairs.x, 1.2, this.g.level.stairs.z, 40);

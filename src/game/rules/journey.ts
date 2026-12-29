@@ -43,7 +43,7 @@ export const openZones = () => ZONES.filter(isOpen);
 export function needs(id: ScenarioId): string {
   if (isOpen(id)) return "";
   const list = (ids: readonly ScenarioId[]) => ids.map((z) => ZONE_LABEL[z]).join(", ").replace(/, ([^,]*)$/, " y $1");
-  if (id === "forest") return "Primero, tu turno en el Edificio X.";
+  if (id === "forest") return chapter() === "vuelta" ? "Primero, habla con la capitana en el Centro." : "Primero, tu turno en el Edificio X.";
   if (QUARTERS.includes(id)) return "Primero hay que conocer el Forestal.";
   if (id === "laboratorio") return `Falta conocer: ${list(QUARTERS.filter((z) => !found(z)))}.`;
   const unseen = others.filter((z) => !found(z));
@@ -53,6 +53,7 @@ export function needs(id: ScenarioId): string {
 /** Lo siguiente que conviene hacer y en qué zona; `tower`, si es el Edificio X. */
 export function nextMove(): { text: string; to: ScenarioId | "tower" | null } {
   if (chapter() === "nuevo" && !found("centro")) return { text: "Empieza en el Centro.", to: "centro" };
+  if (chapter() === "vuelta" && !isOpen("forest")) return { text: "La capitana te espera en la plaza del Centro.", to: "centro" };
   if (!isOpen("forest")) return { text: "Haz tu turno en el Edificio X.", to: "tower" };
   if (!found("forest")) return { text: "Toma el Metro al Forestal.", to: "forest" };
   const quarter = QUARTERS.find((z) => !found(z));

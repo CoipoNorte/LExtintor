@@ -1,10 +1,12 @@
 import { vibeOf } from "../src/game/sites/vibe";
 import "../src/game/sites";
+import { RING_STONES, StoneRing } from "../src/game/rules/stoneRing";
+import { FAR_RING, generateAncientLevel, wildReach } from "../src/game/world/wildPlaces";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { Builder } from "../src/game/render/builder";
 import type { SpawnPoint } from "../src/game/world/level";
-import { Blaze, BLAZE, Brigade, pace, type BlazeHost } from "../src/game/sites/reserveBlaze";
+import { Blaze, BLAZE, Brigade, pace, TRIALS, type BlazeHost } from "../src/game/sites/reserveBlaze";
 import { CLOSED, REGROW, seasonAt } from "../src/game/sites/reserveState";
 import { generateReserve, GIANTS, TINDER } from "../src/game/sites/reserveWorld";
 import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
@@ -63,5 +65,29 @@ describe("un lugar sagrado", () => {
     const walk = TINDER.map(([x, z]) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 9).length);
     expect(Math.min(...walk)).toBeGreaterThanOrEqual(3);
     expect(walk.reduce((a, n) => a + n, 0) / walk.length).toBeGreaterThan(5);
+  });
+});
+
+describe("el aro roto", () => {
+  it("cuatro piedras por cuidar y tres por desafíos; el gran incendio, al final y con el lugar cuidado", () => {
+    const ring = new StoneRing();
+    expect([ring.laid, ring.mended, ring.next, ring.ready]).toEqual([0, false, 0, true]);
+    expect(ring.pass(1)).toBe(false); expect(ring.pass(0)).toBe(true); expect(ring.pass(0)).toBe(false); ring.pass(1);
+    expect([ring.next, ring.ready]).toEqual([2, false]); ring.tend(4); expect(ring.ready).toBe(true); expect(ring.mended).toBe(false);
+    ring.pass(2); expect([ring.laid, ring.mended, ring.next]).toEqual([RING_STONES, true, 2]);
+  });
+  it("cada desafío pide más que el anterior, y todos se pueden ganar", () => {
+    for (let i = 1; i < TRIALS.length; i++) { expect(TRIALS[i].span).toBeGreaterThan(TRIALS[i - 1].span); expect(TRIALS[i].last).toBeLessThan(TRIALS[i - 1].last); }
+    for (const plan of TRIALS) {
+      const { host, lit, out } = world(), blaze = new Blaze(host, () => 0.5, false, plan);
+      let time = 0, rest = 0; while (blaze.update(0.1, time) && time < 400) { time += 0.1; rest += 0.1; if (rest > 3.2 && lit.size) { rest = 0; lit.delete([...lit][0]); } }
+      expect(out, plan.name).toMatchObject({ lost: 0, won: 1 }); blaze.dispose();
+      const idle = world(), alone = new Blaze(idle.host, () => 0.5, false, plan); time = 0; while (alone.update(0.1, time) && time < 400) time += 0.1;
+      expect(idle.out.lost, `${plan.name}, sin hacer nada`).toBe(1); alone.dispose();
+    }
+  });
+  it("al aro del otro extremo se llega andando por el bosque antiguo", () => {
+    const level = generateAncientLevel();
+    expect(wildReach(level)(FAR_RING.x, FAR_RING.z - 1.4)).toBe(true);
   });
 });
