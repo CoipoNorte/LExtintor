@@ -55,7 +55,7 @@ function dressZone(plant: Planter, zone: string, out: Pick<Outskirts, "w" | "d" 
   if (!mine.length || !VIBE_DENSITY[zone]) return;
   const rng = seeded(out.seed ^ 0x5b1e), { w, d, centerZ } = out, [west, north] = [-w / 2, centerZ - d / 2];
   const deck = (far: boolean) => {
-    const all = mine.filter(({ piece }) => !!piece.far === far).flatMap((m) => Array.from({ length: m.piece.often ?? 1 }, () => m));
+    const all = mine.filter(({ piece }) => !!piece.far === far && !piece.once).flatMap((m) => Array.from({ length: m.piece.often ?? 1 }, () => m));
     let hand: typeof all = [];
     // Se baraja y se agota antes de repetir: nada sale dos veces seguidas.
     return () => { if (!hand.length) { hand = [...all]; for (let i = hand.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [hand[i], hand[k]] = [hand[k], hand[i]]; } } return hand.pop()!; };
@@ -73,14 +73,17 @@ function dressZone(plant: Planter, zone: string, out: Pick<Outskirts, "w" | "d" 
     plant.solids.push({ x, z, r: Math.max(piece.w, piece.d) / 2 + 1.3 });
   };
   const small = deck(false), tall = deck(true), cell = 8;
+  const single = mine.filter(({ piece }) => piece.once);
   const [nx, nz] = [Math.floor(w / cell), Math.floor(d / cell)], hasTall = mine.some(({ piece }) => piece.far);
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     if (rng() > (VIBE_DENSITY[zone])) continue;
-    const edge = hasTall && (i < 2 || k < 2) && rng() < 0.5, pick = fresh(edge ? tall : small, west + (i + 0.5) * w / nx, north + (k + 0.5) * d / nz), r = Math.max(pick.piece.w, pick.piece.d) / 2;
+    const heart = Math.abs(i + 0.5 - nx / 2) < nx / 4 && Math.abs(k + 0.5 - nz / 2) < nz / 4;
+    const edge = hasTall && (i < 2 || k < 2) && rng() < 0.5, usual = fresh(edge ? tall : small, west + (i + 0.5) * w / nx, north + (k + 0.5) * d / nz), pick = heart && single.length ? single[0] : usual, r = Math.max(pick.piece.w, pick.piece.d) / 2;
     for (let tries = 0; tries < 26; tries++) {
       const [x, z] = [west + (i + rng()) * w / nx, north + (k + rng()) * d / nz];
       if (!plant.fits(x, z, r, 0.75) || tries < 14 && plant.fits(x, z, r, 4.5)) continue;
       put(pick, x, z);
+      if (pick === single[0]) single.shift();
       break;
     }
   }

@@ -1,4 +1,5 @@
 import { DUMP_VIBES } from "./dumpVibes";
+import { QUIET_VIBES } from "./quietVibes";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import type { FurnitureDef } from "../world/level";
@@ -10,7 +11,7 @@ import { blockText } from "./downtownFurniture";
  * el terreno, un estilo para las casas del barrio y un horizonte.
  */
 type Draw = (b: Builder, g: THREE.Object3D, f: FurnitureDef, n: number) => void;
-export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string; /** Se sube uno de verdad (ride.ts). */ ride?: true }
+export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Una sola en todo el mapa, y no en la orilla. */ once?: true; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string; /** Se sube uno de verdad (ride.ts). */ ride?: true }
 
 const [INK, STEEL, PALE, CREAM, WOOD, GLOW] = ["#33343a", "#9aa4ab", "#e9edef", "#fff6e4", "#a8744a", "#ffe2a0"];
 const PI = Math.PI;
@@ -308,7 +309,7 @@ const WILD: Omit<VibePiece, "zone">[] = [
 ];
 
 export const VIBES: readonly VibePiece[] = Object.entries({ fundidora: FOUNDRY, gasolinera: GAS, cocina: FOOD, servidores: DATA, playa: BEACH, represa: LAKE, laboratorio: LAB, centro: [...CITY, ...FAIRGROUND], reserva: WILD, basural: DUMP_VIBES })
-  .flatMap(([zone, list]) => list.map((piece) => ({ ...piece, zone })));
+  .flatMap(([zone, list]) => [...list, ...(QUIET_VIBES[zone] ? [{ ...QUIET_VIBES[zone], once: true as const }] : [])].map((piece) => ({ ...piece, zone })));
 /** De cada cuadro del mapa, en cuántos se busca sitio: en la ciudad, que ya viene llena, se ponen a mano. */
 export const VIBE_DENSITY: Readonly<Record<string, number>> = { servidores: 0.85, fundidora: 0.8, gasolinera: 0.8, cocina: 0.8, playa: 0.75, laboratorio: 0.75, represa: 0.55, reserva: 0.3, basural: 0.7 };
 export const vibeOf = (f: { variant: number }) => VIBES[f.variant % VIBES.length];

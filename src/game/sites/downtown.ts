@@ -32,6 +32,7 @@ const CITY_LIFE = [
   ["Quiosco de diarios", -63.4, 28.4], ["Reloj de la esquina", -52.5, 29], ["Quiosco de diarios", -42, 28.5], ["Cabina telefónica", -31, 28.5], ["Bicicletas compartidas", -11.5, 20.5], ["Quiosco de diarios", 28, 28.5], ["Reloj de la esquina", 41.5, 29], ["Estatua del bombero", 52.6, 28.9], ["Cabina telefónica", 69.4, 29.2],
   // La feria, donde había un bloque de departamentos: noria y carrusel al fondo, puestos por delante.
   ["Noria", 72.4, 0], ["Carrusel", 76.6, 3.4], ["Pesca de patitos", 69.4, 4.4], ["Algodón de azúcar", 72.8, 4.8], ["Boletería de la feria", 76.4, -2.4],
+  ["Casa de cartón con visitas", 33, -10.5],
 ] as const;
 const PIECES: OutPiece[] = [
   ["bunting", 72.4, -4, 7, 0.3, 3, { variant: 1 }],

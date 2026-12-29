@@ -1,3 +1,4 @@
+import { keeperIn } from "../sites/quietKeepers";
 import { trialLevel } from "../sites/trialRoom";
 import * as THREE from "three";
 import type { Errand } from "../actors/habits";
@@ -84,7 +85,8 @@ export class Townsfolk extends System {
       // En la Sala de pruebas no entra nadie más que quien la rinde: el resto mira.
       const trial = trialLevel(this.g.level.wing) > 0;
       if (!trial) this.spawnCrew(def);
-      for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? [])].filter((f) => !this.g.cares.shut || BEACH_CREW.includes(f.name))) {
+      const keeper = this.g.nav ? keeperIn(this.g.level, this.g.nav) : null;
+      for (const { name, job, x, z, look, lines, roams } of [...site.folk, ...(site.out?.folk ?? []), ...(keeper ? [keeper] : [])].filter((f) => !this.g.cares.shut || BEACH_CREW.includes(f.name))) {
         const npc = this.makeNpc({ id: `site-${name}`, roomId: 0, x, z }, undefined, { role: "paseante", name, homeX: x, homeZ: z, homeRadius: 0.4 }, look);
         npc.job = job;
         npc.lines = this.g.cares.spilled && SPILL_LINES[name] ? [...SPILL_LINES[name]] : lines;

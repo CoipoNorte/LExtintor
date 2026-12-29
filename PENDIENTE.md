@@ -20,6 +20,15 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
 
+## Inspector, debug, teléfonos y tarjeta de viaje (pedido 29-12-2026, va primero)
+
+- [ ] Menú principal: con el modo debug activado, «Salir» pasa a ser «Debug». Dentro van los inspectores.
+- [ ] Inspector de modelos (rehacer el actual), por clases: personajes jugables, NPC, animales, muebles, edificios, escenas, etc.
+- [ ] Inspector de pistas: reproducirlas, con descripción de dónde salen, ordenadas por sector y situación.
+- [ ] Debug dentro de la partida, al día: elegir qué música suena en el momento, abrir cualquier minijuego desde cualquier lugar, cambiar de personaje o modelo, inspeccionarlo todo.
+- [ ] Teléfono público de monedas, estilo 2005: al usarlo se cambia de personaje sin salir de la partida. Solo en ciudad: Centro, Restaurante, Gasolinera y Centro de datos.
+- [ ] Menú Aventura: al elegir la tarjeta de un mapa, tarjeta ampliada con imágenes reales del lugar que van cambiando (como la presentación del menú), su música clásica sonando y confirmación de si se quiere ir.
+
 ## Música
 
 Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 canciones nuevas, 27 puentes y una vuelta de pregunta y respuesta; las propias duran unos dos minutos y medio. La tabla de escena → piezas está en `musicPlan.ts`, y en el panel de debug (Música) se elige qué suena.
@@ -38,7 +47,7 @@ Recorrido y arreglado (0.124.1), en teléfono vertical y tumbado: partida nueva,
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
 
-- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos y el columpio vacío.
+- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos, el columpio vacío y, desde la 0.130.0, una pieza callada por zona con su vecino al lado (`sites/quietVibes.ts`, `sites/quietKeepers.ts`).
 
 ## La Reserva y los aros
 
