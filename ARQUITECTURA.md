@@ -80,6 +80,8 @@ export class Course extends System {
 | `play` | `activityInput.ts` | Dedo, ratón y sensor hacia el minijuego o rato libre abierto. |
 | `welcome` | `welcome.ts` | La bienvenida de cada zona la primera vez. |
 | `calm` | `calming.ts` | Sacar del pánico, dejar a salvo y despedir a quien se va. |
+| `camping` | `campKeeper.ts` | Con qué cuenta cada actividad del campamento y qué pasa mientras dura. |
+| `mishaps` | `mishaps.ts` | Descuidos de Nube Oscura: nacen, avisan y crecen. |
 | `rubble` | `rubble.ts` | Escombros del Edificio: se amontonan y se apartan. |
 | `way` | `waymark.ts` | Sitio marcado en el mapa y el camino hasta él. |
 | `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |

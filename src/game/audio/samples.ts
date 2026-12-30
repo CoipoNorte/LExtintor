@@ -20,8 +20,10 @@ export const nearest = (name: Recorded, midi: number): number => RECORDED[name].
 export interface Take { buffer: AudioBuffer; /** Lo que la deja al mismo volumen que las demás. */ gain: number }
 /** Instrumentos que caben en memoria a la vez, además del piano. */
 const ROOM = 9;
-/** Quita el silencio del principio, corta lo que sobra y mide el volumen. Puro: se puede probar sin altavoces. */
-export function trim(channels: readonly Float32Array[], rate: number, seconds: number): { data: Float32Array<ArrayBuffer>[]; gain: number } {
+/** Milisegundos entre una grabación y la siguiente. */
+const GAP = 40;
+/** Quita el silencio del principio, corta lo que sobra y mide el volumen. Puro: se puede probar sin altavoces. `room` da dónde escribir: así no se copia dos veces. */
+export function trim(channels: readonly Float32Array[], rate: number, seconds: number, room = (size: number) => channels.map(() => new Float32Array(size))): { data: Float32Array<ArrayBuffer>[]; gain: number } {
   const [first] = channels;
   let peak = 0;
   for (let i = 0; i < first.length; i++) { const v = first[i]; if (v > peak) peak = v; else if (-v > peak) peak = -v; }
@@ -30,7 +32,8 @@ export function trim(channels: readonly Float32Array[], rate: number, seconds: n
   while (from < first.length && Math.abs(first[from]) < hush) from++;
   from = Math.max(0, from - Math.floor(rate * 0.003));
   const size = Math.min(first.length - from, Math.floor(rate * seconds)), fade = Math.floor(Math.min(size / 4, rate * 0.4)), lead = Math.floor(rate * 0.002);
-  const data = channels.map((ch) => { const out = new Float32Array(ch.subarray(from, from + size)); for (let i = 0; i < fade; i++) out[size - 1 - i] *= i / fade; for (let i = 0; i < lead; i++) out[i] *= i / lead; return out; });
+  const data = room(size);
+  data.forEach((out, k) => { out.set(channels[k].subarray(from, from + size)); for (let i = 0; i < fade; i++) out[size - 1 - i] *= i / fade; for (let i = 0; i < lead; i++) out[i] *= i / lead; });
   // El tramo más fuerte manda: así una nota que se apaga no parece débil.
   const win = Math.max(1, Math.floor(rate * 0.15));
   const [body] = data;
@@ -58,6 +61,13 @@ export class SampleBank {
     }
     return Promise.all([...new Set(midis ? [...midis].map((m) => nearest(name, m)) : RECORDED[name])].map((midi) => this.fetch(name, midi)));
   }
+  private free = 0;
+  /** Se preparan de una en una y con aire entre medio: varias en el mismo fotograma daban un tirón al llegar a una zona. */
+  private turn(): Promise<void> {
+    const now = performance.now(), at = Math.max(now, this.free);
+    this.free = at + GAP;
+    return at > now ? new Promise((done) => setTimeout(done, at - now)) : Promise.resolve();
+  }
   private drop(name: Recorded) { for (const key of this.takes.keys()) if (key.startsWith(`${name}/`)) this.takes.delete(key); }
   private fetch(name: Recorded, midi: number): Promise<void> {
     const key = `${name}/${midi}`;
@@ -70,9 +80,10 @@ export class SampleBank {
             const answer = await fetch(`${this.base}${key}.mp3`);
             if (!answer.ok) throw new Error(String(answer.status));
             const raw = await this.ctx.decodeAudioData(await answer.arrayBuffer()), stereo = name === "piano" && raw.numberOfChannels > 1;
-            const { data, gain } = trim(stereo ? [raw.getChannelData(0), raw.getChannelData(1)] : [raw.getChannelData(0)], raw.sampleRate, name === "piano" ? 7 : 3.4);
-            const buffer = this.ctx.createBuffer(data.length, data[0].length, raw.sampleRate);
-            data.forEach((ch, i) => buffer.copyToChannel(ch, i));
+            await this.turn();
+            const sides = stereo ? [raw.getChannelData(0), raw.getChannelData(1)] : [raw.getChannelData(0)];
+            let buffer!: AudioBuffer;
+            const { gain } = trim(sides, raw.sampleRate, name === "piano" ? 7 : 3.4, (size) => { buffer = this.ctx.createBuffer(sides.length, size, raw.sampleRate); return sides.map((_, k) => buffer.getChannelData(k)); });
             // Si mientras bajaba se soltó el instrumento, no se guarda.
             if (name === "piano" || this.used.includes(name)) this.takes.set(key, { buffer, gain });
             this.lost.delete(key);

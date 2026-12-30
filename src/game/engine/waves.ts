@@ -332,7 +332,7 @@ export class Waves extends System {
     this.g.company.updateHelpers(dt);
     if (this.g.place !== this.g.home) return;
     this.g.roads.traffic?.update(dt);
-    this.g.updateIncidents(dt);
+    this.g.mishaps.update(dt);
     this.g.aid.update(dt);
     this.g.roadside.update(dt);
     this.g.rivers.update(dt); this.g.picnicKit.update(dt, this.g.simTime);

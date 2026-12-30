@@ -1,4 +1,3 @@
-import { zoneEase } from "../rules/zoneLevel";
 import * as THREE from "three";
 import type { Ambience } from "../look/prefs";
 import type { Arcade } from "../arcade";
@@ -58,7 +57,7 @@ import { HOME_MAIN, home } from "../rules/home";
 import { HOUSE_WINDOWS } from "../furniture/homeHouse";
 import { Habit, plainName } from "../actors/habits";
 import { Holograms } from "../render/holograms";
-import { INCIDENTS, Incidents, ROOM_INCIDENTS } from "../sites/incidents";
+import { Incidents } from "../sites/incidents";
 import { Inertia } from "../look/body";
 import { KidRange } from "../actors/campKids";
 import { inMeadow } from "../world/campLands";
@@ -68,8 +67,6 @@ import { LolaMap } from "../world/worldMap";
 import { NatureGuide } from "../dialogue/natureGuide";
 import { NavGrid } from "../world/navgrid";
 import { Nudge } from "../rules/nudge";
-import { OLMO_ANYA, PERSONAL } from "../dialogue/personal";
-import { OLMO_LOVE, RANGER_LINES, SABINA_GOSSIP } from "../dialogue/campLines";
 import { OfficeLife } from "../tower/officeLife";
 import { ParticlePool } from "../render/particles";
 import { ProofBook } from "../rules/proofs";
@@ -100,7 +97,7 @@ import { createHero, heroInfo } from "../actors/hero";
 import { defaultAmbience, lighter } from "../look/prefs";
 import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
-import { keepBest, loadTrail, storeTrail } from "../save/trailSave";
+import { loadTrail, storeTrail } from "../save/trailSave";
 import { lifeVest } from "../actors/critterShapes";
 import { liftAt, standAt, withRelief } from "../look/relief";
 import { loadField } from "../save/fieldSave";
@@ -155,6 +152,8 @@ import { InputControls } from "./inputControls";
 import { Trips } from "./trips";
 import { Tunes } from "./tunes";
 import { WildAir } from "./wildAir";
+import { CampKeeper } from "./campKeeper";
+import { Mishaps } from "./mishaps";
 import { Rubble } from "./rubble";
 import { Waymark } from "./waymark";
 import { Triumph } from "./triumph";
@@ -741,6 +740,7 @@ export class GameEngine {
   }
   readonly world = new WorldBuilder(this);
   readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this); readonly calm = new Calming(this);
+  readonly camping = new CampKeeper(this); readonly mishaps = new Mishaps(this);
   readonly rubble = new Rubble(this); readonly way = new Waymark(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
@@ -775,41 +775,7 @@ export class GameEngine {
   readonly rivers = new RiverTrash(this);
   readonly picnicKit = new Picnics(this);
   readonly satchel = new Satchel(this);
-  /** Descuidos de Nube Oscura: nacen solos, avisan y crecen si nadie va. */
   incidents: Incidents | null = null;
-  updateIncidents(dt: number) {
-    if (this.demo || this.cares.shut || this.home !== this.place) return;
-    const list = this.level.wing ? ROOM_INCIDENTS[this.level.wing] : INCIDENTS[this.scenarioId!] ?? [];
-    if (!list) return;
-    if (this.scenarioWaveActive || this.trips.drill || this.duel || this.scenarioTimedOut) { if (this.incidents?.live) this.incidents.clear(); return; }
-    this.incidents ??= new Incidents({
-      sky: this.level.wing || this.scenarioId === "reserva" ? undefined : () => ({ weather: this.weather, part: this.climate.now.part, litter: this.climate.zone(this.scenarioId!).litter }),
-      culprit: (kind, x, z) => {
-        // Huye alejándose de quien juega, por donde haya paso.
-        const away = Math.atan2(x - this.player.x, z - this.player.z), run = kind === "maldad" ? 11 : 8;
-        const angle = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].map((a) => away + a).find((a) => { for (let s = 0.8; s < run; s += 0.8) if (this.blocked(x + Math.sin(a) * s, z + Math.cos(a) * s, 0.35)) return false; return true; });
-        if (angle === undefined) return;
-        this.culprit?.dispose(); this.culprit = new Culprit(this.actorsGroup, this.mobile, kind, { x, z }, angle, (sx, sz) => this.puffs.spawn(sx, 0.12, sz, rand(-0.3, 0.3), 0.4, rand(-0.3, 0.3), 0.5, 0xd8c8a8, 0.1, 0.3, 0.5));
-      },
-      toll: (def, fixed) => { const trash = def.origin === "basura" || def.prop === "litter"; this.light.tollZone(fixed ? trash ? -0.55 : -0.08 : 0.08, fixed ? def.fire ? 1 : 6 : -6); },
-      scene: (scene, at) => this.scenes.play(scene, at),
-      group: this.levelGroup, builder: this.builder, player: this.player, tempo: () => zoneEase(this.scenarioId).tempo,
-      spawns: () => this.level.spawns,
-      free: (x, z) => (this.blocked(x, z, 0.5) ? this.nav?.nearestFree(x, z) ?? null : { x, z }),
-      burning: (id) => this.fires.some((f) => f.id === id),
-      ignite: (spawn) => { this.firefight.addFire(spawn, -0.3); this.report.emitHud(); },
-      help: () => { for (const fire of this.fires) if (!this.scenarioHelpers.some((h) => h.fireId === fire.id && h.phase !== "return")) this.waves.spawnScenarioHelper(fire); },
-      murmur: (x, z, text) => {
-        const near = this.npcs.filter((n) => n.role && n.state !== "panic").map((n) => ({ n, d: Math.hypot(n.x - x, n.z - z) })).sort((a, b) => a.d - b.d)[0];
-        if (near && near.d < 26) { near.n.facing = Math.atan2(x - near.n.x, z - near.n.z); this.people.murmur(near.n, text, true, 3 + text.length * 0.04); }
-      },
-      smoke: (x, z, k) => this.puffs.spawn(x + rand(-0.12, 0.12), 0.6, z + rand(-0.12, 0.12), rand(-0.12, 0.12), 0.7 + k * 0.5, rand(-0.12, 0.12), 1.6, k > 0.6 ? 0x6f6862 : 0xd8d2ca, 0.12 + k * 0.1, 0.5 + k * 0.5, 0.5),
-      reward: (text, note, x, z, points) => { this.scenarioPoints += points; this.score += points; this.marks.emitPopup(text, x, 1.5, z, note, "score"); this.saves.saveScenarioProgress(); },
-      toast: (text, kind) => this.callbacks.onToast(text, kind),
-      sound: (name, volume) => audio.sfx(name, volume),
-    }, list);
-    this.incidents.update(dt, !this.missions.engaged && !this.talk.inDialogue && !this.seats.lounge && !this.seats.meal && !this.quests.busy && !this.cares.care?.busy && !this.flight);
-  }
   /** Cuanto más se cuida, más claro baja el arroyo. */
   tintWater() {
     if (this.cares.spillZone && this.cares.spill.phase() !== "clear") {
@@ -1464,7 +1430,7 @@ export class GameEngine {
       return;
     }
     if (this.camp?.active) {
-      this.updateCampLife(dt);
+      this.camping.update(dt);
       return;
     }
     if (this.office?.playing) {
@@ -1619,35 +1585,6 @@ export class GameEngine {
     return true;
   }
 
-  private updateCampLife(dt: number) {
-    this.guide?.end();
-    const camp = this.camp!;
-    if (camp.seated && this.seats.mustRise) camp.finish();
-    this.player.vx = this.player.vz = 0;
-    this.spraying = false;
-    this.nearHeat = false;
-    for (const { ally } of this.helpers) if (ally.mode === "follow") ally.stop();
-    if (this.interactQueued) {
-      this.interactQueued = false;
-      camp.tapAction();
-    }
-    this.people.updateNpcs(dt);
-    this.promptKind = null;
-    this.promptNpc = null;
-    this.promptTarget = null;
-    this.promptSpot = null;
-    this.safeTalk = null;
-    camp.update(dt, this.controls.aimInput());
-    if (!camp.active) {
-      this.cheer = Math.max(this.cheer, camp.takeJoy());
-      this.actionCooldown = 0.45;
-      this.controls.resetInput();
-      this.camera3d.updateCamera(0, true);
-      this.report.emitHud();
-    }
-  }
-
-  private rangerTurn = 0;
   /** Copia de lo que se veía, que se disuelve sobre el plano nuevo. */
   private ghostEl = document.createElement("canvas");
   /** El cruce con destello queda para el aro y los sueños; lo demás se funde con el plano anterior, nunca con negro. */
@@ -1673,7 +1610,7 @@ export class GameEngine {
 
   private vests: THREE.Mesh[] = [];
   /** Chaleco salvavidas naranja, para el jugador y quien lo acompaña. */
-  private wearVests(on: boolean) {
+  wearVests(on: boolean) {
     for (const vest of this.vests) {
       vest.removeFromParent();
       vest.geometry.dispose();
@@ -1689,58 +1626,6 @@ export class GameEngine {
     }
   }
 
-  createCampLife(): CampLife {
-    return new CampLife({
-      level: this.level, builder: this.builder, mobile: this.mobile, world: this.levelGroup, scene: this.scene, audio,
-      fx: this.fx, water: this.water, puffs: this.puffs, embers: this.embers, confetti: this.confetti,
-      cameraDir: this.cameraDir, player: this.player,
-      heroKind: () => heroInfo(this.heroId).kind,
-      heroName: () => heroInfo(this.heroId).name,
-      pal: () => this.guest ?? this.pal?.npc ?? this.company.buddy,
-      blocked: (x, z, r) => this.blocked(x, z, r),
-      bodies: () => this.seats.folkAround(this.guest ?? this.pal?.npc ?? this.company.buddy),
-      neighbour: () => {
-        const npc = this.seats.neighbour();
-        return npc && { name: npc.name.replace(/^Conejo /, ""), talk: () => { if (this.actionCooldown === 0) { this.chats.talkTo(npc); this.report.emitHud(); } } };
-      },
-      fade: () => this.runFade(),
-      ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
-      buildTreat: (group) => this.treats.buildTreat(group),
-      vests: (on) => this.wearVests(on),
-      speak: (ch, voice) => {
-        this.talk.voicePitch = voice;
-        this.talk.speak(ch);
-        this.talk.voicePitch = 1;
-      },
-      talkRanger: (id, text, options) => {
-        const ranger = this.rangers.find((item) => item.id === id);
-        if (ranger) this.talk.openScenarioDialogue(ranger.npc, ranger.npc.name, text, options);
-      },
-      ask: (text, options) => this.talk.openScenarioDialogue(null, heroInfo(this.heroId).name, text, options),
-      closeTalk: () => this.talk.closeScenarioDialogue(),
-      // Cada torre mezcla su oficio con lo que sabe del otro secreto.
-      rangerLine: (id) => {
-        this.rangerTurn += 1;
-        const [key, own] = id === "forest-tower" ? ["olmo", OLMO_ANYA.flatMap((line, i) => (OLMO_LOVE[i] ? [line, OLMO_LOVE[i]] : [line]))] as const : ["sabina", [...SABINA_GOSSIP, ...PERSONAL.Sabina]] as const;
-        return this.rangerTurn % 3 === 0 ? this.chats.nextLine("ranger", RANGER_LINES) : this.chats.nextLine(key, own);
-      },
-      route: (from, to) => this.nav?.path(from, to) ?? null,
-      footstep: (x, z, volume) => this.motion.footstep(x, z, volume),
-      people: () => this.npcs.map((n) => ({ x: n.x, z: n.z, name: n.camperTrait === undefined ? n.name : n.name.replace(/^Conejo /, "") })),
-      isNight: () => this.night,
-      enterTent: (tent, sleep) => {
-        const mine = tent.kind === "lodge" && tent.variant === HOME_MAIN;
-        if (mine) home.from = null;
-        if (mine && !home.fixed) this.homes.openShack(); else this.trips.travel("tent", tent, sleep);
-      },
-      arcade: (id) => this.games.playArcade(id),
-      invite: (name) => this.invite(name),
-      trail: { statues: () => this.quests.save.statues, best: (id) => this.quests.save.best[id], keep: (id, value) => keepBest(this.quests.save, id, value) },
-      tell: (name, text) => this.camp?.comment(name, text),
-      feast: { on: (item) => this.larder.laidOn(item), clear: (item) => { this.larder.clear(item); this.picnicKit.eaten(item); } },
-    });
-  }
-
   /** Tumba o levanta a un personaje, con la cabeza hacia atrás. */
   recline(root: THREE.Object3D, down: boolean, dt: number) {
     if (!down && root.rotation.x === 0) return;
@@ -1751,7 +1636,7 @@ export class GameEngine {
   }
 
   /** Trae a un vecino al lado del jugador, o lo devuelve a su sitio. */
-  private invite(name: string | null) {
+  invite(name: string | null) {
     const was = this.guest;
     this.guest = name ? this.npcs.find((n) => n.name === name || n.name === `Conejo ${name}`) ?? null : null;
     const npc = this.guest ?? was;

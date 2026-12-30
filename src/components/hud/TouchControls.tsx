@@ -490,7 +490,7 @@ function TouchControls({
                     : promptKind === "cheese"
                       ? TREAT_NAMES[treat]
                       : promptKind === "talk"
-                        ? "Hablar con el conejo"
+                        ? promptLabel ? `Hablar con ${promptLabel.replace(/^Conejo /, "")}` : "Hablar"
                         : promptKind === "door"
                           ? promptLabel === "Salir" ? "Salir de la casona" : "Entrar en la casona"
                         : promptKind === "camp" || (promptKind === "office" || promptKind === "quest")

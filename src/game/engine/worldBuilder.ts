@@ -513,7 +513,7 @@ export class WorldBuilder extends System {
     }
     if (scenario) this.g.nudge = this.g.createNudge();
     this.g.people.spawnNpcs();
-    if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.g.camp = this.g.createCampLife();
+    if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.g.camp = this.g.camping.create();
     if (scenario && (place !== "site" || level.outside)) this.g.larder.attach({
       basket: () => this.g.shops.pay("manzana", 1),
       place, level, builder: b, group: this.g.levelGroup, audio, fx: this.g.fx, puffs: this.g.puffs, water: this.g.water, confetti: this.g.confetti, player: this.g.player,
