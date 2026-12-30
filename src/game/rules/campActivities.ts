@@ -6,21 +6,22 @@ import { biteHold, carry, grasp, type Holder } from "../actors/grip";
 import type { ArcadeId } from "../arcade";
 import { home, HOME_MAIN } from "./home";
 import { lodgeName } from "../world/lodgeLevel";
-import { bowMeter, isCrisp, ringScore } from "../arcade/archery";
+import { bowMeter } from "../arcade/archery";
 import { spyRays, type Spy } from "../render/seeThrough";
-import { CATCHES, drawCatch, kilos, loadCatches, storeCatches, type Haulage } from "./catch";
+import { kilos } from "./catch";
 import { LAND_GUESTS } from "../dialogue/landLines";
 import { buildFurniture, TOWER_PLATFORM_Y } from "../furniture/furniture";
-import type { HeroKind } from "../actors/hero";
 import type { FurnitureDef } from "../world/levelTypes";
 import type { NavPoint } from "../world/navgrid";
-import { ARCHERY_RANGE } from "../world/scenarioLevel";
 import { RIVER_LENGTH, riverAt, riverNear } from "../world/river";
-import { CAMP_NIGHT_ASK, CARE_LINES, OLMO_SIGHT, PAL_LINES, SIGHTS, WATCH_LINES } from "../dialogue/campLines";
+import { CAMP_NIGHT_ASK, OLMO_SIGHT, SIGHTS, WATCH_LINES } from "../dialogue/campLines";
 import { SCENE_NAMES } from "../dialogue/moreLines";
-import { PAL_VOICES } from "../dialogue/natureLines";
 import { actPlaces, AltarLook, CloudWatch, Picnic, type Act, type ActKit } from "./trailActs";
-import { DERBY_LINES, GUEST_NAMES } from "../dialogue/trailLines";
+import { GUEST_NAMES } from "../dialogue/trailLines";
+import { ARROWS, CampBow } from "./campBow";
+import { CampCore, clamp, pick, rand, turnTo } from "./campCore";
+import { CampFishing, DERBY_SECONDS } from "./campFishing";
+import { CampRoast, TREAT } from "./campRoast";
 import { type CampSpotKind, type ActivityHud, type Body, type CampHost, type CampSpot, type CampPose, campSpots } from "./campSpots";
 
 /**
@@ -28,41 +29,20 @@ import { type CampSpotKind, type ActivityHud, type Body, type CampHost, type Cam
  * sentarse, subir a los miradores, navegar en canoa y acampar.
  * Este módulo lleva la lógica y sus objetos; el motor le presta el mundo.
  */
-type Phase = "climb" | "perch" | "watch" | "descend" | "sail" | "roast" | "taste" | "bow" | "fish" | "sit" | "slide" | "walk" | "hop" | "act";
-
 /** Un asiento: dónde se sienta, a qué altura y por dónde se sube y se baja. */
 interface Seat { x: number; z: number; y: number; facing: number; foot: NavPoint; up?: boolean }
 interface Walker { body: Body; path: NavPoint[]; facing: number; stride: number; stuck: number }
 /** Segundos que arde una fogata sin que nadie la use. */
 export const FIRE_LASTS = 60;
 
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
-const TREAT: Record<HeroKind, { roast: string; the: string }> = {
-  mouse: { roast: "queso", the: "El queso" },
-  rabbit: { roast: "zanahoria", the: "La zanahoria" },
-  fox: { roast: "malvavisco", the: "El malvavisco" },
-};
-const ARROWS = 5;
-/** Lo que valen los globos que rondan la diana y soltar en lo verde. */
-export const CAMP_BOW = { balloon: 6, gold: 12, crisp: 2, reach: 0.17 };
-const BOW_GOOD = 30;
-const BOW_GREAT = 55;
-/** Margen, en segundos, para sacar la comida tras el «¡bum!» del humo. */
-export const ROAST_WINDOW = 0.85;
-/** Margen para tirar de la caña tras el chapoteo. */
-export const BITE_WINDOW = 0.85;
 /** Lo que bajan en la canoa al pasar bajo un puente. */
 export const DUCK = 0.5;
-export const roastResult = (heat: number, boom: number) => heat < boom ? "raw" as const : heat <= boom + ROAST_WINDOW ? "perfect" as const : "burnt" as const;
 
-export class CampLife {
+export class CampLife extends CampCore {
+  readonly roasting = new CampRoast(this);
+  readonly fishing = new CampFishing(this);
+  readonly archery = new CampBow(this);
   readonly spots: CampSpot[];
-  /** Altura del personaje sobre el suelo (torres, bancos y canoa). */
-  lift = 0;
-  /** Cámara propia de las vistas en primera persona. */
-  readonly eye = new THREE.PerspectiveCamera(38, 1, 0.12, 240);
   /** Fogatas encendidas y lo que les queda si nadie las atiende. */
   private lit = new Map<string, number>();
   /** A quién le toca andar o saltar al asiento, y qué viene después. */
@@ -72,54 +52,6 @@ export class CampLife {
   /** El mando tiene que volver al centro antes de pedir otro movimiento. */
   private steady = false;
   private glide: { x: number; z: number; y: number } | null = null;
-  /** Inclinación del palo de asar: arriba mientras se espera, abajo sobre el fuego. */
-  private tilt = 0;
-  private phase: Phase | null = null;
-  private spot: CampSpot | null = null;
-  private time = 0;
-  private step = 0;
-  private held = false;
-  private pressed = false;
-  private released = false;
-  private drag = { x: 0, y: 0 };
-  private back: Body | null = null;
-  private palBack: Body | null = null;
-  private props = new THREE.Group();
-  private trash: Array<{ dispose: () => void }> = [];
-  private result: ActivityHud["result"] = null;
-  private caption: (NonNullable<ActivityHud["caption"]> & { acc: number; hold: number; voice: number }) | null = null;
-  private joy = 0;
-  private nibble = 0;
-  // Asar.
-  private heat = 0;
-  private boom = 0;
-  private boomed = false;
-  private food: THREE.Group | null = null;
-  private stick: THREE.Mesh | null = null;
-  private tints: Array<{ material: THREE.MeshLambertMaterial; raw: THREE.Color }> = [];
-  private smoke = 0;
-  // Pescar.
-  private cast: "throw" | "wait" | "bite" | "reel" | "rest" = "throw";
-  /** Lo que ha picado y los tirones que faltan para sacarlo. */
-  private hooked: Haulage | null = null;
-  private tugs = 0;
-  private readonly found = loadCatches();
-  private biteAt = 0;
-  private twitchAt = 0;
-  private bobber: THREE.Mesh | null = null;
-  private line: THREE.Line | null = null;
-  // Arco.
-  private aim = { x: 0, y: 0 };
-  private sway = { x: 0, y: 0 };
-  private draw = 0;
-  private full = 0;
-  private combo = 0;
-  private balloons: Array<{ mesh: THREE.Group; seed: number; gold: boolean; gone: number; at: THREE.Vector3 }> = [];
-  private arrowsLeft = 0;
-  private score = 0;
-  private bow: THREE.Group | null = null;
-  private arrow: THREE.Group | null = null;
-  private flight: { mesh: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; t: number; points: number; crisp: boolean; balloon: number } | null = null;
   // Mirador.
   private yaw = 0;
   private pitch = 0;
@@ -133,17 +65,16 @@ export class CampLife {
   /** Cuánto se agachan al pasar bajo un puente, de 0 a 1. */
   private duck = 0;
   private sailTime = 1;
-  private lines = new Map<string, number>();
 
-  constructor(private host: CampHost) {
+
+  constructor(host: CampHost) {
+    super(host);
     this.spots = campSpots(host.level);
-    host.world.add(this.props);
   }
 
   get active() { return this.phase !== null; }
   get firstPerson() { return this.phase === "bow" || this.phase === "watch" || this.phase === "act" && !!this.act?.firstPerson; }
   private act: Act | null = null;
-  private derby: { left: number; me: number; them: number; next: number; over: boolean } | null = null;
   /** Mientras se charla en la torre, el diálogo manda. */
   get perched() { return this.phase === "perch"; }
   /** Ya en el asiento, o corriéndose al de al lado. */
@@ -153,16 +84,16 @@ export class CampLife {
   /** Con el cuerpo ya animado: lo asado, a la boca entre las dos patas. */
   grip(rig: Holder) {
     if (this.phase === "act") { this.act?.grip?.(rig); return; }
-    if (this.phase !== "taste" || !this.food?.visible || this.time < 0.15) return;
+    if (this.phase !== "taste" || !this.roasting.food?.visible || this.time < 0.15) return;
     const hold = biteHold(0.11, 0.07, 0.02);
-    carry(rig, this.food, hold, 0.86 + Math.sin(this.time * 9) * 0.06, 0.35); grasp(rig, this.food, hold);
+    carry(rig, this.roasting.food, hold, 0.86 + Math.sin(this.time * 9) * 0.06, 0.35); grasp(rig, this.roasting.food, hold);
   }
   pose(): CampPose {
     if (this.phase === "act" && this.act) return { eating: false, cheer: false, sit: false, hidden: this.firstPerson, walk: 0, hold: false, ...this.act.pose() };
     return {
       eating: this.phase === "taste" && this.time < 1.3 || this.nibble > 0,
       cheer: this.joy > 0 && !(this.phase === "taste" && this.time < 1.3),
-      hold: this.phase === "roast" || this.phase === "fish" && this.cast !== "rest",
+      hold: this.phase === "roast" || this.phase === "fish" && this.fishing.cast !== "rest",
       sit: this.phase === "sit" || this.phase === "slide" || this.phase === "sail",
       walk: this.phase === "walk" && this.walkers[0]?.path.length ? 0.72 : this.phase === "climb" || this.phase === "descend" ? 0.6 : 0,
       hidden: this.firstPerson,
@@ -181,7 +112,7 @@ export class CampLife {
     if (this.phase === "act") return this.act?.focus ?? null;
     if (!this.phase || !this.spot || !["fire", "grill", "fishing", "sit"].includes(this.spot.kind)) return null;
     const { player } = this.host;
-    const f = this.spot.kind === "fishing" ? this.forward() : { x: 0, z: 0 };
+    const f = this.spot.kind === "fishing" ? this.fishing.forward() : { x: 0, z: 0 };
     return { x: (player.x + this.spot.x) / 2 + f.x * 0.7, z: (player.z + this.spot.z) / 2 + f.z * 0.7 };
   }
 
@@ -303,9 +234,9 @@ export class CampLife {
     const spot = this.spot!;
     this.begin();
     if (["picnic", "clouds", "altar"].includes(spot.kind)) { this.startAct(spot); return; }
-    if (spot.kind === "fire" || spot.kind === "grill") this.startRoast();
-    else if (spot.kind === "archery") this.startBow();
-    else if (spot.kind === "fishing") this.startFishing();
+    if (spot.kind === "fire" || spot.kind === "grill") this.roasting.startRoast();
+    else if (spot.kind === "archery") this.archery.startBow();
+    else if (spot.kind === "fishing") this.fishing.startFishing();
     else if (spot.kind === "sit") this.startSit();
     else if (spot.kind === "canoe") this.startCanoe();
     else {
@@ -328,18 +259,13 @@ export class CampLife {
     this.drag.x = this.drag.y = 0;
   }
 
-  private set(phase: Phase) {
-    this.phase = phase;
-    this.time = 0;
-  }
-
   /** Respuestas de las conversaciones propias. Devuelve true si la atendió. */
   choose(id: string): boolean {
     const { host } = this;
     if (id === "act-solo" || id === "act-guest" || id === "act-derby") {
       host.closeTalk();
       if (id !== "act-solo" && !host.pal()) host.invite?.(this.guest);
-      this.derby = id === "act-derby" ? { left: DERBY_SECONDS, me: 0, them: 0, next: 5, over: false } : null;
+      this.fishing.derby = id === "act-derby" ? { left: DERBY_SECONDS, me: 0, them: 0, next: 5, over: false } : null;
       this.launch();
       return true;
     }
@@ -389,7 +315,7 @@ export class CampLife {
     const { player, pal } = this.host;
     if (this.act?.pose().lie) { const { item } = this.spot!; at = this.beside(item.x, item.z, 1.7, 0); player.facing = 0; }
     this.act = null;
-    this.derby = null;
+    this.fishing.derby = null;
     if (this.firstPerson) this.host.fade();
     // Lo que se hace a pie termina donde se está; solo se vuelve si no hay hueco.
     const stay = !at && !this.firstPerson && this.lift === 0 && !this.host.blocked(player.x, player.z, 0.3);
@@ -486,90 +412,9 @@ export class CampLife {
     this.eye.removeFromParent();
     for (const item of this.trash) item.dispose();
     this.trash = [];
-    this.balloons = [];
-    this.hooked = null;
-    this.tints = [];
-    this.food = this.boat = this.bow = this.arrow = null;
-    this.flight = null;
-    this.stick = this.bobber = this.paddle = null;
-    this.line = null;
-  }
-
-  // ------------------------------------------------------------------ utilería
-  private mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, color: string, basic = false) {
-    const material = basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color });
-    const mesh = new THREE.Mesh(geometry, material);
-    this.trash.push(geometry, material);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  /** Une dos puntos con un cilindro. */
-  private span(mesh: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
-    mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.scale.set(1, a.distanceTo(b), 1);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-  }
-
-  private treat(): THREE.Group {
-    const group = new THREE.Group();
-    this.host.buildTreat(group);
-    group.traverse((o) => { if (o instanceof THREE.Mesh) this.trash.push(o.geometry, o.material as THREE.Material); });
-    this.props.add(group);
-    return group;
-  }
-
-  /** Sitio libre a esa distancia, el más cercano a donde ya está el personaje. */
-  private beside(x: number, z: number, distance: number, prefer = Math.atan2(this.host.player.x - x, this.host.player.z - z)) {
-    for (let i = 0; i < 16; i++) {
-      const a = prefer + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8);
-      const at = { x: x + Math.sin(a) * distance, z: z + Math.cos(a) * distance };
-      if (!this.host.blocked(at.x, at.z, 0.3)) return at;
-    }
-    return { x, z };
-  }
-
-  private placePal(x: number, z: number, facing: number, y = 0) {
-    const friend = this.host.pal();
-    if (!friend) return;
-    friend.x = x;
-    friend.z = z;
-    friend.y = y;
-    friend.facing = facing;
-  }
-
-  /** Quien acompaña comenta la jugada; sin compañía, silencio. */
-  private say(topic: keyof typeof PAL_LINES) {
-    const friend = this.host.pal();
-    if (friend) this.comment(friend.name, this.next(`${friend.name}-${topic}`, (PAL_VOICES[friend.name] ?? PAL_LINES)[topic]), 1);
-  }
-
-  /** Repaso de seguridad: lo dice quien acompaña o, a solas, el propio personaje. */
-  private care(topic: keyof typeof CARE_LINES) {
-    if (this.host.pal()) this.say(topic);
-    else this.comment(this.host.heroName(), this.next(`care-${topic}`, CARE_LINES[topic]), 1);
-  }
-
-  private next(key: string, list: readonly string[]) {
-    const turn = this.lines.get(key) ?? Math.floor(Math.random() * list.length);
-    this.lines.set(key, turn + 1);
-    return list[turn % list.length];
-  }
-
-  comment(name: string, text: string, voice = 1) {
-    this.caption = { name, text, revealed: 0, acc: 0, hold: 2.6 + text.length * 0.025, voice };
-  }
-
-  private celebrate(text: string, topic: keyof typeof PAL_LINES) {
-    this.result = { text, tone: "good" };
-    this.joy = 2.2;
-    this.host.audio.sfx("cheese");
-    navigator.vibrate?.([14, 30, 14]);
-    const { player } = this.host;
-    for (let i = 0; i < 22; i++) {
-      this.host.confetti.spawn(player.x, this.lift + 1.1, player.z, rand(-1.8, 1.8), rand(1.4, 3), rand(-1.8, 1.8), rand(0.8, 1.3), pick([0xffd84d, 0xff9a5c, 0x8fd694, 0x8fd3e8]), 0.1, 0.05, 1);
-    }
-    this.say(topic);
+    this.roasting.clear(); this.fishing.clear(); this.archery.clear();
+    this.boat = null;
+    this.paddle = null;
   }
 
   // ------------------------------------------------------------------ bucle
@@ -617,9 +462,9 @@ export class CampLife {
     switch (this.phase) {
       case "climb": this.climb(1); break;
       case "descend": this.climb(-1); break;
-      case "roast": case "taste": this.roast(dt); break;
-      case "bow": this.shoot(dt, move); break;
-      case "fish": this.fish(dt); break;
+      case "roast": case "taste": this.roasting.roast(dt); break;
+      case "bow": this.archery.shoot(dt, move); break;
+      case "fish": this.fishing.fish(dt); break;
       case "sit":
         if (Math.hypot(move.x, move.y) < 0.25) this.steady = true;
         if (this.time > 0.6 && this.pressed) {
@@ -678,31 +523,6 @@ export class CampLife {
       }
       this.set("act");
     });
-  }
-
-  /** Competencia de pesca: un minuto y gana quien saque más peso. */
-  private race(dt: number) {
-    const { derby, host } = this;
-    if (!derby) return;
-    if (derby.over) { if (this.time > 1 && this.pressed) this.finish(); return; }
-    derby.left = Math.max(0, derby.left - dt);
-    const friend = host.pal();
-    if ((derby.next -= dt) <= 0 && derby.left > 0) {
-      derby.next = rand(6.5, 11.5);
-      derby.them += drawCatch().kg;
-      if (friend) { this.splash(friend.x + this.forward().x * 1.6, friend.z + this.forward().z * 1.6, 14); host.audio.sfx("splash", 0.4); }
-    }
-    if (derby.left > 0) return;
-    derby.over = true;
-    this.cast = "rest";
-    this.time = 0;
-    const [me, them] = [Math.round(derby.me * 10), Math.round(derby.them * 10)];
-    const kind = me > them ? "win" : me < them ? "lose" : "tie";
-    if (me) host.trail?.keep("derby", me / 10);
-    this.result = { text: `${kilos(derby.me)} contra ${kilos(derby.them)}. ${kind === "win" ? "¡Ganas la competencia!" : kind === "lose" ? `Gana ${friend?.name ?? "el río"}.` : "¡Empate!"}`, tone: kind === "lose" ? "soft" : "good" };
-    host.audio.sfx(kind === "win" ? "clear" : "rescue", 0.7);
-    if (kind === "win") this.joy = 3;
-    if (friend) this.comment(friend.name, this.next(`derby-${kind}`, DERBY_LINES[kind]));
   }
 
   // ------------------------------------------------------------------ torre
@@ -790,444 +610,6 @@ export class CampLife {
   tapAction() {
     this.actionTap = true;
     this.pressed = true;
-  }
-
-  // ------------------------------------------------------------------ asar
-  private startRoast() {
-    const { x, z, kind } = this.spot!;
-    const front = Math.atan2(this.host.cameraDir.x, this.host.cameraDir.z);
-    // En la parrilla, siempre por delante; en la fogata, de lado a la cámara.
-    const { rot } = this.spot!.item;
-    const at = this.beside(x, z, kind === "grill" ? 1.16 : 1.1, kind === "grill" ? rot : front + 1.95);
-    const other = this.beside(x, z, 1.3, kind === "grill" ? rot + 1.1 : front - 1.95);
-    this.walkTo({ ...at, facing: Math.atan2(x - at.x, z - at.z) }, { ...other, facing: Math.atan2(x - other.x, z - other.z) }, () => this.lightRoast(kind === "fire", front));
-  }
-
-  private lightRoast(fire: boolean, front: number) {
-    const { x, z } = this.spot!;
-    this.food = new THREE.Group();
-    this.stick = this.mesh(this.props, new THREE.CylinderGeometry(0.014, 0.018, 1, 6), "#a8794f");
-    this.newFood();
-    if (fire) {
-      // El cubo de agua, siempre a mano.
-      const spot = this.beside(x, z, 0.95, front + 0.5);
-      const bucket = this.mesh(this.props, new THREE.CylinderGeometry(0.13, 0.1, 0.22, 14), "#5f8fb0");
-      bucket.position.set(spot.x, 0.12, spot.z);
-      const water = this.mesh(bucket, new THREE.CylinderGeometry(0.115, 0.115, 0.01, 14), "#bfe8f5", true);
-      water.position.y = 0.107;
-    }
-    this.care("roast");
-  }
-
-  private newFood() {
-    const { host } = this;
-    this.food?.removeFromParent();
-    if (host.heroKind() === "fox") {
-      this.food = new THREE.Group();
-      this.mesh(this.food, new THREE.CapsuleGeometry(0.085, 0.06, 5, 14), "#fff8ee");
-      this.props.add(this.food);
-    } else {
-      this.food = this.treat();
-      this.food.scale.setScalar(0.62);
-    }
-    this.tints = [];
-    this.food.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        const material = o.material as THREE.MeshLambertMaterial;
-        this.tints.push({ material, raw: material.color.clone() });
-      }
-    });
-    this.heat = 0;
-    this.tilt = 1;
-    this.boom = rand(1.9, 4.2);
-    this.boomed = false;
-    this.result = null;
-    this.set("roast");
-  }
-
-  private roast(dt: number) {
-    const { host } = this;
-    const { x, z, kind } = this.spot!;
-    const { player } = host;
-    const top = kind === "grill" ? 1.05 : 0.8;
-    if (this.phase === "taste") {
-      const near = new THREE.Vector3(player.x + Math.sin(player.facing) * 0.3, 0.72, player.z + Math.cos(player.facing) * 0.3);
-      if (this.food) {
-        this.food.position.lerp(near, Math.min(1, dt * 9));
-        this.food.visible = this.time < 1.25 || this.result?.tone !== "good";
-      }
-      if (this.stick) this.stick.visible = false;
-      if (this.time > 1.2 && this.pressed) this.newFood();
-      return;
-    }
-    if (!this.food || !this.stick) return;
-    this.stick.visible = true;
-    const cooking = this.held && this.time > 0.35;
-    // Un palo de largo fijo que gira en las manos: baja al fuego y vuelve a subir.
-    player.facing = turnTo(player.facing, Math.atan2(x - player.x, z - player.z), dt * 14);
-    const fx = Math.sin(player.facing);
-    const fz = Math.cos(player.facing);
-    const hand = new THREE.Vector3(player.x + fx * 0.3, 0.5, player.z + fz * 0.3);
-    const reach = Math.hypot(x - hand.x, z - hand.z);
-    const down = Math.atan2(top - hand.y, reach);
-    const long = Math.hypot(reach, top - hand.y);
-    this.tilt += ((cooking ? 0 : 1) - this.tilt) * Math.min(1, dt * 9);
-    const angle = down + this.tilt * 0.62 + (cooking ? 0 : Math.sin(this.time * 2) * 0.02);
-    const tip = new THREE.Vector3(hand.x + fx * Math.cos(angle) * long, hand.y + Math.sin(angle) * long, hand.z + fz * Math.cos(angle) * long);
-    this.food.position.copy(tip);
-    this.food.rotation.y += dt * (cooking ? 1.6 : 0.4);
-    const grip = new THREE.Vector3(hand.x - fx * Math.cos(angle) * 0.22, hand.y - Math.sin(angle) * 0.22, hand.z - fz * Math.cos(angle) * 0.22);
-    this.span(this.stick, grip, tip);
-    if (cooking) {
-      this.heat += dt;
-      this.smoke -= dt;
-      if (this.smoke <= 0) {
-        this.smoke = 0.3 - Math.min(0.16, (this.heat / this.boom) * 0.16);
-        host.puffs.spawn(x + rand(-0.06, 0.06), top + 0.1, z + rand(-0.06, 0.06), rand(-0.1, 0.1), rand(0.6, 0.9), rand(-0.1, 0.1), 1.1, this.heat > this.boom + ROAST_WINDOW ? 0x3a322d : 0xd8d2c8, 0.09, 0.32, 0.5);
-      }
-      if (!this.boomed && this.heat >= this.boom) {
-        this.boomed = true;
-        host.audio.sfx("boom");
-        navigator.vibrate?.(35);
-        for (let i = 0; i < 20; i++) {
-          const a = (i / 20) * Math.PI * 2;
-          host.puffs.spawn(x, top + 0.12, z, Math.cos(a) * 1.5, rand(0.5, 1.7), Math.sin(a) * 1.5, rand(0.7, 1.1), i % 3 ? 0xfff3d6 : 0xffc96b, 0.24, 0.75, 0.9);
-        }
-      }
-    }
-    // Se dora poco a poco; si te pasas, carbón.
-    const golden = clamp(this.heat / this.boom, 0, 1);
-    const char = clamp((this.heat - this.boom - ROAST_WINDOW * 0.6) / 1.1, 0, 1);
-    for (const { material, raw } of this.tints) material.color.copy(raw).lerp(GOLD, golden * 0.5).lerp(CHAR, char * 0.88);
-    const over = this.heat > this.boom + 2.1;
-    if ((this.released && this.heat > 0.3) || over) this.judgeRoast();
-    else if (this.released) this.heat = 0;
-  }
-
-  private judgeRoast() {
-    const { the } = TREAT[this.host.heroKind()];
-    const outcome = roastResult(this.heat, this.boom);
-    this.set("taste");
-    if (outcome === "perfect") this.celebrate("¡En su punto! Crujiente por fuera, tierno por dentro.", "roastGood");
-    else {
-      this.host.audio.sfx("eat", 0.6);
-      this.result = { tone: "soft", text: outcome === "raw" ? `${the} sigue frío. Espera al ¡bum! del humo.` : `${the} parece carbón. ¡Más rápido la próxima!` };
-      this.say(outcome === "raw" ? "roastRaw" : "roastBurnt");
-    }
-  }
-
-  // ------------------------------------------------------------------ pescar
-  private forward() {
-    const { rot } = this.spot!.item;
-    return { x: Math.sin(rot), z: Math.cos(rot) };
-  }
-
-  private startFishing() {
-    const { x, z } = this.spot!;
-    const f = this.forward();
-    // Al lado de la caña apoyada, mirando al agua.
-    const side = this.host.blocked(x + 0.65, z - f.z * 0.15, 0.24) ? -0.65 : 0.65;
-    const facing = Math.atan2(f.x, f.z);
-    this.walkTo({ x: x + side, z: z - f.z * 0.1, facing }, { x: x - side * 1.2, z: z - f.z * 0.35, facing }, () => this.castOff());
-  }
-
-  private castOff() {
-    this.stick = this.mesh(this.props, new THREE.CylinderGeometry(0.01, 0.022, 1, 6), "#a8714a");
-    this.bobber = this.mesh(this.props, new THREE.SphereGeometry(0.07, 12, 10), "#e2543f");
-    const cap = this.mesh(this.bobber, new THREE.SphereGeometry(0.055, 12, 10), "#fff8ea");
-    cap.position.y = 0.045;
-    const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    const material = new THREE.LineBasicMaterial({ color: "#fff8ea" });
-    this.trash.push(geometry, material);
-    this.line = new THREE.Line(geometry, material);
-    this.line.frustumCulled = false;
-    this.props.add(this.line);
-    this.throwLine();
-  }
-
-  private throwLine() {
-    this.food?.removeFromParent();
-    this.food = null;
-    this.cast = "throw";
-    this.result = null;
-    this.set("fish");
-    if (!this.derby) this.care("fishStart");
-    this.host.audio.sfx("bow", 0.4);
-  }
-
-  private fish(dt: number) {
-    this.race(dt);
-    if (!this.phase) return;
-    const { host } = this;
-    const { player } = host;
-    const f = this.forward();
-    const pull = this.cast === "bite" || this.cast === "reel" ? Math.sin(this.time * 40) * 0.05 : 0;
-    const hand = new THREE.Vector3(player.x + f.x * 0.26, 0.5, player.z + f.z * 0.26);
-    const tip = new THREE.Vector3(player.x + f.x * 1.2, (this.cast === "bite" || this.cast === "reel" ? 1.12 : 1.36) + pull, player.z + f.z * 1.2);
-    const float = { x: player.x + f.x * (this.spot!.z > 15 ? 1.45 : 2.35), z: player.z + f.z * (this.spot!.z > 15 ? 1.45 : 2.35) };
-    const { bobber } = this;
-    if (!bobber || !this.stick || !this.line) return;
-    let y = 0.13 + Math.sin(this.time * 2.6) * 0.018;
-    if (this.cast === "throw") {
-      const k = clamp(this.time / 0.55, 0, 1);
-      bobber.position.set(tip.x + (float.x - tip.x) * k, tip.y + (0.13 - tip.y) * k + Math.sin(k * Math.PI) * 0.6, tip.z + (float.z - tip.z) * k);
-      if (k >= 1) {
-        host.audio.sfx("splash", 0.3);
-        host.ripple(float.x, float.z, 0.6);
-        this.cast = "wait";
-        this.time = 0;
-        this.biteAt = rand(1.8, 5.4);
-        this.twitchAt = rand(0.8, this.biteAt - 0.7);
-      }
-    } else if (this.cast === "wait") {
-      const twitch = this.time - this.twitchAt;
-      if (twitch > 0 && twitch < 0.25) {
-        y -= 0.03;
-        if (twitch - dt <= 0) host.ripple(float.x, float.z, 0.4);
-      }
-      bobber.position.set(float.x, y, float.z);
-      if (this.pressed) this.miss("Demasiado pronto. Espera al chapoteo.");
-      else if (this.time >= this.biteAt) {
-        this.cast = "bite";
-        this.time = 0;
-        host.audio.sfx("splash", 1);
-        navigator.vibrate?.([30, 20, 30]);
-        for (let i = 0; i < 3; i++) host.ripple(float.x + rand(-0.15, 0.15), float.z + rand(-0.12, 0.12), rand(0.7, 1.2));
-        this.splash(float.x, float.z, 26);
-      }
-    } else if (this.cast === "bite") {
-      bobber.position.set(float.x + Math.sin(this.time * 34) * 0.04, 0.05, float.z);
-      if (Math.random() < dt * 30) this.splash(float.x, float.z, 2);
-      if (this.pressed) {
-        this.hooked = drawCatch();
-        this.tugs = this.hooked.prize.tugs ?? 0;
-        if (!this.tugs) this.land(float);
-        else { this.cast = "reel"; this.time = 0; host.audio.sfx("splash", 0.9); navigator.vibrate?.(60); }
-      }
-      else if (this.time > BITE_WINDOW) this.miss("¡Se escapó! Toca justo cuando chapotee.");
-    } else if (this.cast === "reel") {
-      // Pieza grande: tirones seguidos antes de que se canse la caña.
-      bobber.position.set(float.x + Math.sin(this.time * 9) * 0.32, 0.04, float.z + Math.cos(this.time * 7) * 0.2);
-      if (Math.random() < dt * 40) this.splash(bobber.position.x, bobber.position.z, 2);
-      if (this.pressed) { this.tugs--; host.audio.sfx("splash", 0.5); navigator.vibrate?.(12); this.splash(bobber.position.x, bobber.position.z, 7); }
-      if (this.tugs <= 0) this.land(float);
-      else if (this.time > REEL_TIME) this.miss("¡Se soltó! Era enorme. Lo juro.");
-    } else {
-      const k = clamp(this.time / 0.7, 0, 1);
-      if (this.food) {
-        this.food.position.set(float.x + (player.x - float.x) * k, 0.1 + k * 2.15 + Math.sin(k * Math.PI) * 0.7, float.z + (player.z - float.z) * k);
-        this.food.rotation.y += dt * 3;
-      }
-      bobber.position.set(tip.x, tip.y - 0.35, tip.z);
-      if (!this.derby?.over && (this.time > 1 && this.pressed || this.time > (this.derby ? 1.5 : this.food ? 5.5 : 2.2))) this.throwLine();
-    }
-    this.span(this.stick, hand, tip);
-    const points = this.line.geometry.attributes.position as THREE.BufferAttribute;
-    points.setXYZ(0, tip.x, tip.y, tip.z);
-    points.setXYZ(1, bobber.position.x, bobber.position.y + 0.06, bobber.position.z);
-    points.needsUpdate = true;
-  }
-
-  private splash(x: number, z: number, count: number) {
-    for (let i = 0; i < count; i++) this.host.water.spawn(x + rand(-0.12, 0.12), 0.12, z + rand(-0.12, 0.12), rand(-0.9, 0.9), rand(1.4, 3), rand(-0.9, 0.9), 0.75, i % 2 ? 0xe9fbff : 0xbfe8f2, 0.1, 0.06, 0.9);
-  }
-
-  private land(from: { x: number; z: number }) {
-    this.cast = "rest";
-    this.time = 0;
-    const { prize, kg } = this.hooked ?? drawCatch();
-    this.hooked = null;
-    this.food = new THREE.Group();
-    prize.build(this.host.builder, this.food);
-    this.food.scale.setScalar(1.55);
-    this.props.add(this.food);
-    this.splash(from.x, from.z, 18);
-    const fresh = !this.found.has(prize.id);
-    if (fresh) { this.found.add(prize.id); storeCatches(this.found); }
-    if (this.derby) {
-      this.derby.me += kg;
-      this.result = { text: `¡${sentence(prize.name)}! ${kilos(kg)}`, tone: "good" };
-      this.host.audio.sfx("cheese");
-      return;
-    }
-    this.celebrate(`¡Pescaste ${prize.name}! ${kilos(kg)}${fresh ? ` · Nuevo: ${this.found.size} de ${CATCHES.length}` : ""}`, "fishGood");
-    if (fresh || !this.host.pal()) this.comment(this.host.heroName(), prize.line);
-  }
-
-  private miss(text: string) {
-    this.cast = "rest";
-    this.time = 0;
-    this.hooked = null;
-    this.result = { text, tone: "soft" };
-    this.host.audio.sfx("splash", 0.25);
-    if (!this.derby) this.say("fishMiss");
-  }
-
-  // ------------------------------------------------------------------ arco
-  private startBow() {
-    const { host } = this;
-    const { item } = this.spot!;
-    host.fade();
-    host.player.x = item.x + Math.sin(item.rot) * ARCHERY_RANGE;
-    host.player.z = item.z + Math.cos(item.rot) * ARCHERY_RANGE;
-    host.player.facing = item.rot + Math.PI;
-    this.arrowsLeft = ARROWS;
-    this.score = 0;
-    this.aim = { x: rand(-0.35, 0.35), y: rand(-0.25, 0.1) };
-    this.draw = 0;
-    this.eye.fov = 34;
-    this.set("bow");
-    // Arco en la mano, sujeto a la vista.
-    host.scene.add(this.eye);
-    this.bow = new THREE.Group();
-    const limb = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.05, 0.34], [0.0, 0.24], [-0.07, 0.1], [-0.075, 0], [-0.07, -0.1], [0.0, -0.24], [0.05, -0.34]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 26, 0.011, 7);
-    this.mesh(this.bow, limb, "#8a5a38");
-    this.mesh(this.bow, new THREE.CylinderGeometry(0.0145, 0.0145, 0.11, 10), "#d9643a").position.x = -0.075;
-    for (const s of [-1, 1]) {
-      const string = this.mesh(this.bow, new THREE.CylinderGeometry(0.0022, 0.0022, 1, 4), "#fff8ea", true);
-      string.userData.side = s;
-    }
-    this.bow.position.set(0.13, -0.1, -0.8);
-    this.bow.rotation.z = -0.34;
-    this.eye.add(this.bow);
-    this.arrow = this.makeArrow();
-    this.bow.add(this.arrow);
-    this.full = this.combo = 0;
-    // Tres globos rondan la diana: uno de ellos, dorado.
-    this.balloons = ["#e2643f", "#5f93b0", "#f7c63d"].map((color, i) => {
-      const mesh = new THREE.Group();
-      this.mesh(mesh, new THREE.SphereGeometry(0.15, 16, 12), color).scale.y = 1.15;
-      this.mesh(mesh, new THREE.SphereGeometry(0.03, 8, 6), "#ffffff", true).position.set(0.05, 0.07, 0.125);
-      this.mesh(mesh, new THREE.ConeGeometry(0.03, 0.05, 8), color).position.y = -0.19;
-      this.mesh(mesh, new THREE.CylinderGeometry(0.004, 0.004, 0.45, 4), "#fff8ea", true).position.y = -0.42;
-      this.props.add(mesh);
-      return { mesh, seed: i * 2.1, gold: i === 2, gone: 0, at: new THREE.Vector3() };
-    });
-    this.care("bowStart");
-  }
-
-  private makeArrow() {
-    const arrow = new THREE.Group();
-    const shaft = this.mesh(arrow, new THREE.CylinderGeometry(0.007, 0.007, 0.62, 6), "#d8b47a");
-    shaft.rotation.x = Math.PI / 2;
-    const head = this.mesh(arrow, new THREE.ConeGeometry(0.018, 0.05, 8), "#8d99a3");
-    head.rotation.x = -Math.PI / 2;
-    head.position.z = -0.33;
-    for (const r of [0, Math.PI / 2]) {
-      const feather = this.mesh(arrow, new THREE.BoxGeometry(0.042, 0.003, 0.08), "#e2543f");
-      feather.position.z = 0.25;
-      feather.rotation.z = r;
-    }
-    return arrow;
-  }
-
-  private shoot(dt: number, move: { x: number; y: number }) {
-    const { host } = this;
-    const { item } = this.spot!;
-    const t = this.time;
-    const done = this.arrowsLeft === 0 && !this.flight;
-    // El pulso tiembla; con la cuerda tensa, algo menos.
-    const shake = 0.17 * (1 - this.draw * 0.35) * (1 + clamp(this.full - 0.9, 0, 1.6));
-    this.sway = { x: Math.sin(t * 1.35) * shake + Math.sin(t * 2.9) * shake * 0.35, y: Math.cos(t * 1.1) * shake * 0.8 + Math.sin(t * 2.3) * shake * 0.3 };
-    this.aim.x = clamp(this.aim.x + this.drag.x * 2.1 + move.x * dt * 0.85, -0.85, 0.85);
-    this.aim.y = clamp(this.aim.y - this.drag.y * 2.1 + move.y * dt * 0.85, -0.7, 0.7);
-    // Derecha de quien mira hacia la diana.
-    const right = new THREE.Vector3(Math.cos(item.rot), 0, -Math.sin(item.rot));
-    const face = new THREE.Vector3(item.x + Math.sin(item.rot) * 0.15, item.h * 0.66, item.z + Math.cos(item.rot) * 0.15);
-    this.eye.position.set(host.player.x, 1.18, host.player.z);
-    this.eye.lookAt(face.clone().addScaledVector(right, (this.aim.x + this.sway.x) * 0.3).add(new THREE.Vector3(0, (this.aim.y + this.sway.y) * 0.3, 0)));
-    this.eye.fov = 34 - this.draw * 5;
-    const target = face.clone().addScaledVector(right, this.aim.x + this.sway.x);
-    target.y += this.aim.y + this.sway.y;
-    this.aimPoint = target;
-    for (const balloon of this.balloons) {
-      balloon.gone = Math.max(0, balloon.gone - dt);
-      balloon.mesh.visible = balloon.gone === 0;
-      const a = t * (balloon.gold ? 0.95 : 0.55) + balloon.seed;
-      balloon.at.copy(face).addScaledVector(right, Math.sin(a) * 1.02).add(new THREE.Vector3(0, 0.16 + Math.cos(a * 1.4) * 0.42, 0));
-      balloon.mesh.position.copy(balloon.at).addScaledVector(new THREE.Vector3(Math.sin(item.rot), 0, Math.cos(item.rot)), 0.25);
-      balloon.mesh.rotation.y = item.rot;
-    }
-
-    if (this.held && !this.flight && !done && t > 0.4) {
-      this.draw = Math.min(1, this.draw + dt * 2.6);
-      const before = this.full;
-      this.full = this.draw === 1 ? this.full + dt : 0;
-      if (!isCrisp(before) && isCrisp(this.full)) { host.audio.sfx("click", 0.6); navigator.vibrate?.(8); }
-    }
-    else if (this.released && this.draw > 0.45 && !this.flight && !done) this.loose(target, face);
-    else if (!this.held) { this.draw = Math.max(0, this.draw - dt * 6); this.full = 0; }
-    if (done && this.pressed && t > this.doneAt + 0.7) {
-      this.finishBow();
-      return;
-    }
-    if (this.bow && this.arrow) {
-      this.bow.rotation.y = this.draw * 0.05;
-      this.arrow.visible = this.arrowsLeft > 0 && !this.flight;
-      this.arrow.position.set(-0.05, 0, -0.08 + this.draw * 0.16);
-      const nock = new THREE.Vector3(0.05, 0, this.draw * 0.16);
-      for (const child of this.bow.children) {
-        const s = child.userData.side as number | undefined;
-        if (s && child instanceof THREE.Mesh) this.span(child, new THREE.Vector3(0.05, s * 0.34, 0), nock);
-      }
-    }
-    if (!this.flight) return;
-    const shot = this.flight;
-    shot.t += dt / 0.24;
-    const k = Math.min(1, shot.t);
-    shot.mesh.position.lerpVectors(shot.from, shot.to, k);
-    shot.mesh.position.y += Math.sin(k * Math.PI) * 0.12;
-    if (k < 1) return;
-    this.flight = null;
-    const balloon = this.balloons[shot.balloon];
-    this.combo = shot.points ? this.combo + 1 : 0;
-    // Desde el segundo acierto seguido, cada flecha suma un poco más.
-    const extra = shot.points ? (shot.crisp ? CAMP_BOW.crisp : 0) + Math.max(0, this.combo - 1) : 0;
-    this.score += shot.points + extra;
-    if (balloon) {
-      balloon.gone = 2.2;
-      shot.mesh.visible = false;
-      host.audio.sfx("boom", 0.5);
-      for (let i = 0; i < 16; i++) host.confetti.spawn(shot.to.x, shot.to.y, shot.to.z, rand(-1.6, 1.6), rand(0.6, 2.4), rand(-1.6, 1.6), 0.9, balloon.gold ? 0xf7c63d : 0xe2643f, 0.08, 0.03, 2);
-    }
-    host.audio.sfx(shot.points ? "hit" : "thud", 0.8);
-    navigator.vibrate?.(shot.points >= 8 ? [20, 30, 20] : 15);
-    const gain = shot.points + extra;
-    this.result = { text: `${balloon ? balloon.gold ? "¡Globo dorado!" : "¡Pum!" : shot.points >= 10 ? "¡En el centro!" : shot.points ? "¡Diana!" : "Fuera de la diana"}${gain ? ` +${gain}` : ""}${shot.crisp && gain ? " · Suelta perfecta" : this.combo > 1 ? ` · Racha de ${this.combo}` : ""}`, tone: shot.points >= 6 ? "good" : "soft" };
-    if (this.arrowsLeft === 0) {
-      this.doneAt = this.time;
-      const total = this.score;
-      this.result = { text: `${total} puntos. ${total >= BOW_GREAT ? "¡Ojo de halcón!" : total >= BOW_GOOD ? "¡Buen pulso!" : "La próxima, más cerca."}`, tone: total >= BOW_GOOD ? "good" : "soft" };
-      if (total >= BOW_GOOD) host.audio.sfx("clear", 0.6);
-      this.say(total >= BOW_GOOD ? "bowGood" : "bowBad");
-    } else if (shot.points >= 10) this.say("bowGood");
-  }
-  private aimPoint: THREE.Vector3 | null = null;
-  private doneAt = 0;
-
-  private loose(target: THREE.Vector3, face: THREE.Vector3) {
-    const mesh = this.makeArrow();
-    this.props.add(mesh);
-    const from = this.eye.localToWorld(new THREE.Vector3(0.1, -0.1, -0.9));
-    const balloon = this.balloons.findIndex((b) => b.gone === 0 && b.at.distanceTo(target) < CAMP_BOW.reach);
-    const points = balloon >= 0 ? this.balloons[balloon].gold ? CAMP_BOW.gold : CAMP_BOW.balloon : ringScore(target.distanceTo(face));
-    // Lo que falla pasa de largo y se pierde entre la hierba.
-    const to = points ? target.clone() : target.clone().lerp(from, -0.7).setY(0.1);
-    if (points) to.lerp(from, 0.045);
-    mesh.position.copy(from);
-    mesh.lookAt(from.clone().multiplyScalar(2).sub(target));
-    this.flight = { mesh, from, to, t: 0, points, crisp: isCrisp(this.full), balloon };
-    this.full = 0;
-    this.arrowsLeft -= 1;
-    this.draw = 0;
-    this.host.audio.sfx("bow", 1);
-  }
-
-  /** Al terminar la ronda, todos lo celebran junto a la diana. */
-  private finishBow() {
-    const good = this.score >= BOW_GOOD;
-    this.finish();
-    if (good) this.joy = 2.4;
   }
 
   /** Alegría que dura un poco más que la actividad. */
@@ -1361,7 +743,7 @@ export class CampLife {
 
   // ------------------------------------------------------------------ andar
   /** Cada uno va por su camino hasta su sitio; al llegar los dos, sigue la escena. */
-  private walkTo(me: Body, pal: Body, then: () => void) {
+  walkTo(me: Body, pal: Body, then: () => void) {
     const { host } = this;
     const friend = host.pal();
     const walker = (body: Body, goal: Body): Walker => {
@@ -1466,7 +848,7 @@ export class CampLife {
     this.placePal(x + fx * 0.55, z + fz * 0.55, facing, this.lift);
     if (Math.floor(stroke / Math.PI) !== Math.floor((stroke - dt * 3) / Math.PI)) {
       host.audio.sfx("splash", 0.22);
-      this.splash(x + fz * 0.5, z - fx * 0.5, 5);
+      this.fishing.splash(x + fz * 0.5, z - fx * 0.5, 5);
       host.ripple(x - fx * 1.3, z - fz * 1.3, 0.9);
     }
     if (k < 1) return;
@@ -1484,21 +866,21 @@ export class CampLife {
     switch (this.phase) {
       case null: return caption ? base : null;
       case "roast":
-        return { ...base, hint: this.heat > 0.2 ? "Suelta en cuanto el humo haga ¡bum!" : "Mantén pulsado para ponerlo al fuego.", leave: "Dejarlo" };
+        return { ...base, hint: this.roasting.heat > 0.2 ? "Suelta en cuanto el humo haga ¡bum!" : "Mantén pulsado para ponerlo al fuego.", leave: "Dejarlo" };
       case "taste": return { ...base, hint: this.time > 1.2 ? "Toca para asar otra vez." : null, leave: "Dejarlo" };
       case "act": return { ...base, ...this.act?.hud() };
       case "fish":
-        return { ...base, ...(this.derby ? { stats: [{ label: "Tiempo", value: `${Math.ceil(this.derby.left)} s` }, { label: "Tú", value: kilos(this.derby.me) }, { label: this.host.pal()?.name ?? "Rival", value: kilos(this.derby.them) }] } : {}), hint: this.derby?.over ? "Toca para volver." : this.cast === "wait" ? "Espera… y toca justo al chapotear." : this.cast === "bite" ? "¡AHORA!" : this.cast === "reel" ? "¡Tira, tira, tira!" : null, meter: this.cast === "reel" && this.hooked ? { value: 1 - this.tugs / this.hooked.prize.tugs!, from: 0, to: 0, label: "Sedal" } : null, leave: "Recoger" };
+        return { ...base, ...(this.fishing.derby ? { stats: [{ label: "Tiempo", value: `${Math.ceil(this.fishing.derby.left)} s` }, { label: "Tú", value: kilos(this.fishing.derby.me) }, { label: this.host.pal()?.name ?? "Rival", value: kilos(this.fishing.derby.them) }] } : {}), hint: this.fishing.derby?.over ? "Toca para volver." : this.fishing.cast === "wait" ? "Espera… y toca justo al chapotear." : this.fishing.cast === "bite" ? "¡AHORA!" : this.fishing.cast === "reel" ? "¡Tira, tira, tira!" : null, meter: this.fishing.cast === "reel" && this.fishing.hooked ? { value: 1 - this.fishing.tugs / this.fishing.hooked.prize.tugs!, from: 0, to: 0, label: "Sedal" } : null, leave: "Recoger" };
       case "bow": {
-        const point = this.aimPoint?.clone().project(this.eye);
-        const done = this.arrowsLeft === 0 && !this.flight;
+        const point = this.archery.aimPoint?.clone().project(this.eye);
+        const done = this.archery.arrowsLeft === 0 && !this.archery.flight;
         return {
           ...base, view: "bow", split: !done, leave: "Dejarlo",
-          hint: done ? "Toca para volver." : this.draw > 0.45 ? "Apunta y suelta en lo verde." : "Izquierda: mirar. Derecha: tensar y apuntar.",
-          meter: this.draw > 0.02 ? { ...bowMeter(this.draw, this.full), label: "Tensión" } : null,
-          arrows: { left: this.arrowsLeft, total: ARROWS, score: this.score },
+          hint: done ? "Toca para volver." : this.archery.draw > 0.45 ? "Apunta y suelta en lo verde." : "Izquierda: mirar. Derecha: tensar y apuntar.",
+          meter: this.archery.draw > 0.02 ? { ...bowMeter(this.archery.draw, this.archery.full), label: "Tensión" } : null,
+          arrows: { left: this.archery.arrowsLeft, total: ARROWS, score: this.archery.score },
           aim: point && !done ? { x: (point.x + 1) / 2, y: (1 - point.y) / 2 } : null,
-          result: this.flight || this.draw > 0.1 ? null : this.result,
+          result: this.archery.flight || this.archery.draw > 0.1 ? null : this.result,
         };
       }
       case "watch": return { ...base, view: "binoculars", hint: this.time < 5 ? "Arrastra para mirar." : null, action: this.zoom ? "Alejar" : "Acercar", leave: "Soltar" };
@@ -1509,12 +891,3 @@ export class CampLife {
     }
   }
 }
-
-const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
-/** Segundos para sacar una pieza grande. */
-export const REEL_TIME = 4;
-/** Segundos de una competencia de pesca. */
-export const DERBY_SECONDS = 60;
-const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
-const GOLD = new THREE.Color("#b8691f");
-const CHAR = new THREE.Color("#241b17");

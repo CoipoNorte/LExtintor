@@ -107,6 +107,7 @@ Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo obj
 - **Un personaje jugable**: `actors/hero.ts`.
 - **Un vecino o un local**: `sites/`.
 - **Un tipo de nivel o de mueble**: `world/levelTypes.ts`; choques y rutas, `world/levelShape.ts`. `world/level.ts` solo genera los pisos de la torre.
-- **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`.
+- **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`; fogata, pesca y arco tienen archivo propio (`campRoast.ts`, `campFishing.ts`, `campBow.ts`) y comparten `campCore.ts`.
+- **Algo de la aplicación que no es pantalla** (sonido, sensores, atajos de teclado): un gancho en `src/hooks/`.
 - **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.
 - **Una pantalla**: `components/screens/` y su estilo en `styles/`.

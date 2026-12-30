@@ -72,7 +72,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
-- [ ] Partir `App.tsx` por pantallas; sacar de `rules/campActivities.ts` la pesca, el arco y la fogata.
+- [ ] Seguir partiendo `App.tsx`: en la 0.135.1 salieron sonido, sensores y atajos (`src/hooks/`); quedan las pantallas.
 - [ ] Repartir el estado que aún guarda `engine/index.ts`.
 
 # Necesita una persona con el aparato en la mano

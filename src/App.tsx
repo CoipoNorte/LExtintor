@@ -1,10 +1,7 @@
 import { firstSteps } from "@/game/rules/firstSteps";
-import { readAloud } from "@/game/audio/readAloud";
 import { chapter, reach } from "@/game/dialogue/story";
 import { saveClock } from "@/game/world/dayLight";
 import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
-import { askMotion, resumeMotion } from "@/utils/motion";
-import { needsMotion } from "@/game/input/gameControls";
 import { usePadMenu } from "@/components/ui/padMenu";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -18,7 +15,7 @@ import {
 import { audio } from "@/game/audio/audio";
 import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
-import { applyControls, bindings, loadControls, saveControls, type ControlBindings } from "@/game/input/controls";
+import { applyControls, loadControls, saveControls, type ControlBindings } from "@/game/input/controls";
 import { useInstall } from "@/pwa";
 import {
   clearScores,
@@ -27,23 +24,13 @@ import {
   saveUnlockedHeroes,
   saveDuelTime,
   saveHero,
-  loadMuted,
   loadDebugMode,
   saveDebugMode,
-  loadAudioSettings,
-  saveAudioSettings,
-  type AudioSettings,
-  type MusicSettings,
   type ScoreEntry,
   loadScores,
-  loadGyro,
-  loadTilt,
   loadXEnabled,
   loadXUnlocked,
-  saveMuted,
   saveScore,
-  saveGyro,
-  saveTilt,
   saveXEnabled,
   saveXUnlocked,
   loadHudPrefs,
@@ -72,6 +59,10 @@ import SettingsModal from "@/components/settings/SettingsModal";
 import { loadView, saveView, type ViewMode } from "@/game/render/viewCam";
 import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/actors/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
+import { DEFAULT_HUD } from "@/hooks/hudDefaults";
+import { type Screen, useSound } from "@/hooks/useSound";
+import { useDevice } from "@/hooks/useDevice";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/components/screens/Cinematics";
 import GameHud, { type ToastItem } from "@/components/hud/GameHud";
 import TouchControls from "@/components/hud/TouchControls";
@@ -88,58 +79,6 @@ import {
   RouteMapOverlay,
 } from "@/components/screens/Overlays";
 import { TOP_FLOOR } from "@/game/tower/tower";
-
-type Screen = "menu" | "intro" | "victory" | "playing" | "paused" | "floorclear" | "gameover";
-
-const DEFAULT_HUD: HudState = {
-  triumph: null, floor: 1,
-  score: 0,
-  activeFires: 3,
-  initialFires: 3,
-  npcTotal: 0,
-  folk: null,
-  lolaLeft: 0,
-  picnics: [],
-  goal: null,
-  goalName: null, lesson: null, mission: null,
-  playerFacing: 0,
-  viewFacing: 0,
-  people: [],
-  waypoint: null,
-  npcRescued: 0,
-  panic: 0,
-  spreadRemaining: 100,
-  spreadTotal: 100,
-  playerX: -1.2,
-  playerZ: 0.35,
-  fires: [],
-  npcs: [],
-  cleared: false,
-  nearHeat: false,
-  promptKind: null,
-  promptAlt: null,
-  flight: null,
-  ending: null,
-  nearExtinguisher: false,
-  promptAt: null,
-  spraying: false,
-  targetLocked: false,
-  streak: 1,
-  hint: "APAGA LOS FOCOS",
-  stairs: { x: 11.55, z: 0 },
-  elapsed: 0,
-  extinguisher: "ABC",
-  shovel: false,
-  targetType: null,
-  tutorial: null,
-  dialogue: null,
-  promptLabel: null,
-  promptCamp: null,
-  activity: null,
-  treat: "mouse",
-  bag: [], fruit: 0, tokens: [], coins: null, xUsed: false,
-  scenario: null,
-};
 
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -160,9 +99,6 @@ export default function App() {
   const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
   const [level, setLevel] = useState<LevelInfo | null>(null);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
-  const [muted, setMuted] = useState(() => loadMuted());
-  const [music, setMusic] = useState<MusicSettings>(() => loadAudioSettings().music);
-  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
   const [hero, setHero] = useState<HeroId>(() => loadHero());
   const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
   const [heroOpen, setHeroOpen] = useState(false);
@@ -179,18 +115,6 @@ export default function App() {
   const [controls, setControls] = useState<ControlBindings>(() => loadControls());
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
-  const [tiltOn, setTiltOn] = useState(false);
-  const [gyroOn, setGyroOn] = useState(false);
-  const [canTilt, setCanTilt] = useState(false);
-  const [isTouch, setIsTouch] = useState(false);
-  const [portrait, setPortrait] = useState(window.matchMedia("(orientation: portrait)").matches);
-  useEffect(() => {
-    const m = window.matchMedia("(orientation: portrait)");
-    setPortrait(m.matches);
-    const listener = () => setPortrait(m.matches);
-    m.addEventListener ? m.addEventListener("change", listener) : null;
-    return () => m.removeEventListener("change", listener);
-  }, []);
   const [recordsOpen, setRecordsOpen] = useState(false);
   const [clearInfo, setClearInfo] = useState<FloorClearInfo | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -410,6 +334,9 @@ export default function App() {
     };
   }, []);
 
+  const { muted, music, audioSettings, setAudioSettings, toggleMute, toggleMusic, changeMusicVolume } = useSound(engineRef, screen);
+  const { isTouch, portrait, canTilt, tiltOn, gyroOn, toggleTiltSafe, toggleGyro } = useDevice(engineRef, controls.games, addToast);
+
   useEffect(() => {
     saveDebugMode(debugMode);
   }, [debugMode]);
@@ -433,12 +360,6 @@ export default function App() {
   }, [heroOpen]);
 
   useEffect(() => {
-    audio.setMuted(muted);
-    engineRef.current?.setMutedState(muted);
-    saveMuted(muted);
-  }, [muted]);
-
-  useEffect(() => {
     applyControls(controls);
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
@@ -450,80 +371,6 @@ export default function App() {
     saveHero(hero);
     engineRef.current?.setHero(hero);
   }, [hero]);
-
-  useEffect(() => {
-    audio.setMusic(music.enabled, music.volume);
-    saveAudioSettings({ ...audioSettings, music });
-  }, [music, audioSettings]);
-
-  useEffect(() => {
-    audio.setStepVolume(audioSettings.stepVolume);
-    audio.setFireVolume(audioSettings.fireVolume);
-    audio.setVoiceVolume(audioSettings.voiceVolume);
-    readAloud.set(!audioSettings.humVoices, muted ? 0 : audioSettings.voiceVolume);
-  }, [audioSettings, muted]);
-
-  useEffect(() => {
-    audio.setScene(
-      screen === "intro" ? "playing" : screen === "victory" ? "floorclear" : screen,
-    );
-  }, [screen]);
-
-  // La música empieza con la portada. Si el navegador la retiene hasta que se toque
-  // la pantalla, arranca con el primer toque, sea donde sea.
-  useEffect(() => {
-    const wake = () => audio.init();
-    wake();
-    const events = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
-    for (const name of events) window.addEventListener(name, wake, { capture: true, passive: true });
-    return () => { for (const name of events) window.removeEventListener(name, wake, { capture: true }); };
-  }, []);
-
-  useEffect(() => {
-    const visibility = () => audio.setForeground(!document.hidden);
-    visibility();
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      document.removeEventListener("visibilitychange", visibility);
-      audio.setForeground(false);
-    };
-  }, []);
-
-  useEffect(() => {
-    const detect = () => {
-      const touchLike =
-        window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-      setIsTouch(touchLike);
-      bindings.touch = touchLike;
-      setCanTilt(touchLike && "DeviceOrientationEvent" in window);
-    };
-    detect();
-    window.addEventListener("resize", detect);
-    return () => window.removeEventListener("resize", detect);
-  }, []);
-
-  // Se recuerda lo elegido la última vez.
-  useEffect(() => {
-    if (!loadGyro()) return;
-    return resumeMotion(() => { engineRef.current?.setGyro(true); setGyroOn(true); });
-  }, []);
-  useEffect(() => {
-    // Hay navegadores que olvidan el permiso del sensor en cada visita.
-    if (needsMotion(controls.games)) return resumeMotion(() => engineRef.current?.syncMotion());
-  }, []);
-  useEffect(() => {
-    if (!loadTilt()) return;
-    return resumeMotion(() => { engineRef.current?.enableTilt(); setTiltOn(true); });
-  }, []);
-
-  useEffect(() => {
-    const small = window.innerWidth < 380 || window.innerHeight < 520;
-    const portrait = window.matchMedia("(orientation: portrait)").matches;
-    const insetTop = portrait ? (small ? 80 : 100) : (isTouch ? (small ? 112 : 132) : 128);
-    const insetBottom = portrait ? (small ? 60 : 80) : (isTouch ? (small ? 168 : 218) : 218);
-    const insetSide = portrait ? 8 : (isTouch ? 18 : 18);
-    engineRef.current?.setInsets(insetTop, insetBottom, insetSide);
-  }, [isTouch, portrait]);
 
   useEffect(() => {
     if (screen !== "playing") {
@@ -871,20 +718,6 @@ export default function App() {
     onSkip: () => engineRef.current?.skipCaption(),
   }), []);
 
-  const toggleMute = useCallback(() => {
-    audio.init();
-    setMuted((prev) => !prev);
-  }, []);
-
-  const toggleMusic = useCallback(() => {
-    audio.init();
-    setMusic((prev) => ({ ...prev, enabled: !prev.enabled }));
-  }, []);
-
-  const changeMusicVolume = useCallback((volume: number) => {
-    setMusic((prev) => ({ ...prev, volume }));
-  }, []);
-
   const exitGame = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     window.close();
@@ -892,43 +725,6 @@ export default function App() {
       if (!window.closed) window.location.replace("about:blank");
     }, 200);
   }, []);
-
-  const toggleTilt = useCallback(async () => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    if (tiltOn) {
-      engine.disableTilt();
-      setTiltOn(false);
-      saveTilt(false);
-      addToast("Inclinación desactivada. Usa el joystick.", "info");
-      return;
-    }
-    if (!await askMotion()) {
-      addToast("Permiso denegado. El joystick sigue disponible.", "fire");
-      return;
-    }
-    engine.enableTilt();
-    setTiltOn(true);
-    saveTilt(true);
-    addToast("Inclinación activada. Mantén esta postura para calibrar.", "good");
-  }, [tiltOn, addToast]);
-
-  const toggleGyro = useCallback(async () => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    if (!gyroOn && !await askMotion()) {
-      addToast("Permiso denegado. Puedes seguir arrastrando para mirar.", "fire");
-      return;
-    }
-    engine.setGyro(!gyroOn);
-    setGyroOn(!gyroOn);
-    saveGyro(!gyroOn);
-    addToast(gyroOn ? "Giroscopio desactivado." : "Giroscopio activado: en primera persona, mueve el teléfono para mirar.", gyroOn ? "info" : "good");
-  }, [gyroOn, addToast]);
-
-  const toggleTiltSafe = useCallback(() => {
-    void toggleTilt();
-  }, [toggleTilt]);
 
   const openRecords = useCallback(() => setRecordsOpen(true), []);
   const closeRecords = useCallback(() => setRecordsOpen(false), []);
@@ -939,117 +735,7 @@ export default function App() {
 
   usePadMenu(screen === "playing" && !hud.flight && !duel && !reward);
 
-  // global menu / state keyboard shortcuts
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || leaving) return;
-      if (event.target instanceof HTMLInputElement) return;
-      if (reward || duel) return;
-      if (agendaOpen) return;
-      if (settingsOpen || heroOpen || helpOpen) {
-        if (event.code === "Escape") {
-          setSettingsOpen(false);
-          closeHero();
-          setHelpOpen(false);
-        }
-        return;
-      }
-      if (newRunOpen) {
-        if (event.code === "Escape") setNewRunOpen(false);
-        return;
-      }
-      if (screen === "menu" && levelsOpen) {
-        if (event.code === "Escape") setLevelsOpen(false);
-        return;
-      }
-      if (terrariumOpen) {
-        if (event.code === "Escape") { event.preventDefault(); closeTerrarium(); }
-        return;
-      }
-      if (debugOpen) {
-        if (event.code === "Escape") {
-          event.preventDefault();
-          closeDebug();
-        }
-        return;
-      }
-      if (mapOpen && (event.code === "Escape" || mapOpen === "bag" && event.code === "KeyI" || mapOpen === "map" && event.code === "Tab")) {
-        event.preventDefault();
-        closeMap();
-        return;
-      }
-      if (event.code === "KeyI" && screen === "playing" && hud.scenario && !hud.scenario.duel && !hud.activity?.active && !Object.values(controls).includes("KeyI")) {
-        if (!hud.dialogue) openBag();
-        return;
-      }
-      if (event.code === "Tab" && screen === "playing" && (!hud.scenario || (level?.landmarks || level?.zoned) && !hud.scenario.duel)) {
-        event.preventDefault();
-        if (!hud.dialogue) openMap();
-        return;
-      }
-      if (event.code === "Escape") {
-        event.preventDefault();
-        if (recordsOpen) {
-          setRecordsOpen(false);
-          return;
-        }
-        if (screen === "playing") pauseGame();
-        else if (screen === "paused") resumeGame();
-        return;
-      }
-      if (event.code === "KeyM") {
-        toggleMute();
-        return;
-      }
-      if (event.code === "Enter") {
-        if (event.target instanceof HTMLElement && event.target.closest("button")) return;
-        event.preventDefault();
-        if (recordsOpen) {
-          setRecordsOpen(false);
-          return;
-        }
-        if (screen === "menu") savedRun ? continueSavedGame() : startGame();
-        else if (screen === "paused") resumeGame();
-        else if (screen === "floorclear") continueFloor();
-        else if (screen === "gameover") restartGame();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [
-    screen,
-    recordsOpen,
-    pauseGame,
-    resumeGame,
-    startGame,
-    continueFloor,
-    restartGame,
-    toggleMute,
-    newRunOpen,
-    mapOpen,
-    closeMap,
-    openMap,
-    openBag,
-    controls,
-    hud.activity,
-    savedRun,
-    continueSavedGame,
-    leaving,
-    debugOpen,
-    closeDebug,
-    terrariumOpen,
-    closeTerrarium,
-    levelsOpen,
-    hud.scenario,
-    hud.dialogue,
-    reward,
-    duel,
-    settingsOpen,
-    agendaOpen,
-    heroOpen,
-    closeHero,
-    helpOpen,
-  ]);
+  useShortcuts({ agendaOpen, controls, debugOpen, duel, helpOpen, heroOpen, hud, leaving, level, levelsOpen, mapOpen, newRunOpen, recordsOpen, reward, savedRun, screen, settingsOpen, terrariumOpen, closeDebug, closeHero, closeMap, closeTerrarium, continueFloor, continueSavedGame, openBag, openMap, pauseGame, restartGame, resumeGame, setHelpOpen, setLevelsOpen, setNewRunOpen, setRecordsOpen, setSettingsOpen, startGame, toggleMute });
 
   /** Nunca ha jugado: se empieza por el tutorial. */
   const newcomer = !welcomed && !savedRun && !scores.length && scenarioBest === null && !unlocked.has("scientist");
