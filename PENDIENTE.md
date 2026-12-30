@@ -59,14 +59,14 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Faltan los finales y los pasos intermedios de cada uno.
 
 ## Mundo
-- [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar.
+- [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar. Desde la 0.134.0, tres plazuelas con historia más: dos en el Laboratorio y una en la Represa (`sites/cornersStory.ts`). Siguen sin plazuelas el Centro y el Basural.
 - [ ] Texturas: las plazas ya se ven pisadas en todas las zonas (`world/plazaWear.ts`); falta mirar de cerca Represa y Reserva con el suelo nuevo.
 - [ ] El Edificio X no tiene boca de Metro ni calzada propias: usa las del Centro.
 - [ ] Calle de los Proveedores del Restaurante (0.133.0): tránsito, rotonda y tres pasos de cebra. Falta mirarla y cruzarla en teléfono.
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 
 ## Rendimiento
-- [ ] Aligerar carga y dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar.
+- [ ] Aligerar el montaje y el dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho en la 0.134.0: generar los mapas tarda cerca de la mitad (`world/lineDistance.ts`).
 
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.

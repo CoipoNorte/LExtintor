@@ -1,3 +1,4 @@
+import { nearestLine } from "./lineDistance";
 import { crowdGrid } from "./geometry";
 import { type SeaDef, shoreAt, WADE } from "./coast";
 import { blocksPoint, type Rect } from "./geometry";
@@ -59,29 +60,16 @@ export function seeded(seed: number) {
   };
 }
 
-/** Distancia de un punto a una línea quebrada. */
-export function lineDistance(line: Line, x: number, z: number): number {
-  let best = Infinity;
-  for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1];
-    const dx = line[i][0] - ax;
-    const dz = line[i][1] - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    const ox = ax + dx * t - x;
-    const oz = az + dz * t - z;
-    best = Math.min(best, ox * ox + oz * oz);
-  }
-  return Math.sqrt(best);
-}
-export const pathDistance = (map: WildMap, x: number, z: number) => Math.min(...map.paths.map((p) => lineDistance(p, x, z)));
+export const pathDistance = (map: WildMap, x: number, z: number) => nearestLine(map.paths, x, z);
 
 const cache = new WeakMap<WildMap, Line[]>();
 /** Cuánto falta para el agua más cercana; negativo si ya se está dentro. */
 export function waterDistance(map: WildMap, x: number, z: number): number {
   let lines = cache.get(map);
   if (!lines) cache.set(map, lines = map.streams.map((s) => new Stream(s).samples(0.8).map((p) => [p.x, p.z])));
-  let best = Math.min(...[map.lake, ...(map.ponds ?? [])].map((l) => Math.hypot(x - l.x, z - l.z) - l.r));
-  lines.forEach((line, i) => { best = Math.min(best, lineDistance(line, x, z) - map.streams[i].width / 2); });
+  let best = Math.hypot(x - map.lake.x, z - map.lake.z) - map.lake.r;
+  if (map.ponds) for (const l of map.ponds) best = Math.min(best, Math.hypot(x - l.x, z - l.z) - l.r);
+  best = nearestLine(lines, x, z, map.streams, best);
   if (map.sea) best = Math.min(best, z - shoreAt(map.sea, x));
   return best;
 }
@@ -116,7 +104,13 @@ export class Planter {
 
   /** ¿Cabe aquí algo de radio `r`, con `clear` de aire hasta el camino? */
   fits(x: number, z: number, r: number, clear: number) {
-    return this.inside(x, z) && this.solids.every((s) => Math.hypot(s.x - x, s.z - z) > s.r + r) && pathDistance(this.map, x, z) > r + clear && waterDistance(this.map, x, z) > r + 0.5;
+    return this.inside(x, z) && this.clear(x, z, r) && pathDistance(this.map, x, z) > r + clear && waterDistance(this.map, x, z) > r + 0.5;
+  }
+
+  /** Sin nada sólido a menos de `r`. */
+  private clear(x: number, z: number, r: number) {
+    for (const s of this.solids) { const dx = s.x - x, dz = s.z - z, gap = s.r + r; if (dx * dx + dz * dz <= gap * gap) return false; }
+    return true;
   }
 
   /** Corta el paso por el agua, salvo donde hay piedras o puente para cruzar. */

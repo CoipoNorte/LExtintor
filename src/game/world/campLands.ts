@@ -1,3 +1,4 @@
+import { nearestLine } from "./lineDistance";
 import { crowdGrid } from "./geometry";
 import type { Rect } from "./geometry";
 import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./levelTypes";
@@ -122,23 +123,9 @@ let cached: Line[] | null = null;
 /** Cuánto falta para el arroyo más cercano; negativo si ya se está dentro. */
 export function brookDistance(x: number, z: number): number {
   cached ??= brookStreams().map((s) => s.samples(0.9).map((p) => [p.x, p.z]));
-  return Math.min(...cached.map((line, i) => lineTo(line, x, z) - BROOKS[i].width / 2));
+  return nearestLine(cached, x, z, BROOKS);
 }
-function lineTo(line: Line, x: number, z: number): number {
-  let best = Infinity;
-  for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1];
-    const dx = line[i][0] - ax;
-    const dz = line[i][1] - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    const ox = ax + dx * t - x;
-    const oz = az + dz * t - z;
-    // Sin raíz ni `hypot` hasta el final: se llama cientos de miles de veces al montar el bosque.
-    best = Math.min(best, ox * ox + oz * oz);
-  }
-  return Math.sqrt(best);
-}
-export const landPathDistance = (x: number, z: number) => Math.min(...LAND_PATHS.map((p) => lineTo(p, x, z)));
+export const landPathDistance = (x: number, z: number) => nearestLine(LAND_PATHS, x, z);
 /** Dentro del campamento de siempre, contando la vuelta del río. */
 const inCore = (x: number, z: number) => Math.abs(x) < CORE.w / 2 + 0.6 && Math.abs(z) < CORE.d / 2 + 0.4;
 
