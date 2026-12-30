@@ -122,3 +122,14 @@ it("cada receta se prueba al acabar y el comentario depende de cómo quedó", ()
   expect(runs.map(([dish, taste]) => `${dish} ${taste}`)).toEqual(["coffee 2", "coffee 3", "matcha 2", "soup 3", "sandwich 2"]);
   for (const [dish, taste, said] of runs) { expect(said, dish).toHaveLength(1); expect(TASTING[dish][taste].some((line) => said[0].startsWith(line)), said[0]).toBe(true); }
 });
+
+it("piedras saltarinas: tras el último tiro se llega sin saltos hasta la cascada", () => {
+  let last = 0, jump = 0, shown = false;
+  const out = play("skip", (g) => {
+    if (g.phase === "aim" && g.time > 0.6 && Math.abs(g.tilt - 0.6) < 0.04) g.tap();
+    if (g.phase === "fly" && g.tapped === null && g.vy < 0 && g.y < 0.06) g.tap();
+    if (g.finale) { if (shown) jump = Math.max(jump, Math.abs(g.camera.position.z - last)); shown = true; last = g.camera.position.z; if (g.trip > 0.87) expect(last - g.finale.group.position.z).toBeLessThan(24); }
+  }, 400);
+  expect(out.over).toBe(true); expect(shown).toBe(true); expect(out.score).toBeGreaterThan(8);
+  expect(jump).toBeLessThan(0.6);
+});

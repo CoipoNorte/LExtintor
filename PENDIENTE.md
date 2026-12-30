@@ -16,7 +16,7 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 ## Retomar aquí
 
-- [ ] Preguntar qué era «Revisión de escena»: no existe un minijuego con ese nombre y se entendió como la escena de Piedras saltarinas.
+- [ ] Piedras saltarinas (0.133.2): tras el último tiro se baja por el arroyo hasta una cascada, con cordillera al fondo. Falta verlo en movimiento en un teléfono.
 
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
 
