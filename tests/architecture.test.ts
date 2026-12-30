@@ -55,7 +55,7 @@ it("no hay ciclos", () => {
 it("ningún archivo crece sin control", () => {
   const LIMIT = 900, OLD: Record<string, number> = {
     "src/game/engine/index.ts": 2087, "src/App.tsx": 982, "src/game/render/cinematics3d.ts": 1240,
-    "src/game/furniture/furniture.ts": 1100, "src/game/actors/rat.ts": 1000, "src/game/actors/npc.ts": 950, "src/game/furniture/officeFurniture.ts": 940,
+    "src/game/furniture/furniture.ts": 1025, "src/game/actors/rat.ts": 1000, "src/game/actors/npc.ts": 950, "src/game/furniture/officeFurniture.ts": 940,
   };
   const big = files.map((f) => [f, text.get(f)!.split("\n").length] as const).filter(([f, n]) => n > (OLD[f] ?? LIMIT)).map(([f, n]) => `${f}: ${n}`);
   expect(big).toEqual([]);

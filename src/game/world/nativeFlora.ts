@@ -383,17 +383,17 @@ const rung = (v: number, step: number) => Math.exp(Math.round(Math.log(Math.max(
  * Matas y flores: hay cientos por mapa y eran tres de cada cuatro piezas. Se
  * modelan tres ejemplares por especie y talla, y se estampan girados y a medida.
  */
-function stamped(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll, grow: Grow) {
+export function stamped(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll, grow: Grow, { takes, w, step }: { takes: number; w: number; step: number }) {
   // Un solo tamaño por ejemplar y proporción: cuantos menos moldes, menos dibujos.
-  const take = Math.floor(roll(31) * 3) % 3, w = f.kind === "flower" ? 0.65 : 1.1, h = w * rung(f.h / f.w, 0.5);
-  const mesh = b.stamp(g, `${f.kind}|${f.variant}|${take}|${w.toFixed(2)}|${h.toFixed(2)}`, (into) => grow(b.lean(), into, { ...f, w, d: w, h, x: 0, z: 0, rot: 0 }, (n) => { const s = Math.sin((n + 1) * 127.1 + take * 311.7) * 43758.5453; return s - Math.floor(s); }));
+  const take = Math.floor(roll(31) * takes) % takes, h = w * rung(f.h / f.w, step);
+  const mesh = b.stamp(g, `${f.kind}|${f.variant}|${take}|${w.toFixed(2)}|${h.toFixed(2)}`, (into) => grow(b, into, { ...f, w, d: w, h, x: 0, z: 0, rot: 0 }, (n) => { const s = Math.sin((n + 1) * 127.1 + take * 311.7) * 43758.5453; return s - Math.floor(s); }));
   mesh.scale.set(f.w / w, f.h / h, f.w / w);
   mesh.rotation.y = roll(32) * Math.PI * 2;
 }
 export function buildNative(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll): boolean {
   if (f.variant < NATIVE) return false;
   const grow = f.kind === "tree" ? TREES[f.variant] : f.kind === "undergrowth" ? LOW[f.variant] : f.kind === "flower" ? PETALS[f.variant] : f.kind === "rock" ? quisco : undefined;
-  if (grow && f.kind === "tree" && f.variant <= 17) detailed(b, g, f, roll, grow); else if (grow && (f.kind === "undergrowth" || f.kind === "flower")) stamped(b, g, f, roll, grow); else grow?.(f.kind === "tree" ? smallLean(b) : b, g, f, roll);
+  if (grow && f.kind === "tree" && f.variant <= 17) detailed(b, g, f, roll, grow); else if (grow && (f.kind === "undergrowth" || f.kind === "flower")) stamped(b, g, f, roll, (_, ...rest) => grow(b.lean(), ...rest), { takes: 3, w: f.kind === "flower" ? 0.65 : 1.1, step: 0.5 }); else grow?.(f.kind === "tree" ? smallLean(b) : b, g, f, roll);
   // Alcorque: el cemento le deja sitio a la raíz y el agua entra.
   if (grow && f.id.startsWith("street-")) {
     b.box(g, 0, 0.085, 0, 1.2, 0.05, 1.2, "#6a5843", false);
