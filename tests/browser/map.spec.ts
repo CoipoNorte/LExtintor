@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { enterZone, expect, openMenu, test } from "./helpers";
 
 type Inner = {
   paused: boolean; mate: string | null; player: { x: number; z: number }; npcs: Array<{ x: number }>;
@@ -10,8 +10,7 @@ const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.t
 
 test("el mapa del Forestal es en directo: iconos, canastas que se quitan y el Mapa de Lola @clave", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await engine(page, (e) => {
     const cloth = e.level.furniture.find((f) => f.kind === "blanket")!;
     e.larder.take("sandwich"); e.larder.lay(e.larder.key(cloth));

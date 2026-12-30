@@ -18,5 +18,5 @@ test("la app es instalable y abre sin conexión", { tag: "@clave" }, async ({ pa
   await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active && !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(button(page, "Iniciar turno")).toBeEnabled();
+  await expect(button(page, /^Arcade/)).toBeEnabled();
 });

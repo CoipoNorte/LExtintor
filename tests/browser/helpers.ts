@@ -51,7 +51,7 @@ export const pauseButton = (page: Page) => page.getByRole("button", { name: "Pau
 
 export async function openMenu(page: Page) {
   await page.goto("./?debug");
-  await expect(button(page, /^(Iniciar|Continuar) turno/)).toBeEnabled();
+  await expect(button(page, /^Arcade/)).toBeEnabled();
 }
 
 /** Salta la escena de entrada; en un equipo lento puede acabar sola antes del clic. */
@@ -67,7 +67,7 @@ export async function skipScene(page: Page) {
 /** Desde el menú sin partida guardada hasta estar jugando el piso 1. */
 export async function startRun(page: Page) {
   await openMenu(page);
-  await button(page, "Iniciar turno").click();
+  await button(page, /^Arcade/).click();
   await button(page, /^Edificio X/).click();
   await skipScene(page);
   await expect(pauseButton(page)).toBeVisible();
@@ -76,13 +76,13 @@ export async function startRun(page: Page) {
 
 /** Desde el menú con partida guardada. */
 export async function continueRun(page: Page) {
-  await button(page, "Continuar turno").click();
-  await page.getByRole("dialog", { name: "Elegir nivel" }).getByRole("button", { name: /^Continuar turno/ }).click();
+  await button(page, /^Arcade Continuar/).click();
+  await page.getByRole("dialog", { name: "Arcade" }).getByRole("button", { name: /^Continuar turno/ }).click();
 }
 
 export async function reloadAndContinue(page: Page) {
   await page.reload();
-  await expect(button(page, "Continuar turno")).toBeEnabled();
+  await expect(button(page, /^Arcade Continuar/)).toBeEnabled();
   await continueRun(page);
 }
 
@@ -94,7 +94,7 @@ export async function pause(page: Page) {
 export async function saveAndExit(page: Page) {
   await pause(page);
   await button(page, /^Guardar y salir/).click();
-  await expect(button(page, "Continuar turno")).toBeVisible();
+  await expect(button(page, /^Arcade Continuar/)).toBeVisible();
 }
 
 /** Lee la partida directamente de IndexedDB, no del estado de React. */
@@ -143,6 +143,13 @@ export function standByScaredRabbit(page: Page): Promise<string> {
     }
     throw new Error("no hay conejos asustados accesibles");
   });
+}
+
+/** Del menú a una zona ya descubierta: Aventura, su tarjeta, «¡Vamos!», y se salta la llegada. */
+export async function enterZone(page: Page, zone: RegExp) {
+  await button(page, /^Aventura/).click();
+  await page.getByRole("dialog", { name: "Elegir lugar" }).getByRole("button", { name: zone }).click();
+  await enterMode(page, /^¡Vamos!/);
 }
 
 /** Elige un modo con vuelo de entrada (Forestal o tutorial) y se salta el vuelo. */

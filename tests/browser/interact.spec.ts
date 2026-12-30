@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, startRun, test } from "./helpers";
+import { button, enterZone, expect, openMenu, startRun, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Fire = { id: string; hp: number; age: number; fireType: string; spawn: P };
@@ -15,8 +15,7 @@ const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.t
 
 async function camp(page: Page) {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.camp && !!e.fox)).toBe(true);
 }
 
@@ -83,7 +82,7 @@ test("tocar el comentario no cuenta como jugada", async ({ page }) => {
 
 test("si la barrera del laboratorio pilla al jugador, lo suelta", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
+  await button(page, /^Arcade/).click();
   await button(page, /^Aprender/).click();
   await expect.poll(() => engine(page, (e) => e.tutorialRoom)).toBe(0);
   await engine(page, (e) => { const gate = e.level.portals.find((p) => p.from === 1)!; e.unlockTutorialGate(); e.player.x = gate.x - 0.1; e.player.z = gate.z; e.beginTutorialRoom(1); });

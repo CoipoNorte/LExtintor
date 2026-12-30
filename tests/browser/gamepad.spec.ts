@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { enterMode, expect, openMenu, test } from "./helpers";
+import { enterMode, enterZone, expect, openMenu, test } from "./helpers";
 
 /** Mando de mentira: la página lo lee como uno real. */
 const fake = () => {
@@ -25,9 +25,10 @@ test("se elige en el menú, se juega y se pausa solo con el mando @clave", async
     await press(page, 13);
     expect((await focused(page)).length).toBeGreaterThan(0);
   }).toPass();
-  await page.getByRole("button", { name: /^Iniciar turno/ }).focus();
+  await page.getByRole("button", { name: /^Aventura/ }).focus();
   await press(page, 0);
-  await enterMode(page, /^Forestal/);
+  await page.getByRole("dialog", { name: "Elegir lugar" }).getByRole("button", { name: /^Forestal/ }).click();
+  await enterMode(page, /^¡Vamos!/);
   const at = () => page.evaluate(() => { const { player } = (window as unknown as Win).__engine; return { x: player.x, z: player.z }; });
   const from = await at();
   // Palanca arriba: se aleja de la cámara, que mira desde +x y +z.
@@ -48,8 +49,7 @@ test("con mando se juega al tenis y se vuela con Felipito; vibra, y si se descon
     Object.assign(w.__pad, { vibrationActuator: { playEffect: () => { w.__buzz++; return Promise.resolve(); } } });
   });
   await openMenu(page);
-  await page.getByRole("button", { name: /^Iniciar turno/ }).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   type Game = { id: string; me: { x: number }; roll: number; cries: number; x: number; input: { look: { x: number }; at: object | null } };
   const game = <T,>(read: (g: Game) => T) => page.evaluate(`(${read.toString()})(window.__engine.arcade)`) as Promise<T>;
   const open = (id: string) => page.evaluate((name) => (window as unknown as { __engine: { raiseArcade(id: string): void } }).__engine.raiseArcade(name), id);

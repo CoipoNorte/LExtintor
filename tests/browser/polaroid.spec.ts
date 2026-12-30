@@ -1,9 +1,8 @@
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 test("la Polaroid sale de la mochila, guarda la foto en el álbum y se descarga", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await button(page, "Abrir mochila").click();
   await button(page, "Cámara Polaroid").click();
   await expect(page.getByRole("group", { name: "Joystick para caminar" })).toBeVisible();

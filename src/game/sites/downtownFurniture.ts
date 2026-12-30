@@ -10,6 +10,9 @@ import { LOOKS } from "./venueLooks";
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const [CREAM, WOOD, DARK, STEEL, GLOW] = ["#fff6e4", "#a8744a", "#33343a", "#aeb6bb", "#ffe2a0"];
 
+/** Ventanas, vitrinas y jardineras se repiten por toda la cuadra: se arman una vez y cada copia es una sola pieza. */
+const cast = (b: Builder, g: THREE.Object3D, key: string, x: number, y: number, z: number, build: (into: THREE.Object3D) => void) => { b.stamp(g, `centro|${key}`, build).position.set(x, y, z); };
+
 // Letras de molde de 3×5 (M, N y W, de 5): cada fila, un número en binario.
 const FONT: Record<string, readonly [w: number, ...rows: number[]]> = {
   A: [3, 2, 5, 7, 5, 5], B: [3, 6, 5, 6, 5, 6], C: [3, 3, 4, 4, 4, 3], D: [3, 6, 5, 5, 5, 6], E: [3, 7, 4, 6, 4, 7], F: [3, 7, 4, 6, 4, 4], G: [3, 3, 4, 5, 5, 3], H: [3, 5, 5, 7, 5, 5], I: [1, 1, 1, 1, 1, 1], J: [3, 1, 1, 1, 5, 2],
@@ -48,18 +51,18 @@ const storefront: Build = (b, g, f) => {
   b.soft(g, 0, 1.08, front + 0.02, 1.7, 2.16, 0.14, CREAM, 0.06); for (const s of [-1, 1]) { b.box(g, s * 0.37, 1.02, front + 0.1, 0.66, 1.86, 0.03, "#8fd0e2", false); b.box(g, s * 0.37, 0.3, front + 0.12, 0.66, 0.34, 0.02, board, false); b.soft(g, s * 0.1, 1.02, front + 0.14, 0.05, 0.42, 0.05, "#f2c14e", 0.02); }
   b.soft(g, 0, 0.03, front + 0.42, 1.9, 0.05, 0.7, board, 0.02);
   const toys = ["#e8745a", "#f2c14e", "#6fae5c", "#5fa3cf", "#9b7fc9", "#e58fb0"];
-  for (const s of [-1, 1]) {
-    const x = s * w * 0.31; b.soft(g, x, 1.18, front + 0.02, w * 0.3, 1.36, 0.12, CREAM, 0.05); b.box(g, x, 1.2, front + 0.09, w * 0.27, 1.14, 0.02, "#ffeec0", false);
-    for (let i = 0; i < 4; i++) { const px = x + (i - 1.5) * w * 0.062, c = toys[(i * 2 + f.variant + (s > 0 ? 1 : 0)) % 6]; if (i % 2) b.sphere(g, px, 0.82, front + 0.12, 0.15, c, 1).scale.z *= 0.4; else b.soft(g, px, 0.88, front + 0.12, 0.26, 0.4, 0.06, c, 0.05); }
-    b.soft(g, x, 0.5, front + 0.24, w * 0.3, 0.22, 0.34, WOOD, 0.05); for (let i = 0; i < 6; i++) b.sphere(g, x + (i - 2.5) * w * 0.048, 0.7, front + 0.24, 0.13, i % 2 ? "#7fb85c" : toys[(i + f.variant) % 6], 0.9);
-  }
+  for (const s of [-1, 1]) cast(b, g, `vitrina|${w}|${f.variant % 6}|${s}`, s * w * 0.31, 0, front, (o) => {
+    b.soft(o, 0, 1.18, 0.02, w * 0.3, 1.36, 0.12, CREAM, 0.05); b.box(o, 0, 1.2, 0.09, w * 0.27, 1.14, 0.02, "#ffeec0", false);
+    for (let i = 0; i < 4; i++) { const px = (i - 1.5) * w * 0.062, c = toys[(i * 2 + f.variant + (s > 0 ? 1 : 0)) % 6]; if (i % 2) b.sphere(o, px, 0.82, 0.12, 0.15, c, 1).scale.z *= 0.4; else b.soft(o, px, 0.88, 0.12, 0.26, 0.4, 0.06, c, 0.05); }
+    b.soft(o, 0, 0.5, 0.24, w * 0.3, 0.22, 0.34, WOOD, 0.05); for (let i = 0; i < 6; i++) b.sphere(o, (i - 2.5) * w * 0.048, 0.7, 0.24, 0.13, i % 2 ? "#7fb85c" : toys[(i + f.variant) % 6], 0.9);
+  });
   // Costado que ve la cámara: ventanas y enredadera.
-  for (const k of [-0.26, 0.16]) { b.soft(g, w / 2 + 0.02, 1.36, k * d, 0.1, 1.06, 1.5, CREAM, 0.04); b.box(g, w / 2 + 0.08, 1.36, k * d, 0.02, 0.86, 1.28, "#a9dcea", false); b.box(g, w / 2 + 0.09, 1.36, k * d, 0.02, 0.86, 0.06, CREAM, false); }
+  for (const k of [-0.26, 0.16]) cast(b, g, "costado", w / 2, 1.36, k * d, (o) => { b.soft(o, 0.02, 0, 0, 0.1, 1.06, 1.5, CREAM, 0.04); b.box(o, 0.08, 0, 0, 0.02, 0.86, 1.28, "#a9dcea", false); b.box(o, 0.09, 0, 0, 0.02, 0.86, 0.06, CREAM, false); });
   for (let i = 0; i < 7; i++) b.sphere(g, w / 2 + 0.04, 0.4 + i * 0.32, front - 0.3 - Math.sin(i * 1.9) * 0.16, 0.24 - i * 0.012, i % 3 ? "#7fb85c" : "#9ccc72", 0.9).scale.x *= 0.45;
   // Toldo a rayas, con ondas.
   const n = Math.round(w / 0.6);
   for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * w / n, c = i % 2 ? CREAM : board; b.box(g, x, 2.2, front + 0.46, w / n, 0.06, 1, c).rotation.x = 0.36; b.sphere(g, x, 1.99, front + 0.92, w / n / 2, c, 0.8).scale.z *= 0.2; }
-  if (style !== "shop") { const rows = Math.round((high - 2.9) / 1.5); for (let r = 0; r < rows; r++) { const y = 3.95 + r * 1.5; for (let i = 0; i < 5; i++) { const x = (i - 2) * w * 0.19; b.soft(g, x, y, front + 0.02, 1.02, 1, 0.1, CREAM, 0.04); b.box(g, x, y, front + 0.08, 0.82, 0.8, 0.02, (i * 3 + r + f.variant) % 3 ? "#a9dcea" : GLOW, false); if ((i + r + f.variant) % 2 === 0) { b.soft(g, x, y - 0.52, front + 0.2, 0.96, 0.16, 0.26, WOOD, 0.04); for (let k = 0; k < 3; k++) b.sphere(g, x + (k - 1) * 0.28, y - 0.36, front + 0.2, 0.14, k % 2 ? toys[(i + r) % 6] : "#7fb85c", 0.9); } } for (const k of [-0.28, 0.05, 0.36]) { b.soft(g, w / 2 + 0.02, y, k * d, 0.1, 1, 1, CREAM, 0.04); b.box(g, w / 2 + 0.08, y, k * d, 0.02, 0.8, 0.8, k > 0.1 ? GLOW : "#a9dcea", false); } } }
+  if (style !== "shop") { const rows = Math.round((high - 2.9) / 1.5); for (let r = 0; r < rows; r++) { const y = 3.95 + r * 1.5; for (let i = 0; i < 5; i++) { const x = (i - 2) * w * 0.19, glass = (i * 3 + r + f.variant) % 3 ? "#a9dcea" : GLOW, bloom = (i + r + f.variant) % 2 === 0 ? toys[(i + r) % 6] : null; cast(b, g, `alta|${glass}|${bloom}`, x, y, front, (o) => { b.soft(o, 0, 0, 0.02, 1.02, 1, 0.1, CREAM, 0.04); b.box(o, 0, 0, 0.08, 0.82, 0.8, 0.02, glass, false); if (!bloom) return; b.soft(o, 0, -0.52, 0.2, 0.96, 0.16, 0.26, WOOD, 0.04); for (let k = 0; k < 3; k++) b.sphere(o, (k - 1) * 0.28, -0.36, 0.2, 0.14, k % 2 ? bloom : "#7fb85c", 0.9); }); } for (const k of [-0.28, 0.05, 0.36]) cast(b, g, `lado|${k > 0.1}`, w / 2, y, k * d, (o) => { b.soft(o, 0.02, 0, 0, 0.1, 1, 1, CREAM, 0.04); b.box(o, 0.08, 0, 0, 0.02, 0.8, 0.8, k > 0.1 ? GLOW : "#a9dcea", false); }); } }
   // Rótulo, en pie sobre la cornisa: se lee desde la calle.
   const y = high + 0.72; for (const s of [-1, 1]) b.cylinder(g, s * w * 0.3, high + 0.3, front - 0.24, 0.05, 0.5, DARK);
   b.soft(g, 0, y + 0.12, front - 0.2, w * 0.86, 1.06, 0.2, board, 0.12); b.soft(g, 0, y + 0.12, front - 0.12, w * 0.82, 0.92, 0.08, board, 0.08); blockText(b, g, sign, 0, y + 0.12, front - 0.05, w * 0.72, 0.6, CREAM);
@@ -166,8 +169,11 @@ const cityblock: Build = (b, g, f) => {
   const rows = Math.round(h / 1.5), cols = Math.round(w / 1.6);
   for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = (c - (cols - 1) / 2) * (w - 0.8) / cols * 1.05, y = (r + 0.42) * (h / rows);
-    b.soft(g, x, y, d / 2 + 0.02, 0.84, 0.92, 0.06, CREAM, 0.02); b.box(g, x, y, d / 2 + 0.05, 0.66, 0.74, 0.03, (c * 5 + r * 3 + f.variant) % 3 ? "#8fb9cc" : GLOW, false);
-    if ((c + r + f.variant) % 4 === 0) { b.soft(g, x, y - 0.46, d / 2 + 0.24, 1, 0.08, 0.4, trim, 0.02); for (let i = 0; i < 5; i++) b.box(g, x - 0.44 + i * 0.22, y - 0.24, d / 2 + 0.42, 0.03, 0.36, 0.03, DARK, false); b.sphere(g, x + 0.24, y - 0.28, d / 2 + 0.26, 0.15, "#6f9c4e"); }
+    const glass = (c * 5 + r * 3 + f.variant) % 3 ? "#8fb9cc" : GLOW, rail = (c + r + f.variant) % 4 === 0;
+    cast(b, g, `vecino|${glass}|${rail && trim}`, x, y, d / 2, (o) => {
+      b.soft(o, 0, 0, 0.02, 0.84, 0.92, 0.06, CREAM, 0.02); b.box(o, 0, 0, 0.05, 0.66, 0.74, 0.03, glass, false);
+      if (rail) { b.soft(o, 0, -0.46, 0.24, 1, 0.08, 0.4, trim, 0.02); for (let i = 0; i < 5; i++) b.box(o, i * 0.22 - 0.44, -0.24, 0.42, 0.03, 0.36, 0.03, DARK, false); b.sphere(o, 0.24, -0.28, 0.26, 0.15, "#6f9c4e"); }
+    });
   }
   if (f.variant % 2) for (let i = 0; i < 7; i++) b.sphere(g, (i - 3) * w * 0.13, h + 0.36, Math.sin(i * 2.4) * d * 0.26, 0.42, i % 2 ? "#6f9c4e" : "#8fb560", 0.85);
   else { for (const s of [-1, 1]) b.cylinder(g, s * w * 0.3, h + 0.6, 0, 0.04, 1.2, WOOD); b.box(g, 0, h + 1.1, 0, w * 0.6, 0.02, 0.02, CREAM, false); ["#d9574a", "#fff6e4", "#5f9fd0", "#f2c43f"].forEach((c, i) => b.box(g, (i - 1.5) * w * 0.13, h + 0.82, 0, w * 0.09, 0.5, 0.03, c)); }

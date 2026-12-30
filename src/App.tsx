@@ -43,7 +43,6 @@ import { HeroModal, RewardModal } from "@/components/screens/HeroModal";
 import PolaroidCamera from "@/components/hud/Polaroid";
 import PhotoAlbum from "@/components/screens/PhotoAlbum";
 import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/rules/polaroids";
-import type { SnapCam } from "@/game/render/snapCam";
 import AgendaModal from "@/components/screens/AgendaModal";
 import BackpackModal from "@/components/screens/BackpackModal";
 import SettingsModal from "@/components/settings/SettingsModal";
@@ -53,6 +52,7 @@ import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { DEFAULT_HUD } from "@/hooks/hudDefaults";
 import { type Screen, useSound } from "@/hooks/useSound";
 import { useDevice } from "@/hooks/useDevice";
+import { useSheets } from "@/hooks/useSheets";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useToasts } from "@/hooks/useToasts";
 import { savedAmbience, usePrefs } from "@/hooks/usePrefs";
@@ -112,16 +112,13 @@ export default function App() {
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
-  const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
-  const [snap, setSnap] = useState<SnapCam | null>(null);
+  const { mapOpen, setMapOpen, snap, debugOpen, setDebugOpen, terrariumOpen, setTerrariumOpen, openMap, openBag, closeMap, openDebug, closeDebug, closeTerrarium, openPet, takeCamera, showAlbum } = useSheets(engineRef, screen, setScreen);
   const travelRef = useRef<(station: string) => void>(() => {});
   const doomRef = useRef(false);
   const [arcadeOpen, setArcadeOpen] = useState(false);
   const storyRef = useRef<(scene: "sala") => void>(() => {});
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
-  const [debugOpen, setDebugOpen] = useState(false);
-  const [terrariumOpen, setTerrariumOpen] = useState(false);
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
   const [welcomed, setWelcomed] = useState(wasWelcomed);
   const welcome = useCallback(() => { markWelcomed(); setWelcomed(true); }, []);
@@ -547,40 +544,6 @@ export default function App() {
     if (snapshot) void persist(snapshot, true);
   }, [persist]);
 
-  const openSheet = useCallback((sheet: "map" | "bag") => {
-    // Desde la pausa se reanuda antes, para que el mapa pueda abrirse en vivo.
-    if (screen === "paused") engineRef.current?.resume();
-    else if (screen !== "playing") return;
-    // En el Forestal en calma se mira en directo: solo se queda quieto quien juega.
-    if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
-    setScreen("paused");
-    setMapOpen(sheet);
-    engineRef.current?.course.lessonDone(sheet);
-  }, [screen]);
-  const openMap = useCallback(() => openSheet("map"), [openSheet]);
-  const openBag = useCallback(() => openSheet("bag"), [openSheet]);
-
-  const openDebug = useCallback(() => {
-    if (screen !== "playing") return;
-    engineRef.current?.pause();
-    setScreen("paused");
-    setDebugOpen(true);
-  }, [screen]);
-
-  const closeDebug = useCallback(() => {
-    setDebugOpen(false);
-    if (screen === "paused") {
-      engineRef.current?.resume();
-      setScreen("playing");
-    }
-  }, [screen]);
-
-  const closeTerrarium = useCallback(() => {
-    setTerrariumOpen(false);
-    engineRef.current?.resume();
-    setScreen("playing");
-  }, []);
-
   /** Panel de pruebas: abre todo el vestuario sin pasar por los premios. */
   const unlockAll = useCallback(() => {
     const all = new Set<HeroId>(HEROES.map((item) => (item.key ?? item.who) as HeroId));
@@ -588,25 +551,6 @@ export default function App() {
     setUnlocked(all);
     setXUnlocked(true);
     engineRef.current?.debug.debugLolaMap();
-  }, []);
-
-  const closeMap = useCallback(() => {
-    setMapOpen(false);
-    engineRef.current?.resume();
-    setScreen("playing");
-  }, []);
-
-  const openPet = useCallback(() => { closeMap(); engineRef.current?.pocketPet.open(); }, [closeMap]);
-  /** De la mochila a la cámara o al álbum, y de una al otro, sin volver a la partida. */
-  const takeCamera = useCallback(() => {
-    const camera = engineRef.current?.photos.openCamera();
-    if (!camera) return;
-    setSnap(camera);
-    setMapOpen("camera");
-  }, []);
-  const showAlbum = useCallback(() => {
-    engineRef.current?.photos.closeCamera();
-    setMapOpen("album");
   }, []);
 
   const exitGame = useCallback(() => {

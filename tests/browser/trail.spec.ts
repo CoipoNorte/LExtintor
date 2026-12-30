@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { name: string; id: string };
@@ -22,8 +22,7 @@ const engine = <T, A = undefined>(page: Page, run: (e: Inner, arg: A) => T, arg?
 async function trail(page: Page, save?: object) {
   if (save) await page.addInitScript((raw) => { if (!sessionStorage.getItem("sown")) { sessionStorage.setItem("sown", "1"); localStorage.setItem("raton-bombero:trail:v1", raw); } }, JSON.stringify(save));
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => e.helpers.length)).toBeGreaterThan(1);
   await engine(page, (e) => e.debugTravel("meadow"));
 }

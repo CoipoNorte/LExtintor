@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { enterZone, expect, openMenu, test } from "./helpers";
 
 type Spot = { x: number; y: number; z: number };
 interface Game {
@@ -20,8 +20,7 @@ const play = <T,>(page: Page, run: (g: Game) => T) => page.evaluate(`(${run.toSt
 
 test("cada minijuego tiene su momento especial y se gana jugando bien", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as Inner).helpers.length)).toBeGreaterThan(1);
   await page.evaluate(() => { (window.__engine as unknown as Inner).setMate("lola"); });
 

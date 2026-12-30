@@ -77,7 +77,7 @@ test("en la oficina: el sofá se comparte y se charla sin levantarse", async ({ 
 test("en el campamento: el botón ofrece hablar y la charla se tiene en el banco", async ({ page }) => {
   await openMenu(page);
   // Por el menú de verdad: aquí se mira el botón de la pantalla.
-  await button(page, /^Iniciar turno/).dispatchEvent("click");
+  await button(page, /^Arcade/).dispatchEvent("click");
   await button(page, /^Forestal/).dispatchEvent("click");
   await skipScene(page);
   await expect(page.locator(".flight")).toHaveCount(0);

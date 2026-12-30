@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type Point = { x: number; z: number };
 interface Npc extends Point { id: string; name: string; role: string | null; habit?: { gesture: string | null; meets: number }; errand?: object | null }
@@ -14,8 +14,7 @@ const engine = <T,>(page: Page, read: (e: Inner) => T) => page.evaluate(`(${read
 
 async function camp(page: Page) {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
 }
 
 test("la primera visita sugiere el tutorial, que se presenta volando; luego no insiste", async ({ page }) => {
@@ -28,7 +27,7 @@ test("la primera visita sugiere el tutorial, que se presenta volando; luego no i
   await expect(page.locator(".flight")).toHaveCount(0);
   expect(await engine(page, (e) => e.flight)).toBeNull();
   await page.reload();
-  await expect(button(page, /^(Iniciar|Continuar) turno/)).toBeEnabled();
+  await expect(button(page, /^Arcade/)).toBeEnabled();
   await expect(button(page, "Ir al tutorial")).toHaveCount(0);
 });
 

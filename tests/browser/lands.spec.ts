@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type Point = { x: number; z: number };
 type Spot = Point & { id: string; kind: string; w: number; d: number };
@@ -36,8 +36,7 @@ const goTo = (page: Page, kind: string, index = 0) => page.evaluate(([k, i]) => 
 
 async function camp(page: Page) {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
 }
 
 test("se riega un frutal, se llena la canasta y se queda en el mantel al cambiar de sitio", async ({ page }) => {

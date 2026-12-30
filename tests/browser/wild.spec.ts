@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { name: string; role: string | null };
@@ -17,8 +17,7 @@ async function camp(page: Page, hero?: string) {
     localStorage.setItem("raton-bombero:skin:v1", id);
   }, hero);
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => e.helpers.length)).toBeGreaterThan(1);
 }
 const talk = (page: Page) => page.locator(".talk-layer");

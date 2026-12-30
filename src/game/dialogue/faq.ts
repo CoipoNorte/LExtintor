@@ -17,7 +17,7 @@ export const TOPICS: ReadonlyArray<{ title: string; list: readonly Question[] }>
     { id: "lose", at: ["tower"], q: "¿Cómo se pierde?", words: "game over fin turno", a: "Si arden todas las salas o se juntan más focos de los que aguantas: 5 al empezar, hasta 12 con resistencia al calor. Mantén alguna sala limpia." },
     { id: "spread", at: ["tower"], q: "¿Por qué aparecen focos nuevos?", words: "extiende propaga", a: "El fuego se extiende con el tiempo, y más deprisa cuantos más focos hay. Insistir con el extintor equivocado también enciende otro." },
     { id: "scared", at: ["tower", "zone"], q: "¿Qué hago con quien se asusta?", words: "conejo pánico calmar rescatar", a: (k) => `Acércate y pulsa ${k.act}. Ganas puntos y, en las oleadas, 5 segundos.` },
-    { id: "save", at: ["tower"], q: "¿Se guarda mi turno?", words: "guardar partida continuar", a: "Sí, solo. En el menú verás «Continuar turno»." },
+    { id: "save", at: ["tower"], q: "¿Se guarda mi turno?", words: "guardar partida continuar", a: "Sí, solo. En el menú, entra en «Arcade» y toca «Continuar turno»." },
   ] },
   { title: "Las zonas", list: [
     { id: "start", at: ["zone"], q: "¿Qué tengo que hacer aquí?", words: "objetivo empezar perdido oleada", a: "Lo que te apetezca. Para practicar, habla con el Conejo Bombero: lanza las oleadas cuando tú digas. Entre medio, pasea y charla." },

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 interface Point { x: number; z: number }
 interface Inner {
@@ -14,8 +14,7 @@ const engine = <T,>(page: Page, read: (e: Inner) => T) => page.evaluate(`(${read
 
 test.beforeEach(async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Gasolinera/);
+  await enterZone(page, /^Gasolinera/);
   await expect.poll(() => engine(page, (e) => e.place)).toBe("site");
   // Sin nadie alrededor, el botón ofrece siempre lo que se prueba.
   await engine(page, (e) => { e.npcs.length = 0; });

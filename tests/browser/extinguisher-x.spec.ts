@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, reloadAndContinue, savedRun, startRun, test } from "./helpers";
+import { button, enterZone, expect, reloadAndContinue, savedRun, startRun, test } from "./helpers";
 
 type Inner = {
   level: { extinguisherStations: Array<{ extinguisher: string }> };
@@ -54,8 +54,7 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await button(page, "Volver al juego").click();
   await button(page, "Pausa").click();
   await button(page, "Guardar y salir").click();
-  await button(page, "Continuar turno").click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await button(page, "Abrir menú debug").click();
   await expect(page.getByLabel("Elegir piso")).toHaveCount(0);
   await button(page, "10 focos").click();

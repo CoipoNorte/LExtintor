@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type Point = { x: number; z: number };
 interface Inner {
@@ -51,8 +51,7 @@ const talkTo = async (page: Page, name: string) => {
 
 test.beforeEach(async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
 });
 
 test("Lola pide fotos: correr espanta al ave, ir despacio deja fotografiarla", async ({ page }) => {

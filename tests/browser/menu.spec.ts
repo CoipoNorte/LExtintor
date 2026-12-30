@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test, enterMode } from "./helpers";
+import { button, expect, openMenu, pause, pauseButton, savedRun, startRun, test, enterMode, enterZone } from "./helpers";
 
 /** Ajustes → Controles, desde la portada o la pausa. */
 async function openControls(page: Page) {
@@ -107,7 +107,7 @@ test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de
   await startRun(page);
   await page.evaluate(() => localStorage.setItem("raton-bombero:heroes:v1", '["fox"]'));
   await page.reload();
-  await expect(button(page, "Continuar turno")).toBeEnabled();
+  await expect(button(page, /^Arcade Continuar/)).toBeEnabled();
   await button(page, "Cómo jugar").click();
   const title = page.getByRole("heading", { name: "Cómo jugar" });
   const erase = button(page, "Borrar datos y empezar de cero");
@@ -138,11 +138,11 @@ test("el mapa pausa la partida y se cierra con Tab", { tag: "@clave" }, async ({
   await expect(pauseButton(page)).toBeVisible();
 });
 
-for (const mode of [/^Forestal/, /^Aprender/]) {
-  test(`el modo ${mode.source.slice(1)} arranca sin crear una partida guardada`, async ({ page }) => {
+for (const mode of ["Forestal", "tutorial"]) {
+  test(`el modo ${mode} arranca sin crear una partida guardada`, async ({ page }) => {
     await openMenu(page);
-    await button(page, "Iniciar turno").click();
-    await enterMode(page, mode);
+    if (mode === "Forestal") await enterZone(page, /^Forestal/);
+    else { await button(page, /^Arcade/).click(); await enterMode(page, /^Repasar el tutorial/); }
     await expect(pauseButton(page)).toBeVisible();
     await page.waitForTimeout(2500); // el autoguardado es cada 2 s
     expect(await savedRun(page)).toBeNull();

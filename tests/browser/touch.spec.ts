@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, savedRun, standByScaredRabbit, startRun, test } from "./helpers";
+import { button, enterZone, expect, openMenu, savedRun, standByScaredRabbit, startRun, test } from "./helpers";
 
 type Touch = { id: number; x: number; y: number };
 
@@ -73,8 +73,8 @@ for (const size of [
     test.use({ viewport: { width: size.width, height: size.height } });
     test("los controles caben en pantalla y no se tapan", async ({ page }) => {
       await openMenu(page);
-      await button(page, "Iniciar turno").click();
-      await button(page, /^Turno normal/).click();
+      await button(page, /^Arcade/).click();
+      await button(page, /^Edificio X/).click();
       await button(page, "Saltar").click();
       await expect(page.getByTestId("spray")).toBeVisible();
       const report = await page.evaluate(() => {
@@ -117,8 +117,7 @@ test("el giroscopio mueve la vista en primera persona y en ningún otro sitio", 
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:gyro:v1"))).toBe("1");
   // Al recargar sigue puesto.
   await page.reload();
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => run((e) => e.helpers.length)).toBeGreaterThan(1);
   await run((e) => { const s = e.camp.spots.find((o) => o.kind === "clouds")!; e.player.x = s.x - 0.45; e.player.z = s.z + 1; });
   const still = await run((e) => e.player.x);
@@ -152,8 +151,7 @@ test("cada minijuego lleva su control: se elige en Controles, se recuerda y mand
   await sheet.getByRole("button", { name: "Lluvia de uvas: Inclinar" }).click();
   await expect(sheet.getByRole("button", { name: "Lluvia de uvas: Inclinar" })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => run((e) => e.helpers.length)).toBeGreaterThan(1);
 
   await run((e) => e.raiseArcade("grapes"));

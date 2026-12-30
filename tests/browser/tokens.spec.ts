@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 interface Point { x: number; z: number }
 interface Inner {
@@ -14,8 +14,7 @@ const talk = (page: Page) => page.locator(".talk-layer");
 
 test.beforeEach(async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
 });
 
 test("un volantín da emblemas y Trébol los canjea por su insignia @clave", async ({ page }) => {

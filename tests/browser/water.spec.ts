@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type Kid = { x: number; z: number; wet: number; out: number; crouch: number; state: string; left: number };
 type Inner = {
@@ -8,7 +8,7 @@ type Inner = {
   arcade: { id: string; over: boolean; level: number; kids: Kid[]; yaw: number; pitch: number; pos: { x: number; y: number; z: number }; wet: number; scoped: boolean; soaked: number; throw: unknown; end(): void } | null;
 };
 const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
-const start = async (page: Page) => { await openMenu(page); await button(page, /^Iniciar turno/).click(); await enterMode(page, /^Forestal/); };
+const start = async (page: Page) => { await openMenu(page); await enterZone(page, /^Forestal/); };
 
 test("Charco y Remojo empiezan la guerra de agua: se anda, se salta, el rifle dispara solo y la mira moja más @clave", async ({ page }) => {
   await start(page);

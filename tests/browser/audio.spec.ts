@@ -23,7 +23,7 @@ test("la música de la portada arranca sola o con el primer toque, sin entrar en
     window.AudioContext = class extends Real { constructor() { super(); (window as unknown as { __ctx: AudioContext }).__ctx = this; } };
   });
   await page.goto("./?debug");
-  await expect(page.getByRole("button", { name: "Iniciar turno" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Arcade/ })).toBeEnabled();
   await page.mouse.click(5, 5);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ctx: AudioContext }).__ctx.state)).toBe("running");
 });

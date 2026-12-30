@@ -85,5 +85,5 @@ test("hacerle caso a Buu lo cuenta, y a la tercera se puede jugar con él", asyn
 test("quedarse quieto en un piso despejado abre un agujero y guarda la partida", async ({ page }) => {
   await calmFloor(page);
   await page.evaluate(() => { (window as unknown as Host).__engine.stillTime = 59; });
-  await expect(button(page, /^Continuar turno/)).toBeEnabled({ timeout: 60000 });
+  await expect(button(page, /^Arcade Continuar/)).toBeEnabled({ timeout: 60000 });
 });

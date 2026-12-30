@@ -3,12 +3,12 @@ import { button, enterMode, expect, openMenu, pause, test } from "./helpers";
 
 type Inner = { tutorial: boolean; tutorialPhase: string; tutorialDone: boolean };
 const inTutorial = (page: Page) => page.evaluate(() => (window.__engine as unknown as Inner).tutorial);
-const levels = (page: Page) => page.getByRole("dialog", { name: "Elegir nivel" });
+const levels = (page: Page) => page.getByRole("dialog", { name: "Arcade" });
 
 async function startTutorial(page: Page) {
   await openMenu(page);
-  await button(page, /^(Iniciar|Continuar) turno/).click();
-  await enterMode(page, /^Aprender/);
+  await button(page, /^Arcade/).click();
+  await enterMode(page, /^Repasar el tutorial/);
   await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
 }
 
@@ -74,10 +74,10 @@ test.describe("táctil", () => {
 
   test("soltar el dedo sobre el menú recién abierto no vuelve a entrar en el tutorial", async ({ page }) => {
     await openMenu(page);
-    await button(page, /^(Iniciar|Continuar) turno/).click();
-    const target = (await button(page, /^Aprender/).boundingBox())!;
+    await button(page, /^Arcade/).click();
+    const target = (await button(page, /^Repasar el tutorial/).boundingBox())!;
     const finger = { x: target.x + 50, y: target.y + target.height / 2 };
-    await enterMode(page, /^Aprender/);
+    await enterMode(page, /^Repasar el tutorial/);
     await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
     await goToDoor(page);
     await page.waitForTimeout(500); // fin de la animación de entrada del botón
@@ -93,7 +93,7 @@ test.describe("táctil", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expectLevelsMenu(page);
     // El siguiente toque sí funciona.
-    await button(page, /^Aprender/).tap();
+    await button(page, /^Repasar el tutorial/).tap();
     await expect.poll(() => inTutorial(page)).toBe(true);
   });
 });

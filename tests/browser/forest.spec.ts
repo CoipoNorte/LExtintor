@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, enterMode, expect, openMenu, test } from "./helpers";
+import { button, enterZone, expect, openMenu, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { name: string; role: string | null; rig: { look: { species?: string; cosplay?: string } } };
@@ -17,8 +17,7 @@ async function camp(page: Page, hero?: string) {
     localStorage.setItem("raton-bombero:skin:v1", id);
   }, hero);
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await enterMode(page, /^Forestal/);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.fox)).toBe(true);
 }
 const talk = (page: Page) => page.locator(".talk-layer");
@@ -100,8 +99,8 @@ test("si juegas como Nickolai, en su puesto está Momo disfrazado de él", async
 
 test("un conejo a salvo se para a charlar junto a la escalera", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Iniciar turno/).click();
-  await button(page, /^Turno normal/).click();
+  await button(page, /^Arcade/).click();
+  await button(page, /^Edificio X/).click();
   await button(page, "Saltar").click();
   await expect(page.getByRole("button", { name: "Pausa", exact: true })).toBeVisible();
   const name = await page.evaluate(() => {

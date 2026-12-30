@@ -13,7 +13,7 @@ test("apaga un foco, guarda y recupera la misma partida al recargar", { tag: "@c
   expect(before.extinguished).toBeGreaterThan(0);
 
   await page.reload();
-  await expect(button(page, "Continuar turno")).toBeEnabled();
+  await expect(button(page, /^Arcade Continuar/)).toBeEnabled();
   expect(await savedRun(page)).toEqual(before);
   await continueRun(page);
   await expect(pauseButton(page)).toBeVisible();
@@ -32,7 +32,7 @@ test("un turno nuevo pide confirmación antes de reemplazar el guardado", async 
   const before = (await savedRun(page))!;
   await saveAndExit(page);
   const askNew = async () => {
-    await button(page, "Continuar turno").click();
+    await button(page, /^Arcade Continuar/).click();
     await button(page, /^Edificio X/).click();
   };
   await askNew();
@@ -83,13 +83,13 @@ test("sin almacenamiento avisa con claridad y deja jugar igual", async ({ page }
   await page.addInitScript(() => Object.defineProperty(window, "indexedDB", { configurable: true, get: () => undefined }));
   await openMenu(page);
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "error");
-  await button(page, "Iniciar turno").click();
-  await button(page, /^Turno normal/).click();
+  await button(page, /^Arcade/).click();
+  await button(page, /^Edificio X/).click();
   await button(page, "Saltar").click();
   await expect(button(page, /Guardado no disponible/)).toBeVisible();
   await pause(page);
   await button(page, "Reintentar guardado").click();
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "error");
   await button(page, "Salir sin guardar los últimos cambios").click();
-  await expect(button(page, "Iniciar turno")).toBeVisible();
+  await expect(button(page, /^Arcade/)).toBeVisible();
 });
