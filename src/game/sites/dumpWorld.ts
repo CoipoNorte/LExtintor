@@ -1,9 +1,11 @@
 import type { ScenarioDef } from "../world/scenarios";
+import { cornerGround, withCorners } from "./corners";
 import { DUMP_FOLK } from "./dumpCast";
 import { TOWER_LABELS } from "./dumpVibes";
 import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 import type { SitePlan } from "./siteLife";
+import { nearest } from "./venueLooks";
 import { vibeNamed, vibeVariant } from "./vibe";
 
 /**
@@ -22,7 +24,7 @@ const bags: Spot[] = [[-6.6, 17], [-13.6, 13], [-24, 10], [-14, -1.6], [-3, 2], 
 const reeds: Spot[] = [[13, -12], [4.6, -5], [12.2, 13], [3.6, 21], [14, 25]];
 const bowls: Spot[] = [[22.4, 21], [25, 11], [16.6, 21.4], [-24, 25], [-22, 0]];
 const lids: Spot[] = [[22, -18], [28, -8], [-26, -6], [-6, -15.6]];
-export const DUMP_OUT: Outskirts = {
+const LAND: Outskirts = {
   w: 84, d: 76, centerZ: 0, seed: 0xba5a,
   bare: [{ x: -5, z: 30, w: 20, d: 11 }],
   map: {
@@ -71,6 +73,7 @@ export const DUMP_OUT: Outskirts = {
   ],
   finale: { who: "Don Jote", hero: "jote", scene: "Mañana llega otro camión. Mañana estarán ellos.", text: "No quedó limpio. No va a quedar. Pero hoy pasó un pejerrey, comió un perro y nadie se tapó la nariz. Llevo treinta años esperando un día así. Si no le molesta el olor, voy con usted." },
 };
+export const DUMP_OUT: Outskirts = withCorners(LAND, "basural", nearest);
 const PIECES: OutPiece[] = [
   ["busstop", -5.6, 32.6, 2.2, 1, 2.1, { variant: 1 }], ["menuboard", 1.6, 25.8, 1.4, 0.4, 1.45], ["signpost", -13, 26.4, 0.8, 0.6, 2], ["seat", -11.4, 32.6, 1.6, 0.6, 0.8],
 ];
@@ -79,7 +82,7 @@ export const generateDump = (def: ScenarioDef) => openWorld(def, {
   spots: [[-9, 14], [-20, 8], [-2, 7.6], [15, 8], [21, 12], [18.6, 24.6], [-24, 20], [-18.6, -11], [22, -2], [-26, -9]],
   stations: [["ABC", 1.8, 29], ["B", -10.6, 18.6], ["A", -15.4, 6], ["ABC", 11.6, 3.8], ["B", 23, -7.4], ["BC", -18.8, -1], ["A", 22.6, 7.6]],
 }, DUMP_OUT);
-export const DUMP_GROUND: Patch[] = [[-5, 30, 20, 11, "#6f675a", true], [-5, 30, 18.6, 9.6, "#8f8571", true], [-5.6, 34.6, 14, 1.8, "#4a4b4c", true]];
+export const DUMP_GROUND: Patch[] = [[-5, 30, 20, 11, "#6f675a", true], [-5, 30, 18.6, 9.6, "#8f8571", true], [-5.6, 34.6, 14, 1.8, "#4a4b4c", true], ...cornerGround("basural")];
 export const DUMP_YARD: SitePlan = {
   open: "Aquí el fuego se come plástico y suelta veneno. Se ataca con el viento en la espalda, y lejos del humo negro.",
   perRound: 3,

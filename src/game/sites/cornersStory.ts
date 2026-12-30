@@ -1,12 +1,11 @@
 import { COATS } from "../actors/rabbitCast";
-import { bed, lamp, seat, who, type Corner } from "./cornerKit";
-import type { SectorId } from "./venueLooks";
+import { bed, lamp, seat, who, type Corner, type CornerZone } from "./cornerKit";
 
 /**
  * Plazuelas con historia: dos personas que viven lo que la Nube Oscura dejó a
  * medias, y lo conversan. Nadie da un discurso: se escucha al pasar.
  */
-export const STORY_CORNERS: Partial<Record<SectorId, Corner[]>> = {
+export const STORY_CORNERS: Partial<Record<CornerZone, Corner[]>> = {
   fundidora: [
     { name: "Baratijas Cachureo", at: [24, 11], floor: "#e4ceb0", ring: "#8a6a3c",
       pieces: [["stall", -0.6, -2.2, 2.4, 1.2, 2.2, { variant: 1 }], ["tires", 2.4, -1.6, 1.4, 1.4, 1], ["crate", -2.7, -0.4, 1, 0.9, 0.8], lamp(2.8, 1.6, 1), seat(-1.4, 2.5, Math.PI)],
@@ -224,6 +223,39 @@ export const STORY_CORNERS: Partial<Record<SectorId, Corner[]>> = {
         ["¿Y si subo la campana?", "No.", "Tengo globos. Puedo.", "Déjala. Si la subes, es un fierro. Ahí abajo es el pueblo."],
         ["Anoche la escuché.", "¿La campana?", "Dos toques.", "¿Dos? ¡Eso es incendio!", "Bajé corriendo al lago.", "¿Y?", "Estaba completamente apagado, Doña Tañida."],
         ["¿Es cierto que dejó la luz prendida?", "La de la cocina. Por apurada.", "Bajé a mirar.", "¿Y?", "Había un pejerrey leyendo.", "Mentiroso. …¿Qué leía?"],
+      ] },
+  ],
+  centro: [
+    // En medio del paseo: todo queda al sur, para no cortar el paso.
+    { name: "El Ascensor de Antes", at: [-35, -5], floor: "#e9d3dc", ring: "#a8485c",
+      pieces: [["crate", -2.7, 0.6, 1, 0.9, 0.8], ["menuboard", 2.9, 0.4, 1.4, 0.4, 1.45, { variant: 1 }], seat(-1.5, 2.9, Math.PI)],
+      who: who("Don Ascensio", "Fue ascensorista del Edificio X", -0.9, -0.7, { species: "bear", fur: "#8a7468", light: "#efe2d6", mark: "#5e4c42", ears: "short", eyes: "happy", girth: 1.12, outfit: "vest", cloth: "#a8485c", trim: "#f2c14e", head: "cap", headColor: "#a8485c", gear: ["bowtie"], tempo: 0.8 },
+        "Cuarenta años subiendo gente. Nunca llegué a ninguna parte, y conocí a todo el mundo.", "Nube Oscura me cambió por un botón. El botón no pregunta cómo sigue la rodilla.", "En un incendio, el ascensor no se toma. Lo dije tantas veces que me lo grabaron de alarma.", "La escalera del Edificio X tiene seiscientos doce peldaños. El trescientos cruje.", "Yo abría la puerta con la mano. La gente se demoraba más y llegaba más contenta."),
+      habits: [["count", "Trescientos… crujió. Sigue ahí."], ["nod", "¿Sube? Ah, no. Costumbre."], ["dust"]],
+      pal: who("Sobrecito", "Reparte sobres a pie", 1.2, -0.5, { species: "mouse", fur: "#d2a878", light: "#fff0dc", mark: "#94693f", ears: "mouse", eyes: "wide", height: 0.9, outfit: "stripes", cloth: "#4f86b8", trim: "#fff6e4", head: "beanie", headColor: "#f2b53a", gear: ["satchel"], tempo: 1.35 },
+        "Subo treinta pisos a pie. En el quince descanso. En el veinte me arrepiento.", "Él me enseñó las salidas. Hay cuatro. En el plano sale una.", "Una vez entregué un sobre en el piso equivocado. Tomé once.", "Si la escalera tiene cajas, aviso. Si sigue con cajas, aviso cantando."),
+      palHabits: [["stretch", "Las pantorrillas. Una para cada torre."], ["hop", "¡Piso uno!"], ["read", "«Urgente». Es de marzo."]],
+      tales: [
+        ["¿Qué piso?", "Don Ascensio, estamos en la calle.", "Planta baja, entonces.", "…Planta baja.", "Servida, señorita."],
+        ["El ascensor nuevo se quedó parado otra vez.", "¿Con gente?", "Con cuatro. Dos horas.", "¿Y qué hacían?", "Se presentaron. Llevaban seis años subiendo juntos."],
+        ["Sonó la alarma y todos corrieron al ascensor.", "¿Y usted?", "Me paré en la puerta. Con los brazos abiertos.", "¿Le hicieron caso?", "Bajaron por la escalera, reclamando. Los treinta pisos.", "Reclamando se baja bien."],
+        ["¿Extraña el edificio?", "Los pisos, no. Los «buenos días», sí.", "Buenos días, don Ascensio.", "Son las seis de la tarde.", "Es por los que le deben."],
+      ] },
+  ],
+  basural: [
+    { name: "Hospital de Juguetes", at: [1, -13], floor: "#b9ab8e", ring: "#c9713a",
+      pieces: [["workbench", 0, -2.5, 2.4, 0.8, 1, { variant: 1 }], ["tires", -2.6, -1.2, 1.4, 1.4, 1], ["crate", 2.7, -1.2, 1, 0.9, 0.8, { variant: 1 }], seat(1.4, 2.5, Math.PI), lamp(-2.7, 1.6, 1)],
+      who: who("Doña Remiendo", "Cirujana de peluches", -0.8, -0.3, { species: "sheep", fur: "#d8cbb6", light: "#faf3e4", mark: "#93846e", eyes: "sleepy", girth: 1.08, height: 0.94, outfit: "apron", cloth: "#c9713a", trim: "#fff1c9", head: "bandana", headColor: "#5f93b0", gear: ["glasses"], tempo: 0.8 },
+        "Llegan sin un ojo, sin una pata, sin nombre. Se van con dos de esas tres cosas.", "Nadie bota un juguete por roto. Lo bota por crecer. Eso no sé coserlo.", "Primero se lava. Después se cose. Y antes de todo, guantes: aquí hay vidrio.", "Las pilas se las saco siempre. Un robot que canta solo a las tres de la mañana no es gracioso.", "Ayer arreglé dos. Llegaron cuarenta. Arreglé dos."),
+      habits: [["write", "Paciente nueve: oso. Se queja poco."], ["think", "¿Botón azul o botón verde? Uno y uno."], ["yawn"]],
+      pal: who("Chirola", "Prueba los juguetes", 1.15, 0.3, { species: "dog", fur: "#b98a5c", light: "#f6e4c8", mark: "#6e4a2c", marking: "patch", eyes: "round", height: 0.84, outfit: "overalls", cloth: "#5f93b0", trim: "#f2c14e", head: "cap", headColor: "#c9713a", tempo: 1.4 },
+        "Yo los pruebo. Es un trabajo serio. ¡Brrrum!", "Este camión no tiene ruedas. Es un camión descansando.", "A los que quedan bien los llevo a la escuela. Digo que son nuevos. Nuevos de nuevo.", "Yo también llegué en una caja. Doña Remiendo me lavó primero. No me gustó."),
+      palHabits: [["hop", "¡Funciona! ¡Salta! ¡Soy yo el que salta!"], ["listen", "Hace tic. Los osos no hacen tic."], ["laugh"]],
+      tales: [
+        ["Pásame el oso.", "Dice que tiene miedo.", "Dile que son tres puntadas.", "Dice que le dé la pata.", "…Dásela. Yo coso con una."],
+        ["Doña Remiendo, ¿y si viene el dueño?", "Se lo devolvemos.", "¿Y si no viene?", "Se lo damos a alguien que lo esté buscando sin saber.", "¿Y si nadie lo busca?", "Hay una repisa. Ahí nadie duerme solo."],
+        ["Encontré este robot.", "¿Tiene pilas?", "Tenía. Las puse en el balde con arena.", "¿Con guantes?", "Con guantes. Y con cara de profesional.", "Ésa no la enseñé yo."],
+        ["¿Cuántos faltan?", "¿Hoy?", "En total.", "No se cuenta en total, Chirola.", "¿Entonces cómo?", "Éste."],
       ] },
   ],
 };

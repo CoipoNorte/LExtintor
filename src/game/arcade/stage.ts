@@ -11,6 +11,7 @@ import { mergeSolid } from "../render/mergeSolid";
 import type { RabbitCostume } from "../actors/npc";
 import type { RabbitLook } from "../actors/rabbitCast";
 import { Tasting } from "./tasting";
+import { Epilogue, EPILOGUE, EPILOGUES } from "./epilogue";
 import type { FlatId } from "./flat";
 import { cupLine, palLine, type CupNotes, TASTING, type Dish, type Taste } from "./tastingLines";
 
@@ -153,6 +154,7 @@ export abstract class Arcade {
     if (this.flash === 0 && !this.over) this.result = null;
     this.play(dt);
     this.updateTasting(dt);
+    this.updateEpilogue(dt);
     this.updatePoppers(dt);
     this.updateBits(dt);
     this.updateVoice(dt);
@@ -223,9 +225,25 @@ export abstract class Arcade {
   protected finish(text: string, good: boolean) {
     this.over = true;
     this.overAt = this.time;
+    this.won = good;
     this.result = { text, tone: good ? "good" : "soft" };
     this.host.sfx(good ? "clear" : "rescue", 0.7);
     if (good) this.poppers = 5;
+  }
+
+  private won = false;
+  private epilogue: Epilogue | null = null;
+  private leftAt = 0;
+  /** Los juegos que se quedarían quietos acaban con quien jugó y su objeto. Lo que se cocina ya tiene su escena. */
+  private updateEpilogue(dt: number) {
+    if (!this.over || this.meal || !EPILOGUES[this.id] || (this.leftAt += dt) < EPILOGUE.wait) return;
+    const { host } = this;
+    this.epilogue ??= this.keep(new Epilogue({ mobile: host.mobile, builder: host.builder, heroId: host.heroId, bake: (build, parent) => this.bake(build, parent), burst: (...args) => this.burst(...args), sfx: (name, volume) => host.sfx(name, volume) }, this.scene, this.id, this.won));
+    if (this.epilogue.shown && this.camera.zoom !== 1) this.camera.zoom = 1;
+    // El arco, la mira y lo demás que va con la vista ya no pinta nada aquí.
+    if (this.epilogue.shown) for (const held of this.camera.children) held.visible = false;
+    this.epilogue.update(dt, this.camera);
+    if (this.epilogue.shown) { this.frame = { v: 32, h: 34 }; this.resize(this.camera.aspect); }
   }
 
   /** Descargas de papelitos que faltan: al ganar salen por turnos, de un lado y del otro de la pantalla. */

@@ -1,16 +1,15 @@
 import { COATS } from "../actors/rabbitCast";
-import { bed, lamp, seat, who, type Corner } from "./cornerKit";
+import { bed, lamp, seat, who, type Corner, type CornerZone } from "./cornerKit";
 import { STORY_CORNERS } from "./cornersStory";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
-import type { SectorId } from "./venueLooks";
 
 /**
  * Plazuelas de barrio: un claro redondo junto al sendero y alguien que lo ha
  * hecho suyo. Lo que hay ahí cuenta quién es antes de que abra la boca.
  */
-export const CORNERS: Partial<Record<SectorId, Corner[]>> = {
+export const CORNERS: Partial<Record<CornerZone, Corner[]>> = {
   gasolinera: [
     { name: "Plazuela del Pedal", at: [8, -24], floor: "#ead9b4", ring: "#c0563f", pieces: [["tires", -2, -1.8, 1.4, 1.4, 1, { play: "tires" }], ["workbench", 1.6, -2.4, 2.4, 0.8, 1, { variant: 1 }], seat(0.2, 2.4, Math.PI), bed(-2.6, 1.4, 1), lamp(2.8, 1.6, 1)],
       who: who("Manubrio", "Arregla bicicletas gratis", 0.6, -0.4, { species: "dog", fur: "#c99a5c", light: "#fff0d6", mark: "#8a5f36", marking: "patch", eyes: "happy", outfit: "overalls", cloth: "#4f86b8", trim: "#ffd27a", head: "cap", headColor: "#c0563f", gear: ["satchel"], tempo: 1.2 }, "Una bici no gasta bencina. Gasta pan con palta.", "Casco, luces y frenos. Lo demás es adorno. Pero qué adorno.", "Le puse campanilla a cada bici del barrio. Ahora nadie se saluda con la mano.", "Bidón me presta el compresor. Yo le presto las piernas."), habits: [["dust", "Aceite en la oreja. Otra vez."], ["sing", "♪ Pedalea, pedalea… ♪"], ["stretch"]] },
@@ -60,10 +59,12 @@ export const CORNERS: Partial<Record<SectorId, Corner[]>> = {
       who: who("Profesora Espuma", "Clases al aire libre", 0.3, -1, { species: "chinchilla", ...COATS.chinchilla, eyes: "round", outfit: "vest", cloth: "#4fb0a0", trim: "#fff6e4", head: "straw", headColor: "#e3c078", gear: ["glasses", "clipboard"], tempo: 0.95 }, "Hoy: mareas. Mañana: mareas otra vez, porque cambiaron.", "Si el mar se recoge de golpe, no se va a mirar. Se corre hacia el cerro. Sin fotos.", "¿Tarea? Contar gaviotas. Sin asustarlas. Es más difícil que matemática.", "Mis mejores alumnos llegan con arena en los bolsillos y preguntas en las orejas."), habits: [["write", "Cerro: arriba. Mar: abajo. Repitan."], ["wave"], ["count", "Veintidós gaviotas y una pregunta."]] },
   ],
 };
-const list = (zone: SectorId) => [...CORNERS[zone] ?? [], ...STORY_CORNERS[zone] ?? []];
+const list = (zone: CornerZone) => [...CORNERS[zone] ?? [], ...STORY_CORNERS[zone] ?? []];
 const EVERY = [...Object.values(CORNERS).flat(), ...Object.values(STORY_CORNERS).flat()];
-export const cornerGround = (zone: SectorId): Patch[] => list(zone).flatMap(({ at: [x, z], floor, ring }): Patch[] => [[x, z, 8, 8, ring, true], [x, z, 7.3, 7.3, floor, true], [x, z, 1.8, 1.8, ring, true]]);
-export const cornerFolk = (zone: SectorId): SiteFolk[] => list(zone).flatMap(({ at: [x, z], who: w, pal }) => [w, ...pal ? [pal] : []].map((f) => ({ ...f, x: x + f.x, z: z + f.z })));
+export const cornerGround = (zone: CornerZone): Patch[] => list(zone).flatMap(({ at: [x, z], floor, ring }): Patch[] => [[x, z, 8, 8, ring, true], [x, z, 7.3, 7.3, floor, true], [x, z, 1.8, 1.8, ring, true]]);
+export const cornerPieces = (zone: CornerZone): OutPiece[] => list(zone).flatMap(({ at: [x, z], pieces }) => pieces.map(([kind, dx, dz, ...rest]): OutPiece => [kind, x + dx, z + dz, ...rest] as OutPiece));
+export const cornerMarks = (zone: CornerZone) => list(zone).map(({ name, at: [x, z] }) => ({ name, x, z }));
+export const cornerFolk = (zone: CornerZone): SiteFolk[] => list(zone).flatMap(({ at: [x, z], who: w, pal }) => [w, ...pal ? [pal] : []].map((f) => ({ ...f, x: x + f.x, z: z + f.z })));
 export const CORNER_HABITS = Object.fromEntries(EVERY.flatMap((c) => [[c.who.name, c.habits], ...c.pal ? [[c.pal.name, c.palHabits ?? []]] : []]));
 /** Conversaciones que se oyen al pasar, por quien las empieza. */
 export const TALES: ReadonlyMap<string, { pal: string; tales: readonly (readonly string[])[] }> = new Map(EVERY.flatMap((c) => c.pal && c.tales ? [[c.who.name, { pal: c.pal.name, tales: c.tales }] as const] : []));
@@ -75,7 +76,7 @@ export const CORNER_FRIENDS: Array<[string, string, string, string]> = [
 ];
 interface Land { folk: SiteFolk[]; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: OutPiece[]; marks: Array<{ name: string; x: number; z: number }> }
 /** Suma las plazuelas a un mapa, con su sendero, su nombre y su gente. */
-export function withCorners<T extends Land>(out: T, zone: SectorId, nearest: (paths: T["map"]["paths"], x: number, z: number) => [number, number]): T {
+export function withCorners<T extends Land>(out: T, zone: CornerZone, nearest: (paths: T["map"]["paths"], x: number, z: number) => [number, number]): T {
   const all = list(zone);
   if (!all.length) return out;
   const spurs = all.map(({ at: [x, z], pieces }): Array<[number, number]> => { const [px, pz] = nearest(out.map.paths, x, z), far = Math.hypot(px - x, pz - z) || 1; 
@@ -85,7 +86,6 @@ export function withCorners<T extends Land>(out: T, zone: SectorId, nearest: (pa
     return far < 3.6 ? [[px, pz], [px, pz]] : [[x + Math.cos(aim + turn) * 3.4, z + Math.sin(aim + turn) * 3.4], [px, pz]]; });
   return {
     ...out, folk: [...out.folk, ...cornerFolk(zone)], bare: [...out.bare, ...all.map(({ at: [x, z] }) => ({ x, z, w: 7, d: 7 }))], map: { ...out.map, paths: [...out.map.paths, ...spurs] },
-    pieces: [...out.pieces, ...all.flatMap(({ at: [x, z], pieces }) => pieces.map(([kind, dx, dz, ...rest]): OutPiece => [kind, x + dx, z + dz, ...rest] as OutPiece))],
-    marks: [...out.marks, ...all.map(({ name, at: [x, z] }) => ({ name, x, z }))],
+    pieces: [...out.pieces, ...cornerPieces(zone)], marks: [...out.marks, ...cornerMarks(zone)],
   };
 }

@@ -96,7 +96,7 @@ export const sectorGround = (zone: SectorId) => quarterGround(zone).concat(shops
 type Spot = readonly [number, number];
 interface Land { grow: Outskirts["grow"]; folk: SiteFolk[]; w: number; bare: Array<{ x: number; z: number; w: number; d: number }>; map: { paths: Array<Array<[number, number]>> }; pieces: unknown[]; marks: Array<{ name: string; x: number; z: number }> }
 /** El punto de los senderos más cercano a una puerta. */
-function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number): [number, number] {
+export function nearest(paths: ReadonlyArray<ReadonlyArray<Spot>>, x: number, z: number): [number, number] {
   let best: [number, number] = [x, z], far2 = Infinity;
   for (const path of paths) for (let i = 1; i < path.length; i++) {
     const [ax, az] = path[i - 1], [bx, bz] = path[i], [dx, dz] = [bx - ax, bz - az];

@@ -3,6 +3,7 @@ import { Arcade, type ArcadeHost, clamp } from "../stage";
 import { GRIPS } from "../../input/gameControls";
 import { dot, type Flat, H, INK, W } from "./base";
 import { FLAT, type FlatId, flatName } from ".";
+import { drawFinale, FINALE } from "./finale";
 
 /** Pantalla para los juegos planos: un lienzo grande con marco, igual con dedo, ratón, teclado o mando. */
 const SHARP = 2;
@@ -19,6 +20,8 @@ export class Cabinet extends Arcade {
   private cursor = { x: W / 2, y: H / 2, keys: false };
   private lastAt: { x: number; y: number } | null = null;
   private ray = new THREE.Vector3();
+  /** Segundos de escena final; negativo mientras aún se lee el resultado sobre la partida. */
+  private closing: number = -FINALE.wait;
   constructor(host: ArcadeHost, id: FlatId) {
     super(host, "#f3e3c3", [30, 60]);
     this.id = id; this.game = FLAT[id].make(); this.hint = this.game.help;
@@ -52,7 +55,7 @@ export class Cabinet extends Arcade {
   protected play(dt: number) {
     const { input, game, cursor } = this;
     const step = Math.min(dt, 0.05);
-    if (this.over) return;
+    if (this.over) { if ((this.closing += dt) > 0) this.paint(); return; }
     const swipe = GRIPS[this.id]?.hands === "swipe" ? this.swipe(dt) : null;
     const ease = 1 - Math.min(1, dt * (input.held ? 0.8 : 11));
     if (swipe) { this.pull.x = swipe.x; this.pull.y = swipe.y; }
@@ -74,8 +77,12 @@ export class Cabinet extends Arcade {
   }
   private paint() {
     const { ctx, game, cursor } = this;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); game.draw(ctx);
-    if (game.points && cursor.keys) { dot(ctx, cursor.x, cursor.y, 10, INK); dot(ctx, cursor.x, cursor.y, 7, "#ffd24a"); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    if (this.closing > 0) {
+      const { marks } = FLAT[this.id], stars = marks.filter((m) => game.score >= m).length;
+      drawFinale(ctx, this.closing, { score: game.score, stars: Math.min(3, stars), good: game.score >= marks[0], tint: Object.keys(FLAT).indexOf(this.id), scene: (c) => game.draw(c) });
+    } else game.draw(ctx);
+    if (!this.over && game.points && cursor.keys) { dot(ctx, cursor.x, cursor.y, 10, INK); dot(ctx, cursor.x, cursor.y, 7, "#ffd24a"); }
     ctx.restore(); this.texture.needsUpdate = true;
   }
   protected stats() { return [{ label: "Puntos", value: String(this.game.score) }, { label: "Mejor", value: String(Math.max(this.host.best[this.id] ?? 0, this.game.score)) }]; }

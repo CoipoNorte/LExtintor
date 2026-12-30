@@ -1,6 +1,10 @@
 import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 import type { SiteFolk } from "./gasCast";
 import type { OutPiece } from "./outskirts";
+import type { SectorId } from "./venueLooks";
+
+/** Barrios con plazuelas: los de tiendas, y además el Centro y el Basural. */
+export type CornerZone = SectorId | "centro" | "basural";
 
 /** Piezas comunes de las plazuelas: gente, farol, jardinera y banco. */
 export type CornerFolk = Omit<SiteFolk, "x" | "z"> & { x: number; z: number };

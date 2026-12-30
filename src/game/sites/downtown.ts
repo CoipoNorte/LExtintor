@@ -4,6 +4,7 @@ import { openWorld, type OutPiece, type Outskirts } from "./outskirts";
 import type { Patch } from "./patch";
 import type { SitePlan } from "./siteLife";
 import type { TrafficPlan } from "./traffic";
+import { cornerFolk, cornerGround, cornerMarks, cornerPieces } from "./corners";
 import { STREET_FOLK } from "./downtownCast";
 import { PLOT, VENUES } from "./venueLooks";
 
@@ -43,6 +44,7 @@ const PIECES: OutPiece[] = [
   // Ciudad viva: quioscos, relojes, cabinas y bicicletas, en los claros de la vereda.
   ...CITY_LIFE.map(([label, x, z]): OutPiece => { const { w, d, h, index } = vibeNamed(label, "centro"); return ["vibe", x, z, w, d, h, { variant: index }]; }),
   ...SHOP_PIECES,
+  ...cornerPieces("centro"),
   ...BLOCKS.map(([x, z, h, variant]): OutPiece => ["cityblock", x, z, 9, 6.4, h, { variant }]),
   // --- las dos plazuelas nuevas: la feria al poniente, los artistas al oriente
   ["fountain", -66.4, -6.4, 2, 2, 1.8, { variant: 0 }], ["market", -73, -7, 3, 1.4, 2.2, { variant: 1 }], ["flowerstand", -60.4, -7.2, 1.8, 0.8, 1.1], ["parasol", -70, -3.6, 1.7, 1.7, 2.6, { variant: 1, fire: "A", name: "mesa con servilletas" }], ["bunting", -66.4, -10.6, 7, 0.3, 2.8, { variant: 0 }],
@@ -124,6 +126,8 @@ export const DOWNTOWN_GROUND: Patch[] = [
   [73.4, 2.8, 13, 10.8, "#f0b85a"], ...Array.from({ length: 12 }, (_, i): Patch => [67.67 + i * 1.042, 2.8, 1.036, 10.3, i % 2 ? "#f8d9c4" : "#fbeac4"]),
   ...LANES.filter((x) => x !== 23.2 && x !== 34).concat(17.4).flatMap((x): Patch[] => [[x, 23.6, 1.5, 9, BRICK2], [x, 23.6, 1.1, 9, "#f8e4c8"], ...Array.from({ length: 4 }, (_, i): Patch => [x, 20 + i * 2.4, 0.62, 0.62, "#d99a7c", true])]),
   ...VENUES.map(({ at: [x, z], board }): Patch => [x, z + PLOT.d / 2 + 0.7, 2.6, 1.2, board]),
+  // Sin el círculo de en medio: aquí ya hay muchas capas de baldosas.
+  ...cornerGround("centro").filter((_, i) => i % 3 !== 2),
 ];
 
 export const DOWNTOWN_PLAN: SitePlan = {
@@ -165,9 +169,9 @@ export const DOWNTOWN_OUT: Outskirts = {
     paths: [[[0, 17.6], [-0.6, 21], [-1.8, 25.6], [-6.8, 27.2]], [[-1.8, 25.6], [5.6, 28.4], [16, 28.8], [26.6, 28.2]], [[26.6, 28.2], [29.6, 28.6], [29.4, 21]]],
   },
   bridges: [], pieces: [], fires: [],
-  marks: [{ name: "Edificio X", x: 0, z: -17 }, { name: "Plaza de la Fuente", x: 0, z: -4 }, { name: "Parque del Canal", x: -2, z: 26 }, { name: "Plaza de los Juegos", x: -45, z: -6 }, { name: "Plaza de la Lectura", x: 45, z: -6 }, { name: "Plazuela de la Feria", x: -66.4, z: -6 }, { name: "Plazuela de los Artistas", x: 66.4, z: -6 }, ...VENUES.map(({ name, at: [x, z] }) => ({ name, x, z }))],
+  marks: [{ name: "Edificio X", x: 0, z: -17 }, { name: "Plaza de la Fuente", x: 0, z: -4 }, { name: "Parque del Canal", x: -2, z: 26 }, { name: "Plaza de los Juegos", x: -45, z: -6 }, { name: "Plaza de la Lectura", x: 45, z: -6 }, { name: "Plazuela de la Feria", x: -66.4, z: -6 }, { name: "Plazuela de los Artistas", x: 66.4, z: -6 }, ...cornerMarks("centro"), ...VENUES.map(({ name, at: [x, z] }) => ({ name, x, z }))],
   grow: { tree: 34, rock: 10, undergrowth: 120, flower: 320 },
-  folk: STREET_FOLK,
+  folk: [...STREET_FOLK, ...cornerFolk("centro")],
   care: [
     { id: "ct-reciclaje", title: "El centro, sin papeles", scene: "Ni un papel en el suelo. El viento se aburre.", giver: "Burbuja", label: "Recoger basura", name: "Recoger", work: 0.8, before: "trash", token: "chip", pay: 5,
       ask: "El viento junta papeles en las esquinas, y una esquina con papeles es una fogata esperando. Hay ocho montoncitos. ¿Me ayudas?",
