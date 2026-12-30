@@ -11,7 +11,7 @@ export class WildAir extends System {
   canopy: Canopy | null = null;
   private forest = new Forest((voice, pan, far) => audio.voice(voice, pan, far));
   /** La Reserva viva; quemada no tiene copas ni quien cante. */
-  get deep() { return this.g.deepWoods && reserveSeason() === "green" && !this.g.level.wing; }
+  get deep() { return this.g.scenery.deepWoods && reserveSeason() === "green" && !this.g.level.wing; }
   build() {
     this.clear();
     const { g } = this;

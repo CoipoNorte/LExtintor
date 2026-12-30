@@ -168,7 +168,7 @@ export class HeroMotion extends System {
     x += this.g.virtualInput.x + this.g.pad.move.x;
     y += this.g.virtualInput.y + this.g.pad.move.y;
     // En los minijuegos manda lo elegido para cada uno.
-    if (this.g.tiltEnabled && !this.g.arcade && !this.g.gyroLook) {
+    if (this.g.tiltEnabled && !this.g.arcade && !this.g.play.gyroLook) {
       x += this.g.tilt.x;
       y += this.g.tilt.y;
     }
@@ -683,7 +683,7 @@ export class HeroMotion extends System {
     const { eye } = this.g.viewCam;
     this.g.holograms?.update(t, (x, z) => (this.g.camera3d.chasing ? Math.atan2(eye.position.x - x, eye.position.z - z) : Math.PI / 4), (id) => this.g.fires.some((f) => f.id === id));
     this.g.light.followClock(); this.g.light.updateSky(dt, running);
-    audio.cozy(dt, { rain: this.g.skyFx?.group.visible ? this.g.skyFx.feel.rain : 0, wind: this.g.underSky ? this.g.skyFx?.feel.wind ?? 0 : 0, outdoors: !this.g.indoors && !!this.g.scenarioId, night: this.g.night, calm: running && this.g.fires.length === 0 && !this.g.talk.inDialogue, wild: this.g.deepWoods });
+    audio.cozy(dt, { rain: this.g.skyFx?.group.visible ? this.g.skyFx.feel.rain : 0, wind: this.g.underSky ? this.g.skyFx?.feel.wind ?? 0 : 0, outdoors: !this.g.indoors && !!this.g.scenarioId, night: this.g.night, calm: running && this.g.fires.length === 0 && !this.g.talk.inDialogue, wild: this.g.scenery.deepWoods });
     if (running) this.g.air.update(dt, t);
     if (this.g.night && !this.g.sky) this.g.light.animateNight(t);
 

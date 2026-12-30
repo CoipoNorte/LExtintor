@@ -31,3 +31,9 @@ it.each(["fundidora", "gasolinera", "cocina", "servidores", "laboratorio", "repr
   const nav = new NavGrid(level.width, level.depth, levelColliders(level), undefined, level.centerZ), who = keeperIn(level, nav);
   expect(who?.name).toBe(KEEPERS[id].name); expect(nav.path(level.playerStart, who!), `${id}: se llega a ${who!.name}`).toBeTruthy();
 });
+it("el Forestal tiene su pena callada: una sola vez, con su vecina al lado y a la que se llega", async () => {
+  const { LAND_SPOTS } = await import("../src/game/world/campLands"), { NavGrid } = await import("../src/game/world/navgrid"), { levelColliders } = await import("../src/game/world/level");
+  const level = generateScenarioLevel("forest"), all = level.furniture.filter((f) => f.kind === "vibe"), who = LAND_SPOTS.find((s) => s.name === "Tía Pehuenia")!;
+  expect(all.map((f) => vibeOf(f).label)).toEqual(["Poste de las estaturas"]); expect(Math.hypot(who.x - all[0].x, who.z - all[0].z)).toBeLessThan(3);
+  expect(new NavGrid(level.width, level.depth, levelColliders(level), undefined, level.centerZ).path(level.playerStart, who)).toBeTruthy();
+});

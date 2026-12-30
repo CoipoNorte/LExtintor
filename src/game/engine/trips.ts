@@ -55,7 +55,7 @@ export class Trips extends System {
       this.g.saves.saveScenarioProgress();
       this.g.arcade?.dispose();
       this.g.arcade = null;
-      this.g.syncMotion();
+      this.g.play.syncMotion();
       this.g.callbacks.onTravel?.(station, this.visitInfo(def));
     });
   }
@@ -208,7 +208,7 @@ export class Trips extends System {
     this.g.flight = null;
     Object.assign(this.g.player, { x: 0, z: -10.2, facing: 0, vx: 0, vz: 0 });
     this.g.camera3d.updateCamera(0, true);
-    if (this.g.scenarioId && !zoneSeen(this.g.scenarioId)) this.g.startIntro();
+    if (this.g.scenarioId && !zoneSeen(this.g.scenarioId)) this.g.welcome.start();
     this.g.report.emitHud();
   }
 
@@ -293,7 +293,7 @@ export class Trips extends System {
     // Al salir a la calle, algo absurdo suele estar pasando.
     this.g.shows.gagWait = 3;
     this.g.camera3d.updateCamera(0, true);
-    if (!zoneSeen(this.g.scenarioId)) this.g.startIntro();
+    if (!zoneSeen(this.g.scenarioId)) this.g.welcome.start();
     this.g.report.emitHud();
   }
 

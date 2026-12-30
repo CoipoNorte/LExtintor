@@ -6,6 +6,7 @@
 
 - La música de fondo son composiciones propias («Patitas al Rescate»).
 - Las piezas clásicas que se tocan en los pianos son de dominio público, en arreglo propio: Beethoven, Petzold, Pachelbel, Vivaldi, Brahms, Wagner, Chaikovski, Grieg, Dvořák, Satie y tradicionales.
+- Del repertorio chileno: «Los pollitos dicen» (Ismael Parraguez, 1907) y «Señora Doña María» (villancico tradicional). Se tomó solo la melodía; el acompañamiento es propio.
 
 ## Grabaciones de instrumentos (`public/audio`)
 

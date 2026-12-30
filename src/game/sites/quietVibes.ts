@@ -8,6 +8,14 @@ import type { VibePiece } from "./vibe";
 const PI = Math.PI;
 type Quiet = Omit<VibePiece, "zone">;
 export const QUIET_VIBES: Readonly<Record<string, Quiet>> = {
+  forest: { label: "Poste de las estaturas", w: 1.3, d: 0.8, h: 2, lines: ["Cada verano, una raya por campista. La azul subía más rápido que ninguna. Hasta ahí llega.", "Al lado de la última raya azul dejaron un lápiz. Con punta."], draw: (b, g) => {
+    b.soft(g, 0, 0.98, 0, 0.5, 1.96, 0.16, "#c99a62", 0.04); b.soft(g, 0, 1.98, 0, 0.62, 0.1, 0.26, "#8f6240", 0.04); b.soft(g, 0, 0.05, 0.16, 1.2, 0.08, 0.56, "#a8744a", 0.03);
+    // Tres columnas de rayas: la roja y la amarilla llegan arriba; la azul se detiene.
+    [["#d9574a", 9], ["#3f7fc4", 5], ["#f2bf3d", 8]].forEach(([color, count], i) => { for (let k = 0; k < Number(count); k++) b.box(g, -0.15 + i * 0.15, 0.5 + k * 0.15 + i * 0.03, 0.09, 0.12, 0.035, 0.02, String(color), false); });
+    b.cylinder(g, 0, 1.24, 0.13, 0.018, 0.2, "#3f7fc4").rotation.z = PI / 2.3; b.taper(g, 0.11, 1.265, 0.13, 0.018, 0.05, 0.004, "#f3dcc0", 8).rotation.z = -PI / 1.8;
+    // El cajón para alcanzar, y unas botas chicas que ya no le quedan a nadie.
+    b.soft(g, 0.44, 0.2, 0.2, 0.3, 0.24, 0.3, "#b98458", 0.03); for (const x of [-0.5, -0.34]) { b.cylinder(g, x, 0.2, 0.2, 0.055, 0.2, "#3f7fc4"); b.soft(g, x, 0.12, 0.25, 0.11, 0.08, 0.18, "#3f7fc4", 0.03); }
+  } },
   fundidora: { label: "Casilleros del último turno", w: 2.2, d: 0.9, h: 1.9, lines: ["El tres sigue con candado. Nadie ha querido forzarlo.", "Alguien le cambia la flor a las botas. Siempre los lunes."], draw: (b, g) => {
     for (let i = 0; i < 4; i++) { const x = -0.81 + i * 0.54; b.soft(g, x, 0.98, -0.1, 0.52, 1.8, 0.56, i % 2 ? "#6f8791" : "#7c949d", 0.03); if (i !== 1) { b.soft(g, x, 0.98, 0.2, 0.44, 1.66, 0.05, i % 2 ? "#809aa5" : "#8ca5ae", 0.02); b.box(g, x + 0.14, 1, 0.24, 0.05, 0.14, 0.04, "#d8b04a"); } for (const y of [1.5, 1.6]) if (i !== 1) b.box(g, x, y, 0.235, 0.24, 0.03, 0.02, "#4f626b", false); }
     // El segundo quedó abierto: casco adentro, botas con una flor afuera.

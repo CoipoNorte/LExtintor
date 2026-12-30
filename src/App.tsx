@@ -364,7 +364,7 @@ export default function App() {
     saveControls(controls);
     engineRef.current?.setFps(controls.fps ?? 60);
     engineRef.current?.touch.setTapMode(controls.joystickMode === "tap" && controls.joystick);
-    engineRef.current?.syncMotion();
+    engineRef.current?.play.syncMotion();
   }, [controls]);
 
   useEffect(() => {
@@ -708,15 +708,15 @@ export default function App() {
   const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
 
   const activityControls = useMemo(() => ({
-    onPress: (down: boolean) => engineRef.current?.activityPress(down),
-    onLook: (dx: number, dy: number) => engineRef.current?.activityLook(dx, dy),
-    onPoint: (x: number, y: number) => engineRef.current?.activityPoint(x, y),
+    onPress: (down: boolean) => engineRef.current?.play.press(down),
+    onLook: (dx: number, dy: number) => engineRef.current?.play.look(dx, dy),
+    onPoint: (x: number, y: number) => engineRef.current?.play.point(x, y),
     onStick: (x: number, y: number) => engineRef.current?.controls.setVirtualInput(x, y),
-    onAction: (down: boolean) => engineRef.current?.activityAction(down),
-    onHold: (id: string, down: boolean) => engineRef.current?.activityHold(id, down),
-    onLeave: () => engineRef.current?.activityLeave(),
-    onChoose: (id: string) => engineRef.current?.activityChoose(id),
-    onSkip: () => engineRef.current?.skipCaption(),
+    onAction: (down: boolean) => engineRef.current?.play.action(down),
+    onHold: (id: string, down: boolean) => engineRef.current?.play.hold(id, down),
+    onLeave: () => engineRef.current?.play.leave(),
+    onChoose: (id: string) => engineRef.current?.play.choose(id),
+    onSkip: () => engineRef.current?.play.skipCaption(),
   }), []);
 
   const exitGame = useCallback(() => {

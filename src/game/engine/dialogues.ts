@@ -122,7 +122,7 @@ export class Dialogues extends System {
 
   closeScenarioDialogue() {
     const wasTalking = this.scenarioDialogue !== null;
-    this.g.endIntro();
+    this.g.welcome.end();
     if (this.aloud) { readAloud.stop(); this.aloud = false; }
     this.scenarioDialogue = null;
     this.g.prompts.asking = null;

@@ -37,7 +37,7 @@ export class CameraWork extends System {
       this.g.viewCam.place(this.g.player, this.g.training.playerFallY + this.g.playerHeight, this.g.pinchScale, dt);
     }
     this.g.photos.snap?.place(this.g.player, this.g.training.playerFallY + this.g.playerHeight, this.g.viewCam.solid);
-    this.g.cullDistant(this.g.viewCam.eye);
+    this.g.scenery.cullDistant(this.g.viewCam.eye);
     if (this.g.ceiling) this.g.ceiling.group.visible = this.chasing || !!this.g.photos.snap;
     this.g.world.turnSigns();
     this.syncAxes();

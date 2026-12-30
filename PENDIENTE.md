@@ -44,7 +44,7 @@ Recorrido y arreglado (0.124.1), en teléfono vertical y tumbado: partida nueva,
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
 
-- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos, el columpio vacío y, desde la 0.130.0, una pieza callada por zona con su vecino al lado (`sites/quietVibes.ts`, `sites/quietKeepers.ts`). En la 0.138.0 se sumaron «Fotos tendidas» (Basural) y «La última huella» (Reserva); falta el Forestal.
+- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos, el columpio vacío y, desde la 0.130.0, una pieza callada por zona con su vecino al lado (`sites/quietVibes.ts`, `sites/quietKeepers.ts`). En la 0.138.0 se sumaron «Fotos tendidas» (Basural) y «La última huella» (Reserva) y en la 0.139.0, «Poste de las estaturas» (Forestal): ya están todas las zonas.
 
 ## La Reserva y los aros
 
@@ -68,7 +68,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar. Desde la 0.134.0, tres plazuelas con historia más: dos en el Laboratorio y una en la Represa (`sites/cornersStory.ts`). Con la 0.135.0, también el Centro y el Basural. En la 0.137.0, «El Paso de los Peces» (Represa) y «La Lombricera» (Basural).
 - [ ] Calle de los Proveedores del Restaurante (0.133.0): tránsito, rotonda y tres pasos de cebra, vistos en imagen (0.134.1). Falta cruzarla en teléfono.
-- [ ] Piano: más folclor de dominio público, con partitura verificada.
+- [ ] Piano: en la 0.139.0 entraron «Los pollitos dicen» y «Señora Doña María», cotejadas con partitura. Seguir sumando folclor chileno solo cuando haya partitura verificada.
 
 ## Rendimiento
 - [ ] Aligerar el montaje de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho: generar los mapas tarda la mitad (0.134.0); recorte de muestras de audio, de 0,86 a 0,33 s (0.136.0); en el teléfono, matas y piezas chicas con menos caras y matas escasas fundidas con su parcela: un quinto menos de vértices en los dos mapas (0.136.1). Montar sigue bloqueando unos 4 s en Forestal en el equipo de pruebas: lo que más pesa es `mergeStaticLevel`, `buildFurniture` y `createRabbit`; al arrancar, `buildMenu` y `renderHeroPortraits`. En la 0.136.2 el retrato de portada se guarda entre visitas (casi 1 s menos desde la segunda) y modelar vecinos cuesta un tercio menos. Lo que queda es crear unas 31.000 piezas por mapa: bajar de ahí pide estampar también muebles repetidos. Falta medir en un teléfono real.
@@ -77,7 +77,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
 - [ ] Seguir partiendo `App.tsx`: en la 0.135.1 salieron sonido, sensores y atajos (`src/hooks/`); lo que queda son conexiones a pantallas que ya tienen su archivo.
-- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (2320 líneas): en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
+- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (2087 líneas): en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Necesita una persona con el aparato en la mano
 

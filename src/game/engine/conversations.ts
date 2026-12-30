@@ -131,9 +131,9 @@ export class Conversations extends System {
       this.talkToRescued(npc);
       return;
     }
-    if (optionId === "intro:next" && this.g.intro) { this.g.intro.step++; this.g.sayIntro(); return; }
+    if (optionId === "intro:next" && this.g.welcome.now) { this.g.welcome.now.step++; this.g.welcome.say(); return; }
     if (npc && optionId.startsWith("proofs:")) { this.chooseProofs(optionId.slice(7), npc); this.g.report.emitHud(); return; }
-    if (optionId === "intro:again") { this.g.startIntro(); this.g.report.emitHud(); return; }
+    if (optionId === "intro:again") { this.g.welcome.start(); this.g.report.emitHud(); return; }
     if (optionId === "close") {
       this.g.talk.closeScenarioDialogue();
       this.g.report.emitHud();
@@ -657,7 +657,7 @@ export class Conversations extends System {
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
         ...this.g.shops.shopOptions(npc.name), ...this.lessonOption(npc.name),
         ...(npc.name === CAPTAIN ? [{ id: "train:lesson", label: "¿Cómo mejoro?" }] : []), { id: "wild-more", label: "Cuéntame más" },
-        ...(npc.name === this.g.introDef?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
+        ...(npc.name === this.g.welcome.def?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
       return;
     }

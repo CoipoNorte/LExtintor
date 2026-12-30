@@ -14,7 +14,6 @@ import type { Mark } from "../sites/ending";
 import type { MenuScene } from "../render/menuScene";
 import type { OfficeSpot } from "../tower/officeLife";
 import type { PadState } from "../input/pad";
-import type { PlayId } from "../input/gameControls";
 import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";
 import type { ScenarioId } from "../world/scenarios";
@@ -53,12 +52,9 @@ import { FloraBook, floraKind } from "../world/nativeFlora";
 import { ForestParty } from "../render/forestParty";
 import { FramePacer, MAX_STEP } from "../render/framePacer";
 import { FxLayer } from "../render/fx";
-import { GAME_CONTROLS, modeOf, needsMotion } from "../input/gameControls";
 import { GARDEN, RELIC_DONE, TIER_DONE } from "../dialogue/trailLines";
-import { GAZED } from "../arcade";
 import { Gaze } from "../render/juice";
 import { Giants } from "../furniture/wildFurniture";
-import { Gyro, Lean } from "../input/gyro";
 import { HOME_MAIN, home } from "../rules/home";
 import { HOUSE_WINDOWS } from "../furniture/homeHouse";
 import { Habit, plainName } from "../actors/habits";
@@ -97,25 +93,21 @@ import { TrailQuests, tierJustDone } from "../rules/trailQuests";
 import { Veil } from "../render/veil";
 import { ViewCam } from "../render/viewCam";
 import { Wildlife } from "../actors/wildlife";
-import { ZONE_INTROS } from "../dialogue/zoneIntro";
 import { animateRabbit } from "../actors/npc";
 import { audio } from "../audio/audio";
 import { bindings, keyNames } from "../input/controls";
 import { buildAndes } from "../world/andes";
 import { buzz, emptyPad } from "../input/pad";
 import { clearLine } from "../world/geometry";
-import { copyGeometry } from "../render/mergeSolid";
 import { createHero, heroInfo } from "../actors/hero";
 import { defaultAmbience, lighter } from "../look/prefs";
 import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
 import { keepBest, loadTrail, storeTrail } from "../save/trailSave";
 import { lifeVest } from "../actors/critterShapes";
-import { liftAt, seat, standAt, withRelief } from "../look/relief";
+import { liftAt, standAt, withRelief } from "../look/relief";
 import { loadField } from "../save/fieldSave";
 import { zoneSeen } from "../save/storage";
-import { measure } from "../render/thrift";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { pickMenuScene } from "../render/menuScene";
 import { plantFeet } from "../actors/footing";
 import { playOf } from "../furniture/playables";
@@ -146,6 +138,9 @@ import { HomeKeeper } from "./homeKeeper";
 import { Waves } from "./waves";
 import { Firefight } from "./firefight";
 import { DebugTools } from "./debugTools"; import { PayPhone } from "./payphone";
+import { Scenery } from "./scenery";
+import { ActivityInput } from "./activityInput";
+import { Welcome } from "./welcome";
 import { WorldBuilder } from "./worldBuilder";
 import { RoomBuilder } from "./roomBuilder";
 import { Terrain } from "./terrain";
@@ -749,92 +744,10 @@ export class GameEngine {
     if (book.done) { this.shops.pay("rosa", 10); this.burstConfetti(this.player.x, 1, this.player.z, 60); }
   }
   readonly world = new WorldBuilder(this);
+  readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
   get swaps() { return !this.demo && !this.tutorial && !this.scenarioId; }
-
-  /** Todo lo añadido desde `from` es un mismo elemento: si tapa, se transparenta entero. */
-  markElement(from: number, tree = false, kind?: string) {
-    const id = `${from}`;
-    for (const part of this.levelGroup.children.slice(from)) part.traverse((o) => { if (o instanceof THREE.Mesh) { o.userData.element = id; o.userData.tree = tree; o.userData.kind = kind; } });
-  }
-
-  /** En la ladera, a qué altura se asienta cada pieza: toda ella a la misma. */
-  seatPieces(): ((mesh: THREE.Mesh) => number | null) | null {
-    const { relief } = this.level;
-    if (!relief) return null;
-    const boxes = new Map<string, THREE.Box3>(), seats = new Map<string, number | null>();
-    const boxOf = (mesh: THREE.Mesh) => { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); return mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld); };
-    this.levelGroup.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || o.userData.dynamic || o.userData.element === undefined) return;
-      const box = boxes.get(o.userData.element);
-      if (box) box.union(boxOf(o)); else boxes.set(o.userData.element, boxOf(o));
-    });
-    return (mesh) => {
-      const { element, kind, paint } = mesh.userData;
-      if (paint !== undefined || element !== undefined && !kind) return null;
-      if (element === undefined) return seat(relief, boxOf(mesh));
-      if (!seats.has(element)) seats.set(element, seat(relief, boxes.get(element)!, kind));
-      return seats.get(element)!;
-    };
-  }
-
-  /**
-   * Las matas repetidas no se funden: se dibujan como copias de su molde, por
-   * parcelas. Eran cuatro de cada diez puntos del Forestal. Las más altas que
-   * quien juega siguen el camino de siempre, para poder transparentarse.
-   */
-  plantStamps(solid: THREE.Mesh[]) {
-    const TILE = 26, FEW = 1100, beds = new Map<string, THREE.Mesh[]>(), rest: THREE.Mesh[] = [], box = new THREE.Box3();
-    for (const mesh of solid) {
-      const { stamp, paint } = mesh.userData;
-      if (stamp && paint === undefined) {
-        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-        const e = mesh.matrixWorld.elements, key = `${mesh.geometry.id}:${Math.floor(e[12] / TILE)},${Math.floor(e[14] / TILE)}`;
-        if (box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld).max.y < 1.05) { const bed = beds.get(key); if (bed) bed.push(mesh); else beds.set(key, [mesh]); continue; }
-      }
-      rest.push(mesh);
-    }
-    // Un puñado de matas no compensa una orden de dibujo propia: se funde con su parcela.
-    for (const [key, bed] of beds) if (bed.length * bed[0].geometry.attributes.position.count < FEW) { rest.push(...bed); beds.delete(key); }
-    if (!beds.size) { solid.length = 0; for (const mesh of rest) solid.push(mesh); return; }
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-    material.defines = { ROOTED: "" };
-    this.levelDisposables.push(material);
-    // En la ladera, la sombra también sube con la mata entera.
-    const shade = this.level.relief && !this.mobile ? new THREE.MeshDepthMaterial() : null;
-    if (shade) { shade.defines = { ROOTED: "" }; this.levelDisposables.push(shade); }
-    for (const bed of beds.values()) {
-      const copies = new THREE.InstancedMesh(bed[0].geometry, material, bed.length);
-      bed.forEach((mesh, i) => copies.setMatrixAt(i, mesh.matrixWorld));
-      copies.computeBoundingSphere();
-      if (shade) copies.customDepthMaterial = shade;
-      copies.castShadow = copies.receiveShadow = !this.mobile;
-      this.levelGroup.add(copies);
-      this.distant.push({ mesh: copies, reach: 40 });
-      this.levelDisposables.push(copies);
-    }
-    solid.length = 0;
-    for (const mesh of rest) solid.push(mesh);
-  }
-
-  /** Bake every static office mesh into one vertex-coloured batch. */
-  /** Bosque cerrado y con bruma: a sesenta metros ya no se ve nada. */
-  get deepWoods() { return this.scenarioId === "reserva"; }
-  /** Parcelas y matas del mapa, con la distancia a la que dejan de verse: lo que la bruma tapa no se dibuja. */
-  distant: Array<{ mesh: THREE.Mesh; reach: number }> = [];
-  private distantAt = 0;
-  cullDistant(eye: THREE.Camera) {
-    const now = performance.now(), wide = this.camera3d.chasing;
-    if (now - this.distantAt < 160) return;
-    this.distantAt = now;
-    const fog = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity;
-    for (const { mesh, reach } of this.distant) {
-      const ball = (mesh as THREE.InstancedMesh).boundingSphere ?? mesh.geometry.boundingSphere;
-      // Desde arriba ya decide el encuadre; los cortes son solo para las vistas a ras de suelo.
-      mesh.visible = !wide || !ball || Math.hypot(ball.center.x - eye.position.x, ball.center.z - eye.position.z) - ball.radius < Math.min(reach, fog);
-    }
-  }
 
   pickInitialSpawns(count: number): SpawnPoint[] {
     const byId = new Map(this.level.spawns.map((s) => [s.furnitureId, s]));
@@ -867,37 +780,6 @@ export class GameEngine {
 
   debrisMaterial: THREE.MeshLambertMaterial | null = null;
 
-  /** Bake a group of primitive meshes into ONE vertex-coloured mesh. */
-  private bakeGroup(group: THREE.Group): THREE.Mesh | null {
-    group.updateMatrixWorld(true);
-    const parts: THREE.BufferGeometry[] = [];
-    group.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      const material = object.material as THREE.MeshLambertMaterial;
-      const geometry = copyGeometry(object.geometry);
-      geometry.applyMatrix4(object.matrix.clone().premultiply(new THREE.Matrix4()));
-      geometry.deleteAttribute("uv");
-      const count = geometry.attributes.position.count;
-      const colors = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        colors[i * 3] = material.color.r;
-        colors[i * 3 + 1] = material.color.g;
-        colors[i * 3 + 2] = material.color.b;
-      }
-      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      parts.push(geometry);
-    });
-    const merged = parts.length ? mergeGeometries(parts, false) : null;
-    parts.forEach((part) => part.dispose());
-    if (!merged) return null;
-    measure(merged);
-    this.debrisMaterial ??= new THREE.MeshLambertMaterial({ vertexColors: true });
-    const mesh = new THREE.Mesh(merged, this.debrisMaterial);
-    mesh.castShadow = !this.mobile;
-    mesh.receiveShadow = !this.mobile;
-    return mesh;
-  }
-
   spawnDebris() {
     for (const def of this.level.debris) {
       const scratch = new THREE.Group();
@@ -926,7 +808,7 @@ export class GameEngine {
       plank.rotation.y = rand() * Math.PI;
       const group = new THREE.Group();
       group.position.set(def.x, 0, def.z);
-      const baked = this.bakeGroup(scratch);
+      const baked = this.scenery.bakeGroup(scratch);
       if (baked) group.add(baked);
       this.levelGroup.add(group);
       this.debris.push({ id: def.id, x: def.x, z: def.z, w: def.w, d: def.d, progress: 0, cleared: false, group, thud: 0 });
@@ -1323,40 +1205,8 @@ export class GameEngine {
     else { this.runFade(true); audio.sfx("clear"); }
     if (scene) { this.shows.closeEnding(); this.camera3d.updateCamera(0, true); this.report.emitHud(); return; }
     this.camera3d.updateCamera(0, true);
-    if (this.scenarioId && !zoneSeen(this.scenarioId)) this.startIntro();
+    if (this.scenarioId && !zoneSeen(this.scenarioId)) this.welcome.start();
     this.report.emitHud();
-  }
-
-  /** Presentación de la zona: quién habla, por qué paso va y de dónde vino. */
-  intro: { npc: GameNpc; step: number; from: { x: number; z: number } } | null = null;
-  get introDef() { return this.scenarioId ? ZONE_INTROS[this.scenarioId] : undefined; }
-  /** En el bosque presenta Nickolai (o Momo, si el jugador es Nickolai). */
-  private introHost(): GameNpc | undefined { return this.fox?.npc ?? this.npcs.find((n) => n.name === this.introDef?.host); }
-  startIntro() {
-    const npc = this.introHost();
-    if (!npc || !this.introDef || !this.scenarioId) return;
-    this.triumph.discover(this.scenarioId);
-    this.intro = { npc, step: 0, from: { x: npc.x, z: npc.z } };
-    const at = this.nav?.nearestFree(this.player.x + 1.2, this.player.z + 0.5);
-    if (at) { npc.x = at.x; npc.z = at.z; }
-    npc.vx = npc.vz = 0;
-    npc.path = [];
-    this.sayIntro();
-  }
-  sayIntro() {
-    const { intro, introDef } = this;
-    if (!intro || !introDef) return;
-    const last = intro.step >= introDef.steps.length - 1;
-    this.talk.openScenarioDialogue(intro.npc, intro.npc.name, introDef.steps[intro.step], last ? [{ id: "close", label: "¡Vamos allá!" }] : [{ id: "intro:next", label: "Sigue" }, { id: "close", label: "Ya me lo sé" }]);
-  }
-  /** Quien vino de su puesto a saludar, vuelve a él. */
-  endIntro() {
-    const { intro } = this;
-    this.intro = null;
-    if (!intro || this.helperOf(intro.npc) || Math.hypot(intro.from.x - intro.npc.x, intro.from.z - intro.npc.z) < 3) return;
-    this.runFade();
-    intro.npc.x = intro.from.x;
-    intro.npc.z = intro.from.z;
   }
 
   /** Inicia un escenario de supervivencia (no se guarda la partida). */
@@ -1628,7 +1478,7 @@ export class GameEngine {
     const running = this.phase === "playing" && !this.paused && !this.veil.busy && !this.veil.waiting;
     standAt(this.player.x, this.player.z);
     this.tunes.update(now); this.pocketPet.update(dt, running);
-    this.gyro?.step(dt, running && !this.talk.inDialogue && this.gyroLook);
+    this.play.stepGyro(dt, running && !this.talk.inDialogue && this.play.gyroLook);
     if (this.arcade) {
       if (running) this.games.updateArcade(dt);
       this.arcade.resize(this.viewW / this.viewH);
@@ -1897,89 +1747,6 @@ export class GameEngine {
       this.camera3d.updateCamera(0, true);
       this.report.emitHud();
     }
-  }
-
-  activityPress(down: boolean) {
-    if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.letGo(); } return; }
-    if (!this.paused && !this.talk.inDialogue) this.camp?.press(down);
-  }
-
-  /** Botones que se mantienen: el principal y el de saltar. */
-  activityHold(id: string, down: boolean) {
-    if (id !== "jump") { this.activityAction(down); return; }
-    if (this.arcade && (!this.paused || !down)) this.arcade.input.jump = down;
-  }
-
-  /** Dónde está el dedo o el ratón, para los juegos que se tocan de verdad. */
-  activityPoint(x: number, y: number) {
-    if (this.arcade && !this.paused) this.arcade.input.at = { x, y };
-  }
-
-  /** Arrastre en píxeles. */
-  activityLook(dx: number, dy: number) {
-    if (this.arcade) { if (!this.paused) { this.arcade.input.drag.x += dx / this.viewH; this.arcade.input.drag.y += dy / this.viewH; } return; }
-    if (!this.paused) this.camp?.look(dx / this.viewH, dy / this.viewH);
-  }
-
-  private gyro: Gyro | null = null;
-  /** Mover la vista con el teléfono cuando se mira en primera persona. */
-  setGyro(on: boolean) {
-    this.gyroOn = on;
-    this.syncMotion();
-  }
-  gyroOn = false;
-  lean: Lean | null = null;
-  /** Escucha el sensor solo si algo lo usa: el ajuste general o el de algún minijuego. */
-  syncMotion() {
-    const id = this.arcade?.id;
-    const tilting = !!id && GAME_CONTROLS[id].group === "move" && modeOf(id, bindings.games, false) === "tilt";
-    if (tilting !== !!this.lean) { this.lean?.dispose(); this.lean = tilting ? new Lean() : null; }
-    const wanted = this.gyroOn || needsMotion(bindings.games);
-    if (wanted === !!this.gyro) return;
-    this.gyro?.dispose();
-    this.gyro = wanted ? new Gyro((yaw, pitch) => {
-      if (this.arcade) {
-        const gain = GAZED[this.arcade.id];
-        if (gain) { this.arcade.input.drag.x += yaw / gain[0]; this.arcade.input.drag.y -= pitch / gain[1]; }
-      }
-      else if (this.camera3d.chasing) this.viewCam.look(yaw, -pitch);
-      else this.camp?.turnGaze(yaw, pitch);
-    }) : null;
-  }
-  get gyroLook() {
-    if (!this.gyro) return false;
-    const by = (id: PlayId) => modeOf(id, bindings.games, this.gyroOn) === "gyro";
-    if (this.arcade) return !!GAZED[this.arcade.id] && by(this.arcade.id);
-    if (this.camp?.gazing) return by(this.camp.gazeId);
-    return this.camera3d.chasing && this.gyroOn;
-  }
-
-  /** Botón principal en pantalla: se puede tocar o mantener. */
-  activityAction(down = true) {
-    if (this.arcade) { if (!this.paused || !down) this.arcade.mainButton(down); return; }
-    if (this.paused && down) return;
-    this.camp?.press(down);
-    if (down) this.camp?.tapAction();
-  }
-
-  activityChoose(id: string) { if (this.arcade && !this.paused) { this.arcade.choose(id); this.report.emitHud(); } }
-
-  activityLeave() {
-    if (this.arcade) { if (!this.paused) { audio.sfx("click"); if (!this.arcade.exit()) this.games.closeArcade(); } return; }
-    if (this.paused || !this.camp?.active) return;
-    audio.sfx("click");
-    this.camp.leave();
-    this.actionCooldown = 0.45;
-    this.report.emitHud();
-  }
-
-  /** Tocar un comentario lo completa o lo quita; nunca dispara la acción. */
-  skipCaption() {
-    this.arcade?.skipCaption();
-    this.camp?.skipCaption();
-    this.office?.skipCaption();
-    this.guide?.skip();
-    this.report.emitHud();
   }
 
   private rangerTurn = 0;
@@ -2282,8 +2049,7 @@ export class GameEngine {
   readonly treats = new Treats(this);
 
   dispose() {
-    this.gyro?.dispose();
-    this.lean?.dispose();
+    this.play.dispose();
     this.pinchAbort.abort();
     this.disposed = true;
     cancelAnimationFrame(this.raf);
@@ -2293,7 +2059,7 @@ export class GameEngine {
     document.removeEventListener("visibilitychange", this.controls.onVisibility);
     window.removeEventListener("pagehide", this.controls.onPageHide);
     this.disableTilt();
-    this.setGyro(false);
+    this.play.setGyro(false);
     this.resizeObserver?.disconnect();
     this.world.clearLevel();
     this.fx.dispose();

@@ -124,7 +124,7 @@ export class GameHall extends System {
       subject,
       calm: calmDive ?? undefined,
       pocket,
-      mode: modeOf(id, bindings.games, this.g.gyroOn),
+      mode: modeOf(id, bindings.games, this.g.play.gyroOn),
       cook: this.g.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.g.coins,
       travel: (station) => { if (station !== this.g.scenarioId) this.g.course.lessonDone("metro"); this.g.trips.metroOut(station); },
@@ -142,7 +142,7 @@ export class GameHall extends System {
     });
     this.pace = calmDive ? 1 : gamePace(id, this.g.scenarioId);
     this.g.subject = subject;
-    this.g.syncMotion();
+    this.g.play.syncMotion();
     this.g.arcade.resize(this.g.viewW / this.g.viewH);
     this.g.renderer.compile(this.g.arcade.scene, this.g.arcade.camera);
     this.g.report.emitHud();
@@ -160,7 +160,7 @@ export class GameHall extends System {
       const { best } = this.g.quests.save;
       for (const [games, prize] of [[GAS_GAMES, "chispita"], [KITCHEN_GAMES, "canela"], [DATA_GAMES, "tronco"], [FOUNDRY_GAMES, "felipe"]] as const)
         if (game && games.includes(game) && games.every((id) => best[id] !== undefined && medal(id, best[id]) > 0)) this.g.callbacks.onUnlock(prize);
-      this.g.syncMotion();
+      this.g.play.syncMotion();
       this.g.actionCooldown = 0.45;
       this.g.controls.resetInput();
       this.g.report.emitHud();
@@ -212,10 +212,10 @@ export class GameHall extends System {
     // Aquí el dedo ya no arrastra nada: solo pulsa.
     input.drag.x = input.drag.y = 0;
     if (mode === "touch") { if (input.held && input.at && Math.abs(input.at.x) > 0.02) input.move.x += Math.sign(input.at.x); }
-    else if (this.g.lean) {
-      this.g.lean.step(dt);
-      input.move.x += this.g.lean.at.x;
-      if (GAME_CONTROLS[id].tall) input.move.y += this.g.lean.at.y;
+    else if (this.g.play.lean) {
+      this.g.play.lean.step(dt);
+      input.move.x += this.g.play.lean.at.x;
+      if (GAME_CONTROLS[id].tall) input.move.y += this.g.play.lean.at.y;
     }
     input.move.x = clamp(input.move.x, -1, 1);
     input.move.y = clamp(input.move.y, -1, 1);

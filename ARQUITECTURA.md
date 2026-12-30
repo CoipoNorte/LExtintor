@@ -76,6 +76,9 @@ export class Course extends System {
 | `firefight` | `firefight.ts` | El fuego: nace, se propaga, quema y se apaga. |
 | `debug` | `debugTools.ts` | Atajos para probar. No se usan al jugar. |
 | `world` | `worldBuilder.ts` | Monta y desmonta el nivel, sus letreros y estaciones. |
+| `scenery` | `scenery.ts` | Lo fijo del mapa: matas, asiento en la ladera y recorte a lo lejos. |
+| `play` | `activityInput.ts` | Dedo, ratón y sensor hacia el minijuego o rato libre abierto. |
+| `welcome` | `welcome.ts` | La bienvenida de cada zona la primera vez. |
 | `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |
 | `terrain` | `terrain.ts` | Exteriores: suelo, costa, río y vida silvestre. |
 | `marks` | `screenMarks.ts` | Lo que se pinta sobre la escena: flechas, avisos y globos. |

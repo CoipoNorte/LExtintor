@@ -33,6 +33,12 @@ export const LAND_LINES: Record<string, string[]> = {
   Romero: ["Tres vueltas a la derecha, una a la izquierda y una mirada seria. Así no se pega.", "Esta olla la usó un regimiento. Luego la usamos nosotros y se nos quedó pequeña.", "¿La hoja de laurel? No, ese es mi primo."],
   Laurel: ["Pico cebolla desde las ocho. No estoy triste. Estoy profesional.", "La sopa sabe mejor al día siguiente. El problema es que nunca llega.", "Si oyes un golpe, es Pimienta emplatando con entusiasmo."],
   Pimienta: ["Le he puesto un poquito de picante. Un poquito de los míos.", "¡Ochenta raciones! ¡Y sin repetir cuchara! Bueno, una.", "Un día abriré un sitio con mantel. Solo con mantel. Y si acaso, comida."],
+  "Tía Pehuenia": [
+    "Ponte derecho. No vale ponerse en puntas. Todos lo intentan, hasta Nickolai.",
+    "La roja es de Rayo: tres dedos este año. La amarilla es de Lila. La azul… la azul está bien ahí.",
+    "Se fue de la zona cuando se acabó el agua en su pueblo. Dijo que volvía a medirse. Ya debe estar más alto que el poste.",
+    "Le saco punta al lápiz los domingos. Un lápiz sin punta no espera a nadie.",
+  ],
   Terrón: [
     "La zanahoria se arranca de un gesto. Si dudas, dudas tú: ella no.",
     "¿Ves los topos con sombrero? Yo tampoco los veía el primer año. Ahora les guardo sitio.",

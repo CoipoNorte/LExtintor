@@ -37,11 +37,11 @@ export function useDevice(engineRef: RefObject<GameEngine | null>, games: Contro
   // Se recuerda lo elegido la última vez.
   useEffect(() => {
     if (!loadGyro()) return;
-    return resumeMotion(() => { engineRef.current?.setGyro(true); setGyroOn(true); });
+    return resumeMotion(() => { engineRef.current?.play.setGyro(true); setGyroOn(true); });
   }, []);
   useEffect(() => {
     // Hay navegadores que olvidan el permiso del sensor en cada visita.
-    if (needsMotion(games)) return resumeMotion(() => engineRef.current?.syncMotion());
+    if (needsMotion(games)) return resumeMotion(() => engineRef.current?.play.syncMotion());
   }, []);
   useEffect(() => {
     if (!loadTilt()) return;
@@ -84,7 +84,7 @@ export function useDevice(engineRef: RefObject<GameEngine | null>, games: Contro
       addToast("Permiso denegado. Puedes seguir arrastrando para mirar.", "fire");
       return;
     }
-    engine.setGyro(!gyroOn);
+    engine.play.setGyro(!gyroOn);
     setGyroOn(!gyroOn);
     saveGyro(!gyroOn);
     addToast(gyroOn ? "Giroscopio desactivado." : "Giroscopio activado: en primera persona, mueve el teléfono para mirar.", gyroOn ? "info" : "good");

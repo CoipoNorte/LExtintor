@@ -1,4 +1,5 @@
 import { nearestLine } from "./lineDistance";
+import { vibeNamed } from "../sites/vibe";
 import { crowdGrid } from "./geometry";
 import type { Rect } from "./geometry";
 import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./levelTypes";
@@ -103,12 +104,15 @@ export const STALL = { x: 31.6, z: 38.6 };
 export const KID_TARGETS = [{ x: 7.4, z: 27.6 }, { x: 11.6, z: 27.6 }];
 export const KID_RANGE = 4.7;
 
+/** Donde se mide a los campistas, camino del viñedo: lo cuida Tía Pehuenia. */
+export const TALL_POST = { x: 2.6, z: -30.2 };
 export interface LandFolk { name: string; job: string; x: number; z: number; radius?: number; scale?: number }
 export const LAND_SPOTS: LandFolk[] = [
   { name: "Parra", job: "Viñatera", x: -6.4, z: -34.6, radius: 0.4 },
   { name: "Cazuela", job: "Cocinera jefa", x: -9.2, z: 33, radius: 0.35 },
   { name: "Terrón", job: "Hortelano", x: 33.4, z: 33.2, radius: 0.5 },
   { name: "Membrillo", job: "Cuida los frutales", x: 41.6, z: -8, radius: 0.6 },
+  { name: "Tía Pehuenia", job: "Mide a los campistas", x: TALL_POST.x - 1.7, z: TALL_POST.z + 0.5, radius: 0.2 },
   // Peques campistas: dos tiran con arco, dos comen y dos no paran quietos.
   { name: "Pecas", job: "Futura arquera", x: 7.4, z: 27.6 + KID_RANGE, radius: 0, scale: 0.6 },
   { name: "Botón", job: "Arquero de oído", x: 11.6, z: 27.6 + KID_RANGE, radius: 0, scale: 0.58 },
@@ -193,6 +197,7 @@ export function plantLands(level: LevelDef, rng: () => number) {
   for (const row of VINE_ROWS) add("vine", row.x, row.z, 11, 0.6, 1.25);
   for (let x = 4; x <= 15; x += 2.4) for (const z of [-41.4, -39, -36.4, -33.6]) solids.push({ x, z, r: 1.7 });
   add("cask", -4.6, -38.6, 0.9, 0.9, 1, { variant: 1 }, 1.4);
+  const post = vibeNamed("Poste de las estaturas", "forest"); add("vibe", TALL_POST.x, TALL_POST.z, post.w, post.d, post.h, { variant: post.index }, 2);
   add("blanket", -16.6, -30.4, 2.2, 1.9, 0.1, { variant: 2 }, 2.4); openView(-16.6, -30.4);
 
   add("lodge", FOX_DEN.x, FOX_DEN.z, FOX_DEN.w, FOX_DEN.d, 2.3, { id: "land-foxden", variant: 2 }, 4);

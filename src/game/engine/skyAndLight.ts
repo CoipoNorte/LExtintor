@@ -60,7 +60,7 @@ export class SkyAndLight extends System {
     this.g.hemiLight.groundColor.copy(light.soil);
     const feel = this.g.underSky && this.g.skyFx ? this.g.skyFx.feel : null, cloud = Math.max(this.g.gloom, feel?.cloud ?? 0), flash = this.g.skyFx && feel ? this.g.skyFx.flash : 0;
     if (feel) { const grey = this.moodTint.set(0xb9c4cc); light.sun.lerp(grey, cloud * 0.55); for (const c of [light.top, light.low]) c.lerp(grey, Math.min(0.8, cloud * 0.55 + feel.mist * 0.35) * (0.25 + lit * 0.75)); }
-    if (this.g.scene.fog instanceof THREE.Fog && this.g.skyFree) { const m = feel?.mist ?? 0; const deep = this.g.deepWoods; this.g.scene.fog.near = (deep ? 18 : 30) - m * (deep ? 8 : 16); this.g.scene.fog.far = deep ? 66 - m * 22 : (this.g.night ? 85 : 110) - m * 58; }
+    if (this.g.scene.fog instanceof THREE.Fog && this.g.skyFree) { const m = feel?.mist ?? 0; const deep = this.g.scenery.deepWoods; this.g.scene.fog.near = (deep ? 18 : 30) - m * (deep ? 8 : 16); this.g.scene.fog.far = deep ? 66 - m * 22 : (this.g.night ? 85 : 110) - m * 58; }
     this.g.hemiLight.intensity = light.hemi * (1 - cloud * 0.28) + flash * 1.6;
     this.g.ambientLight.color.copy(light.amb);
     if (indoors && night) this.g.ambientLight.color.set(0xffc98a);
@@ -164,7 +164,7 @@ export class SkyAndLight extends System {
     const lab = this.g.tutorial;
     const sky = new THREE.Color(lab ? 0x17202a : this.g.sky ? (this.g.sky.night ? 0x18233c : 0x9db892) : this.g.night ? 0x1c2747 : 0xaedcec);
     this.g.scene.background = sky;
-    this.g.scene.fog = new THREE.Fog(sky, this.g.deepWoods ? 18 : 30, this.g.deepWoods ? 66 : this.g.night ? 85 : 110);
+    this.g.scene.fog = new THREE.Fog(sky, this.g.scenery.deepWoods ? 18 : 30, this.g.scenery.deepWoods ? 66 : this.g.night ? 85 : 110);
     if (!lab && !this.g.sky) {
       const { top, low } = this.g.skyFree ? this.g.day.light : daylightAt(this.g.night ? 23 : 13);
       this.g.skyPaint ??= new SkyGradient();

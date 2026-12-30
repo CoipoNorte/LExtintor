@@ -367,7 +367,7 @@ export class WorldBuilder extends System {
       const from = g.children.length;
       if (wall.edge) {
         for (const [i, r] of hedgeRuns(wall, gaps).entries()) { b.soft(g, r.x, 0.24, r.z, r.w, 0.52, r.d, i % 2 ? "#5f8f4a" : "#6a9a52", 0.16); if (i % 3 === 0) b.sphere(g, r.x, 0.5, r.z, 0.2, "#7fae5e", 0.8); }
-        this.g.markElement(from);
+        this.g.scenery.markElement(from);
         continue;
       }
       b.box(g, wall.x, tall / 2, wall.z, wall.w, tall, wall.d, level.palette.wall);
@@ -380,7 +380,7 @@ export class WorldBuilder extends System {
         g.add(sheet);
         hangPaper(b, sheet, level.paper.motif, level.paper.ink, side ? wall.d : wall.w, tall);
       }
-      this.g.markElement(from);
+      this.g.scenery.markElement(from);
     }
     // Donde hay araucarias, cada gigante va suelto: así se le abre la copa al pasar por detrás.
     const giants = !!wild || !!level.outside && level.furniture.some((f) => f.kind === "araucaria");
@@ -391,7 +391,7 @@ export class WorldBuilder extends System {
       dressPiece(g, item.kind, from);
       // Lo que se extiende en el suelo va por encima de la última losa del camino.
       if (scenario && !cabin && FLAT_KINDS.has(item.kind)) for (let i = from; i < g.children.length; i++) g.children[i].position.y += FLAT_LIFT;
-      this.g.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree", item.kind);
+      this.g.scenery.markElement(from, item.kind === "tree" || item.kind === "pine" || item.kind === "fruittree", item.kind);
     }
     const plot = scenario && place === "camp" ? level.furniture.find((f) => f.id === "forest-home") : undefined;
     if (plot) { this.g.homes.house = new HomeHouse(b, plot, home.fixed); g.add(this.g.homes.house.group); }
@@ -789,12 +789,12 @@ export class WorldBuilder extends System {
     }
   }
   private mergeStaticLevel() {
-    this.g.distant = [];
+    this.g.scenery.distant = [];
     this.g.levelGroup.updateMatrixWorld(true);
     const solid: THREE.Mesh[] = [];
     const originals: THREE.Mesh[] = [];
     const translucent = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    const seats = this.g.seatPieces();
+    const seats = this.g.scenery.seatPieces();
     this.g.levelGroup.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.dynamic) return;
       const material = object.material as THREE.Material;
@@ -823,7 +823,7 @@ export class WorldBuilder extends System {
       if (list) list.push(mesh); else elements.set(mesh.userData.element, [mesh]);
     }
     for (const list of elements.values()) settleFaces(list);
-    this.g.plantStamps(solid);
+    this.g.scenery.plantStamps(solid);
     // Un mapa grande va por parcelas: la cámara solo dibuja las que ve.
     const plots = new Map<string, THREE.Mesh[]>();
     const tile = this.g.level.brooks || this.g.level.outside ? 17 : 0;
@@ -861,7 +861,7 @@ export class WorldBuilder extends System {
       mesh.receiveShadow = !this.g.mobile;
       this.g.levelGroup.add(mesh);
       this.g.levelDisposables.push(merged);
-      if (tile && key !== "") this.g.distant.push({ mesh, reach: Infinity });
+      if (tile && key !== "") this.g.scenery.distant.push({ mesh, reach: Infinity });
       let at = 0;
       for (let i = 0; i < list.length;) {
         const { element, tree } = list[i].userData;

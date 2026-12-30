@@ -38,9 +38,9 @@ export class InputControls extends System {
       const { mate } = this.g.arcade;
       if (mate && !this.g.arcade.over && (key === "Enter" || MATE_USE.includes(key))) { event.preventDefault(); if (key === "Enter") mate.pressed = true; else mate.use = true; return; }
       const own = this.g.arcade.over ? undefined : this.g.arcade.keys[key];
-      if (own) this.g.activityChoose(own);
-      else if (key === bindings.switchExtinguisher || key === "Backspace") this.g.activityLeave();
-      else if (key === SWAP_KEY || key === "ShiftLeft") this.g.activityChoose("scope");
+      if (own) this.g.play.choose(own);
+      else if (key === bindings.switchExtinguisher || key === "Backspace") this.g.play.leave();
+      else if (key === SWAP_KEY || key === "ShiftLeft") this.g.play.choose("scope");
       else if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(key)) {
         event.preventDefault();
         if (this.g.arcade.over) this.g.arcade.tap(); else this.g.arcade.press(true);
@@ -50,7 +50,7 @@ export class InputControls extends System {
     if (this.g.camp?.active) {
       this.g.pressedKeys.add(key);
       if (event.repeat) return;
-      if (key === bindings.switchExtinguisher || key === "Backspace") this.g.activityLeave();
+      if (key === bindings.switchExtinguisher || key === "Backspace") this.g.play.leave();
       else if ([bindings.interact, bindings.spray, "Enter", "Space"].includes(key)) {
         event.preventDefault();
         this.g.camp.press(true);
@@ -153,15 +153,15 @@ export class InputControls extends System {
     if (this.g.arcade) {
       // Un ratón quieto no le disputa el control al mando.
       if (move.x || move.y || look.x || look.y || grip) this.g.arcade.input.at = null;
-      if (hit("b")) return this.g.activityLeave();
-      if (hit("rb") || hit("lt")) this.g.activityChoose("scope");
-      for (const key of ["y", "lb"] as const) { const own = this.g.arcade.padKeys[key]; if (own && hit(key)) this.g.activityChoose(own); }
+      if (hit("b")) return this.g.play.leave();
+      if (hit("rb") || hit("lt")) this.g.play.choose("scope");
+      for (const key of ["y", "lb"] as const) { const own = this.g.arcade.padKeys[key]; if (own && hit(key)) this.g.play.choose(own); }
       if (grip && !gripped && this.g.arcade.over) this.g.arcade.tap();
       else if (grip !== gripped) this.g.arcade.press(grip);
       return;
     }
     if (this.g.camp?.active) {
-      if (hit("b")) return this.g.activityLeave();
+      if (hit("b")) return this.g.play.leave();
       if (grip !== gripped) this.g.camp.press(grip);
       if (grip && !gripped) this.g.camp.tapAction();
       return;
