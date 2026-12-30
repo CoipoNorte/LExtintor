@@ -146,7 +146,7 @@ import { Shops } from "./shops";
 import { HomeKeeper } from "./homeKeeper";
 import { Waves } from "./waves";
 import { Firefight } from "./firefight";
-import { DebugTools } from "./debugTools";
+import { DebugTools } from "./debugTools"; import { PayPhone } from "./payphone";
 import { WorldBuilder } from "./worldBuilder";
 import { RoomBuilder } from "./roomBuilder";
 import { Terrain } from "./terrain";
@@ -262,7 +262,7 @@ export class GameEngine {
   get weather(): Weather { return this.skyForced ?? this.climate.weather(this.scenarioId ?? "centro"); }
   /** Cuánto corre el fuego ahora: bajo techo el clima no cuenta. */
   get fireWeather() { return this.scenarioId && this.underSky ? this.weather.fire : 1; }
-  readonly debug = new DebugTools(this);
+  readonly debug = new DebugTools(this); readonly phone = new PayPhone(this);
   lastWeather: WeatherId | null = null;
   hemiLight!: THREE.HemisphereLight;
   ambientLight!: THREE.AmbientLight;
@@ -1521,14 +1521,14 @@ export class GameEngine {
   /** Cambia de personaje jugable, conservando extintor y postura. */
   setHero(id: HeroId) {
     if (id === this.heroId) return;
-    this.heroId = id;
+    this.heroId = id; this.debug.disguise = null;
     this.redress();
   }
   /** Vuelve a montar a quien se juega: otro personaje u otra ropa. */
   redress() {
     const id = this.heroId;
     const { position, rotation } = this.rig.root;
-    const next = createHero(this.mobile, id);
+    const next = createHero(this.mobile, id, undefined, this.debug.disguise);
     next.root.position.copy(position);
     next.root.rotation.copy(rotation);
     next.setExtinguisher(this.extinguisherType);

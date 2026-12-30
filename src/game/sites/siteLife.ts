@@ -61,6 +61,8 @@ export interface SiteHost {
   /** Falso si no queda sitio: entonces no pasa nada más. */
   lounge?: (pose: LoungePose, at: { kind: string; x: number; z: number; w: number; d: number; rot: number }) => boolean;
   sound: (name: "pickup" | "clear" | "thud" | "splash" | "spread") => void;
+  /** Descolgar un teléfono público. */
+  call?: () => void;
   /** A qué paso avanza el peligro propio del mapa: 1, o menos con su mejora. */
   flow?: () => number;
   /** Pruebas contra Nube Oscura: las que ya se tienen y cómo guardar otra. */
@@ -246,6 +248,7 @@ export class SiteLife {
       const served = COUNTERS.has(f.kind) ? this.host.attend?.(f) : null;
       if (served) { out.push({ id: `use-${f.id}`, ...served, x: f.x, z: f.z }); continue; }
       if (!use) continue;
+      if (vibe?.call && this.host.call) { out.push({ id: `use-${f.id}`, label: "Llamar: 1 moneda", name: "Teléfono", x: f.x, z: f.z, run: this.host.call }); continue; }
       const key = vibe ? `vibe-${vibe.label}` : f.kind, n = this.used.get(key) ?? 0, scene = sceneOf(vibe ? vibe.scene ?? `vibe-${vibe.zone}` : f.kind, n);
       out.push({ id: `use-${f.id}`, label: use.label, name: use.name, x: f.x, z: f.z, verb: scene?.verb, run: () => {
         if (use.pose && this.host.lounge?.(use.pose, f) === false) return;

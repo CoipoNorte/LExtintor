@@ -88,19 +88,19 @@ test("el color de Momo se conserva al recargar", async ({ page }) => {
   await expect(page.getByTestId("skin-cream")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("el inspector enseña todas las colecciones y sus animaciones", async ({ page }) => {
+test("con el modo debug, Salir pasa a ser Debug y enseña modelos y pistas", async ({ page }) => {
   await openMenu(page);
-  await button(page, /^Personaje/).click();
-  await page.getByRole("tab", { name: "Modelos" }).click();
-  for (const name of ["Protagonistas", "Próximos niveles", "Oficina", "Campamento", "Oficina y casona", "Bosque"]) {
-    await page.getByRole("group", { name: "Colecciones" }).getByRole("button", { name, exact: true }).click();
-    expect(await page.locator(".cast-select option").count(), name).toBeGreaterThan(5);
+  await expect(button(page, "Salir")).toBeVisible();
+  await button(page, "Ajustes").click();
+  await page.getByRole("switch", { name: /debug/i }).click();
+  await page.getByRole("button", { name: "Cerrar" }).last().click();
+  await button(page, "Debug").click();
+  for (const name of ["NPC", "Animales", "Muebles", "Edificios", "Escenas", "Jugables"]) {
+    await page.getByRole("group", { name: "Clases" }).getByRole("button", { name, exact: true }).click();
+    await expect(page.locator(".cast-info > b")).not.toHaveText("Nada por aquí");
   }
-  await page.getByRole("group", { name: "Colecciones" }).getByRole("button", { name: "Próximos niveles" }).click();
-  await expect(page.locator(".cast-info > b")).toHaveText("Felipe");
-  await page.getByRole("group", { name: "Animaciones" }).getByRole("button", { name: "Hablar" }).click();
-  await button(page, "Siguiente").click();
-  await expect(page.locator(".cast-info > b")).not.toHaveText("Felipe");
+  await page.getByRole("tab", { name: "Pistas" }).click();
+  await expect(page.locator(".tracks button").first()).toBeVisible();
 });
 
 test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de cero", async ({ page }) => {

@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HEROES, heroInfo, isUnlocked, type HeroId, type WhoId } from "@/game/actors/hero";
-import { ACTION_LABELS, heroModel, modelCatalog, type StageAction } from "@/game/render/modelCatalog";
+import { heroModel } from "@/game/render/modelCatalog";
 import { ModelStage } from "@/game/render/modelStage";
 import { cn } from "@/utils/cn";
 import type { HeroPortraits } from "@/hooks/useHeroPortraits";
 import { MenuHeader, Modal, Tabs } from "../ui/Menu";
 import { ArrowRightIcon, LockIcon, MomoMark, SparkIcon } from "../ui/Icons";
 
-type Step = "who" | "outfit" | "models";
+type Step = "who" | "outfit";
 const CAST: WhoId[] = [...new Set(HEROES.map((hero) => hero.who))];
 const outfitsOf = (who: WhoId) => HEROES.filter((hero) => hero.who === who);
 const wrap = (index: number, length: number) => (index + length) % length;
 
-/** Vestuario en tres pasos: quién sale, con qué ropa y un paseo por todos los modelos. */
+/** Vestuario en dos pasos: quién sale y con qué ropa. */
 export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
   value: HeroId;
   unlocked: ReadonlySet<HeroId>;
@@ -22,9 +22,6 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
 }) {
   const [step, setStep] = useState<Step>("who");
   const [shown, setShown] = useState<HeroId>(value);
-  const [groupId, setGroupId] = useState("heroes");
-  const [index, setIndex] = useState(0);
-  const [action, setAction] = useState<StageAction>("idle");
   const [broken, setBroken] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<ModelStage | null>(null);
@@ -32,15 +29,11 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
   const hero = heroInfo(shown);
   const open = isUnlocked(hero, unlocked);
   const outfits = outfitsOf(hero.who);
-  const inspecting = step === "models";
-  const catalog = useMemo(() => (inspecting ? modelCatalog() : null), [inspecting]);
-  const group = catalog?.find((item) => item.id === groupId);
-  const item = group?.items[index];
 
   useEffect(() => {
     if (!box.current) return;
     try {
-      stage.current = new ModelStage(box.current, inspecting);
+      stage.current = new ModelStage(box.current, false);
     } catch {
       setBroken(true); // sin WebGL quedan las fotos y los textos
     }
@@ -48,21 +41,12 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
       stage.current?.dispose();
       stage.current = null;
     };
-  }, [inspecting]);
+  }, []);
 
-  useEffect(() => {
-    if (inspecting) {
-      if (item) stage.current?.show(item.build);
-    } else stage.current?.show((mobile) => heroModel(shown, mobile), !open);
-  }, [inspecting, item, shown, open]);
-
-  useEffect(() => { stage.current?.setAction(action); }, [action, inspecting, item, shown]);
+  useEffect(() => { stage.current?.show((mobile) => heroModel(shown, mobile), !open); }, [shown, open]);
 
   const move = (by: number) => {
-    if (inspecting) {
-      if (group) setIndex(wrap(index + by, group.items.length));
-      setAction("idle");
-    } else if (step === "who") {
+    if (step === "who") {
       const who = CAST[wrap(CAST.indexOf(hero.who) + by, CAST.length)];
       setShown(heroInfo(value).who === who ? value : outfitsOf(who)[0].id);
     } else {
@@ -71,41 +55,30 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
       if (isUnlocked(next, unlocked)) onChange(next.id);
     }
   };
-  const pickGroup = (id: string) => {
-    setGroupId(id);
-    setIndex(0);
-    setAction("idle");
-  };
-  const name = inspecting ? item?.name : !open ? "???" : step === "who" ? hero.name : hero.outfit;
+  const name = !open ? "???" : step === "who" ? hero.name : hero.outfit;
   // En «Personaje» basta con el mapa; el cómo se cuenta en «Traje».
   const map = hero.from?.map;
-  const note = inspecting ? item?.note : open ? hero.about : step === "who" ? "Todavía no lo conoces." : hero.unlock;
-  const origin = inspecting ? null : step === "who" ? (map ? `Se consigue en: ${map}` : "Desde el principio")
+  const note = open ? hero.about : step === "who" ? "Todavía no lo conoces." : hero.unlock;
+  const origin = step === "who" ? (map ? `Se consigue en: ${map}` : "Desde el principio")
     : !hero.from ? "Tuyo desde el principio" : open ? `Desbloqueado en ${map}. ${hero.from.how}` : `Mapa: ${map}`;
-  const count = inspecting ? group?.items.length ?? 1 : step === "who" ? CAST.length : outfits.length;
-  const at = inspecting ? index : step === "who" ? CAST.indexOf(hero.who) : outfits.indexOf(hero);
+  const count = step === "who" ? CAST.length : outfits.length;
+  const at = step === "who" ? CAST.indexOf(hero.who) : outfits.indexOf(hero);
 
   return (
     <Modal label="Personajes" wide>
-      <MenuHeader icon={MomoMark} title={inspecting ? "Inspector de modelos" : "¿Quién sale hoy?"} onClose={onClose} />
-      <Tabs label="Pasos" value={step} onChange={(next) => { setStep(next); setAction("idle"); }}
-        items={[{ id: "who", label: "Personaje" }, { id: "outfit", label: "Traje" }, { id: "models", label: "Modelos" }]} />
+      <MenuHeader icon={MomoMark} title="¿Quién sale hoy?" onClose={onClose} />
+      <Tabs label="Pasos" value={step} onChange={setStep}
+        items={[{ id: "who", label: "Personaje" }, { id: "outfit", label: "Traje" }]} />
 
       <div className="cast">
         <div className="cast-view">
-          <div ref={box} className={cn("cast-stage", inspecting && "is-inspect")} style={{ ["--tone" as string]: inspecting ? "#e7c58c" : hero.color }}
+          <div ref={box} className="cast-stage" style={{ ["--tone" as string]: hero.color }}
             role="img" aria-label={name ?? "Modelo"}>
-            {broken && portraits?.[shown] && !inspecting && <img src={portraits[shown]} alt="" draggable={false} />}
+            {broken && portraits?.[shown] && <img src={portraits[shown]} alt="" draggable={false} />}
           </div>
-          {!inspecting && !open && <LockIcon className="cast-lock h-9 w-9" />}
+          {!open && <LockIcon className="cast-lock h-9 w-9" />}
           <button type="button" className="cast-arrow is-back" onClick={() => move(-1)} aria-label="Anterior"><ArrowRightIcon className="h-5 w-5" /></button>
           <button type="button" className="cast-arrow" onClick={() => move(1)} aria-label="Siguiente"><ArrowRightIcon className="h-5 w-5" /></button>
-          {inspecting && (
-            <div className="cast-zoom">
-              <button type="button" onClick={() => stage.current?.zoomBy(1.25)} aria-label="Acercar">+</button>
-              <button type="button" onClick={() => stage.current?.zoomBy(0.8)} aria-label="Alejar">−</button>
-            </div>
-          )}
           <span className="cast-count tabular">{at + 1} / {count}</span>
         </div>
 
@@ -130,25 +103,6 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
                 </button>
               ))}
             </div>
-          )}
-
-          {inspecting && catalog && (
-            <>
-              <div className="chips" role="group" aria-label="Colecciones">
-                {catalog.map((entry) => <button key={entry.id} type="button" aria-pressed={entry.id === groupId} onClick={() => pickGroup(entry.id)}>{entry.label}</button>)}
-              </div>
-              <label className="cast-select">
-                <span>Modelo</span>
-                <select value={index} onChange={(event) => { setIndex(Number(event.target.value)); setAction("idle"); }}>
-                  {group?.items.map((entry, i) => <option key={entry.id} value={i}>{entry.name}</option>)}
-                </select>
-              </label>
-              {!!item?.actions.length && (
-                <div className="chips is-actions" role="group" aria-label="Animaciones">
-                  {item.actions.map((id) => <button key={id} type="button" aria-pressed={action === id} onClick={() => setAction(id)}>{ACTION_LABELS[id]}</button>)}
-                </div>
-              )}
-            </>
           )}
         </div>
       </div>

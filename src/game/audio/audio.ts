@@ -230,10 +230,12 @@ export class AudioEngine {
   private pinned: string | null = null;
   get pinnedSong() { return this.pinned; }
   get nowPlaying(): string | null { return this.music?.playing ?? null; }
-  pinSong(key: string | null) {
+  pinSong(key: string | null) { this.pinCue(key, key ? [key] : []); }
+  /** Un programa entero mandando sobre el lugar; sin canciones, silencio. */
+  pinCue(name: string | null, songs: readonly string[]) {
     this.pinned = null;
-    if (key) this.setCue({ scene: `prueba:${key}`, theme: `prueba:${key}`, program: { songs: [key], base: "main" } });
-    this.pinned = key;
+    if (name) this.setCue({ scene: `prueba:${name}`, theme: `prueba:${name}`, program: { songs, base: "main" } });
+    this.pinned = name;
   }
 
   setCue(cue: Cue) {

@@ -24,12 +24,12 @@ const beds = (list: Array<[number, number, number, number]>): OutPiece[] => list
 const lamps = (list: Array<[number, number]>): OutPiece[] => list.map(([x, z], i) => ["streetlamp", x, z, 0.4, 0.4, 3, { variant: i % 3, rot: i % 2 ? Math.PI : 0 }]);
 
 const CITY_LIFE = [
-  ["Quiosco de diarios", -38, -10], ["Cabina telefónica", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 52.4, -11.6],
-  ["Cabina telefónica", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Reloj de la esquina", -10, 7],
+  ["Quiosco de diarios", -38, -10], ["Teléfono de monedas", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 52.4, -11.6],
+  ["Teléfono de monedas", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Reloj de la esquina", -10, 7],
   // El extremo oriente, que quedaba vacío.
-  ["Bicicletas compartidas", 61.5, -3], ["Reloj de la esquina", 64, -7.5], ["Quiosco de diarios", 60, -11], ["Cabina telefónica", 55, 8.5],
+  ["Bicicletas compartidas", 61.5, -3], ["Reloj de la esquina", 64, -7.5], ["Quiosco de diarios", 60, -11], ["Teléfono de monedas", 55, 8.5],
   // Al sur de la avenida, entre los locales y el parque.
-  ["Quiosco de diarios", -63.4, 28.4], ["Reloj de la esquina", -52.5, 29], ["Quiosco de diarios", -42, 28.5], ["Cabina telefónica", -31, 28.5], ["Bicicletas compartidas", -11.5, 20.5], ["Quiosco de diarios", 28, 28.5], ["Reloj de la esquina", 41.5, 29], ["Estatua del bombero", 52.6, 28.9], ["Cabina telefónica", 69.4, 29.2],
+  ["Quiosco de diarios", -63.4, 28.4], ["Reloj de la esquina", -52.5, 29], ["Quiosco de diarios", -42, 28.5], ["Teléfono de monedas", -31, 28.5], ["Bicicletas compartidas", -11.5, 20.5], ["Quiosco de diarios", 28, 28.5], ["Reloj de la esquina", 41.5, 29], ["Estatua del bombero", 52.6, 28.9], ["Teléfono de monedas", 69.4, 29.2],
   // La feria, donde había un bloque de departamentos: noria y carrusel al fondo, puestos por delante.
   ["Noria", 72.4, 0], ["Carrusel", 76.6, 3.4], ["Pesca de patitos", 69.4, 4.4], ["Algodón de azúcar", 72.8, 4.8], ["Boletería de la feria", 76.4, -2.4],
   ["Casa de cartón con visitas", 33, -10.5],

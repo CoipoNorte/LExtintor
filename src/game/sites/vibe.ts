@@ -1,4 +1,5 @@
 import { DUMP_VIBES } from "./dumpVibes";
+import { PHONE } from "./phoneVibe";
 import { QUIET_VIBES } from "./quietVibes";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
@@ -11,7 +12,7 @@ import { blockText } from "./downtownFurniture";
  * el terreno, un estilo para las casas del barrio y un horizonte.
  */
 type Draw = (b: Builder, g: THREE.Object3D, f: FurnitureDef, n: number) => void;
-export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Una sola en todo el mapa, y no en la orilla. */ once?: true; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string; /** Se sube uno de verdad (ride.ts). */ ride?: true }
+export interface VibePiece { zone: string; label: string; w: number; d: number; h: number; draw: Draw; /** Lo que se dice al mirarla. */ lines: readonly string[]; /** Solo en el horizonte y las orillas lejanas a la cámara. */ far?: true; /** Cuántas veces entra en cada reparto. */ often?: number; /** Una sola en todo el mapa, y no en la orilla. */ once?: true; /** Teléfono: se llama a otra persona para que tome el relevo. */ call?: true; /** Qué se hace con ella, si no es solo mirarla, y qué escena la acompaña. */ ask?: string; scene?: string; /** Se sube uno de verdad (ride.ts). */ ride?: true }
 
 const [INK, STEEL, PALE, CREAM, WOOD, GLOW] = ["#33343a", "#9aa4ab", "#e9edef", "#fff6e4", "#a8744a", "#ffe2a0"];
 const PI = Math.PI;
@@ -226,7 +227,7 @@ const LAB: Omit<VibePiece, "zone">[] = [
 const CITY: Omit<VibePiece, "zone">[] = [
   { label: "Quiosco de diarios", w: 1.7, d: 1.2, h: 2.4, often: 2, lines: ["Titular: «Ayer no se quemó nada». Agotado.", "Diarios, dulces y opiniones. Las opiniones van gratis."], draw: (b, g) => { b.soft(g, 0, 1, 0, 1.6, 2, 1, "#3f7f5f", 0.06); b.box(g, 0, 1.3, 0.52, 1.2, 0.8, 0.04, GLOW, false); b.soft(g, 0, 0.8, 0.6, 1.4, 0.08, 0.36, WOOD, 0.02); ["#e8745a", "#fffaf0", "#5fa3cf", "#f2c14e"].forEach((c, i) => b.box(g, -0.48 + i * 0.32, 0.88, 0.62, 0.24, 0.08, 0.28, c)); for (let i = 0; i < 6; i++) b.box(g, -0.7 + i * 0.28, 1.96, 0.72, 0.28, 0.06, 0.6, i % 2 ? CREAM : "#c9473a").rotation.x = 0.4; b.soft(g, 0, 2.16, 0, 1.8, 0.2, 1.2, "#2f5f48", 0.05); } },
   { label: "Reloj de la esquina", w: 0.8, d: 0.8, h: 3.3, lines: ["Va cinco minutos adelantado. Por eso aquí todos llegan justo.", "Punto de encuentro oficial de media ciudad y tres palomas."], draw: (b, g) => { b.cylinder(g, 0, 0.16, 0, 0.34, 0.32, "#2f4f48"); b.cylinder(g, 0, 1.3, 0, 0.08, 2.2, "#2f4f48"); b.soft(g, 0, 2.72, 0, 0.8, 0.8, 0.34, "#2f4f48", 0.14); b.cylinder(g, 0, 2.72, 0.17, 0.31, 0.04, "#fffaf0").rotation.x = PI / 2; b.box(g, 0, 2.82, 0.21, 0.04, 0.22, 0.02, INK, false); b.box(g, 0.08, 2.72, 0.21, 0.18, 0.04, 0.02, INK, false); b.sphere(g, 0, 3.2, 0, 0.11, "#f2c14e"); } },
-  { label: "Cabina telefónica", w: 1, d: 1, h: 2.4, lines: ["Todavía da tono. Nadie sabe a quién.", "Adentro hay una guía de 1994. Falta la página de los bomberos: la 132 se sabe de memoria."], draw: (b, g) => { b.soft(g, 0, 0.1, 0, 1, 0.2, 1, INK, 0.03); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(g, x * 0.42, 1.15, z * 0.42, 0.1, 2, 0.1, "#d9402f"); b.box(g, 0, 1.15, -0.42, 0.8, 1.9, 0.05, "#d9402f"); for (const y of [0.75, 1.3, 1.85]) { b.box(g, 0, y, 0.42, 0.8, 0.05, 0.05, "#d9402f"); b.box(g, 0.42, y, 0, 0.05, 0.05, 0.8, "#d9402f"); } b.soft(g, 0, 1.2, -0.3, 0.34, 0.5, 0.16, INK, 0.04); b.soft(g, 0, 2.26, 0, 1.04, 0.24, 1.04, "#d9402f", 0.08); b.box(g, 0, 2.26, 0.53, 0.7, 0.12, 0.02, GLOW, false); } },
+  PHONE,
   { label: "Bicicletas compartidas", w: 2.8, d: 1.7, h: 1.5, lines: ["La tercera tiene timbre de trompeta. Es la más pedida.", "Casco, luces y campana. En ese orden."], draw: (b, g) => {
     // Losa celeste, marcos gruesos y ruedas del color de cada una: de lejos se tienen que leer como bicicletas.
     b.soft(g, 0, 0.03, 0, 2.8, 0.06, 1.7, "#8fd0dc", 0.03); b.soft(g, 0, 0.3, -0.76, 2.7, 0.14, 0.12, "#fffaf0", 0.03); for (const x of [-1.2, 1.2]) b.cylinder(g, x, 0.2, -0.76, 0.06, 0.34, "#fffaf0");
@@ -308,7 +309,7 @@ const WILD: Omit<VibePiece, "zone">[] = [
   { label: "Tronco milenario", w: 1.9, d: 1.4, h: 1.2, lines: ["Mil anillos. En el 412 llovió precioso.", "Cayó solo, de viejo, y ahora alimenta a doscientos. Eso es jubilarse bien."], draw: (b, g) => { b.cylinder(g, 0, 0.58, 0, 0.56, 1.8, "#7a5638").rotation.z = PI / 2; for (const [r, c] of [[0.5, "#d8b07a"], [0.38, "#c49a64"], [0.25, "#d8b07a"], [0.12, "#a87a4e"]] as const) b.cylinder(g, 0.9 + (0.5 - r) * 0.05, 0.58, 0, r, 0.05, c).rotation.z = PI / 2; for (let i = 0; i < 5; i++) b.sphere(g, -0.7 + i * 0.3, 1.06, (i % 2 - 0.5) * 0.4, 0.2, "#6f9460", 0.5); for (let i = 0; i < 3; i++) { b.cylinder(g, -0.4 + i * 0.3, 0.2, 0.62, 0.035, 0.24, CREAM); b.sphere(g, -0.4 + i * 0.3, 0.34, 0.62, 0.1, "#c9573f", 0.6); } } },
 ];
 
-export const VIBES: readonly VibePiece[] = Object.entries({ fundidora: FOUNDRY, gasolinera: GAS, cocina: FOOD, servidores: DATA, playa: BEACH, represa: LAKE, laboratorio: LAB, centro: [...CITY, ...FAIRGROUND], reserva: WILD, basural: DUMP_VIBES })
+export const VIBES: readonly VibePiece[] = Object.entries({ fundidora: FOUNDRY, gasolinera: [...GAS, PHONE], cocina: [...FOOD, PHONE], servidores: [...DATA, PHONE], playa: BEACH, represa: LAKE, laboratorio: LAB, centro: [...CITY, ...FAIRGROUND], reserva: WILD, basural: DUMP_VIBES })
   .flatMap(([zone, list]) => [...list, ...(QUIET_VIBES[zone] ? [{ ...QUIET_VIBES[zone], once: true as const }] : [])].map((piece) => ({ ...piece, zone })));
 /** De cada cuadro del mapa, en cuántos se busca sitio: en la ciudad, que ya viene llena, se ponen a mano. */
 export const VIBE_DENSITY: Readonly<Record<string, number>> = { servidores: 0.85, fundidora: 0.8, gasolinera: 0.8, cocina: 0.8, playa: 0.75, laboratorio: 0.75, represa: 0.55, reserva: 0.3, basural: 0.7 };

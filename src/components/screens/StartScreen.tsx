@@ -5,7 +5,7 @@ import type { HeroInfo } from "@/game/actors/hero";
 import { nextStep } from "@/game/rules/journey";
 import { formatScore } from "@/game/save/storage";
 import SaveIndicator from "../hud/SaveIndicator";
-import { ArrowRightIcon, ExitIcon, FlameIcon, GearIcon, HelpIcon, MomoMark, TrophyIcon } from "../ui/Icons";
+import { ArrowRightIcon, BugIcon, ExitIcon, FlameIcon, GearIcon, HelpIcon, MomoMark, TrophyIcon } from "../ui/Icons";
 
 interface StartScreenProps {
   best: number | null;
@@ -24,6 +24,8 @@ interface StartScreenProps {
   hero: HeroInfo;
   portrait: string | undefined;
   onExit: () => void;
+  /** Con el modo debug activado, ocupa el sitio de Salir. */
+  onDebug?: () => void;
   /** Primera visita: se propone empezar por el tutorial. */
   firstTime: boolean;
   onTutorial: () => void;
@@ -32,7 +34,7 @@ interface StartScreenProps {
 
 /** Portada: el diorama vive detrás y todo lo demás cabe en una sola pantalla. */
 export default function StartScreen({
-  best, onAdventure, onArcade, onRecords, onHero, onSettings, onHelp, savedRun, saveStatus, saveError, ready, hero, portrait, onExit, firstTime, onTutorial, onDismiss,
+  best, onAdventure, onArcade, onRecords, onHero, onSettings, onHelp, savedRun, saveStatus, saveError, ready, hero, portrait, onExit, onDebug, firstTime, onTutorial, onDismiss,
 }: StartScreenProps) {
   return (
     <section className="home">
@@ -80,7 +82,7 @@ export default function StartScreen({
           <Tile icon={<TrophyIcon className="h-6 w-6" />} label="Récords" note={best != null ? formatScore(best) : undefined} onClick={onRecords} tone="#f3b04a" />
           <Tile icon={<GearIcon className="h-6 w-6" />} label="Ajustes" onClick={onSettings} tone="#9fc2b5" />
           <Tile icon={<HelpIcon className="h-6 w-6" />} label="Cómo jugar" onClick={onHelp} tone="#b9c9e6" />
-          <Tile icon={<ExitIcon className="h-6 w-6" />} label="Salir" onClick={onExit} tone="#e3d3b5" />
+          {onDebug ? <Tile icon={<BugIcon className="h-6 w-6" />} label="Debug" onClick={onDebug} tone="#d9c0e6" /> : <Tile icon={<ExitIcon className="h-6 w-6" />} label="Salir" onClick={onExit} tone="#e3d3b5" />}
         </div>
         <SaveIndicator status={saveStatus} error={saveError} />
       </div>

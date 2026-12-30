@@ -4,6 +4,7 @@ import type { ScenarioId } from "@/game/world/scenarios";
 import { found, isOpen, needs, nextStep, progress } from "@/game/rules/journey";
 import { formatScore, loadScenarioRecord } from "@/game/save/storage";
 import { MenuAction, MenuHeader, Modal } from "../ui/Menu";
+import { TravelCard } from "./TravelCard";
 import { AnvilIcon, BuildingIcon, ExtinguisherIcon, FlameIcon, FlaskIcon, MapIcon, PanIcon, PlayIcon, PumpIcon, ServerIcon, StairsIcon, TreeIcon } from "../ui/Icons";
 
 type Icon = (props: { className?: string }) => ReactNode;
@@ -27,11 +28,13 @@ const record = (id: string) => { const best = loadScenarioRecord(id)?.score; ret
 
 /** Aventura: lo descubierto se visita de un toque; lo demás dice cómo llegar. */
 export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onScenario: (id: ScenarioId) => void }) {
-  const [tip, setTip] = useState(nextStep);
+  const [tip, setTip] = useState(nextStep), [going, setGoing] = useState<ScenarioId | null>(null);
   const known = PLACES.filter((p) => found(p.id)), rest = PLACES.filter((p) => !found(p.id));
   const last = known.find((p) => p.id === lastPlace()) ?? known[0], { found: seen, total } = progress();
-  const visit = (id: ScenarioId) => () => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onClose(); onScenario(id); };
+  const visit = (id: ScenarioId) => () => setGoing(id);
+  const leave = (id: ScenarioId) => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onClose(); onScenario(id); };
   const about = (id: ScenarioId, name: string) => () => setTip(isOpen(id) ? `${name}: ya puedes ir. Toma ${["playa", "represa", "reserva", "basural"].includes(id) ? "el bus, Línea Azul," : id === "laboratorio" ? "el bus, Línea Roja," : "el Metro"} y saluda al llegar.` : `${name}: ${needs(id)}`);
+  if (going) return <TravelCard id={going} name={PLACES.find((p) => p.id === going)!.name} note={record(going)} onBack={() => setGoing(null)} onGo={() => leave(going)} />;
   return (
     <Modal label="Elegir lugar" wide>
       <MenuHeader icon={MapIcon} title="¿A dónde vamos?" subtitle={`${seen} de ${total} lugares descubiertos`} onClose={onClose} />

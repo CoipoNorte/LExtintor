@@ -344,6 +344,8 @@ export interface EngineCallbacks {
   onUnlock: (id: HeroId) => void;
   /** El terrario de la casona abre la lista de minijuegos. */
   onTerrarium?: () => void;
+  /** Se descolgó un teléfono público: elegir a quién llamar. */
+  onPhone?: () => void;
 }
 
 export type NpcState = "panic" | "walk" | "safe";

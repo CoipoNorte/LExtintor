@@ -1,3 +1,6 @@
+import * as THREE from "three";
+import type { RabbitLook } from "../actors/rabbitCast";
+import type { StageModel } from "../render/modelCatalog";
 import type { GearId } from "../rules/brigade";
 import type { ScenarioId } from "../world/scenarios";
 import { CHAPTERS, chapter, reach, rewind } from "../dialogue/story";
@@ -34,6 +37,24 @@ export class DebugTools extends System {
   debugMission() { const { squad } = this.g.missions, zone = this.g.scenarioId, now = zone && squad.mission(zone); if (!zone || !now) return; squad.accept(zone); for (let i = 0; i < now.goal; i++) squad.note(zone, now.duty, now.want ?? `prueba-${i}`); this.g.report.emitHud(); }
   debugReserve(season: ReserveSeason) { loseReserve(season === "green" ? 0 : Date.now() - (season === "regrow" ? CLOSED * 1000 + 500 : 0)); }
   debugLolaMap() { this.g.lolaMap.unlock(); this.g.report.emitHud(); }
+
+  /** Aspecto prestado: se juega con la pinta de cualquier vecino. */
+  disguise: RabbitLook | null = null;
+  debugWear(look: RabbitLook | null) { this.disguise = look; this.g.redress(); }
+  /** Modelos del inspector puestos en el mapa; se van al cambiar de lugar. */
+  private brought: StageModel[] = [];
+  debugBring(build: (mobile: boolean) => StageModel) {
+    const { player } = this.g, model = build(this.g.mobile), far = Math.max(1.4, new THREE.Box3().setFromObject(model.object).getSize(new THREE.Vector3()).x / 2 + 0.8);
+    model.object.position.set(player.x + Math.sin(player.facing) * far, 0, player.z + Math.cos(player.facing) * far);
+    model.object.userData.dynamic = true;
+    this.g.levelGroup.add(model.object); this.brought.push(model);
+  }
+  debugClearBrought() { for (const model of this.brought) { model.object.removeFromParent(); model.dispose(); } this.brought = []; }
+  drawBrought(t: number, dt: number) {
+    if (!this.brought.length) return;
+    this.brought = this.brought.filter((model) => model.object.parent === this.g.levelGroup || (model.dispose(), false));
+    for (const model of this.brought) model.update("idle", t, dt);
+  }
 
   // ===================================================================== debug
   /** Debug: salta al piso indicado (1-30). Solo en el Edificio. */

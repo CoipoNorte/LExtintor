@@ -190,7 +190,7 @@ export class Townsfolk extends System {
         this.g.saves.saveScenarioProgress();
       },
       toast: (text, kind) => this.g.callbacks.onToast(text, kind),
-      mended: () => this.g.missions.enlist("mend"),
+      mended: () => this.g.missions.enlist("mend"), call: () => this.g.phone.call(),
       sound: (name) => audio.sfx(name),
       flow: () => {
         const token = ({ gasolinera: "tapa", cocina: "gorro", servidores: "chip", fundidora: "lingote" } as const)[this.g.scenarioId as "cocina"];

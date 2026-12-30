@@ -55,7 +55,7 @@ function dressZone(plant: Planter, zone: string, out: Pick<Outskirts, "w" | "d" 
   if (!mine.length || !VIBE_DENSITY[zone]) return;
   const rng = seeded(out.seed ^ 0x5b1e), { w, d, centerZ } = out, [west, north] = [-w / 2, centerZ - d / 2];
   const deck = (far: boolean) => {
-    const all = mine.filter(({ piece }) => !!piece.far === far && !piece.once).flatMap((m) => Array.from({ length: m.piece.often ?? 1 }, () => m));
+    const all = mine.filter(({ piece }) => !!piece.far === far && !piece.once && !piece.call).flatMap((m) => Array.from({ length: m.piece.often ?? 1 }, () => m));
     let hand: typeof all = [];
     // Se baraja y se agota antes de repetir: nada sale dos veces seguidas.
     return () => { if (!hand.length) { hand = [...all]; for (let i = hand.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [hand[i], hand[k]] = [hand[k], hand[i]]; } } return hand.pop()!; };
@@ -74,6 +74,12 @@ function dressZone(plant: Planter, zone: string, out: Pick<Outskirts, "w" | "d" 
   };
   const small = deck(false), tall = deck(true), cell = 8;
   const single = mine.filter(({ piece }) => piece.once);
+  // Teléfonos: uno cerca de la entrada y otro a cada lado, siempre a mano.
+  const phone = mine.find(({ piece }) => piece.call);
+  if (phone) for (const [ax, az] of [[0, 0], [-w * 0.27, centerZ], [w * 0.27, centerZ]]) search: for (let far = ax ? 0 : 7; far < 26; far += 1.5) for (let i = 0; i < 16; i++) {
+    const x = ax + Math.sin(i * 0.3927) * far, z = az + Math.cos(i * 0.3927) * far;
+    if (plant.fits(x, z, 0.6, 0.75)) { put(phone, x, z); break search; }
+  }
   const [nx, nz] = [Math.floor(w / cell), Math.floor(d / cell)], hasTall = mine.some(({ piece }) => piece.far);
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     if (rng() > (VIBE_DENSITY[zone])) continue;

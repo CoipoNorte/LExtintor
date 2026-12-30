@@ -48,6 +48,11 @@ export function scoreBook(id: string): { title: string; bar: number; bpm: number
   const own = SONG_BRIDGES[id], bridge = own && found ? barsOf({ ...found, chords: own[0].split(" "), melody: own.slice(1) }) : [];
   return { title: folk?.title ?? found!.title, bar, bpm: folk ? folk.bpm : found!.bpm, bars: all, bridge };
 }
+/** Quién la firma y qué cuenta. Lo del folclor inventado también es de la casa. */
+export function songCard(id: string): { by: string; mood: string } {
+  const found = [...CALM_SONGS, ...TOWN_SONGS, ...NEW_TOWN_SONGS].find((s) => s.id === id) ?? songOf(id);
+  return { by: found?.by ?? "Patitas al Rescate", mood: found?.mood ?? "Folclor inventado para el juego." };
+}
 /** Una vuelta más, con adornos: las notas largas se parten y la segunda mitad trepa por el acorde. */
 export function varied(bars: readonly Bar[]): Bar[] {
   return bars.map((b, n) => n % 4 === 3 ? b : { ...b, tune: b.tune.flatMap(([at, midi, length]) => {

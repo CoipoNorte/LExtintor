@@ -65,6 +65,9 @@ export interface Program { songs: readonly string[]; /** Sin grabaciones a mano,
 const BASE: Record<Zone, Program["base"]> = { forest: "forest", gasolinera: "road", cocina: "diner", servidores: "servers", fundidora: "foundry", centro: "tonada", laboratorio: "servers", playa: "vals", represa: "quebrada", basural: "foundry", reserva: "ancient" };
 const as = (manner: Manner | Style, ...songs: string[]) => [...new Set(songs.filter(Boolean))].map((s) => `${s}~${manner}`);
 
+/** La canción que mejor cuenta un lugar, tocada como allí. La Reserva no lleva ninguna. */
+export const themeOf = (zone: Zone): string[] => as(ZONE_STYLE[zone], ZONE_THEME[zone]);
+
 /** Dónde se está, con lo justo para elegir música. */
 export interface Whereabouts {
   menu?: boolean; tutorial?: boolean; zone: Zone | null;

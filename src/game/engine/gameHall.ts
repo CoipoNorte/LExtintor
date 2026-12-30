@@ -63,7 +63,8 @@ export class GameHall extends System {
   /** Abre un minijuego con su propio escenario. */
   /** Abre un minijuego desde el terrario o el panel de pruebas, sin exigir compañía. */
   openGame(id: ArcadeId) {
-    if (this.g.demo || this.g.tutorial || this.g.arcade) return;
+    if (this.g.demo) return;
+    this.g.skipFlight();
     this.playArcade(id, id === "photo" ? Math.floor(Math.random() * BIRD_KINDS.length) : undefined, true);
   }
   /** Va a un rincón del campamento y empieza lo que allí se hace. */

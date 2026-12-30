@@ -76,6 +76,7 @@ import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/componen
 import GameHud, { type ToastItem } from "@/components/hud/GameHud";
 import TouchControls from "@/components/hud/TouchControls";
 import DebugMenu from "@/components/settings/DebugMenu";
+import DebugHub from "@/components/settings/DebugHub";
 import TerrariumMenu from "@/components/screens/TerrariumMenu";
 import {
   FloorClearOverlay,
@@ -165,6 +166,8 @@ export default function App() {
   const [hero, setHero] = useState<HeroId>(() => loadHero());
   const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
   const [heroOpen, setHeroOpen] = useState(false);
+  /** El vestuario se abrió desde un teléfono público: al colgar se sigue jugando. */
+  const [calling, setCalling] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -298,6 +301,12 @@ export default function App() {
         if (result.won) unlockHero("fox");
       },
       onUnlock: unlockHero,
+      onPhone: () => {
+        engineRef.current?.pause();
+        setScreen("paused");
+        setCalling(true);
+        setHeroOpen(true);
+      },
       onTerrarium: () => {
         engineRef.current?.pause();
         setScreen("paused");
@@ -1122,6 +1131,7 @@ export default function App() {
               hero={heroInfo(hero)}
               portrait={portraits?.[hero]}
               onExit={exitGame}
+              onDebug={debugMode ? () => setDebugOpen(true) : undefined}
               firstTime={newcomer}
               onTutorial={() => { welcome(); startTutorial(); }}
               onDismiss={welcome}
@@ -1195,39 +1205,12 @@ export default function App() {
             />
           )}
 
-          {debugOpen && (
-            <DebugMenu
-              engine={engineRef.current}
-              hud={hud}
-              xUnlocked={xUnlocked}
-              onClose={closeDebug}
-              onFloor={(floor) => {
-                if (engineRef.current?.debug.debugJumpToFloor(floor)) addToast(`DEBUG · PISO ${String(floor).padStart(2, "0")}`, "good");
-              }}
-              onTime={(seconds) => engineRef.current?.debug.debugSetTime(seconds)}
-              onExtinguisher={(type) => {
-                if (type === "X" && !xEnabled) {
-                  setXEnabled(true);
-                  engineRef.current?.setX(true, true);
-                }
-                engineRef.current?.setExtinguisher(type);
-              }}
-              onSpawnFire={(type) => engineRef.current?.debug.debugSpawnFire(type) ?? { ok: false, message: "El juego aún no está listo." }}
-              onWave={(size) => { engineRef.current?.debug.debugStartWave(size); closeDebug(); }}
-              onDuel={(id) => { engineRef.current?.debug.debugStartDuel(id); closeDebug(); }}
-              hero={hero}
-              onHero={(id) => setHero(id)}
-              allUnlocked={xUnlocked && HEROES.every((item) => isUnlocked(item, unlocked))}
-              onUnlockAll={unlockAll}
-              onTokens={() => engineRef.current?.debug.debugTokens(20)}
-              onCalm={(people) => engineRef.current?.debug.debugCalm(people)}
-              onNight={() => { engineRef.current?.debug.debugNight(); closeDebug(); }}
+          {debugOpen && screen === "menu" && <DebugHub engine={engineRef.current} onClose={closeDebug} onExit={exitGame} onGame={(id) => { startScenario("cocina"); engineRef.current?.games.openGame(id); }} />}
+          {debugOpen && screen !== "menu" && engineRef.current && (
+            <DebugMenu engine={engineRef.current} hud={hud} xUnlocked={xUnlocked} onClose={closeDebug} onToast={(text) => addToast(text, "good")}
+              onEnableX={() => { if (!xEnabled) { setXEnabled(true); engineRef.current?.setX(true, true); } }}
+              hero={hero} onHero={setHero} allUnlocked={xUnlocked && HEROES.every((item) => isUnlocked(item, unlocked))} onUnlockAll={unlockAll}
               onScenario={(id) => { closeDebug(); startScenario(id); }}
-              wings={engineRef.current?.debug.debugWings ?? []}
-              onWing={(id) => { closeDebug(); engineRef.current?.debug.debugWing(id); }}
-              onTravel={(place) => { closeDebug(); engineRef.current?.debug.debugTravel(place); }}
-              onPlay={(id) => { closeDebug(); engineRef.current?.games.openGame(id); }}
-              onVisit={(kind) => { closeDebug(); engineRef.current?.games.visitSpot(kind); }}
             />
           )}
 

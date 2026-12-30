@@ -374,10 +374,10 @@ function createCritterHero(mobile: boolean, id: HeroId, plain: RabbitLook, unifo
 /** Lo que lleva puesto quien se está construyendo ahora. */
 let dressed: Dress | null = null;
 /** Con la ropa del armario; con `null`, tal cual es (retratos del menú). */
-export function createHero(mobile: boolean, id: HeroId, dress: Dress | null = wardrobe.dress): HeroRig {
+export function createHero(mobile: boolean, id: HeroId, dress: Dress | null = wardrobe.dress, look?: RabbitLook | null): HeroRig {
   dressed = dress;
   try {
-    const rig = makeHero(mobile, id), shape = dress?.suit ? suitFlair(dress.suit) : null;
+    const rig = look ? createCritterHero(mobile, id, look) : makeHero(mobile, id), shape = !look && dress?.suit ? suitFlair(dress.suit) : null;
     if (!shape) return rig;
     const paint = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide }), flair = new THREE.Mesh(shape, paint);
     flair.castShadow = !mobile;

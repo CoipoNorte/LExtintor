@@ -22,10 +22,8 @@ Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el 
 
 ## Inspector, debug, teléfonos y tarjeta de viaje (pedido 29-12-2026, va primero)
 
-- [ ] Menú principal: con el modo debug activado, «Salir» pasa a ser «Debug». Dentro van los inspectores.
-- [ ] Inspector de modelos (rehacer el actual), por clases: personajes jugables, NPC, animales, muebles, edificios, escenas, etc.
-- [ ] Inspector de pistas: reproducirlas, con descripción de dónde salen, ordenadas por sector y situación.
-- [ ] Debug dentro de la partida, al día: elegir qué música suena en el momento, abrir cualquier minijuego desde cualquier lugar, cambiar de personaje o modelo, inspeccionarlo todo.
+Hecho en la 0.131.0: Debug en el menú (modelos por clase y lugar, pistas por sector y situación, abrir cualquier juego, portadas) y panel de la partida al día (`settings/DebugHub.tsx`, `ModelInspector.tsx`, `MusicInspector.tsx`, `render/modelCatalog.ts`, `sites/musicAtlas.ts`).
+
 - [ ] Teléfono público de monedas, estilo 2005: al usarlo se cambia de personaje sin salir de la partida. Solo en ciudad: Centro, Restaurante, Gasolinera y Centro de datos.
 - [ ] Menú Aventura: al elegir la tarjeta de un mapa, tarjeta ampliada con imágenes reales del lugar que van cambiando (como la presentación del menú), su música clásica sonando y confirmación de si se quiere ir.
 
@@ -65,6 +63,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Minijuegos
 - [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
 - [ ] Escondidas con la pandilla (0.129.0): ya se juega en el mapa, la propone la brigada de cada zona. Falta jugarla entera con los dedos y ajustar tiempo y escondites (`hide` en `rules/expeditions.ts`).
+- [ ] En vertical, la barra de medallas tapa la segunda fila de datos (se ve en el de cortar: «Pedido»).
 - [ ] La misma auditoría para los minijuegos 3D. Repasar en imágenes cada paso: nada flotante, atravesado o descolocado.
 
 ## Mundo

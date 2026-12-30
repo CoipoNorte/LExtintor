@@ -5,7 +5,7 @@ import type { StageAction, StageModel } from "./modelCatalog";
 export class ModelStage {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(27, 1, 0.1, 80);
+  private camera = new THREE.PerspectiveCamera(27, 1, 0.1, 400);
   private model: StageModel | null = null;
   private pivot = new THREE.Group();
   private action: StageAction = "idle";
@@ -64,11 +64,12 @@ export class ModelStage {
         bounds.union(new THREE.Box3().copy(object.geometry.boundingBox!).applyMatrix4(object.matrixWorld));
       }
     });
+    if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
     const size = bounds.getSize(new THREE.Vector3());
     this.size = { height: Math.max(0.5, bounds.max.y), radius: Math.max(0.35, Math.hypot(size.x, size.z) / 2) };
     this.zoom = 1;
     this.yaw = 0.42;
-    this.pitch = 0.24;
+    this.pitch = model.pitch ?? 0.24;
     this.idle = 0;
     // Sin conseguir todavía: solo la silueta.
     this.container.classList.toggle("is-locked", locked);
@@ -80,7 +81,7 @@ export class ModelStage {
   }
 
   zoomBy(factor: number) {
-    this.zoom = Math.min(2.6, Math.max(0.6, this.zoom * factor));
+    this.zoom = Math.min(6, Math.max(0.6, this.zoom * factor));
   }
 
   dispose() {
