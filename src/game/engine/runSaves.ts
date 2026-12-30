@@ -81,7 +81,7 @@ export class RunSaves extends System {
     if (saved.length !== save.stations.length || new Set(all).size !== all.length || all.length !== EXTINGUISHER_ORDER.length) return;
     this.g.extinguisherType = save.extinguisher ?? "ABC";
     this.g.level.extinguisherStations = saved;
-    this.g.syncXStation();
+    this.g.holster.syncXStation();
   }
 
   checkpoint() {
@@ -102,7 +102,7 @@ export class RunSaves extends System {
     this.g.trips.visit = null;
     this.g.controls.resetInput();
     const posts = [...level.extinguisherStations, xStationForLevel(level)];
-    if (save.extinguisher) this.g.extinguisherType = save.extinguisher === "X" && !this.g.xAvailable() ? "ABC" : save.extinguisher;
+    if (save.extinguisher) this.g.extinguisherType = save.extinguisher === "X" && !this.g.holster.xAvailable() ? "ABC" : save.extinguisher;
     this.g.world.buildLevel(save.floor, false, level);
     this.restoreStations(save, posts);
     this.g.runId = save.runId;
@@ -156,7 +156,7 @@ export class RunSaves extends System {
         }
       }
     }
-    this.g.setExtinguisher(this.g.extinguisherType);
+    this.g.holster.setExtinguisher(this.g.extinguisherType);
     this.g.cleared = save.cleared;
     this.g.floorClearInfo = save.floorClear ? { ...save.floorClear } : null;
     this.g.rooms.updateStairState();

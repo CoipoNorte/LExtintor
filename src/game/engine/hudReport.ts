@@ -186,7 +186,7 @@ export class HudReport extends System {
       elapsed: this.g.elapsed,
       extinguisher: this.g.extinguisherType,
       shovel: this.g.quests.armed,
-      nearExtinguisher: this.g.isNearExtinguisher(),
+      nearExtinguisher: this.g.holster.isNearExtinguisher(),
       targetType: this.g.targetFire && this.g.targetInRange ? this.g.targetFire.fireType : null,
       tutorial,
       activity: (this.g.arcade && this.g.games.arcadeHud(this.g.arcade)) ?? this.g.camp?.hud() ?? (this.g.office?.caption

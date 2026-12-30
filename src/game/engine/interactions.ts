@@ -41,7 +41,7 @@ export class Interactions extends System {
       return;
     }
     const wants = swap || !!this.g.hold || act && (!current || current.id === "extinguisher");
-    const station = wants && this.g.isNearExtinguisher() ? this.g.nearbyStation() : null;
+    const station = wants && this.g.holster.isNearExtinguisher() ? this.g.holster.nearbyStation() : null;
     if (!station) { this.g.hold = null; return; }
     const t = (this.g.hold?.id === station.id ? this.g.hold.t : 0) + dt;
     this.g.hold = { id: station.id, t };
@@ -49,7 +49,7 @@ export class Interactions extends System {
     this.g.hold = null;
     this.g.holdSpent = true;
     this.g.actionCooldown = 0.2;
-    this.g.cycleExtinguisher();
+    this.g.holster.cycleExtinguisher();
     this.g.report.emitHud();
   }
 
@@ -152,11 +152,11 @@ export class Interactions extends System {
       people.push({ id: promptNpc.id, kind: talk ? "talk" : "rescue", label: promptNpc.name, name: talk ? plain(promptNpc.name) : "Calmar", target: promptNpc, npc: promptNpc, run: talk ? () => this.g.chats.talkToScenarioRabbit(promptNpc) : undefined });
     }
     list.push(...(chatty ? [...people, ...spots] : [...spots, ...people]));
-    const station = this.g.nearbyStation()?.extinguisher;
-    if (station && station !== this.g.extinguisherType) list.push({ id: "extinguisher", kind: null, label: null, name: `Extintor ${station}`, target: { x: player.x, z: player.z }, run: () => this.g.cycleExtinguisher() });
+    const station = this.g.holster.nearbyStation()?.extinguisher;
+    if (station && station !== this.g.extinguisherType) list.push({ id: "extinguisher", kind: null, label: null, name: `Extintor ${station}`, target: { x: player.x, z: player.z }, run: () => this.g.holster.cycleExtinguisher() });
     let cheese: CheeseEntity | null = null;
     let bestCheese = CHEESE_RANGE;
-    for (const c of this.g.cheeses) {
+    for (const c of this.g.treats.cheeses) {
       const dist = Math.hypot(player.x - c.x, player.z - c.z);
       if (!c.eaten && dist < bestCheese && clearLine(this.g.level.walls, player.x, player.z, c.x, c.z)) { bestCheese = dist; cheese = c; }
     }
@@ -233,7 +233,7 @@ export class Interactions extends System {
     this.g.promptLabel = current?.label ?? null;
     this.g.promptTarget = current ? { x: current.target.x, z: current.target.z } : null;
     this.g.promptDebris = current?.debris ?? null;
-    this.g.promptCheese = current?.cheese ?? null;
+    this.g.treats.promptCheese = current?.cheese ?? null;
     this.g.promptSpot = current?.camp ?? null;
     this.g.promptOffice = current?.office ?? null;
     return current;
@@ -260,7 +260,7 @@ export class Interactions extends System {
     if (this.g.phase === "floorclear" || this.g.training.playerFallPhase !== "none") {
       this.g.promptOptions = [];
       this.showPrompt();
-      this.g.eatingCheese = null;
+      this.g.treats.eatingCheese = null;
       this.g.interactQueued = false;
       return;
     }
@@ -298,10 +298,10 @@ export class Interactions extends System {
       return;
     }
 
-    this.g.eatingCheese = null;
+    this.g.treats.eatingCheese = null;
     // Queso: se come con un solo toque (no hay que mantener pulsado).
     if (kind === "cheese" && cheese && this.g.interactQueued) {
-      this.g.eatCheese(cheese);
+      this.g.treats.eatCheese(cheese);
     }
     if (kind === "debris" && debris && (this.g.interactHeld || this.g.pad.a)) {
       debris.progress = Math.min(1, debris.progress + dt / DEBRIS_CLEAR_TIME);

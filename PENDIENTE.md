@@ -73,7 +73,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
 - [ ] Seguir partiendo `App.tsx`: en la 0.135.1 salieron sonido, sensores y atajos (`src/hooks/`); quedan las pantallas.
-- [ ] Repartir el estado que aún guarda `engine/index.ts`.
+- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (2320 líneas): en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Necesita una persona con el aparato en la mano
 

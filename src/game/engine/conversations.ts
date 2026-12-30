@@ -75,7 +75,7 @@ export class Conversations extends System {
 
   private openExtinguisherList(npc: GameNpc) {
     const options: ScenarioDialogueOption[] = (getScenario(this.g.scenarioId!)?.extinguishers ?? []).map((type) => ({ id: `ext:${type}`, label: `${AGENT_NAMES[type]} (${EXTINGUISHER_NAMES[type]})` }));
-    if (this.g.xAvailable()) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
+    if (this.g.holster.xAvailable()) options.push({ id: "ext:X", label: `Tipo X (${EXTINGUISHER_NAMES.X})` });
     options.push({ id: "bombero-menu", label: "Volver" });
     this.g.talk.openScenarioDialogue(npc, npc.name, "Elige el extintor que quieras llevar.", options);
   }
@@ -170,7 +170,7 @@ export class Conversations extends System {
     if (optionId.startsWith("ext:")) {
       const type = parseExtinguisherType(optionId.slice(4));
       if (!type) return;
-      if (type === "X" && !this.g.xAvailable()) return;
+      if (type === "X" && !this.g.holster.xAvailable()) return;
       if (type !== "X" && !def.extinguishers.includes(type)) return;
       this.g.equipScenarioExtinguisher(type, npc);
       return;

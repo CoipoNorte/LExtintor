@@ -342,7 +342,7 @@ export default function App() {
   }, [debugMode]);
 
   useEffect(() => {
-    engineRef.current?.setX(xUnlocked, xEnabled);
+    engineRef.current?.holster.setX(xUnlocked, xEnabled);
     saveXEnabled(xEnabled);
   }, [xUnlocked, xEnabled]);
 
@@ -903,7 +903,7 @@ export default function App() {
           {debugOpen && screen === "menu" && <DebugHub engine={engineRef.current} onClose={closeDebug} onExit={exitGame} onGame={(id) => { startScenario("cocina"); engineRef.current?.games.openGame(id); }} />}
           {debugOpen && screen !== "menu" && engineRef.current && (
             <DebugMenu engine={engineRef.current} hud={hud} xUnlocked={xUnlocked} onClose={closeDebug} onToast={(text) => addToast(text, "good")}
-              onEnableX={() => { if (!xEnabled) { setXEnabled(true); engineRef.current?.setX(true, true); } }}
+              onEnableX={() => { if (!xEnabled) { setXEnabled(true); engineRef.current?.holster.setX(true, true); } }}
               hero={hero} onHero={setHero} allUnlocked={xUnlocked && HEROES.every((item) => isUnlocked(item, unlocked))} onUnlockAll={unlockAll}
               onScenario={(id) => { closeDebug(); startScenario(id); }}
             />

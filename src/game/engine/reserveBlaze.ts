@@ -57,7 +57,7 @@ export class ReserveBlaze extends System {
     if (this.blaze) return;
     this.trial = trial;
     this.g.shows.gag?.dispose(); this.g.shows.gag = null; this.g.shows.tale = null;
-    this.g.setExtinguisher("A");
+    this.g.holster.setExtinguisher("A");
     this.g.callbacks.onToast(TRIALS[trial].call, "fire");
     this.blaze = new Blaze({
       ...this.reserveKit, spawns: () => this.g.level.spawns, burning: (id) => this.g.fires.some((f) => f.id === id), fires: () => this.g.fires.length,

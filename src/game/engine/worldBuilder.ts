@@ -91,7 +91,7 @@ export class WorldBuilder extends System {
     this.g.crowd = null;
     this.g.holograms?.dispose();
     this.g.holograms = null;
-    this.g.clearRack();
+    this.g.holster.clearRack();
     this.g.promptOffice = null;
     for (const { el } of this.g.murmurs) el.remove();
     this.g.murmurs = [];
@@ -255,16 +255,16 @@ export class WorldBuilder extends System {
     this.g.debrisMaterial?.dispose();
     this.g.debrisMaterial = null;
     this.g.debris = [];
-    for (const cheese of this.g.cheeses) {
+    for (const cheese of this.g.treats.cheeses) {
       this.g.levelGroup.remove(cheese.group);
-      this.g.disposeCheese(cheese);
+      this.g.treats.disposeCheese(cheese);
     }
-    this.g.cheeses = [];
-    this.g.eatingCheese = null;
+    this.g.treats.cheeses = [];
+    this.g.treats.eatingCheese = null;
     this.g.promptKind = null;
     this.g.promptTarget = null;
     this.g.promptDebris = null;
-    this.g.promptCheese = null;
+    this.g.treats.promptCheese = null;
     this.g.promptNpc = null;
     this.g.promptLabel = null;
     this.g.rescuedCount = 0;
@@ -454,7 +454,7 @@ export class WorldBuilder extends System {
     this.g.viewCam.solid = roofed ? (x, z) => thick.some((wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.16 && Math.abs(z - wall.z) < wall.d / 2 + 0.16) || (Math.abs(x) > level.width / 2 - 0.1 || z < -level.depth / 2 + 0.1 || !tutorial && z > level.depth / 2 - 0.1) : null;
     // Lo que llevas en la mano no está también en la pared.
     if (this.g.swaps) level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== this.g.extinguisherType);
-    this.g.syncXStation();
+    this.g.holster.syncXStation();
     this.g.holograms = scenario || tutorial ? null : new Holograms(level, this.g.levelGroup);
     if (scenario && !cabin && place !== "site") {
       this.g.terrain.buildRiver();
@@ -554,7 +554,7 @@ export class WorldBuilder extends System {
     if (!tutorial && !scenario) {
       if (!this.g.trips.visit) this.g.spawnDebris();
       if (!demo) {
-        this.g.spawnCheeses();
+        this.g.treats.spawnCheeses();
         this.g.office = this.g.tower.createOfficeLife();
         this.g.crowd = this.g.tower.createCrowd();
       }
@@ -630,7 +630,7 @@ export class WorldBuilder extends System {
       ],
       debris: this.g.debris.filter((d) => !d.cleared).map((d) => ({ x: d.x, z: d.z, w: d.w, d: d.d })),
       stations: level.extinguisherStations
-        .filter((st) => st.extinguisher !== "X" || this.g.xAvailable())
+        .filter((st) => st.extinguisher !== "X" || this.g.holster.xAvailable())
         .map((st) => ({ x: st.x, z: st.z, room: st.room, extinguisher: st.extinguisher })),
       layoutName: level.layoutName,
       npcSpots: level.npcSpots,

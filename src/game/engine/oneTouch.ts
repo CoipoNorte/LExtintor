@@ -74,7 +74,7 @@ export class OneTouch extends System {
     if (this.stage === "fetch") {
       const { station } = this;
       if (canExtinguish(fire.fireType, g.extinguisherType)) { this.approach(); return; }
-      if (station && g.nearbyStation() === station && Math.hypot(station.x - g.player.x, station.z - g.player.z) < 1.5) { g.touch.tap.stop(); g.cycleExtinguisher(); return; }
+      if (station && g.holster.nearbyStation() === station && Math.hypot(station.x - g.player.x, station.z - g.player.z) < 1.5) { g.touch.tap.stop(); g.holster.cycleExtinguisher(); return; }
       if (!g.touch.tap.active && (this.clock += dt) > 0.6) { this.clock = 0; if (this.tries++ > 2) this.stop(); else g.touch.tapNear((station ?? this.gift)!, 0.4, null); }
     } else if (this.stage === "go") {
       if (this.good()) { g.touch.tap.stop(); this.stage = "spray"; }

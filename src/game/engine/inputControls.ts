@@ -62,7 +62,7 @@ export class InputControls extends System {
     if (bindings.pad && event.isTrusted) { bindings.pad = false; this.g.report.emitHud(); }
     this.g.pressedKeys.add(key);
     if (key === bindings.spray) this.g.sprayHeld = true;
-    if (key === bindings.switchExtinguisher && !event.repeat) this.g.pressSwap();
+    if (key === bindings.switchExtinguisher && !event.repeat) this.g.holster.pressSwap();
     if (key === SWAP_KEY && !event.repeat && !Object.values(bindings).includes(key)) this.g.prompts.swapPrompt();
     // Unificado: si estamos cerca de un extintor, interact (E) cambia de extintor;
     // si no, hace la acción normal (calmar, limpiar escombros, subir escaleras).
@@ -166,7 +166,7 @@ export class InputControls extends System {
       if (grip && !gripped) this.g.camp.tapAction();
       return;
     }
-    if ((hit("y") || hit("lb")) && this.g.homes.ghost) this.g.homes.turnGhost(); else if ((hit("y") || hit("lb")) && !this.g.isNearExtinguisher()) this.g.cycleExtinguisher();
+    if ((hit("y") || hit("lb")) && this.g.homes.ghost) this.g.homes.turnGhost(); else if ((hit("y") || hit("lb")) && !this.g.holster.isNearExtinguisher()) this.g.holster.cycleExtinguisher();
     if (hit("rb")) this.g.prompts.swapPrompt();
     if (hit("b") && this.g.office?.playing) this.g.office.leave();
     if (hit("b") && this.g.seats.lounge && !this.g.seats.lounge.held && !this.g.talk.inDialogue) this.g.roads.leaveLounge();

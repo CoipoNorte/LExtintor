@@ -99,7 +99,7 @@ export class FireAid extends System {
     if (gift.rig) animateRabbit(gift.rig, "walk", false, 0, g.simTime, dt, gift.phase === "show" ? "cheer" : undefined);
     // Se toma al pasar por encima: ni un botón más.
     if (gift.phase !== "open" && gift.phase !== "rise" && Math.hypot(g.player.x - gift.x, g.player.z - gift.z) < AID.take + (gift.phase === "left" ? 0 : 0.5)) {
-      if (g.extinguisherType !== gift.type) g.setExtinguisher(gift.type);
+      if (g.extinguisherType !== gift.type) g.holster.setExtinguisher(gift.type);
       this.clear(); return;
     }
     if (gift.phase === "left" && !g.fires.some((f) => canExtinguish(f.fireType, gift.type))) this.clear();

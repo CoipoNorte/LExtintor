@@ -46,7 +46,7 @@ export class Trial extends System {
   private begin() {
     const { g } = this;
     this.phase = "beep"; this.time = 0; this.beeps = 0; this.left = this.spec!.fires; this.wait = 0;
-    g.setExtinguisher("ABC");
+    g.holster.setExtinguisher("ABC");
     g.talk.closeScenarioDialogue();
     g.report.emitHud();
   }

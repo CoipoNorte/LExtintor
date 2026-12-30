@@ -354,7 +354,7 @@ export class HeroMotion extends System {
         cheer: !!this.g.photos.snap?.selfie || this.g.cheer > 0 || this.g.phase === "floorclear" || !!free?.cheer,
         blocked: running && this.g.nearHeat && (this.g.sprayHeld || this.g.sprayButton),
         dancing: !!deed?.dancing && !this.g.office?.doing || this.g.idleTimer > 8 && !this.g.seats.gesture && !this.g.seats.lounge && !this.g.photos.snap && !this.g.talk.inDialogue && !free && !deed,
-        eating: running && (!this.g.seats.meal || this.g.seats.meal.quick) && (this.g.eatingCheese !== null || this.g.eatAnim > 0 || !!free?.eating || !!deed?.eating),
+        eating: running && (!this.g.seats.meal || this.g.seats.meal.quick) && (this.g.treats.eatingCheese !== null || this.g.eatAnim > 0 || !!free?.eating || !!deed?.eating),
       },
       t,
       dt
@@ -397,7 +397,7 @@ export class HeroMotion extends System {
       this.g.rig.body.rotation.x += 0.1 * grip - breath(k) * 0.07;
       this.g.rig.body.rotation.z += swing * 0.05;
     }
-    this.g.animateSwap(running ? dt : 0);
+    this.g.holster.animateSwap(running ? dt : 0);
     this.g.animateLeaving(running ? dt : 0, t);
     if (this.g.startle > 0) { this.g.startle = Math.max(0, this.g.startle - dt); this.g.rig.body.position.y += Math.sin(this.g.startle / 0.45 * Math.PI) * 0.07; this.g.rig.body.rotation.x -= Math.sin(this.g.startle / 0.45 * Math.PI) * 0.12; }
     // Mientras escucha, asiente y ladea el cuerpo hacia quien habla.
@@ -415,7 +415,7 @@ export class HeroMotion extends System {
     this.g.animateWild(t, dt, running);
 
     // --- quesos escondidos: flotan suave y brillan para que se vean
-    for (const cheese of this.g.cheeses) {
+    for (const cheese of this.g.treats.cheeses) {
       if (cheese.eaten) continue;
       cheese.group.position.y = cheese.baseY + Math.sin(t * 2.2 + cheese.bob) * 0.035;
       cheese.group.rotation.y += dt * 0.7;
@@ -467,8 +467,8 @@ export class HeroMotion extends System {
       fx.decal(DECAL_RING, x, 0.052, z, kind === "tent" || kind === "canoe" ? 2.1 : 1.6, 0.5 + Math.sin(t * 5) * 0.2, 0xf7d774, 0.4);
     }
     if (this.g.promptKind === "quest" && this.g.promptTarget) fx.decal(DECAL_RING, this.g.promptTarget.x, 0.052, this.g.promptTarget.z, 1.5, 0.5 + Math.sin(t * 5) * 0.2, 0xf7d774, 0.4);
-    if (this.g.promptKind === "cheese" && this.g.promptCheese) {
-      const c = this.g.promptCheese;
+    if (this.g.promptKind === "cheese" && this.g.treats.promptCheese) {
+      const c = this.g.treats.promptCheese;
       fx.decal(DECAL_RING, c.x, c.baseY - 0.12, c.z, 0.9, 0.55 + Math.sin(t * 6) * 0.2, 0xf7c948, 0.4);
     }
     if (this.g.promptNpc) {

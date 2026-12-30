@@ -65,7 +65,7 @@ export class Trips extends System {
     audio.init();
     this.g.controls.resetInput();
     this.g.score = 0; this.g.panic = 0; this.g.streak = 1; this.g.extinguished = 0; this.g.lastExtinguish = -100;
-    this.g.setExtinguisher("ABC");
+    this.g.holster.setExtinguisher("ABC");
     this.g.phase = "playing";
     this.g.paused = false;
     this.visit = Visit.load();

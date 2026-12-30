@@ -867,7 +867,7 @@ export class Training extends System {
     this.g.extinguished = 0;
     this.g.lastExtinguish = -100;
     this.g.xUsed = false;
-    this.g.setExtinguisher("ABC");
+    this.g.holster.setExtinguisher("ABC");
     this.g.phase = "playing";
     this.g.paused = false;
     this.g.world.buildLevel(0, false, generateTutorialLevel(), true);

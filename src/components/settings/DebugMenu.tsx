@@ -135,7 +135,7 @@ export default function DebugMenu({ engine, hud, xUnlocked, onClose, onToast, on
               const visual = EXTINGUISHER_VISUALS[type];
               return (
                 <button key={type} type="button" className="debug-type" aria-pressed={hud.extinguisher === type} aria-label={EXTINGUISHER_NAMES[type]}
-                  onClick={() => { if (type === "X") onEnableX(); engine.setExtinguisher(type); }} style={{ background: visual.body, color: visual.bandText }}>{type}</button>
+                  onClick={() => { if (type === "X") onEnableX(); engine.holster.setExtinguisher(type); }} style={{ background: visual.body, color: visual.bandText }}>{type}</button>
               );
             })}
           </div>

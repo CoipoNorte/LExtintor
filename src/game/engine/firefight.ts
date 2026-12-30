@@ -387,7 +387,7 @@ export class Firefight extends System {
       const z = this.g.player.z + Math.cos(this.g.player.facing) * 1.7;
       if (this.g.surfaces?.at(x, z) === "grass" && !this.g.blocked(x, z, 0.3)) this.g.bloom.water(x, z, dt);
     } else this.g.bloom?.dry();
-    this.g.markXUsed();
+    this.g.holster.markXUsed();
     audio.spray(true);
     if (target && this.g.targetInRange) {
       const fireType = target.fireType;

@@ -4,7 +4,7 @@ import type { Ambience } from "../look/prefs";
 import type { Arcade } from "../arcade";
 import type { CampSpot } from "../rules/campSpots";
 import type { DuelLevel } from "../dialogue/campLines";
-import type { ExtinguisherStation, FurnitureDef, LevelDef, SpawnPoint } from "../world/levelTypes";
+import type { FurnitureDef, LevelDef, SpawnPoint } from "../world/levelTypes";
 import type { ExtinguisherType } from "../rules/extinguishers";
 import type { FaunaKind } from "../actors/chileFauna";
 import type { FloraId } from "../world/nativeFlora";
@@ -18,7 +18,6 @@ import type { PlayId } from "../input/gameControls";
 import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";
 import type { ScenarioId } from "../world/scenarios";
-import type { SnackId } from "../actors/snack";
 import type { Weather, WeatherId } from "../world/climate";
 import { ANCIENT_RING, TRAIL_RING } from "../world/wildPlaces";
 import { AncientSky } from "../render/ancientSky";
@@ -80,8 +79,8 @@ import { ParticlePool } from "../render/particles";
 import { ProofBook } from "../rules/proofs";
 import { Protection } from "../sites/protection";
 import { Purse } from "../rules/tokens";
-import { QUICK_THANKS, SHAKE_TIME, SWAP_TIME, breath, envelope, swapFlight, wobble } from "../actors/gestures";
-import { STAIRS_LAYOUT, northEdge, xStationForLevel } from "../world/levelShape";
+import { QUICK_THANKS, SHAKE_TIME, breath, envelope, wobble } from "../actors/gestures";
+import { STAIRS_LAYOUT, northEdge } from "../world/levelShape";
 import { ScenePlayer } from "../furniture/scenes";
 import { SecretLab } from "../world/secretLab";
 import { SeeThrough } from "../render/seeThrough";
@@ -102,10 +101,9 @@ import { animateRabbit } from "../actors/npc";
 import { audio } from "../audio/audio";
 import { bindings, keyNames } from "../input/controls";
 import { buildAndes } from "../world/andes";
-import { buildExtinguisher } from "../furniture/extinguisherModel";
 import { buzz, emptyPad } from "../input/pad";
 import { clearLine } from "../world/geometry";
-import { copyGeometry, mergeSolid } from "../render/mergeSolid";
+import { copyGeometry } from "../render/mergeSolid";
 import { createHero, heroInfo } from "../actors/hero";
 import { defaultAmbience, lighter } from "../look/prefs";
 import { generateScenarioLevel } from "../world/scenarioLevel";
@@ -123,8 +121,8 @@ import { playOf } from "../furniture/playables";
 import { showContour } from "../actors/rat";
 import { siteOf } from "../sites";
 import { stainOf } from "../sites/spill";
-import { arcadeCoins, AGENT_TIPS, EXTINGUISHER_SFX_MAP, FIRE_HEARING, GRAVITY, MAX_CHEESES, MAX_FIRES, clamp, rand, spreadDelayForFireCount } from "./constants";
-import type { ActiveFire, CheeseEntity, Collider, DebrisEntity, EngineCallbacks, EnginePhase, FloorClearInfo, GameNpc, Helper, HelperKind, Place, PromptKind, PromptOption, Puddle, Ripple, ScenarioHelper, Scorch, Waypoint } from "./types";
+import { arcadeCoins, AGENT_TIPS, EXTINGUISHER_SFX_MAP, FIRE_HEARING, GRAVITY, MAX_FIRES, clamp, rand, spreadDelayForFireCount } from "./constants";
+import type { ActiveFire, Collider, DebrisEntity, EngineCallbacks, EnginePhase, FloorClearInfo, GameNpc, Helper, HelperKind, Place, PromptKind, PromptOption, Puddle, Ripple, ScenarioHelper, Scorch, Waypoint } from "./types";
 import { flatView } from "./flatView";
 import { Training } from "./training";
 import { TouchWalk } from "./touchWalk";
@@ -156,6 +154,8 @@ import { PhotoMode } from "./photoMode";
 import { Townsfolk } from "./townsfolk";
 import { TowerLife } from "./towerLife";
 import { Interactions } from "./interactions";
+import { Holster } from "./holster";
+import { Treats } from "./treats";
 import { HeroMotion } from "./heroMotion";
 import { InputControls } from "./inputControls";
 import { Trips } from "./trips";
@@ -305,13 +305,10 @@ export class GameEngine {
   scorches: Scorch[] = [];
   npcs: GameNpc[] = [];
   debris: DebrisEntity[] = [];
-  cheeses: CheeseEntity[] = [];
-  eatingCheese: CheeseEntity | null = null;
   eatAnim = 0;
   promptKind: PromptKind | null = null;
   promptTarget: { x: number; z: number } | null = null;
   promptDebris: DebrisEntity | null = null;
-  promptCheese: CheeseEntity | null = null;
   interactHeld = false;
   /** Tecla de cambiar extintor, mientras se mantiene. */
   swapHeld = false;
@@ -323,9 +320,6 @@ export class GameEngine {
   waking: { npc: GameNpc; t: number } | null = null;
   /** Calmados que se van corriendo de un mapa abierto; ya no cuentan para nada. */
   leaving: Array<{ npc: GameNpc; left: number; way: number }> = [];
-  /** Cambio de extintor a la vista: el viejo va al soporte y el nuevo, a la espalda. */
-  private swapping: { t: number; x: number; z: number; models: [THREE.Object3D, THREE.Object3D]; placed: boolean } | null = null;
-  private swapModels = new Map<ExtinguisherType, THREE.Object3D>();
   /** Tras completar algo hay que soltar antes de empezar otra cosa. */
   holdSpent = false;
   coinFx: CoinFx;
@@ -437,10 +431,6 @@ export class GameEngine {
   initialFires = 3;
   lastStairNudge = -100;
   gameOverSent = false;
-  private xUnlocked = false;
-  private xEnabled = false;
-  /** Extintores del piso: grupo aparte, porque cambian de sitio. */
-  private rack: { group: THREE.Group; junk: Array<{ dispose: () => void }>; signs: THREE.Object3D[] } | null = null;
   crowd: TowerCrowd<GameNpc> | null = null;
   holograms: Holograms | null = null;
   /** Se usó el Tipo X en este turno: ya no cuenta para los récords. */
@@ -762,40 +752,6 @@ export class GameEngine {
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
   get swaps() { return !this.demo && !this.tutorial && !this.scenarioId; }
 
-  clearRack() {
-    if (!this.rack) return;
-    const { group, junk, signs } = this.rack;
-    this.world.signs = this.world.signs.filter((sign) => !signs.includes(sign));
-    group.removeFromParent();
-    for (const item of junk) item.dispose();
-    this.rack = null;
-  }
-
-  /** Vuelve a montar los extintores del piso tal como están ahora. */
-  private refreshRack() {
-    this.clearRack();
-    if (!this.swaps) return;
-    const before = this.world.signs.length;
-    const group = new THREE.Group();
-    const junk: Array<{ dispose: () => void }> = [];
-    this.world.buildExtinguisherStations(group, this.level.extinguisherStations, junk);
-    // Las piezas lisas de todos, en una sola malla.
-    group.updateMatrixWorld(true);
-    const solid: THREE.Mesh[] = [];
-    group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.dynamic && o.material instanceof THREE.MeshLambertMaterial) solid.push(o); });
-    const merged = mergeSolid(solid);
-    for (const mesh of solid) mesh.removeFromParent();
-    if (merged) {
-      const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-      const mesh = new THREE.Mesh(merged, material);
-      mesh.castShadow = mesh.receiveShadow = !this.mobile;
-      group.add(mesh);
-      junk.push(merged, material);
-    }
-    this.levelGroup.add(group);
-    this.rack = { group, junk, signs: this.world.signs.slice(before) };
-  }
-
   /** Todo lo añadido desde `from` es un mismo elemento: si tapa, se transparenta entero. */
   markElement(from: number, tree = false, kind?: string) {
     const id = `${from}`;
@@ -994,136 +950,6 @@ export class GameEngine {
     this.saves.checkpoint();
   }
 
-  /** Coloca 3 quesos escondidos sobre muebles de salas distintas. */
-  spawnCheeses() {
-    const kinds = new Set(["table", "cabinet", "counter", "fridge", "box", "shelf", "desk"]);
-    const candidates = this.level.furniture.filter((f) => kinds.has(f.kind));
-    if (candidates.length === 0) return;
-    let seed = (this.level.seed ^ Math.imul(this.floor, 0x9e3779b1)) >>> 0;
-    const rng = () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-    // La primera, en cualquier sitio; las demás, lejos de las otras y siempre
-    // en salas distintas: nunca aparecen juntas.
-    const chosen: typeof candidates = [];
-    while (chosen.length < Math.min(MAX_CHEESES, candidates.length)) {
-      const rooms = new Set(chosen.map((f) => f.room));
-      const fresh = candidates.filter((f) => !rooms.has(f.room));
-      const pool = fresh.length ? fresh : candidates.filter((f) => !chosen.includes(f));
-      const worth = (f: (typeof candidates)[number]) => {
-        const gap = Math.min(...[this.level.playerStart, ...chosen].map((c) => Math.hypot(c.x - f.x, c.z - f.z)));
-        return Math.min(gap, 11) * (0.45 + rng() * 0.55);
-      };
-      const ranked = pool.map((f) => ({ f, value: chosen.length ? worth(f) : rng() })).sort((a, b) => b.value - a.value);
-      chosen.push(ranked[0].f);
-    }
-    chosen.forEach((f, index) => {
-      const top = f.kind === "shelf" ? f.h + 0.02 : f.h;
-      const baseY = top + 0.14;
-      const group = new THREE.Group();
-      group.position.set(f.x, baseY, f.z);
-      group.rotation.y = Math.floor(rng() * 4) * (Math.PI / 2) + 0.35;
-      this.buildTreat(group);
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.24, depthWrite: false });
-      const glowGeo = new THREE.CircleGeometry(0.42, 22);
-      const glow = new THREE.Mesh(glowGeo, glowMat);
-      glow.rotation.x = -Math.PI / 2;
-      glow.position.y = -0.13;
-      glow.renderOrder = 4;
-      group.add(glow);
-      this.levelGroup.add(group);
-      this.cheeses.push({
-        id: `cheese-${index}`,
-        x: f.x, y: baseY, z: f.z, baseY,
-        eaten: false, progress: 0, nibble: 0, bob: rng() * Math.PI * 2,
-        group, glow, glowMat,
-      });
-    });
-  }
-
-  /** La golosina escondida depende de quién juega: queso, zanahoria o paleta helada. */
-  private buildTreat(group: THREE.Group) {
-    const kind = heroInfo(this.heroId).kind;
-    if (kind !== "mouse") {
-      const piece = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, rz = 0) => {
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color }));
-        mesh.position.set(x, y, 0);
-        mesh.rotation.z = rz;
-        mesh.castShadow = !this.mobile;
-        group.add(mesh);
-      };
-      if (kind === "rabbit") {
-        piece(new THREE.CylinderGeometry(0.1, 0.015, 0.42, 12), "#ee8434", 0, 0.06);
-        for (const x of [-0.05, 0, 0.05]) piece(new THREE.CylinderGeometry(0.006, 0.026, 0.2, 6), "#7bab55", x, 0.34, -x * 6);
-        for (const y of [0.0, 0.1]) piece(new THREE.CylinderGeometry(0.075 + y * 0.12, 0.07 + y * 0.12, 0.012, 12), "#d96f22", 0, y + 0.02);
-      } else {
-        piece(new THREE.CapsuleGeometry(0.115, 0.17, 4, 14), "#e2483f", 0, 0.13);
-        piece(new THREE.CapsuleGeometry(0.03, 0.13, 3, 8), "#f58a78", -0.06, 0.15);
-        piece(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 8), "#e6c48f", 0, -0.09);
-      }
-      return;
-    }
-    const cheeseMat = new THREE.MeshLambertMaterial({ color: "#f7c948" });
-    const rindMat = new THREE.MeshLambertMaterial({ color: "#d99a1f" });
-    const holeMat = new THREE.MeshLambertMaterial({ color: "#c98a18" });
-    const wedgeGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 3);
-    const wedge = new THREE.Mesh(wedgeGeo, cheeseMat);
-    wedge.castShadow = !this.mobile;
-    group.add(wedge);
-    // Corteza fina alrededor de la base y agujeros en la tapa.
-    const rindGeo = new THREE.CylinderGeometry(0.285, 0.285, 0.055, 3);
-    const rind = new THREE.Mesh(rindGeo, rindMat);
-    rind.position.y = -0.08;
-    group.add(rind);
-    for (const [hx, hz, hr] of [[-0.08, 0.02, 0.05], [0.07, -0.05, 0.04], [0.03, 0.1, 0.035]] as const) {
-      const holeGeo = new THREE.CylinderGeometry(hr, hr, 0.014, 10);
-      const hole = new THREE.Mesh(holeGeo, holeMat);
-      hole.position.set(hx, 0.102, hz);
-      group.add(hole);
-    }
-  }
-
-  disposeCheese(cheese: CheeseEntity) {
-    cheese.group.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
-        const mat = obj.material;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else mat.dispose();
-      }
-    });
-  }
-
-  eatCheese(cheese: CheeseEntity) {
-    if (cheese.eaten) return;
-    cheese.eaten = true;
-    cheese.progress = 1;
-    this.levelGroup.remove(cheese.group);
-    this.disposeCheese(cheese);
-    const points = 150 + this.floor * 15;
-    this.score += points;
-    this.cheer = 1;
-    for (let i = 0; i < 18; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = rand(0.5, 2.0);
-      this.confetti.spawn(
-        cheese.x + rand(-0.1, 0.1), cheese.baseY + rand(0, 0.2), cheese.z + rand(-0.1, 0.1),
-        Math.cos(a) * sp, rand(0.8, 2.2), Math.sin(a) * sp,
-        rand(0.5, 0.9), i % 2 ? 0xffd84d : 0xf2b632, 0.11, 0.05, 1
-      );
-    }
-    this.marks.emitPopup(`+${points}`, cheese.x, cheese.baseY + 0.35, cheese.z, heroInfo(this.heroId).treat.one, "score");
-    audio.sfx("cheese");
-    buzz(25);
-    this.eatingCheese = null;
-    this.seats.startMeal(({ rabbit: "zanahoria", mouse: "queso", fox: "paleta" } as Record<string, SnackId>)[heroInfo(this.heroId).kind] ?? "paleta", { quick: true });
-    this.eatAnim = 1;
-    this.saves.checkpoint();
-    this.report.emitHud();
-  }
   readonly cares = new ZoneCare(this);
   /** La oleada en marcha ocurre fuera del recinto. */
   waveOut = false;
@@ -1253,7 +1079,6 @@ export class GameEngine {
   readonly people = new Townsfolk(this);
   readonly trips = new Trips(this);
   readonly touch = new TouchWalk(this);
-
 
   gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro" || f.kind === "busstop").map(({ kind, x, z }) => ({ name: kind === "metro" ? "Metro" : "Parada de bus", x, z })); }
 
@@ -1402,113 +1227,11 @@ export class GameEngine {
   readonly marks = new ScreenMarks(this);
   readonly controls = new InputControls(this);
 
-  /** Cambia de extintor (tecla secundaria B por defecto, botón táctil o mando). */
-  cycleExtinguisher() {
-    if (this.phase !== "playing" || this.paused) return;
-    // En supervivencia el extintor está fijado al del escenario.
-    if (this.scenarioId && !this.site) return;
-    // Se coge el del sitio y el que llevabas se queda ahí.
-    const station = this.nearbyStation();
-    if (station && station.extinguisher !== this.extinguisherType) {
-      const left = this.extinguisherType;
-      this.extinguisherType = station.extinguisher;
-      this.startSwap(station, left);
-      if (this.swaps) {
-        station.extinguisher = left;
-        this.world.emitLevelInfo();
-        this.callbacks.onToast(`Llevas el ${EXTINGUISHER_NAMES[this.extinguisherType]}. Aquí queda el ${EXTINGUISHER_NAMES[left]}.`, "info");
-        this.saves.checkpoint();
-      }
-    }
-    this.rig.setExtinguisher(this.extinguisherType);
-    audio.init(); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[this.extinguisherType]); audio.playSwitch();
-    this.switchAnim = this.swapping ? 0 : 1;
-    this.marks.emitPopup(EXTINGUISHER_NAMES[this.extinguisherType], this.player.x, 1.5, this.player.z, undefined, "info");
-    this.report.emitHud();
-  }
-
-  setExtinguisher(type: ExtinguisherType) {
-    // Venga de donde venga, no puede haber dos iguales: el que se deja ocupa su sitio.
-    const twin = this.swaps && type !== this.extinguisherType ? this.level?.extinguisherStations.find((st) => st.extinguisher === type) : undefined;
-    if (twin) { twin.extinguisher = this.extinguisherType; this.refreshRack(); this.world.emitLevelInfo(); }
-    this.extinguisherType = type;
-    this.rig.setExtinguisher(type);
-    audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); audio.playSwitch();
-    this.switchAnim = 1;
-    this.report.emitHud();
-  }
-
-  /** El Tipo X está en juego: se ganó al terminar y el jugador lo tiene activado. */
-  xAvailable(): boolean {
-    return this.xUnlocked && this.xEnabled;
-  }
-
   get usedX() { return this.xUsed; }
-
-  /** Fija si se ganó el Tipo X y si se quiere usar. Surte efecto en el acto, también a mitad de piso. */
-  setX(unlocked: boolean, enabled: boolean) {
-    this.xUnlocked = unlocked;
-    this.xEnabled = enabled;
-    this.syncXStation();
-    this.world.emitLevelInfo();
-    this.report.emitHud();
-  }
-
-  /** Pone o retira la estación del Tipo X y quita el extintor de las manos si ya no toca. */
-  syncXStation() {
-    if (!this.level) return;
-    const { level } = this;
-    const hand = (type: ExtinguisherType) => { this.extinguisherType = type; this.rig.setExtinguisher(type); audio.setExtinguisherSfx(EXTINGUISHER_SFX_MAP[type]); };
-    if (this.swaps && this.xAvailable()) {
-      if (this.extinguisherType !== "X" && !level.extinguisherStations.some((st) => st.extinguisher === "X")) level.extinguisherStations = [...level.extinguisherStations, xStationForLevel(level)];
-    } else if (this.swaps) {
-      // Fuera el Tipo X, esté donde esté. Lo que ocupaba su puesto vuelve a manos o al hueco que deja.
-      const post = level.extinguisherStations.find((st) => st.id === "station-X" && st.extinguisher !== "X");
-      const holder = level.extinguisherStations.find((st) => st.extinguisher === "X");
-      if (this.extinguisherType === "X") hand(post?.extinguisher ?? "ABC");
-      else if (post && holder) holder.extinguisher = post.extinguisher;
-      level.extinguisherStations = level.extinguisherStations.filter((st) => st.id !== "station-X" && st.extinguisher !== "X" && st.extinguisher !== this.extinguisherType);
-    } else {
-      level.extinguisherStations = level.extinguisherStations.filter((st) => st.extinguisher !== "X");
-      if (this.extinguisherType === "X" && !this.xAvailable()) hand((this.scenarioId && getScenario(this.scenarioId)?.extinguisher) || "ABC");
-    }
-    this.refreshRack();
-  }
-
-  markXUsed() {
-    if (this.xUsed || this.tutorial || this.extinguisherType !== "X") return;
-    this.xUsed = true;
-    this.callbacks.onToast("Usaste el Tipo X: este turno no contará para los récords.", "info");
-  }
 
   setSprayButton(down: boolean) {
     this.sprayButton = down;
     if (down) audio.init();
-  }
-
-  /** Extintor al alcance, en la misma sala. */
-  nearbyStation(): ExtinguisherStation | null {
-    const { x, z } = this.player;
-    const room = this.level.rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
-    let best: ExtinguisherStation | null = null;
-    let reach = 2;
-    for (const st of this.level.extinguisherStations) {
-      if (room && st.room !== room.id || st.extinguisher === "X" && !this.xAvailable()) continue;
-      const d = Math.hypot(st.x - x, st.z - z);
-      if (d < reach) { reach = d; best = st; }
-    }
-    return best;
-  }
-  /** Extintor al alcance que se puede coger: no vale el mismo que ya se lleva. */
-  isNearExtinguisher(): boolean {
-    const station = this.scenarioId && !this.site ? null : this.nearbyStation();
-    return !!station && station.extinguisher !== this.extinguisherType;
-  }
-  /** Junto a otro extintor empieza a contar; lejos, solo se le echa un vistazo al que se lleva. */
-  pressSwap() {
-    if (this.homes.ghost) { if (!this.talk.inDialogue && !this.paused) this.homes.turnGhost(); return; }
-    if (this.isNearExtinguisher()) this.swapHeld = this.swapQueued = true;
-    else this.cycleExtinguisher();
   }
 
   /** Dedicated interact control (Action 1): calm, clear rubble, take the stairs. */
@@ -1539,10 +1262,10 @@ export class GameEngine {
     this.actorsGroup.add(next.root);
     this.shops.wearPin();
     // Lo escondido cambia con quien lo busca: queso, zanahoria o paleta.
-    for (const cheese of this.cheeses) {
+    for (const cheese of this.treats.cheeses) {
       if (cheese.eaten) continue;
       for (const child of [...cheese.group.children]) if (child !== cheese.glow) cheese.group.remove(child);
-      this.buildTreat(cheese.group);
+      this.treats.buildTreat(cheese.group);
     }
   }
 
@@ -1678,7 +1401,7 @@ export class GameEngine {
     this.extinguished = 0;
     this.lastExtinguish = -100;
     this.xUsed = false;
-    this.setExtinguisher("ABC");
+    this.holster.setExtinguisher("ABC");
     this.phase = "playing";
     this.paused = false;
     this.world.buildLevel(1, false);
@@ -1860,7 +1583,6 @@ export class GameEngine {
     this.haze.set(0xf4f1e8).multiply(this.dirLight.color).multiplyScalar(0.2 + Math.min(1, this.dirLight.intensity / 2.3) * 0.62);
     this.finish.render(scene, camera, { world, smooth: this.lit && !this.trips.elegant, earth: open && this.scenarioId === "forest" || this.trips.elegant, outdoors: open && !!(this.level.outside || this.level.wild), water: open && this.hasWater, focus: this.rig.root.position, fog: this.haze, time: performance.now() / 1000 });
   }
-
 
   /** Pisadas y altura del suelo del mapa actual. */
   surfaces: SurfaceMap | null = null;
@@ -2314,7 +2036,7 @@ export class GameEngine {
       },
       fade: () => this.runFade(),
       ripple: (x, z, size) => { this.ripples.push({ x, z, y: 0.1, age: 0, size }); },
-      buildTreat: (group) => this.buildTreat(group),
+      buildTreat: (group) => this.treats.buildTreat(group),
       vests: (on) => this.wearVests(on),
       speak: (ch, voice) => {
         this.talk.voicePitch = voice;
@@ -2539,70 +2261,21 @@ export class GameEngine {
     });
   }
 
-  /** El extintor nuevo ya funciona: esto es solo lo que se ve. */
-  private startSwap(station: ExtinguisherStation, left: ExtinguisherType) {
-    this.finishSwap();
-    const model = (type: ExtinguisherType) => {
-      let made = this.swapModels.get(type);
-      if (!made) this.swapModels.set(type, made = buildExtinguisher(this.builder, new THREE.Group(), type));
-      return made;
-    };
-    this.swapping = { t: 0, x: station.x, z: station.z, models: [model(left), model(station.extinguisher)], placed: false };
-    this.rig.gear(false);
-  }
-
-  /** Deja a la vista el soporte tal como está de verdad. */
-  private placeSwap() {
-    if (!this.swapping || this.swapping.placed) return;
-    this.swapping.placed = true;
-    if (this.swaps) this.refreshRack();
-  }
-
-  private finishSwap() {
-    if (!this.swapping) return;
-    this.placeSwap();
-    for (const model of this.swapping.models) model.removeFromParent();
-    this.swapping = null;
-    this.rig.gear(!this.quests.armed);
-  }
-
-  animateSwap(dt: number) {
-    const { swapping } = this;
-    if (!swapping) return;
-    swapping.t += dt;
-    const k = swapping.t / SWAP_TIME;
-    // Si ya está rociando, el gesto sobra.
-    if (k >= 1 || this.spraying) { this.finishSwap(); return; }
-    if (k >= 0.5) this.placeSwap();
-    const { rig, player } = this;
-    const grip = envelope(k);
-    let turn = Math.atan2(swapping.x - player.x, swapping.z - player.z) - rig.root.rotation.y;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    rig.body.rotation.y += clamp(turn, -0.9, 0.9) * grip * 0.7;
-    rig.arm.rotation.set(-1.5 * grip, 0, -0.12 * grip);
-    rig.armL.rotation.set(-1.25 * grip, 0, 0.2 * grip);
-    const back = rig.back.getWorldPosition(this.tmpV);
-    const at = swapFlight(k, { x: back.x, y: back.y - 0.2, z: back.z }, { x: swapping.x, y: 0, z: swapping.z });
-    const [old, fresh] = swapping.models;
-    const [shown, hidden] = at.fresh ? [fresh, old] : [old, fresh];
-    hidden.removeFromParent();
-    if (shown.parent !== this.actorsGroup) this.actorsGroup.add(shown);
-    shown.position.set(at.x, at.y, at.z);
-    shown.scale.setScalar(at.scale);
-  }
-
   /** Al cambiar de nivel no queda ningún gesto a medias. */
   dropGestures() {
     this.waking = null;
     this.hold = null;
     for (const { npc } of this.leaving) { this.actorsGroup.remove(npc.rig.root); npc.rig.dispose(); }
     this.leaving = [];
-    if (!this.swapping) return;
-    for (const model of this.swapping.models) model.removeFromParent();
-    this.swapping = null;
+    if (!this.holster.swapping) return;
+    for (const model of this.holster.swapping.models) model.removeFromParent();
+    this.holster.swapping = null;
     this.rig.gear(true);
   }
   readonly prompts = new Interactions(this);
+
+  readonly holster = new Holster(this);
+  readonly treats = new Treats(this);
 
   dispose() {
     this.gyro?.dispose();
