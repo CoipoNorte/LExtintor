@@ -3,7 +3,9 @@ import { FLAT, FLAT_IDS } from "../src/game/arcade/flat";
 import type { Flat, FlatInput, Pen } from "../src/game/arcade/flat/base";
 import { Beat, Pantry, Serve } from "../src/game/arcade/flat/busy";
 import { Blocks, Pairs, Quiz, Sweets, Words } from "../src/game/arcade/flat/puzzle";
-import { ALBUM, DAY, FORMS, HEARTS, Life, LIFE, Pet, PET_KEY, readPet, type PetSave } from "../src/game/arcade/flat/pet";
+import { Pet } from "../src/game/arcade/flat/pet";
+import { BerryRain, LogRun } from "../src/game/arcade/flat/petGames";
+import { ALBUM, DAY, FORMS, GOODS, HEARTS, Life, LIFE, PET_KEY, readPet, type PetSave } from "../src/game/arcade/flat/petLife";
 import { Side } from "../src/game/arcade/flat/run";
 import { TALKS, talkOfWeek } from "../src/game/arcade/flat/talks";
 import { seeded } from "../src/game/world/wildPlaces";
@@ -83,5 +85,28 @@ describe("juegos de pantalla plana", () => {
     s.food = 0; expect(life.need).toBe("food"); for (let k = 0; k < HEARTS; k++) expect(life.meal()).toBe(true); expect(life.meal()).toBe(false); expect(life.need).toBeNull();
     s.sick = 1; expect(life.need).toBe("sick"); expect(life.sweet()).toBe(false); expect(life.cure()).toBe(true); s.poops = 2; expect(life.need).toBe("clean"); expect(life.wash()).toBe(true);
     s.tantrum = 20; expect(life.calling).toBe(true); expect(life.meal()).toBe(false); expect(life.scold()).toBe(true); expect(s.discipline).toBe(0.25); expect(life.scold()).toBe(false);
+  });
+  it("los dos juegos movidos se ganan con buena mano y se pierden sin manos", () => {
+    for (let s = 1; s < 12; s++) {
+      const logs = new LogRun(seeded(s)); for (let t = 0; t < 90 && !logs.done; t += 1 / 60) logs.step(1 / 60, logs.logs.some((l) => l.x > 8 && l.x < 13 + logs.speed * 0.12));
+      expect(logs.count, `troncos ${s}`).toBeGreaterThanOrEqual(logs.goal);
+      const rain = new BerryRain(seeded(s)); for (let t = 0; t < 30 && !rain.done; t += 1 / 60) { const next = rain.drops.find((d) => !d.bad); const off = next ? next.x + 1.5 - rain.x - 6 : 0; rain.step(1 / 60, false, Math.abs(off) > 1.5 ? Math.sign(off) : 0); }
+      expect(rain.count, `bayas ${s}`).toBeGreaterThanOrEqual(rain.goal);
+    }
+    const still = new LogRun(seeded(1)); for (let t = 0; t < 20; t += 1 / 60) still.step(1 / 60, false); expect([still.done, still.count]).toEqual([true, 0]);
+  });
+  it("las bayas compran, los gorros se ponen y se quitan, y la cría lo hereda", () => {
+    const life = new Life(null, () => 0.9); life.pass(LIFE.hatch + 1); const { save } = life;
+    expect(life.buy("gorro")).toBe("poor"); save.berries = 60; save.food = 0;
+    expect([life.buy("sopaipilla"), save.food, save.berries]).toEqual(["bought", 0.5, 57]);
+    expect([life.buy("gorro"), life.save.hat, life.buy("gorro"), life.save.hat, life.buy("gorro")]).toEqual(["bought", "gorro", "off", "", "worn"]);
+    expect([life.buy("lampara"), life.buy("lampara")]).toEqual(["bought", "owned"]);
+    life.store(); const back = readPet(() => 0.9); expect([back.save.hat, back.save.goods, back.save.berries]).toEqual(["gorro", ["gorro", "lampara"], 31]);
+    back.heir(); expect([back.save.generation, back.save.hat, back.save.berries]).toEqual([2, "gorro", 31]);
+    expect(new Set(GOODS.map((g) => g.id)).size).toBe(GOODS.length);
+  });
+  it("en la mochila no se acaba nunca y no pierde lo cuidado al guardarla", () => {
+    const pet = new Pet(seeded(2), true); for (let t = 0; t < 400; t += 0.1) { pet.step(0.1, idle); } expect(pet.over).toBe(false); expect(pet.facts).toEqual([]); pet.narrow = true; expect(pet.facts?.length).toBe(2);
+    pet.close(); expect(readPet(seeded(2)).save.form).toBe(pet.pet.form);
   });
 });

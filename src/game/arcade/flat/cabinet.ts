@@ -3,6 +3,7 @@ import { Arcade, type ArcadeHost, clamp } from "../stage";
 import { GRIPS } from "../../input/gameControls";
 import { dot, type Flat, H, INK, W } from "./base";
 import { FLAT, type FlatId, flatName } from ".";
+import { Pet } from "./pet";
 import { drawFinale, FINALE } from "./finale";
 
 /** Pantalla para los juegos planos: un lienzo grande con marco, igual con dedo, ratón, teclado o mando. */
@@ -24,8 +25,9 @@ export class Cabinet extends Arcade {
   private closing: number = -FINALE.wait;
   constructor(host: ArcadeHost, id: FlatId) {
     super(host, "#f3e3c3", [30, 60]);
-    this.id = id; this.game = FLAT[id].make(); this.hint = this.game.help;
-    this.frame = { v: 43, h: 53 };
+    this.id = id; this.game = id === "pet" ? new Pet(undefined, !!host.pocket) : FLAT[id].make(); this.hint = this.game.help;
+    // MiPudu se juega de pie: en vertical el huevo llena la pantalla.
+    this.frame = { v: 43, h: id === "pet" ? 40 : 53 };
     const canvas = document.createElement("canvas"); canvas.width = W * SHARP; canvas.height = H * SHARP;
     this.ctx = canvas.getContext("2d")!; this.ctx.scale(SHARP, SHARP);
     this.texture = this.keep(new THREE.CanvasTexture(canvas)); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 4;
@@ -36,7 +38,9 @@ export class Cabinet extends Arcade {
     screen.position.z = 0.02; this.scene.add(screen);
     this.paint();
   }
-  override hud() { return { ...super.hud(), wide: true }; }
+  override hud() { const hud = super.hud(); return { ...hud, wide: this.id !== "pet", ...(this.host.pocket && { leave: "A la mochila", ladder: null }) }; }
+  override resize(aspect: number) { super.resize(aspect); this.game.narrow = this.id === "pet" && aspect < 0.9; }
+  override dispose() { this.game.close(); super.dispose(); }
   override get actRest() { return this.game.rest; }
   /** Deslizar por pasos: cada tramo es una columna o un carril; abajo suelta y arriba salta. */
   private swipe(dt: number) {
@@ -85,5 +89,5 @@ export class Cabinet extends Arcade {
     if (!this.over && game.points && cursor.keys) { dot(ctx, cursor.x, cursor.y, 10, INK); dot(ctx, cursor.x, cursor.y, 7, "#ffd24a"); }
     ctx.restore(); this.texture.needsUpdate = true;
   }
-  protected stats() { return [{ label: "Puntos", value: String(this.game.score) }, { label: "Mejor", value: String(Math.max(this.host.best[this.id] ?? 0, this.game.score)) }]; }
+  protected stats() { return this.game.facts ?? [{ label: "Puntos", value: String(this.game.score) }, { label: "Mejor", value: String(Math.max(this.host.best[this.id] ?? 0, this.game.score)) }]; }
 }

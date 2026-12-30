@@ -11,7 +11,7 @@ import SaveIndicator from "../hud/SaveIndicator";
 import MapView from "../map/MapView";
 import { objective } from "../hud/GameHud";
 import { KeyHint, MenuAction, MenuHeader, Modal, StatGrid, NavCard } from "../ui/Menu";
-import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, HelpIcon, RabbitIcon, BackpackIcon, MapIcon } from "../ui/Icons";
+import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, HelpIcon, RabbitIcon, BackpackIcon, PetIcon, MapIcon } from "../ui/Icons";
 import { TOP_FLOOR } from "@/game/tower/tower";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -168,6 +168,9 @@ interface PauseProps {
   onHelp: () => void;
   onAgenda: () => void;
   onBag?: () => void;
+  /** Solo si ya lo repararon. */
+  onPet?: () => void;
+  petNote?: string;
   onMap: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
@@ -177,7 +180,7 @@ interface PauseProps {
 }
 
 export function PauseOverlay({
-  hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onBag, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onBag, onPet, petNote, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   const goal = objective(hud);
@@ -209,6 +212,7 @@ export function PauseOverlay({
         <div className="nav-cards">
           <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />
           {onBag && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
+          {onPet && <NavCard title="MiPudu" note={petNote ?? ""} icon={PetIcon} tone="#7cc6a6" onClick={onPet} />}
           {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}
           <NavCard title="Ajustes" note="A tu gusto" icon={GearIcon} tone="#9fc2b5" onClick={onSettings} />
         </div>

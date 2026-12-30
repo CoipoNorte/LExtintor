@@ -43,6 +43,7 @@ import { BusRide } from "./busRide";
 import { DumpLife } from "./dumpLife";
 import { FireAid } from "./fireAid";
 import { Gadgets } from "./gadgets";
+import { PocketPet } from "./pocketPet";
 import { Trial } from "./trial";
 import { Upgrades } from "./upgrades";
 import { RiverTrash } from "./riverTrash";
@@ -968,6 +969,7 @@ export class GameEngine {
   readonly reserve = new ReserveBlaze(this);
   readonly aid = new FireAid(this);
   readonly gadgets = new Gadgets(this);
+  readonly pocketPet = new PocketPet(this);
   readonly upgrades = new Upgrades(this);
   readonly trial = new Trial(this);
   readonly dump = new DumpLife(this);
@@ -1623,7 +1625,7 @@ export class GameEngine {
 
     const running = this.phase === "playing" && !this.paused && !this.veil.busy && !this.veil.waiting;
     standAt(this.player.x, this.player.z);
-    this.tunes.update(now);
+    this.tunes.update(now); this.pocketPet.update(dt, running);
     this.gyro?.step(dt, running && !this.talk.inDialogue && this.gyroLook);
     if (this.arcade) {
       if (running) this.games.updateArcade(dt);
@@ -1896,7 +1898,7 @@ export class GameEngine {
   }
 
   activityPress(down: boolean) {
-    if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.input.at = null; } return; }
+    if (this.arcade) { if (!this.paused) { this.arcade.press(down); if (!down) this.arcade.letGo(); } return; }
     if (!this.paused && !this.talk.inDialogue) this.camp?.press(down);
   }
 

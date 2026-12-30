@@ -57,6 +57,7 @@ export class Course extends System {
 | `training` | `training.ts` | Academia de extintores: salas, Profesor Mara, rescates y caídas. |
 | `touch` | `touchWalk.ts` | Tocar para ir: destino, vecino, foco o puerta elegidos con el dedo. |
 | `holster` | `holster.ts` | Extintores a mano: soporte del piso, cambio con su gesto y Tipo X. |
+| `pocketPet` | `pocketPet.ts` | MiPudu en la mochila: vive mientras se juega, avisa y se abre donde sea. |
 | `treats` | `treats.ts` | Golosinas escondidas del Edificio X. |
 | `course` | `course.ts` | Primeros pasos: qué toca aprender, a dónde llevar y su premio. |
 | `missions` | `missions.ts` | Misiones de la brigada, mejoras de equipo y expediciones. |

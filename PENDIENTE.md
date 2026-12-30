@@ -9,6 +9,8 @@ Reglas que siguen valiendo:
 - Dirección creativa: colores planos y lisos; el detalle va en objetos concretos. Fondo de todo: cuidar el medio ambiente, prevenir incendios, reforestar y usar bien el equipo de seguridad. **Solo la prevención nos puede salvar.**
 - Humor propio: gags mudos, tropezones y chistes ocasionales.
 - La Reserva no lleva construcciones ni música.
+- Se juega sobre todo en celular, vertical y horizontal; mando y teclado, de forma ocasional (30-12-2026). Se diseña, mide y mira primero en esas dos posturas.
+- El Edificio X usa la boca de Metro y la calzada del Centro; no lleva propias (30-12-2026).
 
 Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para la operación de un familiar.
 
@@ -16,9 +18,10 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 ## Retomar aquí
 
+- [ ] MiPudu (0.136.0): caja en el Basural tras recoger seis cosas, Clavija le cambia la batería en el Centro de datos y se abre desde la mochila o la pausa. Falta criarlo unos días y ajustar cada cuánto llama (`PACE.pocket`, `QUIET`), los precios de la tienda (`GOODS`) y la dificultad de «Salta troncos» y «Lluvia de bayas».
+
 - [ ] Piedras saltarinas (0.133.2): tras el último tiro se baja por el arroyo hasta una cascada, con cordillera al fondo. Falta verlo en movimiento en un teléfono.
 
-- [ ] Decidir: ¿el Edificio X lleva boca de Metro y calzada propias? Hoy está dentro del Centro y usa las suyas (boca en [9.4, 6.2]).
 - [ ] Mirar en teléfono lo del 30-12-2026: finales de los minijuegos (0.135.0) y las plazuelas nuevas, «El Ascensor de Antes» (Centro) y «Hospital de Juguetes» (Basural).
 
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
@@ -69,7 +72,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 
 ## Rendimiento
-- [ ] Aligerar el montaje y el dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho en la 0.134.0: generar los mapas tarda cerca de la mitad (`world/lineDistance.ts`).
+- [ ] Aligerar el montaje y el dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho en la 0.134.0: generar los mapas tarda cerca de la mitad (`world/lineDistance.ts`). Medido el 30-12-2026 en postura de teléfono: montar bloquea 4,5 s en Forestal, 3,7 s en Laboratorio y 2,8 s en el Centro; las matas (`plantStamps`) suben a 145 y 222 llamadas de dibujo en horizontal. En la 0.136.0 se aceleró el recorte de las muestras de audio (0,7 s al entrar); falta volver a medirlo.
 
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.

@@ -15,7 +15,7 @@ import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } fro
 import { loadTrail } from "@/game/save/trailSave";
 import { GUIDES, learnt, type GuideId } from "@/game/sites/lessons";
 import { bagItems } from "../hud/GameHud";
-import { AlbumIcon, BackpackIcon, CameraIcon, HaulIcon, PlayIcon, SparkIcon, TokenIcon, TrophyIcon } from "../ui/Icons";
+import { AlbumIcon, BackpackIcon, CameraIcon, HaulIcon, PetIcon, PlayIcon, SparkIcon, TokenIcon, TrophyIcon } from "../ui/Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal, NavCard, Tabs } from "../ui/Menu";
 
 type Pocket = "bag" | "tokens" | "album" | "marks";
@@ -40,7 +40,7 @@ function Finds({ engine }: { engine: GameEngine | null }) {
   const [, redraw] = useState(0);
   if (!engine) return null;
   const { gadgets } = engine, { finds, battery } = gadgets, again = () => redraw((n) => n + 1);
-  if (finds.scooter === "none" && finds.duck === "none" && !finds.kits) return null;
+  if (finds.scooter === "none" && finds.duck === "none" && finds.pet !== "broken" && !finds.kits) return null;
   const no = finds.scooter === "ready" && !gadgets.riding ? gadgets.refuses() : null;
   return (
     <MenuSection title="Tus cosas">
@@ -49,6 +49,7 @@ function Finds({ engine }: { engine: GameEngine | null }) {
           {finds.scooter === "ready" && <button type="button" className="pill ml-auto" disabled={!!no} onClick={() => { gadgets.toggle(); again(); }}>{gadgets.riding ? "Guardar" : "Subirse"}</button>}</li>}
         {finds.duck !== "none" && <li>Patito inflable<small className="ml-2 opacity-75">{finds.duck === "broken" ? "Pinchado: Flotador vende parches en el lago de la Represa" : "Al nadar se pone solo"}</small>
           {finds.duck === "ready" && <button type="button" className="pill ml-auto" aria-pressed={finds.worn} onClick={() => { gadgets.wear(); again(); }}>{finds.worn ? "Equipado" : "Equipar"}</button>}</li>}
+        {finds.pet === "broken" && <li>MiPudu defectuoso<small className="ml-2 opacity-75">Batería hinchada: llévalo donde Clavija, en el Centro de datos</small></li>}
         {finds.kits > 0 && <li>Equipo de buceo<small className="ml-2 opacity-75">Nada a lo hondo, en mar o lago, y baja a mirar</small></li>}
       </ul>
     </MenuSection>
@@ -86,7 +87,7 @@ function PicnicPocket({ engine, onDone }: { engine: GameEngine | null; onDone: (
   );
 }
 /** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
-export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum }: { hud: HudState; engine: GameEngine | null; onClose: () => void; onCamera: () => void; onAlbum: () => void }) {
+export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum, onPet }: { hud: HudState; engine: GameEngine | null; onClose: () => void; onPet: () => void; onCamera: () => void; onAlbum: () => void }) {
   const [tab, setTab] = useState<Pocket>("bag");
   const [all, setAll] = useState(false);
   // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
@@ -116,6 +117,7 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum 
         <div className="space-y-3">
           <div className="nav-cards">
             <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
+            {engine?.pocketPet.ready && <NavCard title="MiPudu" note={engine.pocketPet.status()} icon={PetIcon} tone="#7cc6a6" onClick={onPet} />}
             <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
           </div>
           <MissionPocket engine={engine} />

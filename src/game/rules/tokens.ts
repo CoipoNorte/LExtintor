@@ -32,7 +32,7 @@ export const TOKENS: Record<TokenId, TokenInfo> = {
   quesito: { id: "quesito", one: "quesito", many: "quesitos", from: "la Hamburguesería", holders: ["Quesillo"], color: "#e0a02f", how: "El mostrador a tope y el concurso de completos." },
   burbuja: { id: "burbuja", one: "burbuja", many: "burbujas", from: "la Lavandería", holders: ["Espumita"], color: "#4fb0c0", how: "Encontrar los calcetines perdidos." },
   gema: { id: "gema", one: "gema", many: "gemas", from: "la Joyería", holders: ["Quilate"], color: "#8a5fc0", how: "Las gemas de soda." },
-  circuito: { id: "circuito", one: "circuito", many: "circuitos", from: "Electrónica", holders: ["Chicharra"], color: "#2f7f9a", how: "Cuidar al pudú de bolsillo y las excursiones." },
+  circuito: { id: "circuito", one: "circuito", many: "circuitos", from: "Electrónica", holders: ["Chicharra"], color: "#2f7f9a", how: "Cuidar a MiPudu y las excursiones." },
   ficha: { id: "ficha", one: "ficha", many: "fichas", from: "el Cibercafé", holders: ["Lag"], color: "#5a4fb0", how: "Cualquiera de los juegos del cibercafé." },
   casco: { id: "casco", one: "casquito", many: "casquitos", from: "la Compañía 19", holders: ["Capitana Raulí"], color: "#c9473a", how: "La charla de cada semana." },
   venda: { id: "venda", one: "venda", many: "vendas", from: "el Hospital", holders: ["Doctora Matico"], color: "#5fb09a", how: "Llevar botiquines en la ruta de emergencia." },

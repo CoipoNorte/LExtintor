@@ -19,9 +19,15 @@ export abstract class Flat {
   get rest() { return 0; }
   /** Se juega señalando: con teclas se mueve un cursor. */
   points = false;
+  /** Teléfono de pie: los lados del lienzo quedan fuera de la vista. */
+  narrow = false;
   abstract readonly help: string;
   /** Lo que se dice al acabar. */
   ending: string | null = null;
+  /** Datos propios para la pantalla, en vez de los puntos. */
+  get facts(): Array<{ label: string; value: string }> | null { return null; }
+  /** Se va a apagar la pantalla. */
+  close() { /* la mayoría no guarda nada */ }
   constructor(protected random: () => number = Math.random) {}
   abstract step(dt: number, i: FlatInput): Cue;
   abstract draw(c: Pen): void;

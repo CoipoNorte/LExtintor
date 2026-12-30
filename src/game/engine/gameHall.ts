@@ -97,11 +97,13 @@ export class GameHall extends System {
   }
   /** Bucear por mirar: sin puntos ni marcas. Se consume al empezar. */
   calmDive: "sea" | "lake" | null = null;
+  /** MiPudu sacado de la mochila. Se consume al empezar. */
+  pocket = false;
   /** Se fija al empezar: subir de nivel a media partida no la acelera. */
   private pace = 1;
   private raiseArcade(id: ArcadeId, subject?: number) {
-    const { pal } = this.g, { calmDive } = this;
-    this.calmDive = null;
+    const { pal } = this.g, { calmDive, pocket } = this;
+    this.calmDive = null; this.pocket = false;
     this.g.arcade?.dispose();
     this.g.controls.resetInput();
     // Las frases al vuelo del campamento no entran en el minijuego.
@@ -121,6 +123,7 @@ export class GameHall extends System {
       fx: (name, volume) => audio.action(name, volume),
       subject,
       calm: calmDive ?? undefined,
+      pocket,
       mode: modeOf(id, bindings.games, this.g.gyroOn),
       cook: this.g.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.g.coins,

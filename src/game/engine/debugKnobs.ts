@@ -40,7 +40,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
   const { squad } = g.missions, { skills } = g.upgrades, { friends } = g.chats, { finds } = g.gadgets, { purse } = g, { save } = g.quests, care = g.cares.care;
   const medalOf = (id: string) => save.best[id] === undefined ? 0 : medal(id, save.best[id]);
   const setMedal = (id: string, n: number) => { if (n) save.best[id] = GOALS[id].marks[n - 1]; else delete save.best[id]; storeTrail(save); };
-  const find = (id: "scooter" | "duck", label: string): Knob => ({ id, label, top: 2, at: () => STATES.indexOf(finds[id]), set: (n) => finds.set({ [id]: STATES[n] }), show: (n) => STATE_NAMES[n] });
+  const find = (id: "scooter" | "duck" | "pet", label: string): Knob => ({ id, label, top: 2, at: () => STATES.indexOf(finds[id]), set: (n) => finds.set({ [id]: STATES[n] }), show: (n) => STATE_NAMES[n] });
   const zone = (id: ScenarioId): KnobGroup => ({ id: `zona-${id}`, title: ZONE_LABEL[id], knobs: [
     { id: "vista", label: "Descubierta", top: 1, at: () => Number(zoneSeen(id)), set: (n) => n ? markZone(id) : forgetZone(id), show: yes },
     { id: "ayuda", label: "Ayuda dada", top: 120, step: 5, at: () => Math.min(120, estates.deeds.get(id) ?? 0), set: (n) => estates.rig({ zone: id, deeds: n }), show: (n) => `${n} · nivel ${levelOf(n) + 1}` },
@@ -60,7 +60,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
     ...(care?.sets.length ? [{ id: "cuidados", title: "Cuidados de este mapa", stage: true, knobs: care.sets.map((set): Knob => ({ id: set.id, label: set.title, top: set.spots.length + 1, at: () => g.cares.careBook.count(set) + Number(g.cares.careBook.thanked.has(set.id)), set: (n) => g.cares.careBook.rig(set, n), show: (n) => n > set.spots.length ? "Agradecido" : `${n} de ${set.spots.length}` })) }] : []),
     { id: "mochila", title: "Mochila y hallazgos", stage: true, knobs: [
       { id: "picnic", label: "Pícnic", top: PIECES.length, at: () => g.picnicKit.kit.held.size, set: (n) => g.picnicKit.kit.rig(n), show: (n) => n === PIECES.length ? "Completo" : n ? PIECES.slice(0, n).map((p) => KIT[p].name.split(" ")[0]).join(" y ") : "Sin piezas" },
-      find("scooter", "Escúter"), find("duck", "Patito"),
+      find("scooter", "Escúter"), find("duck", "Patito"), find("pet", "MiPudu"),
       { id: "sol", label: "Escúter: panel solar", top: 1, at: () => Number(finds.sun), set: (n) => finds.set({ sun: !!n }), show: yes },
       { id: "viento", label: "Escúter: molinillo", top: 1, at: () => Number(finds.wind), set: (n) => finds.set({ wind: !!n }), show: yes },
       { id: "buceo", label: "Equipos de buceo", top: 3, at: () => finds.kits, set: (n) => finds.set({ kits: n }) },

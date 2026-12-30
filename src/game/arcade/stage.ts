@@ -45,6 +45,8 @@ export interface ArcadeHost {
   cook?: string;
   /** Bucear por gusto, en el mar o en un lago: nada se cuenta ni se paga. */
   calm?: "sea" | "lake";
+  /** MiPudu abierto desde la mochila: sin prisa ni medallas. */
+  pocket?: boolean;
   /** Qué se fotografía. */
   subject?: number;
   /** Captura el centro de la escena; `half` es medio lado, en medias alturas de pantalla. */
@@ -160,6 +162,7 @@ export abstract class Arcade {
     this.updateVoice(dt);
     const { input } = this;
     input.pressed = input.released = false;
+    if (this.gone) { this.gone = false; if (!input.held) input.at = null; }
     input.drag.x = input.drag.y = 0;
   }
 
@@ -168,6 +171,9 @@ export abstract class Arcade {
     if (!down && this.input.held) this.input.released = true;
     this.input.held = down;
   }
+  /** Se levanta el dedo. Un toque más corto que un fotograma conserva su sitio hasta que el juego lo lea. */
+  letGo() { if (this.input.pressed) this.gone = true; else this.input.at = null; }
+  private gone = false;
   /** De 0 a 1: lo que falta para poder repetir la acción. */
   get actRest() { return 0; }
   /** Botón de elección de la pantalla. */

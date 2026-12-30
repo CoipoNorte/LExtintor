@@ -24,16 +24,18 @@ const ROOM = 9;
 export function trim(channels: readonly Float32Array[], rate: number, seconds: number): { data: Float32Array<ArrayBuffer>[]; gain: number } {
   const [first] = channels;
   let peak = 0;
-  for (const v of first) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < first.length; i++) { const v = first[i]; if (v > peak) peak = v; else if (-v > peak) peak = -v; }
   let from = 0;
-  while (from < first.length && Math.abs(first[from]) < peak * 0.02) from++;
+  const hush = peak * 0.02;
+  while (from < first.length && Math.abs(first[from]) < hush) from++;
   from = Math.max(0, from - Math.floor(rate * 0.003));
   const size = Math.min(first.length - from, Math.floor(rate * seconds)), fade = Math.floor(Math.min(size / 4, rate * 0.4)), lead = Math.floor(rate * 0.002);
   const data = channels.map((ch) => { const out = new Float32Array(ch.subarray(from, from + size)); for (let i = 0; i < fade; i++) out[size - 1 - i] *= i / fade; for (let i = 0; i < lead; i++) out[i] *= i / lead; return out; });
   // El tramo más fuerte manda: así una nota que se apaga no parece débil.
   const win = Math.max(1, Math.floor(rate * 0.15));
+  const [body] = data;
   let loud = 0;
-  for (let at = 0; at + win <= Math.min(size, rate * 1.5); at += win) { let sum = 0; for (let i = at; i < at + win; i++) sum += data[0][i] ** 2; loud = Math.max(loud, Math.sqrt(sum / win)); }
+  for (let at = 0; at + win <= Math.min(size, rate * 1.5); at += win) { let sum = 0; for (let i = at; i < at + win; i++) sum += body[i] * body[i]; loud = Math.max(loud, Math.sqrt(sum / win)); }
   return { data, gain: loud > 1e-4 ? Math.min(12, 0.16 / loud) : 1 };
 }
 

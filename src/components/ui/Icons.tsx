@@ -238,6 +238,16 @@ export function MapIcon(props: IconProps) {
   );
 }
 
+/** MiPudu: el huevo con su pantalla y sus tres botones. */
+export function PetIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 2.500c4.500 0 8 5.500 8 10.500a8 8 0 0 1-16 0c0-5 3.500-10.500 8-10.500Z" />
+      <rect x="8" y="8" width="8" height="6" rx="1.200" /><path d="M10.500 10.500v1M13.500 10.500v1M9 17.500h.01M12 18h.01M15 17.500h.01" />
+    </svg>
+  );
+}
+
 export function BackpackIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

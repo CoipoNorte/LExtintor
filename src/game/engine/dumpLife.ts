@@ -172,6 +172,7 @@ export class DumpLife extends System {
     if (prize && suit && !wardrobe.owned.has(suit.id)) { wardrobe.gain(suit.id); g.redress(); g.triumph.win({ title: `Traje nuevo: ${suit.label}`, say: prize.say }); }
     // Se avanza, se nota un segundo, y llega otro camión.
     if (this.visit % DUMP.truck === 0) { g.callbacks.onToast(FULL_TRUCK[this.visit / DUMP.truck % FULL_TRUCK.length], "info"); audio.sfx("honk", 0.3); for (let i = this.scraps.length; i < DUMP.most; i++) this.drop(rand(7, 14)); }
+    if (g.gadgets.unbury()) g.callbacks.onToast("Algo hizo «pip» entre la basura. Y la basura no hace «pip».", "info");
     g.saves.saveScenarioProgress();
   }
   clear() {

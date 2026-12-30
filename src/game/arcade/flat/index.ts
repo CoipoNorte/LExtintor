@@ -18,7 +18,7 @@ export const FLAT = {
   sums: { name: "Cálculo relámpago", make: () => new Quiz({ title: "¿Cuánto es?", color: "#f7e3b0", help: "Contesta antes que Tito Tiza.", time: 60, duel: "Tito Tiza", next: sums }), token: "estrella", marks: [40, 100, 170] },
   english: { name: "English time!", make: () => new Quiz({ title: "¿Cómo se dice en inglés?", color: "#cfe3e8", help: "Contesta antes que Miss Paws.", time: 60, duel: "Miss Paws", next: (n, r) => english(n, r) }), token: "estrella", marks: [40, 100, 170] },
   words: { name: "Sopa de letras", make: () => new Words(), token: "sello", marks: [30, 60, 80] },
-  pet: { name: "Pudú de bolsillo", make: () => new Pet(), token: "circuito", marks: [30, 70, 120] },
+  pet: { name: "MiPudu", make: () => new Pet(), token: "circuito", marks: [30, 70, 120] },
   dash: { name: "Coipo saltarín", make: () => new Dash(), token: "ficha", marks: [25, 70, 150] },
   lanes: { name: "Ruta de emergencia", make: () => new Lanes(), token: "venda", marks: [20, 50, 100] },
   jumper: { name: "Semillas al viento", make: () => new Side("jumper"), token: "entrada", marks: [20, 50, 90] },

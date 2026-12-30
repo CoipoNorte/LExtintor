@@ -26,3 +26,7 @@ it("lo encontrado se guarda y un guardado roto no rompe nada", () => {
   saved.set("patitas:cosas:v1", '{"scooter":"volador","kits":"x"}');
   expect([new Finds().scooter, new Finds().kits]).toEqual(["none", 0]);
 });
+it("MiPudu se guarda roto y reparado, y un guardado antiguo empieza sin él", () => {
+  saved.set("patitas:cosas:v1", '{"scooter":"ready"}'); expect(new Finds().pet).toBe("none");
+  new Finds().set({ pet: "broken" }); expect([new Finds().pet, new Finds().scooter]).toEqual(["broken", "ready"]);
+});

@@ -690,6 +690,7 @@ export default function App() {
     setScreen("playing");
   }, []);
 
+  const openPet = useCallback(() => { closeMap(); engineRef.current?.pocketPet.open(); }, [closeMap]);
   /** De la mochila a la cámara o al álbum, y de una al otro, sin volver a la partida. */
   const takeCamera = useCallback(() => {
     const camera = engineRef.current?.photos.openCamera();
@@ -856,6 +857,7 @@ export default function App() {
               onHelp={() => setHelpOpen(true)}
               onAgenda={() => { setAgendaOpen(true); engineRef.current?.course.lessonDone("agenda"); }}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
+              onPet={engineRef.current?.pocketPet.ready && !hud.tutorial && !hud.scenario?.duel ? openPet : undefined} petNote={engineRef.current?.pocketPet.status()}
               onMap={openMap}
               saveStatus={saveStatus}
               saveError={saveError}
@@ -887,7 +889,7 @@ export default function App() {
             <RecordsModal scores={scores} onClose={closeRecords} onClear={handleClearScores} />
           )}
 
-          {mapOpen === "bag" && <BackpackModal hud={hud} engine={engineRef.current} onClose={closeMap} onCamera={takeCamera} onAlbum={showAlbum} />}
+          {mapOpen === "bag" && <BackpackModal hud={hud} engine={engineRef.current} onClose={closeMap} onCamera={takeCamera} onAlbum={showAlbum} onPet={openPet} />}
           {mapOpen === "camera" && snap && <PolaroidCamera camera={snap} shoot={() => engineRef.current?.photos.shootCamera() ?? null} onMove={handleMove} onPose={() => engineRef.current?.photos.callPose() ?? 0} onAlbum={showAlbum} onClose={closeMap} />}
           {mapOpen === "album" && <PhotoAlbum onClose={closeMap} onCamera={takeCamera} />}
           {mapOpen === "map" && <RouteMapOverlay hud={hud} level={level} heroColor={heroInfo(hero).color} onClose={closeMap} onPicnic={(id) => engineRef.current?.togglePicnic(id)} onGuide={(spot) => engineRef.current?.setWaypoint(spot)} />}
