@@ -140,7 +140,7 @@ export class RunSaves extends System {
         npc.stuckTimer = 0;
         npc.lastX = saved.x;
         npc.lastZ = saved.z;
-        if (saved.state === "safe") this.g.initSafeOrbit(npc);
+        if (saved.state === "safe") this.g.calm.initSafeOrbit(npc);
       }
       this.g.rescuedCount = this.g.tower.calmed();
     }

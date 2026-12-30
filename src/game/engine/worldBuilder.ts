@@ -34,7 +34,7 @@ import { biomeOf } from "../world/biomes";
 import { buildAndes, dimAndes } from "../world/andes";
 import { buildExtinguisher, extinguisherSign } from "../furniture/extinguisherModel";
 import { buildFloraSign } from "../world/nativeFlora";
-import { copyGeometry, mergeSolid, settleFaces } from "../render/mergeSolid";
+import { copyGeometry, mergeSolid, settleFaces, standParts } from "../render/mergeSolid";
 import { createRabbit } from "../actors/npc";
 import { dressPiece, dressWall } from "../look/materials";
 import { faunaKind } from "../actors/chileFauna";
@@ -95,7 +95,7 @@ export class WorldBuilder extends System {
     this.g.promptOffice = null;
     for (const { el } of this.g.murmurs) el.remove();
     this.g.murmurs = [];
-    this.g.dropGestures();
+    this.g.calm.dropGestures();
     this.g.bloom?.dispose();
     this.g.bloom = null;
     this.g.balls = null;
@@ -600,7 +600,7 @@ export class WorldBuilder extends System {
       if (this.g.trips.visit) {
         // Nadie corre: la gente está en lo suyo desde el principio.
         this.g.cleared = true;
-        for (const npc of this.g.npcs) { npc.state = "safe"; npc.panicSign.visible = false; this.g.initSafeOrbit(npc); }
+        for (const npc of this.g.npcs) { npc.state = "safe"; npc.panicSign.visible = false; this.g.calm.initSafeOrbit(npc); }
         this.g.rescuedCount = this.g.tower.calmed();
       }
     }
@@ -877,7 +877,7 @@ export class WorldBuilder extends System {
             const up = relief ? seats?.(list[i]) ?? heightOf(relief, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2) : 0;
             box.min.y += up; box.max.y += up;
             ground = Math.min(ground, up);
-            boxes.push(box);
+            boxes.push(...(tree && standParts(geometry, matrixWorld, up) || [box]));
           }
           at += geometry.index?.count ?? geometry.attributes.position.count;
           i++;

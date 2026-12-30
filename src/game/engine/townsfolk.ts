@@ -140,7 +140,7 @@ export class Townsfolk extends System {
       npc.job = character.job[0].toUpperCase() + character.job.slice(1);
       npc.lines = [...character.lines, ...(OFFICE_MORE[character.name] ?? [])];
       npc.smoker = character.look.gear.some((item) => item === "cigarette" || item === "cigar");
-      if (character.carefree && !this.g.demo) { npc.carefree = true; npc.state = "safe"; npc.panicSign.visible = false; this.g.initSafeOrbit(npc); }
+      if (character.carefree && !this.g.demo) { npc.carefree = true; npc.state = "safe"; npc.panicSign.visible = false; this.g.calm.initSafeOrbit(npc); }
       this.g.npcs.push(npc);
     });
   }
@@ -427,7 +427,7 @@ export class Townsfolk extends System {
     npc.vx = 0;
     npc.vz = 0;
     npc.facing = Math.PI * 0.25;
-    this.g.initSafeOrbit(npc);
+    this.g.calm.initSafeOrbit(npc);
     audio.sfx("pickup");
     buzz([15, 30, 20]);
     this.g.marks.emitPopup("+100", npc.x, 1.6, npc.z, `¡${npc.name} a salvo!`, "score");
@@ -804,18 +804,18 @@ export class Townsfolk extends System {
           npc.vz = dampSimple(npc.vz, steerZ, dt);
         }
       } else {
-        if (npc !== this.g.waking?.npc && this.g.crowd?.holds(npc)) continue; // un compañero ya le está hablando
+        if (npc !== this.g.calm.waking?.npc && this.g.crowd?.holds(npc)) continue; // un compañero ya le está hablando
         // panic in place, tiny scared shuffles with clear floor contact
         const t = this.g.simTime + npc.seed * 100;
         const steer = Math.sin(t * 0.7 + npc.seed) * 0.6;
         npc.vx = dampSimple(npc.vx, steer * speedPanic, dt);
         npc.vz = dampSimple(npc.vz, Math.cos(t * 0.5) * speedPanic * 0.55, dt);
       }
-      if (npc === this.g.waking?.npc) Object.assign(npc, gripPull(npc, this.g.player));
+      if (npc === this.g.calm.waking?.npc) Object.assign(npc, gripPull(npc, this.g.player));
       if (npc.lastX === Infinity) npc.lastX = npc.x;
       else this.moveNpc(npc, dt);
       const distance = Math.hypot(this.g.player.x - npc.x, this.g.player.z - npc.z);
-      if (npc.state === "panic" && npc !== this.g.waking?.npc && distance < closestDist) {
+      if (npc.state === "panic" && npc !== this.g.calm.waking?.npc && distance < closestDist) {
         closest = npc;
         closestDist = distance;
       }

@@ -1,4 +1,4 @@
-import { mergeSolid } from "./mergeSolid";
+import { mergeSolid, settleFaces } from "./mergeSolid";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { roundBox } from "./roundBox";
@@ -61,7 +61,10 @@ export class Builder {
       const loose = new THREE.Group(), parts: THREE.Mesh[] = [];
       build(loose); loose.updateMatrixWorld(true);
       loose.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      settleFaces(parts);
       this.stamps.set(key, geometry = mergeSolid(parts) ?? new THREE.BufferGeometry());
+      // Copa y tronco por separado: es lo que se mira para saber si tapa a quien juega.
+      geometry.userData.parts = parts.map((part) => { if (!part.geometry.boundingBox) part.geometry.computeBoundingBox(); return part.geometry.boundingBox!.clone().applyMatrix4(part.matrixWorld); });
     }
     const mesh = new THREE.Mesh(geometry, this.inked ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.castShadow = mesh.receiveShadow = !this.mobile;

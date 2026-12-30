@@ -36,7 +36,7 @@ export class Interactions extends System {
       this.g.holdSpent = true;
       this.g.interactQueued = false;
       this.g.actionCooldown = 0.2;
-      this.g.startShake(current.npc);
+      this.g.calm.startShake(current.npc);
       this.g.promptNpc = null;
       this.g.report.emitHud();
       return;

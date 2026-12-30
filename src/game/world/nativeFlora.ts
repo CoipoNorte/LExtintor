@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { dressPiece } from "../look/materials";
 import type { Builder } from "../render/builder";
 import { treeFruit } from "../furniture/landFurniture";
 import type { FurnitureDef, FurnitureKind, LevelDef } from "./levelTypes";
@@ -393,7 +394,7 @@ export function stamped(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Ro
 export function buildNative(b: Builder, g: THREE.Object3D, f: FurnitureDef, roll: Roll): boolean {
   if (f.variant < NATIVE) return false;
   const grow = f.kind === "tree" ? TREES[f.variant] : f.kind === "undergrowth" ? LOW[f.variant] : f.kind === "flower" ? PETALS[f.variant] : f.kind === "rock" ? quisco : undefined;
-  if (grow && f.kind === "tree" && f.variant <= 17) detailed(b, g, f, roll, grow); else if (grow && (f.kind === "undergrowth" || f.kind === "flower")) stamped(b, g, f, roll, (_, ...rest) => grow(b.lean(), ...rest), { takes: 3, w: f.kind === "flower" ? 0.65 : 1.1, step: 0.5 }); else grow?.(f.kind === "tree" ? smallLean(b) : b, g, f, roll);
+  if (grow && f.kind === "tree" && f.variant <= 17) stamped(b, g, f, roll, (into, tree, ...rest) => { detailed(into, tree, ...rest, grow); dressPiece(tree, "tree", 0); }, { takes: 2, w: 1, step: 0.35 }); else if (grow && (f.kind === "undergrowth" || f.kind === "flower")) stamped(b, g, f, roll, (_, ...rest) => grow(b.lean(), ...rest), { takes: 3, w: f.kind === "flower" ? 0.65 : 1.1, step: 0.5 }); else grow?.(f.kind === "tree" ? smallLean(b) : b, g, f, roll);
   // Alcorque: el cemento le deja sitio a la raíz y el agua entra.
   if (grow && f.id.startsWith("street-")) {
     b.box(g, 0, 0.085, 0, 1.2, 0.05, 1.2, "#6a5843", false);

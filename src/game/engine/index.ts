@@ -76,8 +76,7 @@ import { ParticlePool } from "../render/particles";
 import { ProofBook } from "../rules/proofs";
 import { Protection } from "../sites/protection";
 import { Purse } from "../rules/tokens";
-import { QUICK_THANKS, SHAKE_TIME, breath, envelope, wobble } from "../actors/gestures";
-import { STAIRS_LAYOUT, northEdge } from "../world/levelShape";
+import { northEdge } from "../world/levelShape";
 import { ScenePlayer } from "../furniture/scenes";
 import { SecretLab } from "../world/secretLab";
 import { SeeThrough } from "../render/seeThrough";
@@ -93,7 +92,6 @@ import { TrailQuests, tierJustDone } from "../rules/trailQuests";
 import { Veil } from "../render/veil";
 import { ViewCam } from "../render/viewCam";
 import { Wildlife } from "../actors/wildlife";
-import { animateRabbit } from "../actors/npc";
 import { audio } from "../audio/audio";
 import { bindings, keyNames } from "../input/controls";
 import { buildAndes } from "../world/andes";
@@ -141,6 +139,7 @@ import { DebugTools } from "./debugTools"; import { PayPhone } from "./payphone"
 import { Scenery } from "./scenery";
 import { ActivityInput } from "./activityInput";
 import { Welcome } from "./welcome";
+import { Calming } from "./calming";
 import { WorldBuilder } from "./worldBuilder";
 import { RoomBuilder } from "./roomBuilder";
 import { Terrain } from "./terrain";
@@ -312,10 +311,6 @@ export class GameEngine {
   swapQueued = false;
   /** Extintor que se va a coger y segundos de botón que lleva. */
   hold: { id: string; t: number } | null = null;
-  /** A quien se está sacudiendo para que espabile. */
-  waking: { npc: GameNpc; t: number } | null = null;
-  /** Calmados que se van corriendo de un mapa abierto; ya no cuentan para nada. */
-  leaving: Array<{ npc: GameNpc; left: number; way: number }> = [];
   /** Tras completar algo hay que soltar antes de empezar otra cosa. */
   holdSpent = false;
   coinFx: CoinFx;
@@ -744,7 +739,7 @@ export class GameEngine {
     if (book.done) { this.shops.pay("rosa", 10); this.burstConfetti(this.player.x, 1, this.player.z, 60); }
   }
   readonly world = new WorldBuilder(this);
-  readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this);
+  readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this); readonly calm = new Calming(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
   get swaps() { return !this.demo && !this.tutorial && !this.scenarioId; }
@@ -1594,7 +1589,7 @@ export class GameEngine {
     this.people.updateNpcs(dt);
     this.motion.keepApart(dt);
     this.prompts.updateInteractables(dt);
-    this.updateShake(dt);
+    this.calm.updateShake(dt);
     if (this.phase !== "playing") return;
 
     this.training.freeFromGate();
@@ -1920,18 +1915,6 @@ export class GameEngine {
     return true;
   }
 
-  initSafeOrbit(npc: GameNpc) {
-    const s = this.level.stairs;
-    const cx = s.x + STAIRS_LAYOUT.orbitOffsetX;
-    const idx = Math.max(0, this.npcs.indexOf(npc));
-    npc.safeAngle = Math.atan2(npc.z - s.z, npc.x - cx);
-    npc.safeRadius = STAIRS_LAYOUT.orbitRadius + (idx % 2) * 0.16;
-    npc.safeSpeed = 0.6 + (idx % 3) * 0.12;
-    npc.safeDir = idx % 2 === 0 ? 1 : -1;
-    npc.safePause = 0;
-    npc.safeMove = 1.4 + npc.seed * 1.8;
-  }
-
   /** Gestos, saludos y comentarios de quien no tiene nada más urgente que hacer. */
   /** Aros que brillan, copas que se mecen y el tiempo cambiante del bosque antiguo. */
   animateWild(t: number, dt: number, running: boolean) {
@@ -1965,84 +1948,6 @@ export class GameEngine {
   }
   startle = 0;
 
-  /** Le pone las patas en los hombros y respiran juntos mientras se sigue jugando; el rescate cuenta al soltarlo. */
-  startShake(npc: GameNpc) {
-    this.finishShake();
-    this.waking = { npc, t: 0 };
-    audio.sfx("pickup", 0.3);
-    buzz([12, 220, 12]);
-  }
-
-  private updateShake(dt: number) {
-    const shake = this.waking;
-    if (!shake) return;
-    const { npc } = shake;
-    if (!this.spraying) this.player.facing = this.angleLerp(this.player.facing, Math.atan2(npc.x - this.player.x, npc.z - this.player.z), dt * 16);
-    shake.t += dt;
-    if (shake.t >= SHAKE_TIME) this.finishShake();
-  }
-
-  private finishShake() {
-    const npc = this.waking?.npc;
-    this.waking = null;
-    // En ese instante pudo calmarlo otra persona.
-    if (!npc || npc.state !== "panic" || !this.npcs.includes(npc)) return;
-    const line = npc.thanks ?? QUICK_THANKS[Math.floor(Math.random() * QUICK_THANKS.length)];
-    npc.vx = npc.vz = 0;
-    this.people.rescue(npc);
-    this.people.murmur(npc, line, true, Math.min(2.2, 1.1 + line.length * 0.02));
-    this.report.emitHud();
-  }
-
-  poseShaken(npc: GameNpc) {
-    const k = this.waking!.t / SHAKE_TIME;
-    const grip = envelope(k);
-    const swing = wobble(k);
-    // Se mece apenas, toma aire, y los brazos bajan solos hasta quedar sueltos.
-    npc.rig.body.rotation.z += swing * 0.08;
-    npc.rig.body.rotation.x -= breath(k) * 0.08;
-    npc.rig.body.position.y += breath(k) * 0.045;
-    const loose = grip * (1 - k);
-    npc.rig.armL.rotation.set(-0.7 * loose, 0, -0.3 * grip);
-    npc.rig.armR.rotation.set(-0.7 * loose, 0, 0.3 * grip);
-  }
-
-  /** Ya espabilados: se alejan corriendo y desaparecen en una nubecilla. */
-  animateLeaving(dt: number, t: number) {
-    if (!this.leaving.length) return;
-    this.leaving = this.leaving.filter((l) => {
-      const { npc } = l;
-      l.left -= dt;
-      if (l.left <= 0) {
-        for (let i = 0; i < 8; i++) this.puffs.spawn(npc.x, 0.35, npc.z, rand(-1, 1), rand(0.5, 1.5), rand(-1, 1), 0.7, 0xe8dcc6, 0.2, 0.5, 0.55);
-        this.actorsGroup.remove(npc.rig.root);
-        npc.rig.dispose();
-        return false;
-      }
-      if (dt > 0) {
-        npc.vx = Math.sin(l.way) * 3;
-        npc.vz = Math.cos(l.way) * 3;
-        this.people.moveNpc(npc, dt);
-      }
-      npc.facing = this.angleLerp(npc.facing, l.way, dt * 12);
-      npc.rig.root.position.set(npc.x, this.floorAt(npc.x, npc.z), npc.z);
-      npc.rig.root.rotation.y = npc.facing;
-      animateRabbit(npc.rig, "walk", false, dt > 0 ? 3 : 0, t, dt);
-      return true;
-    });
-  }
-
-  /** Al cambiar de nivel no queda ningún gesto a medias. */
-  dropGestures() {
-    this.waking = null;
-    this.hold = null;
-    for (const { npc } of this.leaving) { this.actorsGroup.remove(npc.rig.root); npc.rig.dispose(); }
-    this.leaving = [];
-    if (!this.holster.swapping) return;
-    for (const model of this.holster.swapping.models) model.removeFromParent();
-    this.holster.swapping = null;
-    this.rig.gear(true);
-  }
   readonly prompts = new Interactions(this);
 
   readonly holster = new Holster(this);

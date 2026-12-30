@@ -188,7 +188,7 @@ export class HeroMotion extends System {
     const step = Math.hypot(dx, dz);
     if (step < 1e-5 || this.g.climbY > 0) return [dx, dz];
     const stubborn = this.shove && this.shove.time > YIELD.through ? this.shove.npc : null;
-    const others = this.g.npcs.filter((n) => n !== stubborn && n !== this.g.waking?.npc && n.rig.root.visible && !this.g.field.leads(n));
+    const others = this.g.npcs.filter((n) => n !== stubborn && n !== this.g.calm.waking?.npc && n.rig.root.visible && !this.g.field.leads(n));
     const at = slide(player, { x: player.x + dx, z: player.z + dz }, others);
     if (!at.hit) {
       // Al que se le deja pasar por encima sigue contando hasta separarse.
@@ -209,7 +209,7 @@ export class HeroMotion extends System {
   keepApart(dt: number) {
     if (this.g.climbY > 0) return;
     for (const npc of this.g.npcs) {
-      if (npc.y || Math.hypot(npc.vx, npc.vz) < 0.05 || npc === this.shove?.npc || npc === this.g.waking?.npc || this.g.field.leads(npc)) continue;
+      if (npc.y || Math.hypot(npc.vx, npc.vz) < 0.05 || npc === this.shove?.npc || npc === this.g.calm.waking?.npc || this.g.field.leads(npc)) continue;
       if (Math.hypot(npc.x - this.g.player.x, npc.z - this.g.player.z) < ELBOW) this.giveWay(npc, dt * 3.6);
     }
   }
@@ -387,9 +387,9 @@ export class HeroMotion extends System {
       this.g.rig.root.position.y += s * 0.06;
     }
 
-    if (this.g.waking) {
+    if (this.g.calm.waking) {
       // Le pone las dos patas en los hombros y respira a la par; las piernas siguen a lo suyo.
-      const k = this.g.waking.t / SHAKE_TIME;
+      const k = this.g.calm.waking.t / SHAKE_TIME;
       const grip = envelope(k);
       const swing = wobble(k);
       if (!this.g.spraying) this.g.rig.arm.rotation.set(-1.4 * grip + swing * 0.07, 0, -0.18 * grip);
@@ -398,7 +398,7 @@ export class HeroMotion extends System {
       this.g.rig.body.rotation.z += swing * 0.05;
     }
     this.g.holster.animateSwap(running ? dt : 0);
-    this.g.animateLeaving(running ? dt : 0, t);
+    this.g.calm.animateLeaving(running ? dt : 0, t);
     if (this.g.startle > 0) { this.g.startle = Math.max(0, this.g.startle - dt); this.g.rig.body.position.y += Math.sin(this.g.startle / 0.45 * Math.PI) * 0.07; this.g.rig.body.rotation.x -= Math.sin(this.g.startle / 0.45 * Math.PI) * 0.12; }
     // Mientras escucha, asiente y ladea el cuerpo hacia quien habla.
     if (this.g.talk.inDialogue && this.g.talk.speakingActor && speed < 0.1) { this.g.rig.body.rotation.x += 0.03 + Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.1; this.g.rig.body.rotation.z += Math.sin(t * 0.9) * 0.03; }
@@ -589,7 +589,7 @@ export class HeroMotion extends System {
         // El trabajo decide hacia dónde mira; a la mesa, siempre al plato.
       } else if (npc.seat !== undefined) {
         npc.facing = npc.seat;
-      } else if (talking || greet || npc === this.g.safeTalk || npc === this.g.waking?.npc || this.g.people.attends(npc)) {
+      } else if (talking || greet || npc === this.g.safeTalk || npc === this.g.calm.waking?.npc || this.g.people.attends(npc)) {
         npc.facing = this.g.angleLerp(npc.facing, talking ? this.g.talk.talkAngle(npc, this.g.player) : Math.atan2(this.g.player.x - npc.x, this.g.player.z - npc.z), dt * 10);
       } else if (speed > 0.1) {
         npc.facing = this.g.angleLerp(npc.facing, Math.atan2(npc.vx, npc.vz), dt * 10);
@@ -611,7 +611,7 @@ export class HeroMotion extends System {
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.g.talk.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.g.player.x - npc.x, this.g.player.z - npc.z) < 3.4 ? this.g.player : null, dt);
       if (talking) { this.g.people.acting.pose(npc.rig, t, dt, this.g.talk.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.g.player); }
-      if (npc === this.g.waking?.npc) this.g.poseShaken(npc);
+      if (npc === this.g.calm.waking?.npc) this.g.calm.poseShaken(npc);
       if (this.g.seats.service?.owns(npc.name) && !(talking && !npc.y)) this.g.seats.service.pose(npc.name, npc);
       else if (!scared && !action && posing === null) npc.habit?.pose(npc.rig, t + npc.seed * 20);
       this.g.people.workTrade(npc, running && calmHands && speed < 0.1 && !scared && !action && !mark && !isPal && posing === null && !npc.y, t, dt);

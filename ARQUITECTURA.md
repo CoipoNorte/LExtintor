@@ -79,6 +79,7 @@ export class Course extends System {
 | `scenery` | `scenery.ts` | Lo fijo del mapa: matas, asiento en la ladera y recorte a lo lejos. |
 | `play` | `activityInput.ts` | Dedo, ratón y sensor hacia el minijuego o rato libre abierto. |
 | `welcome` | `welcome.ts` | La bienvenida de cada zona la primera vez. |
+| `calm` | `calming.ts` | Sacar del pánico, dejar a salvo y despedir a quien se va. |
 | `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |
 | `terrain` | `terrain.ts` | Exteriores: suelo, costa, río y vida silvestre. |
 | `marks` | `screenMarks.ts` | Lo que se pinta sobre la escena: flechas, avisos y globos. |

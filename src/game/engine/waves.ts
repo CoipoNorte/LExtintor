@@ -54,7 +54,7 @@ export class Waves extends System {
     this.g.npcs = this.g.npcs.filter((n) => n !== npc);
     if (runs) {
       npc.panicSign.visible = false;
-      this.g.leaving.push({ npc, left: LEAVE_TIME, way: Math.atan2(npc.x - this.g.player.x, npc.z - this.g.player.z) });
+      this.g.calm.leaving.push({ npc, left: LEAVE_TIME, way: Math.atan2(npc.x - this.g.player.x, npc.z - this.g.player.z) });
     } else {
       this.g.actorsGroup.remove(npc.rig.root);
       npc.rig.dispose();

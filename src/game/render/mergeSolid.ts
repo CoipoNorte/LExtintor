@@ -40,7 +40,7 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
   const color = new Float32Array(vertices * 3);
   const index = new Uint32Array(indices);
   // Material dibujado: corteza, piedra o mármol. Solo si alguna pieza lo pide.
-  const look = meshes.some((mesh) => mesh.userData.look) ? new Float32Array(vertices) : null;
+  const look = meshes.some((mesh) => mesh.userData.look || mesh.geometry.attributes.aLook) ? new Float32Array(vertices) : null;
   const turn = new THREE.Matrix3();
   let v = 0;
   let k = 0;
@@ -87,6 +87,11 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
       color[o + 2] = own ? own[j + 2] * b : b;
     }
     if (look && mesh.userData.look) look.fill(lookCode(mesh), v, v + p.count);
+    else if (look && geometry.attributes.aLook) {
+      // Un molde trae su veta: al girarlo, la tumbada cambia de eje; la del tronco sigue vertical.
+      const own = geometry.attributes.aLook.array, turned = Math.abs(m[0]) < Math.abs(m[2]);
+      for (let i = 0; i < p.count; i++) look[v + i] = turned && (own[i] === 1 || own[i] === 3) ? 4 - own[i] : own[i];
+    }
     const source = geometry.index;
     if (source) { const list = source.array; for (let i = 0; i < source.count; i++) index[k++] = list[i] + v; }
     else for (let i = 0; i < p.count; i++) index[k++] = v + i;
@@ -100,6 +105,9 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
   merged.setIndex(new THREE.BufferAttribute(index, 1));
   return merged;
 }
+
+/** Cajas de cada parte de un molde ya plantado, subidas `up` por la ladera. Sin molde, nada. */
+export const standParts = ({ userData }: THREE.BufferGeometry, at: THREE.Matrix4, up: number) => (userData.parts as THREE.Box3[] | undefined)?.map((part) => { const box = part.clone().applyMatrix4(at); box.min.y += up; box.max.y += up; return box; });
 
 /** Lo que crece cada pieza que comparte plano con otra. Ni se ve ni parpadea. */
 const GAP = 0.0035;

@@ -49,7 +49,7 @@ export class TowerLife extends System {
       calm: (npc, by) => {
         npc.state = "safe";
         npc.panicSign.visible = false;
-        this.g.initSafeOrbit(npc);
+        this.g.calm.initSafeOrbit(npc);
         this.g.rescuedCount = this.calmed();
         for (let i = 0; i < 10; i++) this.g.puffs.spawn(npc.x, 0.6, npc.z, rand(-0.8, 0.8), rand(0.6, 1.6), rand(-0.8, 0.8), 1, 0xa9e6b8, 0.14, 0.4, 0.7);
         audio.sfx("rescue", Math.max(0.1, this.g.hearing(npc.x, npc.z, 8)));
