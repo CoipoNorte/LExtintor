@@ -36,29 +36,33 @@ export const band = new THREE.SphereGeometry(1, 16, 2, 0, Math.PI * 2, Math.PI *
 export const dome = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI * 0.5);
 
 export function colorize(geometry: THREE.BufferGeometry, color: string) {
-  const clone = copyGeometry(geometry);
-  clone.deleteAttribute("uv");
   // Sin color: la pieza ya viene pintada.
-  if (!color) return clone;
-  const c = new THREE.Color(color);
-  const count = clone.attributes.position.count;
-  const values = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    values[i * 3] = c.r;
-    values[i * 3 + 1] = c.g;
-    values[i * 3 + 2] = c.b;
-  }
+  if (!color) { const same = copyGeometry(geometry); same.deleteAttribute("uv"); return same; }
+  const { position, normal } = geometry.attributes, clone = new THREE.BufferGeometry(), c = new THREE.Color(color);
+  // Solo lo que se usa: copiar también la textura, para tirarla luego, era parte de la espera de cada mapa.
+  clone.setAttribute("position", (position as THREE.BufferAttribute).clone());
+  if (normal) clone.setAttribute("normal", (normal as THREE.BufferAttribute).clone());
+  if (geometry.index) clone.setIndex(geometry.index.clone());
+  const values = new Float32Array(position.count * 3);
+  for (let i = 0; i < values.length; i += 3) { values[i] = c.r; values[i + 1] = c.g; values[i + 2] = c.b; }
   clone.setAttribute("color", new THREE.BufferAttribute(values, 3));
   return clone;
 }
 
+const placed = new THREE.Matrix4(), tilt = new THREE.Matrix3(), spin = new THREE.Quaternion(), angles = new THREE.Euler(), where = new THREE.Vector3(), sized = new THREE.Vector3();
+/** Lo mismo que `applyMatrix4`, directamente sobre los números: son decenas de piezas por vecino. */
 export function transform(geometry: THREE.BufferGeometry, pos: V3, scale: V3, rot: V3 = [0, 0, 0]) {
-  const m = new THREE.Matrix4().compose(
-    new THREE.Vector3(...pos),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
-    new THREE.Vector3(...scale)
-  );
-  geometry.applyMatrix4(m);
+  const { position, normal, tangent } = geometry.attributes;
+  placed.compose(where.set(...pos), spin.setFromEuler(angles.set(...rot)), sized.set(...scale));
+  if (tangent || !normal || geometry.boundingBox || geometry.boundingSphere) return geometry.applyMatrix4(placed);
+  const m = placed.elements, n = tilt.getNormalMatrix(placed).elements, p = position.array, q = normal.array;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2], a = q[i], b = q[i + 1], c = q[i + 2];
+    p[i] = m[0] * x + m[4] * y + m[8] * z + m[12]; p[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; p[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+    const u = n[0] * a + n[3] * b + n[6] * c, v = n[1] * a + n[4] * b + n[7] * c, w = n[2] * a + n[5] * b + n[8] * c, size = Math.sqrt(u * u + v * v + w * w) || 1;
+    q[i] = u / size; q[i + 1] = v / size; q[i + 2] = w / size;
+  }
+  position.needsUpdate = normal.needsUpdate = true;
   return geometry;
 }
 

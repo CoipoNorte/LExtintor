@@ -22,6 +22,19 @@ export function tube(top: number, bottom: number, height: number, sides: number,
   g.setAttribute("position", new THREE.BufferAttribute(position, 3)); g.setAttribute("normal", new THREE.BufferAttribute(normal, 3)); g.setIndex(index);
   return g;
 }
+/** Disco tendido, de un metro de ancho, en anillos: sigue una ladera sin cortarla con cuerdas largas. */
+export function dish(rings: number, sides: number): THREE.BufferGeometry {
+  const position = [0, 0, 0], normal = [0, 1, 0], index: number[] = [];
+  for (let r = 1; r <= rings; r++) for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, at = (ring: number, k: number) => (ring ? 1 + (ring - 1) * sides + (k % sides) : 0);
+    position.push(Math.sin(a) * r / rings / 2, 0, Math.cos(a) * r / rings / 2); normal.push(0, 1, 0);
+    index.push(at(r - 1, i), at(r, i), at(r, i + 1));
+    if (r > 1) index.push(at(r - 1, i), at(r, i + 1), at(r - 1, i + 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3)); g.setIndex(index);
+  return g;
+}
 export function ball(radius: number, around: number, rings: number): THREE.BufferGeometry {
   const raw = new THREE.SphereGeometry(radius, around, rings); raw.deleteAttribute("uv");
   const welded = mergeVertices(raw, 1e-5); raw.dispose();

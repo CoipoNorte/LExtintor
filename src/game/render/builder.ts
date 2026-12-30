@@ -2,7 +2,7 @@ import { mergeSolid } from "./mergeSolid";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { roundBox } from "./roundBox";
-import { ball, tube } from "./thrift";
+import { ball, dish, tube } from "./thrift";
 
 /** Radio, en metros, por debajo del cual una pieza se ve chica. */
 const SMALL = 0.12;
@@ -209,6 +209,12 @@ export class Builder {
   ) {
     const key = `taper|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${sides}`;
     return this.place(parent, this.shape(key, () => tube(top, bottom, height, sides)), x, y, z, color);
+  }
+
+  /** Mancha redonda que se dobla con la ladera. */
+  spread(parent: THREE.Object3D, x: number, y: number, z: number, w: number, d: number, color: string) {
+    const rings = Math.max(1, Math.ceil(Math.max(w, d) / 1.1)), mesh = this.place(parent, this.shape(`spread|${rings}`, () => dish(rings, rings > 3 ? 48 : 20)), x, y, z, color);
+    mesh.scale.set(w, 1, d); mesh.castShadow = false;
   }
 
   /** Aro de grosor fijo, tumbado sobre el plano XY. */

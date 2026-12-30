@@ -340,7 +340,7 @@ export class WorldBuilder extends System {
       const layers = groundLayers(ground);
       ground.forEach(([x, z, w, d, color, round], i) => {
         const y = 0.016 + layers[i] * LAYER;
-        const disc = (dx: number, dz: number, dw: number, dd: number) => { const m = b.taper(g, x + dx, y - 0.004, z + dz, 0.5, 0.5, 0.008, color, dw > 4 ? 48 : 20); m.scale.set(dw, 1, dd); m.castShadow = false; };
+        const disc = (dx: number, dz: number, dw: number, dd: number) => { if (level.relief) { b.spread(g, x + dx, y, z + dz, dw, dd, color); return; } const m = b.taper(g, x + dx, y - 0.004, z + dz, 0.5, 0.5, 0.008, color, dw > 4 ? 48 : 20); m.scale.set(dw, 1, dd); m.castShadow = false; };
         if (round) { disc(0, 0, w, d); return; }
         // Al aire libre el asfalto y las losas acaban en curva, no en pico.
         const r = level.outside && w < 60 ? Math.min(1.4, w * 0.3, d * 0.3) : 0;

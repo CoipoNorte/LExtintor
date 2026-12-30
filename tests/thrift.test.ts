@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { ball, measure, tube } from "../src/game/render/thrift";
+import { ball, dish, measure, tube } from "../src/game/render/thrift";
 
 /** Área, volumen y caja: con las tres iguales, la superficie es la misma. */
 function shape(g: THREE.BufferGeometry) {
@@ -24,4 +24,11 @@ it.each([[14, 10], [7, 5], [5, 3]])("esfera de %s por %s", (a, r) => same(ball(0
 it("la medida de la parcela es la de siempre", () => {
   const g = tube(0.2, 0.6, 1.4, 9).translate(3, -2, 5), mine = g.clone(); g.computeBoundingSphere(); measure(mine);
   expect(mine.boundingSphere!.radius).toBeCloseTo(g.boundingSphere!.radius, 5); expect(mine.boundingSphere!.center.distanceTo(g.boundingSphere!.center)).toBeLessThan(1e-5);
+});
+
+it("el disco en anillos cubre su círculo y mira hacia arriba", () => {
+  const g = dish(4, 24), p = g.attributes.position, at = (k: number) => new THREE.Vector3().fromBufferAttribute(p, g.index!.getX(k));
+  let area = 0;
+  for (let k = 0; k < g.index!.count; k += 3) { const n = at(k + 1).sub(at(k)).cross(at(k + 2).sub(at(k))); expect(n.y).toBeGreaterThan(0); area += n.y / 2; }
+  expect(area).toBeCloseTo(Math.PI / 4, 1);
 });
