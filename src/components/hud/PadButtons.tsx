@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import type { PadButtonHud } from "@/game/rules/campActivities";
+import type { PadButtonHud } from "@/game/rules/campSpots";
 import { cn } from "@/utils/cn";
 
 /** Dibujos grandes y sin letras: se entienden de reojo. */

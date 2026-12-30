@@ -1,4 +1,4 @@
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { STAKES } from "../rules/casino";
 import { Arcade, type ArcadeStat } from "./stage";
 

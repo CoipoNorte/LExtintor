@@ -1,4 +1,4 @@
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 
 /** Textos de la interacción por objetos. Para traducirla basta con este archivo y `furnitureLabels.ts`. */
 export const ASK: { role: string; question: string; nothing: string; names: Partial<Record<FurnitureKind, string>> } = {

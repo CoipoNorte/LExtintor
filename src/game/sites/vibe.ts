@@ -3,7 +3,7 @@ import { PHONE } from "./phoneVibe";
 import { QUIET_VIBES } from "./quietVibes";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { blockText } from "./downtownFurniture";
 
 /**

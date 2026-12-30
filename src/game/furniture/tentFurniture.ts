@@ -1,7 +1,7 @@
 import { buildGrandTerrarium } from "./cozyFurniture";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { TENT_THEMES } from "../world/tentLevel";
 
 const BLANKETS = ["#dd8450", "#7b5ea0", "#3f6d8c", "#f7f2e4", "#c9483a", "#5f8a5a", "#e9a3b2", "#ffd26b", "#51679e"];

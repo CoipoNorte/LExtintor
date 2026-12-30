@@ -1,6 +1,6 @@
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import { BOTTLE_TOP } from "../rules/skills";
-import type { LevelDef, WallDef } from "../world/level";
+import type { LevelDef, WallDef } from "../world/levelTypes";
 import type { ScenarioDef } from "../world/scenarios";
 import type { Wing } from "./index";
 import type { SiteFolk } from "./gasCast";

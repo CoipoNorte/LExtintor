@@ -1,6 +1,7 @@
 import type { Rect } from "../world/geometry";
 import { clearLine } from "../world/geometry";
-import { findPath, type FurnitureDef, type LevelDef, type SpawnPoint } from "../world/level";
+import type { FurnitureDef, LevelDef, SpawnPoint } from "../world/levelTypes";
+import { findPath } from "../world/levelShape";
 import { CAREFREE_LINES, COMFORT_LINES } from "./towerCast";
 
 /**

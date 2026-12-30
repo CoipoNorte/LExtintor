@@ -3,7 +3,7 @@ import { stoneRing } from "../rules/stoneRing";
 import { reserveSeason } from "./reserveState";
 import { generateReserve, reserveGround, RESERVE_OUT, RESERVE_YARD } from "./reserveWorld";
 import { standFolk } from "./vendors";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { ScenarioDef, ScenarioId } from "../world/scenarios";
 import { FOUNDRY_FOLK, FOUNDRY_VISITORS } from "./foundryCast";
 import { FOUNDRY_GROUND, FOUNDRY_PLAN, generateFoundry } from "./foundry";

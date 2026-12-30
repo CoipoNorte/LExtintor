@@ -1,5 +1,5 @@
 import type { ArcadeId } from "../arcade";
-import type { PadButtonHud } from "../rules/campActivities";
+import type { PadButtonHud } from "../rules/campSpots";
 
 /**
  * Cómo se maneja cada minijuego. Cada uno ofrece solo los modos que le van

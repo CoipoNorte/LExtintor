@@ -1,4 +1,4 @@
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 
 /** Lo que se mueve solo en los pisos altos: ceniceros, duchas, cafeteras, oro y proyectores que chispean. */
 interface Fx { spawn: (x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, color: number, size: number, end: number, alpha?: number) => void }

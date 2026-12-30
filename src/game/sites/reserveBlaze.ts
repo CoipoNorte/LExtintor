@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { SpawnPoint } from "../world/level";
+import type { SpawnPoint } from "../world/levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";

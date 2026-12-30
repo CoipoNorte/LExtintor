@@ -5,7 +5,7 @@ import type { Builder } from "../render/builder";
 import type { FxLayer } from "../render/fx";
 import { clearLine, type Rect } from "./geometry";
 import { EVIL_FREE, EVIL_GONE, EVIL_NAME, EVIL_TALK, LAB_CAGE_GOAL, LAB_FOUND, LAB_GOAL, LAB_HINT, LAB_ROOMS, type LabCrew } from "../dialogue/labLines";
-import type { LevelDef, RoomDef } from "./level";
+import type { LevelDef, RoomDef } from "./levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
 import type { ParticlePool } from "../render/particles";

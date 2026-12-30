@@ -1,6 +1,7 @@
 import type { ArcadeId } from "../arcade/stage";
 import type { FireType } from "../rules/extinguishers";
-import { furnitureCollider, type FurnitureKind, type LevelDef } from "../world/level";
+import type { FurnitureKind, LevelDef } from "../world/levelTypes";
+import { furnitureCollider } from "../world/levelShape";
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
 import type { ScenarioDef, ScenarioId } from "../world/scenarios";
 import type { SiteFolk } from "./gasCast";

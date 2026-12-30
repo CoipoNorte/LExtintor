@@ -4,7 +4,7 @@ import type { JoystickMode, LayoutProfile } from "@/game/input/controls";
 import { ExtinguisherIcon, FlameIcon, JoystickIcon, ShovelIcon } from "../ui/Icons";
 
 import type { PromptKind } from "@/game/engine";
-import type { CampSpotKind } from "@/game/rules/campActivities";
+import type { CampSpotKind } from "@/game/rules/campSpots";
 import type { HeroKind } from "@/game/actors/hero";
 
 const TREAT_NAMES: Record<HeroKind, string> = { mouse: "Comer queso", rabbit: "Comer zanahoria", fox: "Comer paleta" };

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { Ooze } from "./looks";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { createHero, type HeroRig } from "../actors/hero";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { SITE_FURNITURE } from "../sites/siteFurniture";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 

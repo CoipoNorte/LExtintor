@@ -1,5 +1,5 @@
 import type { FireType } from "../rules/extinguishers";
-import type { FurnitureKind, WallDef } from "../world/level";
+import type { FurnitureKind, WallDef } from "../world/levelTypes";
 import type { OutPiece } from "./outskirts";
 import type { Patch } from "./patch";
 import { QUARTER_LAYOUTS } from "./quarterRooms";

@@ -1,6 +1,6 @@
 import { DANGER_RADIUS, SPRAY_RANGE } from "../rules/balance";
 import { canExtinguish, EXTINGUISHER_NAMES, idealExtinguisherForFireType } from "../rules/extinguishers";
-import type { ExtinguisherStation } from "../world/level";
+import type { ExtinguisherStation } from "../world/levelTypes";
 import { clearLine } from "../world/geometry";
 import type { ActiveFire, PromptOption } from "./types";
 import { AID } from "./fireAid";

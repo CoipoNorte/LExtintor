@@ -1,4 +1,4 @@
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 
 /** Nombres de los muebles que merece la pena ver de cerca en el inspector. */
 export const FURNITURE_LABELS: Partial<Record<FurnitureKind, string>> = {

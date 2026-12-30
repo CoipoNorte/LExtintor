@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import { blocksPoint } from "../world/geometry";
-import { type FurnitureDef, type LevelDef, levelColliders } from "../world/level";
+import type { FurnitureDef, LevelDef } from "../world/levelTypes";
+import { levelColliders } from "../world/levelShape";
 import { getScenario, type ScenarioId } from "../world/scenarios";
 import { Stream } from "../world/waterways";
 import { gateFront } from "./metroGate";

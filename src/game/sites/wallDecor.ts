@@ -2,7 +2,8 @@ import type * as THREE from "three";
 import type { Builder } from "../render/builder";
 import { drawWindow } from "../furniture/homeFurniture";
 import { blocksPoint } from "../world/geometry";
-import { type FurnitureDef, furnitureBounds, type FurnitureKind, type LevelDef, levelColliders } from "../world/level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/levelTypes";
+import { furnitureBounds, levelColliders } from "../world/levelShape";
 
 /**
  * Lo que cuelga de las paredes del fondo: ventanas, cuadros, repisas, faroles y

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { ActivityHud } from "@/game/rules/campActivities";
+import type { ActivityHud } from "@/game/rules/campSpots";
 import type { Food } from "@/game/arcade/kitchens";
 import { actLabel, bindings } from "@/game/input/controls";
 import { cn } from "@/utils/cn";

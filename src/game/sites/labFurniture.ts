@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { blockText } from "./downtownFurniture";
 
 /** El Laboratorio Nube Oscura y las madrigueras de su gente. Colores planos y esquinas redondas. */

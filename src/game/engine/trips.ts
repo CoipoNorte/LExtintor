@@ -1,6 +1,6 @@
 import type { ArcadeId } from "../arcade";
 import type { Beat } from "../dialogue/story";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { RiserKind } from "../rules/visit";
 import type { ScenarioDef, ScenarioId } from "../world/scenarios";
 import type { BusLine, WayTo } from "../sites/wayfinding";

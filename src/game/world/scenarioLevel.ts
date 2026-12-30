@@ -11,22 +11,13 @@ import { addGamesHouse, GAMES_VIA, GAMES_WING, isGames } from "../sites/gamesHou
 import { addStairs, isUpper, lowerOf, UPPERS } from "../sites/upstairs";
 import { blocksPoint, clearLine, type Rect } from "./geometry";
 import { SAFE_SHOT_MAX, SAFE_SHOT_MIN } from "../rules/balance";
-import {
-  furnitureCollider,
-  levelColliders,
-  type FurnitureDef,
-  type FurnitureKind,
-  type LevelDef,
-  type RoomDef,
-  type SpawnPoint,
-  type WallDef,
-  northEdge,
-  southEdge,
-} from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "./levelTypes";
+import { furnitureCollider, levelColliders, northEdge, southEdge } from "./levelShape";
 import { GARDEN_HOST, pathDistance, plantMeadow, TRAIL_SPOTS, waterDistance } from "./wildPlaces";
 import { ANT_HILLS, BIRD_SPOTS } from "../rules/fieldwork";
 import { plantNatives } from "./nativeFlora";
 import { nearPaving } from "./paving";
+import { BRIDGES, ROPE_BRIDGES, distanceToRoute } from "./trails";
 import { brookDistance, BROOKS, CORE, LAND, LAND_SPOTS, landPathDistance, landWalls, plantLands } from "./campLands";
 import { RIVER } from "./river";
 import { getScenario, type ScenarioId } from "./scenarios";
@@ -57,12 +48,8 @@ const DEPTH = CORE.d;
 /** Tramo sur del río: el ancho, con todos los puentes. */
 const RIVER_Z = RIVER.south;
 const RIVER_W = RIVER.wide;
-/** Centros (eje x) de los tres puentes de madera que cruzan el río. */
-const BRIDGES = [-15, 0, 15];
 const BRIDGE_W = 5.2;
 const BRIDGE_D = 7.6;
-/** Puentes de cuerda delgados en los extremos lejanos del río. */
-const ROPE_BRIDGES = [-29.2, 29.2];
 const ROPE_BRIDGE_W = 2.2;
 const ROPE_BRIDGE_D = 7.4;
 
@@ -146,44 +133,6 @@ const RABBIT_SPOTS = [
 ];
 
 const PLAYER_START = { x: 0, z: 4.8 };
-
-/** Rutas principales del campamento: nadie ni nada debe cortarlas. */
-const ROUTES: Array<[number, number, number, number]> = [
-  [0, 8, 0, 20.4],
-  [0, -8, 0, -22],
-  [8, 0, 29.6, 0],
-  [-8, 0, -29.6, 0],
-  ...BRIDGES.flatMap((bx): Array<[number, number, number, number]> => [
-    [0, -8, bx, -10.4],
-    [bx, -17.5, bx, -22],
-    [bx, -22, bx - 8, -21],
-    [bx, -22, bx + 8, -21],
-  ]),
-  ...ROPE_BRIDGES.flatMap((bx): Array<[number, number, number, number]> => [
-    [bx, 0, bx, -22],
-    [bx, -22, bx + (bx < 0 ? 7 : -7), -21],
-  ]),
-];
-
-function distanceToRoute(x: number, z: number): number {
-  let best = Infinity;
-  for (const [ax, az, bx, bz] of ROUTES) {
-    const dx = bx - ax;
-    const dz = bz - az;
-    const len2 = dx * dx + dz * dz;
-    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
-    const px = ax + dx * t;
-    const pz = az + dz * t;
-    const d = Math.hypot(x - px, z - pz);
-    if (d < best) best = d;
-  }
-  return best;
-}
-
-/** Distancia al sendero más cercano, contando el anillo del centro. */
-export function distanceToTrail(x: number, z: number): number {
-  return Math.min(distanceToRoute(x, z), landPathDistance(x, z), Math.abs(Math.hypot(x, z) - 6.4));
-}
 
 /** Setos interiores: tramos cortos junto a los bordes, fuera de los caminos. */
 const HEDGES: Array<{ x: number; z: number; w: number; d: number }> = [

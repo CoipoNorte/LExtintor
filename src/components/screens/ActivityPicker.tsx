@@ -1,5 +1,5 @@
 import { ARCADE_NAMES, BIG_GAMES, DATA_GAMES, FOUNDRY_GAMES, GAS_GAMES, KITCHEN_GAMES, OUT_GAMES, type ArcadeId } from "@/game/arcade";
-import type { CampSpotKind } from "@/game/rules/campActivities";
+import type { CampSpotKind } from "@/game/rules/campSpots";
 
 /** Minijuegos con escenario propio: se abren desde donde se esté. */
 export const LAND_GAMES: readonly ArcadeId[] = ["bow", "canoe", "dive", "kayak", "crossing", "olympic", "snails", "birds", "bees", "ants", "photo", "carrots", "grapes", "chop", "stack", "skip", "kite", "water", "tennis", "pingpong", "matcha", "falcon"];

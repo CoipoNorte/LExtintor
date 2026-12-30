@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 /** Lo que hay en la playa: madera pintada, lonas y conchas. Colores planos y esquinas redondas. */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;

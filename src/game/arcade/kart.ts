@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { ActivityHud, PadButtonHud } from "../rules/campActivities";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { ActivityHud, PadButtonHud } from "../rules/campSpots";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { createHero, type HeroRig } from "../actors/hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
 import { CREW_LOOKS, FOX_LOOKS, LAND_LOOKS, type RabbitLook } from "../actors/rabbitCast";

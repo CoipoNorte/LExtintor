@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createHero, HERO_CLOSE_UP, heroInfo, type HeroId, type HeroKind, type HeroRig } from "../actors/hero";
 import type { RatPose } from "../actors/rat";
 import { Builder } from "./builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { mergeSolid } from "./mergeSolid";
 import { DOWNTOWN_SKYLINE } from "../sites/downtown";
 import { DOWNTOWN_FURNITURE as BUILDINGS } from "../sites/downtownFurniture";

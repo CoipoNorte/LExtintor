@@ -1,6 +1,6 @@
 import { crowdGrid } from "./geometry";
 import type { Rect } from "./geometry";
-import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef, WallDef } from "./levelTypes";
 import { RIVER, RIVER_LENGTH, riverAt, riverNear } from "./river";
 import { Stream, type Line, type StreamDef } from "./waterways";
 

@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { createFauna, FAUNA, faunaKind, poseFauna, type FaunaId, type FaunaKind, type FaunaRig } from "./chileFauna";
-import { campSpots } from "../rules/campActivities";
+import { campSpots } from "../rules/campSpots";
 import { brookStreams, landPathDistance, LAND, LAND_SPOTS, MEADOW, MEADOW_Z } from "../world/campLands";
 import { ANT_HILLS, BIRD_SPOTS } from "../rules/fieldwork";
 import { blocksPoint, type Rect } from "../world/geometry";
-import { northEdge, southEdge, type LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { northEdge, southEdge } from "../world/levelShape";
 import { PLAYABLES } from "../furniture/playables";
 import { getScenario, type ScenarioId } from "../world/scenarios";
 import { siteOf } from "../sites";

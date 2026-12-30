@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 /** Los muebles de los barrios nuevos: planta de reciclaje, planta de agua, puerto, autos bajitos y faroles. */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;

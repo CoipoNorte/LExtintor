@@ -1,6 +1,6 @@
 import type { ExtinguisherType } from "../rules/extinguishers";
 import type { FoxWorld } from "../actors/foxAlly";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { CAMPER_CAST, COSPLAY_LOOKS, FOX_LOOKS } from "../actors/rabbitCast";
 import { Companion, THINGS } from "../actors/companion";
 import { FoxAlly } from "../actors/foxAlly";

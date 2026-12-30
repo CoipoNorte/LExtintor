@@ -2,7 +2,7 @@ import { ALTAR } from "../world/tentLevel";
 import * as THREE from "three";
 import { buildCrate } from "../rules/relicQuest";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const PETALS = ["#f4a6b8", "#fff3ea", "#f7cf6b", "#c9a7e4", "#f08a8a", "#8fc0e0"];

@@ -1,5 +1,5 @@
 import { fireTypeForFurnitureKind, type ExtinguisherType, type FireType } from "../rules/extinguishers";
-import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint } from "./levelTypes";
 
 export interface TutorialStage {
   fireType: FireType;

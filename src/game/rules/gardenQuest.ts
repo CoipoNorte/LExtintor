@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import { mergeSolid } from "../render/mergeSolid";
 import { MEADOW_Z } from "../world/campLands";
-import { southEdge, type LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { southEdge } from "../world/levelShape";
 import { GARDEN_HOST, pathDistance, PLOTS, waterDistance } from "../world/wildPlaces";
 
 /**

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { CupArt, FOLDS, titleOf, type ArtTool } from "./cupArt";
 import { Arcade, clamp, type ArcadeHost } from "./stage";
 import type { Dish } from "./tastingLines";

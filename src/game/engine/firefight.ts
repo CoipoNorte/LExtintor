@@ -1,4 +1,4 @@
-import type { SpawnPoint } from "../world/level";
+import type { SpawnPoint } from "../world/levelTypes";
 import { DANGER_RADIUS, SPRAY_RANGE } from "../rules/balance";
 import { DRILL_FINE } from "../rules/drill";
 import { SLOWER } from "../rules/skills";

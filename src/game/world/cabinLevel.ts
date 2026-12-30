@@ -1,4 +1,4 @@
-import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef } from "./levelTypes";
 
 /** Interior de la casona del Forestal: la sala de Anya, la Líder Campista. */
 export const CABIN_W = 10.4;

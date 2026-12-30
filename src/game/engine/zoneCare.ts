@@ -1,4 +1,4 @@
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { HeroId } from "../actors/hero";
 import type { ScenarioId } from "../world/scenarios";
 import type { TokenId } from "../rules/tokens";

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { LoungePose } from "../sites/siteLife";
 import type { Sitter } from "../sites/sitters";
 import type { SnackId } from "../actors/snack";

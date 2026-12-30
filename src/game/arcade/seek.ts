@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { createHero, type HeroRig } from "../actors/hero";
 import { animateRabbit, createRabbit, type CritterAction, type RabbitRig } from "../actors/npc";
 import { LAND_LOOKS } from "../actors/rabbitCast";

@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 /** Muebles de la Fundidora: ladrillo ahumado, hierro remachado y brasa. */
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;

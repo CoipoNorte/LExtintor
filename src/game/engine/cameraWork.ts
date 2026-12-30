@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Sight } from "../render/seeThrough";
 import { groundAt, liftAt } from "../look/relief";
 import type { ViewMode } from "../render/viewCam";
-import { northEdge, southEdge } from "../world/level";
+import { northEdge, southEdge } from "../world/levelShape";
 import { clamp } from "./constants";
 import { System } from "./system";
 

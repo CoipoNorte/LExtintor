@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { FaunaSpot } from "../actors/faunaLife";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { Rect } from "../world/geometry";
 import type { ScenarioId } from "../world/scenarios";
 import { ANT_HILLS } from "../rules/fieldwork";
@@ -38,7 +38,8 @@ import { copyGeometry, mergeSolid, settleFaces } from "../render/mergeSolid";
 import { createRabbit } from "../actors/npc";
 import { dressPiece, dressWall } from "../look/materials";
 import { faunaKind } from "../actors/chileFauna";
-import { furnitureBounds, generateLevel, levelColliders, stairsBounds } from "../world/level";
+import { furnitureBounds, levelColliders, stairsBounds } from "../world/levelShape";
+import { generateLevel } from "../world/level";
 import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
 import { groundLayers } from "../sites";

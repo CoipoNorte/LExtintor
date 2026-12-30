@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { LevelDef } from "./level";
+import type { LevelDef } from "./levelTypes";
 
 /**
  * Techos y remate de los muros. En la vista isométrica no existen: solo se

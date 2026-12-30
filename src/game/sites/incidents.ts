@@ -2,7 +2,7 @@ import type { Scene, SceneSpot } from "../furniture/scenes";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import type { FireType } from "../rules/extinguishers";
-import type { SpawnPoint } from "../world/level";
+import type { SpawnPoint } from "../world/levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import type { ScenarioId } from "../world/scenarios";
 import { originOdds, pickOrigin, type DayPart, type Origin, type Weather } from "../world/climate";

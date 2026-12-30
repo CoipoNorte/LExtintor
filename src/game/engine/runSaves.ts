@@ -1,8 +1,9 @@
-import type { ExtinguisherStation } from "../world/level";
+import type { ExtinguisherStation } from "../world/levelTypes";
 import type { RunSave } from "../save/progress";
 import type { ScenarioId } from "../world/scenarios";
 import { EXTINGUISHER_ORDER } from "../rules/extinguishers";
-import { GENERATOR_VERSION, findPath, generateLevel, levelColliders, xStationForLevel } from "../world/level";
+import { findPath, levelColliders, xStationForLevel } from "../world/levelShape";
+import { GENERATOR_VERSION, generateLevel } from "../world/level";
 import { blocksPoint } from "../world/geometry";
 import { loadAllModeProgress, loadModeProgress, saveModeProgress } from "../save/modeProgress";
 import { validSave } from "../save/progress";

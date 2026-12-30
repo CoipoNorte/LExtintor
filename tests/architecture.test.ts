@@ -39,7 +39,7 @@ it("los sistemas del motor solo conocen los tipos del motor", () => {
   expect(bad).toEqual([]);
 });
 
-it("no hay ciclos nuevos", () => {
+it("no hay ciclos", () => {
   const index = new Map<string, number>(), low = new Map<string, number>(), stack: string[] = [], rings: string[][] = [];
   const visit = (f: string) => {
     index.set(f, index.size); low.set(f, index.get(f)!); stack.push(f);
@@ -49,13 +49,12 @@ it("no hay ciclos nuevos", () => {
     if (low.get(f) === index.get(f)) { const ring = stack.splice(stack.indexOf(f)); if (ring.length > 1) rings.push(ring); }
   };
   for (const f of files) if (!index.has(f)) visit(f);
-  // Heredado: los mapas de `sites/` y los generadores de `world/`.
-  expect(rings.map((r) => r.length).sort((a, b) => b - a).filter((n, i) => n > ([30][i] ?? 0)), JSON.stringify(rings)).toEqual([]);
+  expect(rings).toEqual([]);
 });
 
 it("ningún archivo crece sin control", () => {
   const LIMIT = 900, OLD: Record<string, number> = {
-    "src/game/engine/index.ts": 2650, "src/game/rules/campActivities.ts": 1680, "src/game/world/level.ts": 1300, "src/App.tsx": 1300, "src/game/render/cinematics3d.ts": 1240,
+    "src/game/engine/index.ts": 2650, "src/game/rules/campActivities.ts": 1530, "src/App.tsx": 1300, "src/game/render/cinematics3d.ts": 1240,
     "src/game/furniture/furniture.ts": 1100, "src/game/actors/rat.ts": 1000, "src/game/actors/npc.ts": 950, "src/game/furniture/officeFurniture.ts": 940,
   };
   const big = files.map((f) => [f, text.get(f)!.split("\n").length] as const).filter(([f, n]) => n > (OLD[f] ?? LIMIT)).map(([f, n]) => `${f}: ${n}`);

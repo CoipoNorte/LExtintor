@@ -8,7 +8,7 @@ import { animateRabbit, createRabbit } from "../actors/npc";
 import { audio } from "../audio/audio";
 import { buzz } from "../input/pad";
 import { getScenario } from "../world/scenarios";
-import { northEdge, southEdge } from "../world/level";
+import { northEdge, southEdge } from "../world/levelShape";
 import { CAMPERS, clamp, rand } from "./constants";
 import type { ActiveFire, GameNpc, ScenarioDialogueOption } from "./types";
 import { System } from "./system";

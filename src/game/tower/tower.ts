@@ -1,4 +1,4 @@
-import type { FurnitureKind, Palette } from "../world/level";
+import type { FurnitureKind, Palette } from "../world/levelTypes";
 
 /**
  * Los 30 pisos del Edificio X. Del 1 al 10, la oficina de siempre; del 11 al

@@ -2,7 +2,7 @@ import type { Rect } from "../world/geometry";
 import type { ExtinguisherType, FireType } from "../rules/extinguishers";
 import { BACK_WALL } from "./wallDecor";
 import type { ScenarioDef } from "../world/scenarios";
-import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../world/level";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../world/levelTypes";
 import type { ArcadeId } from "../arcade";
 import { Stream } from "../world/waterways";
 import { Planter, seeded, type WildMap } from "../world/wildPlaces";

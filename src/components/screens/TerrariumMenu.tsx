@@ -1,5 +1,5 @@
 import type { ArcadeId } from "@/game/arcade";
-import type { CampSpotKind } from "@/game/rules/campActivities";
+import type { CampSpotKind } from "@/game/rules/campSpots";
 import { GamePicker, LAND_GAMES, VisitPicker } from "./ActivityPicker";
 import { MapIcon, PlayIcon } from "../ui/Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal } from "../ui/Menu";

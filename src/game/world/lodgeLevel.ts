@@ -1,6 +1,6 @@
 import { FLOOR_NAMES, home, HOME_MAIN, type HomeFloor } from "../rules/home";
 import { generateHomeLevel } from "./homeLevel";
-import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "./levelTypes";
 
 /** Quien trabaja dentro de cada cabaña de las afueras. */
 export const LODGE_FOLK = [

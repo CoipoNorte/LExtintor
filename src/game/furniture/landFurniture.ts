@@ -2,7 +2,7 @@ import { COZY_FURNITURE } from "./cozyFurniture";
 import { furnitureDice } from "./officeFurniture";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { Arcade, clamp, pick, plantTree, rand, type ArcadeHost } from "./stage";
 
 /**

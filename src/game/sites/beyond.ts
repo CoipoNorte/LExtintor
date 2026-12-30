@@ -1,5 +1,5 @@
 import type { Rect } from "../world/geometry";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { Line, StreamDef } from "../world/waterways";
 import type { Patch } from "./patch";
 

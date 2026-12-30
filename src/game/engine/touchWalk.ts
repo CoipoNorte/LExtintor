@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { TapWalk } from "../input/tapWalk";
 import { audio } from "../audio/audio";
 import { liftAt } from "../look/relief";
-import { usableFurniture } from "../world/level";
+import { usableFurniture } from "../world/levelShape";
 import { wayGoals } from "../sites/wayfinding";
 import type { GameNpc } from "./types";
 import { System } from "./system";

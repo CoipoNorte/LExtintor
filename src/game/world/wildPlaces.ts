@@ -2,10 +2,10 @@ import { crowdGrid } from "./geometry";
 import { type SeaDef, shoreAt, WADE } from "./coast";
 import { blocksPoint, type Rect } from "./geometry";
 import { brookDistance, CROSSING, LAND, landPathDistance, MEADOW, MEADOW_Z } from "./campLands";
-import { levelColliders, northEdge, type FurnitureDef, type FurnitureKind, type LevelDef } from "./level";
-import { CARVED, FLORAL } from "../furniture/furniture";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "./levelTypes";
+import { levelColliders, northEdge } from "./levelShape";
 import { stoneRing } from "../rules/stoneRing";
-import { brokenRing } from "../furniture/wildFurniture";
+import { brokenRing, CARVED, FLORAL } from "./variants";
 import { Stream, type Line, type StreamDef } from "./waterways";
 
 /**

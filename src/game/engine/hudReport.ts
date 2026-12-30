@@ -1,4 +1,4 @@
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { Ending } from "../sites/ending";
 import { SCENE_NAMES } from "../dialogue/moreLines";
 import { TOKEN_IDS } from "../rules/tokens";

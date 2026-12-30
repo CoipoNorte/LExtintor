@@ -1,5 +1,5 @@
 import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { SiteFolk } from "./gasCast";
 import { QUIET_VIBES } from "./quietVibes";
 import { vibeOf } from "./vibe";

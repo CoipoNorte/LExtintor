@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildGlove, gripAt, type GloveKind } from "./glove";
 import type { ScenarioId } from "../world/scenarios";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import type { ActionSfx } from "../audio/audio";
 import type { Builder } from "../render/builder";
 import type { CoinBag } from "../rules/casino";

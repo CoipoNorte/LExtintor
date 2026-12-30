@@ -1,5 +1,5 @@
 import { findDecor, findPaper, FLOOR_NAMES, home, HOME_CELLAR, HOME_FLAT, HOME_LUX, HOME_LUX_UP, HOME_MAIN, HOME_OFFICE, HOME_ROOM, HOME_STORE, HOME_UPPER, isEntry, type HomeBook, type HomeFloor, type Placed } from "../rules/home";
-import type { FurnitureDef, LevelDef, RoomDef, WallDef } from "./level";
+import type { FurnitureDef, LevelDef, RoomDef, WallDef } from "./levelTypes";
 
 /** Por dentro es bastante más grande que por fuera. */
 interface Plan {

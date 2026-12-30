@@ -1,7 +1,7 @@
 import { buildWayfinder } from "./wayfinding";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 import { CITY_FURNITURE } from "./cityFurniture";
 import { ESTATE_FURNITURE } from "./estateFurniture";

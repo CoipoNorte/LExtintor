@@ -4,7 +4,7 @@ import { COUNTERS } from "./vendors";
 import { BODEGAS, estates } from "../rules/estate";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureKind, LevelDef, SpawnPoint } from "../world/level";
+import type { FurnitureKind, LevelDef, SpawnPoint } from "../world/levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import { PROOFS, type ProofId } from "../rules/proofs";
 import { PROPS, type PropKind } from "./siteFurniture";

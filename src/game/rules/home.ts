@@ -1,5 +1,5 @@
 import { FRIENDS, keepsakeId } from "./friends";
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 import type { TokenId } from "./tokens";
 
 /**

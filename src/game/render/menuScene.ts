@@ -1,5 +1,5 @@
 import { blocksPoint, clearLine, type Rect } from "../world/geometry";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { ScenarioId } from "../world/scenarios";
 
 /**

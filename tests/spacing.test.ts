@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { campSpots } from "../src/game/rules/campActivities";
+import { campSpots } from "../src/game/rules/campSpots";
 import { MIN_GAP, spotOwner, thingAt } from "../src/game/rules/interact";
 import { dressOptions, optionKind } from "../src/game/dialogue/optionKinds";
 import type { LevelDef } from "../src/game/world/level";

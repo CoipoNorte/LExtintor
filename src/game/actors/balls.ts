@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import { buildFurniture } from "../furniture/furniture";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 
 /** Pelotas del campamento: se patean al pasar, botan, ruedan y rebotan. */
 const RADIUS = 0.2;

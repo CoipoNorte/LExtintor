@@ -7,7 +7,8 @@ import { shoreAt } from "../world/coast";
 import { lifeVest } from "../actors/critterShapes";
 import type { HeroRig } from "../actors/hero";
 import type { Rect } from "../world/geometry";
-import { furnitureCollider, type LevelDef, northEdge } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { furnitureCollider, northEdge } from "../world/levelShape";
 import { SolidGrid } from "../world/solidGrid";
 
 /**

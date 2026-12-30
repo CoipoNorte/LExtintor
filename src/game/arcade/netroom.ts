@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { flameShape } from "./looks";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { ROW_COLORS, SERVER_FURNITURE } from "../sites/serverFurniture";
 import { Arcade, clamp, pick, rand, type ArcadeHost } from "./stage";
 

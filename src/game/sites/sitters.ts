@@ -1,4 +1,4 @@
-import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/levelTypes";
 import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 
 /** Gente sentada en los interiores: ocupa sofás, mesas y butacas, y deja siempre sitio libre. */

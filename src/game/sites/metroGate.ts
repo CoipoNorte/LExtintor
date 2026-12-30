@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import { furnitureCollider, type FurnitureDef, type FurnitureKind, type LevelDef } from "../world/level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "../world/levelTypes";
+import { furnitureCollider } from "../world/levelShape";
 import type { ScenarioId } from "../world/scenarios";
 
 /** Dónde está la boca de Metro de cada mapa; a la playa y al Laboratorio solo se llega en bus. La escalera mira al sur, hacia la cámara. */

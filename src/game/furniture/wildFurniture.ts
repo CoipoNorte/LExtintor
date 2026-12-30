@@ -2,7 +2,7 @@ import { biomeOf } from "../world/biomes";
 import { sandAt } from "../world/coast";
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, LevelDef } from "../world/level";
+import type { FurnitureDef, LevelDef } from "../world/levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import { groundPatches, groundRandom, logDeck } from "../world/surfaces";
 import { paintPaving } from "../world/paving";
@@ -33,8 +33,6 @@ export function buildCrossing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
 }
 
 /** Aro gigante de piedra, con grecas talladas, musgo y cintas de quien lo visitó. */
-/** Aspecto del aro con `laid` piedras puestas; las siete, entero. */
-export const brokenRing = (laid: number) => laid >= 7 ? 1 : 10 + laid;
 export function buildRing(b: Builder, g: THREE.Object3D, f: FurnitureDef) {
   // De las 22 del dibujo, cinco nunca se cayeron; las otras 17 van subiendo por los dos lados hasta la clave.
   const laid = f.variant >= 10 ? f.variant - 10 : 7, up = Math.floor(laid * 17 / 7);

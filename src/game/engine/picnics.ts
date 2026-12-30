@@ -4,7 +4,7 @@ import { buildFurniture } from "../furniture/furniture";
 import type { Builder } from "../render/builder";
 import { mergeSolid } from "../render/mergeSolid";
 import { KIT, type KitPiece, PicnicKit } from "../rules/picnicKit";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { rand } from "./constants";
 import { System } from "./system";
 

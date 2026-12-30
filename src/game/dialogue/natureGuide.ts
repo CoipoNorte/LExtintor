@@ -1,7 +1,7 @@
 import { LOOK_HERE, NATURE_LINES, NATURE_POSE, type NatureTopic } from "./natureLines";
 import type { Gesture } from "../actors/habits";
 import { BIRD_KINDS, BUG_KINDS } from "./fieldLines";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 
 /** Segundos entre comentarios y entre paradas para mirar algo de cerca. */
 const CHAT_EVERY: [number, number] = [13, 22];

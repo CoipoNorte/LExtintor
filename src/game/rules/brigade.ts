@@ -1,6 +1,6 @@
 import type { FireType } from "./extinguishers";
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { NavGrid } from "../world/navgrid";
 import type { ScenarioId } from "../world/scenarios";
 

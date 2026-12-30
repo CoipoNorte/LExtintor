@@ -1,4 +1,4 @@
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 
 /**
  * Las pruebas contra Nube Oscura: cinco papeles repartidos por el Centro de

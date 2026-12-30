@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureKind, WallDef, WallDress } from "../world/level";
+import type { FurnitureKind, WallDef, WallDress } from "../world/levelTypes";
 import type { Look } from "../render/mergeSolid";
 
 /** Qué lleva corteza y qué lleva piedra. Lo que no está aquí se queda liso. */

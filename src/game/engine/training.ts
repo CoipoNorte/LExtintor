@@ -8,7 +8,7 @@ import { SecretLab } from "../world/secretLab";
 import { TUTORIAL_COMPLETE_MESSAGE, TUTORIAL_STAGES, generateTutorialLevel, tutorialScientistSpots } from "../world/tutorial";
 import { audio } from "../audio/audio";
 import { createRabbit } from "../actors/npc";
-import { levelColliders } from "../world/level";
+import { levelColliders } from "../world/levelShape";
 import { readAloud } from "../audio/readAloud";
 import { EXTINGUISHER_SFX_MAP, rand, sprayAgent } from "./constants";
 import type { GameNpc } from "./types";

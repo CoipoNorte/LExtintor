@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { Verb } from "../actors/actions";
 import { DANGER_RADIUS, RESCUE_RANGE } from "../rules/balance";
 import { DECAL_PUDDLE, DECAL_RING, DECAL_RIPPLE, DECAL_SCORCH } from "../render/fx";
@@ -14,7 +14,7 @@ import { audio } from "../audio/audio";
 import { bindings } from "../input/controls";
 import { getScenario } from "../world/scenarios";
 import { meetEyes } from "../actors/expression";
-import { northEdge, southEdge, usableFurniture } from "../world/level";
+import { northEdge, southEdge, usableFurniture } from "../world/levelShape";
 import { plantFeet, treadHeight } from "../actors/footing";
 import { restWhenHidden } from "../render/lighten";
 import { sculptBody } from "../look/body";

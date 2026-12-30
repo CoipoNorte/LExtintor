@@ -1,4 +1,4 @@
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 import type { ScenarioId } from "../world/scenarios";
 import type { Gesture } from "./habits";
 

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { DECAL_RING } from "../render/fx";
 import { buildFruit, buildHaul, FRUIT_SLOTS, treeFruit, type Haul } from "../furniture/landFurniture";
 import { DROPS, FULL_HANDS, HAUL_DROP, HAUL_LAID, HAUL_NAMES, SIGNS, TABLE_SHARE, WINE } from "../dialogue/landLines";
-import { usableFurniture, type FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
+import { usableFurniture } from "../world/levelShape";
 import type { QuestHost, QuestOption } from "./trailQuests";
 
 /**

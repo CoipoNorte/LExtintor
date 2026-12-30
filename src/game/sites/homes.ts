@@ -1,6 +1,7 @@
 import type { ExtinguisherType, FireType } from "../rules/extinguishers";
 import { blocksPoint } from "../world/geometry";
-import { type FurnitureKind, type LevelDef, levelColliders, type WallDef } from "../world/level";
+import type { FurnitureKind, LevelDef, WallDef } from "../world/levelTypes";
+import { levelColliders } from "../world/levelShape";
 import { BASE_LOOK, type RabbitLook } from "../actors/rabbitCast";
 import type { ScenarioDef, ScenarioId } from "../world/scenarios";
 import type { SiteDef, Wing } from ".";

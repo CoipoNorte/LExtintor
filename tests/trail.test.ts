@@ -8,7 +8,7 @@ import { SNAIL_RACE, snailPush, snailSpeed, thrushPhase } from "../src/game/arca
 import { CATCHES, drawCatch } from "../src/game/rules/catch";
 import { inMeadow } from "../src/game/world/campLands";
 import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
-import { campSpots } from "../src/game/rules/campActivities";
+import { campSpots } from "../src/game/rules/campSpots";
 import { shownStatues, STATUES, statuePool, statueTier } from "../src/game/furniture/haloStatues";
 import { HEROES, isUnlocked } from "../src/game/actors/hero";
 import { generateTentLevel } from "../src/game/world/tentLevel";

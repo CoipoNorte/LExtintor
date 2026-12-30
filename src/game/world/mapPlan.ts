@@ -1,5 +1,5 @@
 import { biomeOf } from "./biomes";
-import type { FurnitureDef, LevelDef } from "./level";
+import type { FurnitureDef, LevelDef } from "./levelTypes";
 import { LOOKS } from "../sites/venueLooks";
 
 /**

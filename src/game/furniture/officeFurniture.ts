@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 
 /**
  * Mobiliario del Edificio X. Cada pieza tiene varios diseños y su dueño deja

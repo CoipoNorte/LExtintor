@@ -1,5 +1,6 @@
 import { blocksPoint, type Rect } from "../world/geometry";
-import { findPath, type LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { findPath } from "../world/levelShape";
 
 /**
  * Buu: alguien con una sábana que aparece en una esquina cuando se remolonea por

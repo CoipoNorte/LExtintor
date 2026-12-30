@@ -1,6 +1,6 @@
 import type { ArcadeId } from "../arcade";
 import type { ExtinguisherType, FireType } from "../rules/extinguishers";
-import type { FurnitureKind, LevelDef } from "../world/level";
+import type { FurnitureKind, LevelDef } from "../world/levelTypes";
 import type { ScenarioDef } from "../world/scenarios";
 import type { SiteVisitor } from "./gasCast";
 import type { Wing } from ".";

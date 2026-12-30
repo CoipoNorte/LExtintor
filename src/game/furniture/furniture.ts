@@ -1,12 +1,13 @@
 import { unglue } from "../render/unglue";
 import { HOME_FURNITURE } from "./homeFurniture";
 import { archDeck, ROPE_RAMP, ropeDeck } from "../world/surfaces";
+import { CARVED, FLORAL } from "../world/variants";
 import * as THREE from "three";
 import { buildNative } from "../world/nativeFlora";
 import { TOWER_FURNITURE } from "./towerFurniture";
 import { LUXURY_FURNITURE } from "./towerLuxury";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { furnitureDice, OFFICE_FURNITURE } from "./officeFurniture";
 import { KITCHEN_FURNITURE } from "../sites/kitchenFurniture";
 import { SERVER_FURNITURE } from "../sites/serverFurniture";
@@ -23,9 +24,6 @@ import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from
 
 /** Altura de la plataforma de la torre de observación (superficie superior). */
 export const TOWER_PLATFORM_Y = 3.7;
-/** Variantes propias del sendero: tronco tallado y carpa de Flora. */
-export const CARVED = 9;
-export const FLORAL = 5;
 /** Rincón de lectura de la casona: medidas de la esquina hueca de atrás. */
 export const CABIN_NOOK = { w: 1.4, d: 1.35 };
 

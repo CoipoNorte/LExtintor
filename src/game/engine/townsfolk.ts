@@ -28,7 +28,7 @@ import { MENUS } from "../sites/vendors";
 import { OFFICE_MORE } from "../dialogue/moreLines";
 import { RESCUE_RANGE } from "../rules/balance";
 import { SNACK_AT } from "../actors/snack";
-import { STAIRS_LAYOUT, findPath, levelColliders } from "../world/level";
+import { STAIRS_LAYOUT, findPath, levelColliders } from "../world/levelShape";
 import { SiteLife } from "../sites/siteLife";
 import { Trade, tradeOf } from "../actors/trades";
 import { animateRabbit, createRabbit } from "../actors/npc";

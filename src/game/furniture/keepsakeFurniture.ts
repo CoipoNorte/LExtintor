@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 type Draw = (b: Builder, g: THREE.Object3D) => void;
 const [WOOD, DARK, CREAM, GOLD, RED, GREEN] = ["#a9744a", "#33302e", "#fff6e4", "#e8b93f", "#d0342f", "#5f9a4e"];

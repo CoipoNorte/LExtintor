@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
 import { treeFruit } from "../furniture/landFurniture";
-import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "./levelTypes";
 
 /**
  * Flora de Chile central. Los frutales se quedan donde estaban; todo lo demás

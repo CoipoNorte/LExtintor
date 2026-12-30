@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { LevelDef, RoomDef } from "../world/level";
+import type { LevelDef, RoomDef } from "../world/levelTypes";
 import { CABIN_D, CABIN_W, CABIN_WINDOWS } from "../world/cabinLevel";
 import { FIRE_VISUALS } from "../rules/extinguishers";
-import { STAIRS_LAYOUT } from "../world/level";
+import { STAIRS_LAYOUT } from "../world/levelShape";
 import { TENT_D, TENT_W } from "../world/tentLevel";
 import { TUTORIAL_STAGES, tutorialStationSpots } from "../world/tutorial";
 import { altarSlot, blossom } from "../furniture/trailFurniture";

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 type Build = (b: Builder, g: THREE.Object3D, f: FurnitureDef) => void;
 const STONE = "#b9b4a6", DARK = "#33363f", LILAC = "#a88be0";

@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 import { pane, type Build } from "./towerFurniture";
 
 /** El despropósito de la planta noble (y lo de fumar): casino, banco, garaje, IA y manjares. El frente mira a +z. */

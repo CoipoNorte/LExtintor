@@ -8,7 +8,7 @@ import { CLOSED, loseReserve, type Season as ReserveSeason } from "../sites/rese
 import { estates } from "../rules/estate";
 import { markZone } from "../save/storage";
 import type { FireType } from "../rules/extinguishers";
-import type { SpawnPoint } from "../world/level";
+import type { SpawnPoint } from "../world/levelTypes";
 import type { WeatherId } from "../world/climate";
 import { CROSSING, MEADOW_Z } from "../world/campLands";
 import { DANGER_RADIUS } from "../rules/balance";

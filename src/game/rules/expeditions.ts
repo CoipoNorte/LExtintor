@@ -3,7 +3,7 @@ import type { Verb } from "../actors/actions";
 import { bakeProp } from "../render/bakeProp";
 import type { Builder } from "../render/builder";
 import { biomeOf } from "../world/biomes";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { NavGrid } from "../world/navgrid";
 import type { ScenarioId } from "../world/scenarios";
 import { pathDistance } from "../world/wildPlaces";

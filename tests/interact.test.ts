@@ -8,7 +8,7 @@ import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { generateCabinLevel } from "../src/game/world/cabinLevel";
 import { generateLodgeLevel } from "../src/game/world/lodgeLevel";
 import { generateLevel } from "../src/game/world/level";
-import { campSpots } from "../src/game/rules/campActivities";
+import { campSpots } from "../src/game/rules/campSpots";
 import { PLAYABLES } from "../src/game/furniture/playables";
 
 vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {}, clearRect() {}, fillText() {} }) }) });

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { biteHold, carry, cupHold, grasp, type Holder } from "../actors/grip";
 import { FEAST_BITES } from "../dialogue/landLines";
-import type { ActivityHud, CampHost, CampPose } from "./campActivities";
-import type { FurnitureDef } from "../world/level";
+import type { ActivityHud, CampHost, CampPose } from "./campSpots";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { NavPoint } from "../world/navgrid";
 import { shownStatues, STATUES } from "../furniture/haloStatues";
 import { altarSlot } from "../furniture/trailFurniture";

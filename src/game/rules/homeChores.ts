@@ -1,5 +1,5 @@
 import { today } from "../arcade/flat/talks";
-import type { FurnitureKind } from "../world/level";
+import type { FurnitureKind } from "../world/levelTypes";
 import type { Verb } from "../actors/actions";
 
 /**

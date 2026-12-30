@@ -1,6 +1,6 @@
 import { isOpen, needs } from "../rules/journey";
 import type { ArcadeId } from "../arcade";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import { ASK, CANOE } from "../dialogue/interactText";
 import { DEBRIS_CLEAR_TIME, INTERACT_RANGE } from "../rules/balance";
 import { PLAY_REACH, playOf } from "../furniture/playables";
@@ -15,7 +15,7 @@ import { gateFront } from "../sites/metroGate";
 import { getScenario } from "../world/scenarios";
 import { BUS_LINES, busStops, readWays, wayName } from "../sites/wayfinding";
 import { inMeadow } from "../world/campLands";
-import { usableFurniture } from "../world/level";
+import { usableFurniture } from "../world/levelShape";
 import { CHEESE_RANGE, rand } from "./constants";
 import type { CheeseEntity, DebrisEntity, PromptOption } from "./types";
 import { System } from "./system";

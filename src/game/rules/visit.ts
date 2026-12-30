@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import { freeWall, type LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { freeWall } from "../world/levelShape";
 import { TOP_FLOOR } from "../tower/tower";
 
 /**

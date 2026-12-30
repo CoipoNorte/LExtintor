@@ -5,7 +5,7 @@ import type { AudioEngine } from "../audio/audio";
 import type { Builder } from "../render/builder";
 import type { FxLayer } from "../render/fx";
 import { STATUES, statueTier } from "../furniture/haloStatues";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import type { ParticlePool } from "../render/particles";
 import { beeRoute, bloomSpots, buildBee, buildPot, buildShovel, buildShowy, flowerPoints, GardenQuest, ROUND_POINTS, SHOWY, startBeds } from "./gardenQuest";
 import { buildBrush, buildCrate, buildFairy, buildMound, buildMuddy, buildRelic, RELIC, RelicQuest, type Relic } from "./relicQuest";

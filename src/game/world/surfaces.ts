@@ -1,8 +1,8 @@
 import { sandAt } from "./coast";
-import type { LevelDef } from "./level";
+import type { LevelDef } from "./levelTypes";
 import { riverAt, riverNear } from "./river";
 import { brookDistance, inMeadow } from "./campLands";
-import { distanceToTrail } from "./scenarioLevel";
+import { distanceToTrail } from "./trails";
 import { getScenario } from "./scenarios";
 import { pathDistance, waterDistance } from "./wildPlaces";
 

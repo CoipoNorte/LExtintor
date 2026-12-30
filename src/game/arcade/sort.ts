@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ActivityHud } from "../rules/campActivities";
+import type { ActivityHud } from "../rules/campSpots";
 import { BistroGame } from "./bistro";
 import { clamp, pick, rand, type ArcadeHost } from "./stage";
 

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { northEdge, southEdge, type LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
+import { northEdge, southEdge } from "../world/levelShape";
 import type { ParticlePool } from "../render/particles";
 import { RIVER_LENGTH, riverAt } from "../world/river";
 import { CAMP_RIVER, type Waterway } from "../world/waterways";

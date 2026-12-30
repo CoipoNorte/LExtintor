@@ -69,8 +69,10 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - [ ] Aligerar carga y dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar.
 
 ## Orden del proyecto
-- [ ] Partir `App.tsx` por pantallas; partir `rules/campActivities.ts` y `world/level.ts`.
-- [ ] Deshacer el ciclo de `sites/` y `world/` (30 archivos) y repartir el estado que aún guarda `engine/index.ts`.
+Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
+
+- [ ] Partir `App.tsx` por pantallas; sacar de `rules/campActivities.ts` la pesca, el arco y la fogata.
+- [ ] Repartir el estado que aún guarda `engine/index.ts`.
 
 # Necesita una persona con el aparato en la mano
 

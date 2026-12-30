@@ -1,7 +1,7 @@
 import type { GuideCard } from "../rules/missionGuide";
 /** Tipos que comparten el motor, sus sistemas y la interfaz. */
 import * as THREE from "three";
-import type { ActivityHud, CampSpot, CampSpotKind } from "../rules/campActivities";
+import type { ActivityHud, CampSpot, CampSpotKind } from "../rules/campSpots";
 import type { Ambience } from "../look/prefs";
 import type { EndingHud } from "../sites/ending";
 import type { Errand } from "../actors/habits";
@@ -13,7 +13,7 @@ import type { MapPlan } from "../world/mapPlan";
 import type { MenuActor } from "../render/menuScene";
 import type { OfficeSpot } from "../tower/officeLife";
 import type { OptionKind } from "../dialogue/optionKinds";
-import type { PortalDef, SpawnPoint, WallDef } from "../world/level";
+import type { PortalDef, SpawnPoint, WallDef } from "../world/levelTypes";
 import type { Prompt } from "../rules/interact";
 import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";

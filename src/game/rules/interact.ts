@@ -1,4 +1,4 @@
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import { FURNITURE_LABELS } from "../furniture/furnitureLabels";
 import { ASK } from "../dialogue/interactText";
 

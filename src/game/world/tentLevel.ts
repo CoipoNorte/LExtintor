@@ -1,4 +1,4 @@
-import type { FurnitureDef, FurnitureKind, LevelDef } from "./level";
+import type { FurnitureDef, FurnitureKind, LevelDef } from "./levelTypes";
 
 /** Interiores de las carpas: cada una cuenta a qué se dedica quien duerme dentro. */
 export type TentTheme = "viajero" | "arco" | "pesca" | "auxilios" | "bomberos" | "natura" | "flora" | "musica" | "estrellas";

@@ -2,7 +2,7 @@
 import type { ArcadeId } from "../arcade";
 import type { ExtinguisherSfx } from "../audio/audio";
 import type { ExtinguisherType } from "../rules/extinguishers";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { RabbitLook } from "../actors/rabbitCast";
 import type { ScenarioRabbitRole } from "../world/scenarios";
 import { CAMPER_CAST } from "../actors/rabbitCast";

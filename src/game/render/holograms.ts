@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { LevelDef } from "../world/level";
+import type { LevelDef } from "../world/levelTypes";
 import { NIMBO_SIGNS, NIMBO_STORY, nimboTalks } from "../actors/nimbo";
 
 /** Rostros de IA que flotan sobre las supercomputadoras y piden auxilio. Uno habla, el otro grita. */

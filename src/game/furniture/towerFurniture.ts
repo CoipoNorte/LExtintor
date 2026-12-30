@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 import type { furnitureDice } from "./officeFurniture";
 
 /** Muebles de los pisos altos. El frente mira a +z, como en el resto del edificio. */

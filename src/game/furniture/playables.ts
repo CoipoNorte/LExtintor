@@ -1,6 +1,6 @@
 import type { ArcadeId } from "../arcade";
 import { flatName, isFlat } from "../arcade/flat";
-import type { FurnitureDef, FurnitureKind } from "../world/level";
+import type { FurnitureDef, FurnitureKind } from "../world/levelTypes";
 
 /**
  * Muebles que traen un juego dentro. Basta con ponerlos en cualquier mapa

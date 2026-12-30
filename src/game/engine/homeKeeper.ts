@@ -1,7 +1,7 @@
 import { chores, type Chore } from "../rules/homeChores";
 import * as THREE from "three";
 import type { Estate } from "../rules/estate";
-import type { FurnitureDef } from "../world/level";
+import type { FurnitureDef } from "../world/levelTypes";
 import type { HomeFloor, Placed } from "../rules/home";
 import { DECOR, HOME_FLOORS, HOME_LUX, HOME_LUX_UP, HOME_MAIN, PAPERS, PARTS, REP_GOAL, WINDOW_STYLES, findDecor, findPaper, home, soldBy } from "../rules/home";
 import { DecorGrid, magnet } from "../rules/homeDecorator";

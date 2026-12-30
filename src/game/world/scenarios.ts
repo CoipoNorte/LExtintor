@@ -1,4 +1,4 @@
-import type { Palette } from "./level";
+import type { Palette } from "./levelTypes";
 import type { ExtinguisherType, FireType } from "../rules/extinguishers";
 import type { RabbitCostume } from "../actors/npc";
 import { CREW_LOOKS, type RabbitLook } from "../actors/rabbitCast";

@@ -16,7 +16,7 @@ App.tsx · components/ · hooks/     interfaz (React)
 
 1. La interfaz usa el motor; el juego nunca importa de `components/`, `hooks/` ni React.
 2. Solo la interfaz crea el motor. Lo demás de `game/` puede usar sus **tipos** (`import type`), nunca su código.
-3. No se añaden ciclos de importación. Queda uno heredado (mapas de `sites/` y generadores de `world/`), que solo puede encogerse.
+3. No hay ciclos de importación. Lo que comparten mapas y modelos va en archivos hoja: `world/variants.ts`, `world/trails.ts`, `world/levelTypes.ts`.
 4. Ningún archivo nuevo pasa de 900 líneas. Los que ya eran mayores solo pueden bajar.
 5. Las claves de guardado (`raton-bombero:*`, `patitas-*`) no se renombran: borrarían partidas.
 
@@ -102,9 +102,11 @@ Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo obj
 ## Dónde poner algo nuevo
 
 - **Un minijuego**: clase en `arcade/`, y su registro en `arcade/index.ts`.
-- **Un mueble o adorno**: dibujo en `furniture/`, tipo en `world/level.ts`, y a la venta en `rules/home.ts`.
+- **Un mueble o adorno**: dibujo en `furniture/`, tipo en `world/levelTypes.ts` y nombre en `world/level.ts`, y a la venta en `rules/home.ts`.
 - **Un traje**: `actors/wardrobe.ts`; si tiene volumen, `actors/suitFlair.ts`.
 - **Un personaje jugable**: `actors/hero.ts`.
 - **Un vecino o un local**: `sites/`.
+- **Un tipo de nivel o de mueble**: `world/levelTypes.ts`; choques y rutas, `world/levelShape.ts`. `world/level.ts` solo genera los pisos de la torre.
+- **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`.
 - **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.
 - **Una pantalla**: `components/screens/` y su estilo en `styles/`.

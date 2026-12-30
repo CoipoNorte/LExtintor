@@ -1,7 +1,7 @@
 import { withHomeDoor } from "./estateFurniture";
 import { enclose, shell } from "./outskirts";
 import type { FireType } from "../rules/extinguishers";
-import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../world/level";
+import type { FurnitureDef, FurnitureKind, LevelDef, RoomDef, SpawnPoint, WallDef } from "../world/levelTypes";
 import type { ScenarioDef } from "../world/scenarios";
 import type { SitePlan } from "./siteLife";
 

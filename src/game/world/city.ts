@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Builder } from "../render/builder";
-import type { FurnitureDef, FurnitureKind } from "./level";
+import type { FurnitureDef, FurnitureKind } from "./levelTypes";
 import { mergeSolid } from "../render/mergeSolid";
 import { LANDMARK_FURNITURE } from "../sites/landmarks";
 import { PAINTS, vehicleGeometry, type VehicleKind } from "../sites/vehicles";

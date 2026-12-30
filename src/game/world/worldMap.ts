@@ -1,5 +1,5 @@
-import { campSpots, type CampSpotKind } from "../rules/campActivities";
-import type { LevelDef } from "./level";
+import { campSpots, type CampSpotKind } from "../rules/campSpots";
+import type { LevelDef } from "./levelTypes";
 import { lodgeName } from "./lodgeLevel";
 
 /** Marcas del mapa del Forestal: qué se puede hacer y dónde, sacado de los propios objetos del nivel. */

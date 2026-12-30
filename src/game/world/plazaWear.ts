@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Builder } from "../render/builder";
-import type { LevelDef } from "./level";
+import type { LevelDef } from "./levelTypes";
 import { groundRandom } from "./surfaces";
 import { pathDistance } from "./wildPlaces";
 
