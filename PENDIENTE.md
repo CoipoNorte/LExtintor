@@ -62,12 +62,11 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Minijuegos
 - [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
 - [ ] Escondidas con la pandilla (0.129.0): ya se juega en el mapa, la propone la brigada de cada zona. Falta jugarla entera con los dedos y ajustar tiempo y escondites (`hide` en `rules/expeditions.ts`).
-- Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Finales (0.135.0): 31 acaban con quien jugó y un objeto suyo (`arcade/epilogue.ts`) y los 41 planos, en una foto colgada (`arcade/flat/finale.ts`). Faltan los pasos intermedios.
+- Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Finales (0.135.0): 31 acaban con quien jugó y un objeto suyo (`arcade/epilogue.ts`) y los 41 planos, en una foto colgada (`arcade/flat/finale.ts`). Pasos intermedios (0.137.1): los 97 vistos a mitad de partida en vertical; con palanca, el aviso y la barra ya no tapan a quien juega. Falta el mismo repaso en horizontal.
 - [ ] Ver los finales en movimiento en un teléfono, con el cartel del resultado encima.
 
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar. Desde la 0.134.0, tres plazuelas con historia más: dos en el Laboratorio y una en la Represa (`sites/cornersStory.ts`). Con la 0.135.0, también el Centro y el Basural. En la 0.137.0, «El Paso de los Peces» (Represa) y «La Lombricera» (Basural).
-- [ ] Texturas: las plazas ya se ven pisadas en todas las zonas (`world/plazaWear.ts`); en la 0.137.0 se arregló el suelo de las plazas en ladera de la Represa, que quedaba tapado por su borde. Falta mirar de cerca la Reserva.
 - [ ] Calle de los Proveedores del Restaurante (0.133.0): tránsito, rotonda y tres pasos de cebra, vistos en imagen (0.134.1). Falta cruzarla en teléfono.
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 

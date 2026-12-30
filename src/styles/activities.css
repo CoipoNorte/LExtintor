@@ -70,6 +70,8 @@
 /* De pie, lo que se lee va por encima de la palanca, las flechas y los botones: nunca debajo del pulgar. */
 @media (orientation: portrait) {
   .is-first.has-pad:not(.has-pair) .act-low { padding-inline: 0; bottom: calc(var(--safe-b) + clamp(50px, 15vmin, 66px) * 3 + 14px); }
+  /* Con palanca, quien juega va en medio de la pantalla: el aviso y la barra suben al cielo, bajo las medallas. */
+  .has-pad:not(.has-pair):not(:has(.act-turn)) .act-low { inset-block: calc(var(--safe-t) + 158px + var(--act-extra, 0px)) auto; padding-inline: 0; }
   .has-pad .act-ways.is-cross { bottom: var(--safe-b); }
   .has-ways .act-buttons { margin-top: calc(clamp(50px, 14vmin, 62px) + 8px); }
   .has-ways.is-xy .act-buttons { margin-top: calc(clamp(50px, 14vmin, 62px) * 3 + 12px); }

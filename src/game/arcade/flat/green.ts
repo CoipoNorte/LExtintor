@@ -63,7 +63,9 @@ export class Belt extends Flat {
     });
     c.setLineDash([4, 7]); c.strokeStyle = "rgba(70,60,50,.28)"; c.lineWidth = 2; c.beginPath(); c.moveTo(this.x, this.y + 24); c.lineTo(this.x, 216); c.stroke(); c.setLineDash([]);
     if (this.spray > 0) for (let k = 0; k < 9; k++) dot(c, this.x - 24 + (k * 13) % 50, this.y - 22 + ((k * 17 + this.time * 300) % 46), 3, "#8fd0ee", 1.5);
-    thing(c, this.x, this.y, this.item, this.dirty, this.turn); text(c, this.dirty ? `${this.item.name}, con restos` : this.item.name, clamp(this.x, 80, W - 80), Math.max(14, this.y - 34), 13);
+    // El nombre, en su etiqueta: suelto se perdía sobre la tolva.
+    const name = this.dirty ? `${this.item.name}, con restos` : this.item.name, wide = name.length * 7.4 + 18, tagX = clamp(this.x, 80, W - 80), tagY = this.y < 62 ? this.y + 36 : this.y - 34;
+    thing(c, this.x, this.y, this.item, this.dirty, this.turn); box(c, tagX - wide / 2, tagY - 10, wide, 20, "rgba(255,249,236,.94)", 8); text(c, name, tagX, tagY, 13);
     hearts(c, this.lives, 4, 16, 16, "#5f9a4a"); text(c, `${Math.ceil(Math.max(0, this.time))} s`, W - 30, 16, 15); if (this.streak > 3) text(c, `Racha ${this.streak}`, W - 46, 36, 12, "#4f8a3a");
     if (this.noteIn > 0) lines(c, this.note, 240, 146, 340, 17, this.good ? "#3f7a34" : "#b8402e");
   }
