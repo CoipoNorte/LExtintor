@@ -47,7 +47,7 @@ export class CameraWork extends System {
       return { from: { x, y: y + groundAt(x, z), z }, dir: to.divideScalar(reach), reach };
     };
     const me = sightOf(this.g.player.x, this.g.playerHeight, this.g.player.z);
-    this.g.seeThrough?.update(dt, me.from, me.dir, me.reach, !this.g.demo && (chasing ? this.g.viewCam.mode !== "first" : !this.lens), this.g.camp?.spy ?? null, this.watched().map((p) => sightOf(p.x, p.y ?? 0, p.z)));
+    this.g.seeThrough?.update(dt, me.from, me.dir, me.reach, !this.g.demo && (chasing ? this.g.viewCam.mode !== "first" : !this.lens), this.g.camp?.spy ?? null, this.watched().map((p) => sightOf(p.x, p.y ?? 0, p.z)), this.g.camp?.table ?? null);
   }
 
   /** Lo que la cámara enfoca ahora: quien habla o lo señalado. Nada debe ponerse delante. */

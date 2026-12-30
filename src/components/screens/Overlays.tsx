@@ -352,7 +352,7 @@ export function FloorClearOverlay({
         ) : (
           <span />
         )}
-        <KeyHint keys={["Enter"]}>para subir</KeyHint>
+        {!bindings.touch && !bindings.pad && <KeyHint keys={["Enter"]}>para subir</KeyHint>}
       </div>
     </Modal>
   );

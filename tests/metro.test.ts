@@ -49,7 +49,10 @@ it("en el Metro se anda: se sube y se baja por las puertas, uno se sienta y sale
   while (g.line.phase !== "ride") step();
   while (g.line.at !== 2) step();
   for (let i = 0; i < 25; i++) step();
-  expect(go(0, -1.5) && go(0, 1.4) && go(3.7, 2.4)).toBe(true);
+  expect(go(0, -1.5) && go(0, 1.4)).toBe(true);
+  // Ya en otra estación, el botón principal saca a la calle; volver a subir es la otra opción.
+  expect([g.hud().action, g.hud().leave]).toEqual(["Salir a la calle", null]);
+  expect(go(3.7, 2.4)).toBe(true);
   go(8, 2.4);
   expect(out).toBe("cocina");
   g.dispose();

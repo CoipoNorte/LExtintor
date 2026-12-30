@@ -599,6 +599,8 @@ export class CampLife extends CampCore {
       this.comment(this.ranger, best.text, 0.92);
     }
   }
+  /** Mesa o mantel del pícnic en marcha: no se aclara, que es donde se come. */
+  get table() { return this.phase !== null && this.spot?.kind === "picnic" ? this.spot.item : null; }
   /** Con los binoculares puestos: los árboles cercanos que tapen lo que se mira no se dibujan. */
   get spy(): Spy | null {
     if (this.phase !== "watch") return null;

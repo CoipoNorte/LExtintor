@@ -268,6 +268,8 @@ export class MetroRide extends Arcade {
       return [{ id: "stand", label: "Ponerse de pie", d: 0, run: () => this.stand() }, ...beside && Math.abs(beside.x - me.x) < 3 ? [{ id: "talk", label: `Hablar con ${beside.rider.name}`, d: 1, run: () => this.talk(beside) }] : []];
     }
     const list: Array<{ id: string; label: string; d: number; run: () => void }> = [];
+    // Ya en otra estación, lo primero es salir: volver al tren queda al lado.
+    if (this.arrived) list.push({ id: "up", label: "Salir a la calle", d: -2, run: () => this.exit() });
     // Con las puertas abiertas, un botón basta para subir o bajar.
     if (line.phase === "doors" && line.left > 1.6) {
       const riding = this.within, leaving = riding && line.hops > 0;
@@ -287,6 +289,8 @@ export class MetroRide extends Arcade {
     return list.sort((a, b) => a.d - b.d).filter((o, i) => list.findIndex((q) => q.id === o.id) === i);
   }
   choose(id: string) { this.near().find((o) => o.id === id)?.run(); }
+  /** De pie en el andén de otra estación. */
+  private get arrived() { return !this.within && this.line.at !== this.from; }
   /** Dentro del vagón. */
   private get within() { return this.me.z < -0.6; }
   private sit(x: number, z: number, seat: "car" | "bench") { this.me.seat = seat; this.me.path = [[x, z]]; this.host.sfx("click", 0.4); }
@@ -307,7 +311,7 @@ export class MetroRide extends Arcade {
   protected action() { return this.near()[0]?.label ?? null; }
   hud() {
     const rest = this.near().slice(1, 3);
-    return { ...super.hud(), stick: true, action: this.action(), leave: this.within || this.sent ? null : this.line.at !== this.from ? "Salir a la calle" : "Volver a la calle", extras: rest.length ? rest.map(({ id, label }) => ({ id, label })) : null };
+    return { ...super.hud(), stick: true, action: this.action(), leave: this.within || this.sent || this.near()[0]?.id === "up" ? null : this.arrived ? "Salir a la calle" : "Volver a la calle", extras: rest.length ? rest.map(({ id, label }) => ({ id, label })) : null };
   }
   protected stats() {
     const { line } = this, time = `${Math.max(0, Math.ceil(line.left))} s`;

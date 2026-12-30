@@ -26,7 +26,9 @@ Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 cancio
 
 Recorrido y arreglado (0.124.1), en teléfono vertical y tumbado: partida nueva, tutorial, reunión, Edificio X, vuelta a la plaza, llegada a las once zonas, misión con «Llévame», mochila, nado y pícnic a solas.
 
-- [ ] Falta: pícnic acompañado hasta el final, piscina, cruce de ríos, bus y Metro con los dedos, y un turno completo del Edificio X.
+Recorrido en la 0.140.2, en teléfono vertical: pícnic acompañado hasta recoger, piscina, bus y Metro de una zona a otra; los siete vados del Forestal tienen paso (comprobado por ruta, sin cruzarlos a pie). Arreglado: la mesa del pícnic ya no se aclara mientras se come y, al llegar en Metro, el botón principal es «Salir a la calle».
+
+Edificio X (0.140.2): focos, escalera y paso al piso 2; y el piso 30 con azotea y final. Los pisos 3 a 29 no se jugaron uno a uno. Arreglado: el cartel del último piso dice «AZOTEA» y en el teléfono ya no sale la pista «Enter».
 
 ## La pena del mundo (pedido del usuario)
 

@@ -78,12 +78,13 @@ export class SeeThrough {
     this.items.push({ geometry, start, index: geometry.index!.array.slice(start, start + count), boxes, bound, alpha: 1, wait: 0, veil: null, ghost: null, tree, thin: Math.max(bound.max.x - bound.min.x, bound.max.z - bound.min.z) < THIN });
   }
 
-  /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. Con `spy`, los árboles que estorban desaparecen del todo. */
-  update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null, watch: readonly Sight[] = []) {
+  /** `dir` va del personaje a la cámara. Sin `on`, todo vuelve a ser sólido. Con `spy`, los árboles que estorban desaparecen del todo. `using`: el mueble que se usa, siempre a la vista. */
+  update(dt: number, from: Point, dir: Point, reach: number, on: boolean, spy: Spy | null = null, watch: readonly Sight[] = [], using: { x: number; z: number } | null = null) {
     // Con alguien en foco, estorba cualquier cosa que lo roce, también lo fino.
     const strict = watch.length > 0;
     for (const item of this.items) {
-      const over = !spy && on && (strict ? covers(item, from, dir, reach) || watch.some((w) => covers(item, w.from, w.dir, w.reach)) : !item.thin && covers(item, from, dir, reach, SIGHT, HIDDEN));
+      const mine = !!using && using.x > item.bound.min.x && using.x < item.bound.max.x && using.z > item.bound.min.z && using.z < item.bound.max.z && !item.tree;
+      const over = !spy && on && !mine && (strict ? covers(item, from, dir, reach) || watch.some((w) => covers(item, w.from, w.dir, w.reach)) : !item.thin && covers(item, from, dir, reach, SIGHT, HIDDEN));
       // Aguanta un instante en cada sentido antes de cambiar de idea.
       item.wait = over ? Math.min(HOLD.hide, Math.max(0, item.wait) + dt) : item.wait > 0 && item.alpha < 1 ? item.wait - dt * (HOLD.hide / HOLD.show) : 0;
       const goal = spy ? item.tree && spied(item, spy) ? 0 : 1 : over ? item.wait >= HOLD.hide || item.alpha < 1 ? strict ? CLEAR_ALPHA : GHOST_ALPHA : 1 : item.wait > 0 ? Math.min(GHOST_ALPHA, item.alpha) : 1;

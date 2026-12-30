@@ -53,7 +53,8 @@ it("al hablar, tampoco se tapa a quien habla; al terminar todo vuelve", () => {
   expect(group.children).toHaveLength(0);
   for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true, null, [other]);
   expect((group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>).material.opacity).toBeCloseTo(CLEAR_ALPHA, 1);
-  for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true);
+  // La mesa donde se come no se aclara, aunque quien acompaña quede detrás.
+  for (let i = 0; i < 80; i++) see.update(1 / 60, me, ISO, 40, true, null, [other], { x: 0, z: 0 });
   expect(group.children).toHaveLength(0);
 });
 

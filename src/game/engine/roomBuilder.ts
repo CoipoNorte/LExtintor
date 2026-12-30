@@ -1,3 +1,4 @@
+import { TOP_FLOOR } from "../tower/tower";
 import * as THREE from "three";
 import type { LevelDef, RoomDef } from "../world/levelTypes";
 import { CABIN_D, CABIN_W, CABIN_WINDOWS } from "../world/cabinLevel";
@@ -463,7 +464,7 @@ export class RoomBuilder extends System {
     ctx.fillText("SALIDA", 256, 78);
     ctx.fillStyle = "#eadfc9";
     ctx.font = "700 42px monospace";
-    ctx.fillText(`PISO ${String(this.g.floor + 1).padStart(2, "0")} ↑`, 256, 148);
+    ctx.fillText(this.g.floor >= TOP_FLOOR ? "AZOTEA ↑" : `PISO ${String(this.g.floor + 1).padStart(2, "0")} ↑`, 256, 148);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
