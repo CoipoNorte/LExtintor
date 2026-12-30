@@ -22,6 +22,23 @@ function raw(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Array
   return out;
 }
 /**
+ * Coloca una pieza en el bloque final. La matriz se lee una sola vez, no en cada
+ * punto: en un mapa grande son más de un millón y medio.
+ */
+function writePiece(position: Float32Array, normal: Float32Array, at: number, pa: ArrayLike<number>, qa: ArrayLike<number>, count: number, m: readonly number[], n: readonly number[]) {
+  const m0 = m[0], m1 = m[1], m2 = m[2], m4 = m[4], m5 = m[5], m6 = m[6], m8 = m[8], m9 = m[9], m10 = m[10], m12 = m[12], m13 = m[13], m14 = m[14];
+  const n0 = n[0], n1 = n[1], n2 = n[2], n3 = n[3], n4 = n[4], n5 = n[5], n6 = n[6], n7 = n[7], n8 = n[8];
+  for (let j = 0, o = at, end = count * 3; j < end; j += 3, o += 3) {
+    const x = pa[j], y = pa[j + 1], z = pa[j + 2], nx = qa[j], ny = qa[j + 1], nz = qa[j + 2];
+    position[o] = m0 * x + m4 * y + m8 * z + m12;
+    position[o + 1] = m1 * x + m5 * y + m9 * z + m13;
+    position[o + 2] = m2 * x + m6 * y + m10 * z + m14;
+    const ax = n0 * nx + n3 * ny + n6 * nz, ay = n1 * nx + n4 * ny + n7 * nz, az = n2 * nx + n5 * ny + n8 * nz;
+    const size = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+    normal[o] = ax * size; normal[o + 1] = ay * size; normal[o + 2] = az * size;
+  }
+}
+/**
  * Une miles de piezas de color liso en una sola malla. Escribe directamente en
  * el bloque final: clonar cada pieza y volver a copiarla costaba segundos en
  * equipos modestos. Las piezas se dejan intactas, porque se comparten.
@@ -51,41 +68,11 @@ export function mergeSolid(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry 
     const p = geometry.attributes.position;
     const q = geometry.attributes.normal;
     const { r, g, b } = (mesh.material as THREE.MeshLambertMaterial).color;
-    // Leer el bloque de memoria directamente es varias veces más rápido que pedir punto por punto.
-    const pa = raw(p), qa = raw(q), own = geometry.attributes.color ? raw(geometry.attributes.color) : null;
-    // Sin estirar ni aplastar, la normal solo gira: no hay que volver a medirla.
-    const unit = (c: number) => Math.abs(m[c] * m[c] + m[c + 1] * m[c + 1] + m[c + 2] * m[c + 2] - 1) < 1e-6, square = (c: number, e: number) => Math.abs(m[c] * m[e] + m[c + 1] * m[e + 1] + m[c + 2] * m[e + 2]) < 1e-6;
-    if (!own && unit(0) && unit(4) && unit(8) && square(0, 4) && square(0, 8) && square(4, 8)) {
-      const [m0, m1, m2, , m4, m5, m6, , m8, m9, m10, , m12, m13, m14] = m;
-      for (let j = 0, o = v * 3, end = p.count * 3; j < end; j += 3, o += 3) {
-        const x = pa[j], y = pa[j + 1], z = pa[j + 2], nx = qa[j], ny = qa[j + 1], nz = qa[j + 2];
-        position[o] = m0 * x + m4 * y + m8 * z + m12; position[o + 1] = m1 * x + m5 * y + m9 * z + m13; position[o + 2] = m2 * x + m6 * y + m10 * z + m14;
-        normal[o] = m0 * nx + m4 * ny + m8 * nz; normal[o + 1] = m1 * nx + m5 * ny + m9 * nz; normal[o + 2] = m2 * nx + m6 * ny + m10 * nz;
-        color[o] = r; color[o + 1] = g; color[o + 2] = b;
-      }
-    } else for (let i = 0, j = 0; i < p.count; i++, j += 3) {
-      const o = (v + i) * 3;
-      const x = pa[j];
-      const y = pa[j + 1];
-      const z = pa[j + 2];
-      position[o] = m[0] * x + m[4] * y + m[8] * z + m[12];
-      position[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
-      position[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
-      const nx = qa[j];
-      const ny = qa[j + 1];
-      const nz = qa[j + 2];
-      const ax = n[0] * nx + n[3] * ny + n[6] * nz;
-      const ay = n[1] * nx + n[4] * ny + n[7] * nz;
-      const az = n[2] * nx + n[5] * ny + n[8] * nz;
-      const size = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-      normal[o] = ax / size;
-      normal[o + 1] = ay / size;
-      normal[o + 2] = az / size;
-      // Lo que ya venía fundido trae su propio color en cada punto.
-      color[o] = own ? own[j] * r : r;
-      color[o + 1] = own ? own[j + 1] * g : g;
-      color[o + 2] = own ? own[j + 2] * b : b;
-    }
+    writePiece(position, normal, v * 3, raw(p), raw(q), p.count, m, n);
+    const own = geometry.attributes.color;
+    // Lo que ya venía fundido trae su propio color en cada punto.
+    if (own) { const ca = raw(own); for (let j = 0, o = v * 3, end = p.count * 3; j < end; j += 3, o += 3) { color[o] = ca[j] * r; color[o + 1] = ca[j + 1] * g; color[o + 2] = ca[j + 2] * b; } }
+    else for (let o = v * 3, end = o + p.count * 3; o < end; o += 3) { color[o] = r; color[o + 1] = g; color[o + 2] = b; }
     if (look && mesh.userData.look) look.fill(lookCode(mesh), v, v + p.count);
     else if (look && geometry.attributes.aLook) {
       // Un molde trae su veta: al girarlo, la tumbada cambia de eje; la del tronco sigue vertical.

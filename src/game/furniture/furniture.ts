@@ -5,6 +5,7 @@ import { CARVED, FLORAL } from "../world/variants";
 import * as THREE from "three";
 import { buildNative, stamped } from "../world/nativeFlora";
 import { THICKET } from "./thicket";
+import { buildCommonTree } from "./commonTree";
 import { TOWER_FURNITURE } from "./towerFurniture";
 import { LUXURY_FURNITURE } from "./towerLuxury";
 import type { Builder } from "../render/builder";
@@ -19,7 +20,7 @@ import { WALL_FURNITURE } from "../sites/wallDecor";
 import { SITE_FURNITURE } from "../sites/siteFurniture";
 import { buildAraucaria, buildBigPine, buildCrossing, buildOak, buildHop, buildRing, buildStones } from "./wildFurniture";
 import { buildCarvedLog, buildFloralTent, TRAIL_FURNITURE } from "./trailFurniture";
-import { buildFruit, LAND_FURNITURE, treeFruit } from "./landFurniture";
+import { LAND_FURNITURE, treeFruit } from "./landFurniture";
 import { KEEPSAKE_FURNITURE } from "./keepsakeFurniture";
 import { buildCot, buildDream, buildGear, buildNightstand, buildTerrarium } from "./tentFurniture";
 
@@ -94,51 +95,7 @@ function makeFurniture(b: Builder, parent: THREE.Object3D, f: FurnitureDef, seed
       b.box(g, -f.w * 0.36, 0.3, f.d * 0.46 + 0.013, 0.03, 0.1, 0.006, "#2b2522", false);
       break;
     }
-    case "tree": {
-      // Cuatro especies de silueta distinta. La colisión es solo el tronco,
-      // así que Momo puede pasar bajo la copa.
-      const r = f.w * 1.1;
-      const species = roll(1);
-      if (species < 0.24) {
-        // Abedul: tronco claro con marcas y copa alta y ovalada.
-        b.taper(g, 0, f.h * 0.33, 0, 0.12, 0.085, f.h * 0.66, "#efe6d4", 10);
-        for (const [y, a] of [[0.14, 0.4], [0.27, 1.5], [0.4, 0.8]]) b.box(g, Math.sin(a) * 0.09, f.h * y, Math.cos(a) * 0.09, 0.1, 0.028, 0.05, "#5b4b41", false).rotation.y = a;
-        const [lo, hi] = pick([["#9dba5a", "#bcd277"], ["#e0b04a", "#f2cd6e"]], 2);
-        b.sphere(g, 0, f.h * 0.78, 0, r * 0.74, lo, 1.4);
-        b.sphere(g, r * 0.3, f.h * 0.94, r * 0.24, r * 0.46, hi, 1.25);
-        b.sphere(g, -r * 0.32, f.h * 0.7, r * 0.3, r * 0.42, hi, 1.15);
-        break;
-      }
-      const [trunk, root] = pick([["#7a5638", "#64442c"], ["#8a6242", "#6e4b32"]], 3);
-      b.taper(g, 0, f.h * 0.32, 0, 0.2 + f.w * 0.05, 0.12 + f.w * 0.03, f.h * 0.64, trunk, 10);
-      for (const a of [0.5, 2.6, 4.7]) b.taper(g, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.12, 0.03, 0.2, root, 6).rotation.set(-Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7);
-      if (species < 0.42) {
-        // En flor: nube rosa o blanca, con pétalos caídos alrededor.
-        const [lo, hi] = pick([["#eba3b5", "#f8c6d0"], ["#f3dfe0", "#fff6f2"]], 2);
-        b.sphere(g, 0, f.h * 0.78, 0, r * 0.88, lo, 0.8);
-        b.sphere(g, r * 0.55, f.h * 0.84, r * 0.2, r * 0.56, hi, 0.85);
-        b.sphere(g, -r * 0.5, f.h * 0.82, r * 0.28, r * 0.52, hi, 0.85);
-        for (let i = 0; i < 6; i++) b.sphere(g, Math.cos(i * 2.4) * (0.4 + i * 0.09), 0.08, Math.sin(i * 2.4) * (0.4 + i * 0.09), 0.045, hi, 0.25);
-        break;
-      }
-      const leaf = ["#4f7a3f", "#5c8a48", "#3f6b39", "#6b9450"][f.variant % 4];
-      const light = ["#6f9b55", "#7aaa5f", "#5c8a48", "#86b069"][f.variant % 4];
-      b.sphere(g, 0, f.h * 0.78, 0, r, leaf, 0.86);
-      b.sphere(g, r * 0.5, f.h * 0.9, r * 0.2, r * 0.62, light, 0.9);
-      if (species < 0.7) {
-        // Frutal, con la fruta a la vista de la cámara.
-        const fruit = treeFruit(f, seed)!;
-        for (const [x, y, z] of [[0.5, 0.62, 0.78], [-0.1, 0.72, 0.98], [0.9, 0.7, 0.4], [-0.55, 0.86, 0.72], [0.62, 0.98, 0.74]]) buildFruit(b, g, x * r, f.h * y, z * r, fruit);
-      } else {
-        // Roble frondoso, a veces con nido.
-        b.sphere(g, -r * 0.55, f.h * 0.86, -r * 0.1, r * 0.6, light, 0.92);
-        if (roll(4) < 0.35) {
-          b.taper(g, r * 0.2, f.h * 0.79 + r * 0.72, r * 0.5, 0.11, 0.17, 0.1, "#8f6a44", 9);
-          for (const x of [-0.05, 0.05]) b.sphere(g, r * 0.2 + x, f.h * 0.79 + r * 0.72 + 0.06, r * 0.5, 0.05, "#bfe0e6", 1.2);
-        }
-      }
-      break;
-    }
+    case "tree": buildCommonTree(b, g, f, roll, treeFruit(f, seed)); break;
     case "log": {
       if (f.variant === CARVED) { buildCarvedLog(b, g, f); break; }
       // Tronco caído: corteza con nudos, anillos en los cortes y vida encima.

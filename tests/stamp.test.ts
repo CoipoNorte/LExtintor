@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { buildFurniture } from "../src/game/furniture/furniture";
+import { treeFruit } from "../src/game/furniture/landFurniture";
 import { Builder } from "../src/game/render/builder";
 import { mergeSolid, standParts } from "../src/game/render/mergeSolid";
 import type { FurnitureDef } from "../src/game/world/levelTypes";
@@ -26,4 +27,16 @@ it("la veta sale en las mismas especies que antes: el molde ni la quita ni la in
   });
   // Solo los troncos pardos: peumo, espino y litre. Los grises van lisos.
   expect(bark).toEqual([false, true, false, true, false, false, false, true]);
+});
+it("los árboles corrientes también salen de molde, y su copa enseña la fruta que se cosecha", () => {
+  const b = new Builder(true), g = new THREE.Group(), byFruit = new Map<THREE.BufferGeometry, Set<number | null>>();
+  let pieces = 0;
+  for (let i = 0; i < 200; i++) {
+    const f = { ...tree(`c${i}`, i * 4, i % 4), w: 0.75 + (i % 10) * 0.045, h: 2.5 + (i % 7) * 0.2 }, from = g.children.length;
+    buildFurniture(b, g, f, 3);
+    g.children[from].traverse((o) => { if (o instanceof THREE.Mesh) { pieces++; const seen = byFruit.get(o.geometry) ?? new Set(); byFruit.set(o.geometry, seen.add(treeFruit(f, 3))); } });
+  }
+  expect(pieces).toBe(200);
+  expect(byFruit.size).toBeLessThan(110);
+  for (const seen of byFruit.values()) expect(seen.size).toBe(1);
 });
