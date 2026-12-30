@@ -51,6 +51,8 @@ export interface ActivityHud {
   /** Con false solo hay un comentario de quien acompaña: se sigue jugando. */
   active: boolean;
   view: "world" | "bow" | "binoculars" | "scope";
+  /** Pantalla apaisada: de pie se ve chica y conviene girar el teléfono. */
+  wide?: boolean;
   /** La pantalla hace de joystick: se arrastra para moverse. */
   stick?: boolean;
   /** Media pantalla para cada pulgar: la izquierda mira, la derecha tensa y apunta. */

@@ -56,8 +56,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Minijuegos
 - [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
 - [ ] Escondidas con la pandilla (0.129.0): ya se juega en el mapa, la propone la brigada de cada zona. Falta jugarla entera con los dedos y ajustar tiempo y escondites (`hide` en `rules/expeditions.ts`).
-- [ ] En vertical, la barra de medallas tapa la segunda fila de datos (se ve en el de cortar: «Pedido»).
-- [ ] La misma auditoría para los minijuegos 3D. Repasar en imágenes cada paso: nada flotante, atravesado o descolocado.
+- Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Faltan los finales y los pasos intermedios de cada uno.
 
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar.

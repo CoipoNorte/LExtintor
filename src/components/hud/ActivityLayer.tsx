@@ -221,7 +221,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
     if (!activity.dual && !activity.twin && !activity.hands) controls.onPress(false);
   };
   return (
-    <div className={cn("act-layer", firstPerson && "is-first", activity.pad && "has-pad", activity.pad?.some(({ at }) => at === "l") && "has-pair")} role="group" aria-label="Rato libre">
+    <div className={cn("act-layer", firstPerson && "is-first", activity.pad && "has-pad", activity.pad?.some(({ at }) => at === "l") && "has-pair", activity.dirs && !activity.pad && (activity.dirs === "xy" ? "has-ways is-xy" : "has-ways"))} role="group" aria-label="Rato libre">
       {activity.view === "binoculars" && <><Lenses wide={false} /><Lenses wide /></>}
       {activity.view === "scope" && <Scope />}
       {!!activity.wet && activity.wet > 0.02 && <span className="act-wet" style={{ opacity: Math.min(1, activity.wet * 1.1) }} aria-hidden="true" />}
@@ -356,6 +356,9 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
           {activity.ladder.steps.map((at, k) => <span key={at} className={cn(`is-${k + 1}`, activity.ladder!.got > k && "is-won")} style={{ left: `${at * 100}%` }} />)}
           <small>{activity.ladder.next}</small>
         </div>
+      )}
+      {activity.wide && isTouch && (
+        <p className="act-turn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.500" width="10" height="19" rx="2.500" /><path d="M11 18.500h2" strokeLinecap="round" /></svg>Gíralo y se ve en grande</p>
       )}
       <button type="button" className="hud-btn act-top" onClick={onPause} aria-label="Pausa"><PauseIcon className="h-4 w-4" /></button>
       {activity.pad && activity.leave && <button type="button" className="hud-btn act-exit" onClick={controls.onLeave} aria-label={activity.leave}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}

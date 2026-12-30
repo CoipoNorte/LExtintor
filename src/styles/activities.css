@@ -67,6 +67,13 @@
 .act-exit { position: absolute; top: calc(var(--safe-t) + 50px); right: var(--safe-r); }
 .has-pad .act-low { left: var(--safe-l); right: var(--safe-r); padding-inline: 0 calc(clamp(50px, 15vmin, 66px) * 3 + 14px); }
 .has-pair .act-low { padding-inline: 0; bottom: calc(var(--safe-b) + clamp(92px, 25vmin, 128px) + 10px); }
+/* De pie, lo que se lee va por encima de la palanca, las flechas y los botones: nunca debajo del pulgar. */
+@media (orientation: portrait) {
+  .is-first.has-pad:not(.has-pair) .act-low { padding-inline: 0; bottom: calc(var(--safe-b) + clamp(50px, 15vmin, 66px) * 3 + 14px); }
+  .has-pad .act-ways.is-cross { bottom: var(--safe-b); }
+  .has-ways .act-buttons { margin-top: calc(clamp(50px, 14vmin, 62px) + 8px); }
+  .has-ways.is-xy .act-buttons { margin-top: calc(clamp(50px, 14vmin, 62px) * 3 + 12px); }
+}
 @media (orientation: landscape) { .has-pair .act-low { bottom: var(--safe-b); padding-inline: calc(clamp(92px, 25vmin, 128px) + 14px); } }
 .act-stick.is-aim { border-color: #ffd27a; }
 .act-stick.is-aim i { background: #ffd27a; }
@@ -156,3 +163,12 @@
 .npc-emote.is-love b { background: #ffd9e0; color: #b8344f; }
 @keyframes emotePop { 0% { transform: scale(0) rotate(-16deg); } 22% { transform: scale(1.12) rotate(5deg); } 34%, 78% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .npc-emote b { animation: none; } }
+/* Juegos apaisados con el teléfono de pie: un aviso breve que gira y se va. */
+.act-turn { display: none; }
+@media (orientation: portrait) and (max-width: 560px) {
+  .act-turn { position: absolute; top: 23%; left: 50%; display: flex; align-items: center; gap: 9px; padding: 7px 15px; border-radius: 999px; background: rgba(58, 44, 33, 0.72); color: #fff9ec; font-size: 14px; font-weight: 700; white-space: nowrap; translate: -50% 0; pointer-events: none; animation: actTurn 7s ease both; }
+  .act-turn svg { width: 24px; height: 24px; animation: actTilt 1.8s ease-in-out 3 both; }
+}
+@keyframes actTurn { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes actTilt { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .act-turn svg { animation: none; } }

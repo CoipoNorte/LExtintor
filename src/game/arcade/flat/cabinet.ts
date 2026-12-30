@@ -33,6 +33,7 @@ export class Cabinet extends Arcade {
     screen.position.z = 0.02; this.scene.add(screen);
     this.paint();
   }
+  override hud() { return { ...super.hud(), wide: true }; }
   override get actRest() { return this.game.rest; }
   /** Deslizar por pasos: cada tramo es una columna o un carril; abajo suelta y arriba salta. */
   private swipe(dt: number) {
