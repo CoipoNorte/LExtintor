@@ -61,7 +61,8 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar.
 - [ ] Texturas: las plazas ya se ven pisadas en todas las zonas (`world/plazaWear.ts`); falta mirar de cerca Represa y Reserva con el suelo nuevo.
-- [ ] El Edificio X no tiene boca de Metro propia; el Restaurante y el Edificio X aún no tienen calzada.
+- [ ] El Edificio X no tiene boca de Metro ni calzada propias: usa las del Centro.
+- [ ] Calle de los Proveedores del Restaurante (0.133.0): tránsito, rotonda y tres pasos de cebra. Falta mirarla y cruzarla en teléfono.
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 
 ## Rendimiento

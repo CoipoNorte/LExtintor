@@ -32,8 +32,8 @@ const Ground = memo(function Ground({ level, k, H }: { level: LevelInfo; k: numb
         {level.trails?.map((t, i) => <polyline key={i} points={trail(t)} {...line} stroke="#f4e4b8" strokeWidth={1.9 * k} />)}
         {level.zoned && level.rooms.map((r) => <rect key={r.id} x={X(r.x0)} y={Y(r.z0)} width={(r.x1 - r.x0) * k} height={(r.z1 - r.z0) * k} rx="1.5" fill={r.rug} opacity="0.4" />)}
         {road && <g>
-          <rect x="0" y={Y(road.z0)} width="200" height={(road.z1 - road.z0) * k} fill="#80838c" />
-          <line x1="0" x2="200" y1={Y((road.z0 + road.z1) / 2)} y2={Y((road.z0 + road.z1) / 2)} stroke="#f8dd84" strokeWidth="0.7" strokeDasharray="5 4" />
+          <rect x="0" y={Y(road.z0)} width={road.x1 === undefined ? 200 : X(road.x1)} height={(road.z1 - road.z0) * k} fill="#80838c" />
+          <line x1="0" x2={road.x1 === undefined ? 200 : X(road.x1)} y1={Y((road.z0 + road.z1) / 2)} y2={Y((road.z0 + road.z1) / 2)} stroke="#f8dd84" strokeWidth="0.7" strokeDasharray="5 4" />
           {road.zebras.map((c, i) => <g key={i} fill="#fff">{[0, 1, 2, 3].map((n) => <rect key={n} x={X(c.x - c.w / 2)} y={Y(road.z0) + (road.z1 - road.z0) * k * (0.06 + n * 0.25)} width={c.w * k} height={(road.z1 - road.z0) * k * 0.13} />)}</g>)}
         </g>}
         {plan?.builds.map((b, i) => {

@@ -13,7 +13,7 @@ export interface MapPlan {
   trees: ReadonlyArray<readonly [x: number, z: number, r: number, tone: number]>;
   builds: readonly PlanBuild[];
   ponds: ReadonlyArray<{ x: number; z: number; r: number }>;
-  road: { z0: number; z1: number; zebras: ReadonlyArray<{ x: number; z: number; w: number; d: number }> } | null;
+  road: { z0: number; z1: number; x1?: number; zebras: ReadonlyArray<{ x: number; z: number; w: number; d: number }> } | null;
   /** Qué hay al borde de arriba y al de abajo. */
   edges: readonly [up: string, down: string];
 }

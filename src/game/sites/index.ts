@@ -10,7 +10,7 @@ import { FOUNDRY_GROUND, FOUNDRY_PLAN, generateFoundry } from "./foundry";
 import { GAS_FOLK, GAS_VISITORS, type SiteFolk, type SiteVisitor } from "./gasCast";
 import { GAS_GROUND, GAS_PLAN, GAS_TRAFFIC, generateGasStation } from "./gasStation";
 import { GARAGE_GROUND, GARAGE_PLAN, generateGarage, generateShop, SHOP_GROUND, SHOP_PLAN } from "./gasRooms";
-import { generateKitchenWorld, KITCHEN_YARD, KITCHEN_YARD_GROUND } from "./kitchenWorld";
+import { generateKitchenWorld, KITCHEN_TRAFFIC, KITCHEN_YARD, KITCHEN_YARD_GROUND } from "./kitchenWorld";
 import { generateServerWorld, SERVER_YARD, SERVER_YARD_GROUND } from "./serverWorld";
 import { FOUNDRY_YARD, FOUNDRY_YARD_GROUND, generateFoundryWorld } from "./foundryWorld";
 import type { Patch } from "./patch";
@@ -93,7 +93,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
     },
   },
   cocina: {
-    generate: generateKitchenWorld, ground: KITCHEN_YARD_GROUND, plan: KITCHEN_YARD, folk: at(only(KITCHEN_FOLK, "Juan Chonguito"), 3.6, 0), visitors: KITCHEN_VISITORS, music: "diner", out: KITCHEN_OUT,
+    generate: generateKitchenWorld, ground: KITCHEN_YARD_GROUND, plan: KITCHEN_YARD, traffic: KITCHEN_TRAFFIC, folk: at(only(KITCHEN_FOLK, "Juan Chonguito"), 3.6, 0), visitors: KITCHEN_VISITORS, music: "diner", out: KITCHEN_OUT,
     wings: { ...shops("cocina", KITCHEN_VISITORS), cocina: { name: "LomitosAlpaso", generate: generateKitchen, ground: KITCHEN_GROUND, plan: KITCHEN_PLAN, folk: except(KITCHEN_FOLK, "Juan Chonguito"), visitors: KITCHEN_VISITORS, roof: "hall" } },
   },
   servidores: {

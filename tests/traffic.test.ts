@@ -6,16 +6,17 @@ import { GAS_TRAFFIC } from "../src/game/sites/gasStation";
 import { Traffic } from "../src/game/sites/traffic";
 import { VEHICLES } from "../src/game/sites/vehicles";
 import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
+import { KITCHEN_TRAFFIC } from "../src/game/sites/kitchenWorld";
 import { levelColliders } from "../src/game/world/level";
 
 const builder = new Builder(true);
-function street(at: { x: number; z: number }, seed = 7) {
+function street(at: { x: number; z: number }, seed = 7, plan = GAS_TRAFFIC) {
   const player = { ...at, vx: 0, vz: 0 };
   const seen = { scares: [] as Array<{ x: number; z: number }>, thanks: 0, honks: 0 };
   const traffic = new Traffic({
     builder, group: new THREE.Group(), player, walkers: () => [], calm: () => true, ready: () => true, random: seeded(seed),
     scare: (to) => { seen.scares.push(to); player.x = to.x; player.z = to.z; player.vx = player.vz = 0; }, thanks: () => { seen.thanks++; }, honk: () => { seen.honks++; },
-  }, GAS_TRAFFIC);
+  }, plan);
   const run = (seconds: number, each: () => void = () => {}) => { for (let t = 0; t < seconds; t += 1 / 30) { traffic.update(1 / 30); each(); } };
   return { traffic, player, seen, run };
 }
@@ -67,9 +68,14 @@ describe("tránsito", () => {
     // Venía desde el sur: vuelve al sur, fuera del carril.
     expect(seen.scares[0].z).toBeGreaterThan(19.4);
   });
-  it("ningún recorrido atraviesa lo que está puesto", () => {
-    const solids = levelColliders(generateScenarioLevel("gasolinera"));
-    const { traffic } = street({ x: 0, z: 40 });
+  it("la calle de los proveedores da la vuelta en la rotonda y sale", () => {
+    const { traffic, run } = street({ x: 0, z: 40 }, 3, KITCHEN_TRAFFIC); let out = 0, back = 0;
+    run(150, () => { for (const o of traffic.vehicles) { if (o.s > o.track.length * 0.97) out++; if (Math.abs(o.z - 18.3) < 0.2 && o.x < 0) back++; } });
+    expect(back).toBeGreaterThan(0); expect(out).toBeGreaterThan(0);
+  });
+  it.each([["gasolinera", GAS_TRAFFIC], ["cocina", KITCHEN_TRAFFIC]] as const)("%s: ningún recorrido atraviesa lo que está puesto", (zone, plan) => {
+    const solids = levelColliders(generateScenarioLevel(zone));
+    const { traffic } = street({ x: 0, z: 40 }, 7, plan);
     const v = new THREE.Vector3();
     const hits = new Set<string>();
     for (const track of (traffic as unknown as { tracks: Array<{ length: number; route: { id: string }; at: (s: number, v: THREE.Vector3) => void }> }).tracks) {

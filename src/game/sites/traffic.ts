@@ -22,7 +22,7 @@ export interface Route {
   /** Solo en calma: con focos nadie entra a cargar. */
   calm?: boolean;
 }
-export interface TrafficPlan { routes: Route[]; zebras: Zebra[]; count: number; /** Franja de calzada: se sabe qué es cruzar mal. */ road: { z0: number; z1: number } }
+export interface TrafficPlan { routes: Route[]; zebras: Zebra[]; count: number; /** Franja de calzada: se sabe qué es cruzar mal. */ road: { z0: number; z1: number; /** Si no cruza el mapa entero, dónde acaba. */ x1?: number } }
 export interface TrafficHost {
   builder: Builder; group: THREE.Group;
   player: P & { vx: number; vz: number };
