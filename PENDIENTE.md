@@ -18,6 +18,9 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 - [ ] Piedras saltarinas (0.133.2): tras el último tiro se baja por el arroyo hasta una cascada, con cordillera al fondo. Falta verlo en movimiento en un teléfono.
 
+- [ ] Decidir: ¿el Edificio X lleva boca de Metro y calzada propias? Hoy está dentro del Centro y usa las suyas (boca en [9.4, 6.2]).
+- [ ] Mirar en teléfono lo del 30-12-2026: finales de los minijuegos (0.135.0) y las plazuelas nuevas, «El Ascensor de Antes» (Centro) y «Hospital de Juguetes» (Basural).
+
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
 
 ## Música
@@ -62,7 +65,6 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar. Desde la 0.134.0, tres plazuelas con historia más: dos en el Laboratorio y una en la Represa (`sites/cornersStory.ts`). Con la 0.135.0, también el Centro y el Basural.
 - [ ] Texturas: las plazas ya se ven pisadas en todas las zonas (`world/plazaWear.ts`); falta mirar de cerca Represa y Reserva con el suelo nuevo.
-- [ ] El Edificio X no tiene boca de Metro ni calzada propias: usa las del Centro.
 - [ ] Calle de los Proveedores del Restaurante (0.133.0): tránsito, rotonda y tres pasos de cebra, vistos en imagen (0.134.1). Falta cruzarla en teléfono.
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 
@@ -72,7 +74,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
-- [ ] Seguir partiendo `App.tsx`: en la 0.135.1 salieron sonido, sensores y atajos (`src/hooks/`); quedan las pantallas.
+- [ ] Seguir partiendo `App.tsx`: en la 0.135.1 salieron sonido, sensores y atajos (`src/hooks/`); lo que queda son conexiones a pantallas que ya tienen su archivo.
 - [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (2320 líneas): en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Necesita una persona con el aparato en la mano
