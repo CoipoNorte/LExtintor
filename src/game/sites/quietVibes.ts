@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import type { VibePiece } from "./vibe";
 
 /**
@@ -55,5 +56,24 @@ export const QUIET_VIBES: Readonly<Record<string, Quiet>> = {
     const c = "#c99a62"; b.box(g, -0.3, 0.05, 0, 0.96, 0.06, 0.84, "#b5854f"); b.box(g, -0.3, 0.4, -0.41, 0.96, 0.72, 0.04, c); for (const x of [-0.78, 0.18]) b.box(g, x, 0.4, 0, 0.04, 0.72, 0.84, "#bd8c55"); b.box(g, -0.3, 0.78, 0, 1.06, 0.04, 0.94, "#d8ab72"); b.box(g, -0.62, 0.4, 0.42, 0.28, 0.72, 0.04, c); b.box(g, -0.3, 0.68, 0.42, 0.96, 0.18, 0.04, c); const flap = b.box(g, -0.3, 0.92, 0.46, 0.7, 0.24, 0.03, "#fff6e4"); flap.rotation.x = -0.12; for (const y of [0.88, 0.95]) b.box(g, -0.32, y, 0.485, 0.44, 0.025, 0.01, "#5a5c64", false);
     b.soft(g, -0.2, 0.14, 0.1, 0.62, 0.12, 0.56, "#7f9fc4", 0.05); b.soft(g, -0.2, 0.21, 0.24, 0.6, 0.06, 0.18, "#e8c27a", 0.02);
     for (const [x, color, food] of [[0.44, "#d9574a", "#8a5a38"], [0.72, "#5fa3cf", "#bfe3ee"]] as const) { b.taper(g, x, 0.09, 0.34, 0.14, 0.11, 0.1, color, 14); b.cylinder(g, x, 0.14, 0.34, 0.1, 0.02, food); } b.sphere(g, 0.58, 0.12, -0.02, 0.1, "#c9e07a"); b.box(g, 0.6, 0.06, -0.26, 0.3, 0.04, 0.05, "#fffaf0").rotation.y = 0.5;
+  } },
+  basural: { label: "Fotos tendidas", w: 2.2, d: 0.9, h: 1.7, lines: ["Llegaron mojadas, en una caja. Un cumpleaños, una playa, un perro. Nadie sabe de quién.", "Detrás de una dice «para que no se te olvide». La letra se corrió un poco."], draw: (b, g) => {
+    for (const s of [-1, 1]) { b.cylinder(g, s * 0.98, 0.8, 0, 0.045, 1.6, "#8f6a48"); b.sphere(g, s * 0.98, 1.6, 0, 0.06, "#a8794f"); b.sphere(g, s * 0.98, 0.06, 0, 0.15, "#8c8a80", 0.5); }
+    b.tube(g, [[-0.98, 1.5, 0], [0, 1.38, 0], [0.98, 1.5, 0]], 0.012, "#efe4cc");
+    // Cada una con su paisaje; la última quedó en blanco y se cuelga igual.
+    [["#8fc0e0", "#e8c27a"], ["#f3c6a0", "#8a5a48"], ["#a9c98a", "#c98f5a"], ["#e6e1d6", ""]].forEach(([sky, land], i) => {
+      const x = -0.69 + i * 0.46, y = 1.2 - (i === 1 || i === 2 ? 0.06 : 0), at = new THREE.Group(); at.position.set(x, y, 0); at.rotation.z = [0.05, -0.04, 0.06, -0.05][i]; g.add(at);
+      b.box(at, 0, 0, 0, 0.32, 0.36, 0.015, "#fffaf0"); b.box(at, 0, 0.03, 0.01, 0.26, 0.24, 0.01, sky, false); if (land) { b.box(at, 0, -0.05, 0.017, 0.26, 0.08, 0.008, land, false); b.sphere(at, 0.05, 0.02, 0.02, 0.045, ["#fff3ea", "#d9574a", "#6a4a34"][i], 1).scale.z = 0.02; }
+      b.box(at, 0, 0.19, 0.01, 0.035, 0.09, 0.04, "#d8a25c", false);
+    });
+    b.soft(g, -0.3, 0.17, 0.2, 0.6, 0.3, 0.42, "#b5854f", 0.03); b.box(g, -0.3, 0.33, 0.2, 0.5, 0.02, 0.34, "#7a5636", false); for (let i = 0; i < 3; i++) b.box(g, -0.4 + i * 0.1, 0.38, 0.2, 0.02, 0.16, 0.26, i % 2 ? "#f3e2c0" : "#fffaf0", false).rotation.z = -0.12 + i * 0.12;
+    b.soft(g, 0.42, 0.07, 0.22, 0.44, 0.08, 0.34, "#8f4f4a", 0.02); b.box(g, 0.42, 0.12, 0.22, 0.38, 0.02, 0.28, "#fffaf0", false);
+  } },
+  reserva: { label: "La última huella", w: 1.7, d: 1.1, h: 0.4, lines: ["Un huemul pasó por aquí el invierno que llovió barro. El barro se secó. Él no ha vuelto.", "Alguien le quita las hojas cada mañana, para que se pueda leer."], draw: (b, g) => {
+    // Solo barro, piedras del río y dos brotes: aquí no se construye nada.
+    b.sphere(g, 0, 0, 0, 0.78, "#8a6a4a", 0.1).scale.z = 1; b.sphere(g, 0, 0.02, 0, 0.66, "#9c7a56", 0.1).scale.z = 0.86;
+    [[-0.42, 0.12], [-0.12, -0.1], [0.18, 0.12], [0.46, -0.08]].forEach(([x, z]) => { for (const s of [-1, 1]) { const toe = b.sphere(g, x, 0.085, z + s * 0.045, 0.085, "#4f3a28", 0.12); toe.scale.z = 0.07; toe.rotation.y = s * 0.18; } });
+    for (let i = 0; i < 11; i++) { const a = i * 0.571 + 0.2; b.sphere(g, Math.cos(a) * 0.82, 0.05, Math.sin(a) * 0.62, 0.07 + (i % 3) * 0.015, ["#a3a79c", "#8f948c", "#b8b6a8"][i % 3], 0.7); }
+    for (const [x, z] of [[-0.68, -0.3], [0.7, 0.26]]) { b.cylinder(g, x, 0.17, z, 0.012, 0.24, "#6f8f45"); for (const s of [-1, 1]) b.sphere(g, x + s * 0.05, 0.28, z, 0.055, "#8fb45a", 0.5); }
   } },
 };

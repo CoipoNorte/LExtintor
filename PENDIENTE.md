@@ -44,7 +44,7 @@ Recorrido y arreglado (0.124.1), en teléfono vertical y tumbado: partida nueva,
 
 Detalles tristes y mudos, sin sermón: se ven, se pueden aliviar un poco y siguen ahí.
 
-- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos, el columpio vacío y, desde la 0.130.0, una pieza callada por zona con su vecino al lado (`sites/quietVibes.ts`, `sites/quietKeepers.ts`).
+- [ ] Más detalles de esta clase. Ya están: basura que baja por el río hasta la Playa, el perro de la parada, el nido con plástico, el tocón de anillos, el columpio vacío y, desde la 0.130.0, una pieza callada por zona con su vecino al lado (`sites/quietVibes.ts`, `sites/quietKeepers.ts`). En la 0.138.0 se sumaron «Fotos tendidas» (Basural) y «La última huella» (Reserva); falta el Forestal.
 
 ## La Reserva y los aros
 
@@ -62,7 +62,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Minijuegos
 - [ ] «¡Comedor lleno!» de a dos (0.128.0): probarlo con dos mandos de verdad y ajustar el ritmo (`DUO` en `arcade/frenzy.ts`).
 - [ ] Escondidas con la pandilla (0.129.0): ya se juega en el mapa, la propone la brigada de cada zona. Falta jugarla entera con los dedos y ajustar tiempo y escondites (`hide` en `rules/expeditions.ts`).
-- Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Finales (0.135.0): 31 acaban con quien jugó y un objeto suyo (`arcade/epilogue.ts`) y los 41 planos, en una foto colgada (`arcade/flat/finale.ts`). Pasos intermedios (0.137.1): los 97 vistos a mitad de partida en vertical; con palanca, el aviso y la barra ya no tapan a quien juega. Falta el mismo repaso en horizontal.
+- Auditoría en imágenes (0.132.1), los 97 en teléfono vertical: indicaciones y barras por encima de palanca, flechas y botones; medallas bajo todas las filas de datos; aviso de girar en los apaisados. Finales (0.135.0): 31 acaban con quien jugó y un objeto suyo (`arcade/epilogue.ts`) y los 41 planos, en una foto colgada (`arcade/flat/finale.ts`). Pasos intermedios (0.137.1): los 97 vistos a mitad de partida en vertical; con palanca, el aviso y la barra ya no tapan a quien juega. En horizontal (0.138.0), también los 97: la barra de medallas ya no pisa el marco de los planos.
 - [ ] Ver los finales en movimiento en un teléfono, con el cartel del resultado encima.
 
 ## Mundo

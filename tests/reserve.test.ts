@@ -51,8 +51,8 @@ describe("un lugar sagrado", () => {
     const wild = new Set(["araucaria", "bigpine", "oak", "tree", "pine", "rock", "undergrowth", "flower", "log", "stump", "driftwood", "barrier", "ring", "bridge", "crossing", "stones", "reeds", "fallen", "bush", "mushroom", "water"]);
     const small = new Set(["lookout", "seat", "blanket", "telescope", "fishing", "birdhouse", "compost", "busstop", "menuboard", "bin", "signpost", "flowerbed", "paddle", "wayfinder", "extinguisher", "fence", "lamp", "post"]);
     expect([...new Set(level.furniture.map((f) => f.kind))].filter((k) => !wild.has(k) && !small.has(k) && k !== "vibe")).toEqual([]);
-    // Lo propio de la zona, aquí, es solo piedra y madera.
-    expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^((Puma|Pudú|Cóndor) de madera|Mojón de piedras|Tronco milenario)$/.test(l))).toEqual([]);
+    // Lo propio de la zona, aquí, es solo piedra, madera y barro.
+    expect([...new Set(level.furniture.filter((f) => f.kind === "vibe").map((f) => vibeOf(f).label))].filter((l) => !/^((Puma|Pudú|Cóndor) de madera|Mojón de piedras|Tronco milenario|La última huella)$/.test(l))).toEqual([]);
   });
   it("tampoco se cuela nada al montar el mapa completo: ni fachadas ni puertas", () => {
     const whole = generateScenarioLevel("reserva");

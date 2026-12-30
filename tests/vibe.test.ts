@@ -23,7 +23,7 @@ it.each(ZONES)("%s: lo suyo está por todo el mapa y no estorba", (id) => {
     expect(waterDistance(map, f.x, f.z), vibeOf(f).label).toBeGreaterThan(0);
   }
 });
-it.each(["fundidora", "gasolinera", "cocina", "servidores", "laboratorio", "represa", "playa", "centro"] as const)("%s: su pena callada está una sola vez, dentro del mapa", async (id) => {
+it.each(["fundidora", "gasolinera", "cocina", "servidores", "laboratorio", "represa", "playa", "centro", "basural", "reserva"] as const)("%s: su pena callada está una sola vez, dentro del mapa", async (id) => {
   const { QUIET_VIBES } = await import("../src/game/sites/quietVibes");
   const level = generateScenarioLevel(id), all = level.furniture.filter((f) => f.kind === "vibe" && vibeOf(f).label === QUIET_VIBES[id].label);
   expect(all).toHaveLength(1); expect(Math.abs(all[0].x)).toBeLessThan(level.width / 2 - 2);

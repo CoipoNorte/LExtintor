@@ -100,6 +100,8 @@
 .act-stats dd { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 /* Escalera de medallas: bajo el marcador, delgada. */
 .act-ladder { position: absolute; top: calc(var(--safe-t) + 44px + var(--act-extra, 0px)); left: calc(var(--safe-l) + 8px); width: min(190px, 44vw); height: 30px; pointer-events: none; animation: actIn 260ms ease-out both; }
+/* Tumbado, cabe en el margen: no pisa el marco de los juegos planos. */
+@media (orientation: landscape) and (max-height: 520px) { .act-ladder { width: min(146px, 17vw); } }
 .act-ladder > i { position: absolute; inset: 5px 0 auto; height: 8px; border-radius: 6px; background: rgba(42, 28, 18, 0.5); box-shadow: 0 0 0 2px rgba(255, 249, 236, 0.85); }
 .act-ladder > i > b { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #f0a35e, #ffd24a); transition: width 260ms ease-out; }
 .act-ladder > i > em { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1px; border-radius: 2px; background: #fff9ec; }
