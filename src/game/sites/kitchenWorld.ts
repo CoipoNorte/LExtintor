@@ -47,11 +47,13 @@ const STREET: Patch[] = [
 ];
 export const KITCHEN_YARD_GROUND: Patch[] = [
   ...sectorGround("cocina"),
-  [-12, 19.6, 84, 4.4, "#b8a68c"], ...Array.from({ length: 28 }, (_, i): Patch => [-52.4 + i * 3, 19.6, 1.4, 3.8, "#c6b59b"]), ...STREET,
+  [-12, 19.6, 84, 4.4, "#b8a68c"], ...Array.from({ length: 28 }, (_, i): Patch => [-52.4 + i * 3, 19.6, 1.4, 3.8, "#c6b59b"]),
   [-6, 38.6, 17, 10.4, "#c9a77c", true], [-6, 38.6, 15.8, 9.2, "#dcc096", true], ...[-11, -6, -1].map((x): Patch => [x, 38.9, 2.4, 2.4, "#c98a5f", true]),
-  [0, 4.6, 21, 21, "#c9a77c", true], [0, 4.6, 19.8, 19.8, "#e6cfa4", true], [0, 2.4, 9, 9, "#c98a5f", true], [0, 2.4, 8, 8, "#f0dcb4", true], [0, 16, 4.4, 5, "#dcc096"], [0, -4.2, 4, 2, "#c25a43"],
+  [0, 4.6, 21, 21, "#c9a77c", true], [0, 4.6, 19.8, 19.8, "#e6cfa4", true], [0, 2.4, 9, 9, "#c98a5f", true], [0, 2.4, 8, 8, "#f0dcb4", true], [0, 15.1, 4.4, 3.2, "#dcc096"], [0, -4.2, 4, 2, "#c25a43"],
   ...Array.from({ length: 12 }, (_, i): Patch => [Math.cos(i * 0.5236) * 6.9, 4.6 + Math.sin(i * 0.5236) * 6.9, 1.2, 1.2, i % 2 ? "#d9a878" : "#f6e6c4", true]),
   [14.6, -7, 9, 11, "#a89f92", true], [14.6, -7, 7.8, 9.8, "#bdb3a4", true], [-15.4, -9.4, 9.4, 7.4, "#7d6040", true],
+  // La calle va encima de todo: nada tapa los pasos de cebra.
+  ...STREET,
 ];
 export const KITCHEN_YARD: SitePlan = {
   open: "Aquí fuera el fuego empieza con una vela, una brasa o un bidón mal cerrado. Da una vuelta y mira bien.",
