@@ -19,11 +19,15 @@ export interface MenuActor { act: MenuAct; x: number; z: number; facing: number;
 const LAST_KEY = "raton-bombero:portada:v1";
 /** Cuántas escenas se recuerdan para no repetir. */
 const MEMORY = 20;
-export function pickMenuScene(random = Math.random): MenuScene {
+/** Bajo techo se monta diez veces más rápido que un mapa abierto: es lo que sale al abrir el juego. */
+const QUICK = MENU_SCENES.filter((id) => id.startsWith("office") || id.includes("/"));
+export function pickMenuScene(random = Math.random, quick = false): MenuScene {
   let last: string[] = [];
   try { last = (localStorage.getItem(LAST_KEY) ?? "").split(",").filter((s) => MENU_SCENES.includes(s)); } catch { /* sin almacenamiento */ }
-  const options = MENU_SCENES.filter((scene) => !last.includes(scene)), id = options[Math.floor(random() * options.length)];
-  try { localStorage.setItem(LAST_KEY, [id, ...last].slice(0, MEMORY).join(",")); } catch { /* sin almacenamiento */ }
+  const pool = quick ? QUICK : MENU_SCENES, fresh = pool.filter((scene) => !last.includes(scene));
+  // Si ya salieron todas, entre las que hace más que no se ven.
+  const options = fresh.length ? fresh : [...pool].sort((a, b) => last.indexOf(b) - last.indexOf(a)).slice(0, 4), id = options[Math.floor(random() * options.length)];
+  try { localStorage.setItem(LAST_KEY, [id, ...last.filter((s) => s !== id)].slice(0, MEMORY).join(",")); } catch { /* sin almacenamiento */ }
   return sceneOf(id, random);
 }
 export function sceneOf(id: string, random = Math.random): MenuScene {

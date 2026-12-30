@@ -1,9 +1,8 @@
 import { firstSteps } from "@/game/rules/firstSteps";
 import { chapter, reach } from "@/game/dialogue/story";
 import { saveClock } from "@/game/world/dayLight";
-import { loadAmbience, saveAmbience, type Ambience } from "@/game/look/prefs";
 import { usePadMenu } from "@/components/ui/padMenu";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   GameEngine,
   type FloorClearInfo,
@@ -15,7 +14,6 @@ import {
 import { audio } from "@/game/audio/audio";
 import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
-import { applyControls, loadControls, saveControls, type ControlBindings } from "@/game/input/controls";
 import { useInstall } from "@/pwa";
 import {
   clearScores,
@@ -24,18 +22,11 @@ import {
   saveUnlockedHeroes,
   saveDuelTime,
   saveHero,
-  loadDebugMode,
-  saveDebugMode,
   type ScoreEntry,
   loadScores,
-  loadXEnabled,
-  loadXUnlocked,
   saveScore,
-  saveXEnabled,
   saveXUnlocked,
   loadHudPrefs,
-  saveHudPrefs,
-  type HudPrefs,
   loadScenarioRecord,
   markWelcomed,
   wasWelcomed,
@@ -56,15 +47,18 @@ import type { SnapCam } from "@/game/render/snapCam";
 import AgendaModal from "@/components/screens/AgendaModal";
 import BackpackModal from "@/components/screens/BackpackModal";
 import SettingsModal from "@/components/settings/SettingsModal";
-import { loadView, saveView, type ViewMode } from "@/game/render/viewCam";
+import { loadView } from "@/game/render/viewCam";
 import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/actors/hero";
 import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { DEFAULT_HUD } from "@/hooks/hudDefaults";
 import { type Screen, useSound } from "@/hooks/useSound";
 import { useDevice } from "@/hooks/useDevice";
 import { useShortcuts } from "@/hooks/useShortcuts";
+import { useToasts } from "@/hooks/useToasts";
+import { savedAmbience, usePrefs } from "@/hooks/usePrefs";
+import { useHands } from "@/hooks/useHands";
 import { EndingTitle, FlightTitle, IntroCinematic, RoofFinale } from "@/components/screens/Cinematics";
-import GameHud, { type ToastItem } from "@/components/hud/GameHud";
+import GameHud from "@/components/hud/GameHud";
 import TouchControls from "@/components/hud/TouchControls";
 import DebugMenu from "@/components/settings/DebugMenu";
 import DebugHub from "@/components/settings/DebugHub";
@@ -83,7 +77,6 @@ import { TOP_FLOOR } from "@/game/tower/tower";
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  const timersRef = useRef<number[]>([]);
 
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
   // La carga con el icono se despide cuando el menú ya se ha pintado.
@@ -112,17 +105,12 @@ export default function App() {
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
   const heroRef = useRef(hero);
   heroRef.current = hero;
-  const [controls, setControls] = useState<ControlBindings>(() => loadControls());
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
   const [recordsOpen, setRecordsOpen] = useState(false);
   const [clearInfo, setClearInfo] = useState<FloorClearInfo | null>(null);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [result, setResult] = useState<GameOverInfo | null>(null);
   const [isRecord, setIsRecord] = useState(false);
-  const [ambience, setAmbience] = useState<Ambience>(() => loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
-  const [hudPrefs, setHudPrefs] = useState<HudPrefs>(() => loadHudPrefs());
-  const [view, setView] = useState<ViewMode>(() => loadView());
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
   const [mapOpen, setMapOpen] = useState<"map" | "bag" | "camera" | "album" | false>(false);
   const [snap, setSnap] = useState<SnapCam | null>(null);
@@ -132,11 +120,8 @@ export default function App() {
   const storyRef = useRef<(scene: "sala") => void>(() => {});
   const [newRunOpen, setNewRunOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
-  const [debugMode, setDebugMode] = useState(() => loadDebugMode());
   const [debugOpen, setDebugOpen] = useState(false);
   const [terrariumOpen, setTerrariumOpen] = useState(false);
-  const [xUnlocked, setXUnlocked] = useState(() => loadXUnlocked());
-  const [xEnabled, setXEnabled] = useState(() => loadXEnabled());
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
   const [welcomed, setWelcomed] = useState(wasWelcomed);
   const welcome = useCallback(() => { markWelcomed(); setWelcomed(true); }, []);
@@ -147,14 +132,18 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
-  const addToast = useCallback((message: string, kind: ToastItem["kind"] = "info") => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev.slice(-1), { id, message, kind }]);
-    const timer = window.setTimeout(() => {
-      setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    }, Math.max(2600, 1200 + message.length * 48));
-    timersRef.current.push(timer);
-  }, []);
+  const { toasts, addToast, clearToasts } = useToasts();
+  /** Cierra todo lo que haya encima de la partida: hojas, avisos y resultados. */
+  const tidy = useCallback(() => {
+    clearToasts();
+    setClearInfo(null);
+    setResult(null);
+    setIsRecord(false);
+    setRecordsOpen(false);
+    setNewRunOpen(false);
+    setMapOpen(false);
+    setDebugOpen(false);
+  }, [clearToasts]);
 
   /** Desbloquea un personaje; la celebración solo sale la primera vez. */
   const unlockHero = useCallback((id: HeroId) => {
@@ -212,7 +201,7 @@ export default function App() {
       },
       onTutorialDone: () => {
         engineRef.current?.toMenu();
-        setToasts([]);
+        clearToasts();
         setRecordsOpen(false);
         setMapOpen(false);
         unlockHero("scientist");
@@ -238,12 +227,7 @@ export default function App() {
       },
       onRabbitHole: () => {
         engineRef.current?.toMenu();
-        setToasts([]);
-        setRecordsOpen(false);
-        setMapOpen(false);
-        setDebugOpen(false);
-        setResult(null);
-        setClearInfo(null);
+        tidy();
         setScreen("menu");
       },
       onBuuGone: () => {
@@ -255,13 +239,8 @@ export default function App() {
       },
       onTutorialFall: () => {
         engineRef.current?.toMenu();
-        setToasts([]);
-        setRecordsOpen(false);
-        setMapOpen(false);
+        tidy();
         setLevelsOpen(true);
-        setDebugOpen(false);
-        setResult(null);
-        setClearInfo(null);
         setScreen("menu");
       },
       onTravel: (station, info) => {
@@ -271,13 +250,8 @@ export default function App() {
       onScenarioExit: (info) => {
         noteVisit(info);
         engineRef.current?.toMenu();
+        tidy();
         setActiveScenario(null);
-        setToasts([]);
-        setRecordsOpen(false);
-        setMapOpen(false);
-        setDebugOpen(false);
-        setResult(null);
-        setClearInfo(null);
         setScreen("menu");
         setLevelsOpen(true);
         addToast(info.cause, "good");
@@ -321,51 +295,22 @@ export default function App() {
     engine.touch.setTapMode(controls.joystickMode === "tap" && controls.joystick);
     engine.camera3d.setView(loadView());
     engine.setCloseness(loadHudPrefs().zoom);
-    engine.setAmbience(loadAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
+    engine.setAmbience(savedAmbience());
     return () => {
       engine.dispose();
       engineRef.current = null;
     };
   }, [addToast, persist, unlockHero, recordScore]);
 
-  useEffect(() => {
-    return () => {
-      timersRef.current.forEach((timer) => clearTimeout(timer));
-    };
-  }, []);
-
+  const { controls, setControls, ambience, setAmbience, hudPrefs, setHudPrefs, view, setView, debugMode, toggleDebugMode, xUnlocked, setXUnlocked, xEnabled, setXEnabled, toggleXEnabled } = usePrefs(engineRef);
+  const { handleMove, handleSpray, handleRescue, activityControls } = useHands(engineRef);
   const { muted, music, audioSettings, setAudioSettings, toggleMute, toggleMusic, changeMusicVolume } = useSound(engineRef, screen);
   const { isTouch, portrait, canTilt, tiltOn, gyroOn, toggleTiltSafe, toggleGyro } = useDevice(engineRef, controls.games, addToast);
-
-  useEffect(() => {
-    saveDebugMode(debugMode);
-  }, [debugMode]);
-
-  useEffect(() => {
-    engineRef.current?.holster.setX(xUnlocked, xEnabled);
-    saveXEnabled(xEnabled);
-  }, [xUnlocked, xEnabled]);
-
-  useEffect(() => { saveHudPrefs(hudPrefs); engineRef.current?.setCloseness(hudPrefs.zoom); }, [hudPrefs]);
-  useEffect(() => { saveAmbience(ambience); engineRef.current?.setAmbience(ambience); }, [ambience]);
-
-  useEffect(() => {
-    saveView(view);
-    engineRef.current?.camera3d.setView(view);
-  }, [view]);
 
   // Con el vestuario abierto, el fondo descansa: el dibujo es para el escaparate.
   useEffect(() => {
     if (engineRef.current) engineRef.current.suspended = heroOpen;
   }, [heroOpen]);
-
-  useEffect(() => {
-    applyControls(controls);
-    saveControls(controls);
-    engineRef.current?.setFps(controls.fps ?? 60);
-    engineRef.current?.touch.setTapMode(controls.joystickMode === "tap" && controls.joystick);
-    engineRef.current?.play.syncMotion();
-  }, [controls]);
 
   useEffect(() => {
     saveHero(hero);
@@ -382,14 +327,7 @@ export default function App() {
 
   const launchIntro = useCallback((next: "new" | "restart") => {
     setIntroNext(next);
-    setDebugOpen(false);
-    setToasts([]);
-    setClearInfo(null);
-    setResult(null);
-    setIsRecord(false);
-    setRecordsOpen(false);
-    setNewRunOpen(false);
-    setMapOpen(false);
+    tidy();
     setRestoreError(null);
     setScreen("intro");
   }, []);
@@ -422,15 +360,8 @@ export default function App() {
     doomRef.current = doom; setArcadeOpen(false);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    setToasts([]);
-    setClearInfo(null);
-    setResult(null);
-    setIsRecord(false);
-    setRecordsOpen(false);
-    setNewRunOpen(false);
-    setMapOpen(false);
+    tidy();
     setLevelsOpen(false);
-    setDebugOpen(false);
     setActiveScenario(id);
     setScenarioBest(loadScenarioRecord(id)?.score ?? null);
     engineRef.current?.startScenario(id, doom);
@@ -448,15 +379,8 @@ export default function App() {
     setActiveScenario(null);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    setToasts([]);
-    setClearInfo(null);
-    setResult(null);
-    setIsRecord(false);
-    setRecordsOpen(false);
-    setNewRunOpen(false);
-    setMapOpen(false);
+    tidy();
     setLevelsOpen(false);
-    setDebugOpen(false);
     engineRef.current?.trips.startVisit();
     setScreen("playing");
     addToast("VISITA DE MANTENIMIENTO · Nada arde. Busca la red húmeda y la red seca.", "good");
@@ -467,15 +391,8 @@ export default function App() {
     setActiveScenario(null);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    setToasts([]);
-    setClearInfo(null);
-    setResult(null);
-    setIsRecord(false);
-    setRecordsOpen(false);
-    setNewRunOpen(false);
-    setMapOpen(false);
+    tidy();
     setLevelsOpen(false);
-    setDebugOpen(false);
     engineRef.current?.training.startTutorial();
     setScreen("playing");
   }, [ready, muted, addToast]);
@@ -492,7 +409,7 @@ export default function App() {
       setResult(null);
       setRecordsOpen(false);
       setMapOpen(false);
-      setToasts([]);
+      clearToasts();
       setRestoreError(null);
       setScreen(savedRun.phase);
       addToast(`TURNO RECUPERADO · PISO ${String(savedRun.floor).padStart(2, "0")}`, "good");
@@ -527,7 +444,7 @@ export default function App() {
     launchIntro("restart");
   }, [activeScenario, startScenario, inTutorial, startTutorial, hud.visit, startVisit, launchIntro]);
 
-  storyRef.current = () => { startScenario("centro"); setToasts([]); engineRef.current?.trips.startBriefing(); };
+  storyRef.current = () => { startScenario("centro"); clearToasts(); engineRef.current?.trips.startBriefing(); };
   /** Se sale del Edificio X: la primera vez espera la capitana en la plaza. */
   const leaveTower = async () => {
     if (chapter() !== "vuelta") { void goMenu(); return; }
@@ -577,7 +494,7 @@ export default function App() {
       engineRef.current?.toMenu();
       void persist(null, true);
       setClearInfo(null);
-      setToasts([]);
+      clearToasts();
       setRecordsOpen(false);
       setMapOpen(false);
       // El Tipo X se gana aquí, al ver el final, y no antes.
@@ -600,14 +517,9 @@ export default function App() {
 
   const returnToMenu = useCallback(() => {
     engineRef.current?.toMenu();
+    tidy();
     setActiveScenario(null);
-    setDebugOpen(false);
     setScreen("menu");
-    setRecordsOpen(false);
-    setMapOpen(false);
-    setResult(null);
-    setClearInfo(null);
-    setToasts([]);
     setLeaving(false);
     setDuel(null);
     setSettingsOpen(false);
@@ -678,12 +590,6 @@ export default function App() {
     engineRef.current?.debug.debugLolaMap();
   }, []);
 
-  const toggleDebugMode = useCallback(() => setDebugMode((prev) => !prev), []);
-  const toggleXEnabled = useCallback(() => {
-    audio.init();
-    setXEnabled((prev) => !prev);
-  }, []);
-
   const closeMap = useCallback(() => {
     setMapOpen(false);
     engineRef.current?.resume();
@@ -702,22 +608,6 @@ export default function App() {
     engineRef.current?.photos.closeCamera();
     setMapOpen("album");
   }, []);
-
-  const handleMove = useCallback((x: number, y: number) => engineRef.current?.controls.setVirtualInput(x, y), []);
-  const handleSpray = useCallback((down: boolean) => engineRef.current?.setSprayButton(down), []);
-  const handleRescue = useCallback((down: boolean) => engineRef.current?.setRescueButton(down), []);
-
-  const activityControls = useMemo(() => ({
-    onPress: (down: boolean) => engineRef.current?.play.press(down),
-    onLook: (dx: number, dy: number) => engineRef.current?.play.look(dx, dy),
-    onPoint: (x: number, y: number) => engineRef.current?.play.point(x, y),
-    onStick: (x: number, y: number) => engineRef.current?.controls.setVirtualInput(x, y),
-    onAction: (down: boolean) => engineRef.current?.play.action(down),
-    onHold: (id: string, down: boolean) => engineRef.current?.play.hold(id, down),
-    onLeave: () => engineRef.current?.play.leave(),
-    onChoose: (id: string) => engineRef.current?.play.choose(id),
-    onSkip: () => engineRef.current?.play.skipCaption(),
-  }), []);
 
   const exitGame = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});

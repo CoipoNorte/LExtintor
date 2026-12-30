@@ -639,7 +639,7 @@ export class GameEngine {
     container.appendChild(this.overlay);
     this.veil = new Veil(container);
 
-    this.buildMenu();
+    this.buildMenu(pickMenuScene(Math.random, true));
     // Los sombreadores se compilan aparte: mientras, los botones ya responden.
     const warm = () => { this.games.warming = false; };
     this.renderer.compileAsync(this.scene, this.camera).then(warm, warm);
