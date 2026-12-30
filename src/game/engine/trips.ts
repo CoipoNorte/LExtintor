@@ -264,14 +264,14 @@ export class Trips extends System {
     else if (what === "train") {
       reach("libre");
       const coach = this.g.npcs.find((n) => n.role === "instructor");
-      if (coach) this.g.setWaypoint({ name: `Práctica con ${coach.name}`, x: coach.x, z: coach.z });
+      if (coach) this.g.way.set({ name: `Práctica con ${coach.name}`, x: coach.x, z: coach.z });
     }
   }
   /** Flecha hasta el Metro o la parada; si se camina tocando, además lleva. */
   private guideTo(to: WayTo) {
     const goal = this.g.scenarioId && wayGoals(this.g.scenarioId).find((g) => g.to === to);
     if (!goal) return;
-    this.g.setWaypoint({ name: wayName(to), x: goal.x, z: goal.z });
+    this.g.way.set({ name: wayName(to), x: goal.x, z: goal.z });
     if (this.g.touch.tapMode) this.g.touch.tap.go(this.g.player, goal);
   }
 

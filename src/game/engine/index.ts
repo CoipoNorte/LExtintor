@@ -4,7 +4,7 @@ import type { Ambience } from "../look/prefs";
 import type { Arcade } from "../arcade";
 import type { CampSpot } from "../rules/campSpots";
 import type { DuelLevel } from "../dialogue/campLines";
-import type { FurnitureDef, LevelDef, SpawnPoint } from "../world/levelTypes";
+import type { FurnitureDef, LevelDef } from "../world/levelTypes";
 import type { ExtinguisherType } from "../rules/extinguishers";
 import type { FaunaKind } from "../actors/chileFauna";
 import type { FloraId } from "../world/nativeFlora";
@@ -18,7 +18,6 @@ import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";
 import type { ScenarioId } from "../world/scenarios";
 import type { Weather, WeatherId } from "../world/climate";
-import { ANCIENT_RING, TRAIL_RING } from "../world/wildPlaces";
 import { AncientSky } from "../render/ancientSky";
 import { Balls } from "../actors/balls";
 import { Bloom } from "../world/bloom";
@@ -113,7 +112,7 @@ import { showContour } from "../actors/rat";
 import { siteOf } from "../sites";
 import { stainOf } from "../sites/spill";
 import { arcadeCoins, AGENT_TIPS, EXTINGUISHER_SFX_MAP, FIRE_HEARING, GRAVITY, MAX_FIRES, clamp, rand, spreadDelayForFireCount } from "./constants";
-import type { ActiveFire, Collider, DebrisEntity, EngineCallbacks, EnginePhase, FloorClearInfo, GameNpc, Helper, HelperKind, Place, PromptKind, PromptOption, Puddle, Ripple, ScenarioHelper, Scorch, Waypoint } from "./types";
+import type { ActiveFire, Collider, DebrisEntity, EngineCallbacks, EnginePhase, FloorClearInfo, GameNpc, Helper, HelperKind, Place, PromptKind, PromptOption, Puddle, Ripple, ScenarioHelper, Scorch } from "./types";
 import { flatView } from "./flatView";
 import { Training } from "./training";
 import { TouchWalk } from "./touchWalk";
@@ -156,6 +155,8 @@ import { InputControls } from "./inputControls";
 import { Trips } from "./trips";
 import { Tunes } from "./tunes";
 import { WildAir } from "./wildAir";
+import { Rubble } from "./rubble";
+import { Waymark } from "./waymark";
 import { Triumph } from "./triumph";
 import { OneTouch } from "./oneTouch";
 import { Duels } from "./duels";
@@ -740,95 +741,12 @@ export class GameEngine {
   }
   readonly world = new WorldBuilder(this);
   readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this); readonly calm = new Calming(this);
+  readonly rubble = new Rubble(this); readonly way = new Waymark(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
   get swaps() { return !this.demo && !this.tutorial && !this.scenarioId; }
 
-  pickInitialSpawns(count: number): SpawnPoint[] {
-    const byId = new Map(this.level.spawns.map((s) => [s.furnitureId, s]));
-    const chosen: SpawnPoint[] = [];
-    const first = byId.get(this.level.firstSpawnId);
-    if (first) chosen.push(first);
-    const candidates = this.level.spawns.filter((s) => s.furnitureId !== this.level.firstSpawnId);
-    for (let i = candidates.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-    }
-    const usedRooms = new Set(chosen.map((s) => s.room));
-    candidates.sort((a, b) => {
-      const pa = (a.room >= 0 ? 0 : 1) + (usedRooms.has(a.room) ? 1 : 0);
-      const pb = (b.room >= 0 ? 0 : 1) + (usedRooms.has(b.room) ? 1 : 0);
-      return pa - pb;
-    });
-    for (const spawn of candidates) {
-      if (chosen.length >= count) break;
-      if (usedRooms.has(spawn.room)) continue;
-      chosen.push(spawn);
-      usedRooms.add(spawn.room);
-    }
-    for (const spawn of candidates) {
-      if (chosen.length >= count) break;
-      if (!chosen.includes(spawn)) chosen.push(spawn);
-    }
-    return chosen;
-  }
-
   debrisMaterial: THREE.MeshLambertMaterial | null = null;
-
-  spawnDebris() {
-    for (const def of this.level.debris) {
-      const scratch = new THREE.Group();
-      const rng = (seed: number) => {
-        let a = seed >>> 0;
-        return () => {
-          a = (a + 0x6d2b79f5) | 0;
-          let t = Math.imul(a ^ (a >>> 15), 1 | a);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      };
-      const rand = rng(def.id.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7));
-      const colors = ["#8a7a68", "#6f6255", "#a08b6f", "#5d5348", "#97836a"];
-      const pieces = 5 + Math.floor(rand() * 2);
-      for (let i = 0; i < pieces; i++) {
-        const w = 0.3 + rand() * 0.55;
-        const h = 0.18 + rand() * 0.3;
-        const d = 0.3 + rand() * 0.5;
-        const px = (rand() - 0.5) * Math.max(0.2, def.w - 0.4);
-        const pz = (rand() - 0.5) * Math.max(0.2, def.d - 0.4);
-        const box = this.builder.box(scratch, px, h / 2 + i * 0.05, pz, w, h, d, colors[i % colors.length], true);
-        box.rotation.y = rand() * Math.PI;
-      }
-      const plank = this.builder.box(scratch, 0, 0.42, 0, Math.max(def.w, def.d) * 0.9, 0.07, 0.16, "#b98f61", true);
-      plank.rotation.y = rand() * Math.PI;
-      const group = new THREE.Group();
-      group.position.set(def.x, 0, def.z);
-      const baked = this.scenery.bakeGroup(scratch);
-      if (baked) group.add(baked);
-      this.levelGroup.add(group);
-      this.debris.push({ id: def.id, x: def.x, z: def.z, w: def.w, d: def.d, progress: 0, cleared: false, group, thud: 0 });
-    }
-  }
-
-  clearDebris(entity: DebrisEntity) {
-    entity.cleared = true;
-    entity.progress = 1;
-    this.levelGroup.remove(entity.group);
-    const points = 30 + this.floor * 5;
-    this.score += points;
-    for (let i = 0; i < 26; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = rand(0.6, 2.4);
-      this.puffs.spawn(entity.x, rand(0.1, 0.5), entity.z, Math.cos(a) * sp, rand(0.6, 1.8), Math.sin(a) * sp, rand(0.7, 1.3), i % 2 ? 0xcbb89e : 0xa08b6f, rand(0.3, 0.45), rand(0.9, 1.4), 0.7);
-    }
-    this.marks.emitPopup(`+${points}`, entity.x, 1.2, entity.z, "¡PASO LIBRE!", "score");
-    this.callbacks.onToast("ESCOMBROS APARTADOS: CAMINO ABIERTO", "good");
-    audio.sfx("rubble");
-    buzz(30);
-    this.shake = Math.max(this.shake, 0.12);
-    this.world.emitLevelInfo();
-    this.saves.checkpoint();
-  }
 
   readonly cares = new ZoneCare(this);
   /** La oleada en marcha ocurre fuera del recinto. */
@@ -1276,21 +1194,6 @@ export class GameEngine {
   /** Quita o devuelve el aviso de una manta con pícnic. */
   togglePicnic(id: string) { this.larder.toggleMark(id); this.report.emitHud(); }
   readonly photos = new PhotoMode(this);
-
-  waypoint: Waypoint | null = null;
-  wayAt = 0;
-  /** Señal del mapa: una flecha lleva hasta ella por donde se puede pasar. */
-  setWaypoint(spot: { name: string; x: number; z: number } | null) {
-    this.waypoint = spot && { ...spot, path: [] };
-    this.traceWay();
-    this.report.emitHud();
-  }
-  traceWay() {
-    const { waypoint: way } = this;
-    if (!way) return;
-    this.wayAt = this.simTime;
-    way.path = this.nav?.path(this.player, way) ?? [{ x: way.x, z: way.z }];
-  }
 
   resume() {
     audio.init();
@@ -1916,36 +1819,6 @@ export class GameEngine {
   }
 
   /** Gestos, saludos y comentarios de quien no tiene nada más urgente que hacer. */
-  /** Aros que brillan, copas que se mecen y el tiempo cambiante del bosque antiguo. */
-  animateWild(t: number, dt: number, running: boolean) {
-    if (this.giants) {
-      const giantsView = this.camera3d.chasing && this.viewCam.mode !== "first" ? this.tmpV2.subVectors(this.viewCam.eye.position, this.tmpV.set(this.player.x, 0.6, this.player.z)) : this.cameraDir;
-      this.giants.update(dt, t, this.player, giantsView, this.sky?.wind ?? 0, !!this.camera3d.lens && giantsView === this.cameraDir, this.talk.talkFocus > 0.3 || !!this.guide?.awe, this.camera3d.watched());
-    }
-    this.reserve.ring.glow(t);
-    const { wild, meadow } = this.level;
-    if (!wild && !meadow) return;
-    const ring = wild ? ANCIENT_RING : TRAIL_RING;
-    if (meadow && Math.hypot(ring.x - this.player.x, ring.z - this.player.z) > 34) return;
-    this.fx.glow(ring.x, 1.78, ring.z, 4.4, 0.34 + Math.sin(t * 1.3) * 0.08);
-    this.fx.glow(ring.x, 1.78, ring.z, 2.2, 0.3 + Math.sin(t * 2.1 + 1) * 0.1);
-    this.fx.glow(ring.x, 0.08, ring.z, 3.6, 0.3, true);
-    if (running && Math.random() < dt * 7) {
-      const a = Math.random() * Math.PI * 2;
-      this.embers.spawn(ring.x + Math.cos(a) * 1.4, 1.78 + Math.sin(a) * 1.4, ring.z, -Math.cos(a) * 0.4, -Math.sin(a) * 0.4, rand(-0.2, 0.2), 1.3, 0xffe7a8, 0.06, 0.02, 0.9);
-    }
-    if (!this.sky?.update(dt, t, this.player) || !running) return;
-    // Destello blanco: el bosque pasa la página y todo el mundo se queda mirando.
-    this.runFade(true);
-    audio.office("bowl", 0.7);
-    if (this.sky.climate.id === "viento") audio.nature("gust", 1);
-    this.callbacks.onToast(this.sky.climate.arrive, "info");
-    const crowd = this.npcs.filter((n) => Math.hypot(n.x - this.player.x, n.z - this.player.z) < 10);
-    crowd.forEach((npc, i) => {
-      npc.habit?.play("lookout");
-      if (i < 2) this.people.murmur(npc, this.sky!.climate.awe[i], true);
-    });
-  }
   startle = 0;
 
   readonly prompts = new Interactions(this);

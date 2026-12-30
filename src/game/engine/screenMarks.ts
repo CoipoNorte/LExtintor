@@ -122,18 +122,18 @@ export class ScreenMarks extends System {
     };
 
     let used = 0;
-    const { waypoint: way } = this.g;
+    const { spot: way } = this.g.way;
     if (running && way) {
       if (Math.hypot(way.x - this.g.player.x, way.z - this.g.player.z) < 2.6) {
-        this.g.waypoint = null;
+        this.g.way.spot = null;
         audio.sfx("pickup", 0.6);
         if (way.name !== this.g.course.lessonWay && !this.g.signpost.owns(way.name)) this.g.callbacks.onToast(`Llegaste: ${way.name}.`, "good");
-      } else if (this.g.simTime - this.g.wayAt > 0.7) this.g.traceWay();
+      } else if (this.g.simTime - this.g.way.at > 0.7) this.g.way.trace();
     }
-    const step = this.g.waypoint?.path.find((p) => Math.hypot(p.x - this.g.player.x, p.z - this.g.player.z) > 3) ?? this.g.waypoint;
+    const step = this.g.way.spot?.path.find((p) => Math.hypot(p.x - this.g.player.x, p.z - this.g.player.z) > 3) ?? this.g.way.spot;
     if (running && step && !this.g.scenarioWaveActive) {
       // Si la meta ya se ve, se posa en ella; si no, marca la próxima esquina del camino.
-      const goal = this.g.waypoint!, seen = inSight(this.project(goal.x, 1.7, goal.z), W, H, panels, this.g.wayIndicator.landed);
+      const goal = this.g.way.spot!, seen = inSight(this.project(goal.x, 1.7, goal.z), W, H, panels, this.g.wayIndicator.landed);
       if (seen) place(this.g.wayIndicator, goal.x, 1.7, goal.z); else place(this.g.wayIndicator, step.x, 0.6, step.z, false);
     }
     else this.g.wayIndicator.el.style.display = "none";

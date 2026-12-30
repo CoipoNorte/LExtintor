@@ -16,6 +16,36 @@ import { System } from "./system";
 /** El fuego: nace, se propaga, quema y se apaga. */
 export class Firefight extends System {
   // ===================================================================== fires
+  /** Dónde arde al empezar un piso: el foco de entrada y, si se puede, uno por sala. */
+  firstSpots(count: number): SpawnPoint[] {
+    const byId = new Map(this.g.level.spawns.map((s) => [s.furnitureId, s]));
+    const chosen: SpawnPoint[] = [];
+    const first = byId.get(this.g.level.firstSpawnId);
+    if (first) chosen.push(first);
+    const candidates = this.g.level.spawns.filter((s) => s.furnitureId !== this.g.level.firstSpawnId);
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    const usedRooms = new Set(chosen.map((s) => s.room));
+    candidates.sort((a, b) => {
+      const pa = (a.room >= 0 ? 0 : 1) + (usedRooms.has(a.room) ? 1 : 0);
+      const pb = (b.room >= 0 ? 0 : 1) + (usedRooms.has(b.room) ? 1 : 0);
+      return pa - pb;
+    });
+    for (const spawn of candidates) {
+      if (chosen.length >= count) break;
+      if (usedRooms.has(spawn.room)) continue;
+      chosen.push(spawn);
+      usedRooms.add(spawn.room);
+    }
+    for (const spawn of candidates) {
+      if (chosen.length >= count) break;
+      if (!chosen.includes(spawn)) chosen.push(spawn);
+    }
+    return chosen;
+  }
+
   addFire(spawn: SpawnPoint, age = 0) {
     // En la visita de mantenimiento no arde nada, nunca.
     if (this.g.trips.visit) return;

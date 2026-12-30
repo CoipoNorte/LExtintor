@@ -322,7 +322,7 @@ export class Interactions extends System {
           this.g.puffs.spawn(debris.x + rand(-0.4, 0.4), rand(0.1, 0.4), debris.z + rand(-0.4, 0.4), rand(-0.4, 0.4), rand(0.5, 1.1), rand(-0.4, 0.4), 0.6, 0xcbb89e, 0.25, 0.7, 0.6);
         }
       }
-      if (debris.progress >= 1) this.g.clearDebris(debris);
+      if (debris.progress >= 1) this.g.rubble.clear(debris);
     }
     this.g.interactQueued = false;
   }

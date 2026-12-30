@@ -117,9 +117,9 @@ export class Signpost extends System {
     this.wait = 0.5;
     const { g } = this, found = this.now = this.find(), goal = found?.goal;
     // La flecha cede ante la que haya puesto quien juega.
-    const mine = !g.waypoint || this.owns(g.waypoint.name) || g.waypoint.name === g.course.lessonWay;
+    const mine = !g.way.spot || this.owns(g.way.spot.name) || g.way.spot.name === g.course.lessonWay;
     if (!found || !goal || found.shown || found.card.quiet) {
-      if (g.waypoint && this.owns(g.waypoint.name) && !(found?.card.quiet && this.led)) g.waypoint = null;
+      if (g.way.spot && this.owns(g.way.spot.name) && !(found?.card.quiet && this.led)) g.way.spot = null;
       if (!found?.card.quiet) this.led = false;
       return;
     }
@@ -129,9 +129,9 @@ export class Signpost extends System {
   private led = false;
   private point(goal: Spot, mine: boolean) {
     const { g } = this, far = Math.hypot(goal.x - g.player.x, goal.z - g.player.z);
-    if (!mine || far < 3.2 || g.waypoint && this.owns(g.waypoint.name) && Math.hypot(goal.x - g.waypoint.x, goal.z - g.waypoint.z) < 1.5 && this.way === goal.name) return;
+    if (!mine || far < 3.2 || g.way.spot && this.owns(g.way.spot.name) && Math.hypot(goal.x - g.way.spot.x, goal.z - g.way.spot.z) < 1.5 && this.way === goal.name) return;
     this.way = goal.name;
-    g.setWaypoint({ name: goal.name, x: goal.x, z: goal.z });
+    g.way.set({ name: goal.name, x: goal.x, z: goal.z });
   }
   /** «Llévame»: camina hasta el objetivo y, al llegar, usa el botón de acción. */
   lead() {

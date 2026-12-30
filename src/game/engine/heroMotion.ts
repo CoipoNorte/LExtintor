@@ -412,7 +412,7 @@ export class HeroMotion extends System {
       this.g.rig.body.rotation.z += Math.sin(t * 1.4) * 0.05 * k;
       this.g.rig.body.position.y += (awe.gaze > 0 ? 0.025 : 0) * k;
     }
-    this.g.animateWild(t, dt, running);
+    this.g.air.animate(t, dt, running);
 
     // --- quesos escondidos: flotan suave y brillan para que se vean
     for (const cheese of this.g.treats.cheeses) {

@@ -58,7 +58,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
 - [ ] Seguir partiendo `App.tsx` (870 líneas): en la 0.140.1 salieron avisos, preferencias y mandos (`useToasts`, `usePrefs`, `useHands`) y se juntó la recogida de pantallas (`tidy`).
-- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (1992 líneas): en la 0.140.0 salió calmar y despedir vecinos (`calming.ts`); en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
+- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (1865 líneas): en la 0.140.3 salieron escombros (`rubble.ts`), camino marcado (`waymark.ts`) y lo del bosque antiguo (`wildAir.ts`); en la 0.140.0 salió calmar y despedir vecinos (`calming.ts`); en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Aceptado sin probar en aparato (30-12-2026)
 

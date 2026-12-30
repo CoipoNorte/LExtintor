@@ -65,7 +65,7 @@ export class WorldBuilder extends System {
   clearLevel() {
     this.g.scenes.clear();
     this.g.veil.cancel();
-    this.g.waypoint = null;
+    this.g.way.spot = null;
     this.g.photos.closeCamera();
     this.g.arcade?.dispose();
     this.g.arcade = null;
@@ -552,7 +552,7 @@ export class WorldBuilder extends System {
     this.g.light.applyLight();
     if (cabin) this.g.office = this.g.tower.createOfficeLife();
     if (!tutorial && !scenario) {
-      if (!this.g.trips.visit) this.g.spawnDebris();
+      if (!this.g.trips.visit) this.g.rubble.spawn();
       if (!demo) {
         this.g.treats.spawnCheeses();
         this.g.office = this.g.tower.createOfficeLife();
@@ -594,7 +594,7 @@ export class WorldBuilder extends System {
     } else {
       const fireCount = this.g.trips.visit ? 0 : demo ? (this.g.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5, this.g.upgrades.skills.limit - 2);
       this.g.initialFires = fireCount;
-      this.g.pickInitialSpawns(fireCount).forEach((spawn, i) => this.g.firefight.addFire(spawn, -0.25 - i * 0.16));
+      this.g.firefight.firstSpots(fireCount).forEach((spawn, i) => this.g.firefight.addFire(spawn, -0.25 - i * 0.16));
       this.g.spreadTotal = 75; // máximo de referencia (1 foco)
       this.g.spreadRemaining = spreadDelayForFireCount(this.g.fires.length);
       if (this.g.trips.visit) {

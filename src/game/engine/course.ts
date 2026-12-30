@@ -71,7 +71,7 @@ export class Course extends System {
   lessonDone(id: StepId) {
     if (!this.g.scenarioId || !firstSteps.finish(id)) return;
     const step = STEPS.find((s) => s.id === id)!;
-    if (this.g.waypoint && this.g.waypoint.name === this.lessonWay) this.g.waypoint = null;
+    if (this.g.way.spot && this.g.way.spot.name === this.lessonWay) this.g.way.spot = null;
     this.lessonWait = 0;
     this.g.coins.add(STEP_COINS);
     audio.sfx("pickup", 0.8);
@@ -104,10 +104,10 @@ export class Course extends System {
     if (step.id === "leave" && outside) return this.lessonDone("leave");
     if (step.id === "task" && this.g.cares.care?.task) return this.lessonDone("task");
     // La flecha del paso cede ante la que haya puesto quien juega.
-    const goal = this.lessonGoal(step), mine = !this.g.waypoint || this.g.waypoint.name === this.lessonWay;
-    if (goal && mine && Math.hypot(goal.x - this.g.player.x, goal.z - this.g.player.z) > 3.2 && (!this.g.waypoint || Math.hypot(goal.x - this.g.waypoint.x, goal.z - this.g.waypoint.z) > 1.5)) {
+    const goal = this.lessonGoal(step), mine = !this.g.way.spot || this.g.way.spot.name === this.lessonWay;
+    if (goal && mine && Math.hypot(goal.x - this.g.player.x, goal.z - this.g.player.z) > 3.2 && (!this.g.way.spot || Math.hypot(goal.x - this.g.way.spot.x, goal.z - this.g.way.spot.z) > 1.5)) {
       this.lessonWay = step.title;
-      this.g.setWaypoint({ name: step.title, x: goal.x, z: goal.z });
+      this.g.way.set({ name: step.title, x: goal.x, z: goal.z });
     }
   }
 }

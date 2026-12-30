@@ -80,6 +80,8 @@ export class Course extends System {
 | `play` | `activityInput.ts` | Dedo, ratón y sensor hacia el minijuego o rato libre abierto. |
 | `welcome` | `welcome.ts` | La bienvenida de cada zona la primera vez. |
 | `calm` | `calming.ts` | Sacar del pánico, dejar a salvo y despedir a quien se va. |
+| `rubble` | `rubble.ts` | Escombros del Edificio: se amontonan y se apartan. |
+| `way` | `waymark.ts` | Sitio marcado en el mapa y el camino hasta él. |
 | `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |
 | `terrain` | `terrain.ts` | Exteriores: suelo, costa, río y vida silvestre. |
 | `marks` | `screenMarks.ts` | Lo que se pinta sobre la escena: flechas, avisos y globos. |
