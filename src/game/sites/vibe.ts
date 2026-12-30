@@ -315,7 +315,7 @@ export const VIBES: readonly VibePiece[] = Object.entries({ fundidora: FOUNDRY, 
 export const VIBE_DENSITY: Readonly<Record<string, number>> = { servidores: 0.85, fundidora: 0.8, gasolinera: 0.8, cocina: 0.8, playa: 0.75, laboratorio: 0.75, represa: 0.55, reserva: 0.3, basural: 0.7 };
 export const vibeOf = (f: { variant: number }) => VIBES[f.variant % VIBES.length];
 /** Para ponerla a mano. */
-export const vibeNamed = (label: string) => { const index = VIBES.findIndex((p) => p.label === label); return { ...VIBES[index], index }; };
+export const vibeNamed = (label: string, zone?: string) => { const index = VIBES.findIndex((p) => p.label === label && (!zone || p.zone === zone)); return { ...VIBES[index], index }; };
 /** Cuatro versiones de cada pieza: color, letrero o pose. */
 export const vibeVariant = (index: number, look: number) => index + VIBES.length * look;
 /** El piso que pisa cada pieza también es de la zona: placa, asfalto, damero, baldosa o tablas. */

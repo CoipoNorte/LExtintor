@@ -6,6 +6,14 @@ import { cn } from "@/utils/cn";
 import { PauseIcon } from "../ui/Icons";
 import PadButtons from "./PadButtons";
 
+/** Cuántas filas ocupa el marcador: lo que va debajo baja con él. */
+const watchRows = (box: HTMLElement | null) => {
+  if (!box) return;
+  const watch = new ResizeObserver(() => box.parentElement?.style.setProperty("--act-extra", `${Math.max(0, Math.round(box.offsetHeight) - 36)}px`));
+  watch.observe(box);
+  return () => watch.disconnect();
+};
+
 export interface ActivityControls {
   onPress: (down: boolean) => void;
   onLook: (dx: number, dy: number) => void;
@@ -338,7 +346,7 @@ export default function ActivityLayer({ activity, isTouch, controls, onPause }: 
         </div>
       )}
       {stats && stats.length > 0 && (
-        <dl className="act-stats">
+        <dl className="act-stats" ref={watchRows}>
           {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       )}

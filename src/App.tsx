@@ -715,6 +715,14 @@ export default function App() {
     setScreen("playing");
   }, [screen]);
 
+  const closeHero = useCallback(() => {
+    setHeroOpen(false);
+    if (!calling) return;
+    setCalling(false);
+    resumeGame();
+    engineRef.current?.phone.hangUp();
+  }, [calling, resumeGame]);
+
   const continueFloor = useCallback(() => {
     if (clearInfo && clearInfo.floor >= TOP_FLOOR) {
       const final = engineRef.current?.saves.getSnapshot();
@@ -941,7 +949,7 @@ export default function App() {
       if (settingsOpen || heroOpen || helpOpen) {
         if (event.code === "Escape") {
           setSettingsOpen(false);
-          setHeroOpen(false);
+          closeHero();
           setHelpOpen(false);
         }
         return;
@@ -1039,6 +1047,7 @@ export default function App() {
     settingsOpen,
     agendaOpen,
     heroOpen,
+    closeHero,
     helpOpen,
   ]);
 
@@ -1150,7 +1159,7 @@ export default function App() {
             <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={leaveTower} />
           )}
 
-          {screen === "paused" && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && (
+          {screen === "paused" && !calling && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && (
             <PauseOverlay
               hud={hud}
               onResume={resumeGame}
@@ -1252,7 +1261,7 @@ export default function App() {
             />
           )}
           {heroOpen && (
-            <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={() => setHeroOpen(false)} />
+            <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={closeHero} title={calling ? "¿A quién llamas?" : undefined} />
           )}
           {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onSteps={hud.scenario ? () => { firstSteps.restart(); setHelpOpen(false); resumeGame(); } : undefined} onClose={() => setHelpOpen(false)} />}
 

@@ -13,12 +13,13 @@ const outfitsOf = (who: WhoId) => HEROES.filter((hero) => hero.who === who);
 const wrap = (index: number, length: number) => (index + length) % length;
 
 /** Vestuario en dos pasos: quién sale y con qué ropa. */
-export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
+export function HeroModal({ value, unlocked, portraits, onChange, onClose, title = "¿Quién sale hoy?" }: {
   value: HeroId;
   unlocked: ReadonlySet<HeroId>;
   portraits: HeroPortraits;
   onChange: (id: HeroId) => void;
   onClose: () => void;
+  title?: string;
 }) {
   const [step, setStep] = useState<Step>("who");
   const [shown, setShown] = useState<HeroId>(value);
@@ -66,7 +67,7 @@ export function HeroModal({ value, unlocked, portraits, onChange, onClose }: {
 
   return (
     <Modal label="Personajes" wide>
-      <MenuHeader icon={MomoMark} title="¿Quién sale hoy?" onClose={onClose} />
+      <MenuHeader icon={MomoMark} title={title} onClose={onClose} />
       <Tabs label="Pasos" value={step} onChange={setStep}
         items={[{ id: "who", label: "Personaje" }, { id: "outfit", label: "Traje" }]} />
 

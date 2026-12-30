@@ -20,13 +20,6 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 Orden pedido al volver: esto, música, panel de debug y prueba a mano; luego el resto de la lista.
 
-## Inspector, debug, teléfonos y tarjeta de viaje (pedido 29-12-2026, va primero)
-
-Hecho en la 0.131.0: Debug en el menú (modelos por clase y lugar, pistas por sector y situación, abrir cualquier juego, portadas) y panel de la partida al día (`settings/DebugHub.tsx`, `ModelInspector.tsx`, `MusicInspector.tsx`, `render/modelCatalog.ts`, `sites/musicAtlas.ts`).
-
-- [ ] Teléfono público de monedas, estilo 2005: al usarlo se cambia de personaje sin salir de la partida. Solo en ciudad: Centro, Restaurante, Gasolinera y Centro de datos.
-- [ ] Menú Aventura: al elegir la tarjeta de un mapa, tarjeta ampliada con imágenes reales del lugar que van cambiando (como la presentación del menú), su música clásica sonando y confirmación de si se quiere ir.
-
 ## Música
 
 Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 canciones nuevas, 27 puentes y una vuelta de pregunta y respuesta; las propias duran unos dos minutos y medio. La tabla de escena → piezas está en `musicPlan.ts`, y en el panel de debug (Música) se elige qué suena.

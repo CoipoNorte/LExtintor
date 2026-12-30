@@ -25,7 +25,7 @@ const lamps = (list: Array<[number, number]>): OutPiece[] => list.map(([x, z], i
 
 const CITY_LIFE = [
   ["Quiosco de diarios", -38, -10], ["Teléfono de monedas", 38, -10], ["Bicicletas compartidas", 52, -4], ["Reloj de la esquina", -59, -3], ["Estatua del bombero", 52.4, -11.6],
-  ["Teléfono de monedas", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Reloj de la esquina", -10, 7],
+  ["Teléfono de monedas", -75, -11], ["Quiosco de diarios", 74, -10.4], ["Reloj de la esquina", 27, -11], ["Bicicletas compartidas", -20, -11], ["Teléfono de monedas", 9.2, 1], ["Reloj de la esquina", -10, 7],
   // El extremo oriente, que quedaba vacío.
   ["Bicicletas compartidas", 61.5, -3], ["Reloj de la esquina", 64, -7.5], ["Quiosco de diarios", 60, -11], ["Teléfono de monedas", 55, 8.5],
   // Al sur de la avenida, entre los locales y el parque.
@@ -41,7 +41,7 @@ const PIECES: OutPiece[] = [
   // Vecinos altos, al fondo.
   ...([[-53, 9, 10], [-42, 9, 12.5], [42, 9, 11.5], [53, 9, 9.5], [-31, 9, 9], [-20, 8, 11.5], [-9.6, 8, 8.6], [9.6, 8, 10], [20, 8, 8.8], [31, 9, 11], [-64, 9, 11.4], [-75, 9, 8.8], [64, 9, 10.4], [75, 9, 12]] as const).map(([x, w, h], i): OutPiece => ["cityblock", x, -28.6, w, 5, h, { variant: i % 4 }]),
   // Ciudad viva: quioscos, relojes, cabinas y bicicletas, en los claros de la vereda.
-  ...CITY_LIFE.map(([label, x, z]): OutPiece => { const { w, d, h, index } = vibeNamed(label); return ["vibe", x, z, w, d, h, { variant: index }]; }),
+  ...CITY_LIFE.map(([label, x, z]): OutPiece => { const { w, d, h, index } = vibeNamed(label, "centro"); return ["vibe", x, z, w, d, h, { variant: index }]; }),
   ...SHOP_PIECES,
   ...BLOCKS.map(([x, z, h, variant]): OutPiece => ["cityblock", x, z, 9, 6.4, h, { variant }]),
   // --- las dos plazuelas nuevas: la feria al poniente, los artistas al oriente
