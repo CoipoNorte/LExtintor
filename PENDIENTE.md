@@ -72,7 +72,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 - [ ] Piano: más folclor de dominio público, con partitura verificada.
 
 ## Rendimiento
-- [ ] Aligerar el montaje y el dibujo de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho en la 0.134.0: generar los mapas tarda cerca de la mitad (`world/lineDistance.ts`). Medido el 30-12-2026 en postura de teléfono: montar bloquea 4,5 s en Forestal, 3,7 s en Laboratorio y 2,8 s en el Centro; las matas (`plantStamps`) suben a 145 y 222 llamadas de dibujo en horizontal. En la 0.136.0 se aceleró el recorte de las muestras de audio (0,7 s al entrar); falta volver a medirlo.
+- [ ] Aligerar el montaje de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho: generar los mapas tarda la mitad (0.134.0); recorte de muestras de audio, de 0,86 a 0,33 s (0.136.0); en el teléfono, matas y piezas chicas con menos caras y matas escasas fundidas con su parcela: un quinto menos de vértices en los dos mapas (0.136.1). Montar sigue bloqueando unos 4 s en Forestal en el equipo de pruebas: lo que más pesa es `mergeStaticLevel`, `buildFurniture` y `createRabbit`; al arrancar, `buildMenu` y `renderHeroPortraits`. Falta medir en un teléfono real.
 
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.

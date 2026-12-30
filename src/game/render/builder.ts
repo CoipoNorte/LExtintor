@@ -4,6 +4,9 @@ import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { roundBox } from "./roundBox";
 import { ball, tube } from "./thrift";
 
+/** Radio, en metros, por debajo del cual una pieza se ve chica. */
+const SMALL = 0.12;
+
 /**
  * Tiny helper for building the office out of primitive shapes.
  * Every mesh it creates is later baked into a single vertex-coloured batch,
@@ -16,6 +19,9 @@ export class Builder {
   /** Versiones ligeras para piezas diminutas (tiradores, luces, pétalos). */
   private readonly tinySphere: THREE.BufferGeometry;
   private readonly tinyCylinder: THREE.BufferGeometry;
+  /** En el teléfono, lo más chico ocupa pocos píxeles: le bastan diez lados. */
+  private readonly smallSphere: THREE.BufferGeometry;
+  private readonly smallCylinder: THREE.BufferGeometry;
   readonly unitCylinder: THREE.BufferGeometry;
   readonly unitCone = new THREE.ConeGeometry(0.5, 1, 12);
   readonly unitPlane = new THREE.PlaneGeometry(1, 1);
@@ -34,6 +40,9 @@ export class Builder {
     this.unitCylinder = tube(0.5, 0.5, 1, n);
     this.tinySphere = ball(0.5, fine ? 10 : 7, fine ? 8 : 5);
     this.tinyCylinder = tube(0.5, 0.5, 1, fine ? 12 : 8);
+    const thrifty = mobile && !fine;
+    this.smallSphere = thrifty ? ball(0.5, 10, 7) : this.unitSphere;
+    this.smallCylinder = thrifty ? tube(0.5, 0.5, 1, 10) : this.unitCylinder;
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
     shape.lineTo(0.5, 0);
@@ -63,11 +72,11 @@ export class Builder {
 
   lean(): Builder {
     if (this.slim) return this.slim;
-    const slim: Builder = Object.create(this), leaf = ball(0.5, 7, 4), bud = ball(0.5, 5, 3), stem = tube(0.5, 0.5, 1, 5);
-    Object.assign(slim, { unitSphere: leaf, tinySphere: bud, unitCylinder: stem, tinyCylinder: stem });
+    const slim: Builder = Object.create(this), few = this.mobile && !this.fine, leaf = few ? ball(0.5, 6, 3) : ball(0.5, 7, 4), bud = few ? ball(0.5, 4, 2) : ball(0.5, 5, 3), stem = tube(0.5, 0.5, 1, few ? 4 : 5);
+    Object.assign(slim, { unitSphere: leaf, smallSphere: leaf, tinySphere: bud, unitCylinder: stem, smallCylinder: stem, tinyCylinder: stem });
     slim.taper = (parent, x, y, z, bottom, top, height, color, sides = 6) => {
       // Un tallo fino no enseña las tapas.
-      const thin = Math.max(bottom, top) < 0.03, n = Math.min(sides, thin ? 4 : 7);
+      const thin = Math.max(bottom, top) < 0.03, n = Math.min(sides, thin ? few ? 3 : 4 : few ? 5 : 7);
       return this.place(parent, this.shape(`lean|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${n}`, () => tube(top, bottom, height, n, thin)), x, y, z, color);
     };
     return this.slim = slim;
@@ -119,7 +128,7 @@ export class Builder {
     color: string,
     shadow = true
   ) {
-    const mesh = new THREE.Mesh(radius < 0.05 ? this.tinyCylinder : this.unitCylinder, this.mat(color));
+    const mesh = new THREE.Mesh(radius < 0.05 ? this.tinyCylinder : radius < SMALL ? this.smallCylinder : this.unitCylinder, this.mat(color));
     mesh.position.set(x, y, z);
     mesh.scale.set(radius * 2, height, radius * 2);
     mesh.castShadow = shadow;
@@ -137,7 +146,7 @@ export class Builder {
     color: string,
     scaleY = 1
   ) {
-    const mesh = new THREE.Mesh(radius < 0.065 ? this.tinySphere : this.unitSphere, this.mat(color));
+    const mesh = new THREE.Mesh(radius < 0.065 ? this.tinySphere : radius < SMALL ? this.smallSphere : this.unitSphere, this.mat(color));
     mesh.position.set(x, y, z);
     mesh.scale.set(radius * 2, radius * 2 * scaleY, radius * 2);
     mesh.castShadow = true;
@@ -196,7 +205,7 @@ export class Builder {
     top: number,
     height: number,
     color: string,
-    sides = this.fine ? 26 : 14
+    sides = this.fine ? 26 : this.mobile && Math.max(bottom, top) < SMALL ? 10 : 14
   ) {
     const key = `taper|${bottom.toFixed(3)}|${top.toFixed(3)}|${height.toFixed(3)}|${sides}`;
     return this.place(parent, this.shape(key, () => tube(top, bottom, height, sides)), x, y, z, color);
@@ -272,6 +281,8 @@ export class Builder {
     this.unitBox.dispose();
     this.unitSphere.dispose();
     this.unitCylinder.dispose();
+    this.smallSphere.dispose();
+    this.smallCylinder.dispose();
     this.tinySphere.dispose();
     this.tinyCylinder.dispose();
     this.unitCone.dispose();

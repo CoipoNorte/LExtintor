@@ -785,7 +785,7 @@ export class GameEngine {
    * quien juega siguen el camino de siempre, para poder transparentarse.
    */
   plantStamps(solid: THREE.Mesh[]) {
-    const TILE = 26, beds = new Map<string, THREE.Mesh[]>(), rest: THREE.Mesh[] = [], box = new THREE.Box3();
+    const TILE = 26, FEW = 1100, beds = new Map<string, THREE.Mesh[]>(), rest: THREE.Mesh[] = [], box = new THREE.Box3();
     for (const mesh of solid) {
       const { stamp, paint } = mesh.userData;
       if (stamp && paint === undefined) {
@@ -795,7 +795,9 @@ export class GameEngine {
       }
       rest.push(mesh);
     }
-    if (!beds.size) return;
+    // Un puñado de matas no compensa una orden de dibujo propia: se funde con su parcela.
+    for (const [key, bed] of beds) if (bed.length * bed[0].geometry.attributes.position.count < FEW) { rest.push(...bed); beds.delete(key); }
+    if (!beds.size) { solid.length = 0; for (const mesh of rest) solid.push(mesh); return; }
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     material.defines = { ROOTED: "" };
     this.levelDisposables.push(material);
