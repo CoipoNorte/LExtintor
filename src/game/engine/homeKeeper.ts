@@ -8,13 +8,13 @@ import { DecorGrid, magnet } from "../rules/homeDecorator";
 import { Flight } from "../render/flight";
 import { HOME_PLANS, turned } from "../world/homeLevel";
 import { HomeHouse, PIECE_COUNT, popAt } from "../furniture/homeHouse";
-import { TOKENS, amount, tokensOf } from "../rules/tokens";
+import { TOKENS, tokensOf } from "../rules/tokens";
 import { audio } from "../audio/audio";
 import { buildFurniture } from "../furniture/furniture";
 import { buzz } from "../input/pad";
 import { coinsText } from "../actors/wardrobe";
 import { estateById, estateOf, estates } from "../rules/estate";
-import { rand } from "./constants";
+import { COIN_HOW, rand } from "./constants";
 import type { GameNpc, PromptOption, ScenarioDialogueOption } from "./types";
 import { System } from "./system";
 
@@ -32,11 +32,12 @@ export class HomeKeeper extends System {
     if (!this.g.scenarioId) return [];
     const mine = tokensOf(name).map((t) => t.id);
     const list: ScenarioDialogueOption[] = name === "Anya" && home.stage !== "home" ? [{ id: "cabin:ask", label: home.stage === "call" ? "¿Querías verme?" : home.stage === "repair" ? "La cabaña: ¿qué falta?" : "La cabaña abandonada" }] : [];
-    if (home.stage === "repair") for (const part of home.missing) if (mine.includes(part.token)) list.push({ id: `cabin:buy:${part.id}`, label: `${part.label} · ${amount(part.token, part.price)}` });
+    if (home.stage === "repair") for (const part of home.missing) if (mine.includes(part.token)) list.push({ id: `cabin:buy:${part.id}`, label: `${part.label} · ${coinsText(part.price)}` });
+    const known = this.g.shops.trusted(name);
     const estate = estateOf(name);
     if (estate && !estates.owns(estate)) list.push({ id: `cabin:estate:${estate.id}`, label: estates.ready(estate) ? `${estate.name}: ¡listo!` : estate.name });
-    if (soldBy(DECOR, mine, name).length) list.push({ id: "deco:shop", label: "Muebles para tu casa" });
-    if (soldBy(PAPERS, mine, name).length) list.push({ id: "deco:papers", label: "Papel mural" });
+    if (soldBy(DECOR, known, name).length) list.push({ id: "deco:shop", label: "Muebles para tu casa" });
+    if (soldBy(PAPERS, known, name).length) list.push({ id: "deco:papers", label: "Papel mural" });
     if (name === "Dedal") list.push({ id: "wear:racks", label: "Ver la ropa" });
     if (name === "Pitón") list.push({ id: "wear:bottles", label: "Diseños de extintor" });
     return list;
@@ -87,8 +88,8 @@ export class HomeKeeper extends System {
     const has = step.kind === "tokens" ? this.g.purse.of(step.token!) : step.kind === "coins" ? this.g.coins.left : estates.count(estate);
     const purse = step.kind === "tokens" || step.kind === "coins";
     if (has < step.goal) { say(`${step.ask} ${purse ? "Llevas" : "Van"} ${has} de ${step.goal}.`); return; }
-    if (purse && !pay) { say(step.ask, [{ id: `cabin:deal:${estate.id}`, label: `Entregar ${step.kind === "tokens" ? amount(step.token!, step.goal) : coinsText(step.goal)}` }, { id: "close", label: "Todavía no" }]); return; }
-    if (step.kind === "tokens" && !this.g.purse.spend(step.token!, step.goal) || step.kind === "coins" && !this.g.coins.spend(step.goal)) return;
+    if (purse && !pay) { say(step.ask, [{ id: `cabin:deal:${estate.id}`, label: step.kind === "tokens" ? "Ya me conocen por aquí" : `Entregar ${coinsText(step.goal)}` }, { id: "close", label: "Todavía no" }]); return; }
+    if (step.kind === "coins" && !this.g.coins.spend(step.goal)) return;
     const last = estates.advance(estate);
     audio.sfx(last ? "rescue" : "clear");
     this.g.cheer = Math.max(this.g.cheer, last ? 2 : 1);
@@ -109,18 +110,18 @@ export class HomeKeeper extends System {
         home.asked = true;
         home.store();
         audio.sfx("rescue");
-        say("Te he visto apagar, plantar y ayudar. El bosque también. Quiero que la cabaña vieja sea tuya, pero hay que repararla. He repartido la lista entre los vecinos: cada uno te venderá una pieza por sus emblemas. Cuando las tengas todas, ve a la puerta.");
+        say("Te he visto apagar, plantar y ayudar. El bosque también. Quiero que la cabaña vieja sea tuya, pero hay que repararla. He repartido la lista entre los vecinos: cada uno te venderá una pieza. Cuando las tengas todas, ve a la puerta.");
         return;
       }
       say(home.missing.length ? `Faltan ${home.missing.length}: ${home.missing.map((p) => `${p.need} (${TOKENS[p.token].from})`).join(", ")}.` : "¡Lo tienes todo! Ve a la cabaña, que yo miro desde la ventana.");
     } else if (action === "part") {
       const part = PARTS.find((p) => p.id === arg);
-      if (part) this.askHome("Cabaña abandonada", `${part.label}: cuesta ${amount(part.token, part.price)} (llevas ${this.g.purse.of(part.token)}). Pregunta por ${TOKENS[part.token].holders.slice(0, 2).join(" o ")}. Se ganan así: ${TOKENS[part.token].how}`, [{ id: "cabin:back", label: "Ver la lista" }, { id: "close", label: "Voy a por ello" }]);
+      if (part) this.askHome("Cabaña abandonada", `${part.label}: cuesta ${coinsText(part.price)} y llevas ${coinsText(this.g.coins.left)}. Pregunta por ${TOKENS[part.token].holders.slice(0, 2).join(" o ")}.`, [{ id: "cabin:back", label: "Ver la lista" }, { id: "close", label: "Voy a por ello" }]);
     } else if (action === "back") this.openShack();
     else if (action === "buy" && npc) {
       const part = home.missing.find((p) => p.id === arg);
       if (!part) return;
-      if (!this.g.purse.spend(part.token, part.price)) { say(`Te faltan ${amount(part.token, part.price - this.g.purse.of(part.token))}. ${TOKENS[part.token].how}`); return; }
+      if (!this.g.coins.spend(part.price)) { say(`Te faltan ${coinsText(part.price - this.g.coins.left)}. ${COIN_HOW}`); return; }
       home.parts.add(part.id);
       home.store();
       audio.sfx("clear", 0.5);

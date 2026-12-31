@@ -151,7 +151,7 @@ export class DebugTools extends System {
     Object.assign(g.player, { x, z }); g.camera3d.updateCamera(0, true);
   }
   debugNight() { this.g.day.sleep(); this.g.light.followClock(true); }
-  /** Debug: emblemas de todas las clases, para probar las tiendas. */
+  /** Debug: confianza con todos, para probar las tiendas. */
   debugTokens(count: number) { for (const id of TOKEN_IDS) this.g.purse.earn(id, count); this.g.coins.add(count * 5); this.g.report.emitHud(); }
 
   debugStartWave(size: number) {

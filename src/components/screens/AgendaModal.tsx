@@ -61,7 +61,7 @@ function Month() {
 const Row = ({ row }: { row: ZoneRow }) => (
   <li>
     {row.token && <TokenIcon id={row.token} className="h-8 w-8" />}
-    <div><b>{row.label}<span>{row.token ? row.have : `${row.have} de ${row.need}`}</span></b><Meter have={row.have} need={row.need} /><small>{row.note}</small></div>
+    <div><b>{row.label}<span>{row.need > row.have || !row.token ? `${row.have} de ${row.need}` : row.have}</span></b><Meter have={row.have} need={row.need} /><small>{row.note}</small></div>
   </li>
 );
 

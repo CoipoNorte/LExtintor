@@ -28,21 +28,23 @@ export const REP_GOAL = 500;
 
 export interface Part { id: string; token: TokenId; price: number; label: string; need: string; note: string }
 export const PARTS: readonly Part[] = [
-  { id: "vigas", token: "araucaria", price: 3, label: "Vigas de lenga", need: "vigas", note: "Secas dos inviernos. Aguantan nieve, viento y visitas." },
-  { id: "tejas", token: "manzana", price: 3, label: "Tejuelas para el techo", need: "tejuelas", note: "De la poda del huerto. Aquí no se tira nada." },
-  { id: "vidrios", token: "uva", price: 3, label: "Vidrios de ventana", need: "vidrios", note: "Fueron botellas. Con sol verás la casa un poco más alegre." },
-  { id: "puerta", token: "zanahoria", price: 3, label: "Puerta con bisagras", need: "una puerta", note: "Era del granero. No chirría: saluda." },
-  { id: "barniz", token: "caracol", price: 3, label: "Barniz de cera", need: "barniz", note: "Se pone despacito. Como todo lo bueno." },
-  { id: "chimenea", token: "olla", price: 3, label: "Cañón de chimenea", need: "una chimenea", note: "Tira de maravilla. Límpialo cada otoño y no habrá sustos." },
-  { id: "telas", token: "volantin", price: 3, label: "Telas para cortinas", need: "telas", note: "¡Sobraron de los volantines! Si hay viento, agarra la casa." },
-  { id: "flores", token: "rosa", price: 3, label: "Jardineras con flores", need: "jardineras", note: "Riégalas y cuéntales cosas. Lo segundo es importante." },
-  { id: "alarma", token: "mariquita", price: 3, label: "Detector de humo y extintor", need: "un detector de humo", note: "Lo primero de una casa. Antes que el sofá, incluso." },
+  { id: "vigas", token: "araucaria", price: 15, label: "Vigas de lenga", need: "vigas", note: "Secas dos inviernos. Aguantan nieve, viento y visitas." },
+  { id: "tejas", token: "manzana", price: 15, label: "Tejuelas para el techo", need: "tejuelas", note: "De la poda del huerto. Aquí no se tira nada." },
+  { id: "vidrios", token: "uva", price: 15, label: "Vidrios de ventana", need: "vidrios", note: "Fueron botellas. Con sol verás la casa un poco más alegre." },
+  { id: "puerta", token: "zanahoria", price: 15, label: "Puerta con bisagras", need: "una puerta", note: "Era del granero. No chirría: saluda." },
+  { id: "barniz", token: "caracol", price: 15, label: "Barniz de cera", need: "barniz", note: "Se pone despacito. Como todo lo bueno." },
+  { id: "chimenea", token: "olla", price: 15, label: "Cañón de chimenea", need: "una chimenea", note: "Tira de maravilla. Límpialo cada otoño y no habrá sustos." },
+  { id: "telas", token: "volantin", price: 15, label: "Telas para cortinas", need: "telas", note: "¡Sobraron de los volantines! Si hay viento, agarra la casa." },
+  { id: "flores", token: "rosa", price: 15, label: "Jardineras con flores", need: "jardineras", note: "Riégalas y cuéntales cosas. Lo segundo es importante." },
+  { id: "alarma", token: "mariquita", price: 15, label: "Detector de humo y extintor", need: "un detector de humo", note: "Lo primero de una casa. Antes que el sofá, incluso." },
 ];
 
 export type Room = "cocina" | "baño" | "living" | "dormitorio" | "bodega" | "todo";
-/** Se paga con el emblema de quien lo hace o, si no hay `token`, con monedas a `seller`. */
+/** Todo se paga con monedas. `token`: solo lo enseña ese vecino, a quien tiene su emblema. */
 export interface Decor { id: string; kind: FurnitureKind; label: string; token?: TokenId; seller?: string; price: number; w: number; d: number; h: number; variant?: number }
-const decor = (id: string, kind: FurnitureKind, label: string, token: TokenId, price: number, [w, d, h]: [number, number, number], variant = 0): Decor => ({ id, kind, label, token, price, w, d, h, variant });
+/** Los precios del oficio se escriben del 1 al 8; cada punto son cinco monedas. */
+const CRAFT = 5;
+const decor = (id: string, kind: FurnitureKind, label: string, token: TokenId, price: number, [w, d, h]: [number, number, number], variant = 0): Decor => ({ id, kind, label, token, price: price * CRAFT, w, d, h, variant });
 const goods = (seller: string, id: string, kind: FurnitureKind, label: string, price: number, [w, d, h]: [number, number, number], variant = 0): Decor => ({ id, kind, label, seller, price, w, d, h, variant });
 /** Todo lo que se puede comprar, por vecino. Lo interactivo funciona igual que en el resto del juego. */
 export const DECOR: readonly Decor[] = [
@@ -151,7 +153,7 @@ export const findDecor = (id: string) => DECOR.find((d) => d.id === id);
 /** Papel mural: tonos lisos y un dibujo sencillo, siempre plano. Se pone por planta. */
 export type PaperMotif = "liso" | "rayas" | "lunares" | "zocalo" | "ondas" | "hojas";
 export interface Paper { id: string; label: string; token?: TokenId; seller?: string; price: number; wall: string; trim: string; motif: PaperMotif; ink: string }
-const paper = (id: string, label: string, by: TokenId | null, price: number, wall: string, trim: string, motif: PaperMotif, ink: string): Paper => ({ id, label, price, wall, trim, motif, ink, ...(by ? { token: by } : { seller: "Dedal" }) });
+const paper = (id: string, label: string, by: TokenId | null, price: number, wall: string, trim: string, motif: PaperMotif, ink: string): Paper => ({ id, label, price: by ? price * CRAFT : price, wall, trim, motif, ink, ...(by ? { token: by } : { seller: "Dedal" }) });
 export const PAPERS: readonly Paper[] = [
   paper("crema", "Crema lisa", null, 10, "#f2e4c8", "#c99a66", "liso", "#f2e4c8"), paper("cielo", "Celeste liso", null, 10, "#bfdcea", "#6f9ab5", "liso", "#bfdcea"), paper("menta", "Menta a rayas", null, 18, "#cfe6d0", "#6f9c7a", "rayas", "#b4d6b8"),
   paper("rosas", "Pétalos rosas", "rosa", 3, "#f7d9e0", "#d98aa4", "lunares", "#ee8fb0"), paper("cafe-leche", "Café con leche", "grano", 3, "#e6cfae", "#8a5f42", "zocalo", "#a87a54"), paper("soda", "Soda roja", "quesito", 3, "#fbeedc", "#d9483b", "rayas", "#ef8a78"),
@@ -162,7 +164,7 @@ export const PAPERS: readonly Paper[] = [
   paper("bazar", "Bazar de especias", "aji", 3, "#f0b45a", "#a8402a", "ondas", "#e0953a"), paper("marea", "Papel de mar", "perla", 4, "#d8f0f2", "#2f8fb0", "ondas", "#4fb0c9"), paper("partitura", "Partitura", "corchea", 3, "#fbf3e2", "#7a4ac0", "rayas", "#e0d2f0"), paper("laboratorio", "Laboratorio", "probeta", 4, "#d4f0e8", "#6a55b8", "lunares", "#2fa58a"), paper("patagua", "Bosque de Anya", "araucaria", 3, "#a9c79a", "#4f7a4a", "hojas", "#7fa86f"),
 ];
 export const findPaper = (id: string | undefined) => PAPERS.find((p) => p.id === id);
-/** Lo que vende cada quien para la casa: con su emblema o con monedas. */
+/** Lo que vende cada quien para la casa. `mine`: vecinos de quien ya se tiene el emblema. */
 export const soldBy = <T extends { token?: TokenId; seller?: string; price: number }>(list: readonly T[], mine: readonly TokenId[], name: string) => list.filter((d) => d.token ? mine.includes(d.token) : d.seller === name && d.price > 0);
 
 export const WINDOW_STYLES = ["Clásica", "Cortinas rojas", "Cortinas verdes", "Redonda", "Con flores", "Postigos cerrados"] as const;

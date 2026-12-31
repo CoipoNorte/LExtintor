@@ -6,7 +6,7 @@ import { CareBook, CareLife } from "../sites/care";
 import { Delivery } from "../sites/delivery";
 import { ErrandBook } from "../sites/errands";
 import { HEALED_LINES, Patients, SPILL_ARRIVAL, SPILL_CARE, SPILL_CARE_KEY, SPILL_NEWS, SPILL_OVER, SpillClock, stainOf } from "../sites/spill";
-import { MEDALS, amount } from "../rules/tokens";
+import { MEDALS } from "../rules/tokens";
 import { WIND_QUIZ, WIND_STOPS, WindBook } from "../sites/windFarm";
 import { WaterPlay, openWater } from "../rules/waterPlay";
 import { audio } from "../audio/audio";
@@ -45,11 +45,11 @@ export class ZoneCare extends System {
       toast: (text, tone) => this.g.callbacks.onToast(text, tone),
       play: (id) => this.g.games.playArcade(id),
       lap: (medal, seconds, mode) => {
-        const token = ({ playa: "perla", represa: "gota", reserva: "pinon", basural: "lata" } as Partial<Record<ScenarioId, TokenId>>)[this.g.scenarioId!], coins = medal * 3;
-        if (token) this.g.purse.earn(token, medal);
+        const token = ({ playa: "perla", represa: "gota", reserva: "pinon", basural: "lata" } as Partial<Record<ScenarioId, TokenId>>)[this.g.scenarioId!], coins = medal * 3 + this.g.purse.bonus(token ?? null);
+        if (token) this.g.shops.award(token, this.g.purse.earn(token, medal));
         this.g.coins.add(coins); this.g.scenarioPoints += medal * 5; this.g.saves.saveScenarioProgress();
         this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 14 + medal * 10); this.g.cheer = Math.max(this.g.cheer, 1);
-        this.g.callbacks.onToast(`${MEDALS[medal]} · Vuelta ${mode === "kayak" ? "en kayak" : "a nado"} en ${seconds.toLocaleString("es")} s · ${token ? `+${amount(token, medal)} · ` : ""}+${coinsText(coins)}`, "good");
+        this.g.callbacks.onToast(`${MEDALS[medal]} · Vuelta ${mode === "kayak" ? "en kayak" : "a nado"} en ${seconds.toLocaleString("es")} s · ${token ? `${this.g.shops.trustNote(token, medal)} · ` : ""}+${coinsText(coins)}`, "good");
       },
       litter: (left) => {
         const coins = left ? 1 : 6;

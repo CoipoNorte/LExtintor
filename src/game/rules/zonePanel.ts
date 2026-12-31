@@ -1,11 +1,11 @@
 import { trustRow } from "./zoneLevel";
 import { ZONE_TOKENS } from "./agenda";
 import { ESTATES, estates } from "./estate";
-import { DECOR, home, PARTS, REP_GOAL } from "./home";
+import { home, PARTS, REP_GOAL } from "./home";
 import type { ScenarioId } from "../world/scenarios";
 import { CareBook } from "../sites/care";
 import { siteOf } from "../sites";
-import { amount, Purse, TOKENS, type TokenId } from "./tokens";
+import { Purse, RANKS, TOKENS, type TokenId } from "./tokens";
 
 /** Lo que hay y lo que falta en una zona, en pocas filas. */
 export interface ZoneRow { id: string; label: string; have: number; need: number; note: string; token?: TokenId }
@@ -29,10 +29,8 @@ export function zoneRows(zone: ScenarioId, purse = Purse.load(), book = CareBook
     goals.push({ id: e.id, label: e.name, have: start ? estates.known(e) : estates.index(e), need: start ? e.deeds : e.steps.length, note: estates.owns(e) ? `Es tu casa, en ${e.where}.` : step ? `${step.text}${estates.ready(e) ? `: hecho. Avisa a ${e.boss}` : ""}.` : estates.known(e) >= e.deeds ? `Habla con ${e.boss}.` : `Ayuda en la zona para que ${e.boss} confíe en ti.` });
   }
   const tokens = (ZONE_TOKENS[zone] ?? []).map((token): ZoneRow => {
-    const have = purse.of(token);
-    // Lo próximo que se puede llevar de esa tienda y que aún no se tiene.
-    const wish = DECOR.filter((d) => d.token === token && !home.owned.has(d.id)).sort((a, b) => a.price - b.price)[0];
-    return { id: token, token, label: TOKENS[token].many.replace(/^./, (c) => c.toUpperCase()), have, need: wish?.price ?? 0, note: !wish ? TOKENS[token].from : have >= wish.price ? `Te alcanza para: ${wish.label.toLowerCase()}.` : `Faltan ${amount(token, wish.price - have)} para: ${wish.label.toLowerCase()}.` };
+    const have = purse.of(token), next = RANKS[purse.rank(token)], { from, how } = TOKENS[token];
+    return { id: token, token, label: from.replace(/^(el|la) /, "").replace(/^./, (c) => c.toUpperCase()), have, need: next?.at ?? have, note: !next ? "Sus dos emblemas son tuyos." : `${next.name}: ${next.opens.replace(/^./, (c) => c.toLowerCase())} ${how}` };
   });
   return { goals, tokens };
 }

@@ -132,12 +132,8 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
       level.furniture.push({ id: `rain-${i}-${k}`, kind: flower ? "flower" : "undergrowth", x: r.x + Math.cos(a) * d, z: r.z + Math.sin(a) * d, w: flower ? 0.6 : 0.8, d: flower ? 0.6 : 0.8, h: flower ? 0.34 : 0.42, rot: a, room: 0, burnable: false, variant: flower ? 10 + (i + k) % 4 : 11 });
     } });
   }
-  /** Paso hacia el camino desde un punto. */
-  const toPath = (x: number, z: number, step: number) => {
-    let best = { x, z, d: Infinity };
-    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, p = { x: x + Math.cos(a) * step, z: z + Math.sin(a) * step }, d = g.path(p.x, p.z); if (d < best.d) best = { ...p, d }; }
-    return best;
-  };
+  /** Pasos alrededor de un punto, primero los que van hacia el camino. */
+  const around = (x: number, z: number, step: number) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, p = { x: x + Math.cos(a) * step, z: z + Math.sin(a) * step }; return { ...p, d: g.path(p.x, p.z) }; }).sort((p, q) => p.d - q.d);
   // El jardín de lluvia tiene pocos sitios donde ir: elige primero.
   for (const id of [...home.signs].sort((p, q) => Number(q === "lluvia") - Number(p === "lluvia"))) {
     const kind = floraKind(id);
@@ -146,15 +142,17 @@ export function plantNatives(level: LevelDef, zone: string, g: FloraGround) {
     const own = (f: FurnitureDef | null) => !f || f.variant === kind.variant || id === "araucaria" ? 0 : 1;
     const from = rng() * 6.28, turn = (p: { x: number; z: number }) => (Math.atan2(p.z, p.x) + from + 12.57) % 6.28;
     let best: { sign: FloraSign; f: FurnitureDef | null; score: number } | null = null;
-    for (const { f, x, z } of pool) {
+    // Un mapa muy lleno no se queda sin letrero: si no hay sitio holgado, se busca uno más justo.
+    for (const [apart, clear, reach, tries] of [[16, 2, 4.4, 1], [9, 1.3, 8, 16]]) if (!best) for (const { f, x, z } of pool) {
       const far = g.path(x, z);
       const street = !!f?.id.startsWith("street-");
-      if (!street && far > (id === "araucaria" ? 7 : 4.4) || Math.abs(x) > half || z < z0 || z > z0 + level.depth - 8) continue;
+      if (!street && far > (id === "araucaria" ? 7 : reach) || Math.abs(x) > half || z < z0 || z > z0 + level.depth - 8) continue;
       // Cuánto conviene se sabe antes de buscar el paso, que es lo caro.
       const score = own(f) * 100 + (street ? 0 : far * 0.6) + turn({ x, z });
       if (best && score >= best.score) continue;
-      const at = street ? { x: x + 0.95, z: z + 0.3, d: 1 } : toPath(x, z, id === "araucaria" ? 1.9 : id === "lluvia" ? 1.45 : 0.95);
-      if (at.d < 0.55 || near(g.busy, at.x, at.z, 2) || near(signs, at.x, at.z, 16) || g.water(at.x, at.z) < 0.5 || !g.free(at.x, at.z, 0.12)) continue;
+      const at = (street ? [{ x: x + 0.95, z: z + 0.3, d: 1 }] : around(x, z, id === "araucaria" ? 1.9 : id === "lluvia" ? 1.45 : 0.95).slice(0, tries))
+        .find((p) => p.d >= 0.55 && !near(g.busy, p.x, p.z, clear) && !near(signs, p.x, p.z, apart) && g.water(p.x, p.z) >= 0.5 && g.free(p.x, p.z, 0.12));
+      if (!at) continue;
       best = { sign: { id, x: at.x, z: at.z }, f, score };
     }
     if (!best) continue;

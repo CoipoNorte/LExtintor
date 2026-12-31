@@ -11,7 +11,7 @@ import { FriendBook, FRIENDS, TALKS } from "@/game/rules/friends";
 import { STATUES } from "@/game/furniture/haloStatues";
 import { BAG_ROOM } from "@/game/rules/larder";
 import { KIT, PIECES } from "@/game/rules/picnicKit";
-import { amount, findOffer, GOALS, medal, MEDALS, Purse, TOKEN_IDS, TOKENS } from "@/game/rules/tokens";
+import { findOffer, GOALS, medal, MEDALS, Purse, RANKS, TOKEN_IDS, TOKENS, trustText } from "@/game/rules/tokens";
 import { loadTrail } from "@/game/save/trailSave";
 import { GUIDES, learnt, type GuideId } from "@/game/sites/lessons";
 import { bagItems } from "../hud/GameHud";
@@ -89,7 +89,6 @@ function PicnicPocket({ engine, onDone }: { engine: GameEngine | null; onDone: (
 /** Mochila de los mapas especiales: bolsillo, emblemas, colecciones y marcas. */
 export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum, onPet }: { hud: HudState; engine: GameEngine | null; onClose: () => void; onPet: () => void; onCamera: () => void; onAlbum: () => void }) {
   const [tab, setTab] = useState<Pocket>("bag");
-  const [all, setAll] = useState(false);
   // Con la mochila abierta la partida no cambia nada de esto: se lee una vez.
   const saved = useMemo(() => ({ purse: Purse.load(), coins: CoinBag.load().left, trail: loadTrail(), field: loadField(), catches: loadCatches(), guides: [...learnt()] as GuideId[], friends: new FriendBook() }), []);
   const { purse, trail, field, catches } = saved;
@@ -98,7 +97,7 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum,
   const perks = [...purse.owned].map((id) => findOffer(id)).filter((offer) => !!offer);
   const room = purse.has("olla") ? BAG_ROOM + 2 : BAG_ROOM;
   const { scenario } = hud;
-  const mine = TOKEN_IDS.filter((id) => (held.get(id) ?? 0) > 0), rest = TOKEN_IDS.filter((id) => !(held.get(id) ?? 0));
+  const mine = TOKEN_IDS.filter((id) => (held.get(id) ?? 0) > 0);
   const marks = Object.keys(GOALS).map((id) => { const best = trail.best[id]; return { id, name: ARCADE_NAMES[id as ArcadeId], won: best === undefined ? 0 : medal(id, best), played: best !== undefined }; })
     .sort((a, b) => b.won - a.won || Number(b.played) - Number(a.played));
   return (
@@ -136,16 +135,16 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum,
       {tab === "tokens" && (
         <div className="space-y-3">
           <ul className="bag-grid" aria-label="Emblemas">
-            {[...mine, ...(all || !mine.length ? rest : [])].map((id) => { const count = held.get(id) ?? 0; const { from, how } = TOKENS[id]; return (
-              <li key={id} className={cn("bag-card is-token", !count && "is-empty")}><TokenIcon id={id} className="h-12 w-12" /><b>{amount(id, count)}</b><small><strong>{from}</strong>{how}</small></li>
+            {mine.map((id) => { const count = held.get(id) ?? 0; const { one, from, how } = TOKENS[id], rank = purse.rank(id); return (
+              <li key={id} className={cn("bag-card is-token", !rank && "is-empty")}><TokenIcon id={id} className="h-12 w-12" /><b>{rank ? RANKS[rank - 1].name : `Emblema de ${one}`}</b><small><strong>{from} · {trustText(count)}</strong>{how}</small></li>
             ); })}
           </ul>
-          {mine.length > 0 && rest.length > 0 && <MenuAction variant="ghost" title={all ? "Ver solo los que tengo" : `Ver los ${rest.length} que faltan`} onClick={() => setAll(!all)} />}
-          <p className="set-note px-1">Se canjean hablando con quien los da. Las monedas sirven en las tiendas que no piden emblemas y en el casino.</p>
-          <MenuSection title="Canjeado">
+          {!mine.length && <p className="set-note px-1">Todavía ninguno. Echa una mano a los vecinos: cuando alguien confíe en ti, aparecerá aquí.</p>}
+          <p className="set-note px-1">Un vecino te da su emblema cuando confía en ti, y con él te abre su tienda o te enseña su oficio. No se gasta. Todo se paga con monedas.</p>
+          <MenuSection title="Aprendido">
             {perks.length > 0
-              ? <ul className="bag-list">{perks.map(({ id, token, label, kind }) => <li key={id}><TokenIcon id={token} className="h-6 w-6" />{label}{kind === "pin" && purse.pin === token ? " (puesta)" : ""}</li>)}</ul>
-              : <p className="set-note px-1">Todavía nada. Hay insignias y ventajas que se quedan contigo.</p>}
+              ? <ul className="bag-list">{perks.map(({ id, token, label }) => <li key={id}><TokenIcon id={token} className="h-6 w-6" />{label}</li>)}</ul>
+              : <p className="set-note px-1">Todavía nada. El segundo emblema de cada vecino enseña algo que se queda contigo.</p>}
           </MenuSection>
         </div>
       )}

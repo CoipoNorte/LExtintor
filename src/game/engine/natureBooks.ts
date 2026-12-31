@@ -56,7 +56,7 @@ export class NatureBooks extends System {
     const { relic, save } = this.g.quests;
     const npc = this.g.npcs.find((n) => n.id === "flora");
     if (!npc || !relic) return;
-    if (this.paidRelic !== relic) { this.paidRelic = relic; this.g.shops.pay("cobre", 2 + (this.g.purse.has("cobre") ? 1 : 0)); }
+    if (this.paidRelic !== relic) { this.paidRelic = relic; this.g.shops.pay("cobre", 2); }
     const tier = tierJustDone(save);
     const more = [{ id: "relic-more", label: "Buscar más" }, { id: "flora-stop", label: "Recuperar el extintor" }];
     if (tier) {

@@ -87,7 +87,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
       ...(["control", "heat"] as const).map((id): Knob => ({ id, label: CRAFTS[id].label, top: CRAFT_TOP, at: () => skills.craft(id), set: (n) => skills.rig(id, n) })),
       ...BOTTLES.map((id): Knob => ({ id: `ext-${id}`, label: `Extintor ${id}`, top: BOTTLE_TOP, at: () => skills.level(id), set: (n) => skills.rig(id, n) })),
     ] },
-    { id: "bolsa", title: "Monedas, emblemas y trajes", knobs: [
+    { id: "bolsa", title: "Monedas, confianza y trajes", knobs: [
       { id: "monedas", label: "Monedas", top: 9999, step: 50, at: () => g.coins.left, set: (n) => { const more = n - g.coins.left; if (more > 0) g.coins.add(more); else g.coins.spend(-more); }, show: String },
       { id: "trajes", label: "Trajes", top: SUITS.length, at: () => SUITS.filter((s) => wardrobe.owned.has(s.id)).length, set: (n) => {
         const have = SUITS.filter((s) => wardrobe.owned.has(s.id)).map((s) => s.id);
@@ -95,7 +95,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
         for (const s of SUITS.filter((s) => !have.includes(s.id)).slice(0, Math.max(0, n - have.length))) wardrobe.gain(s.id);
         g.redress();
       } },
-      ...TOKEN_IDS.map((id): Knob => ({ id: `emblema-${id}`, label: TOKENS[id].many.replace(/^./, (c) => c.toUpperCase()), top: 999, step: 5, at: () => purse.of(id), set: (n) => purse.rig(id, n), show: String })),
+      ...TOKEN_IDS.map((id): Knob => ({ id: `emblema-${id}`, label: `Confianza: ${TOKENS[id].from}`, top: 999, step: 5, at: () => purse.of(id), set: (n) => purse.rig(id, n), show: String })),
     ] },
     { id: "amistad", title: "Amistades", knobs: FRIENDS.map((f): Knob => ({ id: f.name, label: f.name, top: TALKS, at: () => friends.of(f.name), set: (n) => friends.rig(f.name, n), show: (n) => n >= TALKS ? "Recuerdo dado" : `${n} de ${TALKS} charlas` })) },
     { id: "medallas", title: "Medallas", knobs: [

@@ -123,7 +123,7 @@ export default function DebugMenu({ engine, hud, xUnlocked, onClose, onToast, on
           </select>
           <div className="debug-row mt-2">
             <button type="button" className="pill" disabled={allUnlocked} onClick={() => { onUnlockAll(); setMessage({ ok: true, message: "Trajes, personajes y Tipo X desbloqueados." }); }}>{allUnlocked ? "Todo desbloqueado" : "Desbloquear todo"}</button>
-            <button type="button" className="pill" onClick={() => { debug.debugTokens(20); setMessage({ ok: true, message: "+20 emblemas de cada clase." }); }}>+20 emblemas</button>
+            <button type="button" className="pill" onClick={() => { debug.debugTokens(20); setMessage({ ok: true, message: "+20 de confianza con todos." }); }}>+20 de confianza</button>
             <button type="button" className="pill" disabled={!debug.disguise} onClick={() => { debug.debugWear(null); setMessage({ ok: true, message: "De vuelta a tu aspecto." }); }}>Quitar disfraz</button>
             <button type="button" className="pill" onClick={() => { debug.debugClearBrought(); setMessage({ ok: true, message: "Modelos traídos, fuera." }); }}>Quitar lo traído</button>
           </div>

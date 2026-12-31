@@ -6,7 +6,7 @@ import { gust, KITE, nextDrift } from "../src/game/arcade/kite";
 import { BrickGame, FlameGame, SnakeGame } from "../src/game/arcade/retroGames";
 import { judge, launch, SKIP } from "../src/game/arcade/skip";
 import { land, STACK } from "../src/game/arcade/stack";
-import { findOffer, GOALS, medal, offersOf, PRICE, Purse, TOKEN_IDS, TOKENS, tokensOf } from "../src/game/rules/tokens";
+import { findOffer, GOALS, medal, offersOf, PRICE, Purse, RANKS, TOKEN_IDS, TOKENS, tokensOf } from "../src/game/rules/tokens";
 
 const still = { x: 0, y: 0, fire: false };
 
@@ -15,10 +15,10 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } });
 });
 
-test("cada emblema tiene quien lo cambie y tres cosas que ofrecer", () => {
+test("cada emblema tiene quien lo dé y dos cosas que abrir, en monedas", () => {
   for (const id of TOKEN_IDS) {
     assert.ok(TOKENS[id].holders.length, id);
-    assert.deepEqual(offersOf(id).map((o) => o.price), [PRICE.treat, PRICE.pin, PRICE.perk]);
+    assert.deepEqual(offersOf(id).map((o) => o.price), [PRICE.treat, PRICE.perk]);
     for (const offer of offersOf(id)) assert.equal(findOffer(offer.id)?.token, id);
   }
   assert.deepEqual(tokensOf("Flora").map((t) => t.id), ["rosa", "cobre"]);
@@ -32,18 +32,38 @@ test("las marcas suben de bronce a oro, también cuando gana el menor", () => {
   assert.equal(medal("no-existe", 99), 0);
 });
 
-test("la bolsa paga, cobra, no vende dos veces y se guarda", () => {
+test("la confianza solo sube y cada emblema abre lo suyo", () => {
   const purse = Purse.load();
-  assert.deepEqual(purse.award("skip", 26), { medal: 3, token: "manzana", count: 3 });
-  const [treat, pin, perk] = offersOf("manzana");
-  assert.equal(purse.buy(pin), false);
-  purse.earn("manzana", 40);
-  assert.ok(purse.buy(treat) && purse.buy(treat), "lo pequeño se repite");
-  assert.ok(purse.buy(pin) && purse.buy(perk));
-  assert.equal(purse.buy(perk), false);
-  assert.equal(purse.of("manzana"), 43 - 3 - 3 - 8 - 18);
+  const [treat, perk] = offersOf("manzana");
+  assert.deepEqual([purse.shows(treat), purse.shows(perk)], [false, false]);
+  assert.deepEqual(purse.award("skip", 16), { medal: 2, token: "manzana", count: 2, coins: 6, rank: 0 });
+  assert.equal(purse.award("skip", 8).rank, 1, "la tercera da el primer emblema");
+  assert.deepEqual([purse.shows(treat), purse.shows(perk)], [true, false]);
+  assert.equal(purse.earn("manzana", RANKS[1].at), 2);
+  assert.ok(purse.shows(perk));
+  purse.keep(treat); purse.keep(perk); purse.wear("manzana");
+  assert.equal(purse.of("manzana"), 15, "comprar no gasta confianza");
   const again = Purse.load();
-  assert.deepEqual([again.of("manzana"), again.pin, again.has("manzana")], [11, "manzana", true]);
+  assert.deepEqual([again.of("manzana"), again.pin, again.has("manzana"), again.owned.size], [15, "manzana", true, 1]);
+  again.wear("uva");
+  assert.equal(again.pin, null, "sin emblema no se lleva puesto");
+});
+
+test("lo aprendido paga en monedas, no en confianza", () => {
+  const purse = Purse.load();
+  purse.keep(offersOf("pesa")[1]);
+  assert.deepEqual([purse.award("gym", 75).coins, purse.of("pesa")], [12, 3]);
+  purse.keep(offersOf("uva")[1]);
+  assert.equal(purse.award("gym", 75).coins, 15);
+});
+
+test("un guardado de cuando se pagaba con emblemas no pierde nada", () => {
+  localStorage.setItem("raton-bombero:tokens:v1", JSON.stringify({ count: { uva: 1, manzana: 11 }, owned: ["manzana-pin", "manzana-perk", "olla-perk"], pin: "manzana" }));
+  const purse = Purse.load();
+  assert.deepEqual([purse.of("uva"), purse.of("manzana"), purse.of("olla"), purse.pin], [3, 37, 18, "manzana"]);
+  assert.deepEqual([...purse.owned], ["manzana-perk", "olla-perk"]);
+  purse.wear("olla");
+  assert.equal(Purse.load().of("manzana"), 37, "no se suma dos veces");
 });
 
 test("una bolsa dañada no rompe nada", () => {

@@ -53,7 +53,9 @@ it("cada árbol enseña en la copa la misma fruta que suelta", () => {
     const group = new THREE.Group();
     buildFurniture(new Builder(), group, f, level.seed);
     const colors = new Set<string>();
-    group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.color) colors.add(m.color.getHexString()); });
+    group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.color) colors.add(m.color.getHexString());
+      // La copa va en una sola pieza: sus colores están en los vértices.
+      const paint = (o as THREE.Mesh).geometry?.getAttribute("color"); if (paint) for (let i = 0; i < paint.count; i++) colors.add(new THREE.Color().fromBufferAttribute(paint as THREE.BufferAttribute, i).getHexString()); });
     const shown = FRUITS.map((fruit, i) => (colors.has(color(fruit.color)) ? i : -1)).filter((i) => i >= 0);
     const kind = treeFruit(f, level.seed);
     expect(shown, f.id).toEqual(kind === null ? [] : [kind]);

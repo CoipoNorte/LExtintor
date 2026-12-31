@@ -39,7 +39,7 @@ it("el progreso se guarda entero y un guardado dañado no rompe nada", () => {
 
 it("cada material y cada mueble lo vende alguien, y cabe en alguna planta", () => {
   for (const p of [...PARTS, ...DECOR, ...PAPERS]) if (p.token) expect(TOKENS[p.token].holders.length, p.id).toBeGreaterThan(0); else expect("seller" in p && p.seller, p.id).toBeTruthy();
-  // Cada emblema se canjea por algo para la casa.
+  // Cada emblema abre algo para la casa.
   for (const id of TOKEN_IDS) expect(DECOR.some((d) => d.token === id), id).toBe(true);
   expect(new Set(DECOR.map((d) => d.id)).size).toBe(DECOR.length);
   for (const d of DECOR) {

@@ -7,7 +7,7 @@ export type OptionKind = "join" | "bye" | "chat" | "help" | "shop" | "buy" | "pl
 /** De lo que más importa a la salida: siempre en el mismo orden. */
 const ORDER: readonly OptionKind[] = ["ok", "task", "fire", "use", "play", "enter", "rest", "shop", "buy", "train", "gear", "join", "chat", "help", "bye", "back", "close"];
 export const OPTION_NAMES: Record<OptionKind, string> = {
-  join: "Compañía", bye: "Despedida", chat: "Charla", help: "Consejo", shop: "Canje", buy: "Compra", play: "Juego", task: "Encargo", train: "Mejora",
+  join: "Compañía", bye: "Despedida", chat: "Charla", help: "Consejo", shop: "Tienda", buy: "Compra", play: "Juego", task: "Encargo", train: "Mejora",
   fire: "Focos", gear: "Equipo", use: "Usar", enter: "Entrar", rest: "Descanso", ok: "Seguir", back: "Volver", close: "Salir",
 };
 
@@ -29,6 +29,7 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^(tent-enter|do:(door|way|camp-(tent|tower)))/, "enter"],
   [/^(camp-sleep|act-solo|do:camp-(sit|clouds|picnic))/, "rest"],
   [/^do:/, "use"],
+  [/^pin:/, "gear"],
   [/^(intro:again|bug-tip|nature|flora-halo|how:|ranger-smoke)/, "help"],
   [/^(intro:next|wave-yes|story:(tower|forest))$/, "ok"],
   [/^story:look$/, "use"],

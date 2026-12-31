@@ -19,7 +19,7 @@ export const ZONE_LABEL: Record<ScenarioId, string> = {
 /** Con su artículo: «en el Centro». */
 export const inZone = (zone: ScenarioId) => `en ${["gasolinera", "fundidora", "playa", "represa", "reserva"].includes(zone) ? "la" : "el"} ${ZONE_LABEL[zone]}`;
 export const ZONES = Object.keys(ZONE_LABEL) as ScenarioId[];
-/** De quién es cada emblema, por zona. */
+/** Vecinos que dan emblema, por zona. */
 export const ZONE_TOKENS: Record<string, readonly TokenId[]> = {
   forest: ["araucaria", "olla", "uva", "rosa", "cobre", "zanahoria", "manzana", "caracol", "volantin", "mariquita"],
   gasolinera: ["tapa", "volante", "almohada", "corchea"], cocina: ["gorro", "cucurucho", "aji"], servidores: ["chip", "pixel", "tornillo"], fundidora: ["lingote", "escudo", "campanita"],
@@ -54,7 +54,7 @@ export function dailyJobs(day = today(), reach: readonly ScenarioId[] = ZONES): 
   const cared = of(ZONES.filter((z) => near(z) && z !== hot), roll);
   const extra: Job[] = [
     { id: "charlas", kind: "talk", text: "Conversa con 6 vecinos distintos", hint: "Con cualquiera, en cualquier zona. Muchos cuentan secretos.", goal: 6, coins: 8, distinct: true },
-    { id: "insignias", kind: "token", text: `Gana 4 emblemas ${inZone(cared)}`, hint: "Cuidados y juegos pagan emblemas de quien los propone.", goal: 4, coins: 10, zone: cared },
+    { id: "insignias", kind: "token", text: `Suma 4 de confianza ${inZone(cared)}`, hint: "Cuidados y juegos dan confianza con quien los propone.", goal: 4, coins: 10, zone: cared },
     { id: "metro", kind: "zone", text: "Pasa por 3 zonas distintas", hint: "El Metro da la vuelta entera sin salir de la partida.", goal: 3, coins: 8, distinct: true },
   ];
   return [

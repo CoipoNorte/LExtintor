@@ -35,14 +35,14 @@ export const MOVES: Record<Verb, Move> = {
 /** De lo que dice el botón, a lo que hace el cuerpo. Gana la primera que encaje. */
 const WORDS: ReadonlyArray<readonly [Verb, RegExp]> = [
   // Todo minijuego arranca igual: se agacha, toma impulso y salta con las patas arriba.
-  ["ready", /^(jugar |practicar|volar |correr |travesía|cruce a|vuelta a|cien metros|rescatar patitos|hacer que |hacer «)/],
+  ["ready", /^(jugar |bucear |practicar|volar |correr |travesía|cruce a|vuelta a|cien metros|rescatar patitos|hacer que |hacer «)/],
   // Primero lo que otra palabra de la frase confundiría.
   ["lever", /^(cortar|parar) |detener|bajar el interruptor|apagar el motor|emergencia/], ["wave", /pedir que/], ["pour", /con agua/], ["sweep", /aspirar|destapar la ventilación/], ["pull", /acordonar|^atar |^conectar/], ["pick", /despejar (la salida|el paso)|colgar|alejar/],
   ["plant", /plantar/], ["water", /regar/], ["listen", /escuchar|oreja/], ["photo", /foto|cámara térmica/], ["piano", /piano|notas/], ["knock", /timbre|llamar a|campanilla|tocar la puerta/],
   ["pour", /mojar|enfriar/], ["pick", /^despejar (la|el) (escalera|extintor|salida)|^poner |elegir una|bocado|comer/], ["wave", /saludar|hablar|charlar|fantasma|marcar distancia|presidir/], ["smell", /tocar (la corteza|el oro)/], ["cover", /tapar|proteger|nido|barrera/], ["dress", /ponerte|vestir|protección/], ["dig", /arena|cavar|escoria|polvo d/],
   ["wrench", /ajustar|decorar|arreglar|válvula|llave|^cerrar|bomba|cambiar ruedas|armar|montar|levantar la casita/], ["pull", /desenchuf|desconect|cable|aislar|sacar la red|interruptor/],
   ["wipe", /limpiar|secar|lavar coches|despejar vaho/], ["wash", /lavarse|ducha/], ["sweep", /barrer|maleza|pasto seco|hojas/], ["sort", /separar|ordenar|repartir|entre los papeles|caja de mudanza|archivador|fardo/],
-  ["pay", /comprar|pedir|tarjeta|bus a|jugo|bebida/], ["type", /computador|correo|monitor|pantalla|mando/], ["check", /revisar|repasar|contar|probar la|prueba|desafío/], ["read", /leer|hojear|manual|libro|ficha|menú/],
+  ["pay", /comprar|pedir|^llamar:|tarjeta|bus a|jugo|bebida/], ["type", /computador|correo|monitor|pantalla|mando/], ["check", /revisar|repasar|contar|probar la|prueba|desafío/], ["read", /leer|hojear|manual|libro|ficha|menú/],
   ["stir", /cocinar|preparar|pizza|cortar|olla|merendar/], ["lift", /pesas/], ["lever", /palanca|encender|surtidor|descargar|cadena/], ["spin", /girar|rueda|ruleta/], ["warm", /calentar|abrigar|brasas/],
   ["smell", /oler|flor|palma/], ["pour", /apagar|llenar|agua/], ["pick", /recog|coger|tomar|^llevar|devolver|apartar|^mover|sacar|guardar|retirar|cosech|soltar|sujetar|curiosear/], ["climb", /subir|bajar|tobogán|saltar|atravesar|estirar|trotar/],
   ["open", /abrir|entrar|puerta|salir|empujar|ventana/], ["gaze", /estrellas|nubes|horizonte|valle|torre|campanario|árbol|ciudad|mirador|faro/], ["look", /mirar|ver |jugar en|asomar|buscar|notar/],

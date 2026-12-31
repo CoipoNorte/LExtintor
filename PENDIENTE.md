@@ -26,8 +26,8 @@ El juego se basa en progreso. Decidido por el usuario:
 - **Comercio limitado al principio**, todo segmentado y mostrado solo cuando hace falta. La Aventura no puede estar abierta entera desde el inicio: se enseña de a poco.
 - El orden de lo que se abre lo marca el documento `Historia`. No leerlo hasta que el usuario lo diga; avisarle cuando los demás pendientes estén hechos.
 
-- [ ] Economía: pasar a monedas todo lo que hoy cuesta emblemas, sin perder lo ya comprado ni lo ahorrado en partidas guardadas.
-- [ ] Emblemas por confianza, y tiendas y habilidades que se abren con ellos.
+- [x] 0.144.0: todo cuesta monedas; los emblemas son confianza, no se gastan y las partidas guardadas la conservan. Con 3 de confianza el vecino da el emblema que abre su tienda; con 12, el que enseña su oficio.
+- [ ] Emblemas ganados por historia, y vendedores sin emblema (Dedal, Pitón, Tuerca…): hoy venden desde el principio. Espera a `Historia`.
 - [ ] Apertura gradual de la Aventura (espera a `Historia`).
 
 ## Música

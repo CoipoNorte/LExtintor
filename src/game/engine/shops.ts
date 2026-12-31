@@ -9,7 +9,7 @@ import { BOTTLES, RACKS, SUITS, coinsText, findBottle, findSuit, wardrobe } from
 import { DECOR, PAPERS, findDecor, findPaper, home, soldBy } from "../rules/home";
 import { ESTATES, estates } from "../rules/estate";
 import { GAMES_HOSTS } from "../sites/gamesHouse";
-import { MEDALS, TOKENS, amount, findOffer, offersOf, tokensOf } from "../rules/tokens";
+import { MEDALS, RANKS, TOKENS, findOffer, offersOf, tokensOf, trustText } from "../rules/tokens";
 import { MOVIES } from "../arcade/flat";
 import { agenda, ZONE_LABEL } from "../rules/agenda";
 import { audio } from "../audio/audio";
@@ -18,21 +18,29 @@ import { COIN_HOW } from "./constants";
 import type { GameNpc, ScenarioDialogueOption } from "./types";
 import { System } from "./system";
 
-/** Tiendas: emblemas, monedas, muebles y ropa. */
+/** Tiendas: las abre el emblema de cada vecino y se pagan con monedas. */
 export class Shops extends System {
-  /** Suma emblemas y lo cuenta. */
+  /** «+2 de confianza con la Playa (5 de 12)». */
+  trustNote(token: TokenId, count: number) { return `+${count} de confianza con ${TOKENS[token].from} (${trustText(this.g.purse.of(token))})`; }
+  /** Un vecino entrega su emblema: se celebra y se dice qué abre. */
+  award(token: TokenId, rank: number) {
+    if (!rank) return;
+    const { name, says } = RANKS[rank - 1], { one, holders } = TOKENS[token];
+    this.g.triumph.win({ title: `${name}: ${one}`, who: holders[0], say: says });
+  }
+  /** Suma confianza y monedas, y lo cuenta. */
   pay(token: TokenId, count: number) {
     if (count <= 0) return;
-    this.g.purse.earn(token, count);
-    this.g.coins.add(count);
+    const rank = this.g.purse.earn(token, count), coins = count + this.g.purse.bonus(token);
+    this.g.coins.add(coins);
     this.jot({ kind: "token", n: count });
-    this.g.callbacks.onToast(`+${amount(token, count)} ${`de ${TOKENS[token].from}`.replace("de el ", "del ")}. Llevas ${this.g.purse.of(token)}. +${coinsText(count)}.`, "good");
+    this.g.callbacks.onToast(`${this.trustNote(token, count)}. +${coinsText(coins)}.`, "good");
+    this.award(token, rank);
     this.g.report.emitHud();
   }
-  /** Al acabar un minijuego: medalla, puntos y emblemas. */
-  /** Emblema de quien invita a esta ronda: en su tienda se paga con lo suyo, aunque el juego sea de todos. */
+  /** Quien invita a esta ronda: en su local la confianza es con él, aunque el juego sea de todos. */
   host: TokenId | null = null;
-  /** Dentro de un local, quien lo atiende; fuera, el juego paga con su emblema de siempre. */
+  /** Dentro de un local, quien lo atiende; fuera, la confianza es con el vecino de siempre. */
   hostHere(): TokenId | null { return this.g.siteDef?.folk && this.g.level.wing ? this.g.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
   /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
   jot(event: JobEvent) {
@@ -47,22 +55,22 @@ export class Shops extends System {
     this.g.triumph.look();
   }
   payRound(game: string, value: number) {
-    const { medal, token, count } = this.g.purse.award(game, value, this.host);
+    const { medal, token, count, coins, rank } = this.g.purse.award(game, value, this.host);
     if (!medal) return;
     this.jot({ kind: "play", id: game });
     this.g.missions.enlist("play", game);
     if (count) this.jot({ kind: "token", n: count });
     const points = medal * 5;
-    const coins = medal * 3;
     this.g.coins.add(coins);
     if (this.g.scenarioId) { this.g.scenarioPoints += points; this.g.saves.saveScenarioProgress(); } else this.g.score += points * 10;
     const suits: Partial<Record<string, string>> = { ...MOVIES, ...SEA_GAMES };
     const prize = medal > 1 && suits[game] ? findSuit(suits[game]!) : undefined;
     if (prize && !wardrobe.owned.has(prize.id)) { wardrobe.gain(prize.id); this.g.redress(); this.g.callbacks.onToast(`Traje ${prize.rack === "mar" ? "del mar" : "de película"}: «${prize.label}», ya puesto.`, "good"); }
-    this.g.callbacks.onToast(`${MEDALS[medal]} · ${token ? `+${amount(token, count)} (llevas ${this.g.purse.of(token)}) · ` : ""}+${this.g.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
+    this.g.callbacks.onToast(`${MEDALS[medal]} · ${token ? `${this.trustNote(token, count)} · ` : ""}+${this.g.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
+    if (token) this.award(token, rank);
   }
   shopOptions(name: string): ScenarioDialogueOption[] {
-    return [...(name === "Marejada" ? (Object.keys(SEA_GAMES) as Array<keyof typeof SEA_GAMES>).map((id) => ({ id: `mar:${id}`, label: ARCADE_NAMES[id] })) : []), ...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.g.homes.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: `Canjear ${token.many} (${this.g.purse.of(token.id)})` }))];
+    return [...(name === "Marejada" ? (Object.keys(SEA_GAMES) as Array<keyof typeof SEA_GAMES>).map((id) => ({ id: `mar:${id}`, label: ARCADE_NAMES[id] })) : []), ...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.g.homes.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: this.g.purse.rank(token.id) ? `Su tienda · emblema de ${token.one}` : `Emblema de ${token.one}: ${trustText(this.g.purse.of(token.id))}` }))];
   }
   chooseShopDialogue(id: string, npc: GameNpc): boolean {
     if (id.startsWith("juegos:")) { this.g.games.browseGames(id.slice(7), npc); return true; }
@@ -70,53 +78,55 @@ export class Shops extends System {
     if (id.startsWith("brigada:")) { this.g.missions.chooseBrigade(id.slice(8), npc); return true; }
     const { purse } = this.g;
     const open = (token: TokenId, text: string) => this.g.talk.openScenarioDialogue(npc, npc.name, text, [
-      ...offersOf(token).map((offer) => ({
-        id: `buy:${offer.id}`,
-        label: purse.owned.has(offer.id) ? offer.kind === "pin" ? purse.pin === token ? "Quitarme la insignia" : `Ponerme la ${offer.label.toLowerCase()}` : `${offer.label} · ya es tuyo` : `${offer.label} · ${amount(token, offer.price)}`,
-      })),
-      { id: `how:${token}`, label: "¿Cómo gano más?" }, { id: "close", label: "¡Gracias!" },
+      ...offersOf(token).filter((offer) => purse.shows(offer) || purse.owned.has(offer.id)).map((offer) => ({ id: `buy:${offer.id}`, label: `${offer.label} · ${purse.owned.has(offer.id) ? "ya es tuyo" : coinsText(offer.price)}` })),
+      ...(purse.rank(token) ? [{ id: `pin:${token}`, label: purse.pin === token ? "Quitarme su emblema" : "Ponerme su emblema" }] : []),
+      ...(purse.rank(token) < RANKS.length ? [{ id: `how:${token}`, label: "¿Cómo gano su confianza?" }] : []), { id: "close", label: "¡Gracias!" },
     ]);
     if (id.startsWith("shop:")) {
-      const token = id.slice(5) as TokenId;
-      open(token, purse.of(token) ? `Llevas ${amount(token, purse.of(token))}. Mira con calma, que nada se echa a perder.` : `Aquí se paga en ${TOKENS[token].many}. ${TOKENS[token].how}`);
-    } else if (id.startsWith("how:")) open(id.slice(4) as TokenId, `${TOKENS[id.slice(4) as TokenId].how} Cuanto mejor te salga, más te llevas: una de bronce, dos de plata y tres de oro.`);
-    else if (id.startsWith("buy:")) {
+      const token = id.slice(5) as TokenId, next = RANKS[purse.rank(token)];
+      open(token, purse.rank(token) ? `Pasa, que ya nos conocemos. Llevas ${coinsText(this.g.coins.left)}.${next ? ` ${next.name}: ${trustText(purse.of(token))}.` : ""}` : `Todavía nos estamos conociendo: ${trustText(purse.of(token))}. ${TOKENS[token].how} Después te enseño mis cosas.`);
+    } else if (id.startsWith("how:")) open(id.slice(4) as TokenId, `${TOKENS[id.slice(4) as TokenId].how} Cuanto mejor te salga, más confianza: uno de bronce, dos de plata y tres de oro. No se gasta nunca.`);
+    else if (id.startsWith("pin:")) {
+      const token = id.slice(4) as TokenId;
+      purse.wear(purse.pin === token ? null : token);
+      this.wearPin();
+      open(token, purse.pin ? "Te queda que ni pintado." : "Guardado. En el bolsillo también presume.");
+    } else if (id.startsWith("buy:")) {
       const offer = findOffer(id.slice(4));
       if (!offer) return false;
-      if (purse.owned.has(offer.id)) {
-        if (offer.kind === "pin") { purse.wear(purse.pin === offer.token ? null : offer.token); this.wearPin(); open(offer.token, purse.pin ? "Te queda que ni pintada." : "Guardada. En el bolsillo también presume."); }
-        else open(offer.token, `Eso ya lo llevas puesto. ${offer.note}`);
-      } else if (offer.haul && this.g.larder.full) open(offer.token, "Traes el bolsillo a reventar. Deja algo en un mantel y vuelve.");
-      else if (!purse.buy(offer)) open(offer.token, `Te ${offer.price - purse.of(offer.token) === 1 ? "falta" : "faltan"} ${amount(offer.token, offer.price - purse.of(offer.token))}. No hay prisa, no se lo doy a nadie más.`);
+      if (purse.owned.has(offer.id)) open(offer.token, `Eso ya lo llevas puesto. ${offer.note}`);
+      else if (!purse.shows(offer)) open(offer.token, "Eso, cuando nos conozcamos mejor.");
+      else if (offer.haul && this.g.larder.full) open(offer.token, "Traes el bolsillo a reventar. Deja algo en un mantel y vuelve.");
+      else if (!this.g.coins.spend(offer.price)) open(offer.token, `Te faltan ${coinsText(offer.price - this.g.coins.left)}. ${COIN_HOW}`);
       else {
+        purse.keep(offer);
         audio.sfx("clear", 0.5);
         this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, offer.kind === "treat" ? 14 : 40);
         if (offer.haul) this.g.larder.grab(offer.haul);
         if (offer.points) { this.g.scenarioPoints += offer.points; this.g.saves.saveScenarioProgress(); }
-        if (offer.kind === "pin") this.wearPin();
         this.usePerks();
         this.g.cheer = Math.max(this.g.cheer, 1.2);
+        this.g.report.emitHud();
         open(offer.token, offer.points ? `${offer.note} +${offer.points} puntos.` : offer.note);
       }
     } else return false;
     return true;
   }
-  /** Muebles y papel mural: con el emblema de quien vende o, si no tiene, con monedas. */
+  /** De quién se tiene ya el emblema, entre los de este vecino. */
+  trusted(name: string): TokenId[] { return tokensOf(name).map((t) => t.id).filter((id) => this.g.purse.rank(id) > 0); }
+  /** Muebles y papel mural. */
   chooseDecor(action: string, arg: string, npc: GameNpc) {
-    const mine = tokensOf(npc.name).map((t) => t.id);
-    const cost = (d: { token?: TokenId; price: number }) => d.token ? amount(d.token, d.price) : coinsText(d.price);
-    const pockets = mine.length ? mine.map((t) => amount(t, this.g.purse.of(t))).join(" y ") : coinsText(this.g.coins.left);
+    const mine = this.trusted(npc.name);
     const papers = action === "papers" || action === "roll";
     const list = (text: string) => this.g.talk.openScenarioDialogue(npc, npc.name, text, [
-      ...(papers ? soldBy(PAPERS, mine, npc.name).map((d) => ({ id: `deco:roll:${d.id}`, label: home.rolls.has(d.id) ? `${d.label} · ya es tuyo` : `${d.label} · ${cost(d)}` })) : soldBy(DECOR, mine, npc.name).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${cost(d)}` }))),
+      ...(papers ? soldBy(PAPERS, mine, npc.name).map((d) => ({ id: `deco:roll:${d.id}`, label: home.rolls.has(d.id) ? `${d.label} · ya es tuyo` : `${d.label} · ${coinsText(d.price)}` })) : soldBy(DECOR, mine, npc.name).map((d) => ({ id: `deco:buy:${d.id}`, label: `${d.label} · ${coinsText(d.price)}` }))),
       { id: "close", label: "¡Gracias!" },
     ]);
-    if (action === "shop" || action === "papers") { list(`${papers ? "Por rollos, y no se despega." : "Todo hecho a mano."} Llevas ${pockets}.${home.stage === "home" || ESTATES.some((e) => estates.owns(e)) ? "" : " Si aún no tienes casa, te lo guardo en la caja de mudanza."}`); return; }
+    if (action === "shop" || action === "papers") { list(`${papers ? "Por rollos, y no se despega." : "Todo hecho a mano."} Llevas ${coinsText(this.g.coins.left)}.${home.stage === "home" || ESTATES.some((e) => estates.owns(e)) ? "" : " Si aún no tienes casa, te lo guardo en la caja de mudanza."}`); return; }
     const piece = papers ? findPaper(arg) : findDecor(arg);
     if (!piece) return;
     if (papers && home.rolls.has(piece.id)) { list(`${piece.label} ya es tuyo. Se cambia desde la caja de mudanza.`); return; }
-    const has = piece.token ? this.g.purse.of(piece.token) : this.g.coins.left;
-    if (!(piece.token ? this.g.purse.spend(piece.token, piece.price) : this.g.coins.spend(piece.price))) { list(`Te faltan ${cost({ token: piece.token, price: piece.price - has })}. ${piece.token ? TOKENS[piece.token].how : COIN_HOW}`); return; }
+    if (!this.g.coins.spend(piece.price)) { list(`Te faltan ${coinsText(piece.price - this.g.coins.left)}. ${COIN_HOW}`); return; }
     if (papers) { home.rolls.add(piece.id); home.store(); } else home.gain(piece.id);
     audio.sfx("clear", 0.5);
     this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 14);
