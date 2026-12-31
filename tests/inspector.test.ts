@@ -14,7 +14,7 @@ it("el atlas musical enseña todo lo que el juego puede tocar, con su ficha", ()
 });
 it("cada clase del inspector tiene colecciones, sin repetir identificadores", () => {
   for (const { id } of MODEL_CLASSES) {
-    const groups = catalogOf(id); expect(groups.length, id).toBeGreaterThan(0);
+    const groups = catalogOf(id); expect(groups[0].items().length, `${id}: se abre con algo que mirar`).toBeGreaterThan(0);
     for (const g of id === "scenes" || id === "furniture" ? groups.filter((g) => !g.id.endsWith("-dentro")) : groups.slice(0, 6)) { const ids = g.items().map((i) => i.id); expect(new Set(ids).size, `${id}/${g.id}`).toBe(ids.length); }
   }
   expect(catalogOf("furniture").find((g) => g.id === "centro")!.items().length).toBeGreaterThan(20);

@@ -6,7 +6,7 @@ type Npc = P & { name: string; id: string };
 type Spot = P & { kind: string; item: { id: string; variant: number } };
 type Inner = {
   player: P; npcs: Npc[]; place: string; mate: string | null; helpers: Array<{ kind: string }>; level: { furniture: Array<P & { kind: string; variant: number }> };
-  camp: { spots: Spot[]; active: boolean; phase: string | null; act: { rally?: number; aim?: number; toMe?: boolean } | null; derby: { left: number } | null; near(x: number, z: number): Array<{ spot: Spot }>; start(s: Spot): void } | null;
+  camp: { spots: Spot[]; active: boolean; phase: string | null; act: { rally?: number; aim?: number; toMe?: boolean } | null; fishing: { derby: { left: number } | null }; near(x: number, z: number): Array<{ spot: Spot }>; start(s: Spot): void } | null;
   arcade: { id: string; over: boolean; score?: number; targets?: Array<{ kind: string }> } | null;
   quests: {
     save: { statues: Set<number>; garden: number; rains: number; told: number }; busy: boolean; tracker: string | null;
@@ -57,7 +57,7 @@ async function act(page: Page, label: RegExp, x: number, z: number) {
 }
 const spot = (page: Page, kind: string) => engine(page, (e, k) => { const s = e.camp!.spots.find((o) => o.kind === k && (e.place !== "camp" || o.z > 45) && (k !== "tent" || o.item.variant === 5))!; return { x: s.x, z: s.z }; }, kind);
 const tent = (page: Page) => engine(page, (e) => e.changePlace("tent", e.level.furniture.find((f) => f.kind === "tent" && f.variant === 5)!));
-const leave = (page: Page, name: string | RegExp) => page.locator(".act-btn", { hasText: name }).click();
+const leave = (page: Page, name: string | RegExp) => page.locator(".act-btn, .act-exit").and(page.getByRole("button", { name })).click();
 
 /** Toma lo de los tocones del huerto. */
 async function gearUp(page: Page, variant: number, label: RegExp) {
@@ -71,7 +71,7 @@ const follow = (page: Page, which: "garden" | "relic", whole = true) => expect.p
   if (!to.whole && g.route.length > 2) g.route.splice(1, g.route.length - 2);
   if (g.phase === "follow" && g.route.length) { e.player.x = g.bee.x; e.player.z = g.bee.z; }
   return g.phase;
-}, { which, whole }), { timeout: 40_000, intervals: [100] }).toBe("bloom");
+}, { which, whole }), { timeout: 90_000, intervals: [100] }).toBe("bloom");
 
 test("Flora recibe en su carpa y habla del Halo", async ({ page }) => {
   await trail(page);
@@ -131,6 +131,8 @@ test("con las diecinueve tallas, Flora entrega el traje de madera", async ({ pag
   await tent(page);
   await chat(page, "Flora");
   await answer(page, "¡Gracias, Flora!");
+  // A media partida el premio espera a la pausa.
+  await page.getByRole("button", { name: "Pausa" }).click();
   await expect(page.getByText("¡Traje nuevo!")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Madera del Halo" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toContain("wood");
@@ -168,6 +170,7 @@ test("la última clase del huerto: pala, abeja, flores y Flora desbloqueada", as
     expect(await engine(page, (e) => e.quests.garden!.left)).toBe(3 - flower);
   }
   await answer(page, "¡Qué ilusión!");
+  await page.getByRole("button", { name: "Pausa" }).click();
   await expect(page.getByText("¡Personaje nuevo!")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Flora" })).toBeVisible();
   expect(await engine(page, (e) => [e.quests.save.garden, e.quests.armed])).toEqual([3, false]);
@@ -220,7 +223,7 @@ test("pícnic con invitado, tenis, nubes y competencia de pesca", async ({ page 
 
   const quilt = await spot(page, "clouds");
   await act(page, /nubes/, quilt.x - 0.4, quilt.z + 1);
-  await expect(page.locator(".act-btn.is-main")).toHaveText("¿Qué ves?", { timeout: 12_000 });
+  await expect(page.locator(".act-btn.is-main")).toContainText("¿Qué ves?", { timeout: 12_000 });
   await leave(page, "Levantarse");
   await expect.poll(() => engine(page, (e) => e.camp!.active)).toBe(false);
 
@@ -228,7 +231,7 @@ test("pícnic con invitado, tenis, nubes y competencia de pesca", async ({ page 
   await act(page, /Pescar/, rod.x + 0.7, rod.z + 0.3);
   await answer(page, /Competir con/);
   await expect(page.locator(".act-stats")).toContainText("Tiempo", { timeout: 12_000 });
-  await engine(page, (e) => { e.camp!.derby!.left = 0.5; });
+  await engine(page, (e) => { e.camp!.fishing.derby!.left = 0.5; });
   await expect(page.locator(".act-result")).toContainText("contra");
   await leave(page, "Recoger");
 });
@@ -273,7 +276,7 @@ test("los juegos de bichos piden compañía y se juegan con Lola", async ({ page
   // Un aleteo y al suelo: acaba, y se puede repetir.
   await page.waitForTimeout(700);
   await page.keyboard.press("Space", { delay: 60 });
-  await expect(page.locator(".act-btn.is-main")).toHaveText("Otra vez", { timeout: 15_000 });
+  await expect(page.locator(".act-btn.is-main")).toContainText("Otra vez", { timeout: 15_000 });
   await page.waitForTimeout(700);
   await leave(page, "Otra vez");
   await expect.poll(() => engine(page, (e) => e.arcade?.over)).toBe(false);

@@ -114,7 +114,7 @@ export class WorldBuilder extends System {
     if (this.g.cares.bathing?.active) { this.g.rig.gear(true); this.g.rig.root.rotation.x = 0; }
     this.g.cares.bathing?.dispose(); this.g.cares.bathing = null;
     this.g.missions.trek?.dispose(); this.g.missions.trek = null;
-    this.g.nudge?.dispose(); this.g.nudge = null;
+    this.g.hints.nudge?.dispose(); this.g.hints.nudge = null;
     this.g.cares.care = this.g.company.buddy = null;
     this.g.cast = null;
     this.g.spinners = [];
@@ -286,7 +286,7 @@ export class WorldBuilder extends System {
     this.g.tutorial = tutorial;
     this.g.scenarioId = scenario;
     this.g.floor = floor;
-    if (floor <= 1) this.g.coach.start();
+    if (floor <= 1) this.g.hints.coach.start();
     const level = restoredLevel ?? (tutorial
       ? generateTutorialLevel()
       : scenario
@@ -442,7 +442,7 @@ export class WorldBuilder extends System {
       if (this.g.proofs.stage === 1) this.g.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");
     }
     // Después de fundir lo fijo: si no, se quedarían quietos y sin dibujar.
-    if (ground && spots.length) this.g.fauna = new FaunaLife({ group: this.g.levelGroup, mobile: this.g.mobile, player: this.g.player, blocked: ground.blocked, water: ground.water, observe: (kind) => this.g.observeFauna(kind) }, spots);
+    if (ground && spots.length) this.g.fauna = new FaunaLife({ group: this.g.levelGroup, mobile: this.g.mobile, player: this.g.player, blocked: ground.blocked, water: ground.water, observe: (kind) => this.g.nature.observeFauna(kind) }, spots);
     const hall = place === "site" ? this.g.siteDef?.roof : undefined;
     const roofed = !scenario || cabin || !!hall;
     if (roofed) {
@@ -511,7 +511,7 @@ export class WorldBuilder extends System {
       this.g.levelGroup.traverse((o) => { if (o.userData.spin || o.userData.sway) this.g.spinners.push(o); });
       this.g.roads.traffic = this.g.roads.createTraffic();
     }
-    if (scenario) this.g.nudge = this.g.createNudge();
+    if (scenario) this.g.hints.nudge = this.g.hints.createNudge();
     this.g.people.spawnNpcs();
     if (scenario && (place === "camp" || level.outside || level.furniture.some((f) => f.kind === "altar"))) this.g.camp = this.g.camping.create();
     if (scenario && (place !== "site" || level.outside)) this.g.larder.attach({
@@ -543,8 +543,8 @@ export class WorldBuilder extends System {
       points: (count) => { this.g.scenarioPoints += count; this.g.saves.saveScenarioProgress(); },
       gear: (on) => this.g.rig.gear(on),
       anchors: () => this.g.rig,
-      classDone: (n) => this.g.finishClass(n),
-      relicsDone: () => this.g.finishRelics(),
+      classDone: (n) => this.g.nature.finishClass(n),
+      relicsDone: () => this.g.nature.finishRelics(),
       gloom: (k) => { this.g.gloom = k; this.g.light.applyLight(); },
     });
     if (!scenario && !tutorial) this.g.gloom = ERA_GLOOM[eraOf(floor)];

@@ -16,21 +16,15 @@ import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import { useInstall } from "@/pwa";
 import {
-  clearScores,
   loadHero,
   loadUnlockedHeroes,
   saveUnlockedHeroes,
   saveDuelTime,
   saveHero,
-  type ScoreEntry,
-  loadScores,
-  saveScore,
   saveXUnlocked,
   loadHudPrefs,
-  loadScenarioRecord,
   markWelcomed,
   wasWelcomed,
-  saveScenarioRecord,
 } from "@/game/save/storage";
 import type { ScenarioId } from "@/game/world/scenarios";
 import HelpModal from "@/components/screens/HelpModal";
@@ -52,6 +46,7 @@ import { useHeroPortraits } from "@/hooks/useHeroPortraits";
 import { DEFAULT_HUD } from "@/hooks/hudDefaults";
 import { type Screen, useSound } from "@/hooks/useSound";
 import { useDevice } from "@/hooks/useDevice";
+import { useRecords } from "@/hooks/useRecords";
 import { useSheets } from "@/hooks/useSheets";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useToasts } from "@/hooks/useToasts";
@@ -91,7 +86,6 @@ export default function App() {
   const [introNext, setIntroNext] = useState<"new" | "restart">("new");
   const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
   const [level, setLevel] = useState<LevelInfo | null>(null);
-  const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
   const [hero, setHero] = useState<HeroId>(() => loadHero());
   const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
   const [heroOpen, setHeroOpen] = useState(false);
@@ -105,12 +99,12 @@ export default function App() {
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
   const heroRef = useRef(hero);
   heroRef.current = hero;
+  const { scores, isRecord, setIsRecord, scenarioBest, showBest, recordScore, recordArcade, recordVisit, wipeScores } = useRecords(engineRef, heroRef);
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
   const [recordsOpen, setRecordsOpen] = useState(false);
   const [clearInfo, setClearInfo] = useState<FloorClearInfo | null>(null);
   const [result, setResult] = useState<GameOverInfo | null>(null);
-  const [isRecord, setIsRecord] = useState(false);
   /** Mapa y mochila comparten sitio: nunca hay dos a la vez. */
   const { mapOpen, setMapOpen, snap, debugOpen, setDebugOpen, terrariumOpen, setTerrariumOpen, openMap, openBag, closeMap, openDebug, closeDebug, closeTerrarium, openPet, takeCamera, showAlbum } = useSheets(engineRef, screen, setScreen);
   const travelRef = useRef<(station: string) => void>(() => {});
@@ -122,7 +116,6 @@ export default function App() {
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
   const [welcomed, setWelcomed] = useState(wasWelcomed);
   const welcome = useCallback(() => { markWelcomed(); setWelcomed(true); }, []);
-  const [scenarioBest, setScenarioBest] = useState<number | null>(() => loadScenarioRecord("forest")?.score ?? null);
   const [newReward, setNewReward] = useState(false);
   const shortcutUsed = useRef(false);
   const inTutorial = hud.tutorial !== null;
@@ -152,30 +145,10 @@ export default function App() {
     setReward(id);
   }, []);
 
-  /** Apunta un turno en los récords. Con el Tipo X no cuenta. Devuelve si es la mejor marca. */
-  const recordScore = useCallback((info: { score: number; floor: number; extinguished: number }) => {
-    if (engineRef.current?.usedX) return false;
-    const best = loadScores()[0]?.score ?? 0;
-    setScores(saveScore({ score: info.score, floor: info.floor, extinguished: info.extinguished, hero: heroInfo(heroRef.current).name }));
-    return info.score > best && info.score > 0;
-  }, []);
-
   // create the engine once
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const noteVisit = (info: GameOverInfo) => {
-      if (info.scenario && !engineRef.current?.usedX) {
-        const record = saveScenarioRecord({
-          id: info.scenario.id,
-          score: info.score,
-          time: info.scenario.time,
-          extinguished: info.extinguished,
-          calmed: info.scenario.calmed,
-        });
-        setScenarioBest(record.score);
-      }
-    };
     const engine = new GameEngine(el, {
       onCheckpoint: (snapshot) => { void persist(snapshot); },
       onAmbience: setAmbience,
@@ -241,11 +214,11 @@ export default function App() {
         setScreen("menu");
       },
       onTravel: (station, info) => {
-        if (info) noteVisit(info);
+        if (info) recordVisit(info);
         travelRef.current(station);
       },
       onScenarioExit: (info) => {
-        noteVisit(info);
+        recordVisit(info);
         engineRef.current?.toMenu();
         tidy();
         setActiveScenario(null);
@@ -255,25 +228,11 @@ export default function App() {
       },
       onGameOver: (info) => {
         if (info.arcade) {
-          const id = info.arcade, previous = loadScenarioRecord(id)?.score ?? 0, fair = !engineRef.current?.usedX;
-          if (fair) saveScenarioRecord({ id, score: info.score, time: 0, extinguished: info.extinguished, calmed: info.saved ?? 0 });
-          setIsRecord(fair && info.score > previous); setResult(info); setRecordsOpen(false); setMapOpen(false); setScreen("gameover");
+          setIsRecord(recordArcade(info)); setResult(info); setRecordsOpen(false); setMapOpen(false); setScreen("gameover");
           return;
         }
         if (info.scenario) {
-          if (engineRef.current?.usedX) setIsRecord(false);
-          else {
-            const previous = loadScenarioRecord(info.scenario.id);
-            const record = saveScenarioRecord({
-              id: info.scenario.id,
-              score: info.score,
-              time: info.scenario.time,
-              extinguished: info.extinguished,
-              calmed: info.scenario.calmed,
-            });
-            setScenarioBest(record.score);
-            setIsRecord(info.score > (previous?.score ?? 0) && info.score > 0);
-          }
+          setIsRecord(recordVisit(info));
           setResult(info);
           setRecordsOpen(false);
           setMapOpen(false);
@@ -297,7 +256,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [addToast, persist, unlockHero, recordScore]);
+  }, [addToast, persist, unlockHero, recordScore, recordArcade, recordVisit]);
 
   const { controls, setControls, ambience, setAmbience, hudPrefs, setHudPrefs, view, setView, debugMode, toggleDebugMode, xUnlocked, setXUnlocked, xEnabled, setXEnabled, toggleXEnabled } = usePrefs(engineRef);
   const { handleMove, handleSpray, handleRescue, activityControls } = useHands(engineRef);
@@ -360,7 +319,7 @@ export default function App() {
     tidy();
     setLevelsOpen(false);
     setActiveScenario(id);
-    setScenarioBest(loadScenarioRecord(id)?.score ?? null);
+    showBest(id);
     engineRef.current?.startScenario(id, doom);
     setScreen("playing");
     if (doom) return;
@@ -564,8 +523,7 @@ export default function App() {
   const openRecords = useCallback(() => setRecordsOpen(true), []);
   const closeRecords = useCallback(() => setRecordsOpen(false), []);
   const handleClearScores = useCallback(() => {
-    setScores(clearScores());
-    setIsRecord(false);
+    wipeScores();
   }, []);
 
   usePadMenu(screen === "playing" && !hud.flight && !duel && !reward);
@@ -798,7 +756,8 @@ export default function App() {
       {screen === "menu" && arcadeOpen && !reward && (
         <ArcadeModal savedRun={savedRun} best={scores[0]?.score ?? null} onClose={() => setArcadeOpen(false)} onContinue={continueSavedGame} onTower={requestNewGame} onDoom={() => startScenario("reserva", true)} onTutorial={startTutorial} />
       )}
-      {reward && screen !== "playing" && screen !== "intro" && (
+      {/* A media partida el premio espera, salvo tras un desafío: el juego está parado y el resultado va detrás. */}
+      {reward && (duel || screen !== "playing" && screen !== "intro") && (
         <RewardModal
           id={reward}
           portrait={portraits?.[reward]}

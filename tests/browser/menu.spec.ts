@@ -63,11 +63,12 @@ test("la música suena, se apaga por separado y recuerda su volumen", async ({ p
     }
     return max;
   });
+  // Queda la brisa del lugar, que es ambiente y no música: apenas un susurro.
   await music.click(); // apagar: también inicia el audio, que exige un gesto
   await expect(music).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(peak).toBeLessThan(0.0001);
+  await expect.poll(peak).toBeLessThan(0.008);
   await music.click();
-  await expect.poll(peak).toBeGreaterThan(0.001);
+  await expect.poll(peak).toBeGreaterThan(0.015);
   await volume.fill("25");
   await music.click();
   await page.reload();
@@ -92,6 +93,7 @@ test("con el modo debug, Salir pasa a ser Debug y enseña modelos y pistas", asy
   await openMenu(page);
   await expect(button(page, "Salir")).toBeVisible();
   await button(page, "Ajustes").click();
+  await page.getByRole("tab", { name: "Más" }).click();
   await page.getByRole("switch", { name: /debug/i }).click();
   await page.getByRole("button", { name: "Cerrar" }).last().click();
   await button(page, "Debug").click();
@@ -120,7 +122,7 @@ test("cinco toques en Cómo jugar descubren el borrado, y solo BORRAR empieza de
   await erase.click();
   await button(page, "BORRAR").click();
   // De cero de verdad: vuelve a ser la primera visita.
-  await expect(button(page, "Empezar por el tutorial")).toBeEnabled();
+  await expect(button(page, /^Empezar Primero, el tutorial/)).toBeEnabled();
   expect(await savedRun(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toBeNull();
 });
@@ -209,5 +211,5 @@ test("Ajustes se reparte en cuatro apartados y cada cosa está en el suyo", asyn
   await expect(page.getByRole("dialog", { name: "Mover botones y mapa" })).toHaveCount(0);
   await expect(box).toBeVisible();
   await open("Pantalla");
-  await expect(box.getByRole("radiogroup", { name: "Vista" }).getByRole("radio")).toHaveCount(5);
+  await expect(box.getByRole("radiogroup", { name: "Vista" }).getByRole("radio")).toHaveCount(6);
 });

@@ -269,11 +269,11 @@ export class Conversations extends System {
     const { relic } = quests;
     if (relic && this.g.place === "camp") {
       if (relic.phase === "carry") { this.g.talk.openScenarioDialogue(npc, npc.name, RELIC_BACK, [{ id: "relic-clean", label: "¡A limpiar!" }]); return; }
-      if (relic.phase === "done") { this.g.finishRelics(); return; }
+      if (relic.phase === "done") { this.g.nature.finishRelics(); return; }
       this.g.talk.openScenarioDialogue(npc, npc.name, relic.phase === "tools" ? RELIC_TOOLS : quests.tracker ?? "¡Ánimo!", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: relic.armed ? "Dejarlo y recuperar el extintor" : "Dejarlo por hoy" }]);
     } else if (quests.garden && this.g.place === "camp") {
       const { garden } = quests;
-      if (garden.phase === "done") this.g.finishClass(garden.level);
+      if (garden.phase === "done") this.g.nature.finishClass(garden.level);
       else this.g.talk.openScenarioDialogue(npc, npc.name, garden.phase === "tools" ? GARDEN_TOOLS : quests.tracker ?? "¡Ánimo!", [{ id: "close", label: "¡Voy!" }, { id: "flora-stop", label: garden.armed ? "Dejarlo y recuperar el extintor" : "Dejarlo por hoy" }]);
     } else if (tier) {
       save.told = tier;

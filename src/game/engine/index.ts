@@ -5,10 +5,7 @@ import type { CampSpot } from "../rules/campSpots";
 import type { DuelLevel } from "../dialogue/campLines";
 import type { FurnitureDef, LevelDef } from "../world/levelTypes";
 import type { ExtinguisherType } from "../rules/extinguishers";
-import type { FaunaKind } from "../actors/chileFauna";
-import type { FloraId } from "../world/nativeFlora";
 import type { HeroId, HeroRig } from "../actors/hero";
-import type { Invite } from "../rules/nudge";
 import type { Mark } from "../sites/ending";
 import type { MenuScene } from "../render/menuScene";
 import type { OfficeSpot } from "../tower/officeLife";
@@ -24,7 +21,6 @@ import { Builder } from "../render/builder";
 import { CampLife } from "../rules/campActivities";
 import { Ceiling } from "../world/ceiling";
 import { Climate } from "../world/climate";
-import { Coach } from "../rules/coach";
 import { CoinBag } from "../rules/casino";
 import { CoinFx } from "../render/coinFx";
 import { Culprit } from "../sites/causes";
@@ -33,7 +29,7 @@ import { DayClock, SkyGradient } from "../world/dayLight";
 import { ERA_INTRO } from "../tower/tower";
 import { EXTINGUISHER_NAMES } from "../rules/extinguishers";
 import { Ending } from "../sites/ending";
-import { FaunaBook, FaunaLife, faunaPlaces } from "../actors/faunaLife";
+import { FaunaLife } from "../actors/faunaLife";
 import { FieldWork } from "../rules/fieldwork";
 import { Finish } from "../look/finish";
 import { BusRide } from "./busRide";
@@ -46,11 +42,9 @@ import { Upgrades } from "./upgrades";
 import { RiverTrash } from "./riverTrash";
 import { Roadside } from "./roadside";
 import { Flight } from "../render/flight";
-import { FloraBook, floraKind } from "../world/nativeFlora";
 import { ForestParty } from "../render/forestParty";
 import { FramePacer, MAX_STEP } from "../render/framePacer";
 import { FxLayer } from "../render/fx";
-import { GARDEN, RELIC_DONE, TIER_DONE } from "../dialogue/trailLines";
 import { Gaze } from "../render/juice";
 import { Giants } from "../furniture/wildFurniture";
 import { HOME_MAIN, home } from "../rules/home";
@@ -66,7 +60,6 @@ import { Larder } from "../rules/larder";
 import { LolaMap } from "../world/worldMap";
 import { NatureGuide } from "../dialogue/natureGuide";
 import { NavGrid } from "../world/navgrid";
-import { Nudge } from "../rules/nudge";
 import { OfficeLife } from "../tower/officeLife";
 import { ParticlePool } from "../render/particles";
 import { ProofBook } from "../rules/proofs";
@@ -84,27 +77,24 @@ import { SurfaceMap } from "../world/surfaces";
 import { TUTORIAL_STAGES } from "../world/tutorial";
 import { TowerCrowd } from "../tower/towerCrowd";
 import { TowerMood } from "../render/towerMood";
-import { TrailQuests, tierJustDone } from "../rules/trailQuests";
+import { TrailQuests } from "../rules/trailQuests";
 import { Veil } from "../render/veil";
 import { ViewCam } from "../render/viewCam";
 import { Wildlife } from "../actors/wildlife";
 import { audio } from "../audio/audio";
-import { bindings, keyNames } from "../input/controls";
 import { buildAndes } from "../world/andes";
 import { buzz, emptyPad } from "../input/pad";
 import { clearLine } from "../world/geometry";
 import { createHero, heroInfo } from "../actors/hero";
 import { defaultAmbience, lighter } from "../look/prefs";
 import { generateScenarioLevel } from "../world/scenarioLevel";
-import { getScenario } from "../world/scenarios";
-import { loadTrail, storeTrail } from "../save/trailSave";
+import { loadTrail } from "../save/trailSave";
 import { lifeVest } from "../actors/critterShapes";
 import { liftAt, standAt, withRelief } from "../look/relief";
 import { loadField } from "../save/fieldSave";
 import { zoneSeen } from "../save/storage";
 import { pickMenuScene } from "../render/menuScene";
 import { plantFeet } from "../actors/footing";
-import { playOf } from "../furniture/playables";
 import { showContour } from "../actors/rat";
 import { siteOf } from "../sites";
 import { stainOf } from "../sites/spill";
@@ -154,6 +144,8 @@ import { Tunes } from "./tunes";
 import { WildAir } from "./wildAir";
 import { CampKeeper } from "./campKeeper";
 import { Mishaps } from "./mishaps";
+import { NatureBooks } from "./natureBooks";
+import { Hints } from "./hints";
 import { Rubble } from "./rubble";
 import { Waymark } from "./waymark";
 import { Triumph } from "./triumph";
@@ -709,38 +701,10 @@ export class GameEngine {
     if ((this.level.lodge ?? 0) >= HOME_MAIN) for (const f of this.level.furniture) if (f.kind === "lamp" || f.kind === "fireplace") this.fx.glow(f.x, f.kind === "lamp" ? f.h * 0.9 : 0.5, f.z, 2.4, 0.3 + Math.sin(t * 2 + f.x) * 0.04);
   }
   fauna: FaunaLife | null = null;
-  private faunaBook = new FaunaBook();
-  /** Mirar un animal: su ficha, y si es nuevo, al álbum. */
-  observeFauna(kind: FaunaKind) {
-    const { faunaBook: book } = this;
-    const fresh = book.add(kind.id);
-    if (this.camp) this.camp.comment(kind.name, kind.fact); else this.guide?.say(kind.name, kind.fact);
-    if (!fresh) return;
-    audio.sfx("pickup");
-    this.shops.pay("mariquita", 2);
-    this.callbacks.onToast(`${kind.name}, al álbum. ${book.hint(this.scenarioId ? faunaPlaces(this.scenarioId, this.place, this.level) : [])}`, "good");
-    if (book.done) { this.burstConfetti(this.player.x, 1, this.player.z, 60); this.callbacks.onUnlock("degu"); }
-  }
-
-  floraBook = new FloraBook();
-  /** El letrero que se está leyendo: la cámara se acerca a él. */
-  signLook: { x: number; z: number } | null = null;
-  /** Leer un letrero: la planta, su dato y, si es nueva, al herbario. */
-  readFlora(id: FloraId, at: { x: number; z: number }) {
-    const { floraBook: book } = this, kind = floraKind(id), fresh = book.add(id);
-    this.controls.resetInput();
-    this.actionCooldown = 0.4;
-    this.talk.openScenarioDialogue(null, `${kind.name} · ${kind.latin}`, kind.fact, null);
-    this.signLook = { x: at.x, z: at.z };
-    if (!fresh) return;
-    audio.sfx("pickup");
-    this.shops.pay("rosa", 1);
-    this.callbacks.onToast(`${kind.name}, al herbario. ${book.hint(this.level.flora ?? [], (zone) => getScenario(zone as ScenarioId)?.name ?? zone)}`, "good");
-    if (book.done) { this.shops.pay("rosa", 10); this.burstConfetti(this.player.x, 1, this.player.z, 60); }
-  }
   readonly world = new WorldBuilder(this);
   readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this); readonly calm = new Calming(this);
   readonly camping = new CampKeeper(this); readonly mishaps = new Mishaps(this);
+  readonly nature = new NatureBooks(this); readonly hints = new Hints(this);
   readonly rubble = new Rubble(this); readonly way = new Waymark(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
@@ -793,51 +757,6 @@ export class GameEngine {
   readonly missions = new Missions(this);
   readonly course = new Course(this);
   readonly signpost = new Signpost(this);
-  // ------------------------------------------------------------ guía sutil
-  nudge: Nudge | null = null;
-  /** Pistas a quien se atasca. */
-  readonly coach = new Coach((text) => this.callbacks.onToast(text, "info"), keyNames);
-  updateCoach(dt: number) {
-    const { player, targetFire } = this;
-    this.coach.on = bindings.guide;
-    const alight = !this.scenarioId && !this.tutorial && !this.trips.visit ? this.roomsAlight() : { burning: 0, rooms: 0 };
-    this.coach.update(dt, {
-      free: this.phase === "playing" && !this.demo && !this.duel && !this.trips.drill && !this.talk.inDialogue && !this.camp?.active && !this.photos.snap && !this.quests.armed && !this.arcade && !this.flight && !this.seats.meal && (!this.seats.lounge || !!this.roads.ride),
-      moving: Math.hypot(player.vx, player.vz) > 0.4,
-      wants: this.sprayHeld || this.sprayButton || this.pad.x || this.pad.rt,
-      fire: targetFire ? { type: targetFire.fireType, distance: Math.hypot(player.x - targetFire.spawn.x, player.z - targetFire.spawn.z) } : null,
-      held: this.extinguisherType, busy: !!this.firefight.soakAt,
-      fires: this.fires.length, ...alight, limit: this.upgrades.skills.limit,
-      scared: this.npcs.some((n) => n.state === "panic" && Math.hypot(n.x - player.x, n.z - player.z) < 3),
-      wave: this.scenarioWaveActive && !!this.scenarioId, tutorial: this.tutorial, ride: !!this.roads.ride,
-    });
-  }
-  createNudge(): Nudge {
-    return new Nudge({
-      player: this.player, world: this.levelGroup,
-      invites: () => this.invites(),
-      free: () => !this.scenarioWaveActive && !this.scenarioTimedOut && this.fires.length === 0 && !this.talk.inDialogue && !this.duel && !this.arcade && !this.flight && !this.camp?.firstPerson && !this.photos.snap && !this.seats.lounge && !this.seats.meal && !this.motion.leap && !this.cares.shut
-        && !this.missions.trek?.kind && !this.cares.bathing?.tracker && !this.quests.tracker && !this.larder.busy && !this.cares.care?.busy && !this.cares.care?.task && !this.camp?.active,
-      say: (text) => {
-        // Lo dice quien esté cerca, mirando a quien juega; si no hay nadie, se piensa en voz alta.
-        const { player } = this, near = this.npcs.filter((n) => n.name && Math.hypot(n.x - player.x, n.z - player.z) < 6).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
-        if (near) near.facing = Math.atan2(player.x - near.x, player.z - near.z);
-        const name = near?.name ?? heroInfo(this.heroId).name;
-        if (this.camp) this.camp.comment(name, text); else this.callbacks.onToast(text, "info");
-      },
-      glow: (x, z, size, alpha) => this.fx.glow(x, 0.09, z, size, alpha, true),
-    });
-  }
-  /** Todo lo que ahora mismo se puede hacer aquí, con su tema. */
-  private invites(): Invite[] {
-    const { level } = this, out: Invite[] = [], low = (text: string) => text[0].toLowerCase() + text.slice(1);
-    for (const c of this.cares.care?.open ?? []) out.push({ id: c.id, theme: "ambiente", what: low(c.label), x: c.x, z: c.z });
-    for (const h of this.site?.hazards ?? []) out.push({ id: `risk-${h.id}`, theme: "prevencion", what: low(h.label), x: h.x, z: h.z, signed: true });
-    for (const s of level.flora ?? []) if (!this.floraBook.seen.has(s.id)) out.push({ id: `flora-${s.id}`, theme: "ambiente", what: `conocer una planta nativa: ${floraKind(s.id).name.toLowerCase()}`, x: s.x, z: s.z });
-    for (const f of level.furniture) { const play = playOf(f); if (play) out.push({ id: `play-${play.game}-${f.id}`, theme: "juego", what: low(play.label), x: f.x, z: f.z }); }
-    for (const n of this.npcs) if (n.id === "brigada") out.push({ id: `talk-${n.id}`, theme: "gente", what: `hablar con ${n.name}`, x: n.x, z: n.z });
-    return out;
-  }
   readonly seats = new SeatsAndMeals(this);
   readonly chats = new Conversations(this);
   readonly roads = new Roads(this);
@@ -867,51 +786,6 @@ export class GameEngine {
   proofs = ProofBook.load();
   readonly shops = new Shops(this);
   readonly homes = new HomeKeeper(this);
-  /** Semillas en las botas: una flor cada pocos pasos. */
-  private seed = 0;
-  sowSteps(dt: number) {
-    if (!this.purse.has("rosa") || !this.bloom || this.place === "tent" || this.place === "cabin") return;
-    this.seed += Math.hypot(this.player.vx, this.player.vz) * dt;
-    if (this.seed < 2.6) return;
-    this.seed = 0;
-    this.puffs.spawn(this.player.x, 0.1, this.player.z, rand(-0.2, 0.2), 0.7, rand(-0.2, 0.2), 0.9, 0xf4a6b8, 0.12, 0.3, 0.3);
-    this.bloom.sprout(this.player.x - Math.sin(this.player.facing) * 0.4, this.player.z - Math.cos(this.player.facing) * 0.4);
-  }
-
-  /** Todo limpio: Flora comenta la ronda y, si toca, celebra la etapa. */
-  finishRelics() {
-    const { relic, save } = this.quests;
-    const npc = this.npcs.find((n) => n.id === "flora");
-    if (!npc || !relic) return;
-    if (this.paidRelic !== relic) { this.paidRelic = relic; this.shops.pay("cobre", 2 + (this.purse.has("cobre") ? 1 : 0)); }
-    const tier = tierJustDone(save);
-    const more = [{ id: "relic-more", label: "Buscar más" }, { id: "flora-stop", label: "Recuperar el extintor" }];
-    if (tier) {
-      save.told = tier;
-      storeTrail(save);
-      this.burstConfetti(npc.x, 1, npc.z, 50);
-      this.talk.openScenarioDialogue(npc, npc.name, TIER_DONE[tier - 1], tier === 3 ? [{ id: "flora-wood", label: "¡Gracias, Flora!" }] : more);
-      return;
-    }
-    const kind = relic.found.some((f) => f.kind !== "scrap") ? "statue" : "scrap";
-    this.talk.openScenarioDialogue(npc, npc.name, this.chats.nextLine(`relic-${kind}`, RELIC_DONE[kind]), more);
-  }
-
-  /** Flora se acerca a despedir la clase. */
-  private paidRelic: object | null = null;
-  private paidClass: object | null = null;
-  finishClass(level: number) {
-    const { garden } = this.quests;
-    if (garden && this.paidClass !== garden) { this.paidClass = garden; this.shops.pay("rosa", 3); }
-    const npc = this.npcs.find((n) => n.id === "flora");
-    if (!npc) { this.quests.stopErrand(); }
-    if (!npc) { if (level === 2) this.callbacks.onUnlock("flora"); return; }
-    const near = this.nav?.nearestFree(this.player.x + 1.1, this.player.z + 0.5);
-    if (near) { npc.x = npc.homeX = near.x; npc.z = npc.homeZ = near.z; }
-    this.burstConfetti(npc.x, 1, npc.z, 50);
-    audio.sfx("clear");
-    this.talk.openScenarioDialogue(npc, npc.name, GARDEN[level].done, level === 2 ? [{ id: "flora-unlock", label: "¡Qué ilusión!" }] : [{ id: "flora-more", label: "Buscar más flores" }, { id: "flora-stop", label: "Recuperar el extintor" }]);
-  }
   subject: number | undefined;
   readonly games = new GameHall(this);
 
@@ -939,46 +813,6 @@ export class GameEngine {
     // Si acaba de convertirse en Nickolai, Momo se pone el disfraz y toma el relevo.
     if (this.who === "fox" && this.fox?.npc.name === "Nickolai") this.trips.changePlace("camp");
     this.report.emitHud();
-  }
-
-  /** Ficha con estrella, del color de quien la da. */
-  makeCoin(color: string) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 96;
-    const ctx = canvas.getContext("2d")!;
-    const disc = (r: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(48, 48, r, 0, Math.PI * 2); ctx.fill(); };
-    disc(46, "#8a5a1c"); disc(42, "#ffd35c"); disc(33, color);
-    ctx.fillStyle = "#fff6dc";
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 10 : 23; ctx.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); }
-    ctx.fill();
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-  }
-
-  makePanicSign() {
-    const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 64;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#d74d39";
-    ctx.beginPath();
-    ctx.arc(32, 32, 26, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#fff5e2";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.font = "800 38px system-ui";
-    ctx.fillStyle = "#fff5e2";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("!", 32, 35);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-    sprite.scale.setScalar(0.34);
-    return sprite;
   }
 
   burstConfetti(x: number, y: number, z: number, count: number) {
@@ -1233,7 +1067,7 @@ export class GameEngine {
     return rooms > 0 && burning === rooms;
   }
   /** Salas que cuentan para perder (todas menos la de la escalera) y cuántas arden. */
-  private roomsAlight(): { burning: number; rooms: number } {
+  roomsAlight(): { burning: number; rooms: number } {
     const stairs = this.level.stairs;
     const burningRooms = new Set(this.fires.map((f) => f.spawn.room));
     let requiredRooms = 0, burning = 0;
@@ -1257,7 +1091,7 @@ export class GameEngine {
     buzz([80, 40, 120]);
     const coins = this.xUsed ? 0 : arcadeCoins(this.score);
     this.coins.add(coins);
-    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.coach.advice(), coins });
+    this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.hints.coach.advice(), coins });
     this.report.emitHud();
   }
 

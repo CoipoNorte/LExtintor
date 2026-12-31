@@ -100,14 +100,14 @@ export class Interactions extends System {
       if (post) list.push({ id: post.id, kind: "office", label: "Leer la señal", name: "Señal", target: post, run: () => {
         this.g.talk.openScenarioDialogue(null, "Señal de caminos", readWays(post.ways!), [...post.ways!.map(({ to }) => ({ id: `go:${to}`, label: `Ir: ${wayName(to)}` })), { id: "close", label: "Seguir paseando" }]);
         this.g.talk.scenarioDialogue!.role = "La M es el Metro; el bus, Roja o Azul";
-        this.g.signLook = { x: post.x, z: post.z };
+        this.g.nature.signLook = { x: post.x, z: post.z };
       } });
     }
     // En el Forestal no hay vida de zona: su pieza callada se mira desde aquí.
     if (this.g.place === "camp" && !this.g.scenarioWaveActive && !this.g.duel) {
       const still = this.g.level.furniture.find((f) => f.kind === "vibe" && Math.abs(f.x - player.x) < f.w / 2 + 0.8 && Math.abs(f.z - player.z) < f.d / 2 + 0.8);
       if (still) list.push({ id: still.id, kind: "office", label: `Mirar: ${vibeOf(still).label.toLowerCase()}`, name: "Mirar", target: still, run: () => {
-        audio.sfx("pickup"); this.g.signLook = { x: still.x, z: still.z + still.d / 2 + 0.6 }; // delante: si no, se taparía a sí mismo
+        audio.sfx("pickup"); this.g.nature.signLook = { x: still.x, z: still.z + still.d / 2 + 0.6 }; // delante: si no, se taparía a sí mismo
         this.g.talk.openScenarioDialogue(null, vibeOf(still).label, vibeOf(still).lines.join(" "), null);
       } });
     }
@@ -191,7 +191,7 @@ export class Interactions extends System {
       if (Math.hypot(player.x - win.x, player.z - win.z) < 1.25) list.push({ id: `window-${win.side}`, kind: "office", label: "Ver la ciudad", name: "Ventana", target: { x: win.x, z: win.z }, run: () => this.g.games.playArcade("vista", this.g.floor * 4 + win.side, true) });
     }
     if (this.g.level.flora && !this.g.scenarioWaveActive && this.g.fires.length === 0 && this.g.climbY === 0) for (const sign of this.g.level.flora) {
-      if (Math.hypot(player.x - sign.x, player.z - sign.z) < 1.15) list.push({ id: `flora-${sign.id}`, kind: "office", label: this.g.floraBook.seen.has(sign.id) ? `Releer: ${floraKind(sign.id).name}` : "Leer el letrero", name: floraKind(sign.id).name, target: { x: sign.x, z: sign.z }, run: () => this.g.readFlora(sign.id, sign) });
+      if (Math.hypot(player.x - sign.x, player.z - sign.z) < 1.15) list.push({ id: `flora-${sign.id}`, kind: "office", label: this.g.nature.floraBook.seen.has(sign.id) ? `Releer: ${floraKind(sign.id).name}` : "Leer el letrero", name: floraKind(sign.id).name, target: { x: sign.x, z: sign.z }, run: () => this.g.nature.readFlora(sign.id, sign) });
     }
     // Muebles con juego dentro, en el mapa que sea.
     if ((this.g.cleared || this.g.scenarioId) && !this.g.scenarioWaveActive && this.g.fires.length === 0 && this.g.climbY === 0) {
@@ -292,7 +292,7 @@ export class Interactions extends System {
     if (current?.run && current.id !== "extinguisher" && this.g.interactQueued && (this.g.actionCooldown === 0 || kind === "stairs")) {
       this.g.interactQueued = false;
       this.g.promptChoice = null;
-      this.g.nudge?.did(kind === "talk" ? "talk" : current.id);
+      this.g.hints.nudge?.did(kind === "talk" ? "talk" : current.id);
       if (kind === "camp" || kind === "office") {
         this.g.promptOptions = [];
         this.showPrompt();

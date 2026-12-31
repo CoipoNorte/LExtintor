@@ -121,7 +121,7 @@ export class HeroMotion extends System {
     this.g.input.x += (x - this.g.input.x) * ki;
     this.g.input.y += (y - this.g.input.y) * ki;
     const speed = 3.9 * (this.g.cares.bathing?.pace ?? 1) * this.g.gadgets.pace * (this.g.photos.snap ? 0.62 : 1) * this.g.field.pace * (this.g.scenarioId && this.g.purse.has("volantin") ? 1.08 : 1);
-    this.g.sowSteps(dt);
+    this.g.nature.sowSteps(dt);
     if (this.g.photos.snap) this.g.camera3d.syncAxes();
     else if (this.g.camera3d.chasing) { this.g.viewCam.steer(this.g.input.x, dt); this.g.camera3d.syncAxes(); }
     const dx = (this.g.cameraRight.x * this.g.input.x + this.g.cameraUp.x * this.g.input.y) * speed;
@@ -646,9 +646,9 @@ export class HeroMotion extends System {
     if (running && !this.g.scenarioWaveActive) this.g.missions.trek?.update(dt);
     this.g.missions.trek?.draw(t);
     this.g.debug.drawBrought(t, dt);
-    if (running) { this.g.updateCoach(dt); this.g.course.updateLesson(dt); this.g.signpost.update(dt); }
+    if (running) { this.g.hints.updateCoach(dt); this.g.course.updateLesson(dt); this.g.signpost.update(dt); }
     this.g.touch.updateTapMark();
-    if (this.g.nudge) { this.g.nudge.on = bindings.guide; if (running) this.g.nudge.update(dt); this.g.nudge.draw(t, dt); }
+    if (this.g.hints.nudge) { this.g.hints.nudge.on = bindings.guide; if (running) this.g.hints.nudge.update(dt); this.g.hints.nudge.draw(t, dt); }
     this.g.cares.bathing?.draw(dt, t);
     if (running) this.g.larder.update(dt, !calmHands || !!this.g.camp?.active || !!this.g.field.rescue);
     if (running) this.g.field.update(dt, calmHands);

@@ -6,7 +6,7 @@ type Spot = P & { kind: string; item: { z: number } };
 type Inner = {
   player: P; fires: unknown[]; npcs: Array<P & { name: string }>; cleared: boolean; climbY: number; night: boolean; promptKind: string | null; promptLabel: string | null;
   level: { stairs: P; playerStart: P }; cheeses: Array<P>; floor: number; scenarioDialogue: { revealed: number; text: string } | null;
-  camp: { active: boolean; spots: Spot[]; boomed: boolean; cast: string; lift: number; result: { tone: string } | null; aim: P & { y: number }; sway: P & { y: number }; score: number; arrowsLeft: number; flight: object | null; draw: number } | null;
+  camp: { active: boolean; spots: Spot[]; lift: number; result: { tone: string } | null; roasting: { boomed: boolean }; fishing: { cast: string }; archery: { aim: P & { y: number }; sway: P & { y: number }; score: number; arrowsLeft: number; flight: object | null; draw: number } } | null;
   fox: { ally: { mode: string } } | null; exitLocal(x: number, z: number): object; debugJumpToFloor(floor: number): boolean; actionCooldown: number;
 };
 const engine = <T,>(page: Page, run: (e: Inner) => T) => page.evaluate(`(${run.toString()})(window.__engine)`) as Promise<T>;
@@ -70,7 +70,12 @@ test("se asa en la fogata: hay que soltar con el ¡bum! del humo", async ({ page
   await page.locator(".talk-layer").getByRole("button", { name: "Asar queso" }).click();
   await expect(pad(page)).toBeVisible();
   await page.keyboard.down("KeyE");
-  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.boomed, undefined, { polling: 20 });
+  // Se suelta en el mismo fotograma del aviso: desde fuera, un equipo lento llega tarde.
+  await page.waitForFunction(() => {
+    if (!(window.__engine as unknown as Inner).camp!.roasting.boomed) return false;
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE", key: "e" }));
+    return true;
+  });
   await page.keyboard.up("KeyE");
   await expect.poll(() => engine(page, (e) => e.camp!.result?.tone)).toBe("good");
   await button(page, "Dejarlo").click();
@@ -81,13 +86,19 @@ test("se pesca al tocar justo cuando chapotea; antes, se escapa", async ({ page 
   await camp(page);
   await goTo(page, "fishing");
   await page.keyboard.press("KeyE", { delay: 80 });
-  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "wait", undefined, { polling: 20 });
+  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.fishing.cast === "wait", undefined, { polling: 20 });
   await pad(page).click({ position: { x: 200, y: 250 } });
   await expect.poll(() => engine(page, (e) => e.camp!.result?.tone)).toBe("soft");
-  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "bite", undefined, { polling: 16 });
-  await page.keyboard.press("KeyE", { delay: 30 });
+  // La picada dura menos de un segundo: se tira en el mismo fotograma, que desde fuera un equipo lento llega tarde.
+  await page.waitForFunction(() => {
+    if ((window.__engine as unknown as Inner).camp!.fishing.cast !== "bite") return false;
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "e" }));
+    return true;
+  });
+  await page.waitForTimeout(60);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE", key: "e" })));
   // Las piezas grandes piden varios tirones.
-  while (await engine(page, (e) => e.camp!.cast) === "reel") await page.keyboard.press("KeyE", { delay: 20 });
+  while (await engine(page, (e) => e.camp!.fishing.cast) === "reel") await page.keyboard.press("KeyE", { delay: 20 });
   await expect(page.getByRole("status")).toContainText("¡Pescaste ");
 });
 
@@ -97,14 +108,14 @@ test("tras cinco flechas la ronda termina y se vuelve al campamento", async ({ p
   await page.keyboard.press("KeyE", { delay: 80 });
   await expect(pad(page)).toBeVisible();
   for (let i = 0; i < 5; i++) {
-    await page.waitForFunction((left) => { const c = (window.__engine as unknown as Inner).camp!; return c.arrowsLeft === left && !c.flight; }, 5 - i);
+    await page.waitForFunction((left) => { const c = (window.__engine as unknown as Inner).camp!.archery; return c.arrowsLeft === left && !c.flight; }, 5 - i);
     await page.keyboard.down("Space");
-    await expect.poll(() => engine(page, (e) => e.camp!.draw)).toBeGreaterThan(0.9);
-    await engine(page, (e) => { const c = e.camp!; c.aim.x = -c.sway.x; c.aim.y = -c.sway.y; });
+    await expect.poll(() => engine(page, (e) => e.camp!.archery.draw)).toBeGreaterThan(0.9);
+    await engine(page, (e) => { const c = e.camp!.archery; c.aim.x = -c.sway.x; c.aim.y = -c.sway.y; });
     await page.keyboard.up("Space");
   }
   await expect(page.getByRole("status")).toContainText(/\d+ puntos\./);
-  expect(await engine(page, (e) => e.camp!.score)).toBeGreaterThan(30);
+  expect(await engine(page, (e) => e.camp!.archery.score)).toBeGreaterThan(30);
   await expect(async () => {
     await page.keyboard.press("Space", { delay: 60 });
     await expect(pad(page)).toHaveCount(0, { timeout: 500 });
@@ -245,7 +256,7 @@ test("con el arco, la izquierda mira y la derecha tensa y apunta a la vez", asyn
   await page.keyboard.press("KeyE", { delay: 80 });
   await expect(pad(page)).toBeVisible();
   await page.waitForTimeout(500);
-  const state = () => engine(page, (e) => ({ x: e.camp!.aim.x, draw: e.camp!.draw }));
+  const state = () => engine(page, (e) => ({ x: e.camp!.archery.aim.x, draw: e.camp!.archery.draw }));
   const touch = (type: string, id: number, x: number) => pad(page).evaluate((el, [type, id, x]) => {
     const box = el.getBoundingClientRect();
     (el as HTMLElement).setPointerCapture = () => {};
@@ -265,7 +276,7 @@ test("con el arco, la izquierda mira y la derecha tensa y apunta a la vez", asyn
   await touch("pointermove", 12, 0.84);
   await expect.poll(async () => (await state()).x).toBeGreaterThan(left + 0.05);
   await touch("pointerup", 12, 0.84);
-  await expect.poll(() => engine(page, (e) => e.camp!.arrowsLeft)).toBe(4);
+  await expect.poll(() => engine(page, (e) => e.camp!.archery.arrowsLeft)).toBe(4);
 });
 
 test("en las mesas se puede sentar o hacer un pícnic en el banco", async ({ page }) => {
@@ -290,9 +301,11 @@ test("el terrario de Anya abre los minijuegos sin salir de la casona, y el panel
   await page.addInitScript(() => localStorage.setItem("raton-bombero:debug:v1", "1"));
   await camp(page);
   await button(page, "Abrir menú debug").click();
+  await button(page, "Personaje").click();
   await page.getByLabel("Elegir personaje y traje").selectOption("fox-casual");
   await button(page, "Desbloquear todo").click();
   await expect(button(page, "Todo desbloqueado")).toBeDisabled();
+  await button(page, "Ir a").click();
   await page.getByRole("button", { name: "Casona", exact: true }).click();
   const place = () => page.evaluate(() => { const e = window.__engine as unknown as { place: string; heroId: string; arcade: { id: string } | null }; return [e.place, e.heroId, e.arcade?.id ?? null]; });
   await expect.poll(place).toEqual(["cabin", "fox-casual", null]);

@@ -13,7 +13,7 @@ const stored = (page: Page) => page.evaluate(() => localStorage.getItem("raton-b
 const toggleX = async (page: Page) => {
   await page.getByRole("button", { name: "Pausa", exact: true }).click();
   await button(page, "Ajustes").click();
-  await page.getByRole("tab", { name: "Juego" }).click();
+  await page.getByRole("tab", { name: "Más" }).click();
   await page.getByRole("switch", { name: /Extintor Tipo X/ }).click();
   await button(page, "Cerrar").click();
   await button(page, "Seguir jugando").click();
@@ -43,11 +43,13 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await button(page, "Abrir menú debug").click();
   await expect(button(page, "Tipo X")).toHaveCount(0);
   const before = await page.evaluate(() => window.__engine.fires.length);
+  await button(page, "Fuego").click();
   await button(page, "Generar foco A").click();
   await expect(page.getByRole("status")).toContainText("Foco A a");
   expect(await page.evaluate(() => window.__engine.fires.length)).toBe(before + 1);
   const far = await page.evaluate(() => { const e = window.__engine, f = e.fires.at(-1)!.spawn; return Math.hypot(f.x - e.player.x, f.z - e.player.z); });
   expect(far).toBeLessThan(9);
+  await button(page, "Ir a").click();
   await page.getByLabel("Elegir piso").fill("27");
   await page.getByRole("button", { name: "Ir", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { floor: number }).floor)).toBe(27);
@@ -57,6 +59,7 @@ test("el menú debug genera focos cerca y ofrece lo propio de cada modo", async 
   await enterZone(page, /^Forestal/);
   await button(page, "Abrir menú debug").click();
   await expect(page.getByLabel("Elegir piso")).toHaveCount(0);
+  await button(page, "Fuego").click();
   await button(page, "10 focos").click();
   await expect.poll(() => page.evaluate(() => (window.__engine as unknown as { scenarioWaveActive: boolean }).scenarioWaveActive)).toBe(true);
   await button(page, "Abrir menú debug").click();

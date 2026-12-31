@@ -1,3 +1,4 @@
+import { makeCoin, makePanicSign } from "../render/tokenSprites";
 import { keeperIn } from "../sites/quietKeepers";
 import { trialLevel } from "../sites/trialRoom";
 import * as THREE from "three";
@@ -304,8 +305,8 @@ export class Townsfolk extends System {
       pathCursor: 0,
       button: Math.random() * 2,
       blink: Math.random() * 4 + 1.5,
-      panicSign: this.g.makePanicSign(),
-      coin: center && this.g.scenarioId && (tokensOf(center.name).length || SITE_OFFERS[center.name] || this.g.siteDef?.out?.care.some((set) => set.giver === center.name)) ? this.g.makeCoin(tokensOf(center.name)[0]?.color ?? "#c1452f") : null,
+      panicSign: makePanicSign(),
+      coin: center && this.g.scenarioId && (tokensOf(center.name).length || SITE_OFFERS[center.name] || this.g.siteDef?.out?.care.some((set) => set.giver === center.name)) ? makeCoin(tokensOf(center.name)[0]?.color ?? "#c1452f") : null,
       seed: Math.random(),
       stuckTimer: 0,
       lastX: spot.x,

@@ -86,14 +86,14 @@ test("los focos de la planta noble sueltan monedas y con ellas se juega a la rul
   };
   const casino = <T,>(read: (e: Casino) => T) => page.evaluate(`(${read.toString()})(window.__engine)`) as Promise<T>;
   await startRun(page);
-  await expect(page.locator(".hud-coins")).toHaveCount(0);
+  await expect(page.locator(".hud-coins")).toHaveText("0");
   await casino((e) => { e.debugJumpToFloor(24); e.npcs.length = 0; const [fire] = e.fires; e.extinguisherType = fire.fireType === "C" ? "BC" : fire.fireType; e.extinguishFire(fire); });
   const won = await casino((e) => e.coins.left);
   expect(won).toBeGreaterThanOrEqual(2);
   expect(won).toBeLessThanOrEqual(4);
   await expect(page.locator(".hud-coins")).toHaveText(String(won));
   await casino((e) => { e.coins.add(20); e.fires.length = 0; e.cleared = true; });
-  for (const [kind, action] of [["roulette", /^Girar · 1 moneda$/], ["slots", /^Tirar · 1 moneda$/]] as const) {
+  for (const [kind, action] of [["roulette", /^Girar · 1 moneda/], ["slots", /^Tirar · 1 moneda/]] as const) {
     await page.evaluate((k) => {
       const e = window.__engine as unknown as Casino;
       for (const f of e.level.furniture.filter((o) => o.kind === k)) for (let r = 0.7; r < 2; r += 0.1) for (let a = 0; a < 6.3; a += 0.3) {

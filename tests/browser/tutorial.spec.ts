@@ -3,7 +3,7 @@ import { button, enterMode, expect, openMenu, pause, test } from "./helpers";
 
 type Inner = { tutorial: boolean; tutorialPhase: string; tutorialDone: boolean };
 const inTutorial = (page: Page) => page.evaluate(() => (window.__engine as unknown as Inner).tutorial);
-const levels = (page: Page) => page.getByRole("dialog", { name: "Arcade" });
+const levels = (page: Page) => page.getByRole("dialog", { name: "Elegir lugar" });
 
 async function startTutorial(page: Page) {
   await openMenu(page);
@@ -93,6 +93,8 @@ test.describe("táctil", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expectLevelsMenu(page);
     // El siguiente toque sí funciona.
+    await button(page, "Cerrar").tap();
+    await button(page, /^Arcade/).tap();
     await button(page, /^Repasar el tutorial/).tap();
     await expect.poll(() => inTutorial(page)).toBe(true);
   });
@@ -133,9 +135,12 @@ test("frente a la salida hay un laboratorio secreto con un Momo en blanco y negr
   await page.waitForTimeout(400);
   await free.click();
   await expect.poll(() => cage(page)).toBe("gone");
+  // A media partida el premio no interrumpe: sale al hacer una pausa.
+  await pause(page);
   await expect(page.getByRole("dialog", { name: "Traje nuevo" })).toContainText("Blanco y negro");
   expect(await page.evaluate(() => localStorage.getItem("raton-bombero:heroes:v1"))).toContain("mono");
   await button(page, "Más tarde").click();
+  await button(page, /^Seguir/).click();
   // Y se vuelve a salir por la puerta de siempre.
   await at(page, x, z + 0.9);
   await expect.poll(() => page.evaluate(() => window.__engine.promptKind)).toBe("stairs");

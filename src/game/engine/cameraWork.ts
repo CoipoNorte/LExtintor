@@ -111,8 +111,8 @@ export class CameraWork extends System {
         this.g.talk.talkPoint.z = this.g.player.z + (actor.z - this.g.player.z) * near;
       }
       const awe = this.g.guide?.awe;
-      if (this.g.signLook && !this.g.talk.scenarioDialogue) this.g.signLook = null;
-      const scene = this.g.signLook ?? this.g.camp?.focus ?? this.g.quests.focus ?? this.g.larder.focus ?? this.g.cares.care?.focus ?? (this.g.seats.meal && !this.g.seats.meal.quick ? { x: this.g.player.x, z: this.g.player.z } : null) ?? (awe ? this.g.sighting ? { x: this.g.sighting.at.x * 0.72 + this.g.player.x * 0.28, z: this.g.sighting.at.z * 0.72 + this.g.player.z * 0.28 } : { x: (this.g.player.x + awe.subject.x) / 2, z: (this.g.player.z + awe.subject.z) / 2 } : null);
+      if (this.g.nature.signLook && !this.g.talk.scenarioDialogue) this.g.nature.signLook = null;
+      const scene = this.g.nature.signLook ?? this.g.camp?.focus ?? this.g.quests.focus ?? this.g.larder.focus ?? this.g.cares.care?.focus ?? (this.g.seats.meal && !this.g.seats.meal.quick ? { x: this.g.player.x, z: this.g.player.z } : null) ?? (awe ? this.g.sighting ? { x: this.g.sighting.at.x * 0.72 + this.g.player.x * 0.28, z: this.g.sighting.at.z * 0.72 + this.g.player.z * 0.28 } : { x: (this.g.player.x + awe.subject.x) / 2, z: (this.g.player.z + awe.subject.z) / 2 } : null);
       this.focus = scene ?? null;
       const goalX = actor ? this.g.talk.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.g.talk.talkPoint.z : scene?.z ?? tz;
@@ -124,7 +124,7 @@ export class CameraWork extends System {
       this.g.climbView += (this.g.playerHeight * 0.8 - this.g.climbView) * k;
       this.g.cameraTarget.y = 0.5 * f + this.g.climbView;
       // Un rato libre se mira de cerca.
-      this.g.campFocus += ((this.g.signLook ? 0.55 : awe ? this.g.sighting ? 0.5 : 0.36 : this.g.seats.meal && !this.g.seats.meal.quick ? 0.52 : this.g.quests.cleaning ? 0.5 : this.g.quests.busy || this.g.larder.busy || this.g.cares.care?.busy ? 0.3 : this.g.camp?.closeness ?? 0) - this.g.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.g.campFocus += ((this.g.nature.signLook ? 0.55 : awe ? this.g.sighting ? 0.5 : 0.36 : this.g.seats.meal && !this.g.seats.meal.quick ? 0.52 : this.g.quests.cleaning ? 0.5 : this.g.quests.busy || this.g.larder.busy || this.g.cares.care?.busy ? 0.3 : this.g.camp?.closeness ?? 0) - this.g.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.g.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }

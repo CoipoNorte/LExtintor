@@ -73,11 +73,21 @@ test("hacerle caso a Buu lo cuenta, y a la tercera se puede jugar con él", asyn
   });
   await expect.poll(() => page.evaluate(() => (window as unknown as Host).__engine.promptKind)).toBe("talk");
   await page.keyboard.press("e");
-  const box = page.getByRole("dialog", { name: "Conversación con Buu" });
+  const box = page.getByRole("dialog", { name: "Conversación con Sabanita" });
   await expect(box).toBeVisible();
-  for (const answer of ["¿Hola?", "Te veo los pies", "…Adiós, Buu"]) await box.getByRole("button", { name: answer }).click();
+  for (const answer of ["¿Hola?", "Te veo los pies", "…Adiós, Sabanita"]) await expect(async () => {
+    // Lo que dice va por páginas: se pasa hasta que salen las respuestas.
+    const reply = box.getByRole("button", { name: answer });
+    if (!await reply.isVisible()) await button(page, "Seguir la conversación").click({ timeout: 700 });
+    await expect(reply).toBeVisible({ timeout: 700 });
+  }).toPass().then(() => box.getByRole("button", { name: answer }).click());
+  // A media partida el premio no interrumpe: sale al hacer una pausa.
+  await expect(box).toHaveCount(0);
+  // Se gana cuando ya ha atravesado el muro.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("raton-bombero:buu:v1"))).toBe("3");
+  await button(page, "Pausa").click();
   const reward = page.getByRole("dialog", { name: "Personaje nuevo" });
-  await expect(reward).toContainText("Buu");
+  await expect(reward).toContainText("Sabanita");
   await button(page, "Usar ahora").click();
   await expect(reward).toHaveCount(0);
 });

@@ -40,8 +40,8 @@ test("un volantín da emblemas y Trébol los canjea por su insignia @clave", asy
 
 test("los minijuegos nuevos abren, responden y se dejan", async ({ page }) => {
   for (const id of ["chop", "stack", "skip", "coffee", "retro"]) {
-    await page.evaluate((game) => (window.__engine as unknown as Inner).playArcade(game), id);
-    await expect.poll(() => engine(page, (e) => e.arcade?.id ?? null)).toBe(id);
+    // Mientras se corre el telón del anterior no se abre otro: se insiste, como haría quien juega.
+    await expect.poll(() => page.evaluate((game) => { const e = window.__engine as unknown as Inner; if (!e.arcade) e.playArcade(game); return e.arcade?.id ?? null; }, id)).toBe(id);
     await button(page, "Dejarlo").click();
     await expect.poll(() => engine(page, (e) => !e.arcade)).toBe(true);
   }

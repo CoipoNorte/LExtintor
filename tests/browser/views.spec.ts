@@ -5,9 +5,9 @@ type Views = { viewCam: { mode: string; yaw: number }; lens: object | null; play
 test("la vista se elige en Ajustes, se guarda y se juega con ella", async ({ page }) => {
   await openMenu(page);
   await button(page, "Ajustes").first().click();
-  await page.getByRole("tab", { name: "Vista" }).click();
+  await page.getByRole("tab", { name: "Pantalla" }).click();
   const pick = page.getByRole("radiogroup", { name: "Vista" });
-  await expect(pick.getByRole("radio")).toHaveCount(5);
+  await expect(pick.getByRole("radio")).toHaveCount(6);
   await expect(pick.getByRole("radio", { name: "Isométrica" })).toBeChecked();
   await pick.getByRole("radio", { name: "3.ª persona" }).click();
   await startRun(page);

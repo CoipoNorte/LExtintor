@@ -53,7 +53,7 @@ test("Nickolai acompaña si se le pide y se despide; hablar esconde el resto de 
   await expect(talk(page).getByRole("button", { name: "Acompáñame" })).toHaveCount(0);
   // Con teclado: abajo hasta «Despedir» y acción.
   await page.waitForTimeout(300);
-  for (let i = 0; i < 5 && !(await talk(page).locator('[data-cursor="true"]').innerText()).includes("Despedir"); i++) await page.keyboard.press("ArrowDown");
+  for (let i = 0; i < 14 && !(await talk(page).locator('[data-cursor="true"]').innerText()).includes("Despedir"); i++) { await page.keyboard.press("ArrowDown"); await page.waitForTimeout(250); }
   await page.keyboard.press("KeyE");
   await expect.poll(() => engine(page, (e) => e.fox!.ally.mode)).toBe("roam");
 });

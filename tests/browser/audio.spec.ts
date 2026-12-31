@@ -6,12 +6,12 @@ test("los volúmenes de fábrica son los nuevos y respetan lo que ya eligió el 
   const key = "raton-bombero:audio:v1";
   const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
   await page.goto("./?debug");
-  const factory = { music: { enabled: true, volume: 0.4 }, stepVolume: 0.75, fireVolume: 1, voiceVolume: 0.5 };
+  const factory = { music: { enabled: true, volume: 0.4 }, stepVolume: 0.75, fireVolume: 1, voiceVolume: 0.5, humVoices: true };
   await expect.poll(read).toEqual(factory);
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ music: { enabled: false, volume: 0.45 }, stepVolume: 0.5, fireVolume: 0.3, voiceVolume: 0.5 })), key);
   await page.reload();
   await expect.poll(read).toEqual({ ...factory, music: { enabled: false, volume: 0.4 } });
-  const own = { music: { enabled: true, volume: 0.2 }, stepVolume: 0.1, fireVolume: 0.6, voiceVolume: 0.9 };
+  const own = { music: { enabled: true, volume: 0.2 }, stepVolume: 0.1, fireVolume: 0.6, voiceVolume: 0.9, humVoices: true };
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(own)]);
   await page.reload();
   await expect.poll(read).toEqual(own);

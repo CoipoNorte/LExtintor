@@ -82,6 +82,8 @@ export class Course extends System {
 | `calm` | `calming.ts` | Sacar del pánico, dejar a salvo y despedir a quien se va. |
 | `camping` | `campKeeper.ts` | Con qué cuenta cada actividad del campamento y qué pasa mientras dura. |
 | `mishaps` | `mishaps.ts` | Descuidos de Nube Oscura: nacen, avisan y crecen. |
+| `nature` | `natureBooks.ts` | Álbum de animales, herbario y lo que enseña Flora. |
+| `hints` | `hints.ts` | Pistas a quien se atasca e ideas de qué hacer cerca. |
 | `rubble` | `rubble.ts` | Escombros del Edificio: se amontonan y se apartan. |
 | `way` | `waymark.ts` | Sitio marcado en el mapa y el camino hasta él. |
 | `rooms` | `roomBuilder.ts` | Interiores: paredes, ventanas, pisos, salas y escalera. |

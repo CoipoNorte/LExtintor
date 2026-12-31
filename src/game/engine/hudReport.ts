@@ -31,7 +31,7 @@ export class HudReport extends System {
     if (this.g.cares.delivery?.phase === "stay" && !this.g.cares.care?.task) return "Llegó el camión: revisa las tres cajas junto a la vereda.";
     const task = !this.g.scenarioWaveActive && this.g.cares.care?.task;
     if (task && this.g.cares.care!.beacon()) return `${task.title}, con ${task.giver}: ${this.g.cares.careBook.count(task)} de ${task.spots.length}.`;
-    return this.g.scenarioId ? this.g.cares.bathing?.tracker ?? (this.g.scenarioWaveActive ? null : this.g.missions.trek?.tracker) ?? this.g.field.tracker ?? this.g.cares.errands.tracker ?? this.g.missions.squad.tracker(this.g.scenarioId) ?? (this.g.cares.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.g.cares.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.g.quests.beacon ? "Sigue la señal verde de tu encargo." : null) ?? this.g.nudge?.line ?? null : null;
+    return this.g.scenarioId ? this.g.cares.bathing?.tracker ?? (this.g.scenarioWaveActive ? null : this.g.missions.trek?.tracker) ?? this.g.field.tracker ?? this.g.cares.errands.tracker ?? this.g.missions.squad.tracker(this.g.scenarioId) ?? (this.g.cares.shut ? "Playa cerrada por el derrame: habla con Petrela y Marejada." : this.g.cares.spilled ? "El río viene cobrizo: habla con Nevada, Don Canelo y Tagüita." : null) ?? (this.g.quests.beacon ? "Sigue la señal verde de tu encargo." : null) ?? this.g.hints.nudge?.line ?? null : null;
   }
   /** Quién importa ahora mismo en este mapa, sin necesidad del Mapa de Lola. */
   keyFolk(): KeyFolk[] {

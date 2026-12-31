@@ -204,7 +204,8 @@ const CLASSES: Record<ModelClass, () => CatalogGroup[]> = {
     },
   }))) }],
   furniture: () => piecesBy("furniture"),
-  buildings: () => piecesBy("buildings"),
+  // La torre no tiene edificios dentro: se empieza por el primer mapa que sí.
+  buildings: () => piecesBy("buildings").filter((g) => g.id !== "torre"),
   nature: () => piecesBy("nature", [{ id: "flora", label: "Flora de Chile", items: memo(() => FLORA.filter((k) => k.variant >= 10).map((k): CatalogItem => ({
     id: `flora-${k.id}`, name: k.name, note: `${k.latin}. ${k.fact}`, actions: [],
     build: (mobile) => single(mobile, { id: `flora-${k.id}`, kind: k.kind, variant: k.variant, x: 0, z: 0, w: k.kind === "tree" ? 1 : 0.85, d: 0.85, h: k.kind === "tree" ? 3 : k.kind === "rock" ? 1.8 : 0.42, rot: 0, room: 0, burnable: false }),

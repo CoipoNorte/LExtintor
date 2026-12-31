@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, expect, openMenu, skipScene, startRun, test } from "./helpers";
+import { button, enterZone, expect, openMenu, startRun, test } from "./helpers";
 
 type P = { x: number; z: number };
 type Npc = P & { id: string; name: string; y: number; seat?: number; state: string; vx: number; vz: number };
@@ -77,10 +77,7 @@ test("en la oficina: el sofá se comparte y se charla sin levantarse", async ({ 
 test("en el campamento: el botón ofrece hablar y la charla se tiene en el banco", async ({ page }) => {
   await openMenu(page);
   // Por el menú de verdad: aquí se mira el botón de la pantalla.
-  await button(page, /^Arcade/).dispatchEvent("click");
-  await button(page, /^Forestal/).dispatchEvent("click");
-  await skipScene(page);
-  await expect(page.locator(".flight")).toHaveCount(0);
+  await enterZone(page, /^Forestal/);
   await expect.poll(() => engine(page, (e) => !!e.camp)).toBe(true);
   await engine(page, (e) => {
     const seat = e.camp!.spots.find((s) => s.kind === "sit")!;

@@ -16,6 +16,20 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
+## Progreso, monedas y emblemas (pedido 30-12-2026)
+
+El juego se basa en progreso. Decidido por el usuario:
+
+- **Una sola moneda, la general**: con ella se compra todo (objetos, decoración, trajes y los personajes de pago). Los emblemas dejan de ser moneda.
+- **Los emblemas son reputación**: se reciben de un vecino al ganarse su confianza, con actividades o por historia. No se gastan.
+- **Cada emblema da acceso** a lo que ese vecino ofrece: uno puede abrir su tienda, otro sus habilidades, según corresponda.
+- **Comercio limitado al principio**, todo segmentado y mostrado solo cuando hace falta. La Aventura no puede estar abierta entera desde el inicio: se enseña de a poco.
+- El orden de lo que se abre lo marca el documento `Historia`. No leerlo hasta que el usuario lo diga; avisarle cuando los demás pendientes estén hechos.
+
+- [ ] Economía: pasar a monedas todo lo que hoy cuesta emblemas, sin perder lo ya comprado ni lo ahorrado en partidas guardadas.
+- [ ] Emblemas por confianza, y tiendas y habilidades que se abren con ellos.
+- [ ] Apertura gradual de la Aventura (espera a `Historia`).
+
 ## Música
 
 Hecho en la 0.124.0: dos piezas o más por escena (casi siempre tres), 13 canciones nuevas, 27 puentes y una vuelta de pregunta y respuesta; las propias duran unos dos minutos y medio. La tabla de escena → piezas está en `musicPlan.ts`, y en el panel de debug (Música) se elige qué suena.
@@ -49,7 +63,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 
 ## Mundo
 - [ ] Más vecinos con personalidad propia, más vida en las esquinas y más incentivos para explorar. Desde la 0.134.0, tres plazuelas con historia más: dos en el Laboratorio y una en la Represa (`sites/cornersStory.ts`). Con la 0.135.0, también el Centro y el Basural. En la 0.137.0, «El Paso de los Peces» (Represa) y «La Lombricera» (Basural). En la 0.140.0, «El Punto de Encuentro» (Centro) y «El Mesón del Pez Libre» (Represa). En la 0.141.0, «Correo de las Botellas» y «Cine La Tapa» (Basural). En la 0.142.0, «La Puerta de Atrás» (Centro) y «Objetos Devueltos por el Mar» (Playa). En la 0.143.0, «La Olla de Todos» (Restaurante) y «La Banca de los Guantes» (Fundidora). Al colocar otra, mirarla en el juego: las pruebas no ven si la tapa una calle o le crecen juncos.
-- [ ] Piano: en la 0.139.0 entraron «Los pollitos dicen» y «Señora Doña María», cotejadas con partitura. Seguir sumando folclor chileno solo cuando haya partitura verificada.
+- [ ] Piano: en la 0.139.0 entraron «Los pollitos dicen» y «Señora Doña María», cotejadas con partitura. Seguir sumando folclor chileno solo cuando haya partitura verificada: buscada otra vez el 30-12-2026 («Arroz con leche», «Vamos pastorcitos», «En el portal de Belén»), sin encontrar ninguna; la pista es el libro de Juan Pérez Ortega, «Música folklórica infantil chilena» (1976).
 
 ## Rendimiento
 - [ ] Aligerar el montaje de los mapas más pesados (Forestal, Laboratorio) y el parón de los sombreadores al arrancar. Hecho: generar los mapas tarda la mitad (0.134.0); recorte de muestras de audio, de 0,86 a 0,33 s (0.136.0); al abrir el juego el fondo es siempre un interior o la oficina: el parón más largo baja de hasta 7,9 a 1,9 s (0.140.1); en el teléfono, matas y piezas chicas con menos caras y matas escasas fundidas con su parcela: un quinto menos de vértices en los dos mapas (0.136.1). Montar sigue bloqueando unos 4 s en Forestal en el equipo de pruebas: lo que más pesa es `mergeStaticLevel`, `buildFurniture` y `createRabbit`; al arrancar, `buildMenu` y `renderHeroPortraits`. En la 0.136.2 el retrato de portada se guarda entre visitas (casi 1 s menos desde la segunda) y modelar vecinos cuesta un tercio menos. En la 0.139.1 los pinos, la maleza y las flores comunes salen de un molde (`furniture/thicket.ts`): montar el Forestal baja cerca de un 9 % (de 3,9 a 3,6 s, medida con ruido). En la 0.140.0 también los árboles nativos, con su veta y su copa por partes: el Forestal pasa de 31.000 a 18.900 piezas y monta en 3,5 s donde antes de los moldes eran 4,25. En la 0.141.0, también los árboles corrientes (`furniture/commonTree.ts`): un 13 % menos de montaje en el Forestal, comparado con la 0.140.3 en la misma sesión. En la 0.141.1 las grabaciones de audio se preparan de una en una al llegar a una zona: en el Laboratorio, de 11-13 a 8 fotogramas de más de 100 ms en los primeros seis segundos. En la 0.142.1, ventanas, vitrinas y jardineras del Centro salen de molde: de 7.248 a 4.558 piezas y montaje de 4,28 a 3,94 s de media. Falta medir en un teléfono real.
@@ -57,13 +71,10 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
-- [ ] Seguir partiendo `App.tsx` (813 líneas): en la 0.142.1 salieron los paneles que se abren sobre la partida (`useSheets`); en la 0.140.1 salieron avisos, preferencias y mandos (`useToasts`, `usePrefs`, `useHands`) y se juntó la recogida de pantallas (`tidy`).
-- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (1750 líneas): en la 0.141.1 salieron el campamento (`campKeeper.ts`) y los descuidos (`mishaps.ts`); en la 0.140.3 salieron escombros (`rubble.ts`), camino marcado (`waymark.ts`) y lo del bosque antiguo (`wildAir.ts`); en la 0.140.0 salió calmar y despedir vecinos (`calming.ts`); en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
+- [ ] Seguir partiendo `App.tsx` (771 líneas): en la 0.143.1 salieron los récords (`useRecords`); en la 0.142.1 salieron los paneles que se abren sobre la partida (`useSheets`); en la 0.140.1 salieron avisos, preferencias y mandos (`useToasts`, `usePrefs`, `useHands`) y se juntó la recogida de pantallas (`tidy`).
+- [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (1583 líneas): en la 0.143.1 salieron álbum, herbario y Flora (`natureBooks.ts`), las pistas (`hints.ts`) y dos carteles dibujados (`render/tokenSprites.ts`); en la 0.141.1 salieron el campamento (`campKeeper.ts`) y los descuidos (`mishaps.ts`); en la 0.140.3 salieron escombros (`rubble.ts`), camino marcado (`waymark.ts`) y lo del bosque antiguo (`wildAir.ts`); en la 0.140.0 salió calmar y despedir vecinos (`calming.ts`); en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Aceptado sin probar en aparato (30-12-2026)
 
 El usuario dio por hecho lo que pedía oídos, manos o decisión suya: música, teléfono y mando de verdad, crianza de MiPudu, precios, dificultad y botón «Apoyar». No se le vuelve a pedir; si quiere cambiar algo, avisa.
 
-## Pruebas de navegador
-
-- [ ] Buscaban «Iniciar turno», que ya no existe en el menú; desde la 0.142.1 entran por «Arcade» (torre y tutorial) o por «Aventura» (zonas, con `enterZone`). En el equipo de pruebas hacen falta `LENTO=3` y nada más corriendo. Falta pasar el resto de la tanda (todo menos `polaroid`, `map`, `save` y `sheets`).

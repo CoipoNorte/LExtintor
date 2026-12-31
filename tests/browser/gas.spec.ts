@@ -52,7 +52,8 @@ test("en la oleada se corta, se contiene el derrame y al final hay resumen", asy
   await engine(page, (e) => { const s = e.site!; s.carrying = true; Object.assign(e.player, e.nav.nearestFree(s.spill!.x, s.spill!.z)); });
   await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Echar arena al derrame");
   await page.keyboard.press("KeyE", { delay: 80 });
-  await expect.poll(() => engine(page, (e) => e.site!.spill)).toBeNull();
+  // Pasada la pausa nace otro derrame: se cuenta el contenido, no el suelo limpio.
+  await expect.poll(() => engine(page, (e) => (e.site as unknown as { contained: number }).contained)).toBe(1);
 
   await engine(page, (e) => { const f = e.level.furniture.find((o) => o.kind === "estop")!; Object.assign(e.player, e.nav.nearestFree(f.x, f.z + 0.8)); });
   await expect.poll(() => engine(page, (e) => e.promptLabel)).toBe("Cortar los surtidores");

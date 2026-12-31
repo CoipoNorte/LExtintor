@@ -7,7 +7,7 @@ type Inner = {
   player: P & { vx: number; vz: number }; npcs: Array<P & { name: string; role: string | null; state: string }>; fires: Fire[]; cleared: boolean; stepY: number; grounded: boolean;
   promptKind: string | null; promptAlt: string | null; promptLabel: string | null; promptOptions: Array<{ id: string }>; actionCooldown: number; extinguisherType: string;
   level: { furniture: Array<P & { id: string; kind: string; w: number; d: number }>; spawns: Array<P & { furnitureId: string; fireType: string }>; portals: Array<P & { from: number }> };
-  camp: { spots: Array<P & { kind: string }>; start(spot: object): void; caption: object | null; cast: string; phase: string | null } | null; fox: object | null;
+  camp: { spots: Array<P & { kind: string }>; start(spot: object): void; caption: object | null; fishing: { cast: string }; phase: string | null } | null; fox: object | null;
   balls: { list: P[] } | null; office: { spots: Array<P & { kind: string; item: { rot: number } }>; bubbles: { count: number }; lift: number } | null;
   tutorialRoom: number; gateOnPlayer: boolean; addFire(spawn: object, age?: number): void; blocked(x: number, z: number, r: number): boolean; beginTutorialRoom(room: number): void; unlockTutorialGate(): void;
 };
@@ -75,15 +75,15 @@ test("agua sobre un equipo eléctrico: chispas y, al insistir, otro foco", async
 test("tocar el comentario no cuenta como jugada", async ({ page }) => {
   await camp(page);
   await engine(page, (e) => { const s = e.camp!.spots.find((k) => k.kind === "fishing")!; e.npcs = e.npcs.filter((n) => n.name === "Nickolai"); e.player.x = s.x; e.player.z = s.z + 0.8; e.camp!.start(s); });
-  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.cast === "wait" && (window.__engine as unknown as Inner).camp!.phase === "fish", undefined, { polling: 20 });
+  await page.waitForFunction(() => (window.__engine as unknown as Inner).camp!.fishing.cast === "wait" && (window.__engine as unknown as Inner).camp!.phase === "fish", undefined, { polling: 20 });
   await page.locator(".act-caption").click();
-  expect(await engine(page, (e) => e.camp!.cast)).toBe("wait");
+  expect(await engine(page, (e) => e.camp!.fishing.cast)).toBe("wait");
 });
 
 test("si la barrera del laboratorio pilla al jugador, lo suelta", async ({ page }) => {
   await openMenu(page);
   await button(page, /^Arcade/).click();
-  await button(page, /^Aprender/).click();
+  await button(page, /^Repasar el tutorial/).click();
   await expect.poll(() => engine(page, (e) => e.tutorialRoom)).toBe(0);
   await engine(page, (e) => { const gate = e.level.portals.find((p) => p.from === 1)!; e.unlockTutorialGate(); e.player.x = gate.x - 0.1; e.player.z = gate.z; e.beginTutorialRoom(1); });
   expect(await engine(page, (e) => e.gateOnPlayer)).toBe(true);
