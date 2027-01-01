@@ -30,7 +30,7 @@ export class TouchWalk extends System {
   private tapAgain = 0;
   readonly tap = new TapWalk<"act">((from, to) => { const wet = this.g.cares.bathing?.route(from, to, (a, b) => { const stop = this.g.nav?.nearestFree(b.x, b.z); return stop ? this.g.nav!.path(a, stop) : null; }); if (wet) return wet; const end = this.g.nav?.nearestFree(to.x, to.z); return end ? this.g.nav!.path(from, end) : null; });
   setTapMode(on: boolean) { this.tapMode = on; if (!on) this.tap.stop(); }
-  get tapReady() { return this.tapMode && !this.g.paused && this.g.phase === "playing" && !this.g.talk.inDialogue && !this.g.arcade && !this.g.flight && !this.g.photos.snap && !this.g.reading && this.g.pinchPointers.size < 2; }
+  get tapReady() { return this.tapMode && !this.g.paused && this.g.phase === "playing" && !this.g.talk.inDialogue && !this.g.arcade && !this.g.flight && !this.g.photos.snap && !this.g.reading && this.g.gestures.pinchPointers.size < 2; }
   private readonly tapRay = new THREE.Raycaster();
   /** El punto del suelo bajo el dedo, también en las laderas. */
   private groundAt(clientX: number, clientY: number) {

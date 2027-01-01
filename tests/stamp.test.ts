@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { expect, it } from "vitest";
 import { buildFurniture } from "../src/game/furniture/furniture";
 import { treeFruit } from "../src/game/furniture/landFurniture";
+import { GIANT_KINDS, Giants } from "../src/game/furniture/wildFurniture";
 import { Builder } from "../src/game/render/builder";
 import { mergeSolid, standParts } from "../src/game/render/mergeSolid";
 import type { FurnitureDef } from "../src/game/world/levelTypes";
+import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 
 const tree = (id: string, x: number, variant = 10): FurnitureDef => ({ id, kind: "tree", x, z: 0, w: 1, d: 1, h: 3, rot: 0, room: 0, burnable: false, variant });
 it("un árbol de molde es una sola pieza, guarda la veta de la corteza y separa copa de tronco", () => {
@@ -39,4 +41,15 @@ it("los árboles corrientes también salen de molde, y su copa enseña la fruta 
   expect(pieces).toBe(200);
   expect(byFruit.size).toBeLessThan(110);
   for (const seen of byFruit.values()) expect(seen.size).toBe(1);
+});
+it("los gigantes de la Reserva comparten molde sin perder su talla ni su especie", () => {
+  const level = generateScenarioLevel("reserva"), defs = level.furniture.filter((f) => GIANT_KINDS.has(f.kind));
+  const { trees } = new Giants(new Builder(true), new THREE.Group(), level, true), kinds = new Map<THREE.BufferGeometry, string>();
+  expect(trees).toHaveLength(defs.length);
+  for (const { mesh, f } of trees) {
+    expect(kinds.get(mesh.geometry) ?? f.kind).toBe(f.kind); kinds.set(mesh.geometry, f.kind);
+    for (const k of [mesh.scale.x, mesh.scale.y]) expect(Math.abs(k - 1)).toBeLessThan(0.07);
+  }
+  expect(kinds.size).toBeLessThan(50);
+  expect(new Set(trees.map(({ mesh }) => mesh.rotation.y)).size).toBe(trees.length);
 });

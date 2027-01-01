@@ -45,7 +45,7 @@ export function useDevice(engineRef: RefObject<GameEngine | null>, games: Contro
   }, []);
   useEffect(() => {
     if (!loadTilt()) return;
-    return resumeMotion(() => { engineRef.current?.enableTilt(); setTiltOn(true); });
+    return resumeMotion(() => { engineRef.current?.gestures.enableTilt(); setTiltOn(true); });
   }, []);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function useDevice(engineRef: RefObject<GameEngine | null>, games: Contro
     const engine = engineRef.current;
     if (!engine) return;
     if (tiltOn) {
-      engine.disableTilt();
+      engine.gestures.disableTilt();
       setTiltOn(false);
       saveTilt(false);
       addToast("Inclinación desactivada. Usa el joystick.", "info");
@@ -71,7 +71,7 @@ export function useDevice(engineRef: RefObject<GameEngine | null>, games: Contro
       addToast("Permiso denegado. El joystick sigue disponible.", "fire");
       return;
     }
-    engine.enableTilt();
+    engine.gestures.enableTilt();
     setTiltOn(true);
     saveTilt(true);
     addToast("Inclinación activada. Mantén esta postura para calibrar.", "good");

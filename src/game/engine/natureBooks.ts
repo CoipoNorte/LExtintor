@@ -16,7 +16,7 @@ export class NatureBooks extends System {
   observeFauna(kind: FaunaKind) {
     const book = this.faunaBook;
     const fresh = book.add(kind.id);
-    if (this.g.camp) this.g.camp.comment(kind.name, kind.fact); else this.g.guide?.say(kind.name, kind.fact);
+    if (this.g.camp) this.g.camp.comment(kind.name, kind.fact); else this.g.stroll.guide?.say(kind.name, kind.fact);
     if (!fresh) return;
     audio.sfx("pickup");
     this.g.shops.pay("mariquita", 2);

@@ -88,7 +88,7 @@ export class ActivityInput extends System {
     this.g.arcade?.skipCaption();
     this.g.camp?.skipCaption();
     this.g.office?.skipCaption();
-    this.g.guide?.skip();
+    this.g.stroll.guide?.skip();
     this.g.report.emitHud();
   }
 }

@@ -7,7 +7,6 @@ import type { FurnitureDef, LevelDef } from "../world/levelTypes";
 import type { ExtinguisherType } from "../rules/extinguishers";
 import type { HeroId, HeroRig } from "../actors/hero";
 import type { Mark } from "../sites/ending";
-import type { MenuScene } from "../render/menuScene";
 import type { OfficeSpot } from "../tower/officeLife";
 import type { PadState } from "../input/pad";
 import type { RabbitRig } from "../actors/npc";
@@ -49,7 +48,6 @@ import { Gaze } from "../render/juice";
 import { Giants } from "../furniture/wildFurniture";
 import { HOME_MAIN, home } from "../rules/home";
 import { HOUSE_WINDOWS } from "../furniture/homeHouse";
-import { Habit, plainName } from "../actors/habits";
 import { Holograms } from "../render/holograms";
 import { Incidents } from "../sites/incidents";
 import { Inertia } from "../look/body";
@@ -58,18 +56,15 @@ import { inMeadow } from "../world/campLands";
 import { Ladder } from "../arcade/ladder";
 import { Larder } from "../rules/larder";
 import { LolaMap } from "../world/worldMap";
-import { NatureGuide } from "../dialogue/natureGuide";
 import { NavGrid } from "../world/navgrid";
 import { OfficeLife } from "../tower/officeLife";
 import { ParticlePool } from "../render/particles";
 import { ProofBook } from "../rules/proofs";
 import { Protection } from "../sites/protection";
 import { Purse } from "../rules/tokens";
-import { northEdge } from "../world/levelShape";
 import { ScenePlayer } from "../furniture/scenes";
 import { SecretLab } from "../world/secretLab";
 import { SeeThrough } from "../render/seeThrough";
-import { Sighting } from "../rules/sighting";
 import { SiteLife } from "../sites/siteLife";
 import { SkyFx } from "../render/skyFx";
 import { SolidGrid } from "../world/solidGrid";
@@ -151,6 +146,10 @@ import { Waymark } from "./waymark";
 import { Triumph } from "./triumph";
 import { OneTouch } from "./oneTouch";
 import { Duels } from "./duels";
+import { CanvasGestures } from "./canvasGestures";
+import { MenuBackdrop } from "./menuBackdrop";
+import { NatureStroll } from "./natureStroll";
+import { ShaderWarmth } from "./shaderWarmth";
 import { SkyAndLight } from "./skyAndLight";
 import { RunSaves } from "./runSaves";
 import { HudReport } from "./hudReport";
@@ -325,10 +324,6 @@ export class GameEngine {
   sprayButton = false;
   virtualInput = { x: 0, y: 0 };
   input = { x: 0, y: 0 };
-  tiltEnabled = false;
-  tilt = { x: 0, y: 0 };
-  private tiltBase: { beta: number; gamma: number } | null = null;
-  private tiltHandler: ((e: DeviceOrientationEvent) => void) | null = null;
 
   phase: EnginePhase = "menu";
   paused = false;
@@ -336,9 +331,6 @@ export class GameEngine {
   floorClearInfo: FloorClearInfo | null = null;
   lastCheckpoint = 0;
   demo = true;
-  menu: MenuScene = { place: "office", fire: false, floor: 3 };
-  menuStops: Array<{ x: number; z: number }> = [{ x: 0, z: 0 }];
-  menuTime = 0;
   tutorial = false;
   scenarioId: ScenarioId | null = null;
   scenarioTime = 0;
@@ -366,9 +358,6 @@ export class GameEngine {
   helperOf(npc: GameNpc): Helper | null { return this.helpers.find((h) => h.npc === npc) ?? null; }
   /** Compañía elegida: se conserva al cambiar de sitio. */
   mate: HelperKind | null = null;
-  guide: NatureGuide | null = null;
-  /** Ave o bicho que se está señalando. */
-  sighting: Sighting | null = null;
   sky: AncientSky | null = null;
   giants: Giants | null = null;
   ancientSeen = false;
@@ -435,20 +424,15 @@ export class GameEngine {
   viewH = 700;
   shake = 0;
   zoomPunch = 0;
-  pinchScale = 1;
   /** Acercamiento elegido en los ajustes; 1 encuadra una habitación. */
   closeness = 1;
   setCloseness(value: number) { this.closeness = value; }
-  pinchPointers = new Map<number, { x: number; y: number }>();
-  private pinchDistance = 0;
-  private pinchAbort = new AbortController();
   /** Cámara elegida en Ajustes y lo que se vuelve translúcido para no taparnos. */
   shovelHeld = false;
   viewCam = new ViewCam();
   seeThrough: SeeThrough | null = null;
   /** Solo bajo techo; se ve cuando la cámara está dentro. */
   ceiling: Ceiling | null = null;
-  private dragAt: { id: number; x: number; y: number } | null = null;
   pixelRatio = 1;
   private maxPixelRatio = 1;
 
@@ -495,57 +479,7 @@ export class GameEngine {
     canvas.style.height = "100%";
     canvas.style.touchAction = "none";
     container.appendChild(canvas);
-    canvas.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "touch") return;
-      this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pinchPointers.size === 2) {
-        const [a, b] = Array.from(this.pinchPointers.values());
-        this.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
-      }
-    }, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("pointermove", (e) => {
-      if (!this.pinchPointers.has(e.pointerId)) return;
-      this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pinchPointers.size === 2 && this.pinchDistance > 0) {
-        const [a, b] = Array.from(this.pinchPointers.values());
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const ratio = d / this.pinchDistance;
-        const zoomIn = ratio > 1.02;
-        const zoomOut = ratio < 0.98;
-        if (zoomIn) this.pinchScale = Math.max(0.4, this.pinchScale / 1.06);
-        else if (zoomOut) this.pinchScale = Math.min(2.2, this.pinchScale * 1.06);
-        this.pinchDistance = d;
-      }
-    }, { signal: this.pinchAbort.signal });
-    // Tocar el suelo camina hasta ahí; con el dedo apoyado, se va detrás.
-    canvas.addEventListener("pointerdown", (e) => { this.touch.tapDown = e.isPrimary && e.button === 0 && this.touch.tapReady ? { id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, at: performance.now() } : null; }, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("pointermove", (e) => {
-      const from = this.touch.tapDown;
-      if (from?.id === e.pointerId) { from.cx = e.clientX; from.cy = e.clientY; }
-    }, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("pointercancel", (e) => { if (this.touch.tapDown?.id === e.pointerId) this.touch.tapDown = null; }, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("pointerup", (e) => {
-      const from = this.touch.tapDown;
-      this.touch.tapDown = null;
-      if (from?.id === e.pointerId && this.touch.tapReady && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 14 && performance.now() - from.at < 500) this.touch.tapTo(e.clientX, e.clientY, false);
-    }, { signal: this.pinchAbort.signal });
-    // Arrastrar gira la vista cuando no es la isométrica.
-    canvas.addEventListener("pointerdown", (e) => { if (this.camera3d.chasing) this.dragAt = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, { signal: this.pinchAbort.signal });
-    window.addEventListener("pointermove", (e) => {
-      const at = this.dragAt;
-      if (!at || at.id !== e.pointerId) return;
-      if (this.camera3d.chasing && this.pinchPointers.size < 2 && !this.paused) this.viewCam.look(((e.clientX - at.x) / this.viewH) * 3.2, ((e.clientY - at.y) / this.viewH) * 2.2);
-      at.x = e.clientX;
-      at.y = e.clientY;
-    }, { signal: this.pinchAbort.signal });
-    for (const end of ["pointerup", "pointercancel"] as const) window.addEventListener(end, (e) => { if (this.dragAt?.id === e.pointerId) this.dragAt = null; }, { signal: this.pinchAbort.signal });
-    const pinchEnd = (e: PointerEvent) => { this.pinchPointers.delete(e.pointerId); if (this.pinchPointers.size < 2) this.pinchDistance = 0; };
-    canvas.addEventListener("pointerup", pinchEnd, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("pointercancel", pinchEnd, { signal: this.pinchAbort.signal });
-    canvas.addEventListener("wheel", (e) => {
-      if (e.deltaY < 0) this.pinchScale = Math.max(0.4, this.pinchScale * 0.92);
-      else if (e.deltaY > 0) this.pinchScale = Math.min(2.2, this.pinchScale * 1.08);
-    }, { passive: true, signal: this.pinchAbort.signal });
+    this.gestures.listen(canvas);
 
     this.camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 120);
     this.camera3d.syncAxes();
@@ -631,7 +565,7 @@ export class GameEngine {
     container.appendChild(this.overlay);
     this.veil = new Veil(container);
 
-    this.buildMenu(pickMenuScene(Math.random, true));
+    this.backdrop.buildMenu(pickMenuScene(Math.random, true));
     // Los sombreadores se compilan aparte: mientras, los botones ya responden.
     const warm = () => { this.games.warming = false; };
     this.renderer.compileAsync(this.scene, this.camera).then(warm, warm);
@@ -666,27 +600,6 @@ export class GameEngine {
   readonly lolaMap = new LolaMap();
   picnics() { return this.scenarioId ? this.larder.spreadMarks() : []; }
 
-  private warmRun = 0;
-  /** Compila lo que pide el mapa nuevo con el telón cerrado: hacerlo al dibujar congelaba la pantalla. */
-  warmUp(title: string | null) {
-    this.warmRun++;
-    this.games.warming = this.warmNext = true;
-    this.veil.hold = () => this.games.warming;
-    this.veil.shut(title);
-  }
-  private warmNext = false;
-  /** En el lugar del primer dibujo, con la luz y la niebla ya puestas: con otro estado se prepararían programas que nadie pide. */
-  private warmShot(camera: THREE.Camera) {
-    this.warmNext = false;
-    const run = this.warmRun, done = () => { if (run === this.warmRun) this.games.warming = false; };
-    this.finish.warm(this.scene, camera, this.place !== "tent" && this.place !== "cabin" && !!(this.level.outside || this.level.wild)).then(done, done);
-    window.setTimeout(done, 3000);
-  }
-  private kept = new WeakSet<object>();
-  /** Los sombreadores ya compilados se guardan de un mapa a otro: sin esto se tiraban al salir y se compilaban otra vez. */
-  keepPrograms() {
-    for (const program of this.renderer.info.programs ?? []) if (!this.kept.has(program)) { this.kept.add(program); program.usedTimes++; }
-  }
   readonly terrain = new Terrain(this);
 
   party: ForestParty | null = null;
@@ -705,6 +618,8 @@ export class GameEngine {
   readonly scenery = new Scenery(this); readonly play = new ActivityInput(this); readonly welcome = new Welcome(this); readonly calm = new Calming(this);
   readonly camping = new CampKeeper(this); readonly mishaps = new Mishaps(this);
   readonly nature = new NatureBooks(this); readonly hints = new Hints(this);
+  readonly gestures = new CanvasGestures(this); readonly shaders = new ShaderWarmth(this);
+  readonly stroll = new NatureStroll(this); readonly backdrop = new MenuBackdrop(this);
   readonly rubble = new Rubble(this); readonly way = new Waymark(this);
 
   /** En el edificio se lleva un solo extintor y se intercambia; en clase y en el bosque, no. */
@@ -883,29 +798,6 @@ export class GameEngine {
     this.insets.side = side;
   }
 
-  enableTilt() {
-    if (this.tiltEnabled) return;
-    this.tiltEnabled = true;
-    this.tiltBase = null;
-    this.tiltHandler = (event: DeviceOrientationEvent) => {
-      if (event.beta == null || event.gamma == null) return;
-      if (!this.tiltBase) this.tiltBase = { beta: event.beta, gamma: event.gamma };
-      const beta = clamp((event.beta - this.tiltBase.beta) / 20, -1, 1);
-      const gamma = clamp((event.gamma - this.tiltBase.gamma) / 20, -1, 1);
-      this.tilt.x = Math.abs(gamma) < 0.1 ? 0 : gamma;
-      this.tilt.y = Math.abs(beta) < 0.1 ? 0 : -beta;
-    };
-    window.addEventListener("deviceorientation", this.tiltHandler, true);
-  }
-
-  disableTilt() {
-    this.tiltEnabled = false;
-    this.tilt.x = 0;
-    this.tilt.y = 0;
-    if (this.tiltHandler) window.removeEventListener("deviceorientation", this.tiltHandler, true);
-    this.tiltHandler = null;
-  }
-
   /** Termina la presentación: destello blanco y a jugar. */
   skipFlight() {
     if (!this.flight) return;
@@ -1010,38 +902,8 @@ export class GameEngine {
     this.score = 0;
     this.panic = 0;
     this.streak = 1;
-    this.buildMenu();
+    this.backdrop.buildMenu();
   }
-  buildMenu(scene = pickMenuScene()) {
-    this.menu = scene;
-    this.night = false;
-    const { fire, place, wing } = this.menu;
-    if (place === "office") this.world.buildLevel(this.menu.floor, true);
-    else this.world.buildLevel(0, true, wing ? generateScenarioLevel(place, wing) : undefined, false, place, siteOf(place) ? "site" : "camp");
-    if (place !== "office") {
-      this.fires = [];
-      this.scenarioWaveActive = fire;
-      // Los focos, juntos y con campistas cerca: se ve la acción de un vistazo.
-      if (fire) {
-        const center = this.level.spawns[Math.floor(Math.random() * this.level.spawns.length)];
-        const near = [...this.level.spawns].sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z)).slice(0, 5);
-        near.forEach((spawn) => this.firefight.addFire(spawn, 1));
-      }
-    }
-    this.rig.root.visible = false;
-    // Puntos de interés que la cámara recorre despacio.
-    const points = fire ? this.fires.map((f) => ({ x: f.spawn.x, z: f.spawn.z })) : this.npcs.map((n) => ({ x: n.x, z: n.z }));
-    // Mejor donde hay gente junta y lejos del borde del edificio, que da al vacío.
-    const props = place === "office" ? [] : this.level.furniture.filter((f) => f.h > 0.35 && f.w < 5 && f.d < 5);
-    const crowd = (p: { x: number; z: number }) => points.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2).length
-      + Math.min(5, props.filter((f) => Math.hypot(f.x - p.x, f.z - p.z) < 4).length) * 0.5
-      + Math.min(0, p.x + this.level.width / 2 - 6) * 0.6 + Math.min(0, p.z - northEdge(this.level) - 6) * 0.6;
-    this.menuStops = points.sort((a, b) => crowd(b) - crowd(a)).filter((p, i, all) => all.slice(0, i).every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 3)).slice(0, 5);
-    if (!this.menuStops.length) this.menuStops = [{ x: 0, z: 0 }];
-    this.menuTime = 0;
-    this.camera3d.updateCamera(0, true);
-  }
-
   nextFloor() {
     audio.init();
     this.controls.resetInput();
@@ -1117,7 +979,7 @@ export class GameEngine {
   private redraw() {
     if (this.lastShot && !this.games.warming) { const { scene, camera } = this.lastShot; withRelief(scene === this.scene, () => this.paint(scene, camera), this.bodies); }
   }
-  private finish!: Finish;
+  finish!: Finish;
   ambience: Ambience = defaultAmbience(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
   inertia = new Inertia();
   carved: HeroRig | null = null;
@@ -1220,7 +1082,7 @@ export class GameEngine {
     if (view) this.light.prepareView(view);
     this.light.setHorizon(!!view);
     if (view) this.andes?.group.position.set(this.player.x, 0, this.player.z);
-    if (this.warmNext) this.warmShot(view ?? this.camera);
+    if (this.shaders.warmNext) this.shaders.warmShot(view ?? this.camera);
     if (!this.games.warming) this.draw(this.scene, view ?? this.camera);
     this.marks.updateOverlay(running && !this.talk.inDialogue && !this.camp?.active && !this.flight);
 
@@ -1272,7 +1134,7 @@ export class GameEngine {
       return;
     }
     if (this.quests.busy || this.larder.busy || this.cares.care?.busy || this.missions.trek?.busy) {
-      this.guide?.end();
+      this.stroll.guide?.end();
       this.player.vx = this.player.vz = 0;
       this.interactQueued = false;
       this.promptOptions = [];
@@ -1280,8 +1142,7 @@ export class GameEngine {
       this.people.updateNpcs(dt);
       return;
     }
-    if (this.sighting && !this.sighting.update(dt, !this.guide?.awe)) { this.sighting.dispose(); this.sighting = null; }
-    if (this.guide && this.updateGuide(dt)) return;
+    if (this.stroll.look(dt)) return;
     if (this.scenarioId) this.waves.updateScenario(dt);
     if (this.gameOverSent || this.phase !== "playing") return;
     this.motion.updateMovement(dt);
@@ -1377,47 +1238,6 @@ export class GameEngine {
     }
   }
   readonly tower = new TowerLife(this);
-
-  /** Rato libre: el campamento sigue a lo suyo y los mandos son de la actividad. */
-  /** Comentarios de naturaleza. Devuelve true mientras hace parar a mirar algo. */
-  private updateGuide(dt: number): boolean {
-    const guide = this.guide!;
-    const { pal } = this;
-    const sage = pal && pal.kind !== "fox" ? pal.npc : null;
-    const input = this.motion.readInput();
-    const free = !this.scenarioWaveActive && !this.scenarioTimedOut && !this.duel && this.fires.length === 0 && !this.spraying && !this.sprayHeld && !this.sprayButton
-      && !!sage && Math.hypot(sage.x - this.player.x, sage.z - this.player.z) < 5;
-    guide.update(dt, sage?.name ?? null, free, Math.hypot(input.x, input.y) > 0.3);
-    if (guide.awe?.creature && this.sighting?.creature !== guide.awe.creature) {
-      this.sighting?.dispose();
-      const { subject, creature } = guide.awe;
-      // Delante de lo señalado, del lado de la cámara: nada lo tapa.
-      const spot = { x: subject.x + this.cameraDir.x * 1.5, z: subject.z + this.cameraDir.z * 1.5 };
-      const at = this.nav?.nearestFree(spot.x, spot.z) ?? spot;
-      const gap = Math.hypot(at.x - this.player.x, at.z - this.player.z) || 1;
-      // Ni encima de quien mira ni fuera de su alcance.
-      const reach = clamp(gap, 1.5, 2.8) / gap;
-      this.sighting = new Sighting(this.builder, creature, { x: this.player.x + (at.x - this.player.x) * reach, z: this.player.z + (at.z - this.player.z) * reach }, this.levelGroup, { x: -0.7, z: -0.5 });
-      audio.nature(creature.kind === "bird" ? "flutter" : "chirp", 0.6);
-    }
-    if (guide.caption) this.hush = Math.max(this.hush, 1.5);
-    const { awe } = guide;
-    if (!awe || !sage) return false;
-    if (this.interactQueued && awe.time > 0.8) { guide.skip(); this.interactQueued = false; this.actionCooldown = 0.35; }
-    this.player.vx = this.player.vz = this.input.x = this.input.y = 0;
-    const look = (body: { x: number; z: number; facing: number }) => {
-      body.facing = this.angleLerp(body.facing, Math.atan2((this.sighting?.at ?? awe.subject).x - body.x, (this.sighting?.at ?? awe.subject).z - body.z), dt * 7);
-    };
-    look(this.player);
-    for (const h of this.helpers) h.ally.stop();
-    look(sage);
-    sage.habit ??= new Habit(plainName(sage.name));
-    if (!sage.habit.gesture) sage.habit.play(awe.gesture);
-    this.people.updateNpcs(dt);
-    this.promptOptions = [];
-    this.prompts.showPrompt();
-    return true;
-  }
 
   /** Copia de lo que se veía, que se disuelve sobre el plano nuevo. */
   private ghostEl = document.createElement("canvas");
@@ -1547,7 +1367,6 @@ export class GameEngine {
 
   dispose() {
     this.play.dispose();
-    this.pinchAbort.abort();
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("keydown", this.controls.onKeyDown);
@@ -1555,7 +1374,7 @@ export class GameEngine {
     window.removeEventListener("blur", this.controls.onBlur);
     document.removeEventListener("visibilitychange", this.controls.onVisibility);
     window.removeEventListener("pagehide", this.controls.onPageHide);
-    this.disableTilt();
+    this.gestures.dispose();
     this.play.setGyro(false);
     this.resizeObserver?.disconnect();
     this.world.clearLevel();

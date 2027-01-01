@@ -198,8 +198,8 @@ export class WorldBuilder extends System {
     this.g.safeTalk = null;
     for (const { kit } of this.g.helpers) kit?.dispose();
     this.g.helpers = [];
-    this.g.guide = null;
-    this.g.sighting = null;
+    this.g.stroll.guide = null;
+    this.g.stroll.sighting = null;
     this.g.sky?.dispose();
     this.g.sky = null;
     this.g.giants?.dispose();
@@ -279,7 +279,7 @@ export class WorldBuilder extends System {
     this.g.embers.clear();
   }
   buildLevel(floor: number, demo: boolean, restoredLevel?: LevelDef, tutorial = false, scenario: ScenarioId | null = null, place: Place = "camp") {
-    this.g.keepPrograms();
+    this.g.shaders.keepPrograms();
     this.clearLevel();
     this.g.place = place;
     this.g.demo = demo;
@@ -461,7 +461,7 @@ export class WorldBuilder extends System {
       this.g.wild = this.g.terrain.createWildlife();
       this.g.bloom = new Bloom(this.g.levelGroup, () => audio.sfx("pickup"));
       const ways = this.g.terrain.waterways();
-      this.g.guide = new NatureGuide({
+      this.g.stroll.guide = new NatureGuide({
         level, player: this.g.player,
         water: (x, z) => {
           let best = { distance: Infinity, x, z };
@@ -592,7 +592,7 @@ export class WorldBuilder extends System {
       this.g.spreadRemaining = 999;
       this.g.cleared = false;
     } else {
-      const fireCount = this.g.trips.visit ? 0 : demo ? (this.g.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5, this.g.upgrades.skills.limit - 2);
+      const fireCount = this.g.trips.visit ? 0 : demo ? (this.g.backdrop.menu.fire ? 5 : 0) : Math.min(3 + Math.floor((floor - 1) / 2), 5, this.g.upgrades.skills.limit - 2);
       this.g.initialFires = fireCount;
       this.g.firefight.firstSpots(fireCount).forEach((spawn, i) => this.g.firefight.addFire(spawn, -0.25 - i * 0.16));
       this.g.spreadTotal = 75; // máximo de referencia (1 foco)
@@ -611,7 +611,7 @@ export class WorldBuilder extends System {
     this.emitLevelInfo();
     this.g.camera3d.updateCamera(0, true);
     this.g.report.emitHud();
-    if (!demo) this.g.warmUp(scenario && (place === "camp" || place === "site") ? getScenario(scenario)?.name ?? null : null);
+    if (!demo) this.g.shaders.warmUp(scenario && (place === "camp" || place === "site") ? getScenario(scenario)?.name ?? null : null);
   }
 
   /** Envía al mapa el estado actual del escenario (escombros ya retirados, estaciones...). */

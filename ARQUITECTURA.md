@@ -83,6 +83,10 @@ export class Course extends System {
 | `camping` | `campKeeper.ts` | Con qué cuenta cada actividad del campamento y qué pasa mientras dura. |
 | `mishaps` | `mishaps.ts` | Descuidos de Nube Oscura: nacen, avisan y crecen. |
 | `nature` | `natureBooks.ts` | Álbum de animales, herbario y lo que enseña Flora. |
+| `gestures` | `canvasGestures.ts` | Gestos sobre el lienzo: pellizcar, tocar, arrastrar e inclinar el teléfono. |
+| `shaders` | `shaderWarmth.ts` | Sombreadores: prepararlos tras el telón y guardarlos entre mapas. |
+| `stroll` | `natureStroll.ts` | Paseo con quien sabe de naturaleza: comenta y hace parar a mirar. |
+| `backdrop` | `menuBackdrop.ts` | El mundo que se ve detrás del menú. |
 | `hints` | `hints.ts` | Pistas a quien se atasca e ideas de qué hacer cerca. |
 | `rubble` | `rubble.ts` | Escombros del Edificio: se amontonan y se apartan. |
 | `way` | `waymark.ts` | Sitio marcado en el mapa y el camino hasta él. |

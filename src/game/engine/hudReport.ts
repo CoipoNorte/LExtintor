@@ -191,8 +191,8 @@ export class HudReport extends System {
       tutorial,
       activity: (this.g.arcade && this.g.games.arcadeHud(this.g.arcade)) ?? this.g.camp?.hud() ?? (this.g.office?.caption
         ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: this.g.office.caption, arrows: null, aim: null }
-        : this.g.guide?.caption
-          ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: { ...this.g.guide.caption }, arrows: null, aim: null }
+        : this.g.stroll.guide?.caption
+          ? { kind: "sit", active: false, view: "world", hint: null, action: null, leave: null, result: null, caption: { ...this.g.stroll.guide.caption }, arrows: null, aim: null }
           : null),
       bag: this.g.scenarioId ? [...this.g.larder.bag] : [],
       fruit: this.g.scenarioId ? this.g.larder.picked : 0,

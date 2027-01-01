@@ -16,9 +16,7 @@ import { useProgress } from "@/hooks/useProgress";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import { useInstall } from "@/pwa";
 import {
-  loadHero,
   loadUnlockedHeroes,
-  saveUnlockedHeroes,
   saveDuelTime,
   saveHero,
   saveXUnlocked,
@@ -41,8 +39,8 @@ import AgendaModal from "@/components/screens/AgendaModal";
 import BackpackModal from "@/components/screens/BackpackModal";
 import SettingsModal from "@/components/settings/SettingsModal";
 import { loadView } from "@/game/render/viewCam";
-import { heroInfo, HEROES, isUnlocked, type HeroId } from "@/game/actors/hero";
-import { useHeroPortraits } from "@/hooks/useHeroPortraits";
+import { heroInfo, HEROES, isUnlocked } from "@/game/actors/hero";
+import { useWardrobe } from "@/hooks/useWardrobe";
 import { DEFAULT_HUD } from "@/hooks/hudDefaults";
 import { type Screen, useSound } from "@/hooks/useSound";
 import { useDevice } from "@/hooks/useDevice";
@@ -86,19 +84,11 @@ export default function App() {
   const [introNext, setIntroNext] = useState<"new" | "restart">("new");
   const [hud, setHud] = useState<HudState>(DEFAULT_HUD);
   const [level, setLevel] = useState<LevelInfo | null>(null);
-  const [hero, setHero] = useState<HeroId>(() => loadHero());
-  const [unlocked, setUnlocked] = useState<ReadonlySet<HeroId>>(() => loadUnlockedHeroes());
-  const [heroOpen, setHeroOpen] = useState(false);
-  /** El vestuario se abrió desde un teléfono público: al colgar se sigue jugando. */
-  const [calling, setCalling] = useState(false);
+  const { hero, setHero, heroRef, unlocked, heroOpen, setHeroOpen, calling, setCalling, reward, setReward, portraits, unlockHero, unlockEveryone } = useWardrobe();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [reward, setReward] = useState<HeroId | null>(null);
-  const portraits = useHeroPortraits(hero, heroOpen || !!reward);
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
-  const heroRef = useRef(hero);
-  heroRef.current = hero;
   const { scores, isRecord, setIsRecord, scenarioBest, showBest, recordScore, recordArcade, recordVisit, wipeScores } = useRecords(engineRef, heroRef);
   const install = useInstall();
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } = useFullscreen();
@@ -134,16 +124,6 @@ export default function App() {
     setMapOpen(false);
     setDebugOpen(false);
   }, [clearToasts]);
-
-  /** Desbloquea un personaje; la celebración solo sale la primera vez. */
-  const unlockHero = useCallback((id: HeroId) => {
-    const current = loadUnlockedHeroes();
-    if (current.has(id)) return;
-    current.add(id);
-    saveUnlockedHeroes(current);
-    setUnlocked(current);
-    setReward(id);
-  }, []);
 
   // create the engine once
   useEffect(() => {
@@ -503,11 +483,8 @@ export default function App() {
     if (snapshot) void persist(snapshot, true);
   }, [persist]);
 
-  /** Panel de pruebas: abre todo el vestuario sin pasar por los premios. */
   const unlockAll = useCallback(() => {
-    const all = new Set<HeroId>(HEROES.map((item) => (item.key ?? item.who) as HeroId));
-    saveUnlockedHeroes(all);
-    setUnlocked(all);
+    unlockEveryone();
     setXUnlocked(true);
     engineRef.current?.debug.debugLolaMap();
   }, []);

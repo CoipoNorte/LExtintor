@@ -168,9 +168,9 @@ export class HeroMotion extends System {
     x += this.g.virtualInput.x + this.g.pad.move.x;
     y += this.g.virtualInput.y + this.g.pad.move.y;
     // En los minijuegos manda lo elegido para cada uno.
-    if (this.g.tiltEnabled && !this.g.arcade && !this.g.play.gyroLook) {
-      x += this.g.tilt.x;
-      y += this.g.tilt.y;
+    if (this.g.gestures.tiltEnabled && !this.g.arcade && !this.g.play.gyroLook) {
+      x += this.g.gestures.tilt.x;
+      y += this.g.gestures.tilt.y;
     }
     const mag = Math.hypot(x, y);
     if (mag > 1) {
@@ -404,7 +404,7 @@ export class HeroMotion extends System {
     if (this.g.talk.inDialogue && this.g.talk.speakingActor && speed < 0.1) { this.g.rig.body.rotation.x += 0.03 + Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.1; this.g.rig.body.rotation.z += Math.sin(t * 0.9) * 0.03; }
     const shovel = this.g.quests.arm;
     if (shovel !== null) this.g.rig.armL.rotation.set(shovel, 0, -0.12);
-    const awe = this.g.guide?.awe;
+    const awe = this.g.stroll.guide?.awe;
     if (awe) {
       // Se agacha a mirar el suelo, o se estira para ver las copas.
       const k = Math.min(1, awe.time / 0.5, Math.max(0, awe.span - awe.time) / 0.4);
@@ -555,7 +555,7 @@ export class HeroMotion extends System {
     // --- NPC rabbits
     const farAway = !!this.g.level.brooks && !this.g.demo && !this.g.camera3d.lens;
     for (const npc of this.g.npcs) {
-      if (this.g.demo && !this.g.menu.fire) {
+      if (this.g.demo && !this.g.backdrop.menu.fire) {
         this.g.people.animateMenuNpc(npc, t, dt);
         continue;
       }
@@ -607,7 +607,7 @@ export class HeroMotion extends System {
       const stride = Math.floor(npc.rig.phase / Math.PI);
       const craft = npc.role === "paseante" && speed < 0.1 && calmHands && npc !== this.g.guest && !npc.habit?.gesture ? KidRange.action(npc.name, t) : undefined;
       const duty = this.g.seats.service?.owns(npc.name) && (!talking || npc.y) ? this.g.seats.service.act(npc.name) : npc.seat !== undefined ? "sit" as const : undefined;
-      const action = duty ? duty : benched ? "sit" as const : npc === this.g.seats.server?.npc && !talking ? this.g.seats.server.act === "work" && this.g.seats.server.age > 1.6 ? "talk" as const : this.g.seats.server.act : mark ? this.g.flight instanceof Ending && this.g.flight.time > 1.3 && !this.g.shows.bloop(1)?.still ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.g.camp?.active ? this.g.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.g.guide?.caption && this.g.guide.caption.revealed < this.g.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
+      const action = duty ? duty : benched ? "sit" as const : npc === this.g.seats.server?.npc && !talking ? this.g.seats.server.act === "work" && this.g.seats.server.age > 1.6 ? "talk" as const : this.g.seats.server.act : mark ? this.g.flight instanceof Ending && this.g.flight.time > 1.3 && !this.g.shows.bloop(1)?.still ? "cheer" as const : undefined : talking ? "talk" as const : isPal && this.g.camp?.active ? this.g.camp.palPose() : helper?.ally.spraying ? "spray" as const : isPal && !awe && this.g.stroll.guide?.caption && this.g.stroll.guide.caption.revealed < this.g.stroll.guide.caption.text.length ? "talk" as const : npc.busy ? "work" as const : craft;
       animateRabbit(npc.rig, mood, scared, speed, t, dt, action, action === "talk" ? this.g.talk.voiceEnergy : 0);
       if (!talking && !scared && !action) npc.rig.gaze.update(npc.rig.head, npc.facing, npc, Math.hypot(this.g.player.x - npc.x, this.g.player.z - npc.z) < 3.4 ? this.g.player : null, dt);
       if (talking) { this.g.people.acting.pose(npc.rig, t, dt, this.g.talk.voiceEnergy); meetEyes(npc.rig, npc.facing, npc, this.g.player); }

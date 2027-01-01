@@ -89,7 +89,7 @@ export class GameHall extends System {
     if (!free && GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.g.camp?.comment(heroInfo(this.g.heroId).name, NEED_GUIDE); return; }
     if (this.g.veil.busy) return;
     this.g.shops.host = this.g.site ? this.g.shops.hostHere() : null;
-    this.g.guide?.end();
+    this.g.stroll.guide?.end();
     this.g.controls.resetInput();
     audio.fire(0);
     // Primero se corre el telón; el cambio de escena y de botones ocurre detrás.

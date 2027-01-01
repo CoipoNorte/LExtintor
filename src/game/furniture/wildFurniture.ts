@@ -239,7 +239,7 @@ export function buildWildGround(b: Builder, g: THREE.Object3D, level: LevelDef) 
  * abre la copa y queda el tronco. Es un tramado, no una transparencia: con
  * tantas ramas unas sobre otras, lo translúcido acababa en una mancha.
  */
-interface Giant { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; f: FurnitureDef; seed: number; alpha: number; trunk: number; cut: { uCrown: { value: number }; uTrunk: { value: number } } }
+interface Giant { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; f: FurnitureDef; turn: number; seed: number; alpha: number; trunk: number; cut: { uCrown: { value: number }; uTrunk: { value: number } } }
 function cutaway(mat: THREE.Material, cut: Giant["cut"]) {
   mat.onBeforeCompile = function (shader, renderer) {
     THREE.Material.prototype.onBeforeCompile.call(this, shader, renderer);
@@ -252,29 +252,45 @@ void main() {
   };
   mat.customProgramCacheKey = function () { return `${THREE.Material.prototype.customProgramCacheKey.call(this)}|copa`; };
 }
+/** Tallas de molde: cada una, un doce por ciento mayor que la anterior. El resto lo pone la escala. */
+const rung = (v: number) => Math.exp(Math.round(Math.log(v) / 0.12) * 0.12);
+/** Modela un gigante y lo funde en una sola pieza. */
+function grow(b: Builder, f: FurnitureDef, take: number) {
+  const group = new THREE.Group(), parts: THREE.Mesh[] = [];
+  BUILD[f.kind as keyof typeof BUILD](b, group, f, (salt) => { const v = Math.sin((take + 1) * 91.7 + salt * 37.3) * 4375.5; return v - Math.floor(v); });
+  group.updateMatrixWorld(true);
+  group.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+  const geometry = mergeSolid(parts);
+  geometry?.computeBoundingSphere();
+  return geometry;
+}
 export class Giants {
   readonly trees: Giant[] = [];
+  /** Modelar los doscientos de la Reserva uno a uno costaba más de medio segundo: los parecidos comparten molde. */
+  private readonly moulds = new Map<string, THREE.BufferGeometry>();
 
   constructor(b: Builder, parent: THREE.Object3D, level: LevelDef, mobile: boolean) {
     for (const [i, f] of level.furniture.filter((item) => GIANT_KINDS.has(item.kind)).entries()) {
-      const group = new THREE.Group();
-      BUILD[f.kind as keyof typeof BUILD](b, group, f, (salt) => { const v = Math.sin((i + 1) * 91.7 + salt * 37.3) * 4375.5; return v - Math.floor(v); });
-      group.updateMatrixWorld(true);
-      const parts: THREE.Mesh[] = [];
-      group.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
-      const geometry = mergeSolid(parts);
-      if (!geometry) continue;
-      geometry.computeBoundingSphere();
+      const w = rung(f.w), h = rung(f.h), key = `${f.kind}|${f.variant === 9}|${w.toFixed(2)}|${h.toFixed(2)}`;
+      let geometry = this.moulds.get(key);
+      if (!geometry) {
+        const made = grow(b, { ...f, w, d: w, h }, this.moulds.size);
+        if (!made) continue;
+        this.moulds.set(key, geometry = made);
+      }
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
       const cut = { uCrown: { value: 1 }, uTrunk: { value: 1 } };
       cutaway(mat, cut);
       const mesh = new THREE.Mesh(geometry, mat);
       mesh.position.set(f.x, 0, f.z);
-      mesh.rotation.y = f.rot;
+      mesh.scale.set(f.w / w, f.h / h, f.w / w);
+      // Los del mismo molde, cada uno girado a su manera: no se nota que son iguales.
+      const turn = f.rot + i * 2.4;
+      mesh.rotation.y = turn;
       mesh.castShadow = mesh.receiveShadow = !mobile;
       mesh.userData.dynamic = true;
       parent.add(mesh);
-      this.trees.push({ mesh, mat, f, seed: i * 1.7, alpha: 1, trunk: 1, cut });
+      this.trees.push({ mesh, mat, f, turn, seed: i * 1.7, alpha: 1, trunk: 1, cut });
     }
   }
 
@@ -300,12 +316,14 @@ export class Giants {
       tree.cut.uTrunk.value = tree.trunk > 0.985 ? 1 : tree.trunk;
       tree.mesh.visible = tree.alpha > 0.02 || tree.trunk > 0.02;
       const bend = (0.004 + sway * 0.022) * Math.sin(t * (0.8 + sway) + tree.seed);
-      tree.mesh.rotation.set(bend, tree.f.rot, bend * 0.7);
+      tree.mesh.rotation.set(bend, tree.turn, bend * 0.7);
     }
   }
 
   dispose() {
-    for (const { mesh, mat } of this.trees) { mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); }
+    for (const { mesh, mat } of this.trees) { mesh.removeFromParent(); mat.dispose(); }
+    for (const geometry of this.moulds.values()) geometry.dispose();
+    this.moulds.clear();
     this.trees.length = 0;
   }
 }

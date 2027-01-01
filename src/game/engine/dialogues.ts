@@ -59,7 +59,7 @@ export class Dialogues extends System {
 
   /** Abre una conversación. Se queda abierta hasta que el jugador responde o la pasa. */
   openScenarioDialogue(npc: GameNpc | null, speaker: string, text: string, options: ScenarioDialogueOption[] | null = null) {
-    this.g.guide?.end();
+    this.g.stroll.guide?.end();
     this.g.prompts.asking = null;
     if (npc?.name && this.dialogueNpc !== npc) { this.g.shops.jot({ kind: "talk", id: npc.name }); if (npc.id !== "brigada") this.g.missions.enlist("talk", npc.name); }
     this.dialogueNpc = npc;

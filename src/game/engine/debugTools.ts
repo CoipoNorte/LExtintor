@@ -172,5 +172,5 @@ export class DebugTools extends System {
 
   /** Fondo de la portada: un rincón vivo, distinto en cada visita. */
   /** Enseña una portada concreta: para revisarlas. */
-  debugMenu(id: string) { this.g.phase = "menu"; this.g.buildMenu(sceneOf(id)); }
+  debugMenu(id: string) { this.g.phase = "menu"; this.g.backdrop.buildMenu(sceneOf(id)); }
 }

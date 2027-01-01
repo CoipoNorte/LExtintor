@@ -107,7 +107,7 @@ export class Companions extends System {
   setMate(kind: HelperKind | null) {
     const before = this.g.mate;
     this.g.mate = kind;
-    this.g.guide?.end();
+    this.g.stroll.guide?.end();
     for (const h of this.g.helpers) if (h.ally.mode !== "rival") h.ally.setMode(h.kind === kind ? "follow" : "roam");
     if (before === "anya" && kind !== "anya") {
       // Anya no pasea: vuelve a la casona.

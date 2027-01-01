@@ -54,7 +54,7 @@ it("no hay ciclos", () => {
 
 it("ningún archivo crece sin control", () => {
   const LIMIT = 900, OLD: Record<string, number> = {
-    "src/game/engine/index.ts": 1590, "src/game/render/cinematics3d.ts": 1240,
+    "src/game/engine/index.ts": 1410, "src/game/render/cinematics3d.ts": 1240,
     "src/game/furniture/furniture.ts": 982, "src/game/actors/rat.ts": 1000, "src/game/actors/npc.ts": 950, "src/game/furniture/officeFurniture.ts": 940,
   };
   const big = files.map((f) => [f, text.get(f)!.split("\n").length] as const).filter(([f, n]) => n > (OLD[f] ?? LIMIT)).map(([f, n]) => `${f}: ${n}`);

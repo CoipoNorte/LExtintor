@@ -34,7 +34,7 @@ export class CameraWork extends System {
     if (this.chasing) {
       // En una charla, la vista se vuelve hacia quien habla.
       if (this.g.talk.inDialogue && this.g.talk.speakingActor && this.g.viewCam.mode !== "andes") this.g.viewCam.yaw = this.g.angleLerp(this.g.viewCam.yaw, this.g.player.facing, Math.min(1, dt * 5));
-      this.g.viewCam.place(this.g.player, this.g.training.playerFallY + this.g.playerHeight, this.g.pinchScale, dt);
+      this.g.viewCam.place(this.g.player, this.g.training.playerFallY + this.g.playerHeight, this.g.gestures.pinchScale, dt);
     }
     this.g.photos.snap?.place(this.g.player, this.g.training.playerFallY + this.g.playerHeight, this.g.viewCam.solid);
     this.g.scenery.cullDistant(this.g.viewCam.eye);
@@ -66,16 +66,16 @@ export class CameraWork extends System {
     if (this.g.demo) {
       // Portada: de cerca, de un rincón a otro y con un vaivén lento. El encuadre
       // deja la escena en el hueco que no tapa el papel del menú.
-      this.g.menuTime += dt;
+      this.g.backdrop.menuTime += dt;
       const stay = 13;
-      const n = this.g.menuStops.length;
-      const at = this.g.menuTime / stay;
-      const from = this.g.menuStops[Math.floor(at) % n];
-      const to = this.g.menuStops[(Math.floor(at) + 1) % n];
+      const n = this.g.backdrop.menuStops.length;
+      const at = this.g.backdrop.menuTime / stay;
+      const from = this.g.backdrop.menuStops[Math.floor(at) % n];
+      const to = this.g.backdrop.menuStops[(Math.floor(at) + 1) % n];
       const k = clamp(((at % 1) - 0.62) / 0.38, 0, 1);
       const ease = k * k * (3 - 2 * k);
       this.g.cameraTarget.set(from.x + (to.x - from.x) * ease, 0.35, from.z + (to.z - from.z) * ease);
-      yaw = Math.sin(this.g.menuTime * 0.11) * 0.2;
+      yaw = Math.sin(this.g.backdrop.menuTime * 0.11) * 0.2;
       const wide = aspect > 1;
       halfH = wide ? 3.5 : Math.min(6.4, 3.4 / aspect);
       // En el teléfono tumbado el papel va a la derecha; en pantallas altas, a la izquierda.
@@ -110,9 +110,9 @@ export class CameraWork extends System {
         this.g.talk.talkPoint.x = this.g.player.x + (actor.x - this.g.player.x) * near;
         this.g.talk.talkPoint.z = this.g.player.z + (actor.z - this.g.player.z) * near;
       }
-      const awe = this.g.guide?.awe;
+      const awe = this.g.stroll.guide?.awe;
       if (this.g.nature.signLook && !this.g.talk.scenarioDialogue) this.g.nature.signLook = null;
-      const scene = this.g.nature.signLook ?? this.g.camp?.focus ?? this.g.quests.focus ?? this.g.larder.focus ?? this.g.cares.care?.focus ?? (this.g.seats.meal && !this.g.seats.meal.quick ? { x: this.g.player.x, z: this.g.player.z } : null) ?? (awe ? this.g.sighting ? { x: this.g.sighting.at.x * 0.72 + this.g.player.x * 0.28, z: this.g.sighting.at.z * 0.72 + this.g.player.z * 0.28 } : { x: (this.g.player.x + awe.subject.x) / 2, z: (this.g.player.z + awe.subject.z) / 2 } : null);
+      const scene = this.g.nature.signLook ?? this.g.camp?.focus ?? this.g.quests.focus ?? this.g.larder.focus ?? this.g.cares.care?.focus ?? (this.g.seats.meal && !this.g.seats.meal.quick ? { x: this.g.player.x, z: this.g.player.z } : null) ?? (awe ? this.g.stroll.sighting ? { x: this.g.stroll.sighting.at.x * 0.72 + this.g.player.x * 0.28, z: this.g.stroll.sighting.at.z * 0.72 + this.g.player.z * 0.28 } : { x: (this.g.player.x + awe.subject.x) / 2, z: (this.g.player.z + awe.subject.z) / 2 } : null);
       this.focus = scene ?? null;
       const goalX = actor ? this.g.talk.talkPoint.x : scene?.x ?? tx;
       const goalZ = actor ? this.g.talk.talkPoint.z : scene?.z ?? tz;
@@ -120,16 +120,16 @@ export class CameraWork extends System {
       this.g.cameraTarget.z += (goalZ - this.g.cameraTarget.z) * k;
       const f = this.g.talk.talkFocus * this.g.talk.talkFocus * (3 - 2 * this.g.talk.talkFocus);
       const close = portrait ? 3.3 / 2 / aspect : 3.3 / 2;
-      halfH = (halfH * (1 - f) + close * f) / (1 - f + this.g.pinchScale * f);
+      halfH = (halfH * (1 - f) + close * f) / (1 - f + this.g.gestures.pinchScale * f);
       this.g.climbView += (this.g.playerHeight * 0.8 - this.g.climbView) * k;
       this.g.cameraTarget.y = 0.5 * f + this.g.climbView;
       // Un rato libre se mira de cerca.
-      this.g.campFocus += ((this.g.nature.signLook ? 0.55 : awe ? this.g.sighting ? 0.5 : 0.36 : this.g.seats.meal && !this.g.seats.meal.quick ? 0.52 : this.g.quests.cleaning ? 0.5 : this.g.quests.busy || this.g.larder.busy || this.g.cares.care?.busy ? 0.3 : this.g.camp?.closeness ?? 0) - this.g.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.g.campFocus += ((this.g.nature.signLook ? 0.55 : awe ? this.g.stroll.sighting ? 0.5 : 0.36 : this.g.seats.meal && !this.g.seats.meal.quick ? 0.52 : this.g.quests.cleaning ? 0.5 : this.g.quests.busy || this.g.larder.busy || this.g.cares.care?.busy ? 0.3 : this.g.camp?.closeness ?? 0) - this.g.campFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
       halfH *= 1 - this.g.campFocus * (1 - f);
       talkShift = f * (portrait ? 0.1 : 0.17);
     }
     halfH *= 1 - this.g.zoomPunch * 0.045;
-    halfH *= this.g.pinchScale;
+    halfH *= this.g.gestures.pinchScale;
     // Al hablar o comer la vista baja un poco: bajo el ala del sombrero hay una cara.
     this.g.seats.mealFocus += ((this.g.seats.meal && !this.g.seats.meal.quick ? 1 : 0) - this.g.seats.mealFocus) * (snap ? 1 : 1 - Math.exp(-4 * dt));
     const low = this.g.demo ? 0 : Math.max(this.g.talk.talkFocus, this.g.seats.mealFocus);

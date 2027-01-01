@@ -464,7 +464,7 @@ export class Conversations extends System {
       const turn = this.g.talk.talkCounts.get(id) ?? 0;
       this.g.talk.talkCounts.set(id, turn + 1);
       const topics: NatureTopic[] = theme === "animales" ? ["bichos", "aves", "peces"] : theme === "arboles" ? ["arboles", "flores"] : [theme as NatureTopic];
-      this.g.talk.openScenarioDialogue(npc, npc.name, this.g.guide?.line(topics[turn % topics.length]) ?? "Salgamos fuera y te lo enseño.", [
+      this.g.talk.openScenarioDialogue(npc, npc.name, this.g.stroll.guide?.line(topics[turn % topics.length]) ?? "Salgamos fuera y te lo enseño.", [
         { id, label: "Cuéntame más" }, { id: "nature-menu", label: "Otro tema" }, { id: "close", label: "¡Qué interesante!" },
       ]);
     } else if (id === "mate-life") {

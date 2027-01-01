@@ -64,7 +64,7 @@ export class CampKeeper extends System {
   }
 
   update(dt: number) {
-    this.g.guide?.end();
+    this.g.stroll.guide?.end();
     const camp = this.g.camp!;
     if (camp.seated && this.g.seats.mustRise) camp.finish();
     this.g.player.vx = this.g.player.vz = 0;

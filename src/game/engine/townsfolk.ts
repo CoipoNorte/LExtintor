@@ -127,7 +127,7 @@ export class Townsfolk extends System {
       }
       return;
     }
-    if (this.g.demo && !this.g.menu.fire) {
+    if (this.g.demo && !this.g.backdrop.menu.fire) {
       this.spawnMenuOffice();
       return;
     }

@@ -34,7 +34,7 @@ export class WildAir extends System {
   animate(t: number, dt: number, running: boolean) {
     if (this.g.giants) {
       const giantsView = this.g.camera3d.chasing && this.g.viewCam.mode !== "first" ? this.g.tmpV2.subVectors(this.g.viewCam.eye.position, this.g.tmpV.set(this.g.player.x, 0.6, this.g.player.z)) : this.g.cameraDir;
-      this.g.giants.update(dt, t, this.g.player, giantsView, this.g.sky?.wind ?? 0, !!this.g.camera3d.lens && giantsView === this.g.cameraDir, this.g.talk.talkFocus > 0.3 || !!this.g.guide?.awe, this.g.camera3d.watched());
+      this.g.giants.update(dt, t, this.g.player, giantsView, this.g.sky?.wind ?? 0, !!this.g.camera3d.lens && giantsView === this.g.cameraDir, this.g.talk.talkFocus > 0.3 || !!this.g.stroll.guide?.awe, this.g.camera3d.watched());
     }
     this.g.reserve.ring.glow(t);
     const { wild, meadow } = this.g.level;
