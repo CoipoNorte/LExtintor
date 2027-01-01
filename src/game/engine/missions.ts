@@ -114,6 +114,7 @@ export class Missions extends System {
       if (suit && !wardrobe.owned.has(suit.id)) { wardrobe.gain(suit.id); this.g.redress(); }
       if (prize) home.gain(prize.id);
       npc.habit?.play("dance");
+      this.g.course.note({ kind: "mission", id: zone });
       this.g.scenarioPoints += MISSION_POINTS; this.g.score += MISSION_POINTS; this.g.saves.saveScenarioProgress();
       this.g.talk.closeScenarioDialogue();
       this.g.triumph.win({ title: `¡Misión cumplida! ${paid.title}`, who: npc.name, say: paid.done, coins: paid.coins, points: MISSION_POINTS, extra: [suit && `Traje: ${suit.label}`, prize && `Para tu casa: ${prize.label}`].filter((x): x is string => !!x) });

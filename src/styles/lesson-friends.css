@@ -18,9 +18,6 @@
 .mission-head i { flex: none; font-size: 14px; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
 .lesson-card .mission-which { margin-bottom: 4px; font-weight: 800; }
 .lesson-card header button { align-self: center; flex: none; margin: -8px -8px -8px auto; padding: 12px 10px; font-size: 13px; font-weight: 700; color: var(--color-ink-soft); cursor: pointer; }
-.steps-start { display: block; width: 100%; margin-bottom: 10px; padding: 13px 16px; border-radius: 20px; background: var(--color-fire); color: #fffaf0; text-align: left; cursor: pointer; }
-.steps-start b { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 800; }
-.steps-start small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; }
 @media (max-height: 480px) { .lesson-card { padding: 7px 11px 8px; } .lesson-card p { font-size: 13px; } .lesson-bar { margin: 5px 0; } .lesson-card footer { margin-top: 6px; } .lesson-card footer button { min-height: 36px; } }
 .hud-btn.is-lit { background: #ffd27a; color: var(--color-ink); opacity: 1; animation: litUp 1.1s ease-in-out infinite; }
 @keyframes litUp { 50% { box-shadow: 0 0 0 9px rgba(255, 210, 122, 0.35); transform: scale(1.12); } }

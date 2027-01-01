@@ -127,7 +127,7 @@ export class GameHall extends System {
       mode: modeOf(id, bindings.games, this.g.play.gyroOn),
       cook: this.g.scenarioId === "cocina" ? "Canela" : undefined,
       coins: this.g.coins,
-      travel: (station) => { if (station !== this.g.scenarioId) this.g.course.lessonDone("metro"); this.g.trips.metroOut(station); },
+      travel: (station) => this.g.trips.metroOut(station),
       shot: (scene, camera, half, species) => this.g.callbacks.onPhoto({ shot: this.g.photos.grab(scene, camera, half), caption: BIRD_KINDS[species].name, place: "Aves de Chile", species }),
       zone: this.g.scenarioId ?? undefined,
       shut: STATIONS.filter((s) => !isOpen(s.id)).map((s) => s.id),

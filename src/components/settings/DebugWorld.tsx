@@ -5,11 +5,10 @@ import { ZONE_LABEL, ZONES } from "@/game/rules/agenda";
 import { found, freeWorld, help, HELP, isOpen, worldFreed } from "@/game/rules/journey";
 import { GEAR, type GearId } from "@/game/rules/brigade";
 import { BOTTLES, CRAFTS } from "@/game/rules/skills";
-import { chapter } from "@/game/dialogue/story";
+import { quests } from "@/game/rules/quests";
 import { MenuSection } from "../ui/Menu";
 
 const HOURS = [6, 9, 13, 18, 22, 2] as const;
-const NEXT = { nuevo: "Sin empezar", edificio: "Camino al Edificio X", vuelta: "De vuelta en la plaza", forestal: "Camino al Forestal", libre: "Libre" } as const;
 
 /** Pruebas del mundo: progreso, hora, cielo, bolsa, equipo, aves, música y celebraciones. */
 export default function DebugWorld({ engine, onNote }: { engine: GameEngine; onNote: (text: string) => void }) {
@@ -19,10 +18,10 @@ export default function DebugWorld({ engine, onNote }: { engine: GameEngine; onN
   const { season, hour } = engine.climate.now, sky = engine.weather;
   return (
     <>
-      <MenuSection title="Progreso" action={<b className="set-name">{NEXT[chapter()]}</b>}>
+      <MenuSection title="Progreso" action={<b className="set-name">{quests.current ? `Acto ${quests.current.act}: ${quests.current.title}` : "Mundo abierto"}</b>}>
         <div className="debug-grid">
           <button type="button" className="pill" aria-pressed={worldFreed()} onClick={run(() => freeWorld(!worldFreed()), worldFreed() ? "Lugares cerrados según lo jugado." : "Todos los lugares abiertos.")}>Abrir todo</button>
-          <button type="button" className="pill" onClick={run(() => debug.debugStory(1), "Un capítulo más.")}>Avanzar historia</button>
+          <button type="button" className="pill" onClick={run(() => debug.debugStory(1), "Una misión más.")}>Avanzar historia</button>
           <button type="button" className="pill" onClick={run(() => debug.debugStory(0), "Como la primera vez.")}>Empezar de cero</button>
         </div>
         <p className="set-note mt-2 px-1">Toca un lugar para descubrirlo y darlo por ayudado.</p>

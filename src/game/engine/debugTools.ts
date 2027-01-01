@@ -3,7 +3,7 @@ import type { RabbitLook } from "../actors/rabbitCast";
 import type { StageModel } from "../render/modelCatalog";
 import type { GearId } from "../rules/brigade";
 import type { ScenarioId } from "../world/scenarios";
-import { CHAPTERS, chapter, reach, rewind } from "../dialogue/story";
+import { quests } from "../rules/quests";
 import { CLOSED, loseReserve, type Season as ReserveSeason } from "../sites/reserveState";
 import { estates } from "../rules/estate";
 import { markZone } from "../save/storage";
@@ -27,8 +27,8 @@ import { System } from "./system";
 export class DebugTools extends System {
   debugWeather(id: WeatherId | null) { this.g.skyForced = id ? WEATHER[id] : null; this.g.skyFx?.aim(this.g.underSky ? this.g.weather : null, 0, true); this.g.light.applyLight(); this.g.report.emitHud(); }
   debugHours(hours: number) { this.g.climate.skip(hours); this.g.lastWeather = null; this.g.light.followClock(true); this.g.report.emitHud(); }
-  /** Historia: 1, un capítulo más; 0, como la primera vez. */
-  debugStory(step: 0 | 1) { if (step) reach(CHAPTERS[Math.min(CHAPTERS.length - 1, CHAPTERS.indexOf(chapter()) + 1)]); else rewind(); }
+  /** Historia: 1, una misión más; 0, como la primera vez. */
+  debugStory(step: 0 | 1) { if (step) quests.jump(quests.index + 1); else quests.restart(); }
   /** Da una zona por descubierta y ayudada. */
   debugSettle(id: ScenarioId) { markZone(id); estates.note({ kind: "fire", zone: id, n: 1 }); estates.note({ kind: "play", zone: id }); this.g.triumph.look(); }
   debugSeason(season: Season) { const now = this.g.climate.now; this.debugHours(((SEASONS.indexOf(season) - SEASONS.indexOf(now.season) + 4) % 4) * SEASON_DAYS * 24); }

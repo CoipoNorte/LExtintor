@@ -17,7 +17,7 @@ export const RACKS: Record<Rack, { label: string; note: string }> = {
   mar: { label: "Percha del mar", note: "No se vende: se gana en el agua, con medalla de plata." },
   cine: { label: "Vestuario del Cine Halo", note: "No se vende: cada película regala el suyo con medalla de plata." },
   fantasia: { label: "Fantasía", note: "Para salvar el día sin dejar de jugar. Ninguno da superpoderes, pero la capa ayuda." },
-  amistad: { label: "Percha de la amistad", note: "No se vende: la dan los vecinos cuando ya son amigos, y el curso de Primeros pasos." },
+  amistad: { label: "Percha de la amistad", note: "No se vende: la dan los vecinos cuando ya son amigos, y el Acto 1 de la Aventura." },
   mundo: { label: "Bomberos del mundo", note: "Cada país tiene su uniforme. Lo de dentro es igual: gente que va cuando los demás salen." },
 };
 export type Hat = "casco" | "paja" | "gorro" | "jockey" | "boina" | "copa";

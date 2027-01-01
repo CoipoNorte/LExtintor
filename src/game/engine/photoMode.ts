@@ -90,7 +90,7 @@ export class PhotoMode extends System {
   shootCamera(): Snapshot | null {
     const { snap } = this;
     if (!snap) return null;
-    this.g.course.lessonDone("photo");
+    this.g.course.note({ kind: "photo" });
     audio.sfx("click", 0.9);
     buzz(14);
     const hero = heroInfo(this.g.heroId).name;

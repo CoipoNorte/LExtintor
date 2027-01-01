@@ -87,7 +87,7 @@ El joystick, el extintor y el botón de calmar conservan un `pointerId` independ
 - **Indicadores en los bordes** que señalan los focos fuera de pantalla y la escalera abierta, más barra de vida sobre el foco objetivo.
 - Control de **inclinación** del teléfono (con petición de permiso en iOS) además del joystick táctil.
 - **Tocar para ir**: se toca un lugar, un vecino, una puerta, un mueble o un foco y el personaje llega solo, rodeando obstáculos, y lo usa. Junto a un foco se detiene a distancia segura.
-- **Primeros pasos** (`firstSteps.ts`): curso de doce pasos que se hacen jugando (caminar, hablar, entrar, usar, salir, mapa, mochila, encargo, agenda, foto, Metro y bus), con flecha, botón «Llévame» y premio. Se repite desde Ayuda.
+- **Aventura por misiones** (`rules/quests.ts`, `rules/unlocks.ts`, `sites/acts/`): cada misión enseña una cosa y abre sus llaves; lo que aún no se abre no se dibuja. Con flecha, botón «Llévame» y premio. Las partidas anteriores conservan todo abierto y pueden empezar la historia desde «Aventura».
 - **Amistades** (`friends.ts`): dieciséis vecinos especiales regalan un recuerdo único tras conversar en tres días distintos. Los recuerdos se ponen en casa y traen trajes y personajes (Copihue, Bidón, Anya y la Capitana Raulí).
 - **Fuego con shader propio**: llamas animadas con ruido procedural, lenguas que se desprenden, brillo aditivo, luz falsa en el suelo, humo, brasas, anillo de peligro con trazos en movimiento y marcas de quemado. Al propagarse, un arco de brasas vuela hasta el nuevo foco.
 - **Agua con física**: chorro balístico que traza un arco hasta el foco, salpicaduras, vapor al impactar, ondas en el suelo y charcos brillantes que se evaporan.

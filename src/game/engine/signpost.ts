@@ -5,10 +5,12 @@ import { keyNames } from "../input/controls";
 import { ZONE_LABEL } from "../rules/agenda";
 import { BRIGADE, type Mission } from "../rules/brigade";
 import { nextMove } from "../rules/journey";
+import { quests } from "../rules/quests";
 import { dutyGuide, type GuideCard, type GuideSpot } from "../rules/missionGuide";
 import { lineTo, type WayTo, wayGoals } from "../sites/wayfinding";
 import { isHome } from "../sites/homes";
 import type { ScenarioId } from "../world/scenarios";
+import { mayPlay } from "../rules/unlocks";
 import { SITE_OFFERS } from "./constants";
 import { System } from "./system";
 
@@ -20,7 +22,7 @@ export class Signpost extends System {
   private now: Found | null = null;
   private wait = 0;
   private way = "";
-  /** Hay un encargo aceptado del que ocuparse: el curso de primeros pasos espera. */
+  /** Hay un encargo aceptado del que ocuparse: la misión de la historia espera. */
   get busy() {
     const zone = this.g.scenarioId;
     return !!zone && (this.g.missions.squad.active(zone) || !!this.g.cares.care?.task);
@@ -54,7 +56,7 @@ export class Signpost extends System {
       const door = this.near(g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !isHome(d.wing) && !squad.counted(zone, d.wing)));
       return door && { name: door.label.replace(/^Entrar(:| al?| en)? */, ""), x: door.x, z: door.z };
     }
-    const things = g.level.furniture.flatMap((f): Spot[] => { const play = playOf(f); return play ? [{ name: play.name, x: f.x, z: f.z }] : []; });
+    const things = g.level.furniture.flatMap((f): Spot[] => { const play = playOf(f); return play && mayPlay(play.game) ? [{ name: play.name, x: f.x, z: f.z }] : []; });
     const hosts = g.npcs.filter((n) => SITE_OFFERS[this.neat(n.name)]).map((n): Spot => ({ name: this.neat(n.name), x: n.x, z: n.z, who: true, label: SITE_OFFERS[this.neat(n.name)].slice(0, 2).map((id) => (ARCADE_NAMES as Partial<Record<string, string>>)[id] ?? flatName(id as Parameters<typeof flatName>[0])).join(" o ") }));
     return this.near([...things, ...hosts]);
   }
@@ -85,9 +87,11 @@ export class Signpost extends System {
 
   /** Sin encargos: el paso siguiente de la aventura. */
   private journey(zone: ScenarioId): Found | null {
-    const { to } = nextMove(), keys = keyNames(), out = this.exit();
+    const { to } = nextMove(), quest = quests.current, keys = keyNames(), out = this.exit();
     if (!to) return null;
-    const make = (title: string, which: string, how: string, goal: Spot | null): Found => ({ goal: out ?? goal, card: { title, which: out ? "Primero, sal a la calle." : which, how: out ? `Usa ${keys.act} en la puerta.` : how, lead: !!(out ?? goal), quiet: true } });
+    const make = (title: string, which: string, how: string, goal: Spot | null): Found => ({ goal: out ?? goal, card: { title: quest?.title ?? title, which: out ? "Primero, sal a la calle." : which, how: out ? `Usa ${keys.act} en la puerta.` : how, lead: !!(out ?? goal), quiet: !quest } });
+    // La misión que se hace aquí mismo tiene su propia tarjeta.
+    if (to === zone && quest) return null;
     if (to === zone) {
       const boss = this.person((n) => n.id === "brigada");
       return make(`Echa una mano: ${ZONE_LABEL[zone]}`, boss ? `${boss.name} tiene misiones para ti.` : "Ayuda a quien lleve un «!» en el mapa.", `Habla con ${keys.act} y acepta un encargo. Un minijuego también cuenta.`, boss);

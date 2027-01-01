@@ -1,5 +1,7 @@
 import { waveSizes } from "../rules/zoneLevel";
 import { CAPTAIN } from "../dialogue/story";
+import { quests } from "../rules/quests";
+import { has } from "../rules/unlocks";
 import type { ArcadeId } from "../arcade";
 import type { GuideId } from "../sites/lessons";
 import type { NatureTopic } from "../dialogue/natureLines";
@@ -63,7 +65,7 @@ export class Conversations extends System {
     this.g.talk.openScenarioDialogue(
       npc,
       npc.name,
-      "¡Hola! ¿Quieres cambiar de extintor o mejorar?",
+      has("mejoras") ? "¡Hola! ¿Quieres cambiar de extintor o mejorar?" : "¡Hola! ¿Quieres cambiar de extintor?",
       [
         { id: "bombero-ext", label: "Cambiar extintor" },
         { id: "bombero-upgrade", label: "Mejorar" },
@@ -93,7 +95,6 @@ export class Conversations extends System {
       this.g.report.emitHud();
       return;
     }
-    if (/^(shop|deco|wear):/.test(optionId)) this.g.course.lessonDone("shop");
     if (/^(cabin|deco|wear):/.test(optionId)) { this.g.homes.chooseHome(optionId, npc); this.g.report.emitHud(); return; }
     if (this.g.camp?.choose(optionId)) {
       this.g.report.emitHud();
@@ -656,7 +657,7 @@ export class Conversations extends System {
         ...this.proofOptions(npc.name),
         ...(SITE_OFFERS[npc.name] ?? []).map((id) => ({ id: `play:${id}`, label: isFlat(id) ? flatName(id) : ARCADE_NAMES[id] })),
         ...this.g.shops.shopOptions(npc.name), ...this.lessonOption(npc.name),
-        ...(npc.name === CAPTAIN ? [{ id: "train:lesson", label: "¿Cómo mejoro?" }] : []), { id: "wild-more", label: "Cuéntame más" },
+        ...(npc.name === CAPTAIN ? [...(quests.current?.id === "orden" ? [{ id: "story:orders", label: "¡A la orden, capitana!" }] : []), { id: "train:lesson", label: "¿Cómo mejoro?" }] : []), { id: "wild-more", label: "Cuéntame más" },
         ...(npc.name === this.g.welcome.def?.host ? [{ id: "intro:again", label: "¿Cómo va todo esto?" }] : []), { id: "close", label: "¡Hasta luego!" },
       ]);
       return;

@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useState } from "react";
 import type { SnapCam } from "@/game/render/snapCam";
 import type { GameEngine } from "@/game/engine";
+import { has } from "@/game/rules/unlocks";
 import type { Screen } from "@/hooks/useSound";
 
 /** Lo que se abre encima de la partida (mapa, mochila, cámara, álbum, terrario, panel de pruebas): pausa al abrir, reanuda al cerrar. */
@@ -11,6 +12,7 @@ export function useSheets(engineRef: RefObject<GameEngine | null>, screen: Scree
   const [terrariumOpen, setTerrariumOpen] = useState(false);
 
   const openSheet = useCallback((sheet: "map" | "bag") => {
+    if (sheet === "bag" && !has("mochila")) return;
     // Desde la pausa se reanuda antes, para que el mapa pueda abrirse en vivo.
     if (screen === "paused") engineRef.current?.resume();
     else if (screen !== "playing") return;
@@ -18,7 +20,7 @@ export function useSheets(engineRef: RefObject<GameEngine | null>, screen: Scree
     if (!engineRef.current?.openLiveMap()) engineRef.current?.pause();
     setScreen("paused");
     setMapOpen(sheet);
-    engineRef.current?.course.lessonDone(sheet);
+    if (sheet === "map") engineRef.current?.course.note({ kind: "map" });
   }, [screen]);
   const openMap = useCallback(() => openSheet("map"), [openSheet]);
   const openBag = useCallback(() => openSheet("bag"), [openSheet]);

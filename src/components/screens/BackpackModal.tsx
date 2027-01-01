@@ -15,6 +15,7 @@ import { findOffer, GOALS, medal, MEDALS, Purse, RANKS, TOKEN_IDS, TOKENS, trust
 import { loadTrail } from "@/game/save/trailSave";
 import { GUIDES, learnt, type GuideId } from "@/game/sites/lessons";
 import { bagItems } from "../hud/GameHud";
+import { has, mayPlay } from "@/game/rules/unlocks";
 import { AlbumIcon, BackpackIcon, CameraIcon, HaulIcon, PetIcon, PlayIcon, SparkIcon, TokenIcon, TrophyIcon } from "../ui/Icons";
 import { MenuAction, MenuHeader, MenuSection, Modal, NavCard, Tabs } from "../ui/Menu";
 
@@ -98,7 +99,7 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum,
   const room = purse.has("olla") ? BAG_ROOM + 2 : BAG_ROOM;
   const { scenario } = hud;
   const mine = TOKEN_IDS.filter((id) => (held.get(id) ?? 0) > 0);
-  const marks = Object.keys(GOALS).map((id) => { const best = trail.best[id]; return { id, name: ARCADE_NAMES[id as ArcadeId], won: best === undefined ? 0 : medal(id, best), played: best !== undefined }; })
+  const marks = Object.keys(GOALS).map((id) => { const best = trail.best[id]; return { id, name: ARCADE_NAMES[id as ArcadeId], won: best === undefined ? 0 : medal(id, best), played: best !== undefined }; }).filter((m) => m.played || mayPlay(m.id) && has("coleccion"))
     .sort((a, b) => b.won - a.won || Number(b.played) - Number(a.played));
   return (
     <Modal wide label="Mochila">
@@ -106,22 +107,22 @@ export default function BackpackModal({ hud, engine, onClose, onCamera, onAlbum,
       <ul className="bag-sum" aria-label="Resumen">
         <li><span className="hud-coins"><i aria-hidden="true" /></span><b>{saved.coins}</b><small>{saved.coins === 1 ? "moneda" : "monedas"}</small></li>
         <li><b>{formatScore(scenario?.points ?? 0)}</b><small>puntos</small></li>
-        <li><b>{scenario?.wave ?? 0}</b><small>oleadas</small></li>
-        <li><b>{scenario?.calmed ?? 0}</b><small>calmados</small></li>
+        {has("oleadas") && <li><b>{scenario?.wave ?? 0}</b><small>oleadas</small></li>}
+        {has("oleadas") && <li><b>{scenario?.calmed ?? 0}</b><small>calmados</small></li>}
       </ul>
-      <div className="bag-tabs">
-        <Tabs label="Bolsillos de la mochila" value={tab} onChange={setTab} items={[{ id: "bag", label: "Bolsillo", icon: BackpackIcon }, { id: "tokens", label: "Emblemas", icon: SparkIcon }, { id: "album", label: "Colección", icon: AlbumIcon }, { id: "marks", label: "Marcas", icon: TrophyIcon }]} />
-      </div>
+      {(has("emblemas") || has("coleccion") || marks.length > 0) && <div className="bag-tabs">
+        <Tabs label="Bolsillos de la mochila" value={tab} onChange={setTab} items={[{ id: "bag", label: "Bolsillo", icon: BackpackIcon }, ...(has("emblemas") ? [{ id: "tokens" as const, label: "Emblemas", icon: SparkIcon }] : []), ...(has("coleccion") ? [{ id: "album" as const, label: "Colección", icon: AlbumIcon }] : []), ...(marks.length ? [{ id: "marks" as const, label: "Marcas", icon: TrophyIcon }] : [])]} />
+      </div>}
       {tab === "bag" && (
         <div className="space-y-3">
           <div className="nav-cards">
-            <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />
+            {has("camara") && <NavCard title="Cámara Polaroid" note="Haz una foto" icon={CameraIcon} tone="#9fc2e0" onClick={onCamera} />}
             {engine?.pocketPet.ready && <NavCard title="MiPudu" note={engine.pocketPet.status()} icon={PetIcon} tone="#7cc6a6" onClick={onPet} />}
-            <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />
+            {has("camara") && <NavCard title="Álbum de fotos" note="Tus recuerdos" icon={AlbumIcon} tone="#e9a0a8" onClick={onAlbum} />}
           </div>
           <MissionPocket engine={engine} />
-          <PicnicPocket engine={engine} onDone={onClose} />
-          <Finds engine={engine} />
+          {has("picnic") && <PicnicPocket engine={engine} onDone={onClose} />}
+          {has("hallazgos") && <Finds engine={engine} />}
           <MenuSection title="Comida del bolsillo" label="Bolsillo" action={<b className="set-name">{hud.bag.length} de {room}</b>}>
             <ul className="bag-grid">
               {items.map(({ kind, count, name }) => <li key={kind} className="bag-card"><HaulIcon kind={kind} className="h-12 w-12" /><b>{capital(name)}{kind !== "apple" && count > 1 && <span className="sr-only"> × {count}</span>}</b>{kind !== "apple" && count > 1 && <em aria-hidden="true">× {count}</em>}</li>)}

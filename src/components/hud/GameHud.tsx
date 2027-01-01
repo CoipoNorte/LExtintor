@@ -2,6 +2,7 @@ import { SkyIcon } from "../ui/SkyIcon";
 import { useLinger, usePeel } from "../ui/peel";
 import { type ComponentProps, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
+import { has } from "@/game/rules/unlocks";
 import { BUTTONS_AT, actLabel, swapLabel, type LayoutProfile } from "@/game/input/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
 import type { HudPrefs } from "@/game/save/storage";
@@ -37,7 +38,7 @@ interface GameHudProps {
   onDialogueAdvance: () => void;
   onDialogueChoose: (id: string) => void;
   activity: ActivityControls;
-  /** Curso «Primeros pasos». */
+  /** La misión de la historia. */
   lesson: LessonControls;
 }
 export interface LessonControls { tap: boolean; onMode: (tap: boolean) => void; onLead: () => void; onGuide: () => void; onStop: () => void }
@@ -147,19 +148,19 @@ function GoalCard({ goal }: { goal: Goal }) {
   );
 }
 
-/** Paso del curso: qué hacer ahora, con ayuda para llegar. Se queda a la vista hasta que se hace. */
+/** La misión de la historia: qué hacer ahora, con ayuda para llegar. Se queda a la vista hasta que se hace. */
 function LessonCard({ step, isTouch, controls }: { step: NonNullable<HudState["lesson"]>; isTouch: boolean; controls: LessonControls }) {
   const [asking, setAsking] = useState(false);
   return (
-    <section data-hud className="lesson-card" aria-label="Primeros pasos">
-      <header><i>{step.n} de {step.total}</i><b>{step.title}</b>{!asking && <button type="button" onClick={() => setAsking(true)}>Saltar</button>}</header>
+    <section data-hud className="lesson-card" aria-label="Misión de la historia">
+      <header><i>{step.n} de {step.total}</i><b>{step.title}{step.got && ` · ${step.got}`}</b>{step.free && !asking && <button type="button" onClick={() => setAsking(true)}>Saltar</button>}</header>
       <div className="lesson-bar" aria-hidden="true"><span style={{ width: `${((step.n - 1) / step.total) * 100}%` }} /></div>
-      <p>{asking ? "¿Dejar el curso? Se retoma en Pausa, Ayuda." : step.text}</p>
+      <p>{asking ? "¿Dejar la historia aquí? Todo sigue abierto." : step.text}</p>
       {asking ? (
         <footer><button type="button" className="is-main" onClick={() => setAsking(false)}>Seguir</button><button type="button" onClick={controls.onStop}>Dejarlo</button></footer>
       ) : (
         <footer>
-          {step.id === "walk" && isTouch && <>
+          {step.id === "vecinos" && isTouch && <>
             <button type="button" aria-pressed={controls.tap} onClick={() => controls.onMode(true)}>Tocar el suelo</button>
             <button type="button" aria-pressed={!controls.tap} onClick={() => controls.onMode(false)}>Joystick</button>
           </>}
@@ -273,12 +274,12 @@ export default function GameHud({
         </button>
       )}
       {scenario && !scenario.duel && (level?.landmarks || level?.zoned) && (
-        <button type="button" className={cn("hud-btn", ["map"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
+        <button type="button" className={cn("hud-btn", hud.lesson?.lit === "map" && "is-lit")} onClick={onOpenMap} aria-label="Abrir mapa" title="Abrir mapa (Tab)"><MapIcon className="h-3.5 w-3.5" /></button>
       )}
-      {scenario && !scenario.duel && (
-        <button type="button" className={cn("hud-btn", ["bag", "photo"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onOpenBag} aria-label="Abrir mochila" title="Abrir mochila (I)"><BackpackIcon className="h-3.5 w-3.5" /></button>
+      {scenario && !scenario.duel && has("mochila") && (
+        <button type="button" className={cn("hud-btn", hud.lesson?.lit === "bag" && "is-lit")} onClick={onOpenBag} aria-label="Abrir mochila" title="Abrir mochila (I)"><BackpackIcon className="h-3.5 w-3.5" /></button>
       )}
-      <button type="button" className={cn("hud-btn", ["agenda"].includes(hud.lesson?.id ?? "") && "is-lit")} onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
+      <button type="button" className={cn("hud-btn", hud.lesson?.lit === "pause" && "is-lit")} onClick={onPause} aria-label="Pausa" title="Pausa (Esc)"><PauseIcon className="h-3.5 w-3.5" /></button>
     </div>
   );
 

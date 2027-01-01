@@ -26,7 +26,7 @@ function Faq({ list, open }: { list: readonly Question[]; open?: boolean }) {
 }
 
 /** Cómo jugar: lo básico, qué apaga qué y las dudas de siempre. En partida empieza por las de donde se está. */
-export default function HelpModal({ install, place, onSteps, onClose }: { install: InstallOptions; place?: Place; /** Empieza el curso guiado; solo en un mapa abierto. */ onSteps?: () => void; onClose: () => void }) {
+export default function HelpModal({ install, place, onClose }: { install: InstallOptions; place?: Place; onClose: () => void }) {
   // Para pruebas: cinco toques en el título descubren el borrado de datos.
   const [taps, setTaps] = useState(0);
   const [tab, setTab] = useState<Tab>(place && place !== "zone" ? "ask" : "start");
@@ -47,7 +47,6 @@ export default function HelpModal({ install, place, onSteps, onClose }: { instal
       <Tabs<Tab> label="Ayuda" value={tab} onChange={setTab} items={[...TABS]} />
       {tab === "start" && (
         <>
-          {onSteps && <button type="button" className="steps-start" onClick={onSteps}><b>Aprender paso a paso</b><small>Hablar, entrar en edificios, encargos, Metro, bus… jugando.</small></button>}
           <ol className="space-y-2">
             {steps.map((step) => (
               <li key={step.title} className="list-card">

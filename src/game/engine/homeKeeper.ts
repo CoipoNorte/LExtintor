@@ -50,7 +50,6 @@ export class HomeKeeper extends System {
   }
   /** La puerta de la cabaña vieja. */
   openShack() {
-    this.g.course.lessonDone("home");
     const { stage, missing } = home;
     const leave = { id: "close", label: "Dejarla estar" };
     if (stage !== "repair") {
@@ -64,7 +63,6 @@ export class HomeKeeper extends System {
   openEstate(id: string) {
     const estate = estateById(id);
     if (!estate) return;
-    this.g.course.lessonDone("home");
     if (estates.owns(estate)) {
       home.from = null;
       this.g.trips.travel("tent", { id: `estate-${id}`, kind: "lodge", x: 0, z: 0, w: 1, d: 1, h: 1, rot: 0, room: 0, burnable: false, variant: estate.floor });

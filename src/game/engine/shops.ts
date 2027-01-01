@@ -16,6 +16,7 @@ import { audio } from "../audio/audio";
 import { buildPin } from "../actors/pins";
 import { COIN_HOW } from "./constants";
 import type { GameNpc, ScenarioDialogueOption } from "./types";
+import { has } from "../rules/unlocks";
 import { System } from "./system";
 
 /** Tiendas: las abre el emblema de cada vecino y se pagan con monedas. */
@@ -24,7 +25,7 @@ export class Shops extends System {
   trustNote(token: TokenId, count: number) { return `+${count} de confianza con ${TOKENS[token].from} (${trustText(this.g.purse.of(token))})`; }
   /** Un vecino entrega su emblema: se celebra y se dice qué abre. */
   award(token: TokenId, rank: number) {
-    if (!rank) return;
+    if (!rank || !has("emblemas")) return;
     const { name, says } = RANKS[rank - 1], { one, holders } = TOKENS[token];
     this.g.triumph.win({ title: `${name}: ${one}`, who: holders[0], say: says });
   }
@@ -34,7 +35,7 @@ export class Shops extends System {
     const rank = this.g.purse.earn(token, count), coins = count + this.g.purse.bonus(token);
     this.g.coins.add(coins);
     this.jot({ kind: "token", n: count });
-    this.g.callbacks.onToast(`${this.trustNote(token, count)}. +${coinsText(coins)}.`, "good");
+    this.g.callbacks.onToast(has("emblemas") ? `${this.trustNote(token, count)}. +${coinsText(coins)}.` : `¡Gracias por la ayuda! +${coinsText(coins)}.`, "good");
     this.award(token, rank);
     this.g.report.emitHud();
   }
@@ -44,6 +45,7 @@ export class Shops extends System {
   hostHere(): TokenId | null { return this.g.siteDef?.folk && this.g.level.wing ? this.g.siteDef.folk.flatMap((f) => tokensOf(f.name))[0]?.id ?? null : null; }
   /** Lo que pasa se apunta en la agenda; lo cumplido paga en el momento. */
   jot(event: JobEvent) {
+    this.g.course.note(event);
     const zone = this.g.reserve.doom ? null : this.g.scenarioId;
     const level = zone ? zoneLevel(zone) : 0;
     for (const text of estates.note({ zone, ...event })) this.g.callbacks.onToast(text, "good");
@@ -66,7 +68,7 @@ export class Shops extends System {
     const suits: Partial<Record<string, string>> = { ...MOVIES, ...SEA_GAMES };
     const prize = medal > 1 && suits[game] ? findSuit(suits[game]!) : undefined;
     if (prize && !wardrobe.owned.has(prize.id)) { wardrobe.gain(prize.id); this.g.redress(); this.g.callbacks.onToast(`Traje ${prize.rack === "mar" ? "del mar" : "de película"}: «${prize.label}», ya puesto.`, "good"); }
-    this.g.callbacks.onToast(`${MEDALS[medal]} · ${token ? `${this.trustNote(token, count)} · ` : ""}+${this.g.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
+    this.g.callbacks.onToast(`${MEDALS[medal]} · ${token && has("emblemas") ? `${this.trustNote(token, count)} · ` : ""}+${this.g.scenarioId ? points : points * 10} puntos · +${coinsText(coins)}`, "good");
     if (token) this.award(token, rank);
   }
   shopOptions(name: string): ScenarioDialogueOption[] {
@@ -147,7 +149,7 @@ export class Shops extends System {
     if (!item) return;
     const rack = suit?.rack ?? null;
     if (wardrobe.owned.has(item.id)) wardrobe.wear(item.id);
-    else if (rack === "amistad") { show(rack, `${item.note} ${item.id === "egresado" ? "Se gana al completar los Primeros pasos, desde Ayuda." : "Lo traen los recuerdos de amistad: conversa con los vecinos en días distintos."}`); return; }
+    else if (rack === "amistad") { show(rack, `${item.note} ${item.id === "egresado" ? "Se gana al terminar el Acto 1 de la Aventura." : "Lo traen los recuerdos de amistad: conversa con los vecinos en días distintos."}`); return; }
     else if (rack === "cine") { show(rack, `${item.note} Lo regala su película en el Cine Halo, con medalla de plata.`); return; }
     else if (rack === "mar") { show(rack, `${item.note} Se gana en la Playa: buceo, travesía en kayak o cruce a nado, con medalla de plata.`); return; }
     else if (rack === "brigada") { show(rack, `${item.note} Este se gana: pregunta por la brigada en cada zona, o por la Tía Rayuela en la Casa de Juegos.`); return; }

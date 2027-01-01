@@ -73,6 +73,7 @@ export class Upgrades extends System {
     this.open(npc, `¡Extintor ${bottle}, nivel ${level + 1}! Apaga un ${pct((level + 1) * GAIN.bottle)} más rápido, aquí y en todas partes.`);
   }
   private cheer() {
+    this.g.course.note({ kind: "train" });
     audio.sfx("clear", 0.5);
     this.g.cheer = Math.max(this.g.cheer, 1.2);
     this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 26);

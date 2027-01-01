@@ -59,7 +59,7 @@ export class Course extends System {
 | `holster` | `holster.ts` | Extintores a mano: soporte del piso, cambio con su gesto y Tipo X. |
 | `pocketPet` | `pocketPet.ts` | MiPudu en la mochila: vive mientras se juega, avisa y se abre donde sea. |
 | `treats` | `treats.ts` | Golosinas escondidas del Edificio X. |
-| `course` | `course.ts` | Primeros pasos: qué toca aprender, a dónde llevar y su premio. |
+| `course` | `course.ts` | Misiones de la Aventura: cuál toca, a dónde llevar y su premio. |
 | `missions` | `missions.ts` | Misiones de la brigada, mejoras de equipo y expediciones. |
 | `games` | `gameHall.ts` | Minijuegos: elegirlos, abrirlos, jugarlos y cobrar. |
 | `cares` | `zoneCare.ts` | Cuidados de cada zona, encargos, viento, derrames y repartos. |
@@ -125,6 +125,8 @@ Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo obj
 - **Un vecino o un local**: `sites/`.
 - **Un tipo de nivel o de mueble**: `world/levelTypes.ts`; choques y rutas, `world/levelShape.ts`. `world/level.ts` solo genera los pisos de la torre.
 - **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`; fogata, pesca y arco tienen archivo propio (`campRoast.ts`, `campFishing.ts`, `campBow.ts`) y comparten `campCore.ts`.
+- **Una misión de la historia**: una línea en `sites/acts/actN.ts` (qué pide, qué abre, a dónde lleva). Si pide algo que aún no se avisa, `course.note({ kind })` donde ocurre.
+- **Algo que se abre con la historia**: su llave en `rules/unlocks.ts` y, en la misma lista, qué opciones la piden. Los diálogos y las acciones se filtran solos; en la interfaz, `has("llave")`. Lo cerrado no se dibuja.
 - **Algo de la aplicación que no es pantalla** (sonido, sensores, atajos de teclado): un gancho en `src/hooks/`.
 - **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.
 - **Un cambio de escena o de pantalla**: siempre tras el telón (`render/veil.ts`), que tiene cinco formas: `curtain` al llegar a un lugar, `iris` en puertas, `wipe` en minijuegos, `fade` entre pantallas y `act` al empezar un acto. En el motor, `veil.cover`; en la interfaz, `hooks/useScene.ts`. Lo que se retira sin telón se desvanece con `useLinger` o `usePeel` (`components/ui/peel.ts`).

@@ -1,5 +1,6 @@
 import { bindings } from "@/game/input/controls";
 import { chapter } from "@/game/dialogue/story";
+import { has } from "@/game/rules/unlocks";
 import { agenda } from "@/game/rules/agenda";
 import { useState } from "react";
 import { cn } from "@/utils/cn";
@@ -183,8 +184,9 @@ export function PauseOverlay({
   hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onBag, onPet, petNote, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
-  const goal = objective(hud);
-  const due = agenda.daily.filter((item) => !item.done).length;
+  // La misión de la historia manda; si no hay, lo que pida el lugar.
+  const goal = hud.lesson ? `${hud.lesson.title}: ${hud.lesson.text}` : objective(hud);
+  const due = !has("agenda") ? 0 : agenda.daily.filter((item) => !item.done).length;
   return (
     <Modal label="Pausa">
       <MenuHeader icon={PauseIcon} title="Pausa" subtitle="El fuego te espera quietecito." />
@@ -192,7 +194,7 @@ export function PauseOverlay({
         <StatGrid
           items={[
             hud.tutorial ? { label: "Sala", value: `${hud.tutorial.room}/${hud.tutorial.total}` }
-              : hud.scenario ? { label: "Oleadas", value: String(hud.scenario.wave) }
+              : hud.scenario ? !has("oleadas") ? { label: "Monedas", value: String(hud.coins ?? 0) } : { label: "Oleadas", value: String(hud.scenario.wave) }
                 : { label: "Piso", value: String(hud.floor).padStart(2, "0") },
             { label: "Puntos", value: formatScore(hud.scenario ? hud.scenario.points : hud.score) },
             { label: "Focos", value: String(hud.activeFires), tone: "text-fire-deep" },
@@ -201,7 +203,7 @@ export function PauseOverlay({
         {(goal || hud.scenario || hud.xUsed) && (
           <ul className="pause-notes">
             {goal && <li><GoalIcon className="h-4 w-4" />{goal}</li>}
-            {hud.scenario && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
+            {hud.scenario && (has("oleadas") || hud.scenario.calmed > 0) && <li><RabbitIcon className="h-4 w-4" />{hud.scenario.calmed === 1 ? "1 conejo calmado" : `${hud.scenario.calmed} conejos calmados`}</li>}
             {hud.scenario?.companion && <li>{hud.scenario.companionKind === "lola" ? <RabbitIcon className="h-4 w-4" /> : <FoxIcon className="h-4 w-4" />}{hud.scenario.companion} te acompaña.</li>}
             {hud.xUsed && <li><TrophyIcon className="h-4 w-4" />Usaste el Tipo X: este turno no cuenta para los récords.</li>}
           </ul>
@@ -210,8 +212,8 @@ export function PauseOverlay({
       <div className="pause-menu mt-4 space-y-3">
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
         <div className="nav-cards">
-          <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />
-          {onBag && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
+          {has("agenda") && <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />}
+          {onBag && has("mochila") && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
           {onPet && <NavCard title="MiPudu" note={petNote ?? ""} icon={PetIcon} tone="#7cc6a6" onClick={onPet} />}
           {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}
           <NavCard title="Ajustes" note="A tu gusto" icon={GearIcon} tone="#9fc2b5" onClick={onSettings} />

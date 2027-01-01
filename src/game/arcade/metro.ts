@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createHero, type HeroRig } from "../actors/hero";
 import { animateRabbit, createRabbit, type RabbitRig } from "../actors/npc";
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
-import { firstSteps } from "../rules/firstSteps";
+import { quests } from "../rules/quests";
 import { Arcade, clamp, pick, type ArcadeHost } from "./stage";
 
 /** La línea circular: se sale del Forestal y se vuelve al Forestal. */
@@ -106,7 +106,7 @@ export class MetroRide extends Arcade {
   private dressed = -1;
   private sent = false;
   /** Primer viaje: se guía paso a paso desde el andén hasta la calle. */
-  private readonly learning = firstSteps.pending("metro");
+  private readonly learning = quests.current?.id === "metro";
   private from = 0;
   private cast: Rider[];
 

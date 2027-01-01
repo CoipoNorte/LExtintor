@@ -1,5 +1,6 @@
 import { vibeOf } from "../sites/vibe";
 import { isOpen, needs } from "../rules/journey";
+import { has, optionOpen } from "../rules/unlocks";
 import type { ArcadeId } from "../arcade";
 import type { FurnitureDef } from "../world/levelTypes";
 import { ASK, CANOE } from "../dialogue/interactText";
@@ -121,6 +122,7 @@ export class Interactions extends System {
       const { x, z } = gate;
       if (Math.abs(player.x - x) < 1.3 && Math.abs(player.z - z) < 0.95) list.push({ id: "metro", kind: "office", label: "Bajar al Metro", name: "Metro", target: { x, z: z - 1.2 }, run: () => {
         if (this.g.scenarioWaveActive || this.g.scenarioTimedOut || this.g.fires.length > 0) this.g.callbacks.onToast("Ahora no: primero hay que terminar con los focos.", "fire");
+        else if (!has("metro")) this.g.callbacks.onToast("Metro en mantención. El cartel promete «pronto». El cartel es viejo.", "info");
         else if (!STATIONS.some((s) => s.id !== this.g.scenarioId && isOpen(s.id))) this.g.callbacks.onToast(`El Metro aún no sale de aquí. ${needs("forest")}`, "info");
         else this.g.games.playArcade("metro", STATIONS.findIndex((s) => s.id === this.g.scenarioId), true);
       } });
@@ -273,17 +275,15 @@ export class Interactions extends System {
       this.g.interactQueued = false;
       return;
     }
-    this.g.promptOptions = gatherThings(this.g.cares.shut ? this.promptChoices().filter((o) => o.kind === "talk" || o.kind === "exit" || /^(care-|bus|flora-|fauna)/.test(o.id)) : this.promptChoices());
+    // Igual que en los diálogos: lo que la historia aún no abre no se ofrece.
+    const choices = this.promptChoices().filter((o) => o.kind === "talk" || o.kind === "rescue" || optionOpen(o.id));
+    this.g.promptOptions = gatherThings(this.g.cares.shut ? choices.filter((o) => o.kind === "talk" || o.kind === "exit" || /^(care-|bus|flora-|fauna)/.test(o.id)) : choices);
     // La manta recién puesta manda sobre quien pase por al lado: se armó para sentarse.
     const { mat } = this.g.picnicKit, at = mat ? this.g.promptOptions.findIndex((o) => o.target.x === mat.x && o.target.z === mat.z) : -1;
     if (at > 0) this.g.promptOptions.unshift(...this.g.promptOptions.splice(at, 1));
     const current = this.showPrompt();
     this.updateHold(dt, current);
     const { cheese, debris, kind } = current ?? { cheese: undefined, debris: undefined, kind: null };
-    if (current && this.g.interactQueued && this.g.actionCooldown === 0) {
-      if (kind === "talk" && this.g.scenarioId) this.g.course.lessonDone("talk");
-      if (kind !== "door" && kind !== "exit" && (this.g.place !== this.g.home || this.g.level.wing)) this.g.course.lessonDone("use");
-    }
     if (current?.actions && this.g.interactQueued && this.g.actionCooldown === 0) {
       this.g.interactQueued = false;
       this.askWhat(current);

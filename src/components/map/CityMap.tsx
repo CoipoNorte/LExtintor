@@ -1,5 +1,7 @@
 import { BUS_LINES, lineTo, type BusLine } from "@/game/sites/wayfinding";
 import { useState } from "react";
+import { unveiled } from "@/game/rules/journey";
+import { has } from "@/game/rules/unlocks";
 import { STATIONS } from "@/game/arcade/metro";
 import type { ScenarioId } from "@/game/world/scenarios";
 import { cn } from "@/utils/cn";
@@ -63,9 +65,9 @@ export default function CityMap({ here, onClose }: { here: ScenarioId | null; on
         {TILES.map((x) => <g key={x} transform={`translate(${x} 0)`}><path d="M0 122V117L8 110L15 117L24 108L33 117L43 111L52 118L61 110L70 118L78 112L88 118L95 111L100.1 117V122Z" fill="#9a958a" /><path d="M8 110L11 113H5ZM24 108L27.5 111.500H20.500ZM61 110L64 113H58Z" fill="#fff" /></g>)}
         <text x="50" y="121" className="is-sea">CORDILLERA DE LOS ANDES · ESTE</text>
         <path d="M-300 45H50" stroke="#8d8a86" strokeWidth="3.2" /><path d="M-300 45H50" stroke="#f4e9c8" strokeWidth="0.35" strokeDasharray="1.6 1.2" />
-        {BUSES.map(({ line, path }, i) => <polyline key={i} points={path.map((p) => p.join(",")).join(" ")} fill="none" stroke={BUS_LINES[line].color} strokeWidth="1.1" strokeDasharray="2.2 1.3" strokeLinejoin="round" />)}
-        <polyline points={RING} fill="none" stroke="#fff9ec" strokeWidth="2.6" strokeLinejoin="round" /><polyline points={RING} fill="none" stroke="#c9473a" strokeWidth="1.6" strokeLinejoin="round" />
-        {PLACES.map((p) => {
+        {has("bus") && BUSES.map(({ line, path }, i) => <polyline key={i} points={path.map((p) => p.join(",")).join(" ")} fill="none" stroke={BUS_LINES[line].color} strokeWidth="1.1" strokeDasharray="2.2 1.3" strokeLinejoin="round" />)}
+        {has("metro") && <><polyline points={RING} fill="none" stroke="#fff9ec" strokeWidth="2.6" strokeLinejoin="round" /><polyline points={RING} fill="none" stroke="#c9473a" strokeWidth="1.6" strokeLinejoin="round" /></>}
+        {PLACES.filter((p) => unveiled(p.id)).map((p) => {
           const metro = STATIONS.some((s) => s.id === p.id), on = picked.id === p.id;
           return (
             <g key={p.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={p.name} aria-pressed={on} className={cn("city-spot", on && "is-on")}

@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { cn } from "@/utils/cn";
 import { agenda, DAY_BONUS, DAY_GOOD, streakPay, WEEK_BONUS, ZONE_LABEL, ZONES, type Job } from "@/game/rules/agenda";
 import { today } from "@/game/arcade/flat/talks";
+import { unveiled } from "@/game/rules/journey";
+import { has } from "@/game/rules/unlocks";
 import { CoinBag } from "@/game/rules/casino";
 import type { ScenarioId } from "@/game/world/scenarios";
 import { zoneRows, type ZoneRow } from "@/game/rules/zonePanel";
@@ -76,7 +78,7 @@ export default function AgendaModal({ zone, onQuiz, onClose }: { zone: ScenarioI
     <Modal label="Agenda">
       <MenuHeader icon={AlbumIcon} tone="bg-ember" title="Agenda" subtitle={`${coins} ${coins === 1 ? "moneda" : "monedas"} en la bolsa`} onClose={onClose} />
       <div className="bag-tabs">
-        <Tabs label="Hojas de la agenda" value={leaf} onChange={setLeaf} items={[{ id: "hoy", label: "Hoy" }, { id: "semana", label: "Semana" }, { id: "mes", label: "Mes" }, { id: "zonas", label: "Zonas" }, { id: "saber", label: "Saber" }]} />
+        <Tabs label="Hojas de la agenda" value={leaf} onChange={setLeaf} items={[{ id: "hoy", label: "Hoy" }, { id: "semana", label: "Semana" }, { id: "mes", label: "Mes" }, ...(has("emblemas") ? [{ id: "zonas" as const, label: "Zonas" }] : []), { id: "saber", label: "Saber" }]} />
       </div>
       {leaf === "hoy" && <p className="agenda-streak">{agenda.streak ? <><b>{agenda.streak === 1 ? "1 día" : `${agenda.streak} días`}</b> de racha.</> : <b>Empieza una racha.</b>} {(agenda.stamps.get(today()) ?? 0) >= DAY_GOOD ? "Hoy ya cuenta." : `Cumple ${DAY_GOOD} encargos y ganas ${streakPay(agenda.streak + 1)} monedas más.`}</p>}
       {leaf === "saber" && <KnowledgeLeaf onFinish={onQuiz} />}
@@ -86,7 +88,7 @@ export default function AgendaModal({ zone, onQuiz, onClose }: { zone: ScenarioI
       {leaf === "zonas" && (
         <div className="space-y-3">
           <div className="agenda-zones" role="group" aria-label="Zona">
-            {ZONES.map((id) => <button key={id} type="button" aria-pressed={at === id} onClick={() => setAt(id)}>{ZONE_LABEL[id]}</button>)}
+            {ZONES.filter(unveiled).map((id) => <button key={id} type="button" aria-pressed={at === id} onClick={() => setAt(id)}>{ZONE_LABEL[id]}</button>)}
           </div>
           {rows.goals.length > 0 && <MenuSection title="Por hacer"><ul className="agenda-rows">{rows.goals.map((row) => <Row key={row.id} row={row} />)}</ul></MenuSection>}
           <MenuSection title="Emblemas"><ul className="agenda-rows">{rows.tokens.map((row) => <Row key={row.id} row={row} />)}</ul></MenuSection>

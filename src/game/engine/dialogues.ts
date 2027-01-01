@@ -6,6 +6,7 @@ import { clearLine } from "../world/geometry";
 import { dressOptions } from "../dialogue/optionKinds";
 import { readAloud } from "../audio/readAloud";
 import { tuneOf } from "../audio/babble";
+import { optionOpen } from "../rules/unlocks";
 import { ROLE_TITLES, clamp, nameTone } from "./constants";
 import type { DialogueHud, GameNpc, ScenarioDialogueOption } from "./types";
 import { System } from "./system";
@@ -64,7 +65,9 @@ export class Dialogues extends System {
     if (npc?.name && this.dialogueNpc !== npc) { this.g.shops.jot({ kind: "talk", id: npc.name }); if (npc.id !== "brigada") this.g.missions.enlist("talk", npc.name); }
     this.dialogueNpc = npc;
     this.dialoguePages = this.paginate(npc ? chilean(text) : text);
-    this.dialogueOptions = options && dressOptions(options);
+    // Lo que la historia aún no abre no se ofrece.
+    const offered = options?.filter((o) => optionOpen(o.id));
+    this.dialogueOptions = offered?.length ? dressOptions(offered) : null;
     this.scenarioDialogue = {
       speaker,
       role: speaker.includes(" · ") && !npc ? "Herbario" : !npc && this.g.camp ? "Pensando" : npc?.job ?? ROLE_TITLES[npc?.role ?? "campista"],

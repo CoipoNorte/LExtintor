@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { RunSave } from "@/game/save/progress";
 import type { ScenarioId } from "@/game/world/scenarios";
-import { found, isOpen, needs, nextStep, progress } from "@/game/rules/journey";
+import { found, isOpen, needs, nextStep, progress, unveiled } from "@/game/rules/journey";
+import { quests } from "@/game/rules/quests";
+import { worldWide } from "@/game/rules/unlocks";
 import { formatScore, loadScenarioRecord } from "@/game/save/storage";
 import { MenuAction, MenuHeader, Modal } from "../ui/Menu";
 import { TravelCard } from "./TravelCard";
@@ -27,9 +29,9 @@ const lastPlace = () => { try { return localStorage.getItem(LAST); } catch { ret
 const record = (id: string) => { const best = loadScenarioRecord(id)?.score; return best === undefined ? null : `Récord ${formatScore(best)}`; };
 
 /** Aventura: lo descubierto se visita de un toque; lo demás dice cómo llegar. */
-export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onScenario: (id: ScenarioId) => void }) {
+export function PlacesModal({ onClose, onScenario, onStory }: { onClose: () => void; onScenario: (id: ScenarioId) => void; /** La historia desde el principio, para quien ya tenía el mundo abierto. */ onStory: () => void }) {
   const [tip, setTip] = useState(nextStep), [going, setGoing] = useState<ScenarioId | null>(null);
-  const known = PLACES.filter((p) => found(p.id)), rest = PLACES.filter((p) => !found(p.id));
+  const known = PLACES.filter((p) => found(p.id)), rest = PLACES.filter((p) => !found(p.id) && unveiled(p.id)), story = worldWide() && !quests.current;
   const last = known.find((p) => p.id === lastPlace()) ?? known[0], { found: seen, total } = progress();
   const visit = (id: ScenarioId) => () => setGoing(id);
   const leave = (id: ScenarioId) => { try { localStorage.setItem(LAST, id); } catch { /* sin almacenamiento */ } onClose(); onScenario(id); };
@@ -37,7 +39,7 @@ export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onSc
   if (going) return <TravelCard id={going} name={PLACES.find((p) => p.id === going)!.name} note={record(going)} onBack={() => setGoing(null)} onGo={() => leave(going)} />;
   return (
     <Modal label="Elegir lugar" wide>
-      <MenuHeader icon={MapIcon} title="¿A dónde vamos?" subtitle={`${seen} de ${total} lugares descubiertos`} onClose={onClose} />
+      <MenuHeader icon={MapIcon} title="¿A dónde vamos?" subtitle={known.length + rest.length < total ? seen === 1 ? "Un lugar descubierto" : `${seen} lugares descubiertos` : `${seen} de ${total} lugares descubiertos`} onClose={onClose} />
       <div className="mt-4 space-y-3">
         <p className="place-tip" role="status"><b>Lo que sigue</b>{tip}</p>
         {last && known.length > 1 && <MenuAction variant="primary" icon={last.icon} title={`Volver a: ${last.name}`} onClick={visit(last.id)} />}
@@ -45,6 +47,7 @@ export function PlacesModal({ onClose, onScenario }: { onClose: () => void; onSc
           {known.map(({ id, name, idea, icon, tone }) => <Place key={id} icon={icon} tone={tone} name={name} idea={record(id) ?? idea} onClick={visit(id)} />)}
           {rest.map(({ id, name, icon }) => <Place key={id} icon={icon} tone="#ddd2bd" name={name} idea={isOpen(id) ? "Puedes ir" : "Por descubrir"} state={isOpen(id) ? "open" : "shut"} onClick={about(id, name)} />)}
         </div>
+        {story && <MenuAction icon={StairsIcon} title="Empezar la Historia" subtitle="Desde la primera mañana en la 19. Conservas todo." onClick={onStory} />}
       </div>
     </Modal>
   );

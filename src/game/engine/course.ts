@@ -1,113 +1,120 @@
-import type { Step, StepId } from "../rules/firstSteps";
-import { ESTATES } from "../rules/estate";
-import { siteOf } from "../sites";
-import { ALL_COINS, STEPS, STEP_COINS, firstSteps } from "../rules/firstSteps";
+import { PLAYS } from "../rules/agenda";
+import { ACT_COINS, QUEST_COINS, QUESTS, quests, type Quest, type QuestEvent } from "../rules/quests";
+import { TOKEN_IDS, tokensOf } from "../rules/tokens";
+import { worldWide } from "../rules/unlocks";
+import { CAPTAIN, STATION } from "../dialogue/story";
+import { ACTS } from "../dialogue/acts";
 import { audio } from "../audio/audio";
-import { gateFront } from "../sites/metroGate";
 import { keyNames } from "../input/controls";
+import { playOf } from "../furniture/playables";
+import { zoneSeen } from "../save/storage";
 import { wardrobe } from "../actors/wardrobe";
-import { wayGoals } from "../sites/wayfinding";
+import { SITE_OFFERS } from "./constants";
 import type { HudState } from "./types";
 import { System } from "./system";
 
-/** Primeros pasos: qué toca aprender, a dónde llevar y su premio. */
+type Spot = { x: number; z: number };
+const plain = (name: string) => name.replace(/^Conej[oa] /, "");
+
+/** Las misiones de la Aventura: cuál toca, a dónde llevar y su premio. Los datos están en `sites/acts/`. */
 export class Course extends System {
-  // ------------------------------------------------------- primeros pasos
-  private lessonWait = 0;
-  private lessonWalked = 0;
+  private wait = 0;
+  /** Nombre de la flecha que puso la misión. */
   lessonWay = "";
-  /** Se puede atender al curso: en un mapa abierto y sin emergencias. */
+  /** Se puede atender a la misión: en un mapa abierto y sin emergencias. */
   get lessonOpen() { return !!this.g.scenarioId && !this.g.reserve.doom && this.g.phase === "playing" && !this.g.demo && !this.g.duel && !this.g.trips.drill && !this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.g.fires.length === 0 && !this.g.flight && !this.g.arcade && !this.g.missions.trek?.kind && !this.g.welcome.now && !this.g.seats.lounge?.held; }
-  private get lesson(): Step | null { return this.lessonOpen && !this.g.signpost.busy ? firstSteps.current((id) => this.lessonFits(id)) : null; }
-  private lessonFits(id: StepId): boolean {
-    const outside = this.g.place === this.g.home && !this.g.level.wing;
-    if (id === "enter") return !outside || this.lessonDoors().length > 0;
-    if (id === "use" || id === "leave") return !outside;
-    if (id === "task") return outside && !!this.g.cares.care && this.g.report.keyFolk().some((n) => n.role === "mission" || n.role === "active");
-    if (id === "shop") return this.lessonSellers().length > 0;
-    if (id === "home") return this.lessonHomes().length > 0;
-    if (id === "metro") return outside && !!gateFront(this.g.scenarioId!);
-    if (id === "bus") return outside && !!this.lessonStop();
-    return true;
+  /** La misión que se hace aquí. Las de viaje y las de otra zona las guía `signpost`. */
+  private get quest(): Quest | null {
+    const q = this.lessonOpen && !this.g.signpost.busy ? quests.current : null;
+    return q && !q.ride && (!q.zone || q.zone === this.g.scenarioId) ? q : null;
   }
-  private lessonStop() { return this.g.scenarioId ? wayGoals(this.g.scenarioId).find((g) => g.to !== "metro") ?? null : null; }
+  private closest<T extends Spot>(list: readonly T[]): T | null {
+    const { player } = this.g, far = (o: Spot) => Math.hypot(o.x - player.x, o.z - player.z);
+    return list.reduce<T | null>((best, o) => !best || far(o) < far(best) ? o : best, null);
+  }
   /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
-  lessonDoors(): Array<{ x: number; z: number; wing?: string | null }> {
-    const doors = this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")), cabin = doors.length ? null : this.g.place === "camp" ? this.g.trips.cabinDoor() : null;
-    return cabin ? [cabin] : doors;
+  private doors(): Array<Spot & { wing?: string | null }> { return this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")); }
+  /** La salida a la calle, si se está bajo techo. */
+  private exit(): Spot | null {
+    if (this.g.level.wing) return this.closest(this.g.trips.passages().filter((d) => !d.wing));
+    return this.g.place === this.g.home ? null : this.g.trips.cabinDoor();
   }
-  private sells(name: string) { return this.g.shops.shopOptions(name).some((o) => /^(shop|deco|wear):/.test(o.id)); }
-  /** Quien vende aquí mismo; si no hay nadie, la puerta de un local donde sí. */
-  private lessonSellers(): Array<{ x: number; z: number }> {
-    const here = this.g.npcs.filter((n) => n.state !== "panic" && this.sells(n.name));
-    return here.length ? here : this.lessonDoors().filter((d) => d.wing && siteOf(this.g.scenarioId, d.wing)?.folk.some((f) => this.sells(f.name)));
-  }
-  /** Puerta de una casa que se puede ganar: la cabaña del Forestal, la de una propiedad o, desde la calle, la del local que la guarda. */
-  private lessonHomes(): Array<{ x: number; z: number }> {
-    const cabin = this.g.place === "camp" && this.g.level.furniture.find((f) => f.id === "forest-home");
-    if (cabin) return [{ x: cabin.x, z: cabin.z + cabin.d / 2 + 0.7 }];
-    const doors = this.g.trips.passages(), own = doors.filter((d) => d.wing?.startsWith("home:"));
-    return own.length ? own : doors.filter((d) => ESTATES.some((e) => e.zone === this.g.scenarioId && e.wing === d.wing));
-  }
-  private lessonGoal(step: Step): { x: number; z: number } | null {
-    const { player } = this.g, closest = <T extends { x: number; z: number }>(list: readonly T[]) => list.reduce<T | null>((best, o) => !best || Math.hypot(o.x - player.x, o.z - player.z) < Math.hypot(best.x - player.x, best.z - player.z) ? o : best, null);
-    switch (step.id) {
-      case "talk": return closest(this.g.npcs.filter((n) => n.state !== "panic" && !/Campista|^Bombero/.test(n.name)));
-      case "enter": return closest(this.lessonDoors());
-      case "shop": return closest(this.lessonSellers());
-      case "home": return closest(this.lessonHomes());
-      case "leave": return this.g.place === "site" ? closest(this.g.trips.passages()) : this.g.trips.cabinDoor();
-      case "task": return closest(this.g.report.keyFolk().filter((n) => n.role === "mission"));
-      case "metro": return gateFront(this.g.scenarioId!);
-      case "bus": return this.lessonStop();
+  private target(q: Quest): Spot | null {
+    const people = this.g.npcs.filter((n) => n.state !== "panic"), named = people.filter((n) => n.name && !/Campista|^Bombero/.test(n.name));
+    switch (q.go) {
+      case "neighbour": return this.closest(named.filter((n) => !quests.counted(q, n.name)));
+      case "door": return this.closest(this.doors());
+      case "giver": return this.closest(this.g.report.keyFolk().filter((n) => n.role === "mission"));
+      case "game": {
+        const fits = (game: string) => !!q.want?.includes(game), wings = new Set(PLAYS.filter(([game]) => fits(game)).map(([, , wing]) => wing));
+        const here = [...named.filter((n) => SITE_OFFERS[plain(n.name)]?.some(fits)), ...this.g.level.furniture.filter((f) => { const play = playOf(f); return !!play && fits(play.game); })];
+        return this.closest<Spot>(here) ?? this.closest(this.doors().filter((d) => wings.has(d.wing!)));
+      }
+      case "captain": return named.find((n) => n.name === CAPTAIN) ?? this.doors().find((d) => d.wing === STATION) ?? null;
+      case "coach": return this.closest(people.filter((n) => n.role === "instructor"));
+      case "trainer": return this.closest(people.filter((n) => n.role === "bombero"));
+      case "brigade": return people.find((n) => n.id === "brigada") ?? null;
+      case "trust": return this.closest(named.filter((n) => tokensOf(plain(n.name)).length > 0));
+      case "lola": return people.find((n) => n.name === "Lola") ?? null;
       default: return null;
     }
   }
+  private goal(q: Quest): Spot | null { return q.go ? this.target(q) ?? this.exit() : null; }
+
   lessonHud(): HudState["lesson"] {
-    const step = this.lesson;
-    return step && { id: step.id, n: STEPS.indexOf(step) + 1, total: STEPS.length, title: step.title, text: step.how(keyNames()), lead: !!this.lessonGoal(step) };
+    const q = this.quest;
+    if (!q) return null;
+    const act = QUESTS.filter((o) => o.act === q.act), got = quests.got(q);
+    return { id: q.id, n: act.indexOf(q) + 1, total: act.length, title: q.title, text: q.how(keyNames()), got: q.goal > 1 ? `${got} de ${q.goal}` : null, lit: q.lit ?? null, lead: !!this.goal(q), free: worldWide() };
   }
-  /** Algo del curso se hizo, le tocara o no. */
-  lessonDone(id: StepId) {
-    if (!this.g.scenarioId || !firstSteps.finish(id)) return;
-    const step = STEPS.find((s) => s.id === id)!;
+  /** Algo pasó, le tocara o no: quizá cumple una misión. */
+  note(event: { kind: QuestEvent; id?: string; n?: number }) {
+    if (!this.g.scenarioId || this.g.demo || this.g.reserve.doom || this.g.duel) return;
+    for (const q of quests.note(event)) this.pay(q);
+  }
+  private pay(q: Quest) {
     if (this.g.way.spot && this.g.way.spot.name === this.lessonWay) this.g.way.spot = null;
-    this.lessonWait = 0;
-    this.g.coins.add(STEP_COINS);
+    this.wait = 0;
+    this.g.signpost.refresh();
+    this.g.coins.add(QUEST_COINS);
     audio.sfx("pickup", 0.8);
-    this.g.callbacks.onToast(`${step.done} +${STEP_COINS} monedas.`, "good");
-    if (firstSteps.complete) {
-      this.g.coins.add(ALL_COINS);
-      if (!wardrobe.owned.has("egresado")) { wardrobe.gain("egresado"); this.g.redress(); }
-      this.g.burstConfetti(this.g.player.x, 1.2, this.g.player.z, 50);
-      this.g.callbacks.onToast(`¡Primeros pasos completos! +${ALL_COINS} monedas y un traje. Lo demás se aprende curioseando.`, "good");
+    this.g.callbacks.onToast(`${q.done} +${QUEST_COINS} monedas.`, "good");
+    if (quests.actDone(q.act)) {
+      const card = ACTS[q.act === 1 ? "recluta" : "bosque"], suit = q.act === 1 && !wardrobe.owned.has("egresado");
+      this.g.coins.add(ACT_COINS);
+      if (suit) { wardrobe.gain("egresado"); this.g.redress(); }
+      this.g.triumph.win({ title: `${card.number} completo: ${card.title}`, say: q.act === 1 ? "El Metro volvió a andar. Próxima parada: el bosque." : "Tiendas, casas, buses y barrios: la ciudad entera te espera.", coins: ACT_COINS, extra: suit ? ["Traje: Primeros pasos"] : undefined });
     }
+    this.g.triumph.look();
     this.g.report.emitHud();
   }
-  /** Lleva andando hasta lo que pide el paso, y lo hace al llegar. */
+  /** Lo que se cumple estando donde toca: solo mira la misión en curso. */
+  private look(q: Quest) {
+    if (q.event === "chapter" && quests.reachedChapter(q.want![0])) this.note({ kind: "chapter", id: q.want![0] });
+    else if (q.event === "arrive") { const at = q.want!.find((id) => zoneSeen(id) || id === this.g.scenarioId); if (at) this.note({ kind: "arrive", id: at }); }
+    else if (q.event === "rank" && TOKEN_IDS.some((id) => this.g.purse.rank(id) > 0)) this.note({ kind: "rank" });
+    else if (q.event === "mate" && this.g.mate) this.note({ kind: "mate" });
+  }
+  /** Lleva andando hasta lo que pide la misión, y lo hace al llegar. */
   leadLesson() {
-    const step = this.lesson, goal = step && this.lessonGoal(step);
-    if (!goal || !step) return;
-    this.g.touch.tapWho = step.id === "talk" || step.id === "task" || step.id === "shop" ? this.g.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null : null;
-    this.g.touch.tapNear(goal, step.id === "metro" || step.id === "bus" || step.id === "home" ? 0 : 0.95);
+    const q = this.quest, goal = q && this.goal(q);
+    if (!goal || !q) return;
+    this.g.touch.tapWho = this.g.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null;
+    this.g.touch.tapNear(goal, 0.95);
   }
   updateLesson(dt: number) {
-    if (!firstSteps.on) return;
-    if (this.lessonOpen && !this.g.talk.inDialogue) this.lessonWalked += Math.hypot(this.g.player.vx, this.g.player.vz) * dt;
-    if ((this.lessonWait -= dt) > 0) return;
-    this.lessonWait = 0.5;
-    const step = this.lesson;
-    if (!step) return;
-    const outside = this.g.place === this.g.home && !this.g.level.wing;
-    if (step.id === "walk" && this.lessonWalked > 5) return this.lessonDone("walk");
-    if (step.id === "enter" && !outside) return this.lessonDone("enter");
-    if (step.id === "leave" && outside) return this.lessonDone("leave");
-    if (step.id === "task" && this.g.cares.care?.task) return this.lessonDone("task");
-    // La flecha del paso cede ante la que haya puesto quien juega.
-    const goal = this.lessonGoal(step), mine = !this.g.way.spot || this.g.way.spot.name === this.lessonWay;
+    if ((this.wait -= dt) > 0) return;
+    this.wait = 0.5;
+    const now = quests.current;
+    if (!now || !this.lessonOpen || this.g.talk.inDialogue) return;
+    this.look(now);
+    const q = this.quest;
+    if (!q) return;
+    // La flecha de la misión cede ante la que haya puesto quien juega.
+    const goal = this.goal(q), mine = !this.g.way.spot || this.g.way.spot.name === this.lessonWay;
     if (goal && mine && Math.hypot(goal.x - this.g.player.x, goal.z - this.g.player.z) > 3.2 && (!this.g.way.spot || Math.hypot(goal.x - this.g.way.spot.x, goal.z - this.g.way.spot.z) > 1.5)) {
-      this.lessonWay = step.title;
-      this.g.way.set({ name: step.title, x: goal.x, z: goal.z });
+      this.lessonWay = q.title;
+      this.g.way.set({ name: q.title, x: goal.x, z: goal.z });
     }
   }
 }

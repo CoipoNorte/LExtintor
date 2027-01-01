@@ -1,4 +1,4 @@
-import { firstSteps } from "@/game/rules/firstSteps";
+import { quests } from "@/game/rules/quests";
 import { takeAct } from "@/game/dialogue/acts";
 import { chapter, reach } from "@/game/dialogue/story";
 import { getScenario } from "@/game/world/scenarios";
@@ -32,7 +32,7 @@ import HelpModal from "@/components/screens/HelpModal";
 import StartScreen from "@/components/screens/StartScreen";
 import { ArcadeModal, PlacesModal } from "@/components/screens/PlacesModal";
 import TriumphCard from "@/components/hud/TriumphCard";
-import { found } from "@/game/rules/journey";
+import { found, openZones } from "@/game/rules/journey";
 import { BUU_GOAL, buuPrize, countBuu } from "@/game/actors/buu";
 import { HeroModal, RewardModal } from "@/components/screens/HeroModal";
 import PolaroidCamera from "@/components/hud/Polaroid";
@@ -552,7 +552,7 @@ export default function App() {
                 tap: controls.joystickMode === "tap",
                 onMode: (tap) => setControls((old) => ({ ...old, joystick: true, joystickMode: tap ? "tap" : "free" })),
                 onLead: () => engineRef.current?.course.leadLesson(), onGuide: () => engineRef.current?.signpost.lead(),
-                onStop: () => { firstSteps.stop(); addToast("Curso guardado. Está en Pausa, Ayuda.", "info"); },
+                onStop: () => { quests.skip(); addToast("La historia se retoma desde Aventura, cuando quieras.", "info"); },
               }}
               fullscreenSupported={fullscreenSupported}
               isFullscreen={isFullscreen}
@@ -638,7 +638,7 @@ export default function App() {
               onRecords={openRecords}
               onSettings={() => setSettingsOpen(true)}
               onHelp={() => setHelpOpen(true)}
-              onAgenda={() => { setAgendaOpen(true); engineRef.current?.course.lessonDone("agenda"); }}
+              onAgenda={() => { setAgendaOpen(true); engineRef.current?.course.note({ kind: "agenda" }); }}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
               onPet={engineRef.current?.pocketPet.ready && !hud.tutorial && !hud.scenario?.duel ? openPet : undefined} petNote={engineRef.current?.pocketPet.status()}
               onMap={openMap}
@@ -734,7 +734,7 @@ export default function App() {
           {heroOpen && (
             <HeroModal value={hero} unlocked={unlocked} portraits={portraits} onChange={setHero} onClose={closeHero} title={calling ? "¿A quién llamas?" : undefined} />
           )}
-          {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onSteps={hud.scenario ? () => { firstSteps.restart(); setHelpOpen(false); resumeGame(); } : undefined} onClose={() => setHelpOpen(false)} />}
+          {helpOpen && <HelpModal install={install} place={screen === "menu" ? undefined : inTutorial ? "tutorial" : hud.scenario ? "zone" : "tower"} onClose={() => setHelpOpen(false)} />}
 
           {newRunOpen && <ConfirmNewRun onConfirm={startGame} onClose={() => setNewRunOpen(false)} />}
 
@@ -742,7 +742,7 @@ export default function App() {
       </main>
 
       {screen === "menu" && levelsOpen && !reward && (
-        <PlacesModal onClose={() => setLevelsOpen(false)} onScenario={startScenario} />
+        <PlacesModal onClose={() => setLevelsOpen(false)} onScenario={startScenario} onStory={() => { quests.replay(openZones()); setLevelsOpen(false); storyRef.current("sala"); }} />
       )}
       {screen === "menu" && arcadeOpen && !reward && (
         <ArcadeModal savedRun={savedRun} best={scores[0]?.score ?? null} onClose={() => setArcadeOpen(false)} onContinue={continueSavedGame} onTower={requestNewGame} onDoom={() => startScenario("reserva", true)} onTutorial={startTutorial} />

@@ -1,7 +1,6 @@
 import { levelOf } from "../rules/zoneLevel";
 import type { GameEngine } from ".";
 import type { ScenarioId } from "../world/scenarios";
-import { CHAPTERS, chapter, jumpTo } from "../dialogue/story";
 import { ERRANDS } from "../sites/errands";
 import { ESTATES, estates } from "../rules/estate";
 import { FRIENDS, TALKS } from "../rules/friends";
@@ -13,7 +12,8 @@ import { CHORES, chores } from "../rules/homeChores";
 import { knowledge, QUESTIONS } from "../rules/knowledge";
 import { KIT, PIECES } from "../rules/picnicKit";
 import { STATUES } from "../furniture/haloStatues";
-import { STEPS, firstSteps } from "../rules/firstSteps";
+import { QUESTS, quests } from "../rules/quests";
+import { ALL_KEYS, KEYS, giverOf, has, setKey, worldWide } from "../rules/unlocks";
 import { RING_TRIALS, stoneRing } from "../rules/stoneRing";
 import { SUITS, wardrobe } from "../actors/wardrobe";
 import { ZONES, ZONE_LABEL, agenda } from "../rules/agenda";
@@ -30,7 +30,6 @@ import type { Condition } from "../rules/finds";
 export interface Knob { id: string; label: string; top: number; /** De cuánto en cuánto se mueve. */ step?: number; at: () => number; set: (n: number) => void; /** Cómo se lee; si no, «n de tope». */ show?: (n: number) => string }
 export interface KnobGroup { id: string; title: string; knobs: Knob[]; /** Cambia lo que hay puesto en el mapa: conviene montarlo de nuevo. */ stage?: boolean }
 
-const CHAPTER_NAMES = ["Sin empezar", "Camino al Edificio X", "De vuelta en la plaza", "Camino al Forestal", "Libre"];
 const HOME_STAGES = ["Nadie sabe de ella", "Anya quiere verte", "En reparación", "Tuya"];
 const STATES: readonly Condition[] = ["none", "broken", "ready"];
 const STATE_NAMES = ["Sin encontrar", "Rota", "Lista"];
@@ -50,12 +49,16 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
   ] });
   return [
     { id: "historia", title: "Historia y curso", knobs: [
-      { id: "capitulo", label: "Capítulo", top: CHAPTERS.length - 1, at: () => CHAPTERS.indexOf(chapter()), set: (n) => jumpTo(CHAPTERS[n]), show: (n) => CHAPTER_NAMES[n] },
-      { id: "pasos", label: "Primeros pasos", top: STEPS.length, at: () => firstSteps.count, set: (n) => firstSteps.jump(n), show: (n) => STEPS[n] ? `${n + 1}. ${STEPS[n].title}` : "Completos" },
+      { id: "acto", label: "Acto", top: 3, at: () => QUESTS[quests.index]?.act ?? 3, set: (n) => quests.jump(n > 2 ? QUESTS.length : QUESTS.findIndex((q) => q.act === Math.max(1, n))), show: (n) => n > 2 ? "Mundo abierto" : `Acto ${n}` },
+      { id: "mision", label: "Misión", top: QUESTS.length, at: () => quests.index, set: (n) => quests.jump(n), show: (n) => QUESTS[n] ? `${n + 1}. ${QUESTS[n].title}` : "Todas hechas" },
       { id: "hoy", label: "Encargos de hoy", top: agenda.daily.length, at: () => agenda.daily.filter((j) => j.done).length, set: (n) => agenda.rig("day", n) },
       { id: "semana", label: "Encargos de la semana", top: agenda.weekly.length, at: () => agenda.weekly.filter((j) => j.done).length, set: (n) => agenda.rig("week", n) },
       { id: "saberes", label: "Preguntas sabidas", top: QUESTIONS.length, step: 5, at: () => knowledge.board.reduce((n, t) => n + t.known, 0), set: (n) => knowledge.rig(n) },
       { id: "recados", label: "Recados entregados", top: ERRANDS.length, at: () => g.cares.errands.done.size, set: (n) => g.cares.errands.rig(n) },
+    ] },
+    { id: "llaves", title: "Llaves", knobs: [
+      { id: "todo", label: "Llave maestra", top: 1, at: () => Number(worldWide()), set: (n) => setKey(null, !!n), show: yes },
+      ...ALL_KEYS.map((key): Knob => ({ id: `llave-${key}`, label: KEYS[key], top: 1, at: () => Number(has(key)), set: (n) => setKey(key, !!n), show: (n) => `${yes(n)} · la da «${giverOf(key)?.title ?? "nadie"}»` })),
     ] },
     ...(care?.sets.length ? [{ id: "cuidados", title: "Cuidados de este mapa", stage: true, knobs: care.sets.map((set): Knob => ({ id: set.id, label: set.title, top: set.spots.length + 1, at: () => g.cares.careBook.count(set) + Number(g.cares.careBook.thanked.has(set.id)), set: (n) => g.cares.careBook.rig(set, n), show: (n) => n > set.spots.length ? "Agradecido" : `${n} de ${set.spots.length}` })) }] : []),
     { id: "mochila", title: "Mochila y hallazgos", stage: true, knobs: [

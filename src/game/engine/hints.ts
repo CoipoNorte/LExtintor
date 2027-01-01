@@ -4,6 +4,7 @@ import { bindings, keyNames } from "../input/controls";
 import { Coach } from "../rules/coach";
 import { Nudge, type Invite } from "../rules/nudge";
 import { floraKind } from "../world/nativeFlora";
+import { has, mayPlay } from "../rules/unlocks";
 import { System } from "./system";
 
 /** La guía sutil: pistas a quien se atasca e ideas de qué hacer cerca. */
@@ -48,8 +49,8 @@ export class Hints extends System {
     for (const c of this.g.cares.care?.open ?? []) out.push({ id: c.id, theme: "ambiente", what: low(c.label), x: c.x, z: c.z });
     for (const h of this.g.site?.hazards ?? []) out.push({ id: `risk-${h.id}`, theme: "prevencion", what: low(h.label), x: h.x, z: h.z, signed: true });
     for (const s of level.flora ?? []) if (!this.g.nature.floraBook.seen.has(s.id)) out.push({ id: `flora-${s.id}`, theme: "ambiente", what: `conocer una planta nativa: ${floraKind(s.id).name.toLowerCase()}`, x: s.x, z: s.z });
-    for (const f of level.furniture) { const play = playOf(f); if (play) out.push({ id: `play-${play.game}-${f.id}`, theme: "juego", what: low(play.label), x: f.x, z: f.z }); }
-    for (const n of this.g.npcs) if (n.id === "brigada") out.push({ id: `talk-${n.id}`, theme: "gente", what: `hablar con ${n.name}`, x: n.x, z: n.z });
+    for (const f of level.furniture) { const play = playOf(f); if (play && mayPlay(play.game)) out.push({ id: `play-${play.game}-${f.id}`, theme: "juego", what: low(play.label), x: f.x, z: f.z }); }
+    for (const n of this.g.npcs) if (n.id === "brigada" && has("brigada")) out.push({ id: `talk-${n.id}`, theme: "gente", what: `hablar con ${n.name}`, x: n.x, z: n.z });
     return out;
   }
 }

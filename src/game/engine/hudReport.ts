@@ -9,6 +9,7 @@ import { getScenario } from "../world/scenarios";
 import { heroInfo } from "../actors/hero";
 import { FOREST_KEY, ROLE_TITLES, SITE_OFFERS, clamp } from "./constants";
 import type { GameNpc, HudState, KeyFolk, TutorialHud } from "./types";
+import { has, mayPlay } from "../rules/unlocks";
 import { System } from "./system";
 
 /** Resume la partida para la interfaz. */
@@ -42,12 +43,12 @@ export class HudReport extends System {
     for (const n of this.g.npcs) {
       if (n === this.g.company.buddy || n.role === "zorro" && this.g.helpers.find((h) => h.npc === n)?.ally.mode === "follow") { add(n, "mate", "Va contigo"); continue; }
       const sets = this.g.cares.care?.setsOf(n.name) ?? [];
-      const open = sets.find((set) => !this.g.cares.careBook.full(set));
+      const open = has("encargos") ? sets.find((set) => !this.g.cares.careBook.full(set)) : undefined;
       if (open) add(n, this.g.cares.care?.task === open ? "active" : "mission", open.title);
       else if (out && n.name === out.finale.who && this.g.cares.care?.complete && !sets.length) add(n, "mission", "Tiene algo que decirte");
-      else if (!out && this.g.place === "camp" && FOREST_KEY[n.name]) add(n, FOREST_KEY[n.name][0], FOREST_KEY[n.name][1]);
+      else if (!out && this.g.place === "camp" && FOREST_KEY[n.name]) { if (FOREST_KEY[n.name][0] !== "mission" || has("salidas")) add(n, FOREST_KEY[n.name][0], FOREST_KEY[n.name][1]); }
       else if (n.role && ["lider", "bombero", "rescatista", "instructor"].includes(n.role)) add(n, "guide", n.job ?? ROLE_TITLES[n.role]);
-      else if (SITE_OFFERS[n.name]) add(n, "trade", "Juega contigo");
+      else if (SITE_OFFERS[n.name]?.some(mayPlay)) add(n, "trade", "Juega contigo");
     }
     return list;
   }
@@ -196,7 +197,7 @@ export class HudReport extends System {
           : null),
       bag: this.g.scenarioId ? [...this.g.larder.bag] : [],
       fruit: this.g.scenarioId ? this.g.larder.picked : 0,
-      tokens: this.g.scenarioId ? TOKEN_IDS.map((id) => ({ id, count: this.g.purse.of(id) })).filter((t) => t.count > 0) : [],
+      tokens: this.g.scenarioId && has("emblemas") ? TOKEN_IDS.map((id) => ({ id, count: this.g.purse.of(id) })).filter((t) => t.count > 0) : [],
       visit: this.g.trips.visit?.text(this.g.floor) ?? null,
       coins: !this.g.trips.visit && !this.g.tutorial ? this.g.coins.left : null,
       xUsed: this.g.xUsed,

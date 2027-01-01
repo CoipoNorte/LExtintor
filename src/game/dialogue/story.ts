@@ -1,12 +1,13 @@
 /**
  * El comienzo de la aventura: tutorial, primera reunión en la Estación 19, el
  * Edificio X, el Centro y el Forestal. Se guarda en qué capítulo se va y el mapa
- * señala siempre el paso siguiente; quien quiera irse por su cuenta, puede.
+ * señala siempre el paso siguiente. Qué se abre en cada paso lo dicen las misiones
+ * (`rules/quests.ts`).
  */
 import { forgetActs } from "./acts";
 
-export type Chapter = "nuevo" | "edificio" | "vuelta" | "forestal" | "libre";
-const KEY = "patitas-historia:v1", ORDER: readonly Chapter[] = ["nuevo", "edificio", "vuelta", "forestal", "libre"];
+export type Chapter = "nuevo" | "edificio" | "vuelta" | "barrio" | "forestal" | "libre";
+const KEY = "patitas-historia:v1", ORDER: readonly Chapter[] = ["nuevo", "edificio", "vuelta", "barrio", "forestal", "libre"];
 export const CHAPTERS = ORDER;
 let now: Chapter | null = null;
 export function chapter(): Chapter {
@@ -40,7 +41,7 @@ export const BRIEFING: Beat = {
     "Ahora estamos en el Centro, así que partimos por lo más cercano: el Edificio X.",
     "Es una instalación logística de Nube Oscura. Quieren vender un extintor nuevo que, según ellos, sirve para todo.",
     "Y cada día, a toda hora, se les incendia la oficina. La misma donde lo venden. No me río porque soy capitana.",
-    "Recorre el edificio, apaga los focos y ayuda a salir a quien esté dentro. Mira siempre la letra del fuego antes de elegir extintor. Y pregúntame cómo se mejora: al principio cada foco cuesta. ¿Vamos?",
+    "Recorre el edificio, apaga los focos y ayuda a salir a quien esté dentro. Mira siempre la letra del fuego antes de elegir extintor: la letra manda, el color despista. ¿Vamos?",
   ].join("\n"),
   options: [{ id: "story:tower", label: "¡Al Edificio X!" }, { id: "train:lesson", label: "¿Cómo mejoro?" }, { id: "story:look", label: "Primero miro la estación" }, { id: "story:again", label: "Repetir la reunión" }],
 };
@@ -49,11 +50,19 @@ export const DEBRIEF: Beat = {
   text: [
     "¡Ahí estás! De una pieza, con hollín en la nariz y caminando. Para ser la primera vez, es muchísimo.",
     "El Edificio X va a seguir dando trabajo: mientras Nube Oscura no lo arregle, volveremos. Nadie apaga treinta pisos en una mañana.",
-    "Ahora toca conocer el resto, de a poco. A cada lugar se llega, se saluda y se echa una mano. Con eso ya te abren la puerta siempre.",
-    "Y todas las zonas nos necesitan, todo el tiempo. Date una vuelta seguido, corrige riesgos y conversa. Prevenir también es turno.",
-    "Cada zona enseña a usar su extintor, y cualquier bombero te entrena el control de focos y el aguante al calor. Mejora seguido: se nota.",
-    "Te encomiendo la primera: el Forestal. El Metro ya te lleva. Conócelo bien, sus senderos, su agua y su gente.",
-    "Allá vas a capacitarte para incendios forestales grandes. Con viento y calor, el bosque no espera a que uno aprenda.",
+    "El Metro está en mantención y los buses, en el taller. Alguien los lavó con sopa. No pregunté de qué.",
+    "Mejor: así conoces el barrio a pie. Saluda, entra a los locales y echa una mano. Un bombero que nadie conoce llega tarde a todo.",
+    "Yo estaré en la estación. Cuando el Centro te salude por tu nombre, ven a verme.",
+  ].join("\n"),
+  options: [{ id: "story:around", label: "¡A conocer el barrio!" }],
+};
+/** En la estación, con el acto 1 hecho: el encargo del Forestal. */
+export const ORDERS: Beat = {
+  text: [
+    "Me llegaron tres saludos para ti y una queja. La queja era porque te fuiste muy pronto. Vas bien.",
+    "El Metro volvió a andar. Por ahora para en un solo lugar: el Forestal. Parece a propósito, pero es presupuesto.",
+    "Allá vas a capacitarte para incendios grandes. Con viento y calor, el bosque no espera a que uno aprenda.",
+    "Conócelo bien: sus senderos, su agua y su gente. Y lleva abrigo. Lo digo como capitana, no como tía.",
   ].join("\n"),
   options: [{ id: "story:forest", label: "Ir al Forestal" }, { id: "story:stay", label: "Quedarme un rato en el Centro" }],
 };
@@ -64,7 +73,7 @@ export const ARRIVAL: Beat = {
     "Primero, camina: aprende dónde está el agua y por dónde se sale. En un incendio grande, el mapa va en la cabeza.",
     "Después habla con quien dirige la práctica. Te marqué el lugar con la flecha. Practica las oleadas hasta que te salgan tranquilas.",
     "Tres cosas del bosque: viento a la espalda, siempre una ruta de escape y nunca en solitario.",
-    "Desde hoy el Metro también para en la Fundidora, el Restaurante, el Centro de datos y la Gasolinera. Te esperan. Cambio y fuera.",
+    "Cuando el bosque ya te conozca, el Metro parará en más estaciones. Sin apuro. Cambio y fuera.",
   ].join("\n"),
   options: [{ id: "story:train", label: "¡Entendido!" }],
 };

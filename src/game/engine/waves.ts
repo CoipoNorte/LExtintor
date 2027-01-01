@@ -11,6 +11,8 @@ import { getScenario } from "../world/scenarios";
 import { northEdge, southEdge } from "../world/levelShape";
 import { CAMPERS, clamp, rand } from "./constants";
 import type { ActiveFire, GameNpc, ScenarioDialogueOption } from "./types";
+import { INSTRUCTOR_CHAT } from "../dialogue/moreLines";
+import { has } from "../rules/unlocks";
 import { System } from "./system";
 
 /** Control de focos de cada zona: oleadas, ayudantes y mejoras. */
@@ -81,6 +83,8 @@ export class Waves extends System {
   }
 
   openWaveMenu(npc: GameNpc) {
+    // Antes de la práctica del Forestal, quien dirige los focos solo conversa.
+    if (!has("oleadas")) { this.g.talk.openScenarioDialogue(npc, npc.name, this.g.chats.nextLine("inst-chat", this.g.site?.plan.lessons ?? INSTRUCTOR_CHAT), [{ id: "inst-chat", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]); return; }
     const options: ScenarioDialogueOption[] = [
       ...(this.g.level.spawns.some((s) => !s.out) ? [{ id: "wave-yes", label: this.g.level.outside ? "Sí, aquí al lado" : "Sí" }] : []),
       ...(this.g.level.spawns.some((s) => s.out) ? [{ id: "wave-out", label: this.g.level.spawns.every((s) => s.out) ? "Sí" : "Sí, en los alrededores" }] : []),
@@ -395,6 +399,7 @@ export class Waves extends System {
       const clearedWave = this.g.scenarioWave + 1;
       this.g.scenarioWave = clearedWave;
       this.g.scenarioWaveActive = false;
+      this.g.course.note({ kind: "wave" });
       const reward = 80 + 40 * clearedWave;
       this.g.scenarioPoints += reward;
       this.g.score += reward;

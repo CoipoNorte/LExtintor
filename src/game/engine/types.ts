@@ -19,7 +19,6 @@ import type { RabbitRig } from "../actors/npc";
 import type { Rect } from "../world/geometry";
 import type { RunSave } from "../save/progress";
 import type { ScenarioId, ScenarioRabbitRole } from "../world/scenarios";
-import type { StepId } from "../rules/firstSteps";
 import type { TokenId } from "../rules/tokens";
 import type { Verb } from "../actors/actions";
 import type { WeatherId } from "../world/climate";
@@ -231,8 +230,8 @@ export interface HudState {
   waypoint: Waypoint | null;
   /** Cuál, cómo y dónde de la misión en curso. */
   mission: GuideCard | null;
-  /** Paso del curso «Primeros pasos», si está en marcha. */
-  lesson: { id: StepId; n: number; total: number; title: string; text: string; /** Hay a dónde llevar. */ lead: boolean } | null;
+  /** La misión de la historia que toca aquí. */
+  lesson: { id: string; n: number; total: number; title: string; text: string; /** Lo que va, si se cuenta. */ got: string | null; /** Botón que brilla. */ lit: "map" | "bag" | "pause" | null; /** Hay a dónde llevar. */ lead: boolean; /** Con el mundo ya abierto se puede dejar. */ free: boolean } | null;
   /** Emblemas ganados. */
   tokens: Array<{ id: TokenId; count: number }>;
   /** Monedas del casino; null donde no pintan nada. */

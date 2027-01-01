@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
 import { reach, resetStory } from "../src/game/dialogue/story";
+import { rereadActs } from "../src/game/save/actsSave";
 import { markZone } from "../src/game/save/storage";
 import { agenda, dailyJobs, weeklyJobs, ZONES } from "../src/game/rules/agenda";
 import { estates } from "../src/game/rules/estate";
@@ -9,9 +10,9 @@ import { found, isOpen, needs, nextStep, openZones, others, QUARTERS } from "../
 import { MetroLine, STATIONS } from "../src/game/arcade/metro";
 import { doomPace } from "../src/game/sites/reserveBlaze";
 
-beforeEach(() => { saved.clear(); resetStory(); estates.load(); agenda.load(); });
+beforeEach(() => { saved.clear(); saved.set("patitas:mundo-abierto", "0"); resetStory(); rereadActs(); estates.load(); agenda.load(); });
 
-it("el mundo se abre en orden y la Reserva es la última", () => {
+it("en una partida anterior a las misiones, el mundo se abre en orden y la Reserva es la última", () => {
   expect(openZones().sort()).toEqual(["basural", "centro", "playa", "represa"]);
   expect(ZONES.filter(found)).toEqual([]);
   reach("edificio");

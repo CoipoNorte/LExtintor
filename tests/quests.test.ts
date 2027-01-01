@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const saved = new Map<string, string>();
+vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { chapter, reach, resetStory } from "../src/game/dialogue/story";
+import { takeAct } from "../src/game/dialogue/acts";
+import { TapWalk } from "../src/game/input/tapWalk";
+import { agenda, dailyJobs, weeklyJobs } from "../src/game/rules/agenda";
+import { found, isOpen, nextMove, nextStep, openZones, unveiled } from "../src/game/rules/journey";
+import { QUESTS, quests, type Quest } from "../src/game/rules/quests";
+import { ALL_KEYS, giverOf, has, heldKeys, optionKey, optionOpen, setKey, worldWide } from "../src/game/rules/unlocks";
+import { rereadActs } from "../src/game/save/actsSave";
+import { markZone } from "../src/game/save/storage";
+
+const fresh = () => { resetStory(); rereadActs(); agenda.load(); };
+const boxes = (old: Record<string, string>) => { saved.clear(); for (const [k, v] of Object.entries(old)) saved.set(k, v); fresh(); };
+beforeEach(() => boxes({}));
+const keys = { move: "MOVER", spray: "APAGAR", act: "ACCIÓN", swap: "CAMBIAR", map: "MAPA" };
+const fulfil = (q: Quest) => Array.from({ length: q.goal }, (_, i) => quests.note({ kind: q.event, id: q.want?.[0] ?? `x${i}` })).flat();
+
+describe("misiones", () => {
+  it("van en orden, se guardan al instante y terminan", () => {
+    for (const q of QUESTS) {
+      expect(quests.current?.id).toBe(q.id);
+      expect(fulfil(q).map((d) => d.id)).toEqual([q.id]);
+      rereadActs();
+      expect(fulfil(q)).toEqual([]);
+    }
+    expect(quests.current).toBeNull();
+  });
+  it("cada una da sus llaves al llegar a ella, y ni una antes", () => {
+    for (const q of QUESTS) { for (const key of q.opens) expect(has(key), `${key} antes de ${q.id}`).toBe(QUESTS.indexOf(q) === quests.index); quests.jump(QUESTS.indexOf(q) + 1); }
+    for (const q of [...QUESTS].reverse()) { quests.jump(QUESTS.indexOf(q)); expect(quests.current?.id).toBe(q.id); expect(chapter() === q.chapter || q.id === "turno", q.id).toBe(true); for (const key of q.opens) expect(has(key)).toBe(true); }
+    for (const key of ALL_KEYS) expect(giverOf(key), key).toBeTruthy();
+  });
+  it("hacer algo antes de tiempo cuenta, pero no abre nada por adelantado", () => {
+    quests.jump(1);
+    fulfil(QUESTS.find((q) => q.id === "limpia")!);
+    expect(has("encargos")).toBe(false);
+    fulfil(QUESTS[1]); fulfil(QUESTS[2]); fulfil(QUESTS[3]);
+    expect(quests.current?.id).toBe("juego");
+    expect(has("encargos")).toBe(true);
+  });
+  it("sentarse en la reunión no es visitar un local, y repetir vecino no suma", () => {
+    expect(quests.note({ kind: "venue", id: "bomberos19" })).toEqual([]);
+    for (let i = 0; i < 5; i++) quests.note({ kind: "talk", id: "Ana" });
+    expect(quests.got(QUESTS[1])).toBe(1);
+  });
+  it("caben en la tarjeta y dicen algo al terminar", () => { for (const q of QUESTS) { expect(q.how(keys).length, q.id).toBeLessThan(125); expect(q.title.length, q.id).toBeLessThan(28); expect(q.done && q.brief).toBeTruthy(); expect(!!q.ride || !!q.how(keys)).toBe(true); } });
+});
+
+describe("partida nueva", () => {
+  it("enseña solo el acto 1", () => {
+    expect(worldWide()).toBe(false);
+    expect(openZones()).toEqual(["centro"]);
+    expect(heldKeys()).toEqual([]);
+    reach("barrio"); quests.jump(QUESTS.findIndex((q) => q.id === "orden"));
+    expect(heldKeys().sort()).toEqual(["agenda", "camara", "encargos", "juegos-barrio", "mochila"]);
+    expect(openZones()).toEqual(["centro"]);
+    expect(unveiled("playa")).toBe(false);
+    expect(nextMove()).toMatchObject({ to: "centro" });
+    for (const id of ["shop:uva", "play:kart", "cabin:ask", "train:control", "wave-yes", "mate-join", "brigada:ask", "drills", "way-home:mirador", "play-gym-3"]) expect(optionOpen(id), id).toBe(false);
+    for (const id of ["close", "play:cafe", "care:ct-reciclaje", "wild-more", "story:orders", "tower:alarm", "way-cafeteria"]) expect(optionOpen(id), id).toBe(true);
+  });
+  it("el acto 2 abre el Forestal y termina en la ciudad entera", () => {
+    quests.jump(QUESTS.findIndex((q) => q.id === "metro"));
+    expect(openZones().sort()).toEqual(["centro", "forest"]);
+    markZone("forest"); quests.jump(QUESTS.length - 1);
+    expect(openZones()).toEqual(expect.arrayContaining(["gasolinera", "cocina", "servidores", "fundidora", "playa", "represa", "basural"]));
+    expect(heldKeys()).toEqual(ALL_KEYS);
+  });
+  it("la agenda solo encarga lo que ya se sabe hacer", () => {
+    quests.jump(QUESTS.findIndex((q) => q.id === "pizarra"));
+    const known = heldKeys();
+    for (let day = 20000; day < 20120; day++) {
+      const jobs = dailyJobs(day, ["centro"], known);
+      expect(new Set(jobs.map((j) => j.id)).size).toBe(6);
+      for (const j of jobs) { expect(["token", "zone", "chore"], j.text).not.toContain(j.kind); expect(j.zone ?? "centro").toBe("centro"); if (j.kind === "play") expect(["cafe", "pairs", "words", "sums", "hide"]).toContain(j.want); }
+    }
+    for (let week = 2800; week < 2830; week++) { const jobs = weeklyJobs(week, ["centro"], known); expect(new Set(jobs.map((j) => j.id)).size).toBe(5); expect(jobs.some((j) => j.kind === "play")).toBe(false); }
+    expect(agenda.daily).toHaveLength(6);
+  });
+  it("antes de conocer la agenda no se apunta nada en ella", () => { expect(agenda.note({ kind: "talk", id: "Ana" })).toEqual([]); expect(saved.has("raton-bombero:agenda:v1")).toBe(false); });
+});
+
+describe("partidas guardadas", () => {
+  it.each([["libre", null], ["forestal", "metro"], ["vuelta", "vecinos"], ["edificio", "turno"]] as const)("con la historia en «%s» no se cierra nada", (at, next) => {
+    boxes({ "patitas-historia:v1": at, "raton-bombero:zones:v1": '["centro"]' });
+    expect(heldKeys()).toEqual(ALL_KEYS);
+    expect(openZones()).toEqual(expect.arrayContaining(["centro", "playa", "represa", "basural"]));
+    expect(isOpen("forest")).toBe(at === "libre" || at === "forestal");
+    expect(quests.current?.id ?? null).toBe(next);
+    expect(nextStep()).toBeTruthy();
+  });
+  it("quien solo había paseado, sin historia, también conserva todo", () => { boxes({ "raton-bombero:zones:v1": '["playa"]' }); expect(worldWide()).toBe(true); });
+  it("las tarjetas vistas en la 0.146 no bastan para ser partida antigua, pero se respetan", () => { boxes({ "patitas-actos:v1": '{"vistos":["recluta"]}' }); expect(worldWide()).toBe(false); expect(takeAct("recluta")).toBeNull(); });
+  it("el curso a medias sigue donde iba", () => {
+    boxes({ "patitas-historia:v1": "libre", "patitas-primeros-pasos:v1": '{"on":true,"at":["walk","talk","enter","map"]}' });
+    expect(quests.current?.id).toBe("limpia");
+    quests.skip(); expect(quests.current).toBeNull(); expect(has("tiendas")).toBe(true);
+  });
+  it("repetir la historia no cierra lugares ni quita llaves", () => {
+    boxes({ "patitas-historia:v1": "libre" });
+    const before = openZones();
+    expect(before).toContain("forest"); expect(found("forest")).toBe(false);
+    quests.replay(before); rereadActs(); resetStory();
+    expect(chapter()).toBe("nuevo"); expect(quests.current?.id).toBe("turno");
+    expect(openZones()).toEqual(expect.arrayContaining(before)); expect(heldKeys()).toEqual(ALL_KEYS);
+  });
+  it("aguanta un guardado dañado", () => { for (const bad of ["{mal", "[]", '{"hechas":3,"cuenta":7}', "null"]) { boxes({ "patitas-actos:v1": bad }); expect(quests.current?.id, bad).toBe("turno"); } });
+  it("el panel da y quita llaves, también la maestra", () => {
+    setKey("tiendas", true); expect(has("tiendas")).toBe(true); setKey("tiendas", false); expect(has("tiendas")).toBe(false);
+    setKey(null, true); expect(has("bus")).toBe(true); setKey("bus", false); expect(has("bus")).toBe(false); setKey("bus", true); expect(has("bus")).toBe(true);
+  });
+});
+
+it("toda opción de diálogo del juego declara su llave", () => {
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => statSync(`${dir}/${f}`).isDirectory() ? walk(`${dir}/${f}`) : f.endsWith(".ts") ? [`${dir}/${f}`] : []);
+  const lost = new Set<string>();
+  let seen = 0;
+  for (const dir of ["engine", "dialogue"]) for (const file of walk(`src/game/${dir}`)) if (!/debug/.test(file)) for (const m of readFileSync(file, "utf8").matchAll(/\{ id: (["`])([^"`]+)\1, label: [^{}]*?(?:\$\{[^}]*\}[^{}]*?)*\}/g)) {
+    // Las acciones del mapa llevan `run` o `name`: se miran aparte.
+    if (/\b(run|name|kind)\b:/.test(m[0]) || m[2].startsWith("${")) continue;
+    seen++;
+    if (optionKey(m[2].replace(/\$\{[^}]*\}/g, "x")) === undefined) lost.add(`${file}: ${m[2]}`);
+  }
+  expect(seen).toBeGreaterThan(150);
+  expect([...lost]).toEqual([]);
+});
+
+describe("tocar para ir", () => {
+  it("si algo estorba, avisa y conserva el destino para buscar otra ruta", () => {
+    const walk = new TapWalk<"act">((_, to) => [to]);
+    walk.go({ x: 0, z: 0 }, { x: 5, z: 0 }, "act");
+    let out = walk.steer({ x: 0, z: 0 }, 0.1);
+    for (let i = 0; i < 20 && !out.lost; i++) out = walk.steer({ x: 0, z: 0 }, 0.1);
+    expect(out.lost).toBe(true);
+    expect(walk.last).toEqual({ goal: { x: 5, z: 0 }, aim: "act" });
+  });
+});
+it("cada propiedad está en un local de su zona, y tras esa puerta está la de la casa", async () => {
+  const { ESTATES } = await import("../src/game/rules/estate"), { siteOf } = await import("../src/game/sites"), { getScenario } = await import("../src/game/world/scenarios");
+  for (const e of ESTATES) {
+    const wing = siteOf(e.zone)!.wings![e.wing];
+    expect(wing, e.id).toBeTruthy();
+    expect(wing.generate(getScenario(e.zone)!).doors?.some((d) => d.to === `home:${e.id}`), e.id).toBe(true);
+  }
+});
