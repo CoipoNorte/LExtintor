@@ -1,5 +1,8 @@
 import { firstSteps } from "@/game/rules/firstSteps";
+import { takeAct } from "@/game/dialogue/acts";
 import { chapter, reach } from "@/game/dialogue/story";
+import { getScenario } from "@/game/world/scenarios";
+import { useScene } from "@/hooks/useScene";
 import { saveClock } from "@/game/world/dayLight";
 import { usePadMenu } from "@/components/ui/padMenu";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -70,6 +73,7 @@ import { TOP_FLOOR } from "@/game/tower/tower";
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const go = useScene(engineRef);
 
   const { savedRun, status: saveStatus, error: saveError, ready, persist } = useProgress();
   // La carga con el icono se despide cuando el menú ya se ha pintado.
@@ -150,14 +154,14 @@ export default function App() {
         setScreen("floorclear");
       },
       onTutorialDone: () => {
-        engineRef.current?.toMenu();
-        clearToasts();
-        setRecordsOpen(false);
-        setMapOpen(false);
         unlockHero("scientist");
         if (chapter() === "nuevo") { storyRef.current("sala"); return; }
-        setLevelsOpen(true);
-        setScreen("menu");
+        go(() => {
+          engineRef.current?.toMenu();
+          tidy();
+          setLevelsOpen(true);
+          setScreen("menu");
+        });
       },
       onDuelEnd: (result) => {
         setDuel({ ...result, record: result.won && !engineRef.current?.usedX && saveDuelTime(result.levelId, result.time) });
@@ -175,11 +179,11 @@ export default function App() {
         setScreen("paused");
         setTerrariumOpen(true);
       },
-      onRabbitHole: () => {
+      onRabbitHole: () => go(() => {
         engineRef.current?.toMenu();
         tidy();
         setScreen("menu");
-      },
+      }),
       onBuuGone: () => {
         const seen = countBuu();
         const prize = buuPrize(seen, loadUnlockedHeroes());
@@ -187,24 +191,25 @@ export default function App() {
         addToast(prize === "buu" ? "Sabanita quiere venir contigo." : prize === "buu-plumas" ? "Sabanita se quitó la sábana. Eso es confianza." : prize ? "Sabanita estrena una corona de flores."
           : seen < BUU_GOAL ? `Sabanita atravesó el muro… (${seen} de ${BUU_GOAL})` : "Sabanita atravesó el muro. Le gusta conversar contigo.", "good");
       },
-      onTutorialFall: () => {
+      onTutorialFall: () => go(() => {
         engineRef.current?.toMenu();
         tidy();
         setLevelsOpen(true);
         setScreen("menu");
-      },
+      }),
       onTravel: (station, info) => {
         if (info) recordVisit(info);
         travelRef.current(station);
       },
       onScenarioExit: (info) => {
         recordVisit(info);
-        engineRef.current?.toMenu();
-        tidy();
-        setActiveScenario(null);
-        setScreen("menu");
-        setLevelsOpen(true);
-        addToast(info.cause, "good");
+        go(() => {
+          engineRef.current?.toMenu();
+          tidy();
+          setActiveScenario(null);
+          setScreen("menu");
+          setLevelsOpen(true);
+        });
       },
       onGameOver: (info) => {
         if (info.arcade) {
@@ -236,7 +241,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [addToast, persist, unlockHero, recordScore, recordArcade, recordVisit]);
+  }, [addToast, go, persist, unlockHero, recordScore, recordArcade, recordVisit]);
 
   const { controls, setControls, ambience, setAmbience, hudPrefs, setHudPrefs, view, setView, debugMode, toggleDebugMode, xUnlocked, setXUnlocked, xEnabled, setXEnabled, toggleXEnabled } = usePrefs(engineRef);
   const { handleMove, handleSpray, handleRescue, activityControls } = useHands(engineRef);
@@ -261,12 +266,13 @@ export default function App() {
     }
   }, [screen]);
 
-  const launchIntro = useCallback((next: "new" | "restart") => {
+  const launchIntro = useCallback((next: "new" | "restart") => go(() => {
     setIntroNext(next);
     tidy();
     setRestoreError(null);
+    setArcadeOpen(false);
     setScreen("intro");
-  }, []);
+  }), [go, tidy]);
 
   const startGame = useCallback(() => {
     if (!ready) return;
@@ -275,7 +281,7 @@ export default function App() {
     launchIntro("new");
   }, [muted, ready, launchIntro]);
 
-  const finishIntro = useCallback(() => {
+  const finishIntro = useCallback(() => go(() => {
     setActiveScenario(null);
     engineRef.current?.startRun();
     setScreen("playing");
@@ -283,7 +289,7 @@ export default function App() {
       introNext === "new" ? "PISO 01 · TRES FOCOS. ¡A ROCIAR!" : "TURNO NUEVO · PISO 01. ¡A POR TODAS!",
       introNext === "new" ? "info" : "good",
     );
-  }, [introNext, addToast]);
+  }), [go, introNext, addToast]);
 
   const requestNewGame = useCallback(() => {
     if (savedRun) setNewRunOpen(true);
@@ -293,50 +299,57 @@ export default function App() {
   /** `doom`: «Reserva en apuros», del modo Arcade. */
   const startScenario = useCallback((id: ScenarioId, doom = false) => {
     if (!ready) return;
-    doomRef.current = doom; setArcadeOpen(false);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    tidy();
-    setLevelsOpen(false);
-    setActiveScenario(id);
-    showBest(id);
-    engineRef.current?.startScenario(id, doom);
-    setScreen("playing");
-    if (doom) return;
-    // La historia sigue sola al llegar a donde toca.
-    if (id === "centro" && chapter() === "vuelta") { engineRef.current?.trips.startDebrief(); return; }
-    if (id === "forest" && chapter() === "forestal") { engineRef.current?.trips.startTraining(); return; }
-    addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
-  }, [ready, muted, addToast]);
+    const lesson = !doom && id === "forest" && chapter() === "forestal";
+    go(() => {
+      doomRef.current = doom; setArcadeOpen(false);
+      tidy();
+      setLevelsOpen(false);
+      setActiveScenario(id);
+      showBest(id);
+      engineRef.current?.startScenario(id, doom);
+      setScreen("playing");
+      if (doom) return;
+      // La historia sigue sola al llegar a donde toca.
+      if (id === "centro" && chapter() === "vuelta") { engineRef.current?.trips.startDebrief(); return; }
+      if (lesson) { engineRef.current?.trips.startTraining(); return; }
+      addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
+    }, { title: getScenario(id)?.name, kind: "curtain", act: lesson ? takeAct("bosque") : null });
+  }, [go, ready, muted, addToast]);
 
   /** Edificio X en calma: revisar la red húmeda y la seca de cada piso. */
   const startVisit = useCallback(() => {
     if (!ready) return;
-    setActiveScenario(null);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    tidy();
-    setLevelsOpen(false);
-    engineRef.current?.trips.startVisit();
-    setScreen("playing");
-    addToast("VISITA DE MANTENIMIENTO · Nada arde. Busca la red húmeda y la red seca.", "good");
-  }, [ready, muted, addToast]);
+    go(() => {
+      setActiveScenario(null);
+      tidy();
+      setLevelsOpen(false);
+      engineRef.current?.trips.startVisit();
+      setScreen("playing");
+      addToast("VISITA DE MANTENIMIENTO · Nada arde. Busca la red húmeda y la red seca.", "good");
+    }, { title: "Edificio X", kind: "curtain" });
+  }, [go, ready, muted, addToast]);
 
   const startTutorial = useCallback(() => {
     if (!ready) return;
-    setActiveScenario(null);
     audio.init();
     engineRef.current?.setMutedState(muted);
-    tidy();
-    setLevelsOpen(false);
-    engineRef.current?.training.startTutorial();
-    setScreen("playing");
-  }, [ready, muted, addToast]);
+    go(() => {
+      setActiveScenario(null);
+      tidy();
+      setLevelsOpen(false); setArcadeOpen(false);
+      engineRef.current?.training.startTutorial();
+      setScreen("playing");
+    }, { title: "Academia", kind: "curtain" });
+  }, [go, ready, muted, addToast]);
 
   const continueSavedGame = useCallback(() => {
     if (!ready || !savedRun) return;
     audio.init();
-    try {
+    go(() => { try {
       if (!engineRef.current?.saves.restoreRun(savedRun)) {
         setRestoreError("No se pudo recuperar este turno. Tus récords están a salvo; inicia uno nuevo.");
         return;
@@ -347,12 +360,13 @@ export default function App() {
       setMapOpen(false);
       clearToasts();
       setRestoreError(null);
+      setArcadeOpen(false);
       setScreen(savedRun.phase);
       addToast(`TURNO RECUPERADO · PISO ${String(savedRun.floor).padStart(2, "0")}`, "good");
     } catch {
       setRestoreError("La partida no se pudo recuperar. Puedes iniciar un turno nuevo.");
-    }
-  }, [ready, savedRun, addToast]);
+    } }, { title: `Piso ${savedRun.floor}`, kind: "curtain" });
+  }, [go, ready, savedRun, addToast]);
 
   useEffect(() => {
     if (!ready || !savedRun || shortcutUsed.current) return;
@@ -380,7 +394,7 @@ export default function App() {
     launchIntro("restart");
   }, [activeScenario, startScenario, inTutorial, startTutorial, hud.visit, startVisit, launchIntro]);
 
-  storyRef.current = () => { startScenario("centro"); clearToasts(); engineRef.current?.trips.startBriefing(); };
+  storyRef.current = () => go(() => { startScenario("centro"); clearToasts(); engineRef.current?.trips.startBriefing(); }, { kind: "curtain", act: takeAct("recluta") });
   /** Se sale del Edificio X: la primera vez espera la capitana en la plaza. */
   const leaveTower = async () => {
     if (chapter() !== "vuelta") { void goMenu(); return; }
@@ -390,7 +404,7 @@ export default function App() {
   };
 
   /** Se baja del Metro en otro mapa; en el Edificio X, se entra a trabajar. */
-  travelRef.current = (station) => {
+  travelRef.current = (station) => go(() => {
     if (station === "visita") { startVisit(); return; }
     if (station === "plaza") { const back = chapter() === "vuelta"; startScenario("centro"); if (!back) engineRef.current?.trips.arriveAtTower(); return; }
     if (station !== "edificio") { const training = station === "forest" && chapter() === "forestal"; startScenario(station as ScenarioId); engineRef.current?.trips.arriveByMetro(); if (training) engineRef.current?.trips.startTraining(); return; }
@@ -398,7 +412,7 @@ export default function App() {
     setActiveScenario(null);
     setScreen("menu");
     if (savedRun) continueSavedGame(); else startGame();
-  };
+  }, { kind: "curtain" });
 
   const pauseGame = useCallback(() => {
     if (screen !== "playing") return;
@@ -423,7 +437,7 @@ export default function App() {
     engineRef.current?.phone.hangUp();
   }, [calling, resumeGame]);
 
-  const continueFloor = useCallback(() => {
+  const continueFloor = useCallback(() => go(() => {
     if (clearInfo && clearInfo.floor >= TOP_FLOOR) {
       const final = engineRef.current?.saves.getSnapshot();
       if (final) recordScore(final);
@@ -449,9 +463,9 @@ export default function App() {
       const fires = Math.min(5, 3 + Math.floor((next - 1) / 2));
       addToast(`PISO ${String(next).padStart(2, "0")} · ${fires} FOCOS. MÁS RÁPIDO.`, "info");
     }
-  }, [clearInfo, addToast, persist, xUnlocked, recordScore]);
+  }, clearInfo && clearInfo.floor < TOP_FLOOR ? { title: `Piso ${clearInfo.nextFloor}`, kind: "curtain" } : {}), [go, clearInfo, addToast, persist, xUnlocked, recordScore]);
 
-  const returnToMenu = useCallback(() => {
+  const returnToMenu = useCallback(() => go(() => {
     engineRef.current?.toMenu();
     tidy();
     setActiveScenario(null);
@@ -459,13 +473,13 @@ export default function App() {
     setLeaving(false);
     setDuel(null);
     setSettingsOpen(false);
-  }, []);
+  }), [go, tidy]);
 
   /** Supervivencia y tutorial: se sale al menú de Niveles, sin guardar ni tocar partidas. */
-  const returnToLevels = useCallback(() => {
+  const returnToLevels = useCallback(() => go(() => {
     returnToMenu();
     setLevelsOpen(true);
-  }, [returnToMenu]);
+  }), [go, returnToMenu]);
 
   const goMenu = useCallback(async () => {
     if (leaving) return;
@@ -603,7 +617,7 @@ export default function App() {
             />
           )}
 
-          {screen === "playing" && hud.triumph && <TriumphCard win={hud.triumph} onSkip={() => engineRef.current?.triumph.skip()} />}
+          {screen === "playing" && hud.triumph && <TriumphCard key={hud.triumph.key} win={hud.triumph} onSkip={() => engineRef.current?.triumph.skip()} />}
           {screen === "playing" && hud.ending && <EndingTitle {...hud.ending} onNext={() => engineRef.current?.shows.nextScene()} onSkip={() => engineRef.current?.skipFlight()} />}
           {screen === "playing" && hud.flight && hud.flight !== "ending" && <FlightTitle kind={hud.flight} onSkip={() => engineRef.current?.skipFlight()} />}
 
@@ -649,7 +663,7 @@ export default function App() {
               isRecord={isRecord}
               usedX={hud.xUsed}
               onRestart={restartGame}
-              onMenu={result.arcade ? () => { returnToMenu(); setArcadeOpen(true); } : activeScenario ? returnToLevels : leaveTower}
+              onMenu={result.arcade ? () => go(() => { returnToMenu(); setArcadeOpen(true); }) : activeScenario ? returnToLevels : leaveTower}
               onRecords={openRecords}
             />
           )}
@@ -671,7 +685,7 @@ export default function App() {
             />
           )}
 
-          {debugOpen && screen === "menu" && <DebugHub engine={engineRef.current} onClose={closeDebug} onExit={exitGame} onGame={(id) => { startScenario("cocina"); engineRef.current?.games.openGame(id); }} />}
+          {debugOpen && screen === "menu" && <DebugHub engine={engineRef.current} onClose={closeDebug} onExit={exitGame} onGame={(id) => go(() => { startScenario("cocina"); engineRef.current?.games.openGame(id); })} />}
           {debugOpen && screen !== "menu" && engineRef.current && (
             <DebugMenu engine={engineRef.current} hud={hud} xUnlocked={xUnlocked} onClose={closeDebug} onToast={(text) => addToast(text, "good")}
               onEnableX={() => { if (!xEnabled) { setXEnabled(true); engineRef.current?.holster.setX(true, true); } }}

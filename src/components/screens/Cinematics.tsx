@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { savePhoto } from "@/game/render/photo";
 import { Cinematic3D, type CinematicKind } from "@/game/render/cinematics3d";
 import { heroInfo, type HeroId } from "@/game/actors/hero";
+import { useLinger } from "@/components/ui/peel";
 import type { EndingHud } from "@/game/sites/ending";
 
 const INTRO_MS = 6000;
@@ -75,9 +76,9 @@ const FLIGHTS = {
 
 /** Rótulos de la presentación de un modo. El escenario lo mueve el motor. */
 export function FlightTitle({ kind, onSkip }: { kind: keyof typeof FLIGHTS; onSkip: () => void }) {
-  const { chip, title, steps } = FLIGHTS[kind];
+  const { chip, title, steps } = FLIGHTS[kind], sheet = useLinger<HTMLDivElement>();
   return (
-    <div className={`flight flight--${kind}`} role="dialog" aria-label="Presentación" onClick={onSkip}>
+    <div ref={sheet} className={`flight flight--${kind}`} role="dialog" aria-label="Presentación" onClick={onSkip}>
       <div className="flight-card">
         <span>{chip}</span>
         <h2>{title}</h2>
@@ -90,8 +91,9 @@ export function FlightTitle({ kind, onSkip }: { kind: keyof typeof FLIGHTS; onSk
 
 /** Rótulos de la escena final de un mapa: un capítulo por cuidado. Un toque pasa al siguiente. */
 export function EndingTitle({ title, line, step, of, last, onNext, onSkip }: EndingHud & { onNext: () => void; onSkip: () => void }) {
+  const sheet = useLinger<HTMLDivElement>();
   return (
-    <div className="flight flight--ending" role="dialog" aria-label="Escena final" onClick={onNext}>
+    <div ref={sheet} className="flight flight--ending" role="dialog" aria-label="Escena final" onClick={onNext}>
       <div className="flight-card" key={step} aria-live="polite">
         <h2>{title}</h2>
         <p>{line}</p>

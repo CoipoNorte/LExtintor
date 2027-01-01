@@ -13,6 +13,13 @@ export class CameraWork extends System {
     return this.g.flight?.eye ?? this.g.photos.snap?.eye ?? (this.g.camp?.firstPerson ? this.g.camp.eye : this.chasing ? this.g.viewCam.eye : null);
   }
 
+  private wide = false;
+  /** Pasar de la vista de siempre a una con perspectiva, o volver, se funde con lo que se veía. */
+  blend(view: THREE.Camera | null) {
+    if (!!view === this.wide) return;
+    this.wide = !!view;
+    if (!this.g.demo && !this.g.veil.busy && !this.g.veil.waiting) this.g.runFade();
+  }
   /** La vista elegida no es la isométrica. Los ratos libres y minijuegos conservan su propia cámara. */
   get chasing(): boolean {
     return this.g.viewCam.mode !== "iso" && !this.g.demo && !this.g.arcade && !this.g.flight && !this.g.camp?.active && !this.g.office?.playing;

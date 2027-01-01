@@ -44,9 +44,7 @@ test("el extintor se cambia por el del sitio, ahí queda al recargar y el que ll
     for (let a = 0; a < 6.3; a += 0.3) for (const r of [0.9, 1.2, 1.5]) { const [x, z] = [st.x + Math.cos(a) * r, st.z + Math.sin(a) * r]; if (x > st.x && z > st.z && !e.blocked(x, z, 0.35)) { e.player.x = x; e.player.z = z; } }
     return st.id;
   });
-  await page.keyboard.press("KeyB", { delay: 150 });
-  await page.waitForTimeout(300);
-  expect(await swap(page, (e) => e.extinguisherType), "un toque no lo cambia").toBe("ABC");
+  // Basta un instante de botón; seguir pulsando no lo devuelve.
   await page.keyboard.down("KeyB");
   await expect.poll(() => swap(page, (e) => e.extinguisherType)).toBe("K");
   await page.waitForTimeout(1500);

@@ -1,5 +1,5 @@
 import { usePeel } from "./peel";
-import { useEffect, useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { CloseIcon } from "./Icons";
 
@@ -101,8 +101,18 @@ export function MenuHeader({ eyebrow, title, subtitle, icon: Icon, tone = "bg-em
 export function Tabs<T extends string>({ label, value, onChange, items }: {
   label: string; value: T; onChange: (value: T) => void; items: Array<{ id: T; label: string; icon?: IconComponent }>;
 }) {
+  const bar = useRef<HTMLDivElement>(null), shown = useRef(value);
+  // La hoja nueva entra con suavidad; la barra de pestañas no se mueve.
+  useLayoutEffect(() => {
+    if (shown.current === value) return;
+    shown.current = value;
+    let from: Element | null = bar.current;
+    while (from && !from.nextElementSibling && !from.matches(".modal-card")) from = from.parentElement;
+    if (!from || from.matches(".modal-card") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let leaf = from.nextElementSibling; leaf; leaf = leaf.nextElementSibling) leaf.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], { duration: 200, easing: "ease-out" });
+  }, [value]);
   return (
-    <div className="tabs" role="tablist" aria-label={label}>
+    <div ref={bar} className="tabs" role="tablist" aria-label={label}>
       {items.map((item) => (
         <button key={item.id} type="button" role="tab" aria-selected={value === item.id} onClick={() => onChange(item.id)}>{item.icon && <item.icon className="h-4 w-4" />}{item.label}</button>
       ))}

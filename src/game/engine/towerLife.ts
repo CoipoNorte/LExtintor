@@ -25,10 +25,12 @@ export class TowerLife extends System {
       hearing: (x, z, range) => this.g.hearing(x, z, range),
       needy: () => this.g.crowd?.needy() ?? [],
       rest: this.g.scenarioId ? () => {
-        this.g.runFade();
-        this.g.day.sleep();
-        this.g.light.followClock(true);
-        this.g.callbacks.onToast(this.g.night ? "Se ha hecho de noche. Fuera brillan las luciérnagas." : "¡Buenos días! Ya entra el sol.", "good");
+        // Pasan horas: la luz cambia con los ojos cerrados.
+        this.g.veil.cover(this.g.night ? "Amanece" : "Cae la noche", () => {
+          this.g.day.sleep();
+          this.g.light.followClock(true);
+          this.g.callbacks.onToast(this.g.night ? "Se ha hecho de noche. Fuera brillan las luciérnagas." : "¡Buenos días! Ya entra el sol.", "good");
+        }, "fade");
       } : undefined,
     });
   }

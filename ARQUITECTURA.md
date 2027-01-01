@@ -127,4 +127,6 @@ Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo obj
 - **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`; fogata, pesca y arco tienen archivo propio (`campRoast.ts`, `campFishing.ts`, `campBow.ts`) y comparten `campCore.ts`.
 - **Algo de la aplicación que no es pantalla** (sonido, sensores, atajos de teclado): un gancho en `src/hooks/`.
 - **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.
+- **Un cambio de escena o de pantalla**: siempre tras el telón (`render/veil.ts`), que tiene cinco formas: `curtain` al llegar a un lugar, `iris` en puertas, `wipe` en minijuegos, `fade` entre pantallas y `act` al empezar un acto. En el motor, `veil.cover`; en la interfaz, `hooks/useScene.ts`. Lo que se retira sin telón se desvanece con `useLinger` o `usePeel` (`components/ui/peel.ts`).
+- **Un acto de la Aventura**: su tarjeta en `dialogue/acts.ts` y su dibujo en `render/actArt.ts`.
 - **Una pantalla**: `components/screens/` y su estilo en `styles/`.

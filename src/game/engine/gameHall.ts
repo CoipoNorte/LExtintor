@@ -93,7 +93,7 @@ export class GameHall extends System {
     this.g.controls.resetInput();
     audio.fire(0);
     // Primero se corre el telón; el cambio de escena y de botones ocurre detrás.
-    this.g.veil.cover(ARCADE_NAMES[id], () => this.raiseArcade(id, subject));
+    this.g.veil.cover(ARCADE_NAMES[id], () => this.raiseArcade(id, subject), "wipe");
   }
   /** Bucear por mirar: sin puntos ni marcas. Se consume al empezar. */
   calmDive: "sea" | "lake" | null = null;
@@ -164,7 +164,7 @@ export class GameHall extends System {
       this.g.actionCooldown = 0.45;
       this.g.controls.resetInput();
       this.g.report.emitHud();
-    });
+    }, "wipe");
   }
   updateArcade(dt: number) {
     this.g.controls.pollGamepad(dt);

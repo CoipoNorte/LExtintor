@@ -1,6 +1,6 @@
 import { SkyIcon } from "../ui/SkyIcon";
-import { usePeel } from "../ui/peel";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLinger, usePeel } from "../ui/peel";
+import { type ComponentProps, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { BUTTONS_AT, actLabel, swapLabel, type LayoutProfile } from "@/game/input/controls";
 import type { DuelHud, HudState, LevelInfo } from "@/game/engine";
@@ -57,6 +57,9 @@ function Note({ children, className, sound = 0 }: { children: ReactNode; classNa
   const ref = usePeel<HTMLParagraphElement>({ sound, pop: 0, still: true });
   return <p ref={ref} className={className}>{children}</p>;
 }
+
+/** Pieza del marcador que se desvanece al retirarse: una charla o un minijuego no la cortan de golpe. */
+function Piece(props: ComponentProps<"div">) { return <div {...props} ref={useLinger<HTMLDivElement>()} />; }
 
 /** Qué hará el botón de acción ahora mismo. */
 export function promptText(hud: HudState): string | null {
@@ -287,7 +290,7 @@ export default function GameHud({
       )}
 
       {/* Una barra fina y, debajo, un único mensaje. Nada más. */}
-      <div className={cn("hud-column", layout.bar.x > 0.5 && "is-right")} style={{
+      <Piece className={cn("hud-column", layout.bar.x > 0.5 && "is-right")} style={{
         ...pinned(layout.bar), transformOrigin: `${layout.bar.x * 100}% ${layout.bar.y * 100}%`,
         maxWidth: `calc((100% - ${scenario ? scenario.duel ? "108px" : level?.landmarks || level?.zoned ? "184px" : "146px" : hud.tutorial ? "108px" : `${mapWidth} - 28px`}) / ${(prefs.size * layout.sizes.bar).toFixed(3)})`,
         transform: `${pinned(layout.bar).transform} scale(${(prefs.size * layout.sizes.bar).toFixed(3)})`, ["--hud-alpha" as string]: prefs.opacity,
@@ -314,11 +317,11 @@ export default function GameHud({
         </div>
         {hud.mission && !hud.lesson && <MissionCard key={hud.mission.title} card={hud.mission} onGuide={lesson.onGuide} />}
         {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
-      </div>
+      </Piece>
 
-      {(mapless || loose) && <div data-hud className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</div>}
+      {(mapless || loose) && <Piece data-hud className="hud-corner" style={{ right: "auto", ...pinned(layout.buttons), ["--hud-alpha" as string]: prefs.opacity }}>{buttons}</Piece>}
       {!mapless && (
-        <div
+        <Piece
           data-hud
           className="hud-map"
           // Respeta el sitio elegido, pero sin salirse por ningún borde.
@@ -339,7 +342,7 @@ export default function GameHud({
             <Minimap hud={hud} level={level} heroColor={heroColor} />
           </button>
           {!loose && buttons}
-        </div>
+        </Piece>
       )}
 
       {hud.activity?.caption && <Caption caption={hud.activity.caption} onSkip={activity.onSkip} />}

@@ -1078,7 +1078,7 @@ export class GameEngine {
     this.bus.place();
     this.camera3d.updateCamera(dt);
     this.camera3d.updateView(running ? dt : 0);
-    const view = this.camera3d.lens;
+    const view = this.camera3d.lens; this.camera3d.blend(view);
     if (view) this.light.prepareView(view);
     this.light.setHorizon(!!view);
     if (view) this.andes?.group.position.set(this.player.x, 0, this.player.z);

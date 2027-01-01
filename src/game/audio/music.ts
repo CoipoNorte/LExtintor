@@ -269,7 +269,8 @@ export class MusicTransport {
       this.schedule();
       this.timer = window.setInterval(this.schedule, 25);
     } else if (!active) {
-      this.stop();
+      // Se apaga bajando, no de golpe.
+      this.stop(0.5);
     }
   }
 

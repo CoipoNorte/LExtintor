@@ -404,7 +404,7 @@ export class Trips extends System {
     if (place === "ancient" || this.g.place === "ancient") { this.changePlace(place, tent); return; }
     const title = place === "site" ? wing ? siteOf(this.g.scenarioId, wing)?.name ?? "" : getScenario(this.g.scenarioId!)?.name ?? "" : tent?.kind === "lodge" ? lodgeName(tent.variant) : tent ? tentName(tent, this.g.level) : place === "cabin" ? "Casona" : "Campamento";
     this.g.controls.resetInput();
-    this.g.veil.cover(title, () => { if (this.g.disposed || !this.g.scenarioId) return; this.changePlace(place, tent, wing); if (sleep) this.g.office?.turnIn(); });
+    this.g.veil.cover(title, () => { if (this.g.disposed || !this.g.scenarioId) return; this.changePlace(place, tent, wing); if (sleep) this.g.office?.turnIn(); }, "iris");
   }
 
   cabinDoor(): { x: number; z: number } | null {

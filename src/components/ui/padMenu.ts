@@ -80,6 +80,12 @@ export function usePadMenu(playing: boolean) {
       // También cuenta en los menús: así la ayuda nombra los botones del mando.
       if (!bindings.pad && (pad.move.x || pad.move.y || pad.a || pad.b || pad.x || pad.y || pad.start)) bindings.pad = true;
       const hit = (name: PadButton) => pad[name] && !before[name];
+      // Con el telón cerrado no se pulsa nada; un botón salta la tarjeta de capítulo.
+      if (document.querySelector(".scene-veil.on")) {
+        if (hit("a") || hit("b") || hit("start")) key("Pad");
+        before = pad;
+        return;
+      }
       if (hit("start")) key("Escape");
       if (playing) {
         if (hit("back")) key("Tab");

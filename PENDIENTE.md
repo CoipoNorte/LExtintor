@@ -28,7 +28,7 @@ El juego se basa en progreso. Decidido por el usuario:
 
 - [x] 0.144.0: todo cuesta monedas; los emblemas son confianza, no se gastan y las partidas guardadas la conservan. Con 3 de confianza el vecino da el emblema que abre su tienda; con 12, el que enseña su oficio.
 - [ ] Emblemas ganados por historia, y vendedores sin emblema (Dedal, Pitón, Tuerca…): hoy venden desde el principio. Espera a `Historia`.
-- [ ] Apertura gradual de la Aventura (espera a `Historia`).
+- [ ] Apertura gradual de la Aventura (espera a `Historia`). Plan de 8 tandas: la 1, transiciones, salió en la 0.146.0 (cinco formas de telón, tarjetas de los actos 1 y 2, y lo que se retira se desvanece). Sigue la 2, llaves y misiones, cuando se pida.
 
 ## Música
 
@@ -71,7 +71,7 @@ Hecho en la 0.126.0: seis encargos al día y racha, hoja «Saber» (39 preguntas
 ## Orden del proyecto
 Hecho en la 0.133.1: `world/level.ts` partido en tres y ningún ciclo de importación.
 
-- [ ] Seguir partiendo `App.tsx` (749 líneas): en la 0.145.0 salió el vestuario (`useWardrobe`); en la 0.143.1 salieron los récords (`useRecords`); en la 0.142.1 salieron los paneles que se abren sobre la partida (`useSheets`); en la 0.140.1 salieron avisos, preferencias y mandos (`useToasts`, `usePrefs`, `useHands`) y se juntó la recogida de pantallas (`tidy`).
+- [ ] Seguir partiendo `App.tsx` (763 líneas; en la 0.146.0 los cambios de pantalla pasaron por `useScene`): en la 0.145.0 salió el vestuario (`useWardrobe`); en la 0.143.1 salieron los récords (`useRecords`); en la 0.142.1 salieron los paneles que se abren sobre la partida (`useSheets`); en la 0.140.1 salieron avisos, preferencias y mandos (`useToasts`, `usePrefs`, `useHands`) y se juntó la recogida de pantallas (`tidy`).
 - [ ] Seguir repartiendo el estado que guarda `engine/index.ts` (1402 líneas): en la 0.145.0 salieron los gestos del lienzo (`canvasGestures.ts`), los sombreadores (`shaderWarmth.ts`), el paseo de naturaleza (`natureStroll.ts`) y el fondo del menú (`menuBackdrop.ts`); en la 0.143.1 salieron álbum, herbario y Flora (`natureBooks.ts`), las pistas (`hints.ts`) y dos carteles dibujados (`render/tokenSprites.ts`); en la 0.141.1 salieron el campamento (`campKeeper.ts`) y los descuidos (`mishaps.ts`); en la 0.140.3 salieron escombros (`rubble.ts`), camino marcado (`waymark.ts`) y lo del bosque antiguo (`wildAir.ts`); en la 0.140.0 salió calmar y despedir vecinos (`calming.ts`); en la 0.139.0 salieron el escenario fijo (`scenery.ts`), los mandos de minijuegos (`activityInput.ts`) y la bienvenida de zona (`welcome.ts`); en la 0.135.2 salieron los extintores a mano (`holster.ts`) y las golosinas (`treats.ts`).
 
 # Aceptado sin probar en aparato (30-12-2026)

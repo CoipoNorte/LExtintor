@@ -3,6 +3,8 @@
  * Edificio X, el Centro y el Forestal. Se guarda en qué capítulo se va y el mapa
  * señala siempre el paso siguiente; quien quiera irse por su cuenta, puede.
  */
+import { forgetActs } from "./acts";
+
 export type Chapter = "nuevo" | "edificio" | "vuelta" | "forestal" | "libre";
 const KEY = "patitas-historia:v1", ORDER: readonly Chapter[] = ["nuevo", "edificio", "vuelta", "forestal", "libre"];
 export const CHAPTERS = ORDER;
@@ -19,9 +21,9 @@ export function reach(next: Chapter) {
   try { localStorage.setItem(KEY, next); } catch { /* sin guardado, la historia sigue en memoria */ }
 }
 /** Pruebas: la historia vuelve a empezar. */
-export function rewind() { now = "nuevo"; try { localStorage.removeItem(KEY); localStorage.removeItem("raton-bombero:zones:v1"); } catch { /* sin almacenamiento */ } }
+export function rewind() { now = "nuevo"; forgetActs(); try { localStorage.removeItem(KEY); localStorage.removeItem("raton-bombero:zones:v1"); } catch { /* sin almacenamiento */ } }
 /** Pruebas: salta a un capítulo, también hacia atrás. */
-export function jumpTo(next: Chapter) { now = next; try { localStorage.setItem(KEY, next); } catch { /* sin almacenamiento */ } }
+export function jumpTo(next: Chapter) { now = next; forgetActs(); try { localStorage.setItem(KEY, next); } catch { /* sin almacenamiento */ } }
 export const resetStory = () => { now = null; };
 
 export const CAPTAIN = "Capitana Raulí", STATION = "bomberos19";

@@ -54,6 +54,9 @@ export async function openMenu(page: Page) {
   await expect(button(page, /^Arcade/)).toBeEnabled();
 }
 
+/** El telón ya se abrió del todo: antes, ni se ve ni se toca la escena nueva. */
+export const curtainUp = (page: Page) => expect(page.locator(".scene-veil")).toBeHidden();
+
 /** Salta la escena de entrada; en un equipo lento puede acabar sola antes del clic. */
 export async function skipScene(page: Page) {
   const skip = button(page, "Saltar");
@@ -72,12 +75,15 @@ export async function startRun(page: Page) {
   await skipScene(page);
   await expect(pauseButton(page)).toBeVisible();
   await expect.poll(async () => !!await savedRun(page)).toBe(true);
+  await curtainUp(page);
 }
 
 /** Desde el menú con partida guardada. */
 export async function continueRun(page: Page) {
   await button(page, /^Arcade Continuar/).click();
   await page.getByRole("dialog", { name: "Arcade" }).getByRole("button", { name: /^Continuar turno/ }).click();
+  await expect(page.locator(".home")).toHaveCount(0);
+  await curtainUp(page);
 }
 
 export async function reloadAndContinue(page: Page) {
@@ -157,4 +163,5 @@ export async function enterMode(page: Page, mode: RegExp) {
   await button(page, mode).click();
   await skipScene(page);
   await expect(page.locator(".flight")).toHaveCount(0);
+  await curtainUp(page);
 }

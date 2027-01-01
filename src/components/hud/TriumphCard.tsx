@@ -1,9 +1,11 @@
 import type { TriumphHud } from "@/game/engine";
+import { useLinger } from "../ui/peel";
 
 /** Celebración: qué se logró, qué dice quien lo encargó y lo que llega al bolsillo. */
 export default function TriumphCard({ win, onSkip }: { win: TriumphHud; onSkip: () => void }) {
+  const card = useLinger<HTMLButtonElement>();
   return (
-    <button key={win.key} type="button" className="triumph" onClick={onSkip} aria-live="polite" aria-label={`${win.title}. Cerrar aviso`}>
+    <button ref={card} type="button" className="triumph" onClick={onSkip} aria-live="polite" aria-label={`${win.title}. Cerrar aviso`}>
       <b>{win.title}</b>
       {win.say && <p>{win.who && <strong>{win.who}: </strong>}{win.say}</p>}
       {(win.places || win.coins || win.points || win.extra) && (
