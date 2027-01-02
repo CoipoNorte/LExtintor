@@ -13,6 +13,7 @@ import { CHORES, chores } from "../rules/homeChores";
 import { knowledge, QUESTIONS } from "../rules/knowledge";
 import { KIT, PIECES } from "../rules/picnicKit";
 import { STATUES } from "../furniture/haloStatues";
+import { ACT_LIST } from "../dialogue/acts";
 import { QUESTS, quests } from "../rules/quests";
 import { ALL_KEYS, KEYS, giverOf, has, setKey, worldWide } from "../rules/unlocks";
 import { RING_TRIALS, stoneRing } from "../rules/stoneRing";
@@ -50,7 +51,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
   ] });
   return [
     { id: "historia", title: "Historia y curso", knobs: [
-      { id: "acto", label: "Acto", top: 3, at: () => QUESTS[quests.index]?.act ?? 3, set: (n) => quests.jump(n > 2 ? QUESTS.length : QUESTS.findIndex((q) => q.act === Math.max(1, n))), show: (n) => n > 2 ? "Mundo abierto" : `Acto ${n}` },
+      { id: "acto", label: "Acto", top: ACT_LIST.length + 1, at: () => QUESTS[quests.index]?.act ?? ACT_LIST.length + 1, set: (n) => quests.jump(n > ACT_LIST.length ? QUESTS.length : QUESTS.findIndex((q) => q.act === Math.max(1, n))), show: (n) => n > ACT_LIST.length ? "Mundo abierto" : `Acto ${n}` },
       { id: "mision", label: "Misión", top: QUESTS.length, at: () => quests.index, set: (n) => quests.jump(n), show: (n) => QUESTS[n] ? `${n + 1}. ${QUESTS[n].title}` : "Todas hechas" },
       { id: "hoy", label: "Encargos de hoy", top: agenda.daily.length, at: () => agenda.daily.filter((j) => j.done).length, set: (n) => agenda.rig("day", n) },
       { id: "semana", label: "Encargos de la semana", top: agenda.weekly.length, at: () => agenda.weekly.filter((j) => j.done).length, set: (n) => agenda.rig("week", n) },

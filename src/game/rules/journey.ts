@@ -62,11 +62,16 @@ export function needs(id: ScenarioId): string {
 export function nextMove(): { text: string; to: ScenarioId | "tower" | null } {
   const q = quests.current;
   if (q && !q.ride && q.zone && found("centro") && chapter() !== "vuelta") return { text: q.brief, to: q.zone };
+  if (q && chapter() === "libre") {
+    const stop = q.ride && (q.want as readonly ScenarioId[] | undefined)?.find((z) => !found(z) && isOpen(z));
+    if (stop) return { text: q.brief, to: stop };
+    if (!q.ride && !q.zone) return { text: q.brief, to: null };
+  }
   if (chapter() === "nuevo" && !found("centro")) return { text: "Empieza en el Centro.", to: "centro" };
   if (chapter() === "vuelta" && !isOpen("forest")) return { text: "La capitana te espera en la plaza del Centro.", to: "centro" };
   if (!isOpen("forest")) return { text: "Haz tu turno en el Edificio X.", to: "tower" };
   if (!found("forest")) return { text: "Toma el Metro al Forestal.", to: "forest" };
-  const quarter = QUARTERS.find((z) => !found(z));
+  const quarter = QUARTERS.find((z) => !found(z) && unveiled(z));
   if (quarter) return { text: `Conoce los barrios del Metro: falta ${ZONE_LABEL[quarter]}.`, to: quarter };
   if (!found("laboratorio")) return { text: "Se abrió el Laboratorio: toma el bus, Línea Roja.", to: "laboratorio" };
   const coast = (["playa", "represa", "basural"] as const).find((z) => !found(z));

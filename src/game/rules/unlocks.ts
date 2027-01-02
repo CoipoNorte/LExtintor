@@ -8,7 +8,7 @@ import { quests, QUESTS } from "./quests";
  */
 export const KEYS = {
   encargos: "Encargos de vecinos", oleadas: "Oleadas de focos", mejoras: "Mejorar equipo", brigada: "Brigada y expediciones", compania: "Acompañantes",
-  salidas: "Fotos, huerto y rescates", desafios: "Desafíos y duelos", hallazgos: "Escúter, patito y MiPudu", picnic: "Pícnic", casas: "Casas y decoración", pruebas: "Pruebas contra Nube Oscura",
+  salidas: "Fotos, huerto y rescates", desafios: "Desafíos y duelos", hallazgos: "Escúter, patito y MiPudu", picnic: "Pícnic", casas: "Casas y decoración", pruebas: "Pruebas contra Nube Oscura", calma: "Aprender a calmar",
   "juegos-barrio": "Juegos del Centro", juegos: "Todos los juegos", tiendas: "Tiendas de vecinos",
   mochila: "Mochila", agenda: "Agenda", camara: "Cámara y álbum", emblemas: "Emblemas", coleccion: "Colección y marcas",
   metro: "Metro", bus: "Buses", halo: "Aro de piedra",

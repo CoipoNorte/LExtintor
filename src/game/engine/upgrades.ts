@@ -5,6 +5,7 @@ import { BRIGADE, GEAR } from "../rules/brigade";
 import { LEARNED } from "../dialogue/companyLines";
 import { BOTTLES, BOTTLE_TOP, BRANCH_TASTE, BRANCH_TOP, CRAFTS, CRAFT_TOP, GAIN, HEAT, SCHOOL, Skills, bottlePrice, branchPrice, craftPrice, gain, CRAFT_HALF, heatLimit, schoolOf, trialNeeds, type Craft } from "../rules/skills";
 import { trustText } from "../rules/tokens";
+import { has } from "../rules/unlocks";
 import { bottleEffect, controlEffect, toNextFire } from "../rules/trainingSheet";
 import { TRADES, branchEffect, branchOf } from "../rules/trades";
 import { trialSpec } from "../sites/trialRoom";
@@ -78,7 +79,7 @@ export class Upgrades extends System {
   /** Lo que enseña este vecino, si ya confía en ti. */
   branchOptions(name: string): ScenarioDialogueOption[] {
     const lesson = branchOf(name);
-    return lesson && this.g.purse.rank(lesson.token) ? [{ id: "train:branch", label: `Aprender: ${TRADES[lesson.branch].label.toLowerCase()}` }] : [];
+    return lesson && (lesson.branch !== "calm" || has("calma")) && this.g.purse.rank(lesson.token) ? [{ id: "train:branch", label: `Aprender: ${TRADES[lesson.branch].label.toLowerCase()}` }] : [];
   }
   private chooseBranch(npc: GameNpc, pay: boolean) {
     const lesson = branchOf(npc.name);

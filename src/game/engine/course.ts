@@ -1,13 +1,17 @@
 import { PLAYS } from "../rules/agenda";
 import { ACT_COINS, QUEST_COINS, QUESTS, quests, type Quest, type QuestEvent } from "../rules/quests";
 import { TOKEN_IDS, tokensOf } from "../rules/tokens";
+import { BOTTLES } from "../rules/skills";
 import { worldWide } from "../rules/unlocks";
 import { SPROUT } from "../sites/acts/act2";
-import { ACT_SPOTS, SECTORS, SMOKE, sectorOf } from "../sites/acts/act1";
+import { SECTORS, SMOKE, sectorOf } from "../sites/acts/act1";
+import { HEAPS } from "../sites/acts/act4";
+import { STORY_SPOTS } from "../sites/acts/spots";
+import { siteOf } from "../sites";
 import { MEADOW_MARKS } from "../world/campLands";
 import { tentTheme } from "../world/tentLevel";
 import { CAPTAIN, STATION } from "../dialogue/story";
-import { ACTS } from "../dialogue/acts";
+import { ACT_LIST } from "../dialogue/acts";
 import { audio } from "../audio/audio";
 import { keyNames } from "../input/controls";
 import { playOf } from "../furniture/playables";
@@ -38,6 +42,11 @@ export class Course extends System {
   }
   /** Puertas de locales; el Edificio X y las propiedades piden otras cosas. */
   private doors(): Array<Spot & { wing?: string | null }> { return this.g.trips.passages().filter((d) => d.wing && d.wing !== "edificio" && !d.wing.startsWith("home:")); }
+  /** La puerta del local donde trabaja alguien de la lista. */
+  private doorOf(names: readonly string[]): Spot | null {
+    const wings = this.g.scenarioId && !this.g.level.wing ? siteOf(this.g.scenarioId)?.wings ?? {} : {};
+    return this.closest(this.doors().filter((d) => wings[d.wing!]?.folk.some((f) => names.includes(f.name))));
+  }
   /** La salida a la calle, si se está bajo techo. */
   private exit(): Spot | null {
     if (this.g.level.wing) return this.closest(this.g.trips.passages().filter((d) => !d.wing));
@@ -50,9 +59,19 @@ export class Course extends System {
       case "door": return this.closest(this.doors());
       case "giver": return this.closest(this.g.report.keyFolk().filter((n) => n.role === "mission"));
       case "game": {
-        const fits = (game: string) => !!q.want?.includes(game), wings = new Set(PLAYS.filter(([game]) => fits(game)).map(([, , wing]) => wing));
+        const fits = (game: string) => (!q.want || q.want.includes(game)) && !quests.counted(q, game), wings = new Set(PLAYS.filter(([game]) => fits(game)).map(([, , wing]) => wing));
         const here = [...named.filter((n) => SITE_OFFERS[plain(n.name)]?.some(fits)), ...this.g.level.furniture.filter((f) => { const play = playOf(f); return !!play && fits(play.game); })];
-        return this.closest<Spot>(here) ?? this.closest(this.doors().filter((d) => wings.has(d.wing!)));
+        const hosts = Object.keys(SITE_OFFERS).filter((name) => SITE_OFFERS[name].some(fits));
+        return this.closest<Spot>(here) ?? this.closest(this.doors().filter((d) => wings.has(d.wing!))) ?? this.doorOf(hosts);
+      }
+      case "host": {
+        const names = (q.who ?? q.want ?? []).filter((name) => !quests.counted(q, name));
+        return this.closest(named.filter((n) => names.includes(plain(n.name)))) ?? this.doorOf(names);
+      }
+      case "heap": return this.g.level.wing ? null : this.closest(HEAPS.map(([x, z]) => ({ x, z })));
+      case "proof": {
+        const next = this.g.proofs.missing;
+        return this.g.level.wing === "sala" ? this.g.level.furniture.find((f) => f.kind === next?.kind) ?? null : this.g.level.wing ? null : this.doorOf(["Tronco"]);
       }
       case "captain": return named.find((n) => n.name === CAPTAIN) ?? this.doors().find((d) => d.wing === STATION) ?? null;
       case "coach": return this.closest(people.filter((n) => n.role === "instructor"));
@@ -67,7 +86,7 @@ export class Course extends System {
         const missing = SECTORS.filter((s) => !quests.counted(q, s.name)), folk = named.filter((n) => missing.some((s) => s.name === sectorOf(n)));
         return this.closest<Spot>(folk) ?? this.closest(missing);
       }
-      case "spot": { const care = this.g.cares.care; return this.g.level.wing || !care ? null : this.closest(ACT_SPOTS.filter((s) => s.quest === q.id).flatMap((s) => care.openOf(s.quest!))); }
+      case "spot": { const care = this.g.cares.care; return this.g.level.wing || !care ? null : this.closest(STORY_SPOTS.filter((s) => s.quest === q.id).flatMap((s) => care.openOf(s.quest!))); }
       case "hosts": return quests.counted(q, "Anya") ? this.fox : people.find((n) => n.name === "Anya") ?? (out ? this.g.trips.cabinDoor() : null);
       case "nickolai": return this.fox;
       case "land": {
@@ -101,7 +120,8 @@ export class Course extends System {
   }
   /** Algo pasó, le tocara o no: quizá cumple una misión. */
   note(event: { kind: QuestEvent; id?: string; n?: number }) {
-    if (!this.g.scenarioId && !this.g.trips.visit || this.g.demo || this.g.reserve.doom || this.g.duel) return;
+    if (!this.g.scenarioId && !this.g.trips.visit && event.kind !== "tower" || this.g.demo || this.g.reserve.doom || this.g.duel) return;
+    if (event.kind === "talk" && this.g.stage.owes(event.id ?? "")) return;
     for (const q of quests.note(event)) this.pay(q);
   }
   private pay(q: Quest) {
@@ -112,10 +132,10 @@ export class Course extends System {
     audio.sfx("pickup", 0.8);
     this.g.callbacks.onToast(`${q.done} +${QUEST_COINS} monedas.`, "good");
     if (quests.actDone(q.act)) {
-      const card = ACTS[q.act === 1 ? "recluta" : "bosque"], suit = q.act === 1 && !wardrobe.owned.has("egresado");
+      const card = ACT_LIST[q.act - 1], suit = q.act === 1 && !wardrobe.owned.has("egresado");
       this.g.coins.add(ACT_COINS);
       if (suit) { wardrobe.gain("egresado"); this.g.redress(); }
-      this.g.triumph.win({ title: `${card.number} completo: ${card.title}`, say: q.act === 1 ? "El Metro volvió a andar. Próxima parada: el bosque." : "Tiendas, casas, buses y barrios: la ciudad entera te espera.", coins: ACT_COINS, extra: suit ? ["Traje: Primeros pasos"] : undefined });
+      this.g.triumph.win({ title: `${card.number} completo: ${card.title}`, say: card.over, coins: ACT_COINS, extra: suit ? ["Traje: Primeros pasos"] : undefined });
     }
     this.g.triumph.look();
     this.g.report.emitHud();
@@ -125,7 +145,10 @@ export class Course extends System {
     if (q.event === "chapter" && quests.reachedChapter(q.want![0])) this.note({ kind: "chapter", id: q.want![0] });
     else if (q.event === "arrive") { const at = q.want!.find((id) => zoneSeen(id) || id === this.g.scenarioId); if (at) this.note({ kind: "arrive", id: at }); }
     else if (q.event === "rank" && TOKEN_IDS.some((id) => this.g.purse.rank(id) > 0)) this.note({ kind: "rank" });
-    else if (q.event === "train") { const { skills } = this.g.upgrades; if (skills.level("A")) this.note({ kind: "train", id: "A" }); if (skills.craft("control") + skills.craft("heat")) this.note({ kind: "train", id: "general" }); }
+    else if (q.event === "train") {
+      const { skills } = this.g.upgrades, general = skills.craft("control") + skills.craft("heat");
+      for (const id of q.want ?? []) { const bottle = BOTTLES.find((b) => b === id); if (bottle ? skills.level(bottle) : general >= (Number(/^G(\d+)$/.exec(id)?.[1]) || 1)) this.note({ kind: "train", id }); }
+    } else if (q.event === "proof") for (const id of this.g.proofs.found) this.note({ kind: "proof", id });
     else if (q.event === "mate" && this.g.mate) this.note({ kind: "mate" });
   }
   /** Lleva andando hasta lo que pide la misión, y lo hace al llegar. */

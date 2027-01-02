@@ -3,7 +3,7 @@ import type { Quest } from "../../rules/quests";
 /** La planta que solo crece en el bosque antiguo. */
 export const SPROUT = { x: 4, z: -9.5 };
 
-/** Acto 2 · El bosque enseña: el Forestal y, al final, la ciudad entera. */
+/** Acto 2 · El bosque enseña: el Forestal. */
 export const ACT2: readonly Quest[] = [
   { id: "metro", act: 2, chapter: "forestal", title: "Al Forestal en Metro", brief: "Toma el Metro al Forestal.", how: () => "", event: "arrive", want: ["forest"], goal: 1, go: null, ride: true, opens: ["metro", "zona:forest"],
     done: "¡Llegaste! El Metro une la ciudad con el bosque." },
@@ -37,7 +37,4 @@ export const ACT2: readonly Quest[] = [
     done: "El bosque sigue en pie. Lo salvaron entre todos." },
   { id: "alta", act: 2, chapter: "libre", zone: "forest", title: "Alta en el bosque", brief: "Despídete de Nickolai.", how: (k) => `Nickolai tiene algo que decirte. Habla con ${k.act}.`, event: "talk", want: ["Nickolai", "Momo"], goal: 1, strict: true, go: "nickolai", opens: [],
     done: "Capacitación terminada. El bosque firma." },
-  { id: "mundo", act: 2, chapter: "libre", title: "La ciudad te espera", brief: "Conoce otra zona de la ciudad.", how: () => "", event: "arrive", want: ["fundidora", "cocina", "servidores", "gasolinera"], goal: 1, go: null, ride: true,
-    opens: ["tiendas", "casas", "picnic", "hallazgos", "desafios", "pruebas", "bus", "zona:fundidora", "zona:cocina", "zona:servidores", "zona:gasolinera", "zona:laboratorio", "zona:playa", "zona:represa", "zona:basural", "zona:reserva"],
-    done: "Desde aquí, el camino lo eliges tú." },
 ];

@@ -954,6 +954,7 @@ export class GameEngine {
     buzz([80, 40, 120]);
     const coins = this.xUsed ? 0 : arcadeCoins(this.score);
     this.coins.add(coins);
+    this.course.note({ kind: "tower", id: "end" });
     this.callbacks.onGameOver({ score: this.score, floor: this.floor, extinguished: this.extinguished, cause, advice: this.hints.coach.advice(), coins });
     this.report.emitHud();
   }

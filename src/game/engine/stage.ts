@@ -1,9 +1,17 @@
 import { SPROUT } from "../sites/acts/act2";
-import { ACT_SPOTS, PRIZES, SMOKE, sectorOf } from "../sites/acts/act1";
-import { ANYA_HELLO, FOX_BYE, FOX_HELLO, GIFTS, METAL_STATUE, PRIZE_SHELF, RAID, RAID_ASK, RAID_OVER, SMOKE_LIT, SMOKE_TALK, SPROUT_TALK, type SceneLine } from "../dialogue/actLines";
+import { PRIZES, SMOKE, sectorOf } from "../sites/acts/act1";
+import { GUEST_SPOTS, HEAPS } from "../sites/acts/act4";
+import { CAMPER_CAST } from "../actors/rabbitCast";
+import { GAS_FOLK } from "../sites/gasCast";
+import { KITCHEN_FOLK } from "../sites/kitchenCast";
+import { SERVER_FOLK } from "../sites/serverCast";
+import { STORY_SPOTS } from "../sites/acts/spots";
+import { GUESTS, HEAP_OVER, HEAP_TALK, HEAT } from "../dialogue/cityLines";
+import { SCENES } from "../dialogue/scenes";
+import { METAL_STATUE, PRIZE_SHELF, RAID, RAID_OVER, SMOKE_LIT, SMOKE_TALK, SPROUT_TALK, type SceneLine } from "../dialogue/actLines";
 import { audio } from "../audio/audio";
 import { bakeProp } from "../render/bakeProp";
-import { quests } from "../rules/quests";
+import { QUESTS, quests } from "../rules/quests";
 import { buzz } from "../input/pad";
 import { getScenario } from "../world/scenarios";
 import type * as THREE from "three";
@@ -14,6 +22,9 @@ import type { GameNpc } from "./types";
 const FIRE = "acto-humo", SHELF = { x: -9.45, z: 4.2 };
 /** El ataque: cuánto dura como mucho y desde cuándo puede desbordar. */
 const LONGEST = 55, SOONEST = 20;
+/** Los montones de basura: cada cuánto prende uno, y cuándo va la 33 por él (uno sí, uno no). */
+const HEAP_FIRE = "acto-calor-", HEAP_GAP = 5, HEAP_HELP = [26, 4] as const;
+const ZONE_OF = new Map(QUESTS.map((q) => [q.id, q.zone]));
 
 /** Las escenas de los actos: lo que una misión pone en el mapa, y quién lo dice. Los textos están en `dialogue/actLines.ts`. */
 export class Stage extends System {
@@ -27,9 +38,17 @@ export class Stage extends System {
   private lit = false;
   /** El ataque de Nube Oscura, mientras dura. */
   raid: { time: number; next: number; half: boolean; over: boolean } | null = null;
+  /** La vereda que arde, mientras dura: cuántos montones prendieron y cuánto lleva cada uno. */
+  heat: { lit: number; next: number; ages: Map<string, number>; told: boolean } | null = null;
+  private telling = false;
+  /** Con esta persona toca una escena y aún no es ella la que habla: una bienvenida o un comentario no la reemplazan. */
+  owes(name: string) { return !this.telling && !!SCENES[quests.current?.id ?? ""]?.[name]; }
+  private heaps = false;
+  private guests = false;
 
   private on(id: string) { return quests.current?.id === id; }
-  private get street() { const { g } = this; return g.scenarioId === "centro" && !g.level.wing && g.place === g.home; }
+  private get outside() { const { g } = this; return !!g.scenarioId && !g.level.wing && g.place === g.home; }
+  private get street() { return this.g.scenarioId === "centro" && this.outside; }
   private show(npc: GameNpc | null, who: string, line: SceneLine, role = "") {
     this.g.talk.openScenarioDialogue(npc, who, line.text, line.options.map((o) => ({ ...o })));
     if (role) this.g.talk.scenarioDialogue!.role = role;
@@ -40,7 +59,7 @@ export class Stage extends System {
   /** Se montó otro mapa: nada de lo anterior sigue puesto. */
   private mounted() {
     this.level = this.g.level;
-    this.bin = this.sprout = this.raid = null; this.told = this.lit = false; this.wait = 0;
+    this.bin = this.sprout = this.raid = this.heat = null; this.told = this.lit = this.heaps = this.guests = false; this.wait = 0;
     for (const o of this.junk) o.dispose();
     this.junk = [];
     if (this.g.level.wing === "bomberos19" && quests.has("premios")) this.raiseShelf();
@@ -92,13 +111,24 @@ export class Stage extends System {
   private dress() {
     const { care, careBook: book } = this.g.cares;
     if (this.g.place === "ancient" && !this.sprout && (this.on("halo") || quests.has("halo"))) this.grow();
-    if (!care || !this.street) return;
-    for (const set of ACT_SPOTS) {
+    if (!care || !this.outside) return;
+    for (const set of STORY_SPOTS) {
+      if (ZONE_OF.get(set.quest!) !== this.g.scenarioId) continue;
       const now = this.on(set.quest!), done = quests.has(set.quest!);
       if (!now && !(done && set.after)) continue;
       // Manda la misión: si se repite la historia, vuelve a estar por hacer.
       const count = now ? quests.got(quests.current!) : set.spots.length;
       if (care.add(set, () => { if (book.count(set) !== count) book.rig(set, count); })) this.g.report.emitHud();
+    }
+    if (!this.street) return;
+    if (this.on("porquien") && !this.guests) this.invite();
+    if (this.on("ola33") && !this.heaps) {
+      this.heaps = true;
+      const { builder: b } = this.g;
+      HEAPS.forEach(([x, z], i) => this.prop((g) => {
+        for (const [dx, dz, r, c] of [[-0.34, 0.1, 0.34, "#3b3f48"], [0.3, -0.12, 0.3, "#59667c"], [0.02, 0.34, 0.26, "#2f3540"]] as const) { b.sphere(g, dx, r * 0.8, dz, r, c, 0.85); b.taper(g, dx, r * 1.7, dz, 0.09, 0.03, 0.14, c, 8); }
+        b.soft(g, 0.5, 0.14, 0.36, 0.42, 0.28, 0.34, "#c99a66", 0.02).rotation.y = i; b.cylinder(g, -0.5, 0.12, 0.42, 0.06, 0.34, "#8fd0c0").rotation.z = 1.5;
+      }, x, z));
     }
     if (this.on("humo") && !this.bin) {
       const { builder: b } = this.g;
@@ -133,10 +163,72 @@ export class Stage extends System {
     g.report.emitHud();
   }
 
+  /** Quienes vinieron a la plaza a decir por quién se hace todo esto. */
+  private invite() {
+    this.guests = true;
+    const { g } = this, cast = [...GAS_FOLK, ...SERVER_FOLK, ...KITCHEN_FOLK, ...CAMPER_CAST];
+    for (const { name, x, z } of GUEST_SPOTS) {
+      const who = cast.find((c) => c.name === name);
+      if (!who || g.npcs.some((n) => n.name === name)) continue;
+      const at = g.nav?.nearestFree(x, z) ?? { x, z };
+      const npc = g.people.makeNpc({ id: `visita-${name}`, roomId: 0, ...at }, undefined, { role: "paseante", name, homeX: at.x, homeZ: at.z, homeRadius: 0.4 }, who.look);
+      npc.job = "De visita"; npc.lines = [GUESTS[name].text.split("\n")[0]];
+      npc.facing = Math.atan2(-at.x, 4 - at.z);
+      g.npcs.push(npc);
+    }
+    this.g.report.emitHud();
+  }
+
+  // ------------------------------------------------------- la vereda que arde
+  private sidewalk(dt: number) {
+    const { g, heat } = this;
+    if (!heat) {
+      if (!this.street || !this.heaps || !this.on("ola33")) return;
+      const far = Math.min(...HEAPS.map(([x, z]) => Math.hypot(g.player.x - x, g.player.z - z)));
+      if (far > 7) this.told = false;
+      if (this.told || far > 4 || !g.course.lessonOpen || g.talk.inDialogue || g.veil.busy) return;
+      this.told = true;
+      g.controls.resetInput();
+      this.show(null, HEAP_TALK.who, HEAP_TALK, "Por la radio");
+      return;
+    }
+    const mine = g.fires.filter((f) => f.id.startsWith(HEAP_FIRE));
+    if (heat.lit < HEAPS.length && ((heat.next -= dt) <= 0 || !mine.length)) {
+      // Prende el montón más cercano de los que faltan.
+      const i = HEAPS.map(([x, z], k) => ({ k, far: Math.hypot(g.player.x - x, g.player.z - z) })).filter(({ k }) => !heat.ages.has(HEAP_FIRE + k)).sort((a, b) => a.far - b.far)[0].k;
+      const [x, z] = HEAPS[i], id = HEAP_FIRE + i;
+      g.firefight.addFire({ x, z, y: 0.5, room: 0, roomName: "la vereda", objectName: "montón de basura", furnitureId: id, fireType: "A" }, -0.3);
+      heat.ages.set(id, 0); heat.lit++; heat.next = HEAP_GAP;
+      audio.sfx("spread", 0.5);
+    }
+    let k = 0;
+    for (const [id, age] of heat.ages) {
+      const wait = HEAP_HELP[k++ % 2], now = age + dt, fire = mine.find((f) => f.id === id);
+      heat.ages.set(id, now);
+      if (!fire || age >= wait || now < wait) continue;
+      g.waves.spawnScenarioHelper(fire);
+      if (!heat.told) { heat.told = true; g.callbacks.onToast(HEAT.help, "good"); }
+    }
+    if (heat.lit < HEAPS.length || mine.length || g.scenarioHelpers.length || g.talk.inDialogue) return;
+    this.heat = null;
+    audio.sfx("clear", 0.7); buzz([20, 40, 20]);
+    g.burstConfetti(g.player.x, 1.2, g.player.z, 40); g.cheer = 1;
+    g.callbacks.onToast(HEAT.won, "good");
+    this.show(null, HEAP_TALK.who, HEAP_OVER, "Compañía 33");
+    g.course.note({ kind: "blaze" });
+  }
+  private startHeat() {
+    if (!this.street || !this.on("ola33") || this.heat) return;
+    this.heat = { lit: 0, next: 0, ages: new Map(), told: false };
+    this.g.callbacks.onToast(HEAT.start, "fire");
+  }
+
   update(dt: number) {
     if (this.level !== this.g.level) this.mounted();
+    quests.here = this.g.scenarioId;
     if (this.g.demo) return;
     this.smoke(dt);
+    this.sidewalk(dt);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.5;
     this.dress();
@@ -146,18 +238,18 @@ export class Stage extends System {
   /** Si la historia tiene algo que decir con este vecino, va antes que su menú. */
   greet(npc: GameNpc): boolean {
     const q = quests.current, who = npc.name.replace("Momo", npc.id === "flora" ? "Flora" : "Nickolai");
-    if (!q || this.g.scenarioId !== "forest" || this.g.scenarioWaveActive || this.g.scenarioTimedOut || q.distinct && quests.counted(q, npc.name)) return false;
-    const line = q.id === "bienvenida" ? who === "Anya" ? ANYA_HELLO : who === "Nickolai" ? FOX_HELLO : null
-      : q.id === "regalos" ? who === "Lola" || who === "Flora" ? GIFTS[who] : null
-        : who !== "Nickolai" ? null : q.id === "ataque" ? RAID_ASK : q.id === "alta" ? FOX_BYE : null;
+    if (!q || q.zone !== this.g.scenarioId || this.g.scenarioWaveActive || this.g.scenarioTimedOut || q.distinct && quests.counted(q, npc.name)) return false;
+    const line = SCENES[q.id]?.[who];
     if (!line) return false;
+    this.telling = true;
     this.show(npc, npc.name, line);
+    this.telling = false;
     return true;
   }
   choose(what: string): boolean {
-    if (what !== "smoke" && what !== "raid" && what !== "home") return false;
+    if (what !== "smoke" && what !== "raid" && what !== "home" && what !== "heat") return false;
     this.g.talk.closeScenarioDialogue();
-    if (what === "smoke") this.ignite(); else if (what === "raid") this.startRaid(); else this.g.trips.metroOut("centro");
+    if (what === "smoke") this.ignite(); else if (what === "heat") this.startHeat(); else if (what === "raid") this.startRaid(); else this.g.trips.metroOut("centro");
     return true;
   }
   /** Flora limpió la caja. Devuelve lo que dice si entre el barro venía la pieza de metal. */

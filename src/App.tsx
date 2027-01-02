@@ -1,5 +1,5 @@
 import { quests } from "@/game/rules/quests";
-import { takeAct } from "@/game/dialogue/acts";
+import { ACT_LIST, takeAct } from "@/game/dialogue/acts";
 import { chapter, reach } from "@/game/dialogue/story";
 import { getScenario } from "@/game/world/scenarios";
 import { useScene } from "@/hooks/useScene";
@@ -70,6 +70,9 @@ import {
   RouteMapOverlay,
 } from "@/components/screens/Overlays";
 import { TOP_FLOOR } from "@/game/tower/tower";
+
+/** La tarjeta del acto 3 en adelante: sale al llegar a donde empieza, una sola vez. */
+const opening = (id: ScenarioId) => { const q = quests.current; return q && q.act > 2 && (q.zone === id || q.ride && q.want?.includes(id)) ? takeAct(ACT_LIST[q.act - 1].id) : null; };
 
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -317,7 +320,7 @@ export default function App() {
       if (id === "centro" && chapter() === "vuelta") { engineRef.current?.trips.startDebrief(); return; }
       if (lesson) { engineRef.current?.trips.startTraining(); return; }
       addToast(id === "forest" ? "El centro es seguro: aquí no nacen focos." : "La plaza es segura: aquí no nacen focos.", "info");
-    }, { title: getScenario(id)?.name, kind: "curtain", act: lesson ? takeAct("bosque") : null });
+    }, { title: getScenario(id)?.name, kind: "curtain", act: lesson ? takeAct("bosque") : doom ? null : opening(id) });
   }, [go, ready, muted, addToast]);
 
   /** Edificio X en calma: revisar la red húmeda y la seca de cada piso. */

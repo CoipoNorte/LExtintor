@@ -74,6 +74,7 @@ export class HomeKeeper extends System {
   /** Encargos del mandamás de la zona hasta entregar la llave. */
   private dealEstate(estate: Estate, npc: GameNpc, pay: boolean) {
     const say = (text: string, options: ScenarioDialogueOption[] = [{ id: "close", label: "¡Voy!" }]) => this.g.talk.openScenarioDialogue(npc, npc.name, text, options);
+    this.g.course.note({ kind: "home", id: estate.id });
     if (estates.index(estate) < 0) {
       if (estates.known(estate) < estate.deeds) { say(`Podría haber una casa para ti en ${estate.where}. Pero primero ayuda por aquí: focos, cuidados y juegos cuentan. Llevas ${estates.known(estate)} de ${estate.deeds}.`); return; }
       if (!pay) { say(estate.pitch, [{ id: `cabin:deal:${estate.id}`, label: "¿Qué hay que hacer?" }, { id: "close", label: "Ahora no" }]); return; }

@@ -357,6 +357,7 @@ export class Interactions extends System {
       extinguished: this.g.extinguished,
     };
     this.g.saves.checkpoint();
+    this.g.course.note({ kind: "tower", id: "floor" });
     this.g.callbacks.onFloorClear(this.g.floorClearInfo);
     this.g.report.emitHud();
   }

@@ -3,7 +3,7 @@ import { zoneSeen } from "./storage";
 /** Lo guardado de la historia: tarjetas vistas, misiones hechas y llaves dadas o quitadas a mano. */
 export interface ActsSave { /** Qué misiones había al guardar. */ edicion: number; vistos: string[]; hechas: string[]; /** Lo que va de cada misión: veces, o cosas distintas. */ cuenta: Record<string, number | string[]>; /** Además de las que dan las misiones; `todo` abre todas. */ llaves: string[]; quitadas: string[]; /** Zonas que siguen abiertas al repetir la historia. */ abiertas: string[] }
 const KEY = "patitas-actos:v1", STORY = "patitas-historia:v1", STEPS = "patitas-primeros-pasos:v1";
-const EDITION = 2;
+const EDITION = 3;
 const blank = (): ActsSave => ({ edicion: EDITION, vistos: [], hechas: [], cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
 const words = (list: unknown): string[] => Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -23,15 +23,30 @@ const FIRST = ["turno", "vecinos", "puertas", "mapa", "limpia", "juego", "pizarr
 const ADDED: ReadonlyArray<readonly [edition: number, ids: readonly string[], before: string]> = [
   [2, ["humo"], "juego"], [2, ["mantencion"], "retrato"], [2, ["flores", "macetas", "premios"], "orden"],
   [2, ["bienvenida"], "practica"], [2, ["huerta"], "emblema"], [2, ["paseo", "flora", "animales", "pudu", "halo", "regalos", "ataque", "alta"], "mundo"],
+  [3, ["informe", "torre"], "mundo"],
+];
+/** Las que siguen a la última de la primera edición. Solo se dan por hechas a quien juega sin historia. */
+export const LATER = [
+  "gas-hola", "gas-turno", "gas-derrame", "gas-b", "gas-ola", "gas-campo", "gas-fotos", "datos-hola", "datos-sala", "datos-fila", "datos-c", "datos-ola", "datos-campo", "datos-fotos", "datos-pruebas", "general3", "techo",
+  "calor", "refuerzos", "ola33", "bolsas", "restaurante", "coc-hola", "coc-turno", "coc-equipo", "coc-k", "coc-ola", "coc-campo", "coc-fotos", "voluntad", "cuerpo", "recorrido", "porquien", "general6", "fuerza", "horizonte",
+];
+/** Lo que una edición daba antes de tiempo: desde qué misión, hasta qué edición y qué llaves. Nada abierto se cierra. */
+const KEPT: ReadonlyArray<readonly [from: string, before: number, keys: readonly string[]]> = [
+  // El aro se cruzaba desde el primer día en el Forestal.
+  ["metro", 2, ["halo"]], ["emblema", 3, ["calma"]],
+  ["mundo", 3, ["tiendas", "casas", "picnic", "hallazgos", "desafios", "pruebas", "bus", ...["fundidora", "cocina", "servidores", "gasolinera", "laboratorio", "playa", "represa", "basural", "reserva"].map((z) => `zona:${z}`)]],
 ];
 /** Un guardado de otra edición: lo ya pasado queda hecho y ninguna puerta abierta se cierra. */
 function renew(save: ActsSave): ActsSave {
   if (save.edicion >= EDITION) return save;
-  const left = FIRST.findIndex((id) => !save.hechas.includes(id)), at = left < 0 ? FIRST.length : left;
-  const past = ADDED.filter(([edition, , before]) => edition > save.edicion && (save.hechas.includes(before) || FIRST.indexOf(before) <= at)).flatMap(([, ids]) => ids);
-  // El aro se cruzaba desde el primer día en el Forestal.
-  const keys = at >= FIRST.indexOf("metro") && !save.llaves.includes("todo") ? ["halo"] : [];
-  return { ...save, edicion: EDITION, hechas: [...new Set([...save.hechas, ...past])], llaves: [...new Set([...save.llaves, ...keys])] };
+  const was = [...FIRST], { hechas } = save, master = save.llaves.includes("todo");
+  for (const [edition, ids, before] of ADDED) if (edition <= save.edicion) was.splice(was.indexOf(before), 0, ...ids);
+  const left = was.findIndex((id) => !hechas.includes(id)), at = left < 0 ? was.length : left, past = (id: string) => was.indexOf(id) <= at;
+  const added = ADDED.filter(([edition, , before]) => edition > save.edicion && (hechas.includes(before) || past(before))).flatMap(([, ids]) => ids);
+  const keys = master ? [] : KEPT.filter(([from, before]) => before > save.edicion && past(from)).flatMap(([, , list]) => list);
+  // Con el mundo abierto y sin haber vuelto a empezar la historia, los actos nuevos no se imponen.
+  const free = master && !save.abiertas.length && hechas.includes("mundo") ? LATER : [];
+  return { ...save, edicion: EDITION, hechas: [...new Set([...hechas, ...added, ...free])], llaves: [...new Set([...save.llaves, ...keys])] };
 }
 /** Lo que quedaba pendiente en el curso «Primeros pasos» sigue pendiente como misión. */
 const STEP_OF: Record<string, string> = { talk: "vecinos", enter: "puertas", map: "mapa", task: "limpia", agenda: "pizarra", photo: "retrato" };

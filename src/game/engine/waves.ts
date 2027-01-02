@@ -403,7 +403,7 @@ export class Waves extends System {
       const clearedWave = this.g.scenarioWave + 1;
       this.g.scenarioWave = clearedWave;
       this.g.scenarioWaveActive = false;
-      this.g.course.note({ kind: "wave" });
+      this.g.course.note({ kind: "wave", id: this.g.scenarioId ?? undefined });
       const reward = 80 + 40 * clearedWave;
       this.g.scenarioPoints += reward;
       this.g.score += reward;

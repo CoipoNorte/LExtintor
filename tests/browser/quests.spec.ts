@@ -278,3 +278,110 @@ test("acto 2: del té de Anya al ataque, el Halo se abre y el bosque se salva", 
   await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe("centro");
   expect(await done()).toContain("alta");
 });
+
+/** Entra a la Aventura con las misiones hechas hasta `next`, en la zona dada. */
+const startAt = async (page: Page, hechas: string[], zones: string[], place: RegExp, id: string) => {
+  await seed(page, "libre", { edicion: 3, vistos: ["recluta", "bosque"], hechas, cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
+  await page.addInitScript((list) => { localStorage.setItem("raton-bombero:zones:v1", localStorage.getItem("raton-bombero:zones:v1") ?? JSON.stringify(list)); }, zones);
+  await openMenu(page);
+  await button(page, /^Aventura/).click();
+  await page.getByRole("dialog", { name: "Elegir lugar" }).getByRole("button", { name: place }).click();
+  await button(page, /^¡Vamos!/).click();
+  await expect.poll(() => engine(page, (e) => e.scenarioId)).toBe(id);
+  await skipScene(page); await curtainUp(page); await hush(page);
+};
+const BEFORE_3 = ["turno", "vecinos", "puertas", "mapa", "limpia", "humo", "juego", "pizarra", "mantencion", "retrato", "flores", "macetas", "premios", "orden", "metro", "bienvenida", "practica", "mejora", "brigada", "huerta", "emblema", "lola", "paseo", "flora", "animales", "pudu", "halo", "regalos", "ataque", "alta"];
+const note = (page: Page, list: Array<[string, string?]>) => page.evaluate((all) => { for (const [kind, id] of all) (window as Loose).__engine.course.note({ kind, id }); }, list);
+const meet = (page: Page, name: string) => page.evaluate((who) => { const e = (window as Loose).__engine; e.chats.talkToScenarioRabbit(e.npcs.find((n: Loose) => n.name === who)); }, name);
+const done = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("patitas-actos:v1")!) as { hechas: string[] }).hechas);
+const enter = async (page: Page, wing: string | null) => { await page.evaluate((w) => { const e = (window as Loose).__engine; e.trips.travel("site", null, false, w); }, wing); await expect.poll(() => engine(page, (e) => e.level.wing ?? null)).toBe(wing); await curtainUp(page); await skipScene(page); await hush(page); };
+/** Hace todos los puntos de la misión en curso, uno a uno y con su acción. */
+const dig = async (page: Page, quest: string, n: number) => {
+  for (let i = 0; i < n; i++) {
+    await page.evaluate((q) => { const e = (window as Loose).__engine, p = e.cares.care.openOf(q)[0]; Object.assign(e.player, { x: p.x, z: p.z + 0.9 }); e.cares.care.options().find((o: Loose) => o.id.startsWith("care-")).run(); }, quest);
+    await expect.poll(() => engine(page, (e) => e.cares.care.busy), { timeout: 30_000 }).toBe(false);
+  }
+};
+
+test("acto 3: la torre, y la Gasolinera y el Centro de datos en cualquier orden", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...BEFORE_3, "informe", "torre"], ["centro", "forest", "servidores"], /^Centro de datos/, "servidores");
+  // Se llegó primero a los datos: manda su rama.
+  await expect(card(page)).toContainText("La nube ocupa sitio");
+  await expect.poll(() => engine(page, (e) => e.course.lessonHud()?.lead)).toBe(true);
+  expect((await offers(page)).some((id) => /^(cabin|proofs|way-home)/.test(id))).toBe(false);
+  await enter(page, "sala"); await meet(page, "Tronco");
+  await expect(page.locator(".talk-layer")).toContainText("parpadee"); await hush(page);
+  await expect(card(page)).toContainText("Cables y aire");
+  await note(page, [["play", "wires"], ["play", "air"], ["play", "breakers"], ["play", "thermal"], ["play", "maze"]]);
+  await expect(card(page)).toContainText("La letra C");
+  await enter(page, null);
+  await engine(page, (e) => { e.coins.add(200); e.upgrades.choose("train:BC", e.npcs.find((o: Loose) => o.role === "bombero")); }); await hush(page);
+  await expect(card(page)).toContainText("Corto circuito");
+  await note(page, [["wave", "servidores"]]);
+  await expect(card(page)).toContainText("Verde con poca agua");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("datos-campo").length)).toBe(4);
+  await dig(page, "datos-campo", 4);
+  await expect(card(page)).toContainText("Sin señal, con garras");
+  await page.evaluate(() => { const e = (window as Loose).__engine; for (const k of new Set(e.fauna.beasts.map((b: Loose) => b.rig.kind.name))) e.stage.shot(k); });
+  await expect(card(page)).toContainText("Cinco pruebas");
+  await engine(page, (e) => { for (const id of ["plano", "correo", "informe", "contrato", "maqueta"]) e.proofs.add(id); });
+  await expect.poll(() => done(page)).toContain("datos-pruebas");
+  // Lo que queda está en la Gasolinera, y la guía lo dice.
+  await expect.poll(() => engine(page, (e) => e.signpost.card()?.title ?? "")).toBe("Huele a gasolina");
+  await engine(page, (e) => e.trips.metroOut("gasolinera"));
+  await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe("gasolinera"); await skipScene(page); await curtainUp(page); await hush(page);
+  await expect(card(page)).toContainText("Huele a gasolina");
+  await meet(page, "Bidón"); await expect(page.locator(".talk-layer")).toContainText("bienvenida doble"); await hush(page);
+  await note(page, [["play", "fuel"], ["play", "wash"], ["play", "tires"], ["play", "spill"], ["play", "unload"], ["play", "stream"], ["train", "B"], ["wave", "gasolinera"]]);
+  await expect(card(page)).toContainText("Cactus con vista");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("gas-campo").length)).toBe(4);
+  await dig(page, "gas-campo", 4);
+  await note(page, [["wildshot", "Coipo"], ["wildshot", "Gato colocolo"]]);
+  await expect(card(page)).toContainText("Más oficio");
+  await engine(page, (e) => { const n = e.npcs.find((o: Loose) => o.role === "bombero"); for (let i = 0; i < 3; i++) e.upgrades.choose("train:control", n); }); await hush(page);
+  await expect(card(page)).toContainText("Un techo con llave");
+  expect((await offers(page)).filter((id) => id.startsWith("cabin:estate"))).toEqual(["cabin:estate:almacen"]);
+  await page.evaluate(() => { const e = (window as Loose).__engine, n = e.npcs.find((o: Loose) => o.name === "Bidón"); e.chats.talkToScenarioRabbit(n); });
+  await answer(page, "cabin:estate:almacen"); await hush(page);
+  await expect.poll(() => done(page)).toContain("techo");
+});
+
+test("acto 4: la vereda con la 33, la cocina, las visitas y la prueba de fuerza", async ({ page }) => {
+  test.slow();
+  const ahead = ["informe", "torre", "mundo", "gas-hola", "gas-turno", "gas-derrame", "gas-b", "gas-ola", "gas-campo", "gas-fotos", "datos-hola", "datos-sala", "datos-fila", "datos-c", "datos-ola", "datos-campo", "datos-fotos", "datos-pruebas", "general3", "techo"];
+  await startAt(page, [...BEFORE_3, ...ahead], ["centro", "forest", "servidores", "gasolinera", "cocina"], /^Centro(?! de)/, "centro");
+  await expect(card(page)).toContainText("Ola de basura");
+  await enter(page, "bomberos19"); await meet(page, "Capitana Raulí"); await expect(page.locator(".talk-layer")).toContainText("entra el calor"); await hush(page);
+  await enter(page, null); await enter(page, "bomberos33"); await meet(page, "Capitán Arrayán"); await expect(page.locator(".talk-layer")).toContainText("Raulí pidió ayuda"); await hush(page);
+  await enter(page, null);
+  await expect(card(page)).toContainText("Vereda caliente");
+  // Al acercarse, avisan por radio; al aceptar, prende un montón tras otro y la 33 cubre.
+  await engine(page, (e) => Object.assign(e.player, { x: 33, z: 19.5 }));
+  await answer(page, "story:heat");
+  await expect.poll(() => engine(page, (e) => e.fires.length)).toBeGreaterThan(0);
+  await expect.poll(() => engine(page, (e) => e.scenarioHelpers.length), { timeout: 60_000 }).toBeGreaterThan(0);
+  await expect.poll(() => done(page), { timeout: 150_000 }).toContain("ola33");
+  await hush(page);
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("bolsas").length)).toBe(6);
+  await dig(page, "bolsas", 6);
+  await engine(page, (e) => e.trips.metroOut("cocina"));
+  await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe("cocina"); await skipScene(page); await curtainUp(page); await hush(page);
+  await expect(card(page)).toContainText("La carta arruinada");
+  await meet(page, "Juan Chonguito"); await hush(page); await enter(page, "cocina"); await meet(page, "Bruno Osorio"); await expect(page.locator(".talk-layer")).toContainText("soufflé"); await hush(page); await enter(page, null);
+  await note(page, [["play", "pizza"], ["play", "tray"], ["play", "sort"], ["play", "frenzy"], ["play", "rush"], ["play", "pans"], ["play", "hood"], ["train", "K"], ["wave", "cocina"]]);
+  await expect(card(page)).toContainText("Hierbas para la carta");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("coc-campo").length)).toBe(4);
+  await dig(page, "coc-campo", 4);
+  await note(page, [["wildshot", "Chingue"], ["wildshot", "Zorro culpeo"]]);
+  await engine(page, (e) => e.trips.metroOut("centro"));
+  await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe("centro"); await skipScene(page); await curtainUp(page); await hush(page);
+  await enter(page, "bomberos33"); await meet(page, "Capitán Arrayán"); await expect(page.locator(".talk-layer")).toContainText("no hay manguera"); await hush(page); await enter(page, null);
+  await note(page, [["play", "gym"], ["play", "swim"], ["play", "flag"], ["play", "a"], ["play", "b"], ["play", "c"], ["play", "d"], ["play", "e"], ["play", "f"]]);
+  await expect(card(page)).toContainText("¿Por quién lo haces?");
+  for (const who of ["Lola", "Bidón", "Tronco", "Juan Chonguito"]) { await expect.poll(() => page.evaluate((w) => (window as Loose).__engine.npcs.some((n: Loose) => n.name === w), who)).toBe(true); await meet(page, who); await expect(page.locator(".talk-layer")).toContainText(who); await hush(page); }
+  await expect(card(page)).toContainText("Más fuerte por dentro");
+  await note(page, [["train", "G6"], ["tower", "floor"], ["tower", "floor"], ["tower", "floor"]]);
+  await expect.poll(() => done(page)).toContain("fuerza");
+  expect(await engine(page, (e) => e.signpost.card()?.title ?? "")).not.toBe("");
+});

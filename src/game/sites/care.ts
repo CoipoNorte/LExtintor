@@ -8,7 +8,7 @@ import type { TokenId } from "../rules/tokens";
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
  * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
  */
-export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon" | "wildflower" | "planter" | "bloompot" | "slab";
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon" | "wildflower" | "planter" | "bloompot" | "slab" | "cactus";
 export interface CareSet {
   id: string; title: string; giver: string;
   /** Rótulo de su capítulo en la escena final. */
@@ -77,6 +77,15 @@ const PROPS: Record<CareProp, Build> = {
   },
   planter: (b, g, i) => pot(b, g, i),
   bloompot: (b, g, i) => { pot(b, g, i); for (const [x, z, k] of [[0, 0, 1.1], [0.13, 0.08, 0.8], [-0.13, 0.05, 0.75]] as const) { const sprig = new THREE.Group(); sprig.position.set(x, 0, z); g.add(sprig); flower(b, sprig, 0.4, i, k); } },
+  /** Cactus con brazos, flor y su anillo de piedras. */
+  cactus: (b, g, i) => {
+    const green = ["#5f9a6c", "#6fa85a", "#4f8f78"][i % 3], tall = 0.9 + (i % 3) * 0.18;
+    b.cylinder(g, 0, 0.07, 0, 0.5, 0.05, "#b08a5a", false);
+    for (let k = 0; k < 6; k++) b.sphere(g, Math.cos(k * 1.05) * 0.46, 0.1, Math.sin(k * 1.05) * 0.46, 0.1, k % 2 ? "#cbb89a" : "#a8977c", 0.7);
+    b.taper(g, 0, tall / 2 + 0.06, 0, 0.19, 0.16, tall, green, 10); b.sphere(g, 0, tall + 0.06, 0, 0.16, green);
+    for (const [s, y] of [[-1, 0.42], [1, 0.6]] as const) { b.cylinder(g, s * 0.24, y, 0, 0.075, 0.24, green).rotation.z = Math.PI / 2; b.sphere(g, s * 0.35, y, 0, 0.085, green); b.taper(g, s * 0.35, y + 0.15, 0, 0.085, 0.075, 0.3, green, 8); b.sphere(g, s * 0.35, y + 0.31, 0, 0.075, green); }
+    b.sphere(g, 0.03, tall + 0.24, 0, 0.09, PETALS[i % 4], 0.7); b.sphere(g, 0.03, tall + 0.29, 0, 0.04, "#fff3dc");
+  },
   /** Baldosas sueltas con una esquina levantada: abajo hay algo que brilla. */
   slab: (b, g) => {
     b.cylinder(g, 0, 0.06, 0, 0.62, 0.03, "#6b4f36", false);
