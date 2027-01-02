@@ -16,6 +16,11 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 # Por hacer
 
+## Tanda 7 (pedida 02-01-2027)
+
+- [ ] Actos 6 y 7 de la Aventura: Reserva, Represa, Playa y Basural.
+- [ ] Más humor, a lo largo del juego. En la 0.152.0: tres gags mudos («pase», «cielo», «bumeran»), ocurrencias bajo el nombre del lugar (`dialogue/quips.ts`) y la reunión inicial. Sigue en los textos de la tanda 7.
+
 ## Progreso, monedas y emblemas (pedido 30-12-2026)
 
 El juego se basa en progreso. Decidido por el usuario:
@@ -28,7 +33,7 @@ El juego se basa en progreso. Decidido por el usuario:
 
 - [x] 0.144.0: todo cuesta monedas; los emblemas son confianza, no se gastan y las partidas guardadas la conservan. Con 3 de confianza el vecino da el emblema que abre su tienda; con 12, el que enseña su oficio.
 - [ ] Emblemas ganados por historia, y vendedores sin emblema (Dedal, Pitón, Tuerca…): hoy venden desde el principio. Espera a `Historia`.
-- [ ] Apertura gradual de la Aventura (espera a `Historia`). Plan de 8 tandas: la 1, transiciones, salió en la 0.146.0 (cinco formas de telón, tarjetas de los actos 1 y 2, y lo que se retira se desvanece). La 2, llaves y misiones, salió en la 0.147.0: 16 misiones de los actos 1 y 2 con el contenido que ya había; lo de los actos 3 a 8 se abre junto al terminar el 2, hasta que lleguen sus tandas. La 3, mejoras y acompañantes, salió en la 0.148.0; los juegos que solo se abren con alguien al lado se reparten en sus actos. La 4, actos 1 y 2 completos, salió en la 0.149.0: 31 misiones, con escenas propias (humo en la esquina, flores y macetas de la 19, premios bajo el cemento, el Halo y el ataque al bosque); los guardados de antes siguen donde iban. La 5, actos 3 y 4, sale en la 0.150.0: 38 misiones más (69 en total). La Gasolinera y el Centro de datos se hacen en el orden que se quiera; el Restaurante se abre en el acto 4, y el resto de la ciudad, al terminarlo. Los juegos «con acompañante» se juegan con el vecino que los ofrece; no se exige llevarlo del brazo. La 6, acto 5, sale en la 0.151.0: 31 misiones más (100 en total), con animales que huyen, la sala de Juan Pudoo, hongos, carpas veterinarias y la ronda con Lola. Faltan la 7 (actos 6 y 7) y la 8, aún sin pedir.
+- [ ] Apertura gradual de la Aventura (espera a `Historia`). Plan de 8 tandas: la 1, transiciones, salió en la 0.146.0 (cinco formas de telón, tarjetas de los actos 1 y 2, y lo que se retira se desvanece). La 2, llaves y misiones, salió en la 0.147.0: 16 misiones de los actos 1 y 2 con el contenido que ya había; lo de los actos 3 a 8 se abre junto al terminar el 2, hasta que lleguen sus tandas. La 3, mejoras y acompañantes, salió en la 0.148.0; los juegos que solo se abren con alguien al lado se reparten en sus actos. La 4, actos 1 y 2 completos, salió en la 0.149.0: 31 misiones, con escenas propias (humo en la esquina, flores y macetas de la 19, premios bajo el cemento, el Halo y el ataque al bosque); los guardados de antes siguen donde iban. La 5, actos 3 y 4, sale en la 0.150.0: 38 misiones más (69 en total). La Gasolinera y el Centro de datos se hacen en el orden que se quiera; el Restaurante se abre en el acto 4, y el resto de la ciudad, al terminarlo. Los juegos «con acompañante» se juegan con el vecino que los ofrece; no se exige llevarlo del brazo. La 6, acto 5, sale en la 0.151.0: 31 misiones más (100 en total), con animales que huyen, la sala de Juan Pudoo, hongos, carpas veterinarias y la ronda con Lola. Sigue, ya pedida, la 7 (actos 6 y 7); falta pedir la 8.
 
 ## Música
 

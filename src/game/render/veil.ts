@@ -1,4 +1,5 @@
 import type { Act } from "../dialogue/acts";
+import { nextQuip } from "../dialogue/quips";
 import { ACT_ART } from "./actArt";
 
 /**
@@ -18,6 +19,7 @@ export const VEIL = { close: 320, /** Fotogramas ya dibujados antes de abrir. */
 export class Veil {
   private el = document.createElement("div");
   private title = document.createElement("p");
+  private quip = document.createElement("small");
   private timer = 0;
   private frame = 0;
   private until = 0;
@@ -27,7 +29,8 @@ export class Veil {
   constructor(parent: HTMLElement) {
     this.el.className = "scene-veil";
     this.el.dataset.kind = "curtain";
-    this.el.append(this.title);
+    this.quip.setAttribute("aria-hidden", "true");
+    this.el.append(this.title, this.quip);
     this.el.addEventListener("pointerdown", this.hurry);
     window.addEventListener("keydown", this.onKey, true);
     parent.append(this.el);
@@ -75,7 +78,9 @@ export class Veil {
   /** Mientras diga que sí, el telón no se abre. */
   hold: () => boolean = () => false;
   /** Manda el primer nombre, y la tarjeta de capítulo sobre cualquiera. */
-  private name(title: string | null) { if (title && !this.until && !this.title.textContent && this.el.dataset.kind !== "fade") this.title.textContent = title; }
+  private name(title: string | null) { if (title && !this.until && !this.title.textContent && this.el.dataset.kind !== "fade") this.title.textContent = title; this.joke(); }
+  /** Solo al llegar a un lugar: en una puerta no da tiempo a leerla. */
+  private joke() { this.quip.textContent = this.title.textContent && this.el.dataset.kind === "curtain" ? nextQuip() : ""; }
   private dress(title: string | null, kind: VeilKind, act: Act | null) {
     const { el } = this;
     // A la vista no cambia de forma: daría un salto.
@@ -87,10 +92,11 @@ export class Veil {
       el.style.transition = "";
     }
     this.title.textContent = title ?? "";
+    this.joke();
     el.querySelector(".act-card")?.remove();
     this.until = 0;
     if (!act) return;
-    this.title.textContent = "";
+    this.title.textContent = this.quip.textContent = "";
     const card = document.createElement("div");
     card.className = "act-card";
     card.innerHTML = ACT_ART[act.id];

@@ -4,6 +4,7 @@ import { cn } from "@/utils/cn";
 import { PauseIcon } from "../ui/Icons";
 import OptionIcon from "../ui/OptionIcon";
 import { usePeel } from "../ui/peel";
+import { pageDots } from "./pageDots";
 
 interface Props {
   dialogue: DialogueHud;
@@ -76,8 +77,8 @@ export default function DialogueBox({ dialogue, onAdvance, onChoose, onPause }: 
           {!many && answers}
           <div className="talk-foot">
             {dialogue.pages > 1 && (
-              <span className="talk-pages" aria-label={`Página ${dialogue.page} de ${dialogue.pages}`}>
-                {Array.from({ length: dialogue.pages }, (_, i) => <i key={i} className={cn(i < dialogue.page && "on")} />)}
+              <span className="talk-pages" role="img" aria-label={`Página ${dialogue.page} de ${dialogue.pages}`}>
+                {pageDots(dialogue.page, dialogue.pages).dots.map((dot, i) => <i key={i} className={`is-${dot}`} />)}
               </span>
             )}
             {written && !options && <span className="talk-next" aria-hidden="true" />}

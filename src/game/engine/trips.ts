@@ -216,19 +216,27 @@ export class Trips extends System {
   }
 
   // --------------------------------------------------------------- historia
-  /** Primera mañana: sentados en la sala de conferencias de la Estación 19. */
+  /** Primera mañana: la Estación 19 por fuera y, dentro, la sala de conferencias. */
   startBriefing() {
     if (this.g.scenarioId !== "centro") return;
     this.g.flight = null;
+    const enter = () => this.g.veil.cover("Compañía 19", () => { if (!this.g.disposed) this.openBriefing(); }, "iris");
+    if (!this.g.arrivals.outside(STATION, enter, true)) this.openBriefing();
+  }
+  private openBriefing() {
     this.changePlace("site", null, STATION);
     const seat = this.g.level.furniture.find((f) => f.kind === "cineseats");
     if (seat) this.g.seats.siteLounge("sit", seat);
     if (this.g.seats.lounge) this.g.seats.lounge.held = true;
     const captain = this.g.npcs.find((n) => n.name === CAPTAIN), spot = seat && this.g.nav?.nearestFree(seat.x - 0.4, seat.z - 1.5);
     if (captain && spot) Object.assign(captain, { x: spot.x, z: spot.z, vx: 0, vz: 0 });
-    reach("edificio");
-    this.tellStory(BRIEFING, captain ?? null);
-    this.g.camera3d.updateCamera(0, true);
+    const begin = () => {
+      this.g.flight = null;
+      reach("edificio");
+      this.tellStory(BRIEFING, captain ?? null);
+      this.g.camera3d.updateCamera(0, true);
+    };
+    if (seat) this.g.arrivals.hall(seat, begin); else begin();
   }
   /** De vuelta en la plaza tras el Edificio X: la capitana espera junto a la puerta. */
   startDebrief() {
@@ -414,6 +422,7 @@ export class Trips extends System {
   travel(place: Place, tent: FurnitureDef | null = null, sleep = false, wing: string | null = null) {
     if (this.g.veil.busy) return;
     if (place === "ancient" || this.g.place === "ancient") { this.changePlace(place, tent); return; }
+    if (place === "site" && wing && this.g.arrivals.outside(wing, () => this.travel(place, tent, sleep, wing))) return;
     const title = place === "site" ? wing ? siteOf(this.g.scenarioId, wing)?.name ?? "" : getScenario(this.g.scenarioId!)?.name ?? "" : tent?.kind === "lodge" ? lodgeName(tent.variant) : tent ? tentName(tent, this.g.level) : place === "cabin" ? "Casona" : "Campamento";
     this.g.controls.resetInput();
     this.g.veil.cover(title, () => { if (this.g.disposed || !this.g.scenarioId) return; this.changePlace(place, tent, wing); if (sleep) this.g.office?.turnIn(); }, "iris");

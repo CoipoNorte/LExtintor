@@ -33,7 +33,8 @@ export interface Beat { text: string; options: ReadonlyArray<{ id: string; label
 export const BRIEFING: Beat = {
   text: [
     "Buenos días. Tomen asiento. Ese asiento no, que cruje. …Ese también cruje. Da igual.",
-    "Te presento al equipo: llega refuerzo nuevo a la compañía, con casco prestado y ganas propias. Así empezamos todos.",
+    "Hoy todas las sillas miran a la pizarra. Ayer miraban a la pared y nadie lo notó hasta la tercera lámina.",
+    "Te presento al equipo: llega refuerzo nuevo a la compañía, con casco prestado y ganas propias. Así empezamos todos. Yo empecé apagando una tostadora. Ganó la tostadora.",
     "Somos una empresa de bomberos que recién parte. El ayuntamiento nos llamó porque los focos no paran, ni en la ciudad ni en los bosques.",
     "Todo empezó cuando llegó Nube Oscura. No sigue ninguna regulación: ni salidas, ni detectores, ni cortafuegos. Donde se instala, algo se calienta.",
     "Estas son tus zonas. Ciudad: el Centro, la Gasolinera, el Restaurante, el Centro de Datos, la Fundidora y el Laboratorio.",

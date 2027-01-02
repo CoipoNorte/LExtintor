@@ -67,6 +67,22 @@ export const GAGS: readonly Gag[] = [
     act: (t) => { const hit = smooth((t - 4.6) / 0.16); return [{ s: t < 3 ? line(t, 0.4, 3, -2, 1.6) : t < 7 ? 1.6 : line(t, 7, 9, 1.6, 4.8), face: t > 3 && t < 6.9 ? -1 : 1, walk: t > 0.4 && t < 3 || t > 7 ? 1 : 0, arms: t < 4.6 ? 0.5 : 0, flat: hit * (1 - smooth((t - 6) / 0.5)), sign: t > 3.6 && t < 4.4 ? "✓" : t > 4.8 && t < 6 ? "✶ ✶" : t > 6.4 && t < 7.2 ? "…" : undefined }]; },
     move: (t) => [{ s: t < 4.5 ? -2 : track(t, [4.5, -2], [4.62, 1.5]), y: t < 4.5 ? 0.1 : 0.7, hidden: t > 6 }, { s: -2.2, y: 0, roll: t > 4.5 ? smooth((t - 4.5) / 0.3) * 1.5 : 0 }],
     beats: [[4.62, "thud"]] },
+  // «Pase usted.» «No, usted.» Los dos al mismo lado, otra vez. Uno se tumba y asunto resuelto.
+  { id: "pase", span: 11, cast: [{ outfit: "vest", cloth: "#4f8fae" }, WORKER],
+    act: (t) => { const side = track(t, [2, 0], [2.4, 0.55], [3.1, 0.55], [3.5, -0.55], [4.2, -0.55], [4.6, 0.55], [5.3, 0.55], [5.6, 0]), down = smooth((t - 6.2) / 0.5) * (1 - smooth((t - 8.2) / 0.5)), hop = t > 7 && t < 8 ? Math.sin((t - 7) * Math.PI) * 0.7 : 0;
+      return [{ s: t < 2 ? line(t, 0, 2, -4, -0.6) : t < 7 ? -0.6 : t < 8 ? line(t, 7, 8, -0.6, 1.9) : line(t, 8, 10.8, 1.9, 5), side, y: hop, face: 1, walk: t < 2 || t > 2 && t < 5.6 || t > 8 ? 1 : 0, arms: hop ? 0.9 : 0, sign: t > 3.5 && t < 4.2 ? "!" : t > 5.6 && t < 6.6 ? "?" : undefined },
+        { s: t < 2 ? line(t, 0, 2, 4, 0.6) : t < 8.9 ? 0.6 : line(t, 8.9, 11, 0.6, -3), side, face: -1, walk: t < 5.6 || t > 8.9 ? 1 : 0, flat: down, sign: t > 4.2 && t < 5 ? "!" : t > 5.5 && t < 6.3 ? "…" : t > 8.2 && t < 9.2 ? "♪" : undefined }]; } },
+  // Uno mira el cielo. Otro se para a mirar qué mira. No hay nada. El primero se va.
+  { id: "cielo", span: 11.5, cast: [{}, { outfit: "apron", cloth: "#3f8f78", trim: "#fff6e4" }, { ...CLOUD }], scale: [0.95, 1.02, 0.9],
+    act: (t) => { const up = (from: number, to: number) => 0.16 * smooth((t - from) / 0.4) * (1 - smooth((t - to) / 0.4));
+      return [{ s: t < 7 ? 0 : line(t, 7, 10, 0, -4.8), face: t > 7 ? -1 : 1, walk: t > 7 ? 1 : 0, flat: up(0.6, 6.4), sign: t > 1 && t < 2 ? "!" : t > 6.5 && t < 7.4 ? "♪" : undefined },
+        { s: t < 2.6 ? line(t, 0, 2.6, -4.4, -0.9) : -0.9, side: 0.5, face: t > 9 ? 0 : 1, walk: t < 2.6 ? 1 : 0, flat: up(2.8, 8.8), sign: t > 2.9 && t < 3.8 ? "?" : t > 9.2 && t < 10.6 ? "…" : undefined },
+        { s: t < 4.6 ? line(t, 1.2, 4.6, 4.8, 0.95) : 0.95, side: 0.35, face: t > 9.3 ? 0 : -1, walk: t > 1.2 && t < 4.6 ? 1 : 0, flat: up(4.8, 9), sign: t > 4.9 && t < 5.8 ? "??" : t > 9.5 && t < 10.8 ? "…" : undefined }]; } },
+  // Lanza la caja de pizza, orgulloso. La caja vuelve.
+  { id: "bumeran", span: 9, cast: [{ outfit: "apron", cloth: "#d64a3a", trim: "#fff6e4", head: "cap", headColor: "#d64a3a" }], props: ["pizza"],
+    act: (t) => { const s = t < 2 ? line(t, 0, 2, -4, -1.4) : t < 7 ? -1.4 : line(t, 7, 9, -1.4, 2); return [{ s, face: t > 4.2 && t < 5 ? 0 : 1, walk: t < 2 || t > 7 ? 1 : 0, arms: t > 2.3 && t < 3 ? 1 : t > 4.2 && t < 5 ? 0.9 : 0.3, flat: smooth((t - 5.05) / 0.16) * (1 - smooth((t - 6.2) / 0.5)), sign: t > 4.1 && t < 4.95 ? "♪" : t > 5.1 && t < 6.3 ? "✶ ✶" : undefined }]; },
+    move: (t) => { const out = t > 2.8 && t < 5.05; return [{ s: t < 2 ? line(t, 0, 2, -3.65, -1.05) : t < 2.8 ? -1.05 : out ? -1.05 + Math.sin((t - 2.8) / 2.25 * Math.PI) * 5.8 : t < 7 ? -1.9 : line(t, 7, 9, -1.4, 2), side: out ? Math.sin((t - 2.8) / 2.25 * Math.PI * 2) * 0.7 : 0, y: t < 2.8 ? 0.7 : out ? 0.95 : t < 7 ? 0.08 : 1.24, turn: out ? (t - 2.8) * 14 : 0 }]; },
+    beats: [[2.8, "spread"], [5.05, "thud"]] },
 ];
 
 const PROPS: Record<PropName, (b: Builder, g: THREE.Object3D) => void> = {

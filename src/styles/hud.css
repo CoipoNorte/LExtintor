@@ -86,7 +86,7 @@
 @keyframes floatPop { 0% { opacity: 0; margin-top: 14px; scale: 0.7; } 16% { opacity: 1; margin-top: 0; scale: 1.08; } 28% { scale: 1; } 72% { opacity: 1; } 100% { opacity: 0; margin-top: -44px; } }
 /* Telón entre el sendero y los minijuegos: tapa escena y botones a la vez. */
 /* Por encima de ventanas y cinemáticas: lo que se va y lo que llega queda detrás. */
-.scene-veil { position: absolute; inset: 0; z-index: 130; display: grid; place-items: center; background: #3f5a3c; color: #fff9ec; visibility: hidden; transition: clip-path 300ms cubic-bezier(0.5, 0, 0.3, 1), opacity 300ms ease, visibility 0s 300ms; }
+.scene-veil { position: absolute; inset: 0; z-index: 130; display: grid; place-items: center; align-content: center; gap: 8px; background: #3f5a3c; color: #fff9ec; visibility: hidden; transition: clip-path 300ms cubic-bezier(0.5, 0, 0.3, 1), opacity 300ms ease, visibility 0s 300ms; }
 .scene-veil.on { visibility: visible; transition: clip-path 300ms cubic-bezier(0.5, 0, 0.3, 1), opacity 300ms ease; }
 .scene-veil[data-kind="curtain"] { clip-path: inset(0 0 100% 0); }
 .scene-veil[data-kind="curtain"].on { clip-path: inset(0); }
@@ -108,6 +108,8 @@
 .leaving *, .leaving::before, .leaving::after { animation: none !important; }
 @keyframes leaving { from { opacity: 1; } to { opacity: 0; } }
 .scene-veil p { padding: 0 24px; font-family: var(--font-display); font-size: clamp(26px, 6vw, 44px); font-weight: 800; text-align: center; text-wrap: balance; }
+.scene-veil small { padding: 0 24px; font-size: 16px; font-weight: 600; text-align: center; text-wrap: balance; opacity: 0.85; }
+.scene-veil small:empty { display: none; }
 .act-low, .act-stats, .act-arrows, .act-top { animation: actIn 260ms ease-out both; }
 .hud-column, .hud-corner { animation: actIn 260ms ease-out; }
 @keyframes actIn { from { opacity: 0; } }

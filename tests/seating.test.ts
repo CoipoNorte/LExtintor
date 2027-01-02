@@ -32,6 +32,25 @@ describe("un asiento, una persona", () => {
     expect(freeSeats(all, [seated(all[0].x, all[0].z)])).toHaveLength(all.length - 1);
     expect(freeSeats(all, all.map((s) => seated(s.x, s.z)))).toEqual([]);
   });
+  it("las butacas miran a la pizarra o a la pantalla que tienen cerca, y no le dan la espalda", () => {
+    const g = model(piece("cineseats", 2.9, 0.8));
+    for (const p of findPerches(g, "cineseats", 2.9, 0.8)) expect(Math.cos(perchAt(p, piece("cineseats", 2.9, 0.8)).facing)).toBeGreaterThan(0.9);
+    const back = new THREE.Box3().setFromObject(g).max.y, tall: number[] = [];
+    g.traverse((o) => { if (o instanceof THREE.Mesh) { const box = new THREE.Box3().setFromObject(o); if (box.max.y > back - 0.02) tall.push((box.min.z + box.max.z) / 2); } });
+    expect(Math.max(...tall)).toBeLessThan(0);
+    const bad: string[] = []; let seen = 0;
+    for (const id of ["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"] as const) for (const wing of Object.keys(siteOf(id)?.wings ?? {})) {
+      const { furniture } = generateScenarioLevel(id, wing);
+      for (const f of furniture.filter((o) => o.kind === "cineseats")) {
+        const [screen] = furniture.filter((o) => (o.kind === "bigscreen" || o.kind === "blackboard") && apart(o, f) < 7).sort((a, c) => apart(a, f) - apart(c, f));
+        if (!screen) continue;
+        seen++;
+        if (((screen.x - f.x) * Math.sin(f.rot) + (screen.z - f.z) * Math.cos(f.rot)) / apart(screen, f) < 0.5) bad.push(`${wing} ${f.x},${f.z}`);
+      }
+    }
+    expect(seen).toBeGreaterThan(8);
+    expect(bad).toEqual([]);
+  });
   it("la gente sentada de los interiores ocupa un asiento de verdad y deja otro libre", () => {
     const seen = new Set<string>(), bad: string[] = [];
     for (const id of ["gasolinera", "cocina", "servidores", "fundidora", "centro", "laboratorio", "playa", "represa", "reserva"] as const) for (const wing of Object.keys(siteOf(id)?.wings ?? {})) {

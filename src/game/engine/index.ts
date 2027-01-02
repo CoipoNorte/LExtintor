@@ -136,6 +136,7 @@ import { Treats } from "./treats";
 import { HeroMotion } from "./heroMotion";
 import { InputControls } from "./inputControls";
 import { Trips } from "./trips";
+import { Arrivals } from "./arrivals";
 import { Tunes } from "./tunes";
 import { WildAir } from "./wildAir";
 import { CampKeeper } from "./campKeeper";
@@ -678,6 +679,7 @@ export class GameEngine {
   readonly roads = new Roads(this);
   readonly people = new Townsfolk(this);
   readonly trips = new Trips(this);
+  readonly arrivals = new Arrivals(this);
   readonly touch = new TouchWalk(this);
 
   gateMark(level: LevelDef) { return level.furniture.filter((f) => f.kind === "metro" || f.kind === "busstop").map(({ kind, x, z }) => ({ name: kind === "metro" ? "Metro" : "Parada de bus", x, z })); }
@@ -801,7 +803,7 @@ export class GameEngine {
 
   /** Termina la presentación: destello blanco y a jugar. */
   skipFlight() {
-    if (!this.flight) return;
+    if (!this.flight || this.arrivals.finish(this.flight.kind)) return;
     const scene = this.cast;
     if (this.flight.kind === "home") { this.homes.house?.finish(); this.callbacks.onToast("¡La cabaña es tuya! Entra: hay sitio de sobra.", "good"); }
     const { kind } = this.flight;

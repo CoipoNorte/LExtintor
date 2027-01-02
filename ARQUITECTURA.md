@@ -109,6 +109,7 @@ export class Course extends System {
 | `motion` | `heroMotion.ts` | El cuerpo de quien juega: andar, saltar, trepar y animarse. |
 | `controls` | `inputControls.ts` | Teclado, mando y pantalla convertidos en intención. |
 | `trips` | `trips.ts` | Ir de un sitio a otro: Metro, bus, edificios, visitas y simulacros. |
+| `arrivals` | `arrivals.ts` | Presentar una estación: de la calle a la puerta, y de ahí a la sala. |
 | `duels` | `duels.ts` | Desafíos contra Nickolai. |
 | `light` | `skyAndLight.ts` | Cielo, hora, clima y luces. |
 | `saves` | `runSaves.ts` | Guardar y recuperar la partida. |
