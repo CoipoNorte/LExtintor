@@ -564,6 +564,7 @@ export default function App() {
               onToggleFullscreen={() => void toggleFullscreen()}
               debugMode={debugMode}
               onOpenDebug={openDebug}
+              onRadio={() => void engineRef.current?.stage.roots.call()}
               onDialogueAdvance={() => engineRef.current?.talk.advanceDialogue()}
               onDialogueChoose={(id) => engineRef.current?.chats.chooseDialogue(id)}
               activity={activityControls}

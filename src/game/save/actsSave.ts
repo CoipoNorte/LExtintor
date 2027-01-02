@@ -3,7 +3,7 @@ import { zoneSeen } from "./storage";
 /** Lo guardado de la historia: tarjetas vistas, misiones hechas y llaves dadas o quitadas a mano. */
 export interface ActsSave { /** Qué misiones había al guardar. */ edicion: number; vistos: string[]; hechas: string[]; /** Lo que va de cada misión: veces, o cosas distintas. */ cuenta: Record<string, number | string[]>; /** Además de las que dan las misiones; `todo` abre todas. */ llaves: string[]; quitadas: string[]; /** Zonas que siguen abiertas al repetir la historia. */ abiertas: string[] }
 const KEY = "patitas-actos:v1", STORY = "patitas-historia:v1", STEPS = "patitas-primeros-pasos:v1";
-const EDITION = 4;
+const EDITION = 5;
 const blank = (): ActsSave => ({ edicion: EDITION, vistos: [], hechas: [], cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
 const words = (list: unknown): string[] => Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -32,6 +32,7 @@ const AFTER: ReadonlyArray<readonly [edition: number, ids: readonly string[]]> =
   // El acto 5 va antes de «horizonte». Quien ya la hizo sigue por él, con todo lo que tenía abierto.
   [4, ["aviso", "fundidora", "fun-hola", "fun-turno", "fun-equipo", "fun-d", "fun-ola", "fun-seco", "fun-huyen", "laboratorio", "lab-hola", "lab-abc", "lab-ola", "lab-huyen", "pared", "piezas", "cobre", "remendar", "ayuda",
     "fun-hongos", "fun-animo", "fun-fotos", "lab-hongos", "lab-animo", "lab-fotos", "oficina", "fun-curar", "lab-curar", "parte", "ronda", "general9"]],
+  [5, ["res-hola", "res-calma", "res-fotos", "res-fuego", "res-plantar", "res-adios", "represa", "rep-hola", "rep-campo", "rep-plantas", "rep-hongos", "rep-fotos", "rep-doble", "cascos", "aprendices", "letras7", "juntos", "abc", "letras3", "general15", "radio", "pedir", "costa"]],
 ];
 export const LATER = AFTER.flatMap(([, ids]) => ids);
 /** Lo que una edición daba antes de tiempo: desde qué misión, hasta qué edición y qué llaves. Nada abierto se cierra. */
@@ -40,6 +41,8 @@ const KEPT: ReadonlyArray<readonly [from: string, before: number, keys: readonly
   ["metro", 2, ["halo"]], ["emblema", 3, ["calma"]],
   ["mundo", 3, ["tiendas", "casas", "picnic", "hallazgos", "desafios", "pruebas", "bus", ...["fundidora", "cocina", "servidores", "gasolinera", "laboratorio", "playa", "represa", "basural", "reserva"].map((z) => `zona:${z}`)]],
   ["horizonte", 4, ["hallazgos", "bus", ...["fundidora", "laboratorio", "playa", "represa", "basural", "reserva"].map((z) => `zona:${z}`)]],
+  // Desde la quinta, cada costa y cada cerro se abre en su acto.
+  ["horizonte", 5, ["playa", "represa", "basural"].map((z) => `zona:${z}`)],
 ];
 /** Un guardado de otra edición: lo ya pasado queda hecho y ninguna puerta abierta se cierra. */
 function renew(save: ActsSave): ActsSave {
@@ -47,6 +50,8 @@ function renew(save: ActsSave): ActsSave {
   const was = [...FIRST], { hechas } = save, master = save.llaves.includes("todo");
   for (const [edition, ids, before] of ADDED) if (edition <= save.edicion) was.splice(was.indexOf(before), 0, ...ids);
   for (const [edition, ids] of AFTER) if (edition <= save.edicion) was.push(...ids);
+  // Desde la cuarta, «horizonte» cierra el acto 5.
+  if (save.edicion >= 4) was.push(...was.splice(was.indexOf("horizonte"), 1));
   const left = was.findIndex((id) => !hechas.includes(id)), at = left < 0 ? was.length : left, past = (id: string) => was.includes(id) && was.indexOf(id) <= at;
   const added = ADDED.filter(([edition, , before]) => edition > save.edicion && (hechas.includes(before) || past(before))).flatMap(([, ids]) => ids);
   const keys = master ? [] : KEPT.filter(([from, before]) => before > save.edicion && past(from)).flatMap(([, , list]) => list);

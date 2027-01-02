@@ -2,7 +2,7 @@ import type { PadButton } from "../input/pad";
 import { audio } from "../audio/audio";
 import { bindings } from "../input/controls";
 import { emptyPad, readPad, readPair, type PadState } from "../input/pad";
-import { SWAP_KEY, clamp } from "./constants";
+import { RADIO_KEY, SWAP_KEY, clamp } from "./constants";
 import { System } from "./system";
 
 /** Para quien juega con las flechas: la acción segunda, a mano derecha. */
@@ -63,6 +63,7 @@ export class InputControls extends System {
     this.g.pressedKeys.add(key);
     if (key === bindings.spray) this.g.sprayHeld = true;
     if (key === bindings.switchExtinguisher && !event.repeat) this.g.holster.pressSwap();
+    if (key === RADIO_KEY && !event.repeat && !Object.values(bindings).includes(key)) this.g.stage.roots.call();
     if (key === SWAP_KEY && !event.repeat && !Object.values(bindings).includes(key)) this.g.prompts.swapPrompt();
     // Unificado: si estamos cerca de un extintor, interact (E) cambia de extintor;
     // si no, hace la acción normal (calmar, limpiar escombros, subir escaleras).

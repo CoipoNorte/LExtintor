@@ -168,6 +168,14 @@ body:has(.triumph) .lesson-card { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .triumph { animation: none; } }
 
 /* --- avisos de la esquina: aparecen y se van en su sitio, sin moverse --- */
+/* Walkie-talkie: listo llama la atención; de vuelta o descansando, solo informa. */
+.hud-radio { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; width: fit-content; padding: 5px 13px 5px 11px; border-radius: 18px; background: #2f7d5b; color: #fff9ec; font-size: 14px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 0 rgba(58, 44, 33, 0.35); }
+.hud-radio::after { content: ""; position: absolute; inset: -5px; }
+.hud-radio:focus-visible { outline: 3px solid #f5d25a; outline-offset: 2px; }
+.hud-radio:disabled { cursor: default; }
+.hud-radio.is-here { background: #f5d25a; color: var(--color-ink); }
+.hud-radio.is-rest { background: rgb(255 249 236 / 0.9); color: #6b5a4a; }
+.hud-radio kbd { padding: 2px 6px; border-radius: 6px; background: rgb(255 249 236 / 0.24); font: inherit; font-size: 12px; }
 .hud-line .toast-in { animation: note-in 200ms ease-out both; }
 .fading { animation: note-ink 200ms ease-in both, note-out 280ms 200ms ease-in both; }
 @keyframes note-in { from { opacity: 0; } }

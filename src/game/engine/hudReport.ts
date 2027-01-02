@@ -218,6 +218,7 @@ export class HudReport extends System {
             extinguisher: this.g.extinguisherType,
             fireType: scenarioDef.fireType,
             maxFires: this.g.upgrades.skills.limit,
+            radio: this.g.stage.roots.radio,
             wave: this.g.scenarioWave,
             waveActive: this.g.scenarioWaveActive,
             remaining: this.g.scenarioRemaining,

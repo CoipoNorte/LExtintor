@@ -128,6 +128,8 @@ export interface ScenarioHud {
   extinguisher: ExtinguisherType;
   fireType: FireType;
   maxFires: number;
+  /** El walkie-talkie, mientras sirve de algo. */
+  radio: { state: "ready" | "here" | "rest"; left: number } | null;
   /** Oleadas superadas. */
   wave: number;
   /** Hay una oleada en curso. */

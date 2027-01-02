@@ -1,7 +1,7 @@
 import { waveSizes, zoneEase } from "../rules/zoneLevel";
 import * as THREE from "three";
 import type { ScenarioDef } from "../world/scenarios";
-import { CAMPER_CAST, HELPER_LOOKS } from "../actors/rabbitCast";
+import { CAMPER_CAST, HELPER_LOOKS, type RabbitLook } from "../actors/rabbitCast";
 import { LEAVE_TIME } from "../actors/gestures";
 import { SCENARIO_CALM_BONUS_TIME } from "../rules/balance";
 import { animateRabbit, createRabbit } from "../actors/npc";
@@ -158,11 +158,11 @@ export class Waves extends System {
     return group;
   }
 
-  spawnScenarioHelper(fire: ActiveFire) {
+  spawnScenarioHelper(fire: ActiveFire, look?: RabbitLook) {
     const angle = Math.atan2(-fire.spawn.z, -fire.spawn.x) + (Math.random() - 0.5) * 0.8;
     const hx = clamp(fire.spawn.x + Math.cos(angle) * 1.9, -this.g.level.width / 2 + 1.4, this.g.level.width / 2 - 1.4);
     const hz = clamp(fire.spawn.z + Math.sin(angle) * 1.9, northEdge(this.g.level) + 1.4, southEdge(this.g.level) - 1.4);
-    const rig = createRabbit(this.g.mobile, { costume: "overol", look: HELPER_LOOKS[this.g.scenarioHelpers.length % HELPER_LOOKS.length] });
+    const rig = createRabbit(this.g.mobile, { costume: "overol", look: look ?? HELPER_LOOKS[this.g.scenarioHelpers.length % HELPER_LOOKS.length] });
     rig.root.position.set(hx, -1.1, hz);
     this.g.actorsGroup.add(rig.root);
     const hole = this.makeScenarioHole(hx, hz);
@@ -349,7 +349,7 @@ export class Waves extends System {
     this.g.cares.updateSpill(dt);
     this.g.cares.updateDelivery(dt);
     if (this.g.scenarioId === "reserva") this.g.reserve.updateReserve(dt);
-    if (this.g.reserve.blaze) return;
+    if (this.g.reserve.blaze) { this.updateScenarioHelpers(dt); return; }
     this.g.shows.updateGag(dt);
     this.g.shows.updateTale(dt);
     this.g.shows.updateMoment(dt);
@@ -404,6 +404,7 @@ export class Waves extends System {
       this.g.scenarioWave = clearedWave;
       this.g.scenarioWaveActive = false;
       this.g.course.note({ kind: "wave", id: this.g.scenarioId ?? undefined });
+      this.g.stage.roots.cleared();
       const reward = 80 + 40 * clearedWave;
       this.g.scenarioPoints += reward;
       this.g.score += reward;

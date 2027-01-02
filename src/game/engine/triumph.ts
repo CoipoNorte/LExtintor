@@ -1,3 +1,4 @@
+import { BUS_LINES } from "../sites/wayfinding";
 import type { ScenarioId } from "../world/scenarios";
 import { ZONE_LABEL } from "../rules/agenda";
 import { isOpen, needs, openZones } from "../rules/journey";
@@ -41,7 +42,7 @@ export class Triumph extends System {
     const fresh = openZones().filter((id) => !this.known!.has(id));
     if (!fresh.length) return;
     fresh.forEach((id) => this.known!.add(id));
-    this.win({ title: fresh.length > 1 ? "¡Se abren lugares nuevos!" : "¡Se abre un lugar nuevo!", say: fresh.includes("reserva") ? "El bus azul ya sube a la Reserva. Se lo ganó quien ayudó en todas partes." : `${fresh.length > 4 ? "El Metro y los buses ya paran" : "El Metro ya para"} ahí. Falta que llegues y te presentes.`, places: fresh.map((id) => ZONE_LABEL[id]) });
+    this.win({ title: fresh.length > 1 ? "¡Se abren lugares nuevos!" : "¡Se abre un lugar nuevo!", say: `${fresh.length > 4 ? "El Metro y los buses ya paran" : fresh.every((id) => BUS_LINES.azul.stops.includes(id)) ? "El bus azul ya para" : fresh.includes("laboratorio") ? "El bus rojo ya para" : "El Metro ya para"} ahí. Falta que llegues y te presentes.`, places: fresh.map((id) => ZONE_LABEL[id]) });
   }
   /** ¿Se puede viajar? Si no, se dice qué falta. */
   allow(station: string): boolean {

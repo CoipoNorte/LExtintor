@@ -498,3 +498,91 @@ test("acto 5, cierre: el parte a la capitana y la ronda con Lola", async ({ page
   await expect.poll(() => done(page)).toContain("general9");
   await expect.poll(() => engine(page, (e) => e.signpost.card()?.title ?? "")).toBe("Más allá del barrio");
 });
+
+const ACT_5 = [...ACT_5A, ...ACT_5B, "parte", "ronda", "general9", "horizonte"];
+const RES = ["res-hola", "res-calma", "res-fotos", "res-fuego", "res-plantar", "res-adios"], REP = ["represa", "rep-hola", "rep-campo", "rep-plantas", "rep-hongos", "rep-fotos", "rep-doble"];
+const CITY = ["centro", "forest", "servidores", "gasolinera", "cocina", "fundidora", "laboratorio"];
+const OLD = [...BEFORE_3, ...ACT_3, ...ACT_4, ...ACT_5];
+const says = async (page: Page, who: string, text: string) => { await meet(page, who); await expect(page.locator(".talk-layer")).toContainText(text); await hush(page); };
+/** Deja la oleada en su último foco y lo apaga. */
+const sweep = (page: Page) => page.evaluate(() => { const g = (window as Loose).__engine; g.scenarioRemaining = 0; for (const f of g.fires) f.dying = 0.5; g.dyingFires.push(...g.fires); g.fires = []; });
+
+test("acto 6: la Reserva, sin sacar nada, y el fuego que solo se contiene", async ({ page }) => {
+  test.slow();
+  await startAt(page, OLD, [...CITY, "reserva"], /^Reserva/, "reserva");
+  await expect(card(page)).toContainText("Aquí no se saca nada");
+  await says(page, "Pehuén", "Bolsillos");
+  await expect(card(page)).toContainText("Respirar");
+  // Tres claros, quieto de verdad.
+  await expect.poll(() => engine(page, (e) => e.stage.roots.rings)).toBe(true);
+  for (const [x, z] of [[3, 6], [-25.5, 27], [15, 30]]) { const before = await engine(page, (e) => e.course.lessonHud()?.got); await page.evaluate(([a, b]) => { Object.assign((window as Loose).__engine.player, { x: a, z: b, vx: 0, vz: 0 }); }, [x, z]); await expect.poll(() => engine(page, (e) => e.course.lessonHud()?.got), { timeout: 40_000 }).not.toBe(before); }
+  await expect(card(page)).toContainText("Solo se mira");
+  await note(page, [["wildshot", "Pudú"], ["wildshot", "Huemul"], ["wildshot", "Puma"]]);
+  await expect(card(page)).toContainText("Humo entre los mil años");
+  await meet(page, "Humedal"); await expect(page.locator(".talk-layer")).toContainText("neblina"); await answer(page, "story:wildfire");
+  await expect.poll(() => engine(page, (e) => e.stage.raid?.kind)).toBe("wildfire");
+  await expect.poll(() => engine(page, (e) => e.fires.length), { timeout: 40_000 }).toBeGreaterThan(1);
+  await engine(page, (e) => { e.stage.raid.time = 54.5; });
+  await expect(page.locator(".talk-layer")).toContainText("Se contuvo", { timeout: 60_000 }); await hush(page);
+  await expect(card(page)).toContainText("Lo que se llevó el fuego");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("res-plantar").length)).toBe(4);
+  await dig(page, "res-plantar", 4);
+  await expect(card(page)).toContainText("Revisión de bolsillos");
+  await says(page, "Pehuén", "Migas");
+  await expect.poll(() => done(page)).toContain("res-adios");
+});
+
+test("acto 6: la Represa, el valle que quedó debajo", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...OLD, ...RES, "represa"], [...CITY, "reserva", "represa"], /^Represa/, "represa");
+  await expect(card(page)).toContainText("El espejo oscuro");
+  await says(page, "Don Canelo", "Tiene mi edad"); await says(page, "Nevada", "Cuarenta centímetros");
+  for (const [id, title] of [["rep-campo", "La ciudad bajo el agua"], ["rep-plantas", "Orillas con raíces"], ["rep-hongos", "Los que aguantan"]] as const) { await expect(card(page)).toContainText(title); await expect.poll(() => page.evaluate((q) => (window as Loose).__engine.cares.care.openOf(q).length, id)).toBe(4); await dig(page, id, 4); }
+  await expect(card(page)).toContainText("Vecinos de altura");
+  await note(page, [["wildshot", "Guanaco"], ["wildshot", "Vizcacha"], ["wildshot", "Garza cuca"]]);
+  await expect(card(page)).toContainText("Encargo doble");
+  await expect.poll(() => engine(page, (e) => e.course.lessonHud()?.lead)).toBe(true);
+  await note(page, [["mission", "represa"], ["mission", "represa"]]);
+  await expect.poll(() => done(page)).toContain("rep-doble");
+});
+
+test("acto 6: aprendices de a uno, el equipo completo y el walkie-talkie", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...OLD, ...RES, ...REP], [...CITY, "reserva", "represa"], /^Centro(?! de)/, "centro");
+  await expect(card(page)).toContainText("Tres cascos nuevos");
+  await enter(page, "bomberos19"); await says(page, "Capitana Raulí", "Tres cascos"); await enter(page, null);
+  await expect(card(page)).toContainText("De a uno por vez");
+  const wave = () => page.evaluate(() => { const e = (window as Loose).__engine; e.waveOut = e.level.spawns.some((s: Loose) => s.out); e.waves.beginScenarioWave({ ...e.siteDef, startTime: 200 }, 10); });
+  for (const [i, who] of ["Yesca", "Mecha", "Ohmio"].entries()) {
+    await expect.poll(() => page.evaluate((n) => (window as Loose).__engine.npcs.some((o: Loose) => o.name === n), who)).toBe(true);
+    await meet(page, who); await answer(page, `story:crew-${who}`);
+    await expect.poll(() => engine(page, (e) => e.stage.roots.mate)).toBe(who);
+    await wave();
+    // Sale de verdad, con su extintor, a un foco.
+    if (!i) await expect.poll(() => engine(page, (e) => e.scenarioHelpers.length), { timeout: 40_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => { await sweep(page); return engine(page, (e) => e.scenarioWaveActive); }).toBe(false);
+    await hush(page);
+  }
+  await expect.poll(() => done(page)).toContain("aprendices");
+  // Los niveles altos no se dan por el primero.
+  await engine(page, (e) => { for (let n = 0; n < 4; n++) e.upgrades.skills.raise("A"); });
+  await expect(card(page)).toContainText("Enseñar obliga a aprender");
+  await page.waitForTimeout(1500); expect(await done(page)).not.toContain("letras7");
+  await engine(page, (e) => { const s = e.upgrades.skills; for (let n = 0; n < 7; n++) s.raise("A"); for (let n = 0; n < 5; n++) { s.raise("B"); s.raise("BC"); } });
+  await expect.poll(() => done(page)).toContain("letras7");
+  await enter(page, "bomberos33"); await says(page, "Capitán Arrayán", "¿Prestarla?"); await enter(page, null);
+  await ride(page, "laboratorio"); await expect(card(page)).toContainText("Tres letras, tres personas");
+  await wave(); await expect.poll(() => engine(page, (e) => e.scenarioHelpers.length), { timeout: 40_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => { await sweep(page); return engine(page, (e) => e.scenarioWaveActive); }).toBe(false); await hush(page);
+  await expect.poll(() => done(page)).toContain("abc");
+  await engine(page, (e) => { const s = e.upgrades.skills; for (let n = 0; n < 3; n++) { s.raise("K"); s.raise("D"); } for (let n = 0; n < 15; n++) s.train("control"); });
+  await expect.poll(() => done(page)).toContain("general15");
+  await expect(page.locator(".hud-radio")).toHaveCount(0);
+  await ride(page, "centro"); await enter(page, "bomberos19"); await says(page, "Capitana Raulí", "mordisco"); await enter(page, null);
+  await wave(); const call = page.getByRole("button", { name: "Llamar a tu equipo" }); await expect(call).toBeVisible();
+  await call.click(); await expect(page.locator(".hud-radio")).toContainText("Equipo aquí");
+  await expect.poll(() => done(page)).toContain("pedir");
+  await expect.poll(() => engine(page, (e) => e.scenarioHelpers.length), { timeout: 40_000 }).toBeGreaterThan(0);
+  await engine(page, (e) => { e.stage.roots.stay = 0.1; }); await expect(page.locator(".hud-radio")).toContainText("Descansan");
+  await ride(page, "basural"); await expect.poll(() => done(page)).toContain("costa");
+});

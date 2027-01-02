@@ -95,7 +95,7 @@ export const ACT5: readonly Quest[] = [
     done: "Están bien. Necesitan que alguien los mire de vez en cuando." },
   { act: 5, chapter: "libre", id: "general9", title: "Oficio con canas", brief: "Suma nueve niveles generales.", how: () => "Con un bombero de cualquier barrio, suma 9 niveles entre Control de focos y Resistencia al calor.", event: "train", want: ["G9"], goal: 1, go: "trainer", opens: ["avistar"],
     done: "Nueve niveles. El casco ya no baila." },
-  { act: 5, chapter: "libre", id: "horizonte", title: "Más allá del barrio", brief: "Toma el bus hacia la costa o el cerro.", how: () => "", event: "arrive", want: ["playa", "represa", "basural"], goal: 1, go: null, ride: true,
-    opens: ["hallazgos", "zona:playa", "zona:represa", "zona:basural", "zona:reserva"],
-    done: "Desde aquí, el camino lo eliges tú." },
+  { act: 5, chapter: "libre", id: "horizonte", title: "Más allá del barrio", brief: "Toma el bus azul a la Reserva.", how: () => "", event: "arrive", want: ["reserva", "playa", "represa", "basural"], goal: 1, go: null, ride: true,
+    opens: ["hallazgos", "zona:reserva"],
+    done: "Se acabaron las casas. Empezaron los árboles." },
 ];

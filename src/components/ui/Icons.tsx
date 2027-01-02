@@ -266,6 +266,14 @@ export function LocateIcon(props: IconProps) {
   );
 }
 
+export function RadioIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M8 7V2M6 7h11a1.500 1.500 0 0 1 1.500 1.500v12A1.500 1.500 0 0 1 17 22H7a1.500 1.500 0 0 1-1.500-1.500v-12A1.500 1.500 0 0 1 7 7" />
+      <path d="M9 11h6M9 14h6" /><circle cx="12" cy="18" r="1.300" />
+    </svg>
+  );
+}
 export function CameraIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

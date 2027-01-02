@@ -11,7 +11,7 @@ import ActivityLayer, { Caption, type ActivityControls } from "./ActivityLayer";
 import DialogueBox from "./DialogueBox";
 import Minimap from "../map/Minimap";
 import { HAUL_NAMES } from "@/game/dialogue/landLines";
-import { BackpackIcon, BugIcon, ClockIcon, HaulIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, StairsIcon, MapIcon } from "../ui/Icons";
+import { BackpackIcon, BugIcon, ClockIcon, HaulIcon, ExitFullscreenIcon, FlameIcon, FoxIcon, FullscreenIcon, GoalIcon, PauseIcon, RabbitIcon, RadioIcon, StairsIcon, MapIcon } from "../ui/Icons";
 
 export interface ToastItem {
   id: number;
@@ -36,6 +36,8 @@ interface GameHudProps {
   debugMode: boolean;
   onOpenDebug: () => void;
   onDialogueAdvance: () => void;
+  /** Llamar al equipo por el walkie-talkie. */
+  onRadio: () => void;
   onDialogueChoose: (id: string) => void;
   activity: ActivityControls;
   /** La misión de la historia. */
@@ -230,9 +232,19 @@ const pinned = ({ x, y }: { x: number; y: number }) => ({
   transform: `translate(${(-x * 100).toFixed(1)}%, ${(-y * 100).toFixed(1)}%)`,
 });
 
+/** El walkie-talkie: se toca para llamar y cuenta lo que queda. */
+function RadioButton({ radio: { state, left }, keys, onCall }: { radio: NonNullable<NonNullable<HudState["scenario"]>["radio"]>; keys: boolean; onCall: () => void }) {
+  const clock = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `${left} s`;
+  return (
+    <button type="button" data-hud className={cn("hud-radio", `is-${state}`)} disabled={state !== "ready"} onClick={onCall} aria-label={state === "ready" ? "Llamar a tu equipo" : state === "here" ? `Tu equipo está aquí: ${clock}` : `Tu equipo descansa: ${clock}`}>
+      <RadioIcon className="h-4 w-4" /><b>{state === "ready" ? "Llamar al equipo" : state === "here" ? "Equipo aquí" : "Descansan"}</b>{state === "ready" ? keys && <kbd>T</kbd> : <span>{clock}</span>}
+    </button>
+  );
+}
+
 export default function GameHud({
   hud, level, isTouch, toasts, layout, heroColor, prefs, onPause, onOpenMap, onOpenBag, fullscreenSupported, isFullscreen, onToggleFullscreen,
-  debugMode, onOpenDebug, onDialogueAdvance, onDialogueChoose, activity, lesson,
+  debugMode, onOpenDebug, onRadio, onDialogueAdvance, onDialogueChoose, activity, lesson,
 }: GameHudProps) {
   const goalText = objective(hud);
   const goalInfo = goalOf(hud);
@@ -316,6 +328,7 @@ export default function GameHud({
           {toast ? <Note key={toast.id} className={cn("toast-in", `is-${toast.kind}`)} sound={0.5}>{sentence(toast.message)}</Note> : hud.lesson || hud.mission ? null : goal && goalInfo ? <GoalCard key="goal" goal={goalInfo} />
             : goalText ? <button type="button" className="hud-goal" onClick={reopenGoal} aria-label="Ver qué hay que hacer"><span className="goal-flag"><GoalIcon className="h-4 w-4" /></span>{goalInfo?.total !== undefined && <span className="goal-count">{goalInfo.done}/{goalInfo.total}</span>}</button> : null}
         </div>
+        {scenario?.radio && <RadioButton radio={scenario.radio} keys={!isTouch} onCall={onRadio} />}
         {hud.mission && !hud.lesson && <MissionCard key={hud.mission.title} card={hud.mission} onGuide={lesson.onGuide} />}
         {hud.lesson && <LessonCard key={hud.lesson.id} step={hud.lesson} isTouch={isTouch} controls={lesson} />}
       </Piece>

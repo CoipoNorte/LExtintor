@@ -131,6 +131,8 @@ export const WATER_SPOT = { x: -2.6, z: 3.4 };
 
 /** Tecla para cambiar entre varias interacciones. */
 export const SWAP_KEY = "KeyQ";
+/** Walkie-talkie. */
+export const RADIO_KEY = "KeyT";
 
 export const MAX_CHEESES = 3;
 

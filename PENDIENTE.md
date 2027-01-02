@@ -18,7 +18,7 @@ Meta (29-12-2026): que sea rejugable y conocido, publicarlo y reunir dinero para
 
 ## Tanda 7 (pedida 02-01-2027)
 
-- [ ] Actos 6 y 7 de la Aventura: Reserva, Represa, Playa y Basural.
+- [ ] Acto 7 de la Aventura: Playa y Basural. El 6 (Reserva, Represa, aprendices y walkie-talkie) sale en la 0.153.0. Al llegar el 7, las llaves de Playa y Basural siguen saliendo de «costa», última misión del 6.
 - [ ] Más humor, a lo largo del juego. En la 0.152.0: tres gags mudos («pase», «cielo», «bumeran»), ocurrencias bajo el nombre del lugar (`dialogue/quips.ts`) y la reunión inicial. Sigue en los textos de la tanda 7.
 
 ## Progreso, monedas y emblemas (pedido 30-12-2026)

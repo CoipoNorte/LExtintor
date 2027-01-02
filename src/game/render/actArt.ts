@@ -58,4 +58,17 @@ export const ACT_ART: Record<Act["id"], string> = {
 <circle cx="118" cy="90" r="1.8" fill="#3a2c21"/><circle cx="126" cy="90" r="1.8" fill="#3a2c21"/><path d="M119 95c2 2 4 2 6 0" fill="none" stroke="#3a2c21" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M92 96h7l2 14H90z" fill="#fbf1de"/><path d="M82 98a14 12 0 0 1 28 0c0 3-28 3-28 0z" fill="#e0a23a"/><path d="M147 98h6l2 12h-10z" fill="#fbf1de"/><path d="M138 100a12 10 0 0 1 24 0c0 3-24 3-24 0z" fill="#5fb0a6"/>
 </g></svg>`,
+  // Un bosque de pie y, del revés bajo el agua, el que se perdió. Tres cascos en la orilla.
+  raices: `<svg viewBox="0 0 200 130" aria-hidden="true">
+<defs><clipPath id="acto-raices"><circle cx="100" cy="66" r="62"/></clipPath></defs>
+<g clip-path="url(#acto-raices)">
+<path d="M30 0h140v72H30z" fill="#f3d9a4"/><circle cx="138" cy="26" r="11" fill="#f7b25c"/><path d="M30 60l26-26 16 15 22-27 24 25 18-14 40 29v12H30z" fill="#a8b9a0"/><path d="M94 22l-9 11 6-1 4 4 5-5 4 1z" fill="#fff9ec"/>
+<path d="M30 72h140v62H30z" fill="#2f5f7a"/>
+<g><g fill="#7a5238"><path d="M67 34h6v38h-6zM98 24h7v48h-7zM130 40h5v32h-5z"/></g>
+<g fill="#3f7f4c"><path d="M50 36q20-16 40 0-20-5-40 0zM54 27q16-13 32 0-16-4-32 0zM59 19q11-9 22 0-11-3-22 0z"/><path d="M77 28q24-18 49 0-24-6-49 0zM82 17q19-15 39 0-19-5-39 0zM88 7q13-11 27 0-13-3-27 0z"/><path d="M116 43q16-13 33 0-16-4-33 0zM120 35q12-10 25 0-12-3-25 0z"/></g></g>
+<g transform="matrix(1 0 0 -1 0 144)" opacity="0.34"><g fill="#16394c"><path d="M67 34h6v38h-6zM98 24h7v48h-7zM130 40h5v32h-5z"/><path d="M50 36q20-16 40 0-20-5-40 0zM54 27q16-13 32 0-16-4-32 0z"/><path d="M77 28q24-18 49 0-24-6-49 0zM82 17q19-15 39 0-19-5-39 0z"/><path d="M116 43q16-13 33 0-16-4-33 0z"/></g></g>
+<g stroke="#8fc0d4" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M52 84h20M118 82h24M84 98h26M58 110h16M126 104h14"/></g>
+<path d="M30 69h140v5H30z" fill="#c9a36e"/>
+<g stroke="#3a2c21" stroke-width="1"><path d="M79 70a7 7 0 0 1 14 0z" fill="#c9473a"/><path d="M106 70a7 7 0 0 1 14 0z" fill="#2f6fae"/><path d="M146 70a7 7 0 0 1 14 0z" fill="#2f9460"/></g>
+</g></svg>`,
 };

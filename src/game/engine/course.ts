@@ -7,6 +7,7 @@ import { SPROUT } from "../sites/acts/act2";
 import { SECTORS, SMOKE, sectorOf } from "../sites/acts/act1";
 import { HEAPS } from "../sites/acts/act4";
 import { WALL } from "../sites/acts/act5";
+import { CALM_SPOTS } from "../sites/acts/act6";
 import { STORY_SPOTS } from "../sites/acts/spots";
 import { siteOf } from "../sites";
 import { MEADOW_MARKS } from "../world/campLands";
@@ -75,6 +76,9 @@ export class Course extends System {
       case "wall": return this.g.level.wing === "atrio" ? WALL : this.g.level.wing ? null : this.doorOf(["Doctora Nébula"]);
       // La sala de Juan Pudoo no da a la calle: se pasa por el atrio.
       case "piece": return this.g.stage.ash.bench.next() ?? (this.g.level.wing === "atrio" && q.event === "sort" ? WALL : this.g.level.wing ? null : this.doorOf([q.event === "sort" ? "Doctora Nébula" : "Fragua"]));
+      case "breath": return this.closest(CALM_SPOTS.filter((s) => !quests.counted(q, s.name)));
+      // Ya con aprendiz, toca la oleada.
+      case "crew": return this.g.level.wing ? null : this.closest(people.filter((n) => this.g.stage.roots.mate ? n.role === "instructor" : n.id.startsWith("crew-")));
       case "proof": {
         const next = this.g.proofs.missing;
         return this.g.level.wing === "sala" ? this.g.level.furniture.find((f) => f.kind === next?.kind) ?? null : this.g.level.wing ? null : this.doorOf(["Tronco"]);
@@ -153,7 +157,7 @@ export class Course extends System {
     else if (q.event === "rank" && TOKEN_IDS.some((id) => this.g.purse.rank(id) > 0)) this.note({ kind: "rank" });
     else if (q.event === "train") {
       const { skills } = this.g.upgrades, general = skills.craft("control") + skills.craft("heat");
-      for (const id of q.want ?? []) { const bottle = BOTTLES.find((b) => b === id); if (bottle ? skills.level(bottle) : general >= (Number(/^G(\d+)$/.exec(id)?.[1]) || 1)) this.note({ kind: "train", id }); }
+      for (const id of q.want ?? []) { const [, name, to] = /^([A-Z]+)(\d*)$/.exec(id) ?? [], bottle = BOTTLES.find((b) => b === name); if (bottle ? skills.level(bottle) >= (Number(to) || 1) : general >= (Number(/^G(\d+)$/.exec(id)?.[1]) || 1)) this.note({ kind: "train", id }); }
     } else if (q.event === "proof") for (const id of this.g.proofs.found) this.note({ kind: "proof", id });
     else if (q.event === "mate" && this.g.mate) this.note({ kind: "mate" });
   }

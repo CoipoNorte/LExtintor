@@ -7,6 +7,7 @@ import { KITCHEN_FOLK } from "../sites/kitchenCast";
 import { SERVER_FOLK } from "../sites/serverCast";
 import { STORY_SPOTS } from "../sites/acts/spots";
 import { GUESTS, HEAP_OVER, HEAP_TALK, HEAT } from "../dialogue/cityLines";
+import { WILDFIRE, WILDFIRE_OVER } from "../dialogue/rootLines";
 import { SCENES } from "../dialogue/scenes";
 import { METAL_STATUE, PRIZE_SHELF, RAID, RAID_OVER, SMOKE_LIT, SMOKE_TALK, SPROUT_TALK, type SceneLine } from "../dialogue/actLines";
 import { audio } from "../audio/audio";
@@ -17,6 +18,7 @@ import { getScenario } from "../world/scenarios";
 import type * as THREE from "three";
 import { rand } from "./constants";
 import { AshStage } from "./ashStage";
+import { RootStage } from "./rootStage";
 import { System } from "./system";
 import type { GameNpc } from "./types";
 
@@ -25,12 +27,16 @@ const FIRE = "acto-humo", SHELF = { x: -9.45, z: 4.2 };
 const LONGEST = 55, SOONEST = 20;
 /** Los montones de basura: cada cuánto prende uno, y cuándo va la 33 por él (uno sí, uno no). */
 const HEAP_FIRE = "acto-calor-", HEAP_GAP = 5, HEAP_HELP = [26, 4] as const;
+/** Fuegos que no se ganan: se aguantan hasta que llega ayuda. */
+const SIEGES = { raid: { quest: "ataque", lines: RAID, over: RAID_OVER, who: "Nickolai" }, wildfire: { quest: "res-fuego", lines: WILDFIRE, over: WILDFIRE_OVER, who: "Humedal" } } as const;
 const ZONE_OF = new Map(QUESTS.map((q) => [q.id, q.zone]));
 
 /** Las escenas de los actos: lo que una misión pone en el mapa, y quién lo dice. Los textos están en `dialogue/actLines.ts`. */
 export class Stage extends System {
   /** Lo propio del acto 5. */
   readonly ash = new AshStage(this.g);
+  /** Lo propio del acto 6. */
+  readonly roots = new RootStage(this.g);
   private level: object | null = null;
   private wait = 0;
   private puff = 0;
@@ -40,7 +46,7 @@ export class Stage extends System {
   private told = false;
   private lit = false;
   /** El ataque de Nube Oscura, mientras dura. */
-  raid: { time: number; next: number; half: boolean; over: boolean } | null = null;
+  raid: { kind: keyof typeof SIEGES; time: number; next: number; half: boolean; over: boolean } | null = null;
   /** La vereda que arde, mientras dura: cuántos montones prendieron y cuánto lleva cada uno. */
   heat: { lit: number; next: number; ages: Map<string, number>; told: boolean } | null = null;
   private telling = false;
@@ -65,7 +71,7 @@ export class Stage extends System {
     this.bin = this.sprout = this.raid = this.heat = null; this.told = this.lit = this.heaps = this.guests = false; this.wait = 0;
     for (const o of this.junk) o.dispose();
     this.junk = [];
-    this.ash.mounted();
+    this.ash.mounted(); this.roots.mounted();
     if (this.g.level.wing === "bomberos19" && quests.has("premios")) this.raiseShelf();
   }
   private prop(build: Parameters<typeof bakeProp>[0], x: number, z: number) {
@@ -116,6 +122,7 @@ export class Stage extends System {
   private dress() {
     const { care, careBook: book } = this.g.cares;
     this.ash.dress((build, x, z) => this.prop(build, x, z));
+    this.roots.dress((build, x, z) => this.prop(build, x, z));
     if (this.g.place === "ancient" && !this.sprout && (this.on("halo") || quests.has("halo"))) this.grow();
     if (!care || !this.outside) return;
     for (const set of STORY_SPOTS) {
@@ -235,7 +242,7 @@ export class Stage extends System {
     if (this.g.demo) return;
     this.smoke(dt);
     this.sidewalk(dt);
-    this.ash.update(dt);
+    this.ash.update(dt); this.roots.update(dt);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.5;
     this.dress();
@@ -244,7 +251,7 @@ export class Stage extends System {
   // ------------------------------------------------------------ lo que se dice
   /** Si la historia tiene algo que decir con este vecino, va antes que su menú. */
   greet(npc: GameNpc): boolean {
-    if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.ash.greet(npc, (...a) => this.show(...a))) return true;
+    if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && (this.ash.greet(npc, (...a) => this.show(...a)) || this.roots.greet(npc, (...a) => this.show(...a)))) return true;
     const q = quests.current, who = npc.name.replace("Momo", npc.id === "flora" ? "Flora" : "Nickolai");
     if (!q || q.zone !== this.g.scenarioId || this.g.scenarioWaveActive || this.g.scenarioTimedOut || q.distinct && quests.counted(q, npc.name)) return false;
     const line = SCENES[q.id]?.[who];
@@ -255,10 +262,10 @@ export class Stage extends System {
     return true;
   }
   choose(what: string): boolean {
-    if (this.ash.bench.choose(what)) return true;
-    if (what !== "smoke" && what !== "raid" && what !== "home" && what !== "heat") return false;
+    if (this.ash.bench.choose(what) || this.roots.choose(what)) return true;
+    if (what !== "smoke" && what !== "raid" && what !== "wildfire" && what !== "home" && what !== "heat") return false;
     this.g.talk.closeScenarioDialogue();
-    if (what === "smoke") this.ignite(); else if (what === "heat") this.startHeat(); else if (what === "raid") this.startRaid(); else this.g.trips.metroOut("centro");
+    if (what === "smoke") this.ignite(); else if (what === "heat") this.startHeat(); else if (what === "raid" || what === "wildfire") this.startRaid(what); else this.g.trips.metroOut("centro");
     return true;
   }
   /** Flora limpió la caja. Devuelve lo que dice si entre el barro venía la pieza de metal. */
@@ -274,13 +281,13 @@ export class Stage extends System {
   }
 
   // ------------------------------------------------------------- el ataque
-  private startRaid() {
+  private startRaid(kind: keyof typeof SIEGES) {
     const { g } = this, def = g.scenarioId ? getScenario(g.scenarioId) : undefined;
-    if (!def || g.place !== g.home || g.scenarioWaveActive || g.scenarioTimedOut || !this.on("ataque")) return;
+    if (!def || g.place !== g.home || g.scenarioWaveActive || g.scenarioTimedOut || !this.on(SIEGES[kind].quest) || def.id === "reserva" && g.reserve.season !== "green") return;
     g.waveOut = g.level.spawns.some((s) => s.out);
     g.waves.beginScenarioWave(def, 40);
-    this.raid = { time: 0, next: 0.3, half: false, over: false };
-    g.callbacks.onToast(RAID.start, "fire");
+    this.raid = { kind, time: 0, next: 0.3, half: false, over: false };
+    g.callbacks.onToast(SIEGES[kind].lines.start, "fire");
   }
   /** Prende cada vez más rápido. No se gana: se aguanta. */
   updateRaid(dt: number) {
@@ -290,13 +297,13 @@ export class Stage extends System {
     g.scenarioTime = Math.max(1, LONGEST - raid.time);
     g.scenarioIntensity = Math.min(3, 1 + raid.time / 20);
     const { limit } = g.upgrades.skills, full = g.fires.length >= limit - (raid.time < SOONEST ? 1 : 0);
-    if (!raid.half && raid.time > SOONEST * 0.7) { raid.half = true; g.callbacks.onToast(RAID.half, "fire"); }
+    if (!raid.half && raid.time > SOONEST * 0.7) { raid.half = true; g.callbacks.onToast(SIEGES[raid.kind].lines.half, "fire"); }
     if ((raid.next -= dt) <= 0 && !full) { raid.next = Math.max(0.8, 2.8 - raid.time * 0.05); g.waves.spawnScenarioFire(); g.scenarioRemaining = Math.max(1, g.scenarioRemaining - 1); }
     if (raid.time < LONGEST && !(full && raid.time >= SOONEST)) return;
     raid.over = true;
     Object.assign(g, { scenarioWaveActive: false, scenarioTime: 0, scenarioRemaining: 0, waveOut: false });
     audio.sfx("clear", 0.7); buzz([20, 40, 20]);
-    g.callbacks.onToast(RAID.saved, "good");
+    g.callbacks.onToast(SIEGES[raid.kind].lines.saved, "good");
     if (!g.fires.length) { this.rescued(); return; }
     for (const fire of g.fires) g.waves.spawnScenarioHelper(fire);
     g.scenarioTimedOut = true;
@@ -305,13 +312,13 @@ export class Stage extends System {
   /** Los campistas terminaron. Devuelve false si no había ataque. */
   rescued(): boolean {
     if (!this.raid) return false;
-    const { g } = this;
+    const { g } = this, { kind } = this.raid, siege = SIEGES[kind];
     this.raid = null; g.scenarioTimedOut = false;
     g.burstConfetti(g.player.x, 1.2, g.player.z, 40); g.cheer = 1;
-    const fox = g.fox?.npc ?? null;
+    const host = (kind === "raid" ? g.fox?.npc : g.npcs.find((n) => n.name === siege.who)) ?? null;
     // Primero se habla: si el ataque contara antes, esta charla valdría por la despedida.
-    this.show(fox, fox?.name ?? "Nickolai", RAID_OVER);
-    g.course.note({ kind: "raid" });
+    this.show(host, host?.name ?? siege.who, siege.over);
+    g.course.note({ kind });
     return true;
   }
 }

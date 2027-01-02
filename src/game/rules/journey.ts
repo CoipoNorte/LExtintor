@@ -42,7 +42,8 @@ export function isOpen(id: ScenarioId): boolean {
   if (id === "forest") return chapter() === "forestal" || chapter() === "libre";
   if (QUARTERS.includes(id)) return found("forest");
   if (id === "laboratorio") return QUARTERS.every(found);
-  return others.every(settled);
+  // La abre la historia al cerrar el acto 5; sin ella, haber ayudado en todas partes.
+  return quests.has("general9") || others.every(settled);
 }
 export const openZones = () => ZONES.filter(isOpen);
 

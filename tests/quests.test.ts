@@ -135,6 +135,30 @@ describe("guardados de la tercera edición", () => {
   it("con el mundo abierto de siempre no aparecen misiones", () => { three([...upTo("horizonte"), "horizonte"], { llaves: ["todo"] }); expect(quests.current).toBeNull(); });
 });
 
+describe("guardados de la cuarta edición", () => {
+  const AT = QUESTS.filter((q) => q.act < 6).map((q) => q.id), SHORE = ["zona:playa", "zona:represa", "zona:basural"];
+  const four = (hechas: string[], more: object = {}) => boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ edicion: 4, hechas, cuenta: {}, llaves: [], quitadas: [], abiertas: [], ...more }) });
+  it("quien terminó el acto 5, o iba por lo último, conserva la costa y el cerro", () => {
+    four(AT); expect(quests.current?.id).toBe("res-hola"); for (const key of SHORE) expect(has(key as never), key).toBe(true); const held = heldKeys(); rereadActs(); expect(heldKeys()).toEqual(held);
+    four(AT.slice(0, -1)); expect(quests.current?.id).toBe("horizonte"); for (const key of SHORE) expect(has(key as never), key).toBe(true);
+  });
+  it("quien iba a medio acto 5 sigue ahí, sin nada de más", () => { four(AT.slice(0, AT.indexOf("pared"))); expect(quests.current?.id).toBe("pared"); for (const key of [...SHORE, "zona:reserva"]) expect(has(key as never), key).toBe(false); });
+  it("con el mundo abierto de siempre no aparecen misiones", () => { four(AT, { llaves: ["todo"] }); expect(quests.current).toBeNull(); });
+});
+
+describe("acto 6", () => {
+  it("los claros y la plaza de los aprendices quedan a mano, y nadie repite nombre", async () => {
+    const { CALM_SPOTS, CREW } = await import("../src/game/sites/acts/act6"), { generateScenarioLevel } = await import("../src/game/world/scenarioLevel"), { levelColliders } = await import("../src/game/world/level"), { blocksPoint } = await import("../src/game/world/geometry"), { wildReach } = await import("../src/game/world/wildPlaces"), { siteOf } = await import("../src/game/sites");
+    for (const [zone, list] of [["reserva", CALM_SPOTS], ["centro", CREW]] as const) { const level = generateScenarioLevel(zone), solids = levelColliders(level), reach = wildReach(level); for (const { name, x, z } of list) { expect(blocksPoint(solids, x, z, 0.5), name).toBe(false); expect(reach(x, z), name).toBe(true); } }
+    const site = siteOf("centro")!, names = [...site.folk, ...(site.out?.folk ?? []), ...Object.values(site.wings ?? {}).flatMap((w) => w.folk)].map((f) => f.name);
+    for (const { name } of CREW) expect(names).not.toContain(name);
+  });
+  it("cada extintor pide su nivel, y el walkie-talkie llega al final", () => {
+    expect(QUESTS.find((q) => q.id === "letras7")!.want).toEqual(["A7", "B5", "BC5"]); expect(QUESTS.find((q) => q.id === "letras3")!.want).toEqual(["K3", "D3"]);
+    quests.jump(QUESTS.findIndex((q) => q.id === "radio")); expect(has("radio")).toBe(false); quests.jump(QUESTS.findIndex((q) => q.id === "pedir")); expect(has("radio")).toBe(true);
+  });
+});
+
 describe("guardados de la primera edición", () => {
   const FIRST = ["turno", "vecinos", "puertas", "mapa", "limpia", "juego", "pizarra", "retrato", "orden", "metro", "practica", "mejora", "brigada", "emblema", "lola", "mundo"];
   const OPENS: Record<string, string[]> = { limpia: ["encargos", "mochila"], juego: ["juegos-barrio"], pizarra: ["agenda"], retrato: ["camara"], metro: ["metro", "zona:forest", "halo"], practica: ["oleadas"], mejora: ["mejoras"], brigada: ["brigada"], emblema: ["juegos", "salidas", "emblemas", "coleccion"], lola: ["compania"], mundo: ["tiendas", "casas", "bus", "zona:playa"] };
@@ -145,7 +169,7 @@ describe("guardados de la primera edición", () => {
     expect(worldWide()).toBe(false);
     const held = heldKeys(); rereadActs(); expect(heldKeys()).toEqual(held); expect(quests.current?.id).toBe(id);
   });
-  it("quien la terminó no vuelve atrás", () => { boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ hechas: FIRST }) }); expect(quests.current?.id).toBe("gas-hola"); expect(heldKeys()).toEqual(ALL_KEYS.filter((k) => k !== "avistar")); });
+  it("quien la terminó no vuelve atrás", () => { boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ hechas: FIRST }) }); expect(quests.current?.id).toBe("gas-hola"); expect(heldKeys()).toEqual(ALL_KEYS.filter((k) => k !== "avistar" && k !== "radio")); });
   it("un retrato a medias no estorba al contar sectores", () => { boxes({ "patitas-historia:v1": "barrio", "patitas-actos:v1": JSON.stringify({ hechas: FIRST.slice(0, 7), cuenta: { retrato: 1 } }) }); quests.note({ kind: "portrait", id: "Plaza de la Fuente" }); expect(quests.got(quests.current!)).toBe(1); });
 });
 
