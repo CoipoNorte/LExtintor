@@ -121,6 +121,7 @@ export class Conversations extends System {
     }
     if (optionId.startsWith("cargo:")) { const said = this.g.cares.delivery?.decide(optionId === "cargo:yes"); if (said) { this.g.talk.openScenarioDialogue(null, "Pallet", said, null); this.g.talk.scenarioDialogue!.role = "Camionero de la ruta larga"; } else this.g.talk.closeScenarioDialogue(); this.g.report.emitHud(); return; }
     if (npc && this.g.cares.chooseErrand(optionId, npc)) { this.g.report.emitHud(); return; }
+    if (npc && optionId.startsWith("buddy-")) { this.g.company.choose(optionId, npc); this.g.report.emitHud(); return; }
     if (npc && this.g.cares.chooseCareDialogue(optionId, npc)) { this.g.report.emitHud(); return; }
     if (npc && this.g.shops.chooseShopDialogue(optionId, npc)) { this.g.report.emitHud(); return; }
     if (npc && (this.chooseTrailDialogue(optionId, npc) || this.chooseLandDialogue(optionId, npc))) { this.g.report.emitHud(); return; }
@@ -333,13 +334,13 @@ export class Conversations extends System {
     const open = (text: string, options: ScenarioDialogueOption[]) => { this.g.talk.openScenarioDialogue(npc, npc.name, text, [...options, ...this.g.shops.shopOptions(npc.name), chat, bye]); return true; };
     if (npc.name === "Parra" || npc.name === "Corcho") {
       if (larder.bunches !== null) {
-        if (larder.bunches < WINE.bunches) return open(WINE.wait, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }]);
+        if (larder.bunches < WINE.bunches) return open(WINE.wait, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "wine-buy", label: `Una botella · ${coinsText(WINE.price)}` }]);
         if (larder.full) return open("¡Los racimos! Haz sitio en el bolsillo y te doy la botella.", []);
         larder.bunches = null;
         larder.grab("wine");
         return open(WINE.done, []);
       }
-      return open(npc.name === "Corcho" ? this.nextLine("Corcho", WINE.hello) : this.nextLine("wine-hello", WINE.hello), [...(npc.name === "Corcho" ? [{ id: "land-play:pingpong", label: "¡Una de ping-pong!" }] : []), { id: "wine-buy", label: `Una botella (${WINE.price} puntos)` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
+      return open(npc.name === "Corcho" ? this.nextLine("Corcho", WINE.hello) : this.nextLine("wine-hello", WINE.hello), [...(npc.name === "Corcho" ? [{ id: "land-play:pingpong", label: "¡Una de ping-pong!" }] : []), { id: "wine-buy", label: `Una botella · ${coinsText(WINE.price)}` }, { id: "wine-help", label: "Ayudar en la vendimia" }]);
     }
     if (npc.name === "Charco" || npc.name === "Remojo") return open(this.nextLine(npc.name, LAND_LINES[npc.name]), [{ id: "land-play:water", label: "¡Guerra de agua!" }]);
     if (npc.name === "Cazuela") return open(this.nextLine(npc.name, LAND_LINES.Cazuela), [{ id: "land-play:chop", label: "Cortar verduras" }, { id: "land-play:stack", label: "Armar el sándwich gigante" }, { id: "cook-sandwich", label: "¿Me das sándwiches?" }]);
@@ -357,8 +358,8 @@ export class Conversations extends System {
     if (id === "wild-chat") this.g.talk.openScenarioDialogue(npc, npc.name, this.nextLine(npc.name, npc.lines ?? []), [{ id: "wild-chat", label: "Cuéntame más" }, { id: "close", label: "¡Hasta luego!" }]);
     else if (id === "wine-buy") {
       if (larder.full) say("Traes el bolsillo a reventar. Deja algo en un mantel y vuelve, que la botella no se mueve.");
-      else if (this.g.scenarioPoints < WINE.price) this.g.talk.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
-      else { this.g.scenarioPoints -= WINE.price; this.g.saves.saveScenarioProgress(); larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
+      else if (this.g.coins.left < WINE.price) this.g.talk.openScenarioDialogue(npc, npc.name, WINE.poor, [{ id: "wine-help", label: "Voy a por los racimos" }, { id: "close", label: "Otro día" }]);
+      else { this.g.coins.spend(WINE.price); larder.grab("wine"); say(this.nextLine("wine-sold", WINE.sold)); }
     } else if (id === "wine-help") { larder.bunches ??= 0; this.g.talk.openScenarioDialogue(npc, npc.name, WINE.ask, [{ id: "wine-catch", label: "¡Lanza!" }, { id: "close", label: "Ahora no" }]); }
     else if (id === "wine-catch") { this.g.talk.closeScenarioDialogue(); this.g.games.playArcade("grapes"); }
     else if (id === "cook-sandwich") say(larder.grab("sandwich") ? "Tres, bien untados. Y si preguntan los peques, son para una emergencia." : "No te cabe ni una miga más. Deja algo en un mantel y vuelve.");

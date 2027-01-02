@@ -12,7 +12,7 @@ import SaveIndicator from "../hud/SaveIndicator";
 import MapView from "../map/MapView";
 import { objective } from "../hud/GameHud";
 import { KeyHint, MenuAction, MenuHeader, Modal, StatGrid, NavCard } from "../ui/Menu";
-import { ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, HelpIcon, RabbitIcon, BackpackIcon, PetIcon, MapIcon } from "../ui/Icons";
+import { ExtinguisherIcon, ArrowUpIcon, CheckIcon, FlameIcon, GearIcon, HomeIcon, AlbumIcon, PauseIcon, MomoMark, PlayIcon, RestartIcon, SmokeIcon, SparkIcon, TrophyIcon, FoxIcon, GoalIcon, HelpIcon, RabbitIcon, BackpackIcon, PetIcon, MapIcon } from "../ui/Icons";
 import { TOP_FLOOR } from "@/game/tower/tower";
 
 export function ConfirmNewRun({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -168,6 +168,7 @@ interface PauseProps {
   onSettings: () => void;
   onHelp: () => void;
   onAgenda: () => void;
+  onTraining: () => void;
   onBag?: () => void;
   /** Solo si ya lo repararon. */
   onPet?: () => void;
@@ -181,7 +182,7 @@ interface PauseProps {
 }
 
 export function PauseOverlay({
-  hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onBag, onPet, petNote, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
+  hud, onResume, onRestart, onMenu, onRecords, onSettings, onHelp, onAgenda, onTraining, onBag, onPet, petNote, onMap, saveStatus, saveError, onRetrySave, onExitWithoutSaving, leaving,
 }: PauseProps) {
   const unsaved = !!hud.scenario || !!hud.tutorial || !!hud.visit;
   // La misión de la historia manda; si no hay, lo que pida el lugar.
@@ -213,6 +214,7 @@ export function PauseOverlay({
         <MenuAction variant="primary" icon={PlayIcon} title="Seguir jugando" onClick={onResume} disabled={leaving} />
         <div className="nav-cards">
           {has("agenda") && <NavCard title="Agenda" note={due ? `${due} para hoy` : "Al día"} icon={AlbumIcon} tone="#f3b04a" onClick={onAgenda} />}
+          {has("mejoras") && !hud.tutorial && <NavCard title="Mejoras" note="Mi entrenamiento" icon={ExtinguisherIcon} tone="#e58a7a" onClick={onTraining} />}
           {onBag && has("mochila") && <NavCard title="Mochila" note="Lo que llevas" icon={BackpackIcon} tone="#ed8a5a" onClick={onBag} />}
           {onPet && <NavCard title="MiPudu" note={petNote ?? ""} icon={PetIcon} tone="#7cc6a6" onClick={onPet} />}
           {!hud.tutorial && <NavCard title="Mapa" note="Dónde ir" icon={MapIcon} tone="#8fc08a" onClick={onMap} />}

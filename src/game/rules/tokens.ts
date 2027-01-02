@@ -197,11 +197,11 @@ export class Purse {
   }
   /** Monedas de más que da lo aprendido con ese vecino. */
   bonus(token: TokenId | null) { return token && this.has(token) && findOffer(`${token}-perk`)?.pays ? BONUS : 0; }
-  /** Lo que da una ronda; se apunta y se devuelve. `host`: quien invita, si no es el del juego. */
-  award(game: string, value: number, host?: TokenId | null): { medal: number; token: TokenId | null; count: number; coins: number; rank: number } {
+  /** Lo que da una ronda; se apunta y se devuelve. `host`: quien invita, si no es el del juego. `mate`: con quién se juega; si es el mismo, vale el doble. */
+  award(game: string, value: number, host?: TokenId | null, mate?: TokenId | null): { medal: number; token: TokenId | null; count: number; coins: number; rank: number } {
     const won = medal(game, value);
     const token = host ?? GOALS[game]?.token ?? null;
-    const count = token ? won : 0;
+    const count = token ? won * (mate === token ? 2 : 1) : 0;
     return { medal: won, token, count, coins: won ? won * 3 + this.bonus(token) + (won === 3 && this.has("uva") ? BONUS : 0) : 0, rank: token ? this.earn(token, count) : 0 };
   }
   /** ¿Su emblema ya deja ver esto? */

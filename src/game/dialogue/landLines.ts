@@ -61,10 +61,10 @@ export const LAND_LINES: Record<string, string[]> = {
 };
 
 export const WINE = {
-  price: 30, /** Racimos que hay que atajar por una botella. */ bunches: 15,
+  price: 6, /** Racimos que hay que atajar por una botella. */ bunches: 15,
   hello: ["Bienvenido al viñedo. Pasa, que las uvas no muerden. Las avispas se lo piensan.", "¡Otra vez por aquí! Las vides ya preguntaban por ti.", "Has venido andando hasta arriba. Eso merece sombra y conversación."],
   sold: ["Aquí la tienes. Guárdala a la sombra y ábrela en buena compañía.", "Buena elección. Bueno, solo hay esta. Pero buena."],
-  poor: "Con esos puntos te vendo el corcho. Pero si me ayudas con la vendimia, la botella es tuya.",
+  poor: "Con esas monedas te vendo el corcho. Pero si me ayudas con la vendimia, la botella es tuya.",
   ask: "Trato hecho. Yo corto y lanzo; tú, con la canasta grande, lo atajas todo. Con quince racimos, botella. Aviso: apunto fatal.",
   done: "¡La canasta llena y yo sin mirar ni una vez! La botella es tuya. Y la camisa, si se manchó, también.",
   wait: "Me faltan racimos para la botella. Quince en una ronda. ¿Lanzo otra vez?",

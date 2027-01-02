@@ -65,7 +65,7 @@ export class Course extends System {
 | `cares` | `zoneCare.ts` | Cuidados de cada zona, encargos, viento, derrames y repartos. |
 | `shows` | `shows.ts` | Escenas: cuentos, momentos, gags y finales de capítulo. |
 | `reserve` | `reserveBlaze.ts` | El gran incendio de la Reserva. |
-| `company` | `companions.ts` | Quien acompaña: paseos, ayudantes y Lola, Anya o Nickolai. |
+| `company` | `companions.ts` | Quien acompaña: paseos, juegos con cualquier vecino, ayudantes y Lola, Anya o Nickolai. |
 | `seats` | `seatsAndMeals.ts` | Sentarse, comer, ser atendido y los gestos con las manos. |
 | `roads` | `roads.ts` | Vehículos: subirse, pasear y el tránsito de la calle. |
 | `talk` | `dialogues.ts` | Ventana de diálogo: páginas, voz, opciones y encuadre. |
@@ -126,6 +126,8 @@ Con `?debug`, `window.__engine` muestra el motor y sus sistemas como un solo obj
 - **Un tipo de nivel o de mueble**: `world/levelTypes.ts`; choques y rutas, `world/levelShape.ts`. `world/level.ts` solo genera los pisos de la torre.
 - **Un rato al aire libre**: el punto y sus tipos en `rules/campSpots.ts`; cómo se juega, en `rules/campActivities.ts`; fogata, pesca y arco tienen archivo propio (`campRoast.ts`, `campFishing.ts`, `campBow.ts`) y comparten `campCore.ts`.
 - **Una misión de la historia**: una línea en `sites/acts/actN.ts` (qué pide, qué abre, a dónde lleva). Si pide algo que aún no se avisa, `course.note({ kind })` donde ocurre.
+- **Una mejora o su precio**: `rules/skills.ts` (niveles, efectos y precios juntos). Qué vecino enseña cada oficio, `rules/trades.ts`. Lo que pide cada acto se comprueba en `tests/economy.test.ts`.
+- **A qué juega un vecino que acompaña**: su carta (`SITE_OFFERS`) o, en el campo, `LAND_PLAYS` en `dialogue/companyLines.ts`.
 - **Algo que se abre con la historia**: su llave en `rules/unlocks.ts` y, en la misma lista, qué opciones la piden. Los diálogos y las acciones se filtran solos; en la interfaz, `has("llave")`. Lo cerrado no se dibuja.
 - **Algo de la aplicación que no es pantalla** (sonido, sensores, atajos de teclado): un gancho en `src/hooks/`.
 - **Una mecánica**: primero la regla, sin Three.js y con prueba, en `rules/`; después el sistema que la conecta, en `engine/`.

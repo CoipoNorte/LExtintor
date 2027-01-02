@@ -112,14 +112,14 @@ test("se entra en la bodega, en la cocina y en la cabaña de Nickolai, y Parra v
     await engine(page, (e) => e.changePlace("camp"));
   }
   await engine(page, (e) => {
-    e.scenarioPoints = 40;
+    (e as unknown as { coins: { add(n: number): void; left: number } }).coins.add(40 - (e as unknown as { coins: { left: number } }).coins.left);
     const parra = e.npcs.find((n) => n.name === "Parra")!;
     const spot = e.nav.nearestFree(parra.x + 0.9, parra.z)!;
     Object.assign(e.player, { x: spot.x, z: spot.z });
   });
   await act(page, /Parra/);
   await button(page, /Una botella/).click();
-  await expect.poll(() => engine(page, (e) => [e.larder.hands, e.scenarioPoints])).toEqual(["wine", 10]);
+  await expect.poll(() => engine(page, (e) => [e.larder.hands, (e as unknown as { coins: { left: number } }).coins.left])).toEqual(["wine", 34]);
 });
 
 test("Parra lanza las uvas y con quince racimos regala la botella", async ({ page }) => {

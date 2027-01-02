@@ -821,7 +821,7 @@ export class GameEngine {
     audio.init();
     this.mate = null;
     this.ancientSeen = false;
-    this.quests = new TrailQuests(loadTrail());
+    this.quests = new TrailQuests(loadTrail()); this.shops.usePerks();
     this.larder.detach();
     this.larder = new Larder();
     this.field.detach();

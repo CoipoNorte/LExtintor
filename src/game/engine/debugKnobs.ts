@@ -7,7 +7,8 @@ import { FRIENDS, TALKS } from "../rules/friends";
 import { GEAR, GEAR_PRICES, type GearId } from "../rules/brigade";
 import { GOALS, MEDALS, TOKENS, TOKEN_IDS, medal } from "../rules/tokens";
 import { DECOR, PARTS, REP_GOAL, home } from "../rules/home";
-import { BOTTLES, BOTTLE_TOP, CRAFTS, CRAFT_TOP } from "../rules/skills";
+import { BOTTLES, BOTTLE_TOP, BRANCHES, BRANCH_TOP, CRAFTS, CRAFT_TOP } from "../rules/skills";
+import { TRADES } from "../rules/trades";
 import { CHORES, chores } from "../rules/homeChores";
 import { knowledge, QUESTIONS } from "../rules/knowledge";
 import { KIT, PIECES } from "../rules/picnicKit";
@@ -89,6 +90,7 @@ export function progressKnobs(g: GameEngine): KnobGroup[] {
       ...(Object.keys(GEAR) as GearId[]).map((id): Knob => ({ id, label: GEAR[id].label, top: GEAR_PRICES.length, at: () => squad.level(id), set: (n) => squad.rig({ gear: id, level: n }) })),
       ...(["control", "heat"] as const).map((id): Knob => ({ id, label: CRAFTS[id].label, top: CRAFT_TOP, at: () => skills.craft(id), set: (n) => skills.rig(id, n) })),
       ...BOTTLES.map((id): Knob => ({ id: `ext-${id}`, label: `Extintor ${id}`, top: BOTTLE_TOP, at: () => skills.level(id), set: (n) => skills.rig(id, n) })),
+      ...BRANCHES.map((id): Knob => ({ id, label: TRADES[id].label, top: BRANCH_TOP[id], at: () => skills.branch(id), set: (n) => { skills.rig(id, n); g.shops.usePerks(); } })),
     ] },
     { id: "bolsa", title: "Monedas, confianza y trajes", knobs: [
       { id: "monedas", label: "Monedas", top: 9999, step: 50, at: () => g.coins.left, set: (n) => { const more = n - g.coins.left; if (more > 0) g.coins.add(more); else g.coins.spend(-more); }, show: String },

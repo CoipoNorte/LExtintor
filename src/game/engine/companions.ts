@@ -6,8 +6,14 @@ import { Companion, THINGS } from "../actors/companion";
 import { FoxAlly } from "../actors/foxAlly";
 import { clearLine } from "../world/geometry";
 import { equipFirefighter } from "../actors/hero";
-import { GRAVITY, LOLA_HAUNTS, clamp, rand } from "./constants";
-import type { GameNpc, Helper, HelperKind } from "./types";
+import { GRAVITY, LOLA_HAUNTS, SITE_OFFERS, clamp, rand } from "./constants";
+import type { ArcadeId } from "../arcade";
+import { ARCADE_NAMES } from "../arcade";
+import { flatName, isFlat } from "../arcade/flat";
+import { COMPANY, LAND_PLAYS } from "../dialogue/companyLines";
+import { tokensOf, type TokenId } from "../rules/tokens";
+import { mayPlay } from "../rules/unlocks";
+import type { GameNpc, Helper, HelperKind, ScenarioDialogueOption } from "./types";
 import { System } from "./system";
 
 /** Quien acompaña: paseos, ayudantes y Lola, Anya o Nickolai. */
@@ -16,6 +22,7 @@ export class Companions extends System {
   buddy: GameNpc | null = null;
   buddyWay: { path: Array<{ x: number; z: number }>; cursor: number; next: number } = { path: [], cursor: 0, next: 0 };
   walkBuddy(npc: GameNpc, dt: number) {
+    if (this.verdict) { this.g.people.murmur(npc, this.verdict, true, 4); this.verdict = null; }
     if (this.strollBuddy(npc, dt)) return;
     const dx = this.g.player.x - npc.x;
     const dz = this.g.player.z - npc.z;
@@ -35,6 +42,38 @@ export class Companions extends System {
     npc.x += npc.vx * dt;
     npc.z += npc.vz * dt;
   }
+  /** Juegos que un vecino sabe jugar y ya se pueden abrir. */
+  private gamesOf(name: string) { return [...(SITE_OFFERS[name] ?? []), ...(LAND_PLAYS[name] ?? [])].filter((id) => id in ARCADE_NAMES && mayPlay(id)) as ArcadeId[]; }
+  /** Pasear y jugar con cualquier vecino que no esté de servicio. Lola, Anya y Nickolai tienen su propia manera. */
+  walkOptions(name: string): ScenarioDialogueOption[] {
+    const npc = this.g.talk.dialogueNpc?.name === name ? this.g.talk.dialogueNpc : this.g.npcs.find((n) => n.name === name);
+    if (this.buddy?.name === name) return [{ id: "buddy-play", label: "¡Juguemos juntos!" }, { id: "buddy-bye", label: "Seguir por mi cuenta" }];
+    const free = npc && this.g.nav && npc.role !== "zorro" && npc.seat === undefined && !this.g.seats.service?.owns(name) && !this.g.scenarioWaveActive && this.g.place !== "tent" && this.g.place !== "cabin";
+    return free && (npc.roams || tokensOf(name).length) ? [{ id: "buddy-go", label: "¿Damos un paseo?" }] : [];
+  }
+  choose(id: string, npc: GameNpc) {
+    const say = (text: string, options: ScenarioDialogueOption[] | null = null) => this.g.talk.openScenarioDialogue(npc, npc.name, text, options);
+    const pick = (list: readonly string[]) => list[Math.floor(Math.random() * list.length)];
+    if (id === "buddy-go") {
+      this.buddy = npc;
+      this.buddyWay.next = 0;
+      const secret = this.g.siteDef?.out?.secrets.find((s) => s.who === npc.name);
+      say(!secret ? pick(COMPANY.go) : this.g.cares.careBook.secrets.has(secret.id) ? `¡Vamos! ¿Repetimos en ${secret.hint}?` : `¡Vamos! Oye, si pasamos por ${secret.hint}, te enseño una cosa que no sabe nadie.`);
+    } else if (id === "buddy-play") {
+      const games = this.gamesOf(npc.name);
+      if (!games.length) { say(COMPANY.none); return; }
+      say(pick(COMPANY.play), [...games.map((g) => ({ id: `buddy-game:${g}`, label: isFlat(g) ? flatName(g) : ARCADE_NAMES[g] })), { id: "close", label: "Mejor sigamos andando" }]);
+    } else if (id.startsWith("buddy-game:")) { this.g.talk.closeScenarioDialogue(); this.g.games.playArcade(id.slice(11) as ArcadeId); }
+    else if (id === "buddy-bye") { this.buddy = null; this.outing = null; say(pick(COMPANY.bye)); }
+  }
+  /** La confianza de quien va contigo: con él al lado, jugar vale el doble. */
+  playmate(): TokenId | null {
+    const name = this.buddy?.name ?? this.g.pal?.npc.name;
+    return name ? tokensOf(name)[0]?.id ?? null : null;
+  }
+  /** Terminó un juego: quien te acompaña lo comenta al volver. */
+  private verdict: string | null = null;
+  played(medal: number) { if (this.buddy) { const list = medal ? COMPANY.won : COMPANY.lost; this.verdict = list[Math.floor(Math.random() * list.length)]; } }
   private companion = new Companion();
   /** Escapada de quien acompaña: algo le llamó la atención. */
   outing: { x: number; z: number; look: { x: number; z: number }; kind: FurnitureDef["kind"] | null; path: Array<{ x: number; z: number }>; at: number; left: number; there: boolean } | null = null;

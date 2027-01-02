@@ -12,6 +12,7 @@ import { northEdge, southEdge } from "../world/levelShape";
 import { CAMPERS, clamp, rand } from "./constants";
 import type { ActiveFire, GameNpc, ScenarioDialogueOption } from "./types";
 import { INSTRUCTOR_CHAT } from "../dialogue/moreLines";
+import { calmTime } from "../rules/trades";
 import { has } from "../rules/unlocks";
 import { System } from "./system";
 
@@ -65,11 +66,12 @@ export class Waves extends System {
     if (this.g.duel) (by ? this.g.duel.them : this.g.duel.me).rabbits += 1;
     if (this.g.helperScores) this.g.scenarioCalmed += 1;
     this.g.rescuedCount = this.g.scenarioCalmed;
-    this.g.scenarioTime += SCENARIO_CALM_BONUS_TIME;
+    const bonus = SCENARIO_CALM_BONUS_TIME + calmTime(this.g.upgrades.skills);
+    this.g.scenarioTime += bonus;
     const points = 90 + Math.round(this.g.scenarioIntensity * 25);
     if (this.g.helperScores) {
       this.g.score += points;
-      this.g.marks.emitPopup(`+${points}`, npc.x, 1.55, npc.z, by ? `Con ${by}` : this.g.duel ? "¡Calmado!" : `¡Calmado! +${SCENARIO_CALM_BONUS_TIME} s`, "score");
+      this.g.marks.emitPopup(`+${points}`, npc.x, 1.55, npc.z, by ? `Con ${by}` : this.g.duel ? "¡Calmado!" : `¡Calmado! +${bonus} s`, "score");
     } else this.g.marks.emitPopup(by ?? "", npc.x, 1.55, npc.z, "calmó a un conejo", "danger");
     audio.sfx("rescue");
     buzz([12, 18, 12]);

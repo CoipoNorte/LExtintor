@@ -25,9 +25,9 @@ export const SCRAP: Scrap[] = [
 export type Relic = { kind: "scrap" | "statue" | "twin"; id: number; name: string; line: string; points: number };
 
 /** Lo que aparece bajo el barro. Apunta en la colección lo que sea nuevo. */
-export function reveal(save: TrailSave, random = Math.random): Relic {
+export function reveal(save: TrailSave, random = Math.random, luck = 0): Relic {
   const pool = statuePool(save.statues);
-  if (random() >= digChance(statueTier(save.statues), save.dry)) {
+  if (random() >= digChance(statueTier(save.statues), save.dry) + luck) {
     save.dry++;
     const id = Math.floor(random() * SCRAP.length);
     return { kind: "scrap", id, ...SCRAP[id] };
@@ -64,8 +64,8 @@ export class RelicQuest extends Guided {
     return true;
   }
   /** Flora limpia la siguiente pieza; con la última, se acaba la ronda. */
-  clean(save: TrailSave, random = Math.random): Relic {
-    const relic = reveal(save, random);
+  clean(save: TrailSave, random = Math.random, luck = 0): Relic {
+    const relic = reveal(save, random, luck);
     this.found.push(relic);
     this.box--;
     if (this.box <= 0) this.phase = "done";

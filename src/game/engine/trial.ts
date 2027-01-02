@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BOTTLE_TOP } from "../rules/skills";
 import { audio } from "../audio/audio";
 import { buzz } from "../input/pad";
 import { WATCHERS, trialLevel, trialPlan, trialSpec, trialWing, type TrialSpec } from "../sites/trialRoom";
@@ -106,7 +107,7 @@ export class Trial extends System {
     if (skills.level("ABC") < level) skills.raise("ABC");
     g.triumph.win({ title: `Extintor ABC, nivel ${level}`, who: WATCHERS[0].name, say: WON[level % WON.length], coins: 6 + level * 2 });
     g.coins.add(6 + level * 2);
-    this.after(3.4, () => this.say(level >= 10 ? "No quedan pruebas. Tampoco casa. Puede retirarse." : "¿Otra? La siguiente es más grande. Solo si cumplió sus misiones, claro.", [...(level < 10 && g.upgrades.ready ? [{ id: "trial:next", label: `A la prueba ${level + 1}` }] : []), { id: "trial:out", label: "Salir" }]));
+    this.after(3.4, () => this.say(level >= BOTTLE_TOP ? "No quedan pruebas. Tampoco casa. Puede retirarse." : "¿Otra? La siguiente es más grande. Solo si cumplió sus misiones, claro.", [...(level < BOTTLE_TOP && g.upgrades.ready ? [{ id: "trial:next", label: `A la prueba ${level + 1}` }] : []), { id: "trial:out", label: "Salir" }]));
   }
   private lose() {
     const { g } = this;

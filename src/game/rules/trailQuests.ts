@@ -72,6 +72,8 @@ export class TrailQuests {
   private haze = 0;
   private puff = 0;
 
+  /** Suerte de más al limpiar, por lo aprendido de arqueología. */
+  luck = 0;
   constructor(readonly save: TrailSave) { this.beds = startBeds(save.garden); }
   /** Con las patas en la faena, el personaje no anda. */
   /** Flora está limpiando: la cámara se acerca más. */
@@ -326,7 +328,7 @@ export class TrailQuests {
       for (let i = 0; i < 7; i++) host.puffs.spawn(x + rand(-0.15, 0.15), 1.6, z + 0.1, rand(-0.9, 0.9), rand(0.2, 1.2), rand(-0.3, 0.9), rand(0.4, 0.7), i % 2 ? 0x7a5a42 : 0x9b7a56, 0.1, 0.03, 5);
     }
     if (!bench.relic && t >= RELIC.reveal) {
-      const found = bench.relic = relic.clean(this.save);
+      const found = bench.relic = relic.clean(this.save, Math.random, this.luck);
       storeTrail(this.save);
       const prize = bench.prize = new THREE.Group();
       buildRelic(host.builder, prize, found);

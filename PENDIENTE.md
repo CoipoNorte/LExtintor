@@ -28,7 +28,7 @@ El juego se basa en progreso. Decidido por el usuario:
 
 - [x] 0.144.0: todo cuesta monedas; los emblemas son confianza, no se gastan y las partidas guardadas la conservan. Con 3 de confianza el vecino da el emblema que abre su tienda; con 12, el que enseña su oficio.
 - [ ] Emblemas ganados por historia, y vendedores sin emblema (Dedal, Pitón, Tuerca…): hoy venden desde el principio. Espera a `Historia`.
-- [ ] Apertura gradual de la Aventura (espera a `Historia`). Plan de 8 tandas: la 1, transiciones, salió en la 0.146.0 (cinco formas de telón, tarjetas de los actos 1 y 2, y lo que se retira se desvanece). La 2, llaves y misiones, salió en la 0.147.0: 16 misiones de los actos 1 y 2 con el contenido que ya había; lo de los actos 3 a 8 se abre junto al terminar el 2, hasta que lleguen sus tandas. Sigue la 3, mejoras y acompañantes, ya pedida: empieza al publicarse la 0.147.0. Después, también pedida, la 4 (actos 1 y 2 completos) y la 5 (actos 3 y 4).
+- [ ] Apertura gradual de la Aventura (espera a `Historia`). Plan de 8 tandas: la 1, transiciones, salió en la 0.146.0 (cinco formas de telón, tarjetas de los actos 1 y 2, y lo que se retira se desvanece). La 2, llaves y misiones, salió en la 0.147.0: 16 misiones de los actos 1 y 2 con el contenido que ya había; lo de los actos 3 a 8 se abre junto al terminar el 2, hasta que lleguen sus tandas. La 3, mejoras y acompañantes, salió en la 0.148.0; los juegos que solo se abren con alguien al lado se reparten en sus actos. Siguen, ya pedidas, la 4 (actos 1 y 2 completos) y la 5 (actos 3 y 4).
 
 ## Música
 

@@ -3,25 +3,25 @@ import { generateScenarioLevel } from "../src/game/world/scenarioLevel";
 import { levelColliders } from "../src/game/world/level";
 import { NavGrid } from "../src/game/world/navgrid";
 import { canExtinguish } from "../src/game/rules/extinguishers";
-import { BOTTLE_TOP, CRAFT_TOP, SLOWER, Skills, heatLimit, schoolOf, trialNeeds } from "../src/game/rules/skills";
+import { BOTTLE_HALF, BOTTLE_TOP, CRAFT_HALF, CRAFT_TOP, SLOWER, Skills, heatLimit, schoolOf, trialNeeds } from "../src/game/rules/skills";
 import { BRIGADE } from "../src/game/rules/brigade";
 import { trialSpec, trialWing } from "../src/game/sites/trialRoom";
 
 const saved = new Map<string, string>();
 beforeEach(() => { saved.clear(); Object.assign(globalThis, { localStorage: { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v), removeItem: (k: string) => saved.delete(k) } }); });
 
-it("se empieza aguantando 5 focos y se termina en 12, sin saltos", () => {
+it("se empieza aguantando 5 focos y se termina en 16, sin saltos", () => {
   const steps = Array.from({ length: CRAFT_TOP + 1 }, (_, n) => heatLimit(n));
-  expect([steps[0], steps[CRAFT_TOP]]).toEqual([5, 12]);
+  expect([steps[0], steps[CRAFT_HALF], steps[CRAFT_TOP]]).toEqual([5, 12, 16]);
   steps.slice(1).forEach((n, i) => expect(n - steps[i]).toBeGreaterThanOrEqual(0));
   expect(Math.max(...steps.slice(1).map((n, i) => n - steps[i]))).toBe(1);
 });
-it("al principio cuesta el triple; al máximo, menos que antes, y el chorro llega un 30 % más lejos", () => {
+it("al principio cuesta el triple; al máximo, menos que antes, y el chorro llega un 36 % más lejos", () => {
   const s = new Skills();
   expect(s.speed("ABC") / SLOWER).toBeCloseTo(1 / 3);
   while (s.train("control")); while (s.train("heat")); while (s.raise("ABC"));
-  expect([s.craft("control"), s.level("ABC"), s.limit]).toEqual([CRAFT_TOP, BOTTLE_TOP, 12]);
-  expect(s.reach).toBeCloseTo(1.3); expect(s.speed("ABC") / SLOWER).toBeGreaterThan(1.5); expect(s.speed("ABC")).toBeGreaterThan(s.speed("K"));
+  expect([s.craft("control"), s.level("ABC"), s.limit]).toEqual([CRAFT_TOP, BOTTLE_TOP, 16]);
+  expect(s.reach).toBeCloseTo(1.36); expect(s.speed("ABC") / SLOWER).toBeGreaterThan(1.5); expect(s.speed("ABC")).toBeGreaterThan(s.speed("K"));
   const again = new Skills(); expect([again.craft("heat"), again.level("ABC"), again.level("A")]).toEqual([CRAFT_TOP, BOTTLE_TOP, 0]);
 });
 it("lo que ya se había mejorado se conserva, y una sola vez", () => {
@@ -33,11 +33,11 @@ it("cada extintor tiene su escuela y las pruebas del ABC se pueden alcanzar", ()
   expect((["forest", "gasolinera", "servidores", "fundidora", "cocina", "laboratorio", "playa"] as const).map(schoolOf)).toEqual(["A", "B", "BC", "D", "K", "ABC", null]);
   expect(trialNeeds(BOTTLE_TOP - 1)).toBeLessThanOrEqual(Object.values(BRIGADE).reduce((n, b) => n + b.missions.length, 0));
 });
-it("las diez salas crecen, todo se apaga con ABC y a todo se llega", () => {
+it("las salas crecen, todo se apaga con ABC y a todo se llega", () => {
   let area = 0, fires = 0;
   for (let n = 1; n <= BOTTLE_TOP; n++) {
     const spec = trialSpec(n), level = generateScenarioLevel("laboratorio", trialWing(n)), nav = new NavGrid(level.width, level.depth, levelColliders(level), undefined, level.centerZ);
-    expect(spec.w * spec.d).toBeGreaterThan(area); area = spec.w * spec.d;
+    if (n <= BOTTLE_HALF) expect(spec.w * spec.d).toBeGreaterThan(area); else expect(spec.w * spec.d).toBe(area); area = spec.w * spec.d;
     expect(spec.fires).toBeGreaterThan(fires); fires = spec.fires;
     expect(level.spawns.length, `focos posibles en ${n}`).toBeGreaterThanOrEqual(9);
     for (const s of level.spawns) {

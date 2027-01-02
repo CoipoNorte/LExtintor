@@ -124,3 +124,54 @@ test("una partida guardada conserva todo y puede empezar la historia sin perder 
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem("patitas-actos:v1")!) as { llaves: string[]; abiertas: string[] });
   expect(save.llaves).toContain("todo"); expect(save.abiertas).toContain("forest");
 });
+
+test("lo que se entrena se paga con monedas, lo enseñan los vecinos y se juega acompañado", async ({ page }) => {
+  await seed(page, "libre", null);
+  await openMenu(page);
+  await button(page, /^Aventura/).click();
+  await page.getByRole("dialog", { name: "Elegir lugar" }).getByRole("button", { name: /^Centro (La gran|Récord)/ }).click();
+  await button(page, /^¡Vamos!/).click();
+  await skipScene(page); await curtainUp(page); await hush(page);
+  // Canelita invita a un café, sale a pasear y juega con quien la saca.
+  await engine(page, (e) => e.trips.travel("site", null, false, "cafeteria"));
+  await expect.poll(() => engine(page, (e) => e.level.wing)).toBe("cafeteria"); await curtainUp(page);
+  // Como quien juega: se lee hasta el final y se responde cuando la respuesta ya se ve.
+  const talk = async (pick: string) => {
+    if (pick) {
+      await expect.poll(() => engine(page, (e) => { if (!e.talk.scenarioDialogue?.options) e.talk.advanceDialogue(); return e.talk.dialogueOptionsAge > 0.25 && !!e.talk.scenarioDialogue?.options; })).toBe(true);
+      await page.evaluate((id) => (window as Loose).__engine.chats.chooseDialogue(id), pick);
+    } else await engine(page, (e) => e.chats.talkToScenarioRabbit(e.npcs.find((o: Loose) => o.name === "Canelita")));
+    return engine(page, (e) => (e.talk.dialogueOptions ?? []).map((o: Loose) => o.id as string));
+  };
+  expect(await talk("")).not.toContain("buddy-play");
+  await talk("buddy-go");
+  expect(await engine(page, (e) => e.company.buddy?.name)).toBe("Canelita");
+  await hush(page);
+  expect(await talk("")).toContain("buddy-play");
+  expect(await talk("buddy-play")).toContain("buddy-game:cafe");
+  await hush(page);
+  const before = await engine(page, (e) => e.purse.of("grano"));
+  await engine(page, (e) => e.shops.payRound("cafe", 1e6));
+  expect(await engine(page, (e) => e.purse.of("grano"))).toBe(before + 6);
+  await talk(""); await talk("buddy-bye");
+  expect(await engine(page, (e) => e.company.buddy)).toBeNull();
+  await hush(page);
+  // Con emblema de confianza se aprende una rama, y se nota en el acto.
+  const learned = await page.evaluate(() => {
+    const e = (window as Loose).__engine; e.coins.add(500); e.purse.earn("olla", 3);
+    const room = e.larder.room, coins = e.coins.left, n = { ...e.npcs[0], name: "Cazuela" };
+    e.upgrades.choose("train:branch", n); e.upgrades.choose("train:branch:learn", n); e.upgrades.choose("train:branch:learn", n); e.upgrades.choose("train:branch:learn", n);
+    return { more: e.larder.room - room, paid: coins - e.coins.left, level: e.upgrades.skills.branch("bag") };
+  });
+  expect(learned).toEqual({ more: 2, paid: 20 + 32, level: 2 });
+  await hush(page);
+  await page.getByRole("button", { name: "Pausa", exact: true }).click({ force: true });
+  await button(page, /^Mejoras/).click();
+  const sheet = page.getByRole("dialog", { name: "Mi entrenamiento" });
+  await expect(sheet.getByRole("list", { name: "General" })).toContainText("Control de focos0 de 40");
+  await sheet.getByRole("tab", { name: "Oficios" }).click();
+  await expect(sheet.getByRole("list", { name: "Oficios" })).toContainText("Mochila2 de 6");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Pausa" })).toBeVisible();
+});

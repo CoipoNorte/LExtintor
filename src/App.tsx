@@ -38,6 +38,7 @@ import { HeroModal, RewardModal } from "@/components/screens/HeroModal";
 import PolaroidCamera from "@/components/hud/Polaroid";
 import PhotoAlbum from "@/components/screens/PhotoAlbum";
 import { autoCopy, download, framed, keepBird, loadAuto, makePolaroid } from "@/game/rules/polaroids";
+import { TrainingModal } from "@/components/screens/TrainingModal";
 import AgendaModal from "@/components/screens/AgendaModal";
 import BackpackModal from "@/components/screens/BackpackModal";
 import SettingsModal from "@/components/settings/SettingsModal";
@@ -91,6 +92,7 @@ export default function App() {
   const { hero, setHero, heroRef, unlocked, heroOpen, setHeroOpen, calling, setCalling, reward, setReward, portraits, unlockHero, unlockEveryone } = useWardrobe();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const [trainingOpen, setTrainingOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [duel, setDuel] = useState<(DuelResult & { record: boolean }) | null>(null);
   const { scores, isRecord, setIsRecord, scenarioBest, showBest, recordScore, recordArcade, recordVisit, wipeScores } = useRecords(engineRef, heroRef);
@@ -519,7 +521,7 @@ export default function App() {
 
   usePadMenu(screen === "playing" && !hud.flight && !duel && !reward);
 
-  useShortcuts({ agendaOpen, controls, debugOpen, duel, helpOpen, heroOpen, hud, leaving, level, levelsOpen, mapOpen, newRunOpen, recordsOpen, reward, savedRun, screen, settingsOpen, terrariumOpen, closeDebug, closeHero, closeMap, closeTerrarium, continueFloor, continueSavedGame, openBag, openMap, pauseGame, restartGame, resumeGame, setHelpOpen, setLevelsOpen, setNewRunOpen, setRecordsOpen, setSettingsOpen, startGame, toggleMute });
+  useShortcuts({ agendaOpen: agendaOpen || trainingOpen, controls, debugOpen, duel, helpOpen, heroOpen, hud, leaving, level, levelsOpen, mapOpen, newRunOpen, recordsOpen, reward, savedRun, screen, settingsOpen, terrariumOpen, closeDebug, closeHero, closeMap, closeTerrarium, continueFloor, continueSavedGame, openBag, openMap, pauseGame, restartGame, resumeGame, setHelpOpen, setLevelsOpen, setNewRunOpen, setRecordsOpen, setSettingsOpen, startGame, toggleMute });
 
   /** Nunca ha jugado: se empieza por el tutorial. */
   const newcomer = !welcomed && !savedRun && !scores.length && scenarioBest === null && !unlocked.has("scientist");
@@ -629,7 +631,7 @@ export default function App() {
             <RoofFinale hero={hero} newReward={newReward} onRestart={restartGame} onMenu={leaveTower} />
           )}
 
-          {screen === "paused" && !calling && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && (
+          {screen === "paused" && !calling && !recordsOpen && !mapOpen && !debugOpen && !terrariumOpen && !settingsOpen && !agendaOpen && !trainingOpen && (
             <PauseOverlay
               hud={hud}
               onResume={resumeGame}
@@ -639,6 +641,7 @@ export default function App() {
               onSettings={() => setSettingsOpen(true)}
               onHelp={() => setHelpOpen(true)}
               onAgenda={() => { setAgendaOpen(true); engineRef.current?.course.note({ kind: "agenda" }); }}
+              onTraining={() => setTrainingOpen(true)}
               onBag={hud.scenario && !hud.scenario.duel ? openBag : undefined}
               onPet={engineRef.current?.pocketPet.ready && !hud.tutorial && !hud.scenario?.duel ? openPet : undefined} petNote={engineRef.current?.pocketPet.status()}
               onMap={openMap}
@@ -701,6 +704,7 @@ export default function App() {
               onContinue={() => { setDuel(null); engineRef.current?.continueCamp(); }}
             />
           )}
+          {trainingOpen && engineRef.current && <TrainingModal engine={engineRef.current} onClose={() => setTrainingOpen(false)} />}
           {agendaOpen && <AgendaModal zone={activeScenario} onQuiz={() => engineRef.current?.shops.jot({ kind: "quiz" })} onClose={() => setAgendaOpen(false)} />}
           {settingsOpen && (
             <SettingsModal

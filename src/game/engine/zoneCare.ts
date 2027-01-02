@@ -190,7 +190,6 @@ export class ZoneCare extends System {
     const { finale } = this.g.siteDef!.out!;
     const list = care.setsOf(name).filter((set) => !book.thanked.has(set.id)).map((set) => ({ id: `care:${set.id}`, label: book.full(set) ? `¡Hecho! ${set.title}` : book.count(set) ? `${set.title} (${book.count(set)} de ${set.spots.length})` : set.title }));
     if (!this.spilled && name === finale.who && care.sets.every((set) => book.thanked.has(set.id))) list.unshift({ id: "care-finale", label: "Todo está cuidado" });
-    if (this.g.npcs.find((n) => n.name === name)?.roams) list.push(this.g.company.buddy?.name === name ? { id: "buddy-bye", label: "Seguir por mi cuenta" } : { id: "buddy-go", label: "¿Damos un paseo?" });
     return list;
   }
   chooseCareDialogue(id: string, npc: GameNpc): boolean {
@@ -215,13 +214,7 @@ export class ZoneCare extends System {
     } else if (id === "care-scene") {
       this.g.talk.closeScenarioDialogue();
       this.g.shows.startEnding();
-    } else if (id === "buddy-go") {
-      this.g.company.buddy = npc;
-      this.g.company.buddyWay.next = 0;
-      const secret = out.secrets.find((s) => s.who === npc.name);
-      say(secret ? book.secrets.has(secret.id) ? `¡Vamos! ¿Repetimos en ${secret.hint}?` : `¡Vamos! Oye, si pasamos por ${secret.hint}, te enseño una cosa que no sabe nadie.` : "¡Vamos! Tú marcas el paso.");
-    } else if (id === "buddy-bye") { this.g.company.buddy = null; say("Buen paseo. Vuelvo a lo mío, que se me acumula."); }
-    else return false;
+    } else return false;
     return true;
   }
   /** Minijuegos que solo se abren llegando con la compañía adecuada. */

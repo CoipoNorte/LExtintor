@@ -17,6 +17,7 @@ const RULES: ReadonlyArray<readonly [RegExp, OptionKind]> = [
   [/^nature-menu$/, "chat"],
   [/^photo-menu$/, "task"],
   [/-menu$|-back$/, "back"],
+  [/^buddy-(play$|game:)/, "play"],
   [/^(mate-join|buddy-go|fox-help|act-guest)$/, "join"],
   [/^(mate-bye|buddy-bye|fox-bye|(flora|photo|bug)-stop)$/, "bye"],
   [/^eat:/, "buy"],

@@ -1,3 +1,4 @@
+import { coinsText } from "../actors/wardrobe";
 import type { ExtinguisherStation } from "../world/levelTypes";
 import type { RunSave } from "../save/progress";
 import type { ScenarioId } from "../world/scenarios";
@@ -38,9 +39,16 @@ export class RunSaves extends System {
 
   /** El Control Contra Focos de antes, tres niveles por zona, pasa una sola vez al control de focos de ahora. */
   async moveOldUpgrades() {
-    try { const all = await loadAllModeProgress(); this.g.upgrades.skills.inherit(all.reduce((sum, p) => sum + (p.upgradeLevel || 0), 0)); } catch { /* si falla la lectura, se intenta la próxima vez */ }
+    try { const all = await loadAllModeProgress(); this.g.upgrades.skills.inherit(all.reduce((sum, p) => sum + (p.upgradeLevel || 0), 0)); this.cashPoints(all.reduce((sum, p) => sum + (p.points || 0), 0)); } catch { /* si falla la lectura, se intenta la próxima vez */ }
   }
 
+  /** Los puntos ahorrados de antes, cuando pagaban los extintores, se cambian una sola vez. Como marca, quedan igual. */
+  private cashPoints(points: number) {
+    const coins = this.g.upgrades.skills.cashIn(points);
+    if (!coins) return;
+    this.g.coins.add(coins);
+    this.g.callbacks.onToast(`Ahora todo se mejora con monedas. Por tus puntos ahorrados: +${coinsText(coins)}.`, "good");
+  }
   /** Guarda los puntos y mejoras del modo actual. */
   saveScenarioProgress() {
     // Sin haber leído lo anterior, guardar lo borraría.

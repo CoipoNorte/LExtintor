@@ -16,6 +16,7 @@ import { audio } from "../audio/audio";
 import { buildPin } from "../actors/pins";
 import { COIN_HOW } from "./constants";
 import type { GameNpc, ScenarioDialogueOption } from "./types";
+import { bagRoom, gardenPour, gardenRest, photoHush, relicLuck } from "../rules/trades";
 import { has } from "../rules/unlocks";
 import { System } from "./system";
 
@@ -57,8 +58,12 @@ export class Shops extends System {
     this.g.triumph.look();
   }
   payRound(game: string, value: number) {
-    const { medal, token, count, coins, rank } = this.g.purse.award(game, value, this.host);
+    const mate = this.g.company.playmate();
+    const { medal, token, count, coins, rank } = this.g.purse.award(game, value, this.host, mate);
+    this.g.company.played(medal);
     if (!medal) return;
+    // Con alguien al lado vale el doble: si el juego es de otro vecino, los dos lo agradecen.
+    if (mate && mate !== token) { const won = this.g.purse.earn(mate, medal); this.jot({ kind: "token", n: medal }); this.g.callbacks.onToast(this.trustNote(mate, medal), "good"); this.award(mate, won); }
     this.jot({ kind: "play", id: game });
     this.g.missions.enlist("play", game);
     if (count) this.jot({ kind: "token", n: count });
@@ -72,7 +77,7 @@ export class Shops extends System {
     if (token) this.award(token, rank);
   }
   shopOptions(name: string): ScenarioDialogueOption[] {
-    return [...(name === "Marejada" ? (Object.keys(SEA_GAMES) as Array<keyof typeof SEA_GAMES>).map((id) => ({ id: `mar:${id}`, label: ARCADE_NAMES[id] })) : []), ...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.g.homes.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: this.g.purse.rank(token.id) ? `Su tienda · emblema de ${token.one}` : `Emblema de ${token.one}: ${trustText(this.g.purse.of(token.id))}` }))];
+    return [...this.g.company.walkOptions(name), ...this.g.upgrades.branchOptions(name), ...(name === "Marejada" ? (Object.keys(SEA_GAMES) as Array<keyof typeof SEA_GAMES>).map((id) => ({ id: `mar:${id}`, label: ARCADE_NAMES[id] })) : []), ...(name === "Anya" || (GAMES_HOSTS as readonly string[]).includes(name) ? [{ id: "juegos:", label: "Todos los juegos" }, { id: "juegos:pasaporte", label: "Mi pasaporte de juegos" }] : []), ...this.g.homes.homeOffers(name), ...tokensOf(name).map((token) => ({ id: `shop:${token.id}`, label: this.g.purse.rank(token.id) ? `Su tienda · emblema de ${token.one}` : `Emblema de ${token.one}: ${trustText(this.g.purse.of(token.id))}` }))];
   }
   chooseShopDialogue(id: string, npc: GameNpc): boolean {
     if (id.startsWith("juegos:")) { this.g.games.browseGames(id.slice(7), npc); return true; }
@@ -170,10 +175,12 @@ export class Shops extends System {
   /** Lo aprendido con cada vecino. */
   usePerks() {
     const { purse, larder, field } = this.g;
-    larder.room = purse.has("olla") ? 8 : 6;
-    larder.pour = purse.has("zanahoria") ? 2 : 1;
-    larder.sap = purse.has("manzana") ? 0.5 : 1;
-    field.hush = purse.has("caracol") ? 0.5 : 1;
+    const { skills } = this.g.upgrades;
+    larder.room = (purse.has("olla") ? 8 : 6) + bagRoom(skills);
+    larder.pour = (purse.has("zanahoria") ? 2 : 1) * gardenPour(skills);
+    larder.sap = (purse.has("manzana") ? 0.5 : 1) * gardenRest(skills);
+    this.g.quests.luck = relicLuck(skills);
+    field.hush = (purse.has("caracol") ? 0.5 : 1) * photoHush(skills);
     field.steady = purse.has("mariquita") ? 0.5 : 1;
   }
 }

@@ -1,5 +1,5 @@
 import { BASE_LOOK, COATS, type RabbitLook } from "../actors/rabbitCast";
-import { BOTTLE_TOP } from "../rules/skills";
+import { BOTTLE_HALF, BOTTLE_TOP } from "../rules/skills";
 import type { LevelDef, WallDef } from "../world/levelTypes";
 import type { ScenarioDef } from "../world/scenarios";
 import type { Wing } from "./index";
@@ -17,11 +17,11 @@ export const trialWing = (level: number) => `pruebas-${level}`;
 export const trialLevel = (wing: string | null | undefined) => Number(/^pruebas-(\d+)$/.exec(wing ?? "")?.[1] ?? 0);
 /** Fondo del cuarto de observación, detrás del vidrio. */
 const BOOTH = 2.6, HALL = 3.4;
-export interface TrialSpec { /** Nivel que se gana, de 1 a 10. */ level: number; fires: number; /** Segundos entre un foco y el siguiente. */ every: number; /** Cuántos prenden de entrada. */ start: number; w: number; d: number; rooms: number }
-/** La dureza de cada prueba: suave al empezar, sin respiro al final. */
+export interface TrialSpec { /** Nivel que se gana, de 1 a 20. */ level: number; fires: number; /** Segundos entre un foco y el siguiente. */ every: number; /** Cuántos prenden de entrada. */ start: number; w: number; d: number; rooms: number }
+/** La dureza de cada prueba: la casa crece hasta la décima; desde ahí, más focos y menos respiro. */
 export function trialSpec(level: number): TrialSpec {
-  const n = Math.max(1, Math.min(BOTTLE_TOP, level)), k = (n - 1) / (BOTTLE_TOP - 1), rooms = n >= 8 ? 5 : n >= 4 ? 4 : 3;
-  return { level: n, fires: 5 + n * 2, every: Math.round((9.5 - 4.7 * k) * 10) / 10, start: n >= 7 ? 3 : n >= 3 ? 2 : 1, rooms, w: Math.round(rooms * (5.2 + k * 1.2) * 10) / 10, d: Math.round((10.4 + k * 3.2) * 10) / 10 };
+  const n = Math.max(1, Math.min(BOTTLE_TOP, level)), size = Math.min(BOTTLE_HALF, n), k = (size - 1) / (BOTTLE_HALF - 1), rooms = n >= 8 ? 5 : n >= 4 ? 4 : 3;
+  return { level: n, fires: 5 + n * 2, every: Math.round((9.5 - 4.7 * k - (n - size) * 0.12) * 10) / 10, start: n >= 15 ? 4 : n >= 7 ? 3 : n >= 3 ? 2 : 1, rooms, w: Math.round(rooms * (5.2 + k * 1.2) * 10) / 10, d: Math.round((10.4 + k * 3.2) * 10) / 10 };
 }
 type Cell = { name: string; tint: string; pieces: (x: number, z: number, w: number, d: number, more: boolean) => OutPiece[] };
 const PI = Math.PI;
@@ -84,5 +84,5 @@ const PLAN: SitePlan = {
   open: "Aquí no hay oleadas: hay pruebas.", perRound: 0, hazards: [], spills: [], cut: { kinds: [], label: "", done: "", lesson: "" },
   lessons: ["El polvo ABC sirve para sólidos, líquidos y corriente. Para aceite de cocina, no: ahí va el K."],
 };
-/** Las diez salas, como cualquier otra puerta del Laboratorio. */
+/** Las salas, como cualquier otra puerta del Laboratorio. */
 export const TRIAL_WINGS: Record<string, Wing> = Object.fromEntries(Array.from({ length: BOTTLE_TOP }, (_, i): [string, Wing] => [trialWing(i + 1), { name: `Sala de pruebas ${i + 1}`, generate: (def) => generateTrial(def, i + 1), ground: trialGround(i + 1), plan: PLAN, folk: watching(i + 1), visitors: [] }]));

@@ -28,6 +28,7 @@ import { LODGE_FOLK } from "../world/lodgeLevel";
 import { MENUS } from "../sites/vendors";
 import { OFFICE_MORE } from "../dialogue/moreLines";
 import { RESCUE_RANGE } from "../rules/balance";
+import { calmReach } from "../rules/trades";
 import { SNACK_AT } from "../actors/snack";
 import { STAIRS_LAYOUT, findPath, levelColliders } from "../world/levelShape";
 import { SiteLife } from "../sites/siteLife";
@@ -821,7 +822,8 @@ export class Townsfolk extends System {
         closestDist = distance;
       }
     }
-    this.g.promptNpc = closestDist < RESCUE_RANGE && this.g.actionCooldown === 0 ? this.g.touch.hostWithin(RESCUE_RANGE) ?? closest : null;
+    const near = RESCUE_RANGE * (closest?.role ? 1 : calmReach(this.g.upgrades.skills));
+    this.g.promptNpc = closestDist < near && this.g.actionCooldown === 0 ? this.g.touch.hostWithin(near) ?? closest : null;
     const wildTalkable = !!this.g.scenarioId && !this.g.scenarioWaveActive;
 
     // Rabbit chatter based on proximity
