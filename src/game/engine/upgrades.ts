@@ -54,7 +54,7 @@ export class Upgrades extends System {
       const price = squad.price("clock");
       if (price === null) this.open(npc, "La radio ya no da más. Tú sí.");
       else if (!this.g.coins.spend(price)) this.open(npc, `Te faltan ${coinsText(price - this.g.coins.left)}. ${COIN_HOW}`);
-      else { squad.upgrade("clock"); this.cheer(); this.open(npc, GEAR.clock.note); }
+      else { squad.upgrade("clock"); this.cheer("clock"); this.open(npc, GEAR.clock.note); }
       return;
     }
     if (what === "control" || what === "heat") {
@@ -62,7 +62,7 @@ export class Upgrades extends System {
       if (level >= CRAFT_TOP) { this.open(npc, `${CRAFTS[what].label}: nivel ${CRAFT_TOP}. No hay más que enseñarte.`); return; }
       if (!this.g.coins.spend(price)) { this.open(npc, `Te faltan ${coinsText(price - this.g.coins.left)}. ${COIN_HOW}`); return; }
       skills.train(what);
-      this.cheer();
+      this.cheer("general");
       this.open(npc, what === "control" ? `¡Nivel ${level + 1}! Ahora ${controlEffect(level + 1)}.` : skills.limit > heatLimit(level) ? `¡Nivel ${level + 1}! Ahora aguantas hasta que ardan ${skills.limit} focos a la vez.` : `¡Nivel ${level + 1}! Te faltan ${toNextFire(level + 1)} para aguantar un foco extra.`);
       return;
     }
@@ -72,7 +72,7 @@ export class Upgrades extends System {
     if (level >= BOTTLE_TOP) { this.open(npc, `Del extintor ${bottle} ya sabes más que yo.`); return; }
     if (!this.g.coins.spend(price)) { this.open(npc, `Te faltan ${coinsText(price - this.g.coins.left)}. ${COIN_HOW}`); return; }
     skills.raise(bottle);
-    this.cheer();
+    this.cheer(bottle);
     this.open(npc, `¡Extintor ${bottle}, nivel ${level + 1}! Ahora ${bottleEffect(level + 1)}, aquí y en todas partes.`);
   }
   /** Lo que enseña este vecino, si ya confía en ti. */
@@ -95,12 +95,12 @@ export class Upgrades extends System {
     if (!this.g.coins.spend(price)) { show(`Te faltan ${coinsText(price - this.g.coins.left)}. ${COIN_HOW}`); return; }
     skills.learn(branch);
     this.g.shops.usePerks();
-    this.cheer();
+    this.cheer(branch);
     this.g.report.emitHud();
     show(`${LEARNED[branch]} Nivel ${level + 1}: ${branchEffect(branch, level + 1)}.`);
   }
-  private cheer() {
-    this.g.course.note({ kind: "train" });
+  private cheer(id: string) {
+    this.g.course.note({ kind: "train", id });
     audio.sfx("clear", 0.5);
     this.g.cheer = Math.max(this.g.cheer, 1.2);
     this.g.burstConfetti(this.g.player.x, 1, this.g.player.z, 26);

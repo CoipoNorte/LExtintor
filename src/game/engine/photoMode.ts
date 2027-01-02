@@ -90,7 +90,6 @@ export class PhotoMode extends System {
   shootCamera(): Snapshot | null {
     const { snap } = this;
     if (!snap) return null;
-    this.g.course.note({ kind: "photo" });
     audio.sfx("click", 0.9);
     buzz(14);
     const hero = heroInfo(this.g.heroId).name;
@@ -98,6 +97,7 @@ export class PhotoMode extends System {
       ...this.g.npcs.filter((n) => n.rig.root.visible).map((n) => ({ name: n.name ?? "Un conejito", x: n.x, y: 0.6, z: n.z })),
       ...(this.g.fauna?.beasts ?? []).map((b) => ({ name: b.rig.kind.name, x: b.x, y: b.rig.root.position.y + 0.35, z: b.z })),
     ]);
+    this.g.stage.shot(seen);
     const place = this.g.level.layoutName;
     const caption = snap.selfie ? seen ? `${hero} y ${seen}` : hero : seen ?? place;
     this.g.light.prepareView(snap.eye);

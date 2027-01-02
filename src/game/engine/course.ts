@@ -2,6 +2,10 @@ import { PLAYS } from "../rules/agenda";
 import { ACT_COINS, QUEST_COINS, QUESTS, quests, type Quest, type QuestEvent } from "../rules/quests";
 import { TOKEN_IDS, tokensOf } from "../rules/tokens";
 import { worldWide } from "../rules/unlocks";
+import { SPROUT } from "../sites/acts/act2";
+import { ACT_SPOTS, SECTORS, SMOKE, sectorOf } from "../sites/acts/act1";
+import { MEADOW_MARKS } from "../world/campLands";
+import { tentTheme } from "../world/tentLevel";
 import { CAPTAIN, STATION } from "../dialogue/story";
 import { ACTS } from "../dialogue/acts";
 import { audio } from "../audio/audio";
@@ -37,10 +41,10 @@ export class Course extends System {
   /** La salida a la calle, si se está bajo techo. */
   private exit(): Spot | null {
     if (this.g.level.wing) return this.closest(this.g.trips.passages().filter((d) => !d.wing));
-    return this.g.place === this.g.home ? null : this.g.trips.cabinDoor();
+    return this.g.place === this.g.home ? null : this.g.place === "ancient" ? this.g.trips.passages()[0] ?? null : this.g.trips.cabinDoor();
   }
   private target(q: Quest): Spot | null {
-    const people = this.g.npcs.filter((n) => n.state !== "panic"), named = people.filter((n) => n.name && !/Campista|^Bombero/.test(n.name));
+    const people = this.g.npcs.filter((n) => n.state !== "panic"), named = people.filter((n) => n.name && !/Campista|^Bombero/.test(n.name)), out = this.g.place === this.g.home;
     switch (q.go) {
       case "neighbour": return this.closest(named.filter((n) => !quests.counted(q, n.name)));
       case "door": return this.closest(this.doors());
@@ -56,8 +60,36 @@ export class Course extends System {
       case "brigade": return people.find((n) => n.id === "brigada") ?? null;
       case "trust": return this.closest(named.filter((n) => tokensOf(plain(n.name)).length > 0));
       case "lola": return people.find((n) => n.name === "Lola") ?? null;
+      case "smoke": return this.g.level.wing ? null : SMOKE;
+      case "tower": return this.g.level.wing ? null : this.g.trips.passages().find((d) => d.wing === "edificio") ?? null;
+      case "sector": {
+        if (this.g.level.wing) return null;
+        const missing = SECTORS.filter((s) => !quests.counted(q, s.name)), folk = named.filter((n) => missing.some((s) => s.name === sectorOf(n)));
+        return this.closest<Spot>(folk) ?? this.closest(missing);
+      }
+      case "spot": { const care = this.g.cares.care; return this.g.level.wing || !care ? null : this.closest(ACT_SPOTS.filter((s) => s.quest === q.id).flatMap((s) => care.openOf(s.quest!))); }
+      case "hosts": return quests.counted(q, "Anya") ? this.fox : people.find((n) => n.name === "Anya") ?? (out ? this.g.trips.cabinDoor() : null);
+      case "nickolai": return this.fox;
+      case "land": {
+        const host = ([["grapes", "Corcho"], ["carrots", "Terrón"], ["chop", "Cazuela"]] as const).filter(([game]) => !quests.counted(q, game)).map(([, name]) => name as string);
+        return this.closest(named.filter((n) => host.includes(plain(n.name))));
+      }
+      case "meadow": return this.g.onMeadow && this.g.mate === "lola" || !out ? null : this.g.mate === "lola" ? MEADOW_MARKS[0] : people.find((n) => n.name === "Lola") ?? null;
+      case "flora": return this.flora(people);
+      case "gifts": return quests.counted(q, "Lola") ? this.flora(people) : people.find((n) => n.name === "Lola") ?? null;
+      case "beast": return this.closest((this.g.fauna?.beasts ?? []).filter((b) => !quests.counted(q, b.rig.kind.name)));
+      case "halo": {
+        if (this.g.place !== "ancient") return this.g.trips.passages().find((d) => d.to === "ancient") ?? null;
+        return quests.counted(q, "foto") ? SPROUT : this.closest(this.g.fauna?.beasts ?? []);
+      }
       default: return null;
     }
+  }
+  private get fox(): Spot | null { return this.g.fox?.npc ?? null; }
+  /** Flora, o su tienda si está dentro. */
+  private flora(people: ReadonlyArray<Spot & { id: string }>): Spot | null {
+    const { level, place, home } = this.g, tent = place === home ? level.furniture.find((f) => f.kind === "tent" && tentTheme(f, level) === "flora") : null;
+    return people.find((n) => n.id === "flora") ?? (tent ? { x: tent.x + Math.sin(tent.rot) * (tent.d / 2 + 0.4), z: tent.z + Math.cos(tent.rot) * (tent.d / 2 + 0.4) } : null);
   }
   private goal(q: Quest): Spot | null { return q.go ? this.target(q) ?? this.exit() : null; }
 
@@ -69,7 +101,7 @@ export class Course extends System {
   }
   /** Algo pasó, le tocara o no: quizá cumple una misión. */
   note(event: { kind: QuestEvent; id?: string; n?: number }) {
-    if (!this.g.scenarioId || this.g.demo || this.g.reserve.doom || this.g.duel) return;
+    if (!this.g.scenarioId && !this.g.trips.visit || this.g.demo || this.g.reserve.doom || this.g.duel) return;
     for (const q of quests.note(event)) this.pay(q);
   }
   private pay(q: Quest) {
@@ -93,6 +125,7 @@ export class Course extends System {
     if (q.event === "chapter" && quests.reachedChapter(q.want![0])) this.note({ kind: "chapter", id: q.want![0] });
     else if (q.event === "arrive") { const at = q.want!.find((id) => zoneSeen(id) || id === this.g.scenarioId); if (at) this.note({ kind: "arrive", id: at }); }
     else if (q.event === "rank" && TOKEN_IDS.some((id) => this.g.purse.rank(id) > 0)) this.note({ kind: "rank" });
+    else if (q.event === "train") { const { skills } = this.g.upgrades; if (skills.level("A")) this.note({ kind: "train", id: "A" }); if (skills.craft("control") + skills.craft("heat")) this.note({ kind: "train", id: "general" }); }
     else if (q.event === "mate" && this.g.mate) this.note({ kind: "mate" });
   }
   /** Lleva andando hasta lo que pide la misión, y lo hace al llegar. */

@@ -71,7 +71,7 @@ export const ARRIVAL: Beat = {
   text: [
     "Capitana Raulí por la radio. ¿Me copias? Ya estás en el Forestal.",
     "Primero, camina: aprende dónde está el agua y por dónde se sale. En un incendio grande, el mapa va en la cabeza.",
-    "Después habla con quien dirige la práctica. Te marqué el lugar con la flecha. Practica las oleadas hasta que te salgan tranquilas.",
+    "En la casona te espera Anya. Te marqué la puerta con la flecha. Ella te presenta a Nickolai, y él te enseña la letra A.",
     "Tres cosas del bosque: viento a la espalda, siempre una ruta de escape y nunca en solitario.",
     "Cuando el bosque ya te conozca, el Metro parará en más estaciones. Sin apuro. Cambio y fuera.",
   ].join("\n"),

@@ -46,7 +46,7 @@ export class Waves extends System {
     let pool = away.length ? away : free;
     if (!pool.length) return;
     // Fuera hay mucho terreno: el siguiente foco sale entre los más cercanos.
-    if (this.g.waveOut) pool = [...pool].sort((a, b) => Math.hypot(a.x - this.g.player.x, a.z - this.g.player.z) - Math.hypot(b.x - this.g.player.x, b.z - this.g.player.z)).slice(0, 5);
+    if (this.g.waveOut || this.g.stage.raid) pool = [...pool].sort((a, b) => Math.hypot(a.x - this.g.player.x, a.z - this.g.player.z) - Math.hypot(b.x - this.g.player.x, b.z - this.g.player.z)).slice(0, 5);
     const spawn = pool[Math.floor(Math.random() * pool.length)];
     this.g.firefight.addFire(spawn, -0.7);
     audio.sfx("spread", 0.55);
@@ -187,6 +187,7 @@ export class Waves extends System {
   }
 
   private finishScenarioTimeout() {
+    if (this.g.stage.rescued()) return;
     this.g.scenarioTimedOut = false;
     this.g.callbacks.onToast("LOS CONEJOS BOMBEROS APAGARON LOS FOCOS · LA OLEADA NO CUENTA", "info");
     const instructor = this.g.npcs.find((n) => n.role === "instructor") ?? null;
@@ -359,6 +360,7 @@ export class Waves extends System {
       return;
     }
     this.updateScenarioHelpers(dt);
+    if (this.g.stage.raid) { this.g.stage.updateRaid(dt); return; }
     // Conejos campistas: se reponen hasta el máximo también entre oleadas.
     const wildCount = this.g.npcs.filter((npc) => !npc.role).length;
     this.g.scenarioRabbitTimer -= dt;

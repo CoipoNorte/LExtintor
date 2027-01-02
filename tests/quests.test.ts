@@ -16,7 +16,7 @@ const fresh = () => { resetStory(); rereadActs(); agenda.load(); };
 const boxes = (old: Record<string, string>) => { saved.clear(); for (const [k, v] of Object.entries(old)) saved.set(k, v); fresh(); };
 beforeEach(() => boxes({}));
 const keys = { move: "MOVER", spray: "APAGAR", act: "ACCIÓN", swap: "CAMBIAR", map: "MAPA" };
-const fulfil = (q: Quest) => Array.from({ length: q.goal }, (_, i) => quests.note({ kind: q.event, id: q.want?.[0] ?? `x${i}` })).flat();
+const fulfil = (q: Quest) => Array.from({ length: q.goal }, (_, i) => quests.note({ kind: q.event, id: q.want?.[q.distinct ? i : 0] ?? `x${i}` })).flat();
 
 describe("misiones", () => {
   it("van en orden, se guardan al instante y terminan", () => {
@@ -38,7 +38,7 @@ describe("misiones", () => {
     fulfil(QUESTS.find((q) => q.id === "limpia")!);
     expect(has("encargos")).toBe(false);
     fulfil(QUESTS[1]); fulfil(QUESTS[2]); fulfil(QUESTS[3]);
-    expect(quests.current?.id).toBe("juego");
+    expect(quests.current?.id).toBe("humo");
     expect(has("encargos")).toBe(true);
   });
   it("sentarse en la reunión no es visitar un local, y repetir vecino no suma", () => {
@@ -81,6 +81,39 @@ describe("partida nueva", () => {
     expect(agenda.daily).toHaveLength(6);
   });
   it("antes de conocer la agenda no se apunta nada en ella", () => { expect(agenda.note({ kind: "talk", id: "Ana" })).toEqual([]); expect(saved.has("raton-bombero:agenda:v1")).toBe(false); });
+});
+
+describe("guardados de la primera edición", () => {
+  const FIRST = ["turno", "vecinos", "puertas", "mapa", "limpia", "juego", "pizarra", "retrato", "orden", "metro", "practica", "mejora", "brigada", "emblema", "lola", "mundo"];
+  const OPENS: Record<string, string[]> = { limpia: ["encargos", "mochila"], juego: ["juegos-barrio"], pizarra: ["agenda"], retrato: ["camara"], metro: ["metro", "zona:forest", "halo"], practica: ["oleadas"], mejora: ["mejoras"], brigada: ["brigada"], emblema: ["juegos", "salidas", "emblemas", "coleccion"], lola: ["compania"], mundo: ["tiendas", "casas", "bus", "zona:playa"] };
+  it.each(FIRST.map((id, i) => [id, i] as const))("quien iba por «%s» sigue ahí y conserva sus llaves", (id, i) => {
+    boxes({ "patitas-historia:v1": QUESTS.find((q) => q.id === id)!.chapter, "patitas-actos:v1": JSON.stringify({ vistos: [], hechas: FIRST.slice(0, i), cuenta: {}, llaves: [], quitadas: [], abiertas: [] }) });
+    expect(quests.current?.id).toBe(id);
+    for (const key of FIRST.slice(0, i + 1).flatMap((q) => OPENS[q] ?? [])) expect(has(key as never), key).toBe(true);
+    expect(worldWide()).toBe(false);
+    const held = heldKeys(); rereadActs(); expect(heldKeys()).toEqual(held); expect(quests.current?.id).toBe(id);
+  });
+  it("quien la terminó no vuelve atrás", () => { boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ hechas: FIRST }) }); expect(quests.current).toBeNull(); expect(heldKeys()).toEqual(ALL_KEYS); });
+  it("un retrato a medias no estorba al contar sectores", () => { boxes({ "patitas-historia:v1": "barrio", "patitas-actos:v1": JSON.stringify({ hechas: FIRST.slice(0, 7), cuenta: { retrato: 1 } }) }); quests.note({ kind: "portrait", id: "Plaza de la Fuente" }); expect(quests.got(quests.current!)).toBe(1); });
+});
+
+describe("escenas", () => {
+  it("solo cuentan cuando les toca", () => {
+    quests.jump(0);
+    for (const q of QUESTS.filter((o) => o.strict)) expect(fulfil(q).filter((d) => d.strict), q.id).toEqual([]);
+    expect(quests.current?.id).toBe("turno");
+  });
+  it("lo que ponen en la calle queda a mano, y cada conjunto es de su misión", async () => {
+    const { ACT_SPOTS, SECTORS, SMOKE } = await import("../src/game/sites/acts/act1"), { generateScenarioLevel } = await import("../src/game/world/scenarioLevel"), { levelColliders } = await import("../src/game/world/level");
+    const { blocksPoint } = await import("../src/game/world/geometry"), { wildReach } = await import("../src/game/world/wildPlaces"), { siteOf } = await import("../src/game/sites");
+    const level = generateScenarioLevel("centro"), solids = levelColliders(level), reach = wildReach(level), marks = siteOf("centro")!.out!.marks!;
+    for (const [x, z] of [...ACT_SPOTS.flatMap((s) => s.spots), [SMOKE.x, SMOKE.z] as [number, number]]) { expect(blocksPoint(solids, x, z, 0.4), `${x}, ${z}`).toBe(false); expect(reach(x, z), `${x}, ${z}`).toBe(true); }
+    for (const s of ACT_SPOTS) for (const [x, z] of s.spots) for (const c of siteOf("centro")!.out!.care) for (const [a, b] of c.spots) expect(Math.hypot(a - x, b - z), `${s.id} y ${c.id}`).toBeGreaterThan(1.7);
+    for (const s of ACT_SPOTS) { const q = QUESTS.find((o) => o.id === s.quest)!; expect([q.goal, q.want]).toEqual([s.spots.length, [s.quest]]); }
+    const { SPROUT } = await import("../src/game/sites/acts/act2"), { generateAncientLevel } = await import("../src/game/world/wildPlaces"), old = generateAncientLevel();
+    expect(blocksPoint(levelColliders(old), SPROUT.x, SPROUT.z, 0.5)).toBe(false); expect(wildReach(old)(SPROUT.x, SPROUT.z)).toBe(true);
+    for (const s of SECTORS) expect(marks.find((m) => m.name === s.name), s.name).toMatchObject({ x: s.x, z: s.z });
+  });
 });
 
 describe("partidas guardadas", () => {

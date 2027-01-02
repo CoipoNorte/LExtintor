@@ -568,6 +568,7 @@ export class Conversations extends System {
     npc.vx = 0;
     npc.vz = 0;
 
+    if (this.g.stage.greet(npc)) return;
     if (npc.id === "flora") { this.talkToFlora(npc); return; }
     if (npc.id === "brigada") { this.g.missions.openBrigade(npc); return; }
     if (npc.name === "Encino") { this.talkToRanger(npc); return; }

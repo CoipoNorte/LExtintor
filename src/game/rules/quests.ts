@@ -11,18 +11,21 @@ import { ACT2 } from "../sites/acts/act2";
 /**
  * Las misiones de la Aventura, como datos: qué se pide, qué abre y a dónde lleva
  * la flecha. Cada acto tiene su archivo en `sites/acts/`. Van en orden y piden una
- * cosa nueva cada una; hacer algo antes de tiempo también cuenta.
+ * cosa nueva cada una; hacer algo antes de tiempo también cuenta, salvo en las escenas.
+ * Al sumar misiones, apuntarlas también en `ADDED` (`save/actsSave.ts`).
  */
-export type QuestEvent = JobKind | "map" | "agenda" | "photo" | "orders" | "wave" | "train" | "mission" | "rank" | "mate" | "arrive" | "chapter";
+export type QuestEvent = JobKind | "map" | "agenda" | "orders" | "wave" | "train" | "mission" | "rank" | "mate" | "arrive" | "chapter"
+  | "spark" | "portrait" | "spot" | "garden" | "wildshot" | "relic" | "ancient" | "raid";
 /** A dónde lleva la flecha. Lo resuelve `engine/course.ts`. */
-export type QuestGoal = "neighbour" | "door" | "giver" | "game" | "captain" | "coach" | "trainer" | "brigade" | "trust" | "lola";
+export type QuestGoal = "neighbour" | "door" | "giver" | "game" | "captain" | "coach" | "trainer" | "brigade" | "trust" | "lola"
+  | "smoke" | "tower" | "sector" | "spot" | "hosts" | "land" | "meadow" | "flora" | "beast" | "halo" | "gifts" | "nickolai";
 export interface Quest {
   id: string; act: 1 | 2; title: string;
   /** En qué punto de la historia toca. */ chapter: Chapter;
   /** Dónde se hace; sin zona, es un viaje. */ zone?: ScenarioId;
   /** En una frase, para los menús. */ brief: string;
   /** Qué hacer, con los botones de quien juega. */ how: (k: Keys) => string;
-  event: QuestEvent; want?: readonly string[]; goal: number; /** Cuenta cosas distintas. */ distinct?: true;
+  event: QuestEvent; want?: readonly string[]; goal: number; /** Cuenta cosas distintas. */ distinct?: true; /** Solo cuenta cuando le toca: es una escena. */ strict?: true;
   go: QuestGoal | null; /** La guía la pone el camino: Metro o Edificio X. */ ride?: true;
   /** Botón que brilla. */ lit?: "map" | "bag" | "pause";
   /** Llaves que da al empezar. */ opens: readonly Key[];
@@ -46,11 +49,11 @@ class QuestBook {
   actDone(act: Quest["act"]) { return QUESTS.every((q) => q.act !== act || this.has(q.id)); }
   /** Apunta lo que acaba de pasar. Devuelve las misiones recién cumplidas. */
   note(event: { kind: QuestEvent; id?: string; n?: number }): Quest[] {
-    const save = actsSave(), news: Quest[] = [];
+    const save = actsSave(), news: Quest[] = [], { current } = this;
     if (event.kind === "venue" && event.id === HOME_BASE) return news;
     let changed = false;
     for (const q of QUESTS) {
-      if (q.event !== event.kind || this.has(q.id) || q.want && !q.want.includes(event.id ?? "")) continue;
+      if (q.event !== event.kind || this.has(q.id) || q.strict && q !== current || q.want && !q.want.includes(event.id ?? "")) continue;
       if (q.distinct) {
         const list = save.cuenta[q.id], seen = Array.isArray(list) ? list : [];
         if (!event.id || seen.includes(event.id)) continue;

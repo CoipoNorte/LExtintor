@@ -134,7 +134,7 @@ export class Firefight extends System {
       const points = isIdeal ? Math.round(basePoints * 1.5) : basePoints;
       this.g.score += points;
       this.g.extinguished += 1;
-      if (this.g.scenarioId && !this.g.duel && !this.g.trips.drill) {
+      if (this.g.scenarioId && !this.g.duel && !this.g.trips.drill && !this.g.stage.raid) {
         const bonus = (getScenario(this.g.scenarioId)?.bonusTime ?? 15) + (this.g.waveOut ? 8 : 0) + this.g.missions.squad.bonus("clock");
         this.g.scenarioTime += bonus;
         this.g.marks.emitPopup(`+${bonus} s`, x, y + 1.7, z, "tiempo extra", "info");

@@ -646,7 +646,7 @@ export class HeroMotion extends System {
     if (running && !this.g.scenarioWaveActive) this.g.missions.trek?.update(dt);
     this.g.missions.trek?.draw(t);
     this.g.debug.drawBrought(t, dt);
-    if (running) { this.g.hints.updateCoach(dt); this.g.course.updateLesson(dt); this.g.signpost.update(dt); }
+    if (running) { this.g.hints.updateCoach(dt); this.g.stage.update(dt); this.g.course.updateLesson(dt); this.g.signpost.update(dt); }
     this.g.touch.updateTapMark();
     if (this.g.hints.nudge) { this.g.hints.nudge.on = bindings.guide; if (running) this.g.hints.nudge.update(dt); this.g.hints.nudge.draw(t, dt); }
     this.g.cares.bathing?.draw(dt, t);

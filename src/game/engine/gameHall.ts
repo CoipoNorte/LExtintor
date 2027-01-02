@@ -86,7 +86,7 @@ export class GameHall extends System {
   }
   playArcade(id: ArcadeId, subject?: number, free = false) {
     const pal = this.g.pal;
-    if (!free && GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya") { this.g.camp?.comment(heroInfo(this.g.heroId).name, NEED_GUIDE); return; }
+    if (!free && GUIDED.includes(id) && pal?.kind !== "lola" && pal?.kind !== "anya" && !this.g.purse.rank("caracol")) { this.g.camp?.comment(heroInfo(this.g.heroId).name, NEED_GUIDE); return; }
     if (this.g.veil.busy) return;
     this.g.shops.host = this.g.site ? this.g.shops.hostHere() : null;
     this.g.stroll.guide?.end();

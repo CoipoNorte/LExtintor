@@ -25,9 +25,15 @@ const offers = (page: Page) => engine(page, (e) => {
   }
   return ids;
 });
+/** Responde como quien juega: cuando la respuesta ya se ve. */
+const answer = async (page: Page, pick: string) => {
+  await expect.poll(() => page.evaluate((id) => { const t = (window as Loose).__engine.talk; if (!t.scenarioDialogue?.options) t.advanceDialogue(); return t.dialogueOptionsAge > 0.25 && !!t.scenarioDialogue?.options?.some((o: Loose) => o.id === id); }, pick), { timeout: 30_000 }).toBe(true);
+  await page.evaluate((id) => (window as Loose).__engine.chats.chooseDialogue(id), pick);
+};
 test.use({ viewport: { width: 390, height: 844 } });
 
 test("partida nueva: el acto 1 se abre de a poco, misión a misión, hasta el Forestal", async ({ page }) => {
+  test.slow(); // recorre catorce misiones
   await seed(page, "vuelta", { vistos: ["recluta"], hechas: [], cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
   await openMenu(page);
   await button(page, /^Aventura/).click();
@@ -39,6 +45,7 @@ test("partida nueva: el acto 1 se abre de a poco, misión a misión, hasta el Fo
   await hush(page); await curtainUp(page);
   // Ni mochila ni agenda ni opciones de más.
   await expect(card(page)).toContainText("Saluda al barrio");
+  await engine(page, (e) => { e.mishaps.update = () => {}; }); // los incidentes salen al azar y esconden la tarjeta
   await expect(button(page, "Abrir mochila")).toHaveCount(0);
   await pause(page);
   for (const name of [/^Agenda/, /^Mochila/]) await expect(page.getByRole("dialog", { name: "Pausa" }).getByRole("button", { name })).toHaveCount(0);
@@ -55,6 +62,12 @@ test("partida nueva: el acto 1 se abre de a poco, misión a misión, hasta el Fo
   await expect(button(page, "Abrir mochila")).toBeVisible();
   expect((await offers(page)).some((id) => id.startsWith("care:"))).toBe(true);
   await engine(page, (e) => { for (let i = 0; i < 3; i++) e.shops.jot({ kind: "care" }); });
+  await expect(card(page)).toContainText("Humo en la esquina");
+  // El papelero humea; al acercarse se explica la letra y, al aceptar, prende.
+  await engine(page, (e) => { Object.assign(e.player, { x: -19.6, z: 7.5 }); });
+  await answer(page, "story:smoke");
+  await expect.poll(() => engine(page, (e) => e.fires.length)).toBe(1);
+  await engine(page, (e) => e.firefight.extinguishFire(e.fires[0]));
   await expect(card(page)).toContainText("Un rato de recreo");
   // Dentro de la Lavandería, solo el juego que toca.
   await engine(page, (e) => e.trips.travel("site", null, false, "lavanderia"));
@@ -72,6 +85,8 @@ test("partida nueva: el acto 1 se abre de a poco, misión a misión, hasta el Fo
   await expect(agenda).not.toContainText(/Forestal|Playa|confianza/);
   await agenda.getByRole("button", { name: "Volver" }).click();
   await button(page, /^Seguir jugando/).click();
+  await expect(card(page)).toContainText("Mantención");
+  await engine(page, (e) => { for (let i = 0; i < 4; i++) e.shops.jot({ kind: "riser" }); });
   await expect(card(page)).toContainText("Caras del barrio");
   await button(page, "Abrir mochila").click({ force: true });
   const bag = page.getByRole("dialog", { name: "Mochila" });
@@ -80,11 +95,28 @@ test("partida nueva: el acto 1 se abre de a poco, misión a misión, hasta el Fo
   await bag.getByRole("button", { name: /^Cámara Polaroid/ }).click();
   await engine(page, (e) => e.photos.shootCamera());
   await page.keyboard.press("Escape");
+  // Un retrato por sector: repetir plaza no suma.
+  const face = (x: number, z: number) => page.evaluate(([px, pz]) => { const e = (window as Loose).__engine, n = e.npcs.find((o: Loose) => o.name === "Burbuja"); Object.assign(n, { x: px, z: pz }); e.stage.shot("Burbuja"); }, [x, z]);
+  for (const [x, z] of [[0, -4], [1, -5], [-45, -6], [45, -6], [-66, -6]]) await face(x, z);
+  await expect(card(page)).toContainText("Caras del barrio");
+  await face(66, -6);
+  await expect(card(page)).toContainText("Verde que aguanta");
+  // Flores, macetas y premios: andando hasta cada punto y usando la acción.
+  for (const [id, next] of [["flores", "Las macetas de la 19"], ["macetas", "Premios bajo el cemento"], ["premios", "La Capitana te espera"]]) {
+    await expect.poll(() => page.evaluate((q) => (window as Loose).__engine.cares.care.openOf(q).length, id)).toBe(4);
+    for (let left = 3; left >= 0; left--) {
+      await page.evaluate((q) => { const e = (window as Loose).__engine, p = e.cares.care.openOf(q)[0]; Object.assign(e.player, { x: p.x + 0.7, z: p.z + 0.3, vx: 0, vz: 0 }); e.cares.care.options().find((o: Loose) => o.id.includes(q)).run(); }, id);
+      await expect.poll(() => page.evaluate((q) => (window as Loose).__engine.cares.care.openOf(q).length, id), { timeout: 30_000 }).toBe(left);
+    }
+    await expect(card(page)).toContainText(next);
+  }
   await expect(card(page)).toContainText("La Capitana te espera");
   // El Metro sigue cerrado hasta que lo diga ella.
   expect(await engine(page, (e) => e.triumph.allow("forest"))).toBe(false);
   await engine(page, (e) => e.trips.travel("site", null, false, "bomberos19"));
   await expect.poll(() => engine(page, (e) => e.level.wing)).toBe("bomberos19"); await curtainUp(page);
+  await engine(page, (e) => { Object.assign(e.player, { x: -8.2, z: 4.2 }); });
+  expect(await engine(page, (e) => e.stage.options().map((o: Loose) => o.id))).toEqual(["act-premios"]);
   await engine(page, (e) => e.chats.talkToScenarioRabbit(e.npcs.find((n: { name: string }) => n.name === "Capitana Raulí")));
   await expect.poll(async () => {
     await engine(page, (e) => { if (!e.talk.scenarioDialogue?.options) e.talk.advanceDialogue(); });
@@ -174,4 +206,75 @@ test("lo que se entrena se paga con monedas, lo enseñan los vecinos y se juega 
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Pausa" })).toBeVisible();
+});
+
+test("acto 2: del té de Anya al ataque, el Halo se abre y el bosque se salva", async ({ page }) => {
+  test.slow(); // recorre diecisiete
+  const before = ["turno", "vecinos", "puertas", "mapa", "limpia", "humo", "juego", "pizarra", "mantencion", "retrato", "flores", "macetas", "premios", "orden", "metro"];
+  await seed(page, "libre", { edicion: 2, vistos: ["recluta", "bosque"], hechas: before, cuenta: {}, llaves: [], quitadas: [], abiertas: ["forest"] });
+  await page.addInitScript(() => { if (!localStorage.getItem("raton-bombero:zones:v1")) localStorage.setItem("raton-bombero:zones:v1", '["centro","forest"]'); });
+  await openMenu(page);
+  await button(page, /^Aventura/).click();
+  await page.getByRole("dialog", { name: "Elegir lugar" }).getByRole("button", { name: /^Forestal / }).click();
+  await button(page, /^¡Vamos!/).click();
+  await expect.poll(() => engine(page, (e) => e.scenarioId)).toBe("forest");
+  await skipScene(page); await curtainUp(page); await hush(page);
+  const done = () => page.evaluate(() => (JSON.parse(localStorage.getItem("patitas-actos:v1")!) as { hechas: string[] }).hechas);
+  const jump = async (title: string, ids: string[]) => { await page.evaluate((list) => { const e = (window as Loose).__engine; for (const [kind, id, n] of list) for (let i = 0; i < (n ?? 1); i++) e.course.note({ kind, id }); }, ids.map((s) => s.split(":").map((v, i) => i === 2 ? Number(v) : v)) as Loose); await expect(card(page)).toContainText(title); };
+  await expect(card(page)).toContainText("Té y presentaciones");
+  expect(await engine(page, (e) => e.trips.passages().length)).toBe(0);
+  // Anya, en su casona; Nickolai, afuera.
+  await engine(page, (e) => e.trips.travel("cabin")); await expect.poll(() => engine(page, (e) => e.place)).toBe("cabin"); await curtainUp(page);
+  await engine(page, (e) => e.chats.talkToScenarioRabbit(e.npcs.find((n: Loose) => n.name === "Anya")));
+  await expect(page.locator(".talk-layer")).toContainText("19"); await hush(page);
+  await engine(page, (e) => e.trips.travel("camp")); await expect.poll(() => engine(page, (e) => e.place)).toBe("camp"); await curtainUp(page);
+  const fox = () => engine(page, (e) => e.chats.talkToScenarioRabbit(e.fox.npc));
+  await fox(); await hush(page);
+  await expect(card(page)).toContainText("La letra A");
+  await jump("Mejora tu equipo", ["wave"]);
+  // Subir niveles de verdad: A y uno general.
+  await engine(page, (e) => { e.coins.add(60); const n = e.npcs.find((o: Loose) => o.role === "bombero"); e.upgrades.choose("train:A", n); e.upgrades.choose("train:control", n); });
+  await hush(page);
+  await expect(card(page)).toContainText("Un encargo de la brigada");
+  await jump("Manos a la huerta", ["mission"]);
+  await jump("Gana un emblema", ["play:grapes", "play:carrots", "play:chop"]);
+  await jump("Sal con Lola", ["rank"]);
+  await jump("Pájaros, caracoles y abejas", ["mate"]);
+  await jump("Clase de Flora", ["play:birds", "play:snails", "play:bees"]);
+  await jump("Sin asustar a nadie", ["garden"]);
+  // Tres animales de verdad, los que haya en el bosque.
+  const kinds = await engine(page, (e) => [...new Set(e.fauna.beasts.map((b: Loose) => b.rig.kind.name as string))]);
+  expect(kinds.length).toBeGreaterThanOrEqual(3);
+  await page.evaluate((list) => { for (const k of list as string[]) (window as Loose).__engine.stage.shot(k); }, kinds);
+  await expect(card(page)).toContainText("Las tallas de los pudús");
+  expect(await engine(page, (e) => e.course.goal !== undefined && !!e.course.lessonHud().lead)).toBe(true);
+  expect(await engine(page, (e) => e.stage.relics())).toContain("Zumba");
+  await expect(card(page)).toContainText("Detrás del Halo");
+  // Recién ahora el aro se puede cruzar.
+  expect(await engine(page, (e) => e.trips.passages().map((p: Loose) => p.to))).toEqual(["ancient"]);
+  await engine(page, (e) => e.trips.travel("ancient")); await expect.poll(() => engine(page, (e) => e.place)).toBe("ancient"); await curtainUp(page);
+  await skipScene(page);
+  await engine(page, (e) => { e.stage.shot(e.fauna.beasts[0].rig.kind.name); Object.assign(e.player, { x: 4, z: -8.5 }); });
+  await expect.poll(() => engine(page, (e) => e.stage.options().map((o: Loose) => o.id))).toEqual(["act-brote"]);
+  await engine(page, (e) => e.stage.options()[0].run());
+  await hush(page);
+  await expect(card(page)).toContainText("Traído del otro lado");
+  await engine(page, (e) => e.trips.travel("camp")); await expect.poll(() => engine(page, (e) => e.place)).toBe("camp"); await curtainUp(page);
+  await engine(page, (e) => e.chats.talkToScenarioRabbit(e.npcs.find((n: Loose) => n.name === "Lola")));
+  await expect(page.locator(".talk-layer")).toContainText("foto"); await hush(page);
+  await engine(page, (e) => { const n = { ...e.npcs.find((o: Loose) => o.name === "Lola"), id: "flora", name: "Flora" }; e.chats.talkToScenarioRabbit(n); });
+  await hush(page);
+  await expect(card(page)).toContainText("Huele raro");
+  // El ataque: no se gana, no cuesta nada y termina con los campistas.
+  await fox(); await answer(page, "story:raid");
+  await expect.poll(() => engine(page, (e) => e.fires.length)).toBeGreaterThan(1);
+  const coins = await engine(page, (e) => e.coins.left);
+  await engine(page, (e) => { e.stage.raid.time = 54; });
+  await expect.poll(() => engine(page, (e) => !e.stage.raid && !e.fires.length && !e.scenarioTimedOut), { timeout: 90_000 }).toBe(true);
+  expect(await engine(page, (e) => e.coins.left)).toBeGreaterThanOrEqual(coins);
+  expect(await done()).toContain("ataque"); expect(await done()).not.toContain("alta"); // queda la despedida
+  await hush(page);
+  await fox(); await answer(page, "story:home");
+  await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe("centro");
+  expect(await done()).toContain("alta");
 });

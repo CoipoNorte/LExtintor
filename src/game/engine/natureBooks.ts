@@ -56,7 +56,7 @@ export class NatureBooks extends System {
     const { relic, save } = this.g.quests;
     const npc = this.g.npcs.find((n) => n.id === "flora");
     if (!npc || !relic) return;
-    if (this.paidRelic !== relic) { this.paidRelic = relic; this.g.shops.pay("cobre", 2); }
+    if (this.paidRelic !== relic) { this.paidRelic = relic; this.g.shops.pay("cobre", 2); const metal = this.g.stage.relics(); if (metal) { this.g.talk.openScenarioDialogue(npc, npc.name, metal, [{ id: "flora-stop", label: "¡Voy al aro!" }]); return; } }
     const tier = tierJustDone(save);
     const more = [{ id: "relic-more", label: "Buscar más" }, { id: "flora-stop", label: "Recuperar el extintor" }];
     if (tier) {
@@ -75,7 +75,7 @@ export class NatureBooks extends System {
   private paidClass: object | null = null;
   finishClass(level: number) {
     const { garden } = this.g.quests;
-    if (garden && this.paidClass !== garden) { this.paidClass = garden; this.g.shops.pay("rosa", 3); }
+    if (garden && this.paidClass !== garden) { this.paidClass = garden; this.g.shops.pay("rosa", 3); this.g.course.note({ kind: "garden" }); }
     const npc = this.g.npcs.find((n) => n.id === "flora");
     if (!npc) { this.g.quests.stopErrand(); }
     if (!npc) { if (level === 2) this.g.callbacks.onUnlock("flora"); return; }

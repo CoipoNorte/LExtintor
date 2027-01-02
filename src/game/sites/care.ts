@@ -8,7 +8,7 @@ import type { TokenId } from "../rules/tokens";
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
  * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
  */
-export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon";
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon" | "wildflower" | "planter" | "bloompot" | "slab";
 export interface CareSet {
   id: string; title: string; giver: string;
   /** Rótulo de su capítulo en la escena final. */
@@ -26,6 +26,10 @@ export interface CareSet {
   clears?: boolean;
   /** Traje que se gana. */
   suit?: string;
+  /** Es parte de esa misión de la historia: no se pide ni se cobra a un vecino. */
+  quest?: string;
+  /** Lo que aparece en cada punto. */
+  finds?: readonly string[];
 }
 export const CARE_KEY = "raton-bombero:care:v1";
 
@@ -56,8 +60,30 @@ export class CareBook {
   }
 }
 
+const PETALS = ["#f4a6b8", "#f7cf5b", "#a98cc9", "#f08a5a"];
+const flower = (b: Builder, g: THREE.Object3D, y: number, i: number, k: number) => {
+  b.taper(g, 0, y + 0.17 * k, 0, 0.022, 0.016, 0.34 * k, "#5f9a4c", 6);
+  for (let p = 0; p < 5; p++) b.sphere(g, Math.cos(p * 1.257) * 0.085 * k, y + 0.37 * k, Math.sin(p * 1.257) * 0.085 * k, 0.065 * k, PETALS[i % 4], 0.6);
+  b.sphere(g, 0, y + 0.39 * k, 0, 0.05 * k, "#fff3dc");
+};
+const pot = (b: Builder, g: THREE.Object3D, i: number) => { b.taper(g, 0, 0.19, 0, 0.2, 0.28, 0.38, ["#cf3a2e", "#e08a5a", "#cf3a2e", "#e08a5a"][i % 4], 14); b.cylinder(g, 0, 0.38, 0, 0.3, 0.06, "#fbe2d2"); b.cylinder(g, 0, 0.405, 0, 0.25, 0.03, "#5a4330", false); };
 type Build = (b: Builder, g: THREE.Object3D, i: number) => void;
 const PROPS: Record<CareProp, Build> = {
+  /** Flor nacida en una grieta, y su losa partida. */
+  wildflower: (b, g, i) => {
+    for (const [x, z, w, d, r] of [[-0.24, 0.05, 0.4, 0.6, 0.12], [0.26, -0.04, 0.42, 0.56, -0.16]] as const) b.soft(g, x, 0.05, z, w, 0.06, d, "#d8c6a4", 0.02).rotation.y = r;
+    b.box(g, 0.01, 0.055, 0, 0.1, 0.05, 0.6, "#6b4f36", false);
+    flower(b, g, 0.08, i, 1); for (const s of [-1, 1]) b.sphere(g, s * 0.1, 0.12, 0.08 * s, 0.08, "#79b35a", 0.35);
+  },
+  planter: (b, g, i) => pot(b, g, i),
+  bloompot: (b, g, i) => { pot(b, g, i); for (const [x, z, k] of [[0, 0, 1.1], [0.13, 0.08, 0.8], [-0.13, 0.05, 0.75]] as const) { const sprig = new THREE.Group(); sprig.position.set(x, 0, z); g.add(sprig); flower(b, sprig, 0.4, i, k); } },
+  /** Baldosas sueltas con una esquina levantada: abajo hay algo que brilla. */
+  slab: (b, g) => {
+    b.cylinder(g, 0, 0.06, 0, 0.62, 0.03, "#6b4f36", false);
+    for (const [x, z, y, t] of [[-0.3, -0.24, 0.1, 0.06], [0.32, -0.2, 0.1, -0.08], [-0.26, 0.32, 0.1, -0.05], [0.34, 0.3, 0.2, 0.42]] as const) b.soft(g, x, y, z, 0.52, 0.07, 0.48, "#e6d3ae", 0.02).rotation.z = t;
+    b.sphere(g, 0.14, 0.11, 0.12, 0.09, "#f0c24a", 0.6);
+    for (const s of [-1, 1]) b.taper(g, s * 0.72, 0.16, 0.36, 0.13, 0.03, 0.3, "#f2742e", 9);
+  },
   /** Barro de relave: cobrizo, con un borde verde agua. */
   sludge: (b, g, i) => { for (const [x, z, r, c] of [[0, 0, 0.78, "#8a4f2c"], [0.4, 0.24, 0.44, "#b0703a"], [-0.36, -0.16, 0.36, "#5f9a8e"], [0.1, -0.3, 0.24, "#c98a4a"]] as const) b.cylinder(g, x, 0.11 + (0.78 - r) * 0.05, z, r, 0.014, c, false); for (let k = 0; k < 4; k++) b.sphere(g, Math.cos(k * 1.7 + i) * 0.42, 0.13, Math.sin(k * 1.7 + i) * 0.42, 0.09, "#7a4526", 0.6); },
   blanket: (b, g, i) => { const c = ["#e0a23a", "#4f9ab0", "#c9576a", "#7fa857"][i % 4]; b.soft(g, 0.72, 0.11, 0.2, 0.5, 0.14, 0.36, c, 0.05); b.soft(g, 0.72, 0.2, 0.2, 0.46, 0.06, 0.34, "#fff6e4", 0.03); b.taper(g, -0.74, 0.16, 0.2, 0.14, 0.17, 0.26, "#5f97b0", 12); },
@@ -100,6 +126,8 @@ export interface CareHost {
   puff: (x: number, y: number, z: number, wet: boolean) => void;
   /** Algo cambió: el agua puede correr más clara. */
   changed: () => void;
+  /** Se cumplió un punto de la historia. */
+  story?: (quest: string) => void;
 }
 export interface CareOption { id: string; label: string; name: string; x: number; z: number; run: () => void }
 interface Point { set: CareSet; i: number; x: number; z: number; mesh: THREE.Group; grow: number; done: boolean }
@@ -113,7 +141,14 @@ export class CareLife {
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });
 
   constructor(private host: CareHost, readonly sets: readonly CareSet[]) {
-    for (const set of sets) set.spots.forEach(([x, z], i) => {
+    for (const set of sets) this.add(set);
+  }
+  /** Pone en el mapa los puntos de un conjunto. Los de la historia llegan así, cuando les toca. */
+  add(set: CareSet, ready?: () => void): boolean {
+    const { host } = this;
+    if (this.points.some((p) => p.set === set)) return false;
+    ready?.();
+    set.spots.forEach(([x, z], i) => {
       const point: Point = { set, i, x, z, mesh: new THREE.Group(), grow: 1, done: host.book.has(set, i) };
       point.mesh.position.set(x, 0, z);
       point.mesh.userData.dynamic = true;
@@ -121,6 +156,7 @@ export class CareLife {
       this.points.push(point);
       this.dress(point);
     });
+    return true;
   }
 
   private dress(p: Point) {
@@ -148,6 +184,8 @@ export class CareLife {
   get busy() { return !!this.work; }
   /** Lo que se está haciendo, con su gesto: regar, barrer, plantar… */
   get doing() { return this.work ? { verb: verbOf(this.work.point.set.label), time: this.work.time, span: this.work.point.set.work } : null; }
+  /** Los puntos pendientes de una misión. */
+  openOf(quest: string) { return this.points.filter((p) => !p.done && p.set.quest === quest); }
   /** Lo que aún necesita una mano. */
   get open() { return this.points.filter((p) => !p.done).map((p) => ({ id: `care-${p.set.id}-${p.i}`, label: p.set.label, x: p.x, z: p.z })); }
   get pose() { return this.work ? { hold: true, dip: 0.12 + Math.sin(this.work.time * 9) * 0.07 } : null; }
@@ -163,8 +201,8 @@ export class CareLife {
   options(): CareOption[] {
     if (this.work) return [];
     const { x, z } = this.host.player;
-    return this.points.filter((p) => !p.done && Math.hypot(p.x - x, p.z - z) < 1.7).slice(0, 1).map((p) => ({
-      id: `care-${p.set.id}-${p.i}`, label: p.set.label, name: p.set.name, x: p.x, z: p.z, run: () => { this.work = { point: p, time: 0, beat: 0 }; this.task ??= p.set; },
+    return this.points.filter((p) => !p.done && Math.hypot(p.x - x, p.z - z) < 1.7).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 1).map((p) => ({
+      id: `care-${p.set.id}-${p.i}`, label: p.set.label, name: p.set.name, x: p.x, z: p.z, run: () => { this.work = { point: p, time: 0, beat: 0 }; if (!p.set.quest) this.task ??= p.set; },
     }));
   }
 
@@ -190,6 +228,13 @@ export class CareLife {
     this.dress(p);
     if (p.set.after) p.grow = 0; else p.mesh.scale.setScalar(1);
     const full = host.book.full(p.set);
+    if (p.set.quest) {
+      host.sound("pickup", 0.7);
+      host.reward(p.set.finds ? `«${p.set.finds[p.i]}»` : "¡Bien!", `${host.book.count(p.set)} de ${p.set.spots.length}`, p.x, p.z, 10);
+      host.toast(full ? p.set.done : p.set.lessons[(host.book.count(p.set) - 1) % p.set.lessons.length]);
+      host.story?.(p.set.quest);
+      return;
+    }
     host.sound(full ? "clear" : "pickup", 0.7);
     host.reward("+10", `${host.book.count(p.set)} de ${p.set.spots.length}`, p.x, p.z, 10);
     host.toast(full ? `¡${p.set.title}: completado! Cuéntaselo a ${p.set.giver}.` : p.set.lessons[this.lesson++ % p.set.lessons.length]);

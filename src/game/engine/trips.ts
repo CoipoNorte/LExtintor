@@ -24,6 +24,7 @@ import { generateScenarioLevel } from "../world/scenarioLevel";
 import { getScenario } from "../world/scenarios";
 import { isOpen, unveiled } from "../rules/journey";
 import { has } from "../rules/unlocks";
+import { quests } from "../rules/quests";
 import { isEntry } from "../rules/home";
 import { isHome } from "../sites/homes";
 import { isUpper } from "../sites/upstairs";
@@ -254,6 +255,7 @@ export class Trips extends System {
     this.g.report.emitHud();
   }
   private chooseStory(what: string) {
+    if (this.g.stage.choose(what)) return;
     const def = this.g.scenarioId ? getScenario(this.g.scenarioId) : undefined;
     // Al elegir, la conversación ya se cerró: se busca a la capitana por su nombre.
     const captain = this.g.npcs.find((n) => n.name === CAPTAIN) ?? null;
@@ -273,7 +275,7 @@ export class Trips extends System {
     else if (what === "stay") { this.guideTo("metro"); this.g.callbacks.onToast("El Metro te lleva al Forestal. Sigue la flecha.", "info"); }
     else if (what === "train") {
       reach("libre");
-      const coach = this.g.npcs.find((n) => n.role === "instructor");
+      const coach = quests.current ? null : this.g.npcs.find((n) => n.role === "instructor");
       if (coach) this.g.way.set({ name: `Práctica con ${coach.name}`, x: coach.x, z: coach.z });
     }
   }
@@ -429,7 +431,7 @@ export class Trips extends System {
   /** El aro de piedra, entre la Pradera y el bosque antiguo. */
   passages(): Array<{ x: number; z: number; label: string; to: Place; wing?: string | null }> {
     if (this.g.place === "site") return (this.g.level.doors ?? []).map(({ x, z, label, to }) => ({ x, z, label, to: "site" as const, wing: to }));
-    if (this.g.place === "camp") return this.g.level.meadow ? [{ x: TRAIL_RING.x, z: TRAIL_RING.z - 0.3, label: "Atravesar el aro", to: "ancient" }] : [];
+    if (this.g.place === "camp") return this.g.level.meadow && has("halo") ? [{ x: TRAIL_RING.x, z: TRAIL_RING.z - 0.3, label: "Atravesar el aro", to: "ancient" }] : [];
     return this.g.place === "ancient" ? [{ x: ANCIENT_RING.x, z: ANCIENT_RING.z + 0.3, label: "Volver a la Pradera", to: "camp" }] : [];
   }
 }

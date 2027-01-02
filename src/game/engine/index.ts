@@ -99,6 +99,7 @@ import { flatView } from "./flatView";
 import { Training } from "./training";
 import { TouchWalk } from "./touchWalk";
 import { Course } from "./course";
+import { Stage } from "./stage";
 import { Signpost } from "./signpost";
 import { Picnics } from "./picnics";
 import { Satchel } from "./satchel";
@@ -670,7 +671,7 @@ export class GameEngine {
   }
   readonly company = new Companions(this);
   readonly missions = new Missions(this);
-  readonly course = new Course(this);
+  readonly course = new Course(this); readonly stage = new Stage(this);
   readonly signpost = new Signpost(this);
   readonly seats = new SeatsAndMeals(this);
   readonly chats = new Conversations(this);
