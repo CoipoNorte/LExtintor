@@ -442,7 +442,7 @@ export class WorldBuilder extends System {
       if (this.g.proofs.stage === 1) this.g.callbacks.onToast("¡El bosque se queda! Hay fiesta en el campamento. Cuéntaselo a Lola.", "good");
     }
     // Después de fundir lo fijo: si no, se quedarían quietos y sin dibujar.
-    if (ground && spots.length) this.g.fauna = new FaunaLife({ group: this.g.levelGroup, mobile: this.g.mobile, player: this.g.player, blocked: ground.blocked, water: ground.water, observe: (kind) => this.g.nature.observeFauna(kind) }, spots);
+    if (ground && spots.length) this.g.fauna = new FaunaLife({ group: this.g.levelGroup, mobile: this.g.mobile, player: this.g.player, blocked: ground.blocked, water: ground.water, solids: () => this.g.colliders, shy: () => this.g.stage.ash.shy, mood: (kind, what, x, z) => this.g.stage.ash.mood(kind.name, what, x, z), label: (kind) => this.g.stage.ash.heals(kind.name), observe: (kind, x, z) => { if (!this.g.stage.ash.heal(kind.name, x, z)) this.g.nature.observeFauna(kind); } }, spots);
     const hall = place === "site" ? this.g.siteDef?.roof : undefined;
     const roofed = !scenario || cabin || !!hall;
     if (roofed) {

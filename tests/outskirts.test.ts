@@ -1,3 +1,4 @@
+import { SECRET_WING } from "../src/game/sites/acts/act5";
 import { ESTATES } from "../src/game/rules/estate";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
@@ -49,16 +50,16 @@ describe.each(["gasolinera", "cocina", "servidores", "fundidora", "centro", "lab
       const walls = levelColliders(hall);
       const go = wildReach(hall);
       // A la Sala de pruebas no entra la cuadrilla, y se llega hablando, no por una puerta de la calle. Quienes miran están detrás del vidrio.
-      const trial = trialLevel(wing) > 0;
+      const trial = trialLevel(wing) > 0, hidden = wing === SECRET_WING;
       const crew = trial ? [] : getScenario(id)!.center.rabbits.map((r, i) => ({ name: r.name, x: site.crew?.[i][0] ?? r.x, z: site.crew?.[i][1] ?? r.z }));
       for (const p of [...crew, ...(trial ? [] : site.folk), ...hall.npcSpots, ...hall.extinguisherStations, hall.playerStart]) { expect(blocksPoint(walls, p.x, p.z, 0.3), JSON.stringify(p).slice(0, 90)).toBe(false); expect(go(p.x, p.z), JSON.stringify(p).slice(0, 90)).toBe(true); }
       const door = hall.doors![0];
-      expect([door.to, go(door.x, door.z), blocksPoint(walls, door.x, door.z - 1.3, 0.34)]).toEqual([null, true, false]);
+      expect([door.to, go(door.x, door.z), blocksPoint(walls, door.x, door.z - 1.3, 0.34)]).toEqual([hidden ? "atrio" : null, true, false]);
       expect(hall.outside).toBeUndefined();
       expect(checkScenarioNavigation(hall).unreachableSpawns).toEqual([]);
       for (const s of hall.spawns) expect(hall.extinguisherStations.some((st) => canExtinguish(s.fireType, st.extinguisher)), s.fireType).toBe(true);
       for (const h of site.plan.hazards) expect(Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some((a) => !blocksPoint(walls, h.x + Math.cos(a) * 0.9, h.z + Math.sin(a) * 0.9, 0.34)), h.id).toBe(true);
-      if (!trial) expect(level.doors!.some((d) => d.to === wing)).toBe(true);
+      if (!trial && !hidden) expect(level.doors!.some((d) => d.to === wing)).toBe(true);
       // La puerta de una propiedad: existe, se alcanza y se sale sin chocar.
       for (const d of hall.doors!.slice(1)) { expect(d.to!.startsWith("casa-") || isUpper(d.to) || isGames(d.to) || ESTATES.some((e) => `home:${e.id}` === d.to && e.zone === id), d.label).toBe(true); expect([go(d.x, d.z), blocksPoint(walls, d.x, d.z + 0.5, 0.34)], d.label).toEqual([true, false]); }
     }

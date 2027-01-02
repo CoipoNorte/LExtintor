@@ -95,7 +95,7 @@ export class PhotoMode extends System {
     const hero = heroInfo(this.g.heroId).name;
     const seen = snap.subject([
       ...this.g.npcs.filter((n) => n.rig.root.visible).map((n) => ({ name: n.name ?? "Un conejito", x: n.x, y: 0.6, z: n.z })),
-      ...(this.g.fauna?.beasts ?? []).map((b) => ({ name: b.rig.kind.name, x: b.x, y: b.rig.root.position.y + 0.35, z: b.z })),
+      ...(this.g.fauna?.beasts ?? []).filter((b) => b.gone <= 0).map((b) => ({ name: b.rig.kind.name, x: b.x, y: b.rig.root.position.y + 0.35, z: b.z })),
     ]);
     this.g.stage.shot(seen);
     const place = this.g.level.layoutName;

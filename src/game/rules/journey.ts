@@ -65,7 +65,8 @@ export function nextMove(): { text: string; to: ScenarioId | "tower" | null } {
   if (q && chapter() === "libre") {
     const stop = q.ride && (q.want as readonly ScenarioId[] | undefined)?.find((z) => !found(z) && isOpen(z));
     if (stop) return { text: q.brief, to: stop };
-    if (!q.ride && !q.zone) return { text: q.brief, to: null };
+    const next = q.event === "round" ? (q.want as readonly ScenarioId[]).find((z) => !quests.counted(q, z)) : null;
+    if (!q.ride && !q.zone) return { text: q.brief, to: next ?? null };
   }
   if (chapter() === "nuevo" && !found("centro")) return { text: "Empieza en el Centro.", to: "centro" };
   if (chapter() === "vuelta" && !isOpen("forest")) return { text: "La capitana te espera en la plaza del Centro.", to: "centro" };

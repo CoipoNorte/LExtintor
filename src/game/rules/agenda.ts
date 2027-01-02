@@ -10,7 +10,7 @@ import type { Key } from "./unlocks";
  * que ya da cada actividad.
  */
 export const AGENDA_KEY = "raton-bombero:agenda:v1";
-export type JobKind = "play" | "fire" | "venue" | "talk" | "token" | "riser" | "zone" | "coin" | "care" | "quiz" | "chore";
+export type JobKind = "play" | "fire" | "venue" | "talk" | "token" | "riser" | "zone" | "coin" | "care" | "quiz" | "chore" | "sight";
 export interface JobEvent { kind: JobKind; id?: string; zone?: ScenarioId | null; n?: number }
 export interface Job { id: string; kind: JobKind; text: string; hint: string; goal: number; coins: number; want?: string; zone?: ScenarioId; /** Cuenta cosas distintas, no veces. */ distinct?: true }
 
@@ -48,6 +48,8 @@ const of = <T,>(list: readonly T[], roll: (n: number) => number) => list[roll(li
 
 /** Con qué llaves se sortea: sin lista, con todas. */
 type Known = readonly Key[] | undefined;
+/** Zonas cuyos animales solo piden que alguien los mire. */
+const WATCHED: readonly ScenarioId[] = ["forest", "cocina", "gasolinera", "servidores", "centro"];
 const LOCAL: readonly string[] = ["cafe", "pairs", "words", "sums", "hide"];
 
 /** `reach`: zonas a las que ya se puede ir; `known`: lo que ya se sabe hacer. No se encarga nada fuera de eso. */
@@ -62,6 +64,8 @@ export function dailyJobs(day = today(), reach: readonly ScenarioId[] = ZONES, k
     { id: "insignias", kind: "token", text: `Suma 4 de confianza ${inZone(cared)}`, hint: "Cuidados y juegos dan confianza con quien los propone.", goal: 4, coins: 10, zone: cared },
     { id: "metro", kind: "zone", text: "Pasa por 3 zonas distintas", hint: "El Metro da la vuelta entera sin salir de la partida.", goal: 3, coins: 8, distinct: true },
   ];
+  // Encargos de foto: vigilar es la mitad de cuidar. Solo cambian el sorteo de quien ya hizo la ronda.
+  if (can("avistar")) { const wild = of(WATCHED.filter(near), dice(day + 311)); if (wild) extra.push({ id: "avistar", kind: "sight", text: `Fotografía a 2 animales ${inZone(wild)}`, hint: "Dos distintos, con la cámara de la mochila. Lola quiere saber cómo siguen.", goal: 2, coins: 10, distinct: true, zone: wild }); }
   const fit = extra.filter((job) => job.kind === "token" ? can("emblemas") : job.kind !== "zone" || can("metro") && reach.length > 2);
   return [
     { id: "juego", kind: "play", text: `Consigue una medalla en «${isFlat(game) ? flatName(game) : game}»`, hint: `Se juega en ${place}, ${inZone(zone)}.`, goal: 1, coins: 12, want: game, zone },

@@ -9,6 +9,7 @@ import { ACT1 } from "../sites/acts/act1";
 import { ACT2 } from "../sites/acts/act2";
 import { ACT3 } from "../sites/acts/act3";
 import { ACT4 } from "../sites/acts/act4";
+import { ACT5 } from "../sites/acts/act5";
 
 /**
  * Las misiones de la Aventura, como datos: qué se pide, qué abre y a dónde lleva
@@ -17,12 +18,13 @@ import { ACT4 } from "../sites/acts/act4";
  * Al sumar misiones, apuntarlas también en `ADDED` (`save/actsSave.ts`).
  */
 export type QuestEvent = JobKind | "map" | "agenda" | "orders" | "wave" | "train" | "mission" | "rank" | "mate" | "arrive" | "chapter"
-  | "spark" | "portrait" | "spot" | "garden" | "wildshot" | "relic" | "ancient" | "raid" | "tower" | "proof" | "home" | "blaze";
+  | "spark" | "portrait" | "spot" | "garden" | "wildshot" | "relic" | "ancient" | "raid" | "tower" | "proof" | "home" | "blaze"
+  | "flee" | "wall" | "sort" | "mend" | "heal" | "round";
 /** A dónde lleva la flecha. Lo resuelve `engine/course.ts`. */
 export type QuestGoal = "neighbour" | "door" | "giver" | "game" | "captain" | "coach" | "trainer" | "brigade" | "trust" | "lola"
-  | "smoke" | "tower" | "sector" | "spot" | "hosts" | "land" | "meadow" | "flora" | "beast" | "halo" | "gifts" | "nickolai" | "host" | "proof" | "heap";
+  | "smoke" | "tower" | "sector" | "spot" | "hosts" | "land" | "meadow" | "flora" | "beast" | "halo" | "gifts" | "nickolai" | "host" | "proof" | "heap" | "wall" | "piece";
 export interface Quest {
-  id: string; act: 1 | 2 | 3 | 4; title: string;
+  id: string; act: 1 | 2 | 3 | 4 | 5; title: string;
   /** En qué punto de la historia toca. */ chapter: Chapter;
   /** Dónde se hace; sin zona, es un viaje. */ zone?: ScenarioId;
   /** En una frase, para los menús. */ brief: string;
@@ -33,7 +35,7 @@ export interface Quest {
   /** Llaves que da al empezar. */ opens: readonly Key[];
   /** Se dice al lograrlo. */ done: string;
 }
-export const QUESTS: readonly Quest[] = [...ACT1, ...ACT2, ...ACT3, ...ACT4];
+export const QUESTS: readonly Quest[] = [...ACT1, ...ACT2, ...ACT3, ...ACT4, ...ACT5];
 /** Monedas por misión y al cerrar un acto. */
 export const QUEST_COINS = 5, ACT_COINS = 25;
 /** No son visitas: ahí empieza la historia. */

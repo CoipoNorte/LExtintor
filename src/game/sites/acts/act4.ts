@@ -52,7 +52,4 @@ export const ACT4: readonly Quest[] = [
     done: "Aguantas más focos a la vez. Y más reuniones." },
   { id: "fuerza", act: 4, chapter: "libre", zone: "centro", title: "Prueba de fuerza", brief: "Supera tres pisos del Edificio X.", how: () => "Vuelve al Edificio X y supera tres pisos. No hace falta que sean seguidos.", event: "tower", want: ["floor"], goal: 3, strict: true, go: "tower", opens: [],
     done: "El mismo edificio de siempre. Quien cambió fuiste tú." },
-  { id: "horizonte", act: 4, chapter: "libre", title: "Más allá del barrio", brief: "Conoce otra zona de la ciudad.", how: () => "", event: "arrive", want: ["fundidora", "playa", "represa", "basural"], goal: 1, go: null, ride: true,
-    opens: ["hallazgos", "bus", "zona:fundidora", "zona:laboratorio", "zona:playa", "zona:represa", "zona:basural", "zona:reserva"],
-    done: "Desde aquí, el camino lo eliges tú." },
 ];

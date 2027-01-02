@@ -1,3 +1,4 @@
+import { SECRET_WING } from "../sites/acts/act5";
 import { trialLevel } from "../sites/trialRoom";
 import { aisleOf } from "../sites/venueRooms";
 import { LAND_PATHS } from "./campLands";
@@ -214,7 +215,7 @@ function growScenarioLevel(id: ScenarioId, wing?: string | null): LevelDef {
   const def = getScenario(id);
   if (!def) throw new Error(`El escenario "${id}" todavía no está disponible.`);
   const site = siteOf(id, wing);
-  if (site) { const level = site.generate(def); const mood = wing && !isHome(wing) && !trialLevel(wing) && (HALLS[wing] ?? (isGames(wing) ? "tech" : isUpper(wing) ? UPPERS[lowerOf(wing)].mood : MOOD[wing]) ?? "shop");
+  if (site) { const level = site.generate(def); const mood = wing && !isHome(wing) && !trialLevel(wing) && wing !== SECRET_WING && (HALLS[wing] ?? (isGames(wing) ? "tech" : isUpper(wing) ? UPPERS[lowerOf(wing)].mood : MOOD[wing]) ?? "shop");
     const busy = [...site.folk, ...site.plan.hazards];
     if (wing && UPPERS[wing]) addStairs(level, `${wing}-alto`, busy);
     if (wing && wing === GAMES_VIA[id]) addSideDoor(level, busy);

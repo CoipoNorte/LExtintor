@@ -125,7 +125,9 @@ export class FaunaBook {
 export const faunaPlaces = (scenario: ScenarioId, place: string, level: LevelDef): FaunaPlace[] =>
   scenario === "forest" ? (place === "ancient" ? ["ancient"] : place === "camp" ? (level.meadow ? ["camp", "meadow"] : ["camp"]) : []) : level.outside && scenario in HABITATS ? [scenario as FaunaPlace] : [];
 
-interface Beast { rig: FaunaRig; spot: FaunaSpot; x: number; z: number; tx: number; tz: number; wait: number; move: number; alert: number; face: number; seed: number; ring: number; shadow: THREE.Mesh | null }
+interface Beast { rig: FaunaRig; spot: FaunaSpot; x: number; z: number; tx: number; tz: number; wait: number; move: number; alert: number; face: number; seed: number; ring: number; shadow: THREE.Mesh | null;
+  /** Con miedo: cuánto lleva quieto o moviéndose quien se acerca, si ya confía, y cuánto le queda huyendo o escondido. */
+  size: number; calm: number; nerve: number; trust: boolean; run: number; gone: number; solid: number }
 export interface FaunaHost {
   group: THREE.Object3D;
   mobile: boolean;
@@ -134,9 +136,17 @@ export interface FaunaHost {
   water: (x: number, z: number) => number;
   observe: (kind: FaunaKind, x: number, z: number) => void;
   random?: () => number;
+  /** `flee`: huyen siempre. `wary`: confían en quien se detiene. Sin nada, están tranquilos. */
+  shy?: () => "flee" | "wary" | null;
+  mood?: (kind: FaunaKind, what: "quiet" | "trust" | "fled", x: number, z: number) => void;
+  /** Otro nombre para la acción, si hoy no es solo mirar. */
+  label?: (kind: FaunaKind) => string | null;
+  solids?: () => Rect[];
 }
 const SEEN = 19;
 const REACH = 2.1;
+/** A qué distancia se asusta, cuánto aguanta a quien camina, cuánto hay que esperar quieto y cuánto tarda en volver. */
+const FRIGHT = { far: 6.5, nerve: 1.9, calm: 1.6, run: 0.8, hide: 8, back: 11 } as const;
 const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
 
 /** Los animales de un mapa: pasean, comen, nadan y levantan la vista si llegas. */
@@ -176,7 +186,7 @@ export class FaunaLife {
         }
         this.root.add(rig.root);
         // En reposo miran hacia la cámara, de tres cuartos.
-        this.beasts.push({ rig, spot, x, z, tx: x, tz: z, wait: 2 + i * 1.7, move: 0, alert: 0, face: 0.5 + (i ? 0.7 : 0), seed, ring: i * -0.75, shadow });
+        this.beasts.push({ rig, spot, x, z, tx: x, tz: z, wait: 2 + i * 1.7, move: 0, alert: 0, face: 0.5 + (i ? 0.7 : 0), seed, ring: i * -0.75, shadow, size: rig.root.scale.x, calm: 0, nerve: 0, trust: false, run: 0, gone: 0, solid: 0 });
       }
     }
   }
@@ -193,14 +203,69 @@ export class FaunaLife {
     return true;
   }
 
+  /** Lo que ocupa el animal deja de estorbar mientras no está. */
+  private block(b: Beast, on: boolean) {
+    const wall = this.host.solids?.().find((c) => c.x === b.spot.x && c.z === b.spot.z);
+    if (!wall) return;
+    b.solid ||= wall.w;
+    wall.w = wall.d = on ? b.solid : 0;
+  }
+  private last = { x: 0, z: 0 };
+  /** El miedo de un animal. Verdadero si huye o no está: no hay nada más que mover. */
+  private scared(b: Beast, dt: number, far: number, still: boolean, shy: "flee" | "wary" | null): boolean {
+    const { root, kind } = b.rig, { player } = this.host;
+    if (b.run > 0) {
+      b.run = Math.max(0, b.run - dt);
+      const a = Math.atan2(b.x - player.x, b.z - player.z), k = b.run / FRIGHT.run;
+      b.x += Math.sin(a) * dt * 5; b.z += Math.cos(a) * dt * 5;
+      b.face = turnTo(b.face, a, dt * 14);
+      root.position.set(b.x, b.spot.swim ? 0.02 - (1 - k) * 0.5 : 0.045 + Math.abs(Math.sin(k * 9)) * 0.12, b.z);
+      root.rotation.y = b.face;
+      root.scale.setScalar(b.size * Math.max(0.01, Math.min(1, k * 2.4)));
+      poseFauna(b.rig, b.seed + b.run * 9, 1, 0, 0);
+      if (!b.run) { b.gone = FRIGHT.hide; root.visible = false; b.x = b.tx = b.spot.x; b.z = b.tz = b.spot.z; }
+      return true;
+    }
+    if (b.gone > 0) {
+      // Vuelve cuando quien lo asustó ya no está cerca.
+      b.gone = Math.max(0.01, b.gone - dt);
+      if (shy && (b.gone > 0.01 || far < FRIGHT.back)) { root.visible = false; return true; }
+      b.gone = 0; root.scale.setScalar(b.size); this.block(b, true);
+    }
+    if (!shy) { b.trust = false; b.calm = b.nerve = 0; return false; }
+    const reach = FRIGHT.far + (b.spot.swim ?? 0);
+    if (b.trust && shy === "wary") return false;
+    if (far > reach) { if (far > reach + 2) b.calm = b.nerve = 0; return false; }
+    if (shy === "wary") {
+      if (!b.nerve && !b.calm) {
+        // Avisa uno por todo el grupo.
+        for (const o of this.beasts) if (o.spot === b.spot) o.nerve ||= 0.001;
+        this.host.mood?.(kind, "quiet", b.x, b.z);
+      }
+      if (still) b.calm += dt; else b.nerve += dt;
+      if (b.calm >= FRIGHT.calm) {
+        // Confía la manada entera.
+        for (const o of this.beasts) if (o.spot === b.spot) o.trust = true;
+        this.host.mood?.(kind, "trust", b.x, b.z);
+        return false;
+      }
+      if (b.nerve < FRIGHT.nerve) return false;
+    }
+    for (const o of this.beasts) if (o.spot === b.spot) { o.run = FRIGHT.run; o.calm = o.nerve = 0; }
+    this.block(b, false);
+    this.host.mood?.(kind, "fled", b.x, b.z);
+    return true;
+  }
+
   update(dt: number, t: number) {
-    const { player } = this.host;
+    const { player } = this.host, shy = this.host.shy?.() ?? null, still = Math.hypot(player.x - this.last.x, player.z - this.last.z) < dt * 0.35;
+    this.last.x = player.x; this.last.z = player.z;
     for (const b of this.beasts) {
       const { rig, spot } = b;
       const { kind, root } = rig;
       const far = Math.hypot(b.x - player.x, b.z - player.z);
       root.visible = far < SEEN + (spot.swim ?? 0);
-      if (!root.visible) continue;
+      if (this.scared(b, dt, far, still, shy) || !root.visible) continue;
       const near = far < 3.4 + kind.room;
       let goal = 0;
       if (spot.swim) {
@@ -257,13 +322,14 @@ export class FaunaLife {
     let best: Beast | null = null;
     let reach = Infinity;
     for (const b of this.beasts) {
+      if (b.run > 0 || b.gone > 0) continue;
       const d = Math.hypot(b.x - player.x, b.z - player.z) - b.rig.kind.room - (b.spot.swim ? 2.4 : 0);
       if (d < REACH && d < reach) { reach = d; best = b; }
     }
     if (!best) return [];
     const { x, z, rig: { kind } } = best;
     // El objetivo es el animal, pero se le ve desde donde se está.
-    return [{ id: `fauna-${kind.id}`, label: kind.name, x, z, run: () => this.host.observe(kind, x, z) }];
+    return [{ id: `fauna-${kind.id}`, label: this.host.label?.(kind) ?? kind.name, x, z, run: () => this.host.observe(kind, x, z) }];
   }
 
   dispose() {

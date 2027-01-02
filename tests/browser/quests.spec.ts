@@ -281,7 +281,7 @@ test("acto 2: del té de Anya al ataque, el Halo se abre y el bosque se salva", 
 
 /** Entra a la Aventura con las misiones hechas hasta `next`, en la zona dada. */
 const startAt = async (page: Page, hechas: string[], zones: string[], place: RegExp, id: string) => {
-  await seed(page, "libre", { edicion: 3, vistos: ["recluta", "bosque"], hechas, cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
+  await seed(page, "libre", { edicion: 4, vistos: ["recluta", "bosque"], hechas, cuenta: {}, llaves: [], quitadas: [], abiertas: [] });
   await page.addInitScript((list) => { localStorage.setItem("raton-bombero:zones:v1", localStorage.getItem("raton-bombero:zones:v1") ?? JSON.stringify(list)); }, zones);
   await openMenu(page);
   await button(page, /^Aventura/).click();
@@ -291,6 +291,10 @@ const startAt = async (page: Page, hechas: string[], zones: string[], place: Reg
   await skipScene(page); await curtainUp(page); await hush(page);
 };
 const BEFORE_3 = ["turno", "vecinos", "puertas", "mapa", "limpia", "humo", "juego", "pizarra", "mantencion", "retrato", "flores", "macetas", "premios", "orden", "metro", "bienvenida", "practica", "mejora", "brigada", "huerta", "emblema", "lola", "paseo", "flora", "animales", "pudu", "halo", "regalos", "ataque", "alta"];
+const ACT_3 = ["informe", "torre", "mundo", "gas-hola", "gas-turno", "gas-derrame", "gas-b", "gas-ola", "gas-campo", "gas-fotos", "datos-hola", "datos-sala", "datos-fila", "datos-c", "datos-ola", "datos-campo", "datos-fotos", "datos-pruebas", "general3", "techo"];
+const ACT_4 = ["calor", "refuerzos", "ola33", "bolsas", "restaurante", "coc-hola", "coc-turno", "coc-equipo", "coc-k", "coc-ola", "coc-campo", "coc-fotos", "voluntad", "cuerpo", "recorrido", "porquien", "general6", "fuerza"];
+const ACT_5A = ["aviso", "fundidora", "fun-hola", "fun-turno", "fun-equipo", "fun-d", "fun-ola", "fun-seco", "fun-huyen", "laboratorio", "lab-hola", "lab-abc", "lab-ola", "lab-huyen", "pared", "piezas", "cobre", "remendar"];
+const ACT_5B = ["ayuda", "fun-hongos", "fun-animo", "fun-fotos", "lab-hongos", "lab-animo", "lab-fotos", "oficina", "fun-curar", "lab-curar"];
 const note = (page: Page, list: Array<[string, string?]>) => page.evaluate((all) => { for (const [kind, id] of all) (window as Loose).__engine.course.note({ kind, id }); }, list);
 const meet = (page: Page, name: string) => page.evaluate((who) => { const e = (window as Loose).__engine; e.chats.talkToScenarioRabbit(e.npcs.find((n: Loose) => n.name === who)); }, name);
 const done = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("patitas-actos:v1")!) as { hechas: string[] }).hechas);
@@ -349,8 +353,7 @@ test("acto 3: la torre, y la Gasolinera y el Centro de datos en cualquier orden"
 
 test("acto 4: la vereda con la 33, la cocina, las visitas y la prueba de fuerza", async ({ page }) => {
   test.slow();
-  const ahead = ["informe", "torre", "mundo", "gas-hola", "gas-turno", "gas-derrame", "gas-b", "gas-ola", "gas-campo", "gas-fotos", "datos-hola", "datos-sala", "datos-fila", "datos-c", "datos-ola", "datos-campo", "datos-fotos", "datos-pruebas", "general3", "techo"];
-  await startAt(page, [...BEFORE_3, ...ahead], ["centro", "forest", "servidores", "gasolinera", "cocina"], /^Centro(?! de)/, "centro");
+  await startAt(page, [...BEFORE_3, ...ACT_3], ["centro", "forest", "servidores", "gasolinera", "cocina"], /^Centro(?! de)/, "centro");
   await expect(card(page)).toContainText("Ola de basura");
   await enter(page, "bomberos19"); await meet(page, "Capitana Raulí"); await expect(page.locator(".talk-layer")).toContainText("entra el calor"); await hush(page);
   await enter(page, null); await enter(page, "bomberos33"); await meet(page, "Capitán Arrayán"); await expect(page.locator(".talk-layer")).toContainText("Raulí pidió ayuda"); await hush(page);
@@ -384,4 +387,114 @@ test("acto 4: la vereda con la 33, la cocina, las visitas y la prueba de fuerza"
   await note(page, [["train", "G6"], ["tower", "floor"], ["tower", "floor"], ["tower", "floor"]]);
   await expect.poll(() => done(page)).toContain("fuerza");
   expect(await engine(page, (e) => e.signpost.card()?.title ?? "")).not.toBe("");
+});
+
+/** Pasa a otra zona sin pagar el viaje. */
+const ride = async (page: Page, zone: string) => { await page.evaluate((z) => (window as Loose).__engine.trips.metroOut(z), zone); await expect.poll(() => engine(page, (e) => e.scenarioId), { timeout: 60_000 }).toBe(zone); await skipScene(page); await curtainUp(page); await hush(page); };
+/** Se acerca a cada animal que pide la misión y, si hace falta, espera a que confíe. */
+const approach = async (page: Page, mode: "flee" | "heal", n: number) => {
+  for (let i = 0; i < n; i++) {
+    const at = await page.evaluate(() => { const e = (window as Loose).__engine, t = e.course.target(e.course.quest); Object.assign(e.player, { x: t.x + 4, z: t.z + 2, vx: 0, vz: 0 }); return t.rig.kind.name as string; });
+    if (mode === "heal") {
+      await expect.poll(() => page.evaluate((k) => (window as Loose).__engine.fauna.beasts.find((b: Loose) => b.rig.kind.name === k).trust, at), { timeout: 30_000 }).toBe(true);
+      await expect.poll(() => page.evaluate((k) => { const e = (window as Loose).__engine, b = e.fauna.beasts.find((o: Loose) => o.rig.kind.name === k); Object.assign(e.player, { x: b.x + 0.9, z: b.z + 0.9 }); const o = e.fauna.options()[0]; if (!o?.label.startsWith("Curar")) return false; o.run(); return true; }, at), { timeout: 20_000 }).toBe(true);
+    } else await expect.poll(() => page.evaluate((k) => (window as Loose).__engine.fauna.beasts.find((b: Loose) => b.rig.kind.name === k).gone > 0, at), { timeout: 20_000 }).toBe(true);
+  }
+};
+/** Mira cada pieza y responde: una vez mal, y luego bien. */
+const judge = async (page: Page, n: number) => {
+  for (let i = 0; i < n; i++) {
+    const [bad, good] = await page.evaluate(() => {
+      const e = (window as Loose).__engine, t = e.stage.ash.bench.next();
+      Object.assign(e.player, { x: t.x, z: t.z + 1 });
+      e.stage.options().find((o: Loose) => o.id === `act-pieza-${t.i}`).run();
+      return [t.i, e.talk.dialogueOptions.length] as number[];
+    });
+    const before = await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("patitas-actos:v1")!)));
+    for (let k = 0; k < good; k++) {
+      await page.evaluate((id) => (window as Loose).__engine.stage.choose(id), `pieza-${bad}-${k}`);
+      if (await page.evaluate((old) => localStorage.getItem("patitas-actos:v1") !== old, before)) break;
+      await page.evaluate((id) => (window as Loose).__engine.stage.choose(id), `pieza-${bad}-otra`);
+    }
+    await hush(page);
+  }
+};
+
+test("acto 5: animales que huyen, la sala secreta y el metal herido", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...BEFORE_3, ...ACT_3, ...ACT_4], ["centro", "forest", "servidores", "gasolinera", "cocina"], /^Centro(?! de)/, "centro");
+  await expect(card(page)).toContainText("Donde no crece nada");
+  await enter(page, "bomberos19"); await meet(page, "Capitana Raulí"); await expect(page.locator(".talk-layer")).toContainText("manchas grises"); await hush(page); await enter(page, null);
+  await ride(page, "fundidora");
+  await expect(card(page)).toContainText("El metal no lee carteles");
+  await meet(page, "Felipe"); await expect(page.locator(".talk-layer")).toContainText("Casco, bien"); await hush(page);
+  await enter(page, "nave"); await meet(page, "Fragua"); await expect(page.locator(".talk-layer")).toContainText("transpirar"); await hush(page); await enter(page, null);
+  await note(page, [["play", "dress"], ["play", "belt"], ["play", "forge"], ["play", "cast"], ["play", "crane"], ["play", "powder"], ["train", "D"], ["wave", "fundidora"]]);
+  await expect(card(page)).toContainText("Aquí no brota nada");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("fun-seco").length)).toBe(3);
+  await dig(page, "fun-seco", 3);
+  await expect(card(page)).toContainText("Huyen de cualquiera");
+  await approach(page, "flee", 2);
+  await expect.poll(() => done(page)).toContain("fun-huyen");
+  await ride(page, "laboratorio");
+  await expect(card(page)).toContainText("Batas y secretos");
+  await meet(page, "Bigotes"); await hush(page); await enter(page, "atrio"); await meet(page, "Doctora Nébula"); await expect(page.locator(".talk-layer")).toContainText("Viniste por el ABC"); await hush(page); await enter(page, null);
+  await note(page, [["train", "ABC"], ["wave", "laboratorio"]]);
+  await expect(card(page)).toContainText("Huelen la bata");
+  await approach(page, "flee", 2);
+  await expect(card(page)).toContainText("La pared que se mueve");
+  // La pared se abre de verdad y lleva a la sala; las seis piezas se responden, fallando primero.
+  await enter(page, "atrio");
+  await expect.poll(() => page.evaluate(() => { const e = (window as Loose).__engine; Object.assign(e.player, { x: -3, z: -5.8 }); const o = e.stage.options().find((v: Loose) => v.id === "act-pared"); o?.run(); return !!o; })).toBe(true);
+  await expect.poll(() => engine(page, (e) => e.level.wing), { timeout: 30_000 }).toBe("pudoo"); await curtainUp(page);
+  await meet(page, "Juan Pudoo"); await expect(page.locator(".talk-layer")).toContainText("que se enfría"); await hush(page);
+  await judge(page, 6);
+  await expect.poll(() => done(page)).toContain("piezas");
+  await enter(page, "atrio"); await enter(page, null);
+  await ride(page, "fundidora");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("cobre").length)).toBe(4);
+  await dig(page, "cobre", 4);
+  await enter(page, "nave"); await meet(page, "Fragua"); await expect(page.locator(".talk-layer")).toContainText("Déjame ver"); await hush(page);
+  await judge(page, 4);
+  await expect.poll(() => done(page)).toContain("remendar");
+});
+
+test("acto 5, segunda vuelta: los hongos y las carpas", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...BEFORE_3, ...ACT_3, ...ACT_4, ...ACT_5A], ["centro", "forest", "servidores", "gasolinera", "cocina", "fundidora", "laboratorio"], /^Forestal/, "forest");
+  await meet(page, "Lola"); await expect(page.locator(".talk-layer")).toContainText("elefante marino"); await hush(page);
+  // Flora atiende en su carpa: se le habla de verdad, porque su escena no se puede dar por hecha.
+  await engine(page, (e) => { const n = { ...e.npcs.find((o: Loose) => o.name === "Lola"), id: "flora", name: "Flora" }; e.chats.talkToScenarioRabbit(n); });
+  await expect(page.locator(".talk-layer")).toContainText("Me lo imaginé"); await hush(page);
+  await expect.poll(() => done(page)).toContain("ayuda");
+  // Segunda vuelta, empezando por el Laboratorio.
+  await ride(page, "laboratorio");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("lab-hongos").length)).toBe(4);
+  await dig(page, "lab-hongos", 4); await meet(page, "Doctora Eco"); await expect(page.locator(".talk-layer")).toContainText("Cuatro mil"); await hush(page);
+  await note(page, [["wildshot", "Choroy"], ["wildshot", "Lagartija esbelta"]]);
+  await ride(page, "fundidora");
+  await expect.poll(() => engine(page, (e) => e.cares.care.openOf("fun-hongos").length)).toBe(4);
+  await dig(page, "fun-hongos", 4); await meet(page, "Pizarra"); await expect(page.locator(".talk-layer")).toContainText("mirando el suelo"); await hush(page);
+  await note(page, [["wildshot", "Lobo marino"], ["wildshot", "Chungungo"]]);
+  await expect.poll(() => done(page)).toContain("fun-fotos");
+  await ride(page, "centro"); await enter(page, "bomberos33"); await meet(page, "Capitán Arrayán"); await hush(page); await enter(page, null);
+  await ride(page, "fundidora");
+  await expect.poll(() => engine(page, (e) => e.npcs.some((n: Loose) => n.name === "Doctora Boldo"))).toBe(true);
+  await approach(page, "heal", 3); await expect.poll(() => done(page)).toContain("fun-curar");
+  await ride(page, "laboratorio"); await approach(page, "heal", 2); await expect.poll(() => done(page)).toContain("lab-curar");
+});
+
+test("acto 5, cierre: el parte a la capitana y la ronda con Lola", async ({ page }) => {
+  test.slow();
+  await startAt(page, [...BEFORE_3, ...ACT_3, ...ACT_4, ...ACT_5A, ...ACT_5B], ["centro", "forest", "servidores", "gasolinera", "cocina", "fundidora", "laboratorio"], /^Centro(?! de)/, "centro");
+  await enter(page, "bomberos19"); await meet(page, "Capitana Raulí"); await hush(page); await enter(page, null);
+  for (const zone of ["centro", "forest", "cocina", "gasolinera", "servidores"]) {
+    if (zone !== "centro") await ride(page, zone);
+    await expect.poll(() => engine(page, (e) => e.npcs.some((n: Loose) => n.name === "Lola"))).toBe(true);
+    await meet(page, "Lola"); await hush(page);
+  }
+  await expect.poll(() => done(page)).toContain("ronda");
+  await note(page, [["train", "G9"]]);
+  await expect.poll(() => done(page)).toContain("general9");
+  await expect.poll(() => engine(page, (e) => e.signpost.card()?.title ?? "")).toBe("Más allá del barrio");
 });

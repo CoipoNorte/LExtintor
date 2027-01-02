@@ -6,6 +6,7 @@ import { worldWide } from "../rules/unlocks";
 import { SPROUT } from "../sites/acts/act2";
 import { SECTORS, SMOKE, sectorOf } from "../sites/acts/act1";
 import { HEAPS } from "../sites/acts/act4";
+import { WALL } from "../sites/acts/act5";
 import { STORY_SPOTS } from "../sites/acts/spots";
 import { siteOf } from "../sites";
 import { MEADOW_MARKS } from "../world/campLands";
@@ -34,6 +35,8 @@ export class Course extends System {
   /** La misión que se hace aquí. Las de viaje y las de otra zona las guía `signpost`. */
   private get quest(): Quest | null {
     const q = this.lessonOpen && !this.g.signpost.busy ? quests.current : null;
+    // En la ronda, la zona ya vista deja paso a la guía del viaje.
+    if (q?.event === "round" && quests.counted(q, this.g.scenarioId ?? "")) return null;
     return q && !q.ride && (!q.zone || q.zone === this.g.scenarioId) ? q : null;
   }
   private closest<T extends Spot>(list: readonly T[]): T | null {
@@ -49,7 +52,7 @@ export class Course extends System {
   }
   /** La salida a la calle, si se está bajo techo. */
   private exit(): Spot | null {
-    if (this.g.level.wing) return this.closest(this.g.trips.passages().filter((d) => !d.wing));
+    if (this.g.level.wing) return this.closest(this.g.trips.passages().filter((d) => !d.wing)) ?? this.closest(this.g.trips.passages());
     return this.g.place === this.g.home ? null : this.g.place === "ancient" ? this.g.trips.passages()[0] ?? null : this.g.trips.cabinDoor();
   }
   private target(q: Quest): Spot | null {
@@ -69,6 +72,9 @@ export class Course extends System {
         return this.closest(named.filter((n) => names.includes(plain(n.name)))) ?? this.doorOf(names);
       }
       case "heap": return this.g.level.wing ? null : this.closest(HEAPS.map(([x, z]) => ({ x, z })));
+      case "wall": return this.g.level.wing === "atrio" ? WALL : this.g.level.wing ? null : this.doorOf(["Doctora Nébula"]);
+      // La sala de Juan Pudoo no da a la calle: se pasa por el atrio.
+      case "piece": return this.g.stage.ash.bench.next() ?? (this.g.level.wing === "atrio" && q.event === "sort" ? WALL : this.g.level.wing ? null : this.doorOf([q.event === "sort" ? "Doctora Nébula" : "Fragua"]));
       case "proof": {
         const next = this.g.proofs.missing;
         return this.g.level.wing === "sala" ? this.g.level.furniture.find((f) => f.kind === next?.kind) ?? null : this.g.level.wing ? null : this.doorOf(["Tronco"]);
@@ -96,7 +102,7 @@ export class Course extends System {
       case "meadow": return this.g.onMeadow && this.g.mate === "lola" || !out ? null : this.g.mate === "lola" ? MEADOW_MARKS[0] : people.find((n) => n.name === "Lola") ?? null;
       case "flora": return this.flora(people);
       case "gifts": return quests.counted(q, "Lola") ? this.flora(people) : people.find((n) => n.name === "Lola") ?? null;
-      case "beast": return this.closest((this.g.fauna?.beasts ?? []).filter((b) => !quests.counted(q, b.rig.kind.name)));
+      case "beast": return this.closest((this.g.fauna?.beasts ?? []).filter((b) => b.gone <= 0 && (!q.want || q.want.includes(b.rig.kind.name)) && !quests.counted(q, b.rig.kind.name)));
       case "halo": {
         if (this.g.place !== "ancient") return this.g.trips.passages().find((d) => d.to === "ancient") ?? null;
         return quests.counted(q, "foto") ? SPROUT : this.closest(this.g.fauna?.beasts ?? []);
@@ -156,7 +162,9 @@ export class Course extends System {
     const q = this.quest, goal = q && this.goal(q);
     if (!goal || !q) return;
     this.g.touch.tapWho = this.g.npcs.find((n) => Math.hypot(n.x - goal.x, n.z - goal.z) < 0.05) ?? null;
-    this.g.touch.tapNear(goal, 0.95);
+    // Con un animal desconfiado se para antes: que decida él.
+    const wary = q.go === "beast" && this.g.stage.ash.shy === "wary" && this.g.fauna?.beasts.some((b) => b.x === goal.x && b.z === goal.z && !b.trust);
+    this.g.touch.tapNear(goal, wary ? 5 : 0.95, wary ? null : "act");
   }
   updateLesson(dt: number) {
     if ((this.wait -= dt) > 0) return;

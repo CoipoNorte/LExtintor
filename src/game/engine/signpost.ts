@@ -42,7 +42,7 @@ export class Signpost extends System {
   /** La puerta para volver a la calle, si se está bajo techo. */
   private exit(): Spot | null {
     if (!this.g.level.wing) return null;
-    const door = this.near(this.g.trips.passages().filter((d) => !d.wing));
+    const door = this.near(this.g.trips.passages().filter((d) => !d.wing)) ?? this.near(this.g.trips.passages());
     return door && { name: "la calle", x: door.x, z: door.z };
   }
 

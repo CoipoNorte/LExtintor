@@ -62,7 +62,7 @@ describe("partida nueva", () => {
     for (const id of ["shop:uva", "play:kart", "cabin:ask", "train:control", "wave-yes", "mate-join", "brigada:ask", "drills", "way-home:mirador", "play-gym-3"]) expect(optionOpen(id), id).toBe(false);
     for (const id of ["close", "play:cafe", "care:ct-reciclaje", "wild-more", "story:orders", "tower:alarm", "way-cafeteria"]) expect(optionOpen(id), id).toBe(true);
   });
-  it("la ciudad se abre por partes: dos zonas en el acto 3, una en el 4 y el resto al final", () => {
+  it("la ciudad se abre por partes: dos zonas en el acto 3, una en el 4, dos en el 5 y el resto al final", () => {
     const to = (id: string) => quests.jump(QUESTS.findIndex((q) => q.id === id)), shut = ["cocina", "fundidora", "laboratorio", "playa", "represa", "basural", "reserva"] as const;
     to("metro"); expect(openZones().sort()).toEqual(["centro", "forest"]);
     markZone("forest"); to("torre"); expect(openZones().sort()).toEqual(["centro", "forest"]); expect(nextMove().to).toBe("centro");
@@ -71,6 +71,9 @@ describe("partida nueva", () => {
     expect(has("bus")).toBe(false); expect(has("casas")).toBe(false);
     markZone("forest"); markZone("servidores"); to("general3"); expect(nextMove()).toMatchObject({ to: null });
     markZone("forest"); to("restaurante"); expect(isOpen("cocina")).toBe(true); expect(isOpen("fundidora")).toBe(false); expect(nextMove().to).toBe("cocina");
+    markZone("forest"); to("fundidora"); expect(isOpen("fundidora")).toBe(true); expect(unveiled("laboratorio")).toBe(false); expect(has("bus")).toBe(false); expect(nextMove().to).toBe("fundidora");
+    for (const z of ["forest", "gasolinera", "servidores", "cocina", "fundidora"]) markZone(z); to("laboratorio"); expect(isOpen("laboratorio")).toBe(true); expect(has("bus")).toBe(true); expect(nextMove().to).toBe("laboratorio"); expect(unveiled("playa")).toBe(false);
+    to("ronda"); expect(nextMove().to).toBe("forest"); quests.note({ kind: "round", id: "forest" }); expect(nextMove().to).toBe("cocina"); expect(has("avistar")).toBe(false);
     markZone("forest"); quests.jump(QUESTS.length - 1);
     expect(openZones()).toEqual(expect.arrayContaining(["gasolinera", "cocina", "servidores", "fundidora", "playa", "represa", "basural"]));
     expect(heldKeys()).toEqual(ALL_KEYS);
@@ -80,7 +83,7 @@ describe("partida nueva", () => {
       quests.jump(QUESTS.findIndex((q) => q.id === "gas-hola"));
       const seen: string[] = [];
       for (const zone of order) { quests.here = zone; while (quests.current?.zone === zone && quests.current.branch) { seen.push(quests.current.id); expect(fulfil(quests.current)).toHaveLength(1); } }
-      expect(seen).toHaveLength(QUESTS.filter((q) => q.branch).length); expect(has("pruebas")).toBe(true); expect(quests.current?.id).toBe("general3");
+      expect(seen).toHaveLength(QUESTS.filter((q) => q.branch && q.act === 3).length); expect(has("pruebas")).toBe(true); expect(quests.current?.id).toBe("general3");
     }
     // A media rama, cambiar de zona cambia de misión y no pierde lo hecho ni sus llaves.
     quests.jump(QUESTS.findIndex((q) => q.id === "gas-hola")); quests.here = "servidores";
@@ -121,6 +124,17 @@ describe("guardados de la segunda edición", () => {
   });
 });
 
+describe("guardados de la tercera edición", () => {
+  const upTo = (id: string) => { const all = QUESTS.filter((q) => q.act < 5 || q.id === "horizonte").map((q) => q.id); return all.slice(0, all.indexOf(id)); };
+  const WORLD = ["hallazgos", "bus", "zona:fundidora", "zona:laboratorio", "zona:playa", "zona:represa", "zona:basural", "zona:reserva"];
+  const three = (hechas: string[], more: object = {}) => boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ edicion: 3, hechas, cuenta: {}, llaves: [], quitadas: [], abiertas: [], ...more }) });
+  it("quien terminó el acto 4 sigue con el 5 y conserva la ciudad entera", () => {
+    for (const hechas of [upTo("horizonte"), [...upTo("horizonte"), "horizonte"]]) { three(hechas); expect(quests.current?.id).toBe("aviso"); for (const key of WORLD) expect(has(key as never), key).toBe(true); const held = heldKeys(); rereadActs(); expect(heldKeys()).toEqual(held); }
+  });
+  it("quien iba a medio camino sigue ahí, sin nada de más", () => { three(upTo("coc-k")); expect(quests.current?.id).toBe("coc-k"); expect(has("bus")).toBe(false); expect(has("zona:fundidora")).toBe(false); expect(has("zona:cocina")).toBe(true); });
+  it("con el mundo abierto de siempre no aparecen misiones", () => { three([...upTo("horizonte"), "horizonte"], { llaves: ["todo"] }); expect(quests.current).toBeNull(); });
+});
+
 describe("guardados de la primera edición", () => {
   const FIRST = ["turno", "vecinos", "puertas", "mapa", "limpia", "juego", "pizarra", "retrato", "orden", "metro", "practica", "mejora", "brigada", "emblema", "lola", "mundo"];
   const OPENS: Record<string, string[]> = { limpia: ["encargos", "mochila"], juego: ["juegos-barrio"], pizarra: ["agenda"], retrato: ["camara"], metro: ["metro", "zona:forest", "halo"], practica: ["oleadas"], mejora: ["mejoras"], brigada: ["brigada"], emblema: ["juegos", "salidas", "emblemas", "coleccion"], lola: ["compania"], mundo: ["tiendas", "casas", "bus", "zona:playa"] };
@@ -131,7 +145,7 @@ describe("guardados de la primera edición", () => {
     expect(worldWide()).toBe(false);
     const held = heldKeys(); rereadActs(); expect(heldKeys()).toEqual(held); expect(quests.current?.id).toBe(id);
   });
-  it("quien la terminó no vuelve atrás", () => { boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ hechas: FIRST }) }); expect(quests.current?.id).toBe("gas-hola"); expect(heldKeys()).toEqual(ALL_KEYS); });
+  it("quien la terminó no vuelve atrás", () => { boxes({ "patitas-historia:v1": "libre", "patitas-actos:v1": JSON.stringify({ hechas: FIRST }) }); expect(quests.current?.id).toBe("gas-hola"); expect(heldKeys()).toEqual(ALL_KEYS.filter((k) => k !== "avistar")); });
   it("un retrato a medias no estorba al contar sectores", () => { boxes({ "patitas-historia:v1": "barrio", "patitas-actos:v1": JSON.stringify({ hechas: FIRST.slice(0, 7), cuenta: { retrato: 1 } }) }); quests.note({ kind: "portrait", id: "Plaza de la Fuente" }); expect(quests.got(quests.current!)).toBe(1); });
 });
 
@@ -177,10 +191,58 @@ describe("actos 3 y 4", () => {
       const site = q.zone ? siteOf(q.zone)! : null, people = site ? [...site.folk, ...(site.out?.folk ?? []), ...Object.values(site.wings ?? {}).flatMap((w) => w.folk)].map((f) => f.name) : [];
       const here = q.id === "porquien" ? GUEST_SPOTS.map((g) => g.name as string) : people;
       if (q.go === "host") for (const name of q.who ?? q.want!) expect(here, `${q.id}: ${name}`).toContain(name);
-      if (q.event === "talk") for (const name of q.want!) expect(SCENES[q.id]?.[name], `${q.id}: ${name}`).toBeTruthy();
+      if (q.event === "talk") for (const name of q.want!.filter((n) => n !== "Momo")) expect(SCENES[q.id]?.[name], `${q.id}: ${name}`).toBeTruthy();
       if (q.event === "play" && q.zone) for (const game of q.want!) expect(people.some((n) => (SITE_OFFERS[n] as readonly string[] | undefined)?.includes(game)) || PLAYS.some(([g, z]) => g === game && z === q.zone), `${q.id}: ${game}`).toBe(true);
       if (q.event === "wildshot") { const kinds = HABITATS[q.zone as "cocina"].map((id) => faunaKind(id).name); for (const name of q.want!) expect(kinds).toContain(name); }
     }
+  });
+});
+
+describe("acto 5", () => {
+  it("las dos zonas de la segunda vuelta se hacen en cualquier orden", () => {
+    for (const order of [["fundidora", "laboratorio"], ["laboratorio", "fundidora"]] as const) for (const [from, next] of [["fun-hongos", "oficina"], ["fun-curar", "parte"]]) {
+      quests.jump(QUESTS.findIndex((q) => q.id === from));
+      for (const zone of order) { quests.here = zone; while (quests.current?.zone === zone && quests.current.branch) fulfil(quests.current); }
+      expect(quests.current?.id).toBe(next);
+    }
+    quests.here = null;
+  });
+  it("cada pieza tiene una sola respuesta buena, y todo queda a mano", async () => {
+    const { MEND_PIECES, OLD_PIECES, HEALED, ROUNDS, VETS } = await import("../src/game/dialogue/ashLines"), { MEND_SPOTS } = await import("../src/game/engine/bench"), { SORT_SPOTS } = await import("../src/game/sites/pudooRoom"), { CLINICS, ROUND, WALL } = await import("../src/game/sites/acts/act5");
+    const { generateScenarioLevel } = await import("../src/game/world/scenarioLevel"), { levelColliders } = await import("../src/game/world/level"), { blocksPoint } = await import("../src/game/world/geometry"), { wildReach } = await import("../src/game/world/wildPlaces");
+    for (const p of [...OLD_PIECES, ...MEND_PIECES]) { expect(p.choices.filter((c) => c.good), p.id).toHaveLength(1); for (const c of p.choices) expect(c.label.length, c.label).toBeLessThan(40); }
+    for (const [id, pieces, spots, zone, wing] of [["piezas", OLD_PIECES, SORT_SPOTS, "laboratorio", "pudoo"], ["remendar", MEND_PIECES, MEND_SPOTS, "fundidora", "nave"]] as const) {
+      expect(spots).toHaveLength(pieces.length); expect(QUESTS.find((q) => q.id === id)!.goal).toBe(pieces.length);
+      const hall = generateScenarioLevel(zone, wing), solids = levelColliders(hall), reach = wildReach(hall);
+      for (const [x, z] of spots) { expect(blocksPoint(solids, x, z, 0.45), `${id} ${x}, ${z}`).toBe(false); expect(reach(x, z), `${id} ${x}, ${z}`).toBe(true); }
+    }
+    const atrio = generateScenarioLevel("laboratorio", "atrio"); expect(blocksPoint(levelColliders(atrio), WALL.x, WALL.z + 0.9, 0.34)).toBe(false); expect(wildReach(atrio)(WALL.x, WALL.z + 0.9)).toBe(true);
+    for (const [zone, c] of Object.entries(CLINICS)) { const level = generateScenarioLevel(zone as "fundidora"); expect(blocksPoint(levelColliders(level), c.x, c.z, 1.7), zone).toBe(false); expect(VETS[c.name]).toBeTruthy(); }
+    for (const q of QUESTS.filter((o) => o.event === "heal")) for (const kind of q.want!) expect(HEALED[kind], kind).toBeTruthy();
+    expect(Object.keys(ROUNDS).sort()).toEqual([...ROUND].sort());
+  });
+  it("los animales que piden las misiones aparecen de verdad", async () => {
+    const { faunaGround, placeFauna } = await import("../src/game/actors/faunaLife"), { faunaKind } = await import("../src/game/actors/chileFauna"), { generateScenarioLevel } = await import("../src/game/world/scenarioLevel"), { levelColliders } = await import("../src/game/world/level");
+    for (const zone of ["fundidora", "laboratorio"] as const) {
+      const level = generateScenarioLevel(zone), solids = levelColliders(level), names = placeFauna(level, zone, faunaGround(level, zone, () => solids)).map((s) => faunaKind(s.id).name);
+      for (const q of QUESTS.filter((o) => o.zone === zone && (["flee", "heal", "wildshot"] as string[]).includes(o.event))) expect(q.want!.filter((n) => names.includes(n)).length, q.id).toBeGreaterThanOrEqual(q.goal);
+    }
+  });
+  it("con miedo huyen; si uno se queda quieto, confían", async () => {
+    const THREE = await import("three"), { FaunaLife } = await import("../src/game/actors/faunaLife");
+    const player = { x: 12, z: 0, facing: 0 }, seen: string[] = [];
+    let shy: "flee" | "wary" | null = "flee";
+    const life = new FaunaLife({ group: new THREE.Group(), mobile: true, player, blocked: () => false, water: () => 9, observe: () => {}, shy: () => shy, mood: (_, what) => void seen.push(what) }, [{ id: "pinguino", x: 0, z: 0 }]);
+    const run = (s: number, walk = 0) => { for (let i = 0; i < s * 30; i++) { player.x -= walk / 30; life.update(1 / 30, i / 30); } };
+    run(3, 2); expect(seen).toEqual(["fled"]); run(1); expect(life.beasts.every((b) => b.gone > 0 && !b.rig.root.visible)).toBe(true); expect(life.options()).toEqual([]);
+    player.x = 15; run(9); expect(life.beasts.every((b) => b.gone === 0 && b.rig.root.visible)).toBe(true);
+    shy = "wary"; seen.length = 0; player.x = 8; run(1, 2); run(2); expect(seen).toEqual(["quiet", "trust"]); run(2, 2); expect(seen).toEqual(["quiet", "trust"]); expect(life.beasts.every((b) => b.trust && b.gone === 0)).toBe(true);
+    life.dispose();
+  });
+  it("los encargos de foto se repiten, y solo desde la ronda", () => {
+    const all = Array.from({ length: 60 }, (_, d) => dailyJobs(20000 + d, ["centro", "forest", "cocina", "gasolinera", "servidores", "playa"], ALL_KEYS)), sight = all.flat().filter((j) => j.kind === "sight");
+    expect(sight.length).toBeGreaterThan(3); for (const j of sight) expect(["forest", "cocina", "gasolinera", "servidores", "centro"]).toContain(j.zone);
+    expect(Array.from({ length: 60 }, (_, d) => dailyJobs(20000 + d, ["centro", "forest"], ALL_KEYS.filter((k) => k !== "avistar"))).flat().some((j) => j.kind === "sight")).toBe(false);
   });
 });
 

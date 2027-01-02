@@ -16,6 +16,7 @@ import { buzz } from "../input/pad";
 import { getScenario } from "../world/scenarios";
 import type * as THREE from "three";
 import { rand } from "./constants";
+import { AshStage } from "./ashStage";
 import { System } from "./system";
 import type { GameNpc } from "./types";
 
@@ -28,6 +29,8 @@ const ZONE_OF = new Map(QUESTS.map((q) => [q.id, q.zone]));
 
 /** Las escenas de los actos: lo que una misión pone en el mapa, y quién lo dice. Los textos están en `dialogue/actLines.ts`. */
 export class Stage extends System {
+  /** Lo propio del acto 5. */
+  readonly ash = new AshStage(this.g);
   private level: object | null = null;
   private wait = 0;
   private puff = 0;
@@ -62,6 +65,7 @@ export class Stage extends System {
     this.bin = this.sprout = this.raid = this.heat = null; this.told = this.lit = this.heaps = this.guests = false; this.wait = 0;
     for (const o of this.junk) o.dispose();
     this.junk = [];
+    this.ash.mounted();
     if (this.g.level.wing === "bomberos19" && quests.has("premios")) this.raiseShelf();
   }
   private prop(build: Parameters<typeof bakeProp>[0], x: number, z: number) {
@@ -82,7 +86,8 @@ export class Stage extends System {
     }, SHELF.x, SHELF.z).rotation.y = Math.PI / 2;
   }
   options() {
-    const { g } = this;
+    const { g } = this, ash = this.ash.options();
+    if (ash.length) return ash;
     if (g.place === "ancient") return this.sprout && Math.hypot(g.player.x - SPROUT.x, g.player.z - SPROUT.z) < 1.8 ? [{ id: "act-brote", label: "Recoger un brote", name: "Brote", ...SPROUT, run: () => this.pick() }] : [];
     if (g.level.wing !== "bomberos19" || !quests.has("premios") || Math.hypot(g.player.x - SHELF.x, g.player.z - SHELF.z) > 1.8) return [];
     return [{ id: "act-premios", label: "Ver los premios", name: "Premios", ...SHELF, run: () => { g.talk.openScenarioDialogue(null, "Premios de la ciudad", g.chats.nextLine("act-premios", PRIZE_SHELF), null); g.talk.scenarioDialogue!.role = "Estación 19"; } }];
@@ -110,12 +115,13 @@ export class Stage extends System {
   /** Pone en la calle lo que pide la misión en curso, y deja lo que ya quedó hecho. */
   private dress() {
     const { care, careBook: book } = this.g.cares;
+    this.ash.dress((build, x, z) => this.prop(build, x, z));
     if (this.g.place === "ancient" && !this.sprout && (this.on("halo") || quests.has("halo"))) this.grow();
     if (!care || !this.outside) return;
     for (const set of STORY_SPOTS) {
       if (ZONE_OF.get(set.quest!) !== this.g.scenarioId) continue;
       const now = this.on(set.quest!), done = quests.has(set.quest!);
-      if (!now && !(done && set.after)) continue;
+      if (!now && !(done && set.after) || set.gone && quests.has(set.gone)) continue;
       // Manda la misión: si se repite la historia, vuelve a estar por hacer.
       const count = now ? quests.got(quests.current!) : set.spots.length;
       if (care.add(set, () => { if (book.count(set) !== count) book.rig(set, count); })) this.g.report.emitHud();
@@ -229,6 +235,7 @@ export class Stage extends System {
     if (this.g.demo) return;
     this.smoke(dt);
     this.sidewalk(dt);
+    this.ash.update(dt);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.5;
     this.dress();
@@ -237,6 +244,7 @@ export class Stage extends System {
   // ------------------------------------------------------------ lo que se dice
   /** Si la historia tiene algo que decir con este vecino, va antes que su menú. */
   greet(npc: GameNpc): boolean {
+    if (!this.g.scenarioWaveActive && !this.g.scenarioTimedOut && this.ash.greet(npc, (...a) => this.show(...a))) return true;
     const q = quests.current, who = npc.name.replace("Momo", npc.id === "flora" ? "Flora" : "Nickolai");
     if (!q || q.zone !== this.g.scenarioId || this.g.scenarioWaveActive || this.g.scenarioTimedOut || q.distinct && quests.counted(q, npc.name)) return false;
     const line = SCENES[q.id]?.[who];
@@ -247,6 +255,7 @@ export class Stage extends System {
     return true;
   }
   choose(what: string): boolean {
+    if (this.ash.bench.choose(what)) return true;
     if (what !== "smoke" && what !== "raid" && what !== "home" && what !== "heat") return false;
     this.g.talk.closeScenarioDialogue();
     if (what === "smoke") this.ignite(); else if (what === "heat") this.startHeat(); else if (what === "raid") this.startRaid(); else this.g.trips.metroOut("centro");
@@ -259,6 +268,7 @@ export class Stage extends System {
     const { g } = this;
     if (!who) return;
     if (g.fauna?.beasts.some((b) => b.rig.kind.name === who)) g.course.note(g.place === "ancient" ? { kind: "ancient", id: "foto" } : { kind: "wildshot", id: who });
+    if (g.place !== "ancient" && g.fauna?.beasts.some((b) => b.rig.kind.name === who)) g.shops.jot({ kind: "sight", id: who });
     const npc = this.street ? g.npcs.find((n) => n.name === who) : undefined;
     if (npc) g.course.note({ kind: "portrait", id: sectorOf(npc) });
   }

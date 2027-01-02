@@ -46,4 +46,16 @@ export const ACT_ART: Record<Act["id"], string> = {
 <path d="M73 68c0-7 18-7 18 0v5c0 6-18 6-18 0zM109 68c0-7 18-7 18 0v5c0 6-18 6-18 0z" fill="#d8b08a"/>
 <path d="M100 58C88 48 82 41 82 33c0-10 13-13 18-3 5-10 18-7 18 3 0 8-6 15-18 25z" fill="#e0452f"/><path d="M88 33c0-4 3-6 6-5" fill="none" stroke="#ffd9c8" stroke-width="3" stroke-linecap="round"/>
 </svg>`,
+  // Chimeneas apagándose al fondo, tierra gris y tres setas que no pidieron permiso.
+  cenizas: `<svg viewBox="0 0 200 130" aria-hidden="true">
+<defs><clipPath id="acto-cenizas"><circle cx="100" cy="66" r="62"/></clipPath></defs>
+<g clip-path="url(#acto-cenizas)">
+<path d="M30 0h140v130H30z" fill="#e8b48a"/><circle cx="128" cy="40" r="17" fill="#f6d48a"/>
+<path d="M58 30c-12-2-14-16 0-16 2-10 18-10 20-1 12-3 16 13 4 17z" fill="#8d8792"/><path d="M78 26c-7-1-8-9 0-10 2-6 12-5 12 1 7 0 7 9 0 9z" fill="#a8a2ac"/>
+<path d="M52 34h13l3 62H49zM74 46h12l3 50H71z" fill="#8a4a3a"/><path d="M52 34h13l.6 8H51.6zM74 46h12l.5 7H73.5z" fill="#f2e2c4"/><path d="M40 70h62v34H40z" fill="#6f4138"/><path d="M48 78h9v9h-9zM63 78h9v9h-9zM78 78h9v9h-9z" fill="#ffcf6a"/>
+<path d="M30 96c30-9 62-5 88-2s38 1 56-4v44H30z" fill="#8f8780"/><path d="M30 112c40-9 96-7 144 0v22H30z" fill="#6f6862"/>
+<path d="M115 76h14l3 30h-20z" fill="#fbf1de"/><path d="M94 80a28 24 0 0 1 56 0c0 5-56 5-56 0z" fill="#e0523a"/><g fill="#fff3dc"><circle cx="108" cy="71" r="4"/><circle cx="122" cy="63" r="5"/><circle cx="137" cy="72" r="4"/></g>
+<circle cx="118" cy="90" r="1.8" fill="#3a2c21"/><circle cx="126" cy="90" r="1.8" fill="#3a2c21"/><path d="M119 95c2 2 4 2 6 0" fill="none" stroke="#3a2c21" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M92 96h7l2 14H90z" fill="#fbf1de"/><path d="M82 98a14 12 0 0 1 28 0c0 3-28 3-28 0z" fill="#e0a23a"/><path d="M147 98h6l2 12h-10z" fill="#fbf1de"/><path d="M138 100a12 10 0 0 1 24 0c0 3-24 3-24 0z" fill="#5fb0a6"/>
+</g></svg>`,
 };

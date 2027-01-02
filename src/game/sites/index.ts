@@ -26,6 +26,8 @@ import { DOWNTOWN_HOST, DOWNTOWN_VISITORS } from "./downtownCast";
 import { DOWNTOWN_GROUND, DOWNTOWN_OUT, DOWNTOWN_PLAN, DOWNTOWN_TRAFFIC, generateDowntown } from "./downtown";
 import { ATRIO, SECTORS, type SectorId, VENUES } from "./venueLooks";
 import { LAB_HOST, LAB_VISITORS } from "./labCast";
+import { SECRET_WING } from "./acts/act5";
+import { PUDOO_ROOM } from "./pudooRoom";
 import { LAB_OUT } from "./labOutskirts";
 import { generateLabWorld, LAB_YARD, LAB_YARD_GROUND } from "./labWorld";
 import { BEACH_HOST, BEACH_VISITORS } from "./beachCast";
@@ -106,7 +108,7 @@ const SITES: Partial<Record<ScenarioId, SiteDef>> = {
   },
   laboratorio: {
     generate: generateLabWorld, ground: LAB_YARD_GROUND, plan: LAB_YARD, folk: [LAB_HOST], visitors: LAB_VISITORS, music: "servers", out: LAB_OUT,
-    wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS), ...TRIAL_WINGS },
+    wings: { ...shops("laboratorio", LAB_VISITORS), atrio: venueWing(ATRIO, LAB_VISITORS), [SECRET_WING]: PUDOO_ROOM, ...TRIAL_WINGS },
   },
   playa: { generate: generateBeach, ground: BEACH_GROUND, plan: BEACH_YARD, folk: [BEACH_HOST], visitors: BEACH_VISITORS, music: "road", out: BEACH_OUT, wings: shops("playa", BEACH_VISITORS) },
   represa: { generate: generateDam, ground: DAM_GROUND, plan: DAM_YARD, folk: [DAM_HOST], visitors: DAM_VISITORS, music: "road", out: DAM_OUT, wings: shops("represa", DAM_VISITORS) },

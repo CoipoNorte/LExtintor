@@ -8,7 +8,7 @@ import type { TokenId } from "../rules/tokens";
  * Cuidar el sitio: basura que recoger, brotes que plantar, fugas que cerrar…
  * Lo hecho se guarda y se ve: el arroyo se aclara y lo plantado se queda.
  */
-export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon" | "wildflower" | "planter" | "bloompot" | "slab" | "cactus";
+export type CareProp = "oil" | "boom" | "trash" | "hole" | "sprout" | "drip" | "brush" | "peel" | "nestbox" | "beehotel" | "ewaste" | "slagbit" | "nest" | "sludge" | "blanket" | "tub" | "stakes" | "cordon" | "wildflower" | "planter" | "bloompot" | "slab" | "cactus" | "wilt" | "mushroom";
 export interface CareSet {
   id: string; title: string; giver: string;
   /** Rótulo de su capítulo en la escena final. */
@@ -28,6 +28,8 @@ export interface CareSet {
   suit?: string;
   /** Es parte de esa misión de la historia: no se pide ni se cobra a un vecino. */
   quest?: string;
+  /** Desde esa misión hecha, lo que dejó ya no está. */
+  gone?: string;
   /** Lo que aparece en cada punto. */
   finds?: readonly string[];
 }
@@ -85,6 +87,22 @@ const PROPS: Record<CareProp, Build> = {
     b.taper(g, 0, tall / 2 + 0.06, 0, 0.19, 0.16, tall, green, 10); b.sphere(g, 0, tall + 0.06, 0, 0.16, green);
     for (const [s, y] of [[-1, 0.42], [1, 0.6]] as const) { b.cylinder(g, s * 0.24, y, 0, 0.075, 0.24, green).rotation.z = Math.PI / 2; b.sphere(g, s * 0.35, y, 0, 0.085, green); b.taper(g, s * 0.35, y + 0.15, 0, 0.085, 0.075, 0.3, green, 8); b.sphere(g, s * 0.35, y + 0.31, 0, 0.075, green); }
     b.sphere(g, 0.03, tall + 0.24, 0, 0.09, PETALS[i % 4], 0.7); b.sphere(g, 0.03, tall + 0.29, 0, 0.04, "#fff3dc");
+  },
+  /** Brote que no prendió: tierra gris, tallo doblado y dos hojas caídas. */
+  wilt: (b, g, i) => {
+    b.cylinder(g, 0, 0.07, 0, 0.46, 0.05, "#7d7872", false); b.cylinder(g, 0, 0.1, 0, 0.3, 0.02, "#6a655f", false);
+    const lean = i % 2 ? 1 : -1;
+    b.taper(g, 0, 0.26, 0, 0.035, 0.028, 0.36, "#a08a5a", 6); b.taper(g, lean * 0.1, 0.44, 0, 0.028, 0.02, 0.24, "#a08a5a", 6).rotation.z = -lean * 1.1; b.sphere(g, lean * 0.24, 0.42, 0, 0.09, "#b59a5c", 0.5);
+    for (const [x, z] of [[0.3, 0.14], [-0.26, 0.2]] as const) b.sphere(g, x, 0.11, z, 0.09, "#b08c4c", 0.25);
+  },
+  /** Setas de sombrero: una grande y dos que la imitan. */
+  mushroom: (b, g, i) => {
+    const cap = ["#e0705a", "#e0a23a", "#a98cc9", "#5fb0a6"][i % 4];
+    b.cylinder(g, 0, 0.07, 0, 0.5, 0.05, "#4f4038", false);
+    for (const [x, z, k] of [[0, 0, 1], [0.3, 0.14, 0.58], [-0.26, 0.2, 0.44]] as const) {
+      b.taper(g, x, 0.08 + 0.26 * k, z, 0.11 * k, 0.085 * k, 0.5 * k, "#fbf1de", 10); b.cylinder(g, x, 0.08 + 0.5 * k, z, 0.28 * k, 0.04 * k, "#f2dcc0"); b.sphere(g, x, 0.08 + 0.54 * k, z, 0.34 * k, cap, 0.62);
+      for (let d = 0; d < 5; d++) b.sphere(g, x + Math.cos(d * 1.26) * 0.2 * k, 0.08 + 0.67 * k, z + Math.sin(d * 1.26) * 0.2 * k, 0.045 * k, "#fff8ea", 0.6);
+    }
   },
   /** Baldosas sueltas con una esquina levantada: abajo hay algo que brilla. */
   slab: (b, g) => {
